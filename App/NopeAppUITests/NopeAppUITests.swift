@@ -690,7 +690,7 @@ final class NopeAppUITests: XCTestCase {
     @MainActor
     func auditSettingsScreens(
         _ app: XCUIApplication, checksDynamicType: Bool = true, checksContrast: Bool = true, checksOnlyContrast: Bool = false,
-        ignoringOnScrolledHonesty: @escaping (XCUIAccessibilityAuditIssue) -> Bool = { _ in false }
+        ignoringOnScrolledHonesty: ((XCUIAccessibilityAuditIssue) -> Bool)? = nil
     ) throws {
         openSettings(app)
         try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
@@ -729,7 +729,7 @@ final class NopeAppUITests: XCTestCase {
         app.swipeUp()
         try audit(
             app, afterScrolling: true, checksDynamicType: checksDynamicType, checksContrast: checksContrast,
-            checksOnlyContrast: checksOnlyContrast, alsoIgnoring: ignoringOnScrolledHonesty)
+            checksOnlyContrast: checksOnlyContrast, alsoIgnoring: ignoringOnScrolledHonesty ?? { _ in false })
         goBack(app)
 
         open(app, row: "About and Licenses")
