@@ -5623,6 +5623,34 @@
         }
       }
     },
+    "Close Hint" : {
+      "comment" : "VoiceOver label of the close button on a camera hint, such as \"Hold it steady or use a tripod.\". Closing hides the hint until it applies again.",
+      "extractionState" : "manual"
+    },
+    "Hint: Close" : {
+      "comment" : "Voice Control name of the close button on a camera hint (say \"Tap Close\"). Keep it one short word.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
+    },
+    "Viewer: Clear" : {
+      "comment" : "Button in the Last Photo viewer on a photo shown as \"Saved in Photos\", and an action of Last Photo: removes the photos the app no longer holds from Last Photo, so it is empty until the next photo. Nothing is deleted from Photos. Its spoken and Voice Control name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        }
+      }
+    },
     "Notice: Dismiss" : {
       "comment" : "Button at the top corner of a notice that closes it (issue #221). Its spoken and Voice Control name.",
       "extractionState" : "manual",

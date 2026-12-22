@@ -368,6 +368,8 @@ struct NopeApp: App {
         // UI tests only: `-NopeSimulatedHardwareButton` takes a hardware shutter press from the
         // test, which the Simulator can't make (issue #109).
         .task { await SimulatedHardwareButton.run(model: model) }
+        // UI tests only: a simulated low-memory warning (issue #327).
+        .task { await SimulatedMemoryWarning.run() }
         // UI tests only: `-NopeSimulatedWatchBurst <seconds>` sends the watch's Start Burst.
         .task { await SimulatedWatchBurst.run(model: model, inbox: Self.shortcuts, burstGuard: Self.watchSession.burstGuard) }
         // UI tests only: `-NopeSimulatedDriveChange` sets Single from outside the camera screen.

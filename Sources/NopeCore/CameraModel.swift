@@ -650,6 +650,7 @@ public final class CameraModel {
             if !isInForeground {
                 isViewerOpen = false
                 sessionPhotos.releasePreviews()
+                clearReleasedPhotos()
                 pendingPhoto?.preview = nil
                 saveQueue.dropPreviews()
                 // A shutter held down as the app left may never report coming up (issue #101).
@@ -657,6 +658,8 @@ public final class CameraModel {
             }
         case .dismissFailure:
             dropNotSavedPhoto()
+        case .clearReleasedPhotos:
+            clearReleasedPhotos()
         case .releasePhotoPreviews:
             sessionPhotos.releasePreviews()
             // Fewer photos wait to be saved while memory is low (decision 10).
@@ -790,6 +793,8 @@ public final class CameraModel {
             await manual.setFastShutter(choice)
         case .dismissCloseUpSuggestion:
             manual.dismissCloseUpSuggestion()
+        case .dismissSteadyHint:
+            manual.dismissSteadyHint()
         case .setMagnifier(let isOn):
             isMagnifying = isOn
         }
@@ -1276,6 +1281,32 @@ public final class CameraModel {
             if let number = pendingPhoto?.number, saveQueue.contains(number: number) { return }
             pendingPhoto = nil
         }
+    }
+
+    /// Drops the records of photos the app no longer holds (``CameraIntent/clearReleasedPhotos``;
+    /// issue #327, decision 214), and those photos from ``lastPressPhotos``, so Last Photo is
+    /// empty until the next photo. While a photo or a series is being taken or saved
+    /// (``photoSizeChangeBlocker``), the press's photos keep their records and
+    /// ``lastPressPhotos`` is left as it is: the press's result (Last Photo, Shortcuts, the Apple
+    /// Watch) is read from it when the press ends.
+    func clearReleasedPhotos() {
+        let dropped = sessionPhotos.dropReleasedRecords(keeping: photosKeptByClearing)
+        guard photoSizeChangeBlocker == nil, !dropped.isEmpty else { return }
+        lastPressPhotos.removeAll { dropped.contains($0) }
+    }
+
+    /// The photos whose records ``clearReleasedPhotos()`` keeps whatever they hold: the press's
+    /// photos while a photo or a series is being taken or saved, otherwise none.
+    private var photosKeptByClearing: [SavedPhoto] {
+        photoSizeChangeBlocker != nil ? lastPressPhotos : []
+    }
+
+    /// Whether ``CameraIntent/clearReleasedPhotos`` would drop a record now: a photo the app no
+    /// longer holds (``SessionPhoto/isReleased``) that isn't part of a press still being taken or
+    /// saved. An interface offers its Clear action only then (issue #327).
+    public var canClearReleasedPhotos: Bool {
+        let kept = photosKeptByClearing
+        return sessionPhotos.photos.contains { $0.isReleased && !kept.contains($0.photo) }
     }
 
     /// Adds a saved photo and its preview to ``sessionPhotos``, and the photo to

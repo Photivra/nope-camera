@@ -706,7 +706,6 @@
 5 3 NopeAppUITests/testPrivacyCoverHidesTheShareStep 29 31
 3 2 NopeAppUITests/testShareAsSavedSharesTheSavedFilesUnderARandomName 42 21
 8 3 NopeAppUITests/testCancelOnTheSummarySharesNothing 33 24
-1 5 NopeAppUITests/testShareIsUnavailableOnceTheAppLeavesTheForeground 25 27
 5 4 NopeAppUITests/testShareAsSavedNamesTheFilesByTheDateTheyHold 32 30
 3 5 NopeAppUITests/testAsSavedConfirmsAPairThatHoldsItsLocation 34 41
 2 4 NopeAppUITests/testNeutralFileNamesGivesTheSavedFilesARandomName 25 32
@@ -854,3 +853,6 @@
 3 4 NopeAppUITests/testDarkThemesAreMeasuredOnEveryScreenLastThree 159e 159e
 2 5 NopeAppUITests/testDarkOrangeThemePassesTheAudits 58e 58e
 6 2 NopeAppUITests/testATapOnAColorRowsNameOpensTheSystemPicker 40e 40e
+9 3 NopeAppUITests/testClearingSavedInPhotos 90e 90e
+8 7 NopeAppUITests/testClosingTheSteadyHint 60e 60e
+5 5 NopeAppUITests/testShareIsUnavailableOnceTheFilesAreReleased 27 28

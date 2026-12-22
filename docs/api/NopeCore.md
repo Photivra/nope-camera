@@ -1906,6 +1906,19 @@ case dismissCloseUpSuggestion
 
 Hide the suggestion to switch to the ultra wide lens until the lens changes.
 
+## `AutoControlIntent/dismissSteadyHint`
+
+public, declared in `Sources/NopeCore/AutoControls.swift`
+
+```swift
+case dismissSteadyHint
+```
+
+Hide "Hold it steady or use a tripod." (``CameraModel/showsSteadyHint``) until the shutter
+is fast enough again (issue #258, decision 170 (a) of docs/plans/1.2.0.md): it returns the
+next time the shutter is too slow to hold. It doesn't change the person's Show Steady Hint
+setting. Ignored while the hint isn't wanted, so it never hides a later one in advance.
+
 ## `AutoControlIntent/focusAndExpose(at:)`
 
 public, declared in `Sources/NopeCore/AutoControls.swift`
@@ -4348,6 +4361,21 @@ running or a photo is already being taken.
 The ``DriveModel/mode`` applies: a timer mode starts the countdown and burst mode starts
 a burst. While a countdown or burst runs, it stops it instead.
 
+## `CameraIntent/clearReleasedPhotos`
+
+public, declared in `Sources/NopeCore/CameraIntent.swift`
+
+```swift
+case clearReleasedPhotos
+```
+
+Drop the records of the photos the app no longer holds, those the Last Photo viewer shows
+as "Saved in Photos" (no preview and no files to share), so Last Photo is empty until the
+next photo (issue #327, decision 214). Send it from the viewer's Clear action and Last
+Photo's accessibility action. The photos of a press still being taken or saved keep their
+records, and so do photos whose preview or files the app still holds. Photos is not
+touched: the app has add-only access. Leaving the foreground does the same.
+
 ## `CameraIntent/comparison(_:)`
 
 public, declared in `Sources/NopeCore/CameraIntent.swift`
@@ -4541,8 +4569,9 @@ case setInForeground(Bool)
 The app came back to the foreground (`true`) or went to the background (`false`). Send it
 whenever the scene phase changes to or from the background (issue #64).
 
-Leaving closes the Last Photo viewer and releases the previews in
-``CameraModel/sessionPhotos`` (docs/PRIVACY.md), ends every shutter press that is down
+Leaving closes the Last Photo viewer, releases the previews in
+``CameraModel/sessionPhotos`` and drops the records of the photos released, as
+``clearReleasedPhotos`` does (docs/PRIVACY.md; issue #327), ends every shutter press that is down
 (``CameraModel/cancelShutterHolds()``), and cancels the self-timer, because the camera stops and can't take its photo. With
 the astro helper on, leaving pauses its frames instead (``AstroModel/isPaused``), or, during
 its start delay, starts the run paused; coming back with the camera running counts the
@@ -5056,6 +5085,18 @@ public (SPI, not promised), declared in `Sources/NopeCore/CameraModel+PhotoSize.
 Whether a photo size change may restart the camera now: no photo is being taken or saved,
 and no series is in progress.
 
+## `CameraModel/canClearReleasedPhotos`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var canClearReleasedPhotos: Bool { get }
+```
+
+Whether ``CameraIntent/clearReleasedPhotos`` would drop a record now: a photo the app no
+longer holds (``SessionPhoto/isReleased``) that isn't part of a press still being taken or
+saved. An interface offers its Clear action only then (issue #327).
+
 ## `CameraModel/canExposureBracket`
 
 public, declared in `Sources/NopeCore/CameraModel+FocusBracket.swift`
@@ -5268,6 +5309,21 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 ```
 
 The state of the most recent capture.
+
+## `CameraModel/clearReleasedPhotos()`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor func clearReleasedPhotos()
+```
+
+Drops the records of photos the app no longer holds (``CameraIntent/clearReleasedPhotos``;
+issue #327, decision 214), and those photos from ``lastPressPhotos``, so Last Photo is
+empty until the next photo. While a photo or a series is being taken or saved
+(``photoSizeChangeBlocker``), the press's photos keep their records and
+``lastPressPhotos`` is left as it is: the press's result (Last Photo, Shortcuts, the Apple
+Watch) is read from it when the press ends.
 
 ## `CameraModel/clock`
 
@@ -7571,7 +7627,8 @@ while the person's Show Steady Hint is on (``SaveSettings/showsSteadyHint``, iss
 Astro's long exposures are meant for a tripod, and its own guidance already says "Use a
 tripod.", so the hint would only repeat it (the Astro screens in docs/design draw no hint).
 The setting hides only this hint; when a shutter is slow is decided as before. Interfaces
-show the hint from this property.
+show the hint from this property. Closing it (``AutoControlIntent/dismissSteadyHint``)
+hides it until the shutter is fast enough again (issue #258).
 
 ## `CameraModel/shutter(_:from:press:)`
 
@@ -31300,6 +31357,17 @@ internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
 
 Hides the close-up suggestion until the lens changes.
 
+## `ManualControlsModel/dismissSteadyHint()`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
+
+```swift
+@MainActor func dismissSteadyHint()
+```
+
+Hides the steady hint until the shutter is fast enough again (issue #258, decision 170
+(a)). Only while the hint is wanted: closing it can't hide a hint that hasn't come yet.
+
 ## `ManualControlsModel/driveOptions`
 
 public, declared in `Sources/NopeCore/ManualControlsModel.swift`
@@ -32067,6 +32135,21 @@ internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
 ```
 
 Turns the camera's readings on, once.
+
+## `ManualControlsModel/steadyHintDismissed`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var steadyHintDismissed: Bool { get set }
+```
+
+Whether the person closed "Hold it steady or use a tripod." while it was wanted
+(``AutoControlIntent/dismissSteadyHint``). Cleared once ``showsSteadyHint`` turns `false`,
+that is, once the shutter is fast enough again or the readings start over (issue #258,
+decision 170 (a)), so the hint returns the next time the shutter is too slow to hold.
+``CameraModel/showsSteadyHint`` reads it; ``showsSteadyHint`` itself still says what the
+camera finds.
 
 ## `ManualControlsModel/stepExposureCompensation(by:)`
 
@@ -50381,6 +50464,18 @@ Creates a record.
   - preview: The compressed preview, or `nil`.
   - previewWasReleased: Whether a preview was made and released, so `preview` is `nil`.
 
+## `SessionPhoto/isReleased`
+
+public, declared in `Sources/NopeCore/SessionPhotos.swift`
+
+```swift
+var isReleased: Bool { get }
+```
+
+Whether the app no longer holds the photo: no preview and no saved files. A viewer shows
+it as "Saved in Photos", and clearing drops its record (``CameraIntent/clearReleasedPhotos``;
+issue #327).
+
 ## `SessionPhoto/lens`
 
 public, declared in `Sources/NopeCore/SessionPhotos.swift`
@@ -50493,7 +50588,9 @@ the model is given. The rules, which no limit changes (AGENTS.md, "Photos never 
 - Decoded pixels are not kept here: ``picture(of:maximumPixelSize:)`` decodes on request, and
   a viewer keeps decoded pictures only for the page shown and its two neighbors.
 - The records (``SessionPhoto/photo`` with the thumbnail and the details, the lens and the
-  time) stay in memory until the app quits, as the thumbnail and Photo Details always have.
+  time) of photos whose preview and files the app no longer holds are dropped when the app
+  leaves the foreground and when the person clears them (``CameraIntent/clearReleasedPhotos``;
+  issue #327, decision 214). Before 1.2 they stayed until the app quit.
 - The saved files of the newest photos are held so they can be shared (issue #132; decision
   36 (a) of docs/plans/1.1.0.md): in memory only, never on disk, at most
   ``ViewerLimits/maximumHeldFileBytes`` in all; holding a newer photo's files releases the
@@ -50538,6 +50635,22 @@ internal, declared in `Sources/NopeCore/SessionPhotos.swift`
 ```
 
 Decodes previews, or `nil` when this model makes none.
+
+## `SessionPhotos/dropReleasedRecords(keeping:)`
+
+internal, declared in `Sources/NopeCore/SessionPhotos.swift`
+
+```swift
+@discardableResult @MainActor func dropReleasedRecords(keeping kept: [SavedPhoto]) -> [SavedPhoto]
+```
+
+Drops the records of photos the app no longer holds: no preview and no saved files
+(issue #327, decision 214). Privacy: what the app no longer needs to show or share leaves
+memory (AGENTS.md, "Photos never linger"; docs/PRIVACY.md).
+
+- Parameter kept: Photos whose records stay whatever they hold: those of a press whose
+  photos are still being taken or saved.
+- Returns: The photos whose records were dropped, oldest first.
 
 ## `SessionPhotos/heldFileBytes`
 

@@ -70,7 +70,7 @@ struct PhotoViewerTests {
         #expect(PhotoViewerFacts.spokenValue(of: processed, isZoomed: false) == "Saved. Not signed: signing is off in Settings.")
         let released = Self.photo(1, preview: nil, released: true)
         #expect(PhotoViewerFacts.spokenValue(of: released, isZoomed: true).hasSuffix(
-            "Saved in Photos. Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full or share it, open the Photos app. When Sharing doesn't apply there."))
+            "Saved in Photos. Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full or share it, open the Photos app. The When Sharing setting doesn't apply to photos shared from there."))
         #expect(PhotoViewerFacts.spokenValue(of: released, isZoomed: false, sharesFile: true).hasSuffix(
             "Saved in Photos. Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full, open the Photos app."))
     }
@@ -81,7 +81,7 @@ struct PhotoViewerTests {
         #expect(PhotoViewerText.noPreviewTitle(makesPreviews: true, wasReleased: true) == "Saved in Photos")
         let dimmed = PhotoViewerText.noPreviewSentence(makesPreviews: true, wasReleased: true, sharesFile: false)
         #expect(dimmed == PhotoViewerText.savedInPhotosShareSentence)
-        #expect(dimmed.hasSuffix("To see this one in full or share it, open the Photos app. When Sharing doesn't apply there."))
+        #expect(dimmed.hasSuffix("To see this one in full or share it, open the Photos app. The When Sharing setting doesn't apply to photos shared from there."))
         let held = PhotoViewerText.noPreviewSentence(makesPreviews: true, wasReleased: true, sharesFile: true)
         #expect(held == PhotoViewerText.savedInPhotosSentence)
         #expect(held.hasSuffix("To see this one in full, open the Photos app."))

@@ -416,7 +416,7 @@ struct KeepScreenOnTests {
         let actions: [CameraIntent] = [
             .selectLens("wide"), .capture, .manual(.allAuto), .setCleanView(false), .drive(.cancelTimer),
             .auto(.setFollowsFaces(true)), .light(.setTorch(false)), .astro(.stop), .bracket(.setOn(false)),
-            .comparison(.close), .setViewerOpen(true), .dismissFailure,
+            .comparison(.close), .setViewerOpen(true), .dismissFailure, .clearReleasedPhotos,
         ]
         for intent in actions { #expect(intent.isActivity, "\(intent)") }
     }

@@ -13,6 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Package: a signed processed photo that an app asks for at balanced or quality prioritization names the IPTC digital source type `computationalCapture`; every other file keeps `digitalCapture`, including every file Photivra Nope Camera saves (#206).
 
 ### Changed
+- Last Photo: leaving the app now also clears the photos whose previews it let go, so Last Photo is empty when you come back, and the viewer's "Saved in Photos" screen has Clear, which empties Last Photo until the next photo. Nothing is removed from Photos. The sentence on that screen now ends "The When Sharing setting doesn't apply to photos shared from there." (issue #327).
+- The hint "Hold it steady or use a tripod." has a close button. A closed hint stays away until the shutter is fast enough again, and returns the next time it is too slow to hold; Show Steady Hint in Settings is unchanged (issue #258).
 - HEIF and JPEG copies are always saved at maximum quality, and the HEIF Compression and JPEG Compression choices are removed. The processed photo of a lens without RAW and the DNG's preview for file browsers are also saved at maximum quality, and the preview's size limit is raised from 300,000 bytes to 1,048,576 bytes so it fits, so each DNG can be up to about 0.7 MB larger (#206).
 - Appearance: every theme name is one word or a dark version of one; Hot Pink is now Pink and Purple and Yellow is now Purple. Only the names change: a chosen theme and saved presets keep working. White now sits beside Standard (#298).
 - Help: the Last Photo and Appearance topics no longer mention version 1.0.
@@ -51,6 +53,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `NopeSettings.showsNoRAWOnLensButtons` stores Show No RAW on Lens Buttons, and `FactorySettings` takes its factory value (#267).
 - A HEIF or JPEG copy can take a tone curve of 2 to 64 points and a color table (`.cube`), chosen for each copy (`CopyRendering`); the viewfinder can draw through a color table (`viewfinderColorTable(_:)`).
 - Picture styles: a library of the person's own `.cube` tables (`PictureStyleLibrary`, `PictureStyles`, `PictureStyleFileStore`, `PictureStyleBackup`), applied to copies in a color space the app chooses (`ColorTableSpace`, `PictureStyleRenderingOptions`), named in the signature only behind a switch (`MetadataSettings.namesPictureStyle`). Presets save which styles are on (`SettingsPreset.enabledPictureStyles`). Before 1.2.0 shipped, `CopyLook`'s initializer gained `colorTableSpace`, `PhotoFile`'s gained `pictureStyle`, and `SettingsPreset` and `SettingsPresets` gained optional style parameters.
+- New in the stable interface: `AutoControlIntent.dismissSteadyHint` closes the steady hint until the shutter is fast enough again (issue #258); `CameraIntent.clearReleasedPhotos`, `CameraModel.canClearReleasedPhotos` and `SessionPhoto.isReleased` clear the records of photos the app no longer holds (issue #327). The baseline in `scripts/package-api-baseline.txt` records them.
 
 ### Fixed
 - Details in Each Photo: after location access is declined, the note on how to allow it shows every time; a check of the access made as the page opened could finish later and hide it (issue #339).

@@ -882,8 +882,12 @@
       "comment" : "In the photo details, for a file the phone's camera processed (a lens without RAW): the app didn't change its picture. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
-    "Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full or share it, open the Photos app. When Sharing doesn't apply there." : {
-      "comment" : "Under \"Saved in Photos\" in the Last Photo viewer when the app holds neither the preview nor the files. Keep \"Photivra Nope Camera\" unchanged. \"When Sharing\" is the setting's name. Says \"open the Photos app\", not \"open it in Photos\": the app can't open Photos at this photo. Must not claim more than the English. Draft for the Honesty review.",
+    "Removes the photos Photivra Nope Camera no longer holds from Last Photo. They stay in Photos." : {
+      "comment" : "VoiceOver hint of Clear in the Last Photo viewer and on Last Photo. Keep \"Photivra Nope Camera\" unchanged. \"Photos\" is the system photo library app. Must not claim more than the English. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full or share it, open the Photos app. The When Sharing setting doesn't apply to photos shared from there." : {
+      "comment" : "Under \"Saved in Photos\" in the Last Photo viewer when the app holds neither the preview nor the files (string 525, a complete sentence since 1.2, issue #327). Keep \"Photivra Nope Camera\" unchanged. \"When Sharing\" is the setting's name. Says \"open the Photos app\", not \"open it in Photos\": the app can't open Photos at this photo. Must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full, open the Photos app." : {
