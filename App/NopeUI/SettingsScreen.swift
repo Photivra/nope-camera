@@ -314,7 +314,7 @@ public struct SettingsScreen: View {
             privacySection
             cameraSection
             screenSection
-            if availability.offersLightMeter {
+            if !rows(in: .lightMeter).isEmpty {
                 lightMeterSection
             }
             moreSection
@@ -570,7 +570,9 @@ public struct SettingsScreen: View {
     /// Screen, so people who don't use the Light Meter never meet it on the Light Meter page.
     private var lightMeterSection: some View {
         Section {
-            MeterMatchSettingRow(settings: settings)
+            ForEach(rows(in: .lightMeter), id: \.self) { _ in
+                MeterMatchSettingRow(settings: settings)
+            }
         } header: {
             Text(SettingsText.lightMeter)
         }
