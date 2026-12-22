@@ -67,10 +67,6 @@
     "title": "Copy Size",
     "place": "Photos › HEIF and JPEG Copies"
   },
-  "settings.copies.heifBitDepth": {
-    "title": "HEIF Bit Depth",
-    "place": "Photos › HEIF and JPEG Copies"
-  },
   "settings.copies.development": {
     "title": "Development",
     "place": "Photos › HEIF and JPEG Copies"

@@ -43,9 +43,9 @@
     "text": "16 MB",
     "compare": "CubeFile.maximumFileSize in whole megabytes of 1,048,576 bytes (Sources/NopeCore/ColorLookupTable.swift)"
   },
-  "copies.heifBitDepthDefault": {
+  "copies.heifBitDepth": {
     "text": "10-bit",
-    "compare": "CopiesSettingsView.title(of:) of DevelopedFileOptions().heifBitDepth, HEIFBitDepth.ten"
+    "compare": "FilesConfig.heifBitDepth's rawValue, HEIFBitDepth.ten (App/NopeUI/Configs/FilesConfig.swift)"
   },
   "copies.colorSpaces": {
     "text": "Display P3 or sRGB",

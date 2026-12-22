@@ -2311,7 +2311,8 @@ final class NopeAppUITests: XCTestCase {
         // No compression rows: the copies are always at maximum quality (2026-12-19).
         XCTAssertFalse(element(app, containing: "HEIF Compression").exists)
         XCTAssertFalse(element(app, containing: "JPEG Compression").exists)
-        XCTAssertTrue(element(app, containing: "HEIF Bit Depth").exists)
+        // No bit depth row: a HEIF copy is always 10-bit (2026-12-22).
+        XCTAssertFalse(element(app, containing: "HEIF Bit Depth").exists)
         XCTAssertFalse(app.buttons["Restore Defaults"].exists)
         chooseCopiesOption(app, "sRGB", inRow: "settings.copies.colorSpace")
         let restore = app.buttons["Restore Defaults"]

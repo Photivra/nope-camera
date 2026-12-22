@@ -738,13 +738,15 @@ copy. Orientation is a locked item and the read-back accepts all eight values.
 
 ### Developed file options
 
-Settings › Photos › HEIF and JPEG Copies (issue #57; File Options before 1.0.0): the HEIF bit
-depth (10 or 8), the color space (Display P3 or sRGB) and the copy size (full, half or a quarter
+Settings › Photos › HEIF and JPEG Copies (issue #57; File Options before 1.0.0): the color
+space (Display P3 or sRGB) and the copy size (full, half or a quarter
 of the RAW's width and height). They change only how the developed copies are encoded, never the
 RAW; the only metadata they touch is EXIF `PixelXDimension` and `PixelYDimension` of a smaller
 copy, set to its size. The defaults are the earlier encoding. The copies are always compressed at
 maximum quality, 1.0 (`FilesConfig.copyQuality`; maintainer's decision of 2026-12-19); there is
-no compression setting, and a lower quality saved before is ignored. Every combination is encoded and read back in the unit tests. The full list of what an
+no compression setting, and a lower quality saved before is ignored. A HEIF copy is always 10-bit
+(`FilesConfig.heifBitDepth`; maintainer's decision of 2026-12-22) and a JPEG 8-bit; an 8-bit HEIF
+choice saved before is ignored. Every combination is encoded and read back in the unit tests. The full list of what an
 app can control, and what the app offers, is in
 [`research/capture-and-file-settings.md`](research/capture-and-file-settings.md).
 
@@ -807,8 +809,8 @@ allow, from the system's metadata. A tag the system adds that isn't listed here 
   re-encoded by the app (`docs/ARCHITECTURE.md`, "From capture to Photos").
 - **HEIF and JPEG developed from the RAW:** encoded by ImageIO from a rendered image that has no
   metadata, with the dictionary built from the DNG's (already allowlisted) metadata, orientation
-  "up", no embedded thumbnail, maximum quality, and the person's file options (HEIF bit depth,
-  color space; see "Developed file options"). The development demosaics the sensor data and
+  "up", no embedded thumbnail, maximum quality, a 10-bit HEIF, and the person's file options (color
+  space and size; see "Developed file options"). The development demosaics the sensor data and
   applies the file's white balance and color matrices, with noise reduction, sharpening, local
   contrast, local tone mapping and lens correction turned off, and with no tone curve (issue
   #353; `DevelopmentOptions.toneCurveAmount` 0 in `App/NopeUI/Configs/DevelopmentConfig.swift`):

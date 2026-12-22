@@ -2432,18 +2432,6 @@
       "comment" : "Grid style: three lines each way, dividing the picture into 4 by 4.",
       "extractionState" : "manual"
     },
-    "8-bit" : {
-      "comment" : "HEIF bit depth choice: 8 bits per color channel.",
-      "extractionState" : "manual"
-    },
-    "10-bit" : {
-      "comment" : "HEIF bit depth choice: 10 bits per color channel.",
-      "extractionState" : "manual"
-    },
-    "10-bit keeps smoother gradients. 8-bit files are smaller." : {
-      "comment" : "Explains the HEIF bit depth picker.",
-      "extractionState" : "manual"
-    },
     "About and Licenses" : {
       "comment" : "Settings row and screen title: version, license and third-party notices.",
       "extractionState" : "manual"
@@ -2880,7 +2868,7 @@
       "extractionState" : "manual"
     },
     "Files" : {
-      "comment" : "Heading in the photo details: the files saved for this photo.\nSection header on the HEIF and JPEG Copies page, above the bit depth, color space and size of the copies.",
+      "comment" : "Heading in the photo details: the files saved for this photo.\nSection header on the HEIF and JPEG Copies page, above the color space and size of the copies.",
       "extractionState" : "manual"
     },
     "Fired" : {
@@ -3036,10 +3024,6 @@
     },
     "HEIF and JPEG Copies" : {
       "comment" : "Settings row and screen title: how the HEIF and JPEG copies are developed from the RAW, and their file options. HEIF, JPEG and RAW are file format names.",
-      "extractionState" : "manual"
-    },
-    "HEIF Bit Depth" : {
-      "comment" : "Picker: bits per color channel of the HEIF copy. HEIF is a file format name.",
       "extractionState" : "manual"
     },
     "Hidden" : {

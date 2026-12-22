@@ -45,8 +45,6 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case copies = "settings.copies"
     /// The Development section of HEIF and JPEG Copies (issue #353; it replaces Look).
     case copiesDevelopment = "settings.copies.development"
-    /// HEIF Bit Depth, on HEIF and JPEG Copies.
-    case heifBitDepth = "settings.copies.heifBitDepth"
     /// Color Space, on HEIF and JPEG Copies.
     case colorSpace = "settings.copies.colorSpace"
     /// Copy Size, on HEIF and JPEG Copies.
@@ -257,7 +255,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .accessibilityShutterSound: .accessibility
         case .factoryDefaults, .saveCurrentSettings: .presets
         case .pairedWithRAW: .formats
-        case .copiesDevelopment, .heifBitDepth, .colorSpace, .copySize, .copiesRestoreDefaults:
+        case .copiesDevelopment, .colorSpace, .copySize, .copiesRestoreDefaults:
             .copies
         case .pictureStyleInUse, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles, .alsoSaveUnmodified:
             .pictureStyles
@@ -281,7 +279,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The group this item belongs to, or `nil` for Presets, which has none.
     var group: SettingsID? {
         switch self {
-        case .photos, .formats, .pairedWithRAW, .copies, .copiesDevelopment, .heifBitDepth, .colorSpace, .copySize,
+        case .photos, .formats, .pairedWithRAW, .copies, .copiesDevelopment, .colorSpace, .copySize,
             .copiesRestoreDefaults, .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles,
             .toneCurveWithStyles, .alsoSaveUnmodified, .photoSize, .mirrorFrontCamera, .distortionCorrection:
             .photos
@@ -648,8 +646,6 @@ enum SettingsText {
     static let copies = LocalizedStringResource("HEIF and JPEG Copies", bundle: bundle, comment: "Settings row and screen title: how the HEIF and JPEG copies are developed from the RAW, and their file options. HEIF, JPEG and RAW are file format names.")
     /// "Development".
     static let development = LocalizedStringResource("Settings section: Development", defaultValue: "Development", bundle: bundle, comment: "Section header on the HEIF and JPEG Copies page, and its Settings search result: how the app develops the HEIF and JPEG copies from the RAW (no tone curve). A heading, not a choice.")
-    /// "HEIF Bit Depth".
-    static let heifBitDepth = LocalizedStringResource("HEIF Bit Depth", bundle: bundle, comment: "Picker: bits per color channel of the HEIF copy. HEIF is a file format name.")
     /// "Color Space".
     static let colorSpace = LocalizedStringResource("Color Space", bundle: bundle, comment: "Picker: the color space of the HEIF and JPEG copies (Display P3 or sRGB).")
     /// "Copy Size".
@@ -793,7 +789,6 @@ enum SettingsText {
         case .pairedWithRAW: pairedWithRAW
         case .copies: copies
         case .copiesDevelopment: development
-        case .heifBitDepth: heifBitDepth
         case .colorSpace: colorSpace
         case .copySize: copySize
         case .copiesRestoreDefaults: restoreDefaults
