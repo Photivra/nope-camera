@@ -179,11 +179,11 @@ class PreviewHostView: UIView {
     /// Shows the layer's view, filling the host at once.
     ///
     /// The layer comes from a host of another size while a page opens or closes, often inside that
-    /// page's own animation. Without turning animations off, the picture grew from the other
-    /// host's size at the top left corner to this one's: UIKit animates the view's new frame, and
-    /// Core Animation the layers inside the preview layer, which belong to no view ("Implicit
-    /// animations", `CATransaction.setDisableActions(_:)`). The layout is done here so that it falls
-    /// inside the same transaction.
+    /// page's own animation. With animations on, UIKit animates the view's new frame from the other
+    /// host's size at the top left corner. Core Animation's implicit animations are turned off
+    /// too (`CATransaction.setDisableActions(_:)`), for the layers the preview layer may hold of
+    /// its own, which belong to no view (**assumption**, to be checked on a device). The layout is
+    /// done here so that it falls inside the same transaction.
     ///
     /// - Parameter view: The shared preview layer's view.
     func adopt(_ view: PreviewLayerView) {
