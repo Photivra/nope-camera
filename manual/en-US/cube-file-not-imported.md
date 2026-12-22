@@ -21,8 +21,8 @@ change.
   table; 33 is common.
 - **Table size not supported:** a table can have {fact:pictureStyles.tableSizes} steps for each
   color.
-- **Couldn't be read as a .cube table:** the file is damaged or incomplete. Download or export it
-  again.
+- **Not a .cube table the app can read:** the file is damaged, or uses something the app doesn't
+  support. Download or export it again as a 3D .cube file.
 
 If you pick more files than the library has room for, nothing is imported. Pick fewer, or delete
 [styles](topic:picture-styles#choose).

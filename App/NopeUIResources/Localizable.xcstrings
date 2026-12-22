@@ -416,10 +416,6 @@
       "comment" : "Focus bracket card while the series is paused: it goes on when the app is open and the camera runs again.",
       "extractionState" : "manual"
     },
-    "Couldn't be read as a .cube table: %lld." : {
-      "comment" : "Import alert: how many picked files couldn't be read as a .cube color table. .cube is a file name extension; keep it unchanged.",
-      "extractionState" : "manual"
-    },
     "Counts down before the first photo, and again when a paused series continues." : {
       "comment" : "Explanation under the Start Delay picker of Interval Shooting (issue #213).",
       "extractionState" : "manual"
@@ -666,6 +662,10 @@
     },
     "Not .cube files: %lld." : {
       "comment" : "Import alert: how many picked files weren't .cube files. .cube is a file name extension; keep it unchanged.",
+      "extractionState" : "manual"
+    },
+    "Not a .cube table the app can read: %lld. The file may be damaged, or written in a way the app doesn't support; see Help." : {
+      "comment" : "Import alert: how many picked files couldn't be read as a .cube color table, with what may be wrong. .cube is a file name extension; keep it unchanged. Help is the app's Help, opened with the question mark button.",
       "extractionState" : "manual"
     },
     "Not recorded" : {

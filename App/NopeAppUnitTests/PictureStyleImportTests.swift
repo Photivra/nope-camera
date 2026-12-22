@@ -154,7 +154,7 @@ struct PictureStylesTextTests {
         #expect(PictureStylesSettingsView.message(for: summary) == [
             "Styles added: 1.", "The backup's names, order and switches were restored.",
             "The backup's settings file didn't match the picked styles, so it wasn't used.",
-            "Not .cube files: 1.", "Too large: 1.", "Table size not supported: 1.", "Couldn't be read as a .cube table: 1.",
+            "Not .cube files: 1.", "Too large: 1.", "Table size not supported: 1.", "Not a .cube table the app can read: 1. The file may be damaged, or written in a way the app doesn't support; see Help.",
         ].joined(separator: " "))
     }
 

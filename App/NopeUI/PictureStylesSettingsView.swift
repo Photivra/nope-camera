@@ -291,7 +291,7 @@ struct PictureStylesSettingsView: View {
             sentences.append(String(localized: "Table size not supported: \(summary.unsupportedTableSizes).", bundle: .module, comment: "Import alert: how many picked .cube files had a table size the app doesn't accept."))
         }
         if summary.malformed > 0 {
-            sentences.append(String(localized: "Couldn't be read as a .cube table: \(summary.malformed).", bundle: .module, comment: "Import alert: how many picked files couldn't be read as a .cube color table. .cube is a file name extension; keep it unchanged."))
+            sentences.append(String(localized: "Not a .cube table the app can read: \(summary.malformed). The file may be damaged, or written in a way the app doesn't support; see Help.", bundle: .module, comment: "Import alert: how many picked files couldn't be read as a .cube color table, with what may be wrong. .cube is a file name extension; keep it unchanged. Help is the app's Help, opened with the question mark button."))
         }
         return sentences.joined(separator: " ")
     }
