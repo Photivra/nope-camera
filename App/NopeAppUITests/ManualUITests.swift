@@ -401,7 +401,9 @@ extension NopeAppUITests {
         // (`ManualTopicView`, `fixedSize(horizontal: false, vertical: true)`), so they are
         // measured whole at the largest text size below instead.
         try auditHelp(app, afterScrolling: true, measured: Self.fastShutterSettingButtons.map(\.label))
-        all.tap()
+        // Found again: the audit enlarges the text and sets it back, which can leave the list
+        // scrolled to another place, where it holds no row for the button.
+        helpElement(app, "help.allTopics").tap()
         XCTAssertTrue(app.navigationBars["Help"].appears(timeout: 5), "All Help Topics opens the home page")
         // Done is on the first page, as in Settings.
         app.navigationBars["Help"].buttons.firstMatch.tap()
