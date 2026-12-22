@@ -10,7 +10,9 @@ import Foundation
 ///
 /// ```swift
 /// let styles = PictureStyles(store: PictureStyleFileStore(folder: folder), capacity: 25)
-/// let result = await styles.importFiles(named: names) { PictureStyleFile(fileName: names[$0], data: read($0)) }
+/// let result = await styles.importFiles(named: names) { index, limit in
+///     PictureStyleFile(fileName: names[index], data: read(index, limit))
+/// }
 /// model.pictureStyles = styles.library
 /// ```
 @MainActor
@@ -54,21 +56,24 @@ public final class PictureStyles {
     }
 
     /// Imports picked files the way an interface should: the count of `.cube` files is checked
-    /// against the room first, before any file is read, and then the files are read and checked
-    /// one at a time off the main thread, each file's bytes let go once its table is read. The
-    /// library is saved when any style was added.
+    /// against the room first, before any file is read; which files to read is decided by name,
+    /// so a file that is neither a `.cube` file nor the first settings file is never read; then
+    /// the files are read and checked one at a time off the main thread, each file's bytes let
+    /// go once its table is read. A settings file is read only up to
+    /// ``PictureStyleBackup/maximumSettingsFileSize`` plus one byte. The library is saved, off the
+    /// main thread too, when any style was added.
     ///
-    /// While the files are read, ``isImporting`` is `true`, and a second import is refused as
-    /// not fitting (`room` 0) without reading anything.
+    /// While the files are read and saved, ``isImporting`` is `true`, and a second import is
+    /// refused as not fitting (`room` 0) without reading anything.
     ///
     /// - Parameters:
     ///   - fileNames: The picked files' names, in the order picked.
-    ///   - read: Reads the file at a place in `fileNames`; called once per file, off the main
-    ///     thread, in order.
+    ///   - read: Reads at most a number of bytes of the file at a place in `fileNames`; called at
+    ///     most once per file, off the main thread, in order.
     ///   - newID: Makes each new style's identifier; tests pass a fixed sequence.
     /// - Returns: What happened to each file, or that the selection didn't fit.
     public func importFiles(
-        named fileNames: [String], read: @escaping @Sendable (Int) -> PictureStyleFile,
+        named fileNames: [String], read: @escaping @Sendable (_ index: Int, _ limit: Int) -> PictureStyleFile,
         newID: () -> PictureStyleID = PictureStyleID.random
     ) async -> PictureStyleImportResult {
         let cubeCount = PictureStyleLibrary.cubeFileCount(fileNames)
@@ -76,11 +81,60 @@ public final class PictureStyles {
         guard cubeCount <= room else { return .notEnoughRoom(selected: cubeCount, room: room) }
         isImporting = true
         defer { isImporting = false }
-        let count = fileNames.count
+        let limits = Self.readLimits(fileNames)
         let readFiles = await Task.detached(priority: .userInitiated) {
-            (0..<count).map { PictureStyleLibrary.read(read($0)) }
+            fileNames.indices.map { index in
+                guard let limit = limits[index] else {
+                    // Not read: a later settings file is refused, any other file isn't a style.
+                    let content: PictureStyleLibrary.ReadFile.Content =
+                        PictureStyleBackup.isSettingsFile(fileNames[index]) ? .settings(Data()) : .refused(.notCubeFile)
+                    return PictureStyleLibrary.ReadFile(fileName: fileNames[index], content: content)
+                }
+                return PictureStyleLibrary.read(read(index, limit))
+            }
         }.value
-        return finish(library.add(readFiles, newID: newID))
+        let result = library.add(readFiles, newID: newID)
+        guard Self.addedAny(result) else { return result }
+        let saved = library.styles
+        let store = store
+        let failed = await Task.detached(priority: .userInitiated) {
+            do {
+                try store.save(saved)
+                return false
+            } catch {
+                return true
+            }
+        }.value
+        lastSaveFailed = failed
+        // A change made while the import was saved is saved again, so the store ends with it.
+        if library.styles != saved { save() }
+        return result
+    }
+
+    /// The most bytes to read of each picked file, or `nil` for a file not to read: a `.cube`
+    /// file's limit is ``CubeFile/maximumFileSize`` plus one byte, the first settings file's
+    /// ``PictureStyleBackup/maximumSettingsFileSize`` plus one byte.
+    ///
+    /// - Parameter fileNames: The files' names, in the order picked.
+    /// - Returns: One limit or `nil` per file.
+    static func readLimits(_ fileNames: [String]) -> [Int?] {
+        var sawSettings = false
+        return fileNames.map { name in
+            if PictureStyleBackup.isSettingsFile(name) {
+                defer { sawSettings = true }
+                return sawSettings ? nil : PictureStyleBackup.maximumSettingsFileSize + 1
+            }
+            return PictureStyleName.isCubeFileName(name) ? CubeFile.maximumFileSize + 1 : nil
+        }
+    }
+
+    /// Whether an import added a style.
+    ///
+    /// - Parameter result: The import's result.
+    /// - Returns: Whether any item is ``PictureStyleImportItem/added(_:)``.
+    static func addedAny(_ result: PictureStyleImportResult) -> Bool {
+        guard case .finished(let items) = result else { return false }
+        return items.contains { if case .added = $0 { true } else { false } }
     }
 
     /// Saves the library when an import added a style.
@@ -88,9 +142,7 @@ public final class PictureStyles {
     /// - Parameter result: The import's result.
     /// - Returns: The result.
     private func finish(_ result: PictureStyleImportResult) -> PictureStyleImportResult {
-        if case .finished(let items) = result, items.contains(where: { if case .added = $0 { true } else { false } }) {
-            save()
-        }
+        if Self.addedAny(result) { save() }
         return result
     }
 

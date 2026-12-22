@@ -42,11 +42,11 @@ public struct PictureStyleFileStore: PictureStyleStoring {
     /// The folder the styles are kept in. It is made on the first save.
     public let folder: URL
 
-    /// The largest index read, in bytes: 25 styles of a name of at most
-    /// ``PictureStyleName/maximumByteCount`` bytes, an identifier and a flag take under 10 KB, so
-    /// 64 KB leaves room for any library the app allows and stops a damaged file from being read
-    /// whole.
-    public static let maximumIndexSize = 64 * 1024
+    /// The largest index read, in bytes: a style of a name of at most
+    /// ``PictureStyleName/maximumByteCount`` bytes (escaped in JSON, at most six bytes each), an
+    /// identifier and a flag take under 1.6 KB, so 1 MB leaves room for a library of hundreds,
+    /// whatever capacity an app chooses, and stops a damaged file from being read whole.
+    public static let maximumIndexSize = 1024 * 1024
 
     /// The index's file name.
     static let indexName = "styles.json"
@@ -117,7 +117,8 @@ public struct PictureStyleFileStore: PictureStyleStoring {
 
     /// Reads the index, and checks that each style's table is there, without reading the tables.
     ///
-    /// An index larger than ``maximumIndexSize`` or that isn't a JSON list reads as no styles.
+    /// An index that is missing, larger than ``maximumIndexSize`` or that isn't a JSON list
+    /// reads as the styles of the table files in the folder (``recovered()``).
     /// An entry that doesn't decode, repeats an identifier, has a name that cleans to nothing,
     /// or whose table file is missing or has the wrong length, is left out. A table whose values
     /// fail the checks when it is first read leaves its style without a table
@@ -125,7 +126,7 @@ public struct PictureStyleFileStore: PictureStyleStoring {
     ///
     /// - Returns: The styles, in order.
     public func load() -> [PictureStyle] {
-        guard let entries = readIndex() else { return [] }
+        guard let entries = readIndex() else { return recovered() }
         var seen: Set<PictureStyleID> = []
         return entries.compactMap { entry in
             guard seen.insert(entry.id).inserted, let name = PictureStyleName.cleaned(entry.name),
@@ -134,6 +135,34 @@ public struct PictureStyleFileStore: PictureStyleStoring {
             return PictureStyle(id: entry.id, name: name, isEnabled: entry.isEnabled, source: source)
         }
     }
+
+    /// The styles whose table files are in the folder when the index is missing or can't be
+    /// read, so a damaged index loses the names, order and switches but not the tables. Each is
+    /// named "Style" and a number, in the order of its identifier, and is turned off, so nothing
+    /// changes on the camera until the person looks at them; the next save writes a new index.
+    /// At most ``maximumRecoveredStyles`` are read.
+    ///
+    /// - Returns: The recovered styles.
+    func recovered() -> [PictureStyle] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        let ids = Set(names.compactMap { name -> PictureStyleID? in
+            let url = URL(fileURLWithPath: name)
+            guard [Self.tableExtension, PictureStyleName.cubeExtension].contains(url.pathExtension),
+                let uuid = UUID(uuidString: url.deletingPathExtension().lastPathComponent)
+            else { return nil }
+            return PictureStyleID(rawValue: uuid)
+        })
+        let sorted = ids.sorted { $0.rawValue.uuidString < $1.rawValue.uuidString }.prefix(Self.maximumRecoveredStyles)
+        let found = sorted.compactMap { id in tableSource(id).map { (id: id, source: $0) } }
+        return found.enumerated().map { number, style in
+            PictureStyle(
+                id: style.id, name: "\(PictureStyleBackup.fallbackFileName) \(number + 1)", isEnabled: false,
+                source: style.source)
+        }
+    }
+
+    /// The most styles recovered from table files: more than any library the app allows.
+    static let maximumRecoveredStyles = 100
 
     /// The index's entries, or `nil` when it is missing, too large or not a JSON list.
     ///

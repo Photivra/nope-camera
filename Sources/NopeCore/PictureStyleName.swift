@@ -114,12 +114,20 @@ public enum PictureStyleName {
     /// a space.
     static let blankCharacters: Set<UInt32> = [0x2800, 0xFFA0]
 
+    /// Characters that draw nothing on their own but shape the character before them, kept as
+    /// marks so an emoji keeps its look: the zero width joiner U+200D, which joins emoji into one
+    /// (Unicode Technical Standard #51, "Emoji ZWJ Sequences"), and the variation selectors
+    /// U+FE00 to U+FE0F, such as the emoji presentation selector U+FE0F. As marks they count
+    /// toward ``maximumMarksPerCharacter`` and are dropped with nothing before them.
+    static let emojiJoiners: Set<UInt32> = Set([0x200D] + Array(0xFE00...0xFE0F))
+
     /// Classifies a scalar by its Unicode general category.
     ///
     /// - Parameter scalar: The scalar.
     /// - Returns: What the cleaning does with it.
     static func kind(of scalar: Unicode.Scalar) -> ScalarKind {
         if scalar.properties.isWhitespace || blankCharacters.contains(scalar.value) { return .space }
+        if emojiJoiners.contains(scalar.value) { return .mark }
         if scalar.properties.isDefaultIgnorableCodePoint { return .removed }
         switch scalar.properties.generalCategory {
         case .control, .format, .privateUse, .surrogate, .unassigned: return .removed

@@ -57,6 +57,9 @@ struct PictureStylesSettingsView: View {
     /// Whether the backup couldn't be made.
     @State private var exportFailed = false
 
+    /// Whether the backup ZIP is being made.
+    @State private var isMakingBackup = false
+
     /// The types the Files picker offers: .cube tables, and the style settings file of a backup
     /// (plan section 4.6). A .cube file has no system type, so its extension names one.
     static let importTypes: [UTType] = [UTType(filenameExtension: PictureStyleName.cubeExtension) ?? .data, .json]
@@ -140,7 +143,7 @@ struct PictureStylesSettingsView: View {
         guard !urls.isEmpty else { return }
         Task {
             importSummary = PictureStyleImportSummary(
-                await PictureStyleFileReader.importFiles(at: urls, into: styles, inbox: PictureStyleFileReader.inbox))
+                await PictureStyleFileReader.importFiles(at: urls, into: styles, opened: true))
         }
     }
 
@@ -218,8 +221,13 @@ struct PictureStylesSettingsView: View {
                 }
             }
             Button { export() } label: { Text(SettingsText.exportPictureStyles) }
-                .disabled(styles.library.styles.isEmpty || staging == nil)
+                .disabled(styles.library.styles.isEmpty || staging == nil || isMakingBackup)
                 .settingsRow(.exportPictureStyles)
+            if isMakingBackup {
+                ProgressView {
+                    Text("Making Backup…", bundle: .module, comment: "Shown under Export Backup in Picture Styles while the backup ZIP of the styles is made.")
+                }
+            }
         } footer: {
             Text("Import picks one or more .cube files, or the files of a backup. A backup is one ZIP of your styles and their names, order and switches.", bundle: .module, comment: "Footer under Import and Export Backup in Picture Styles. .cube and ZIP are file name extensions or formats; keep them unchanged.")
         }
@@ -267,12 +275,14 @@ struct PictureStylesSettingsView: View {
 
     /// Makes the backup ZIP and shows the save panel, or says it couldn't be made.
     private func export() {
-        guard let staging else { return }
-        do {
-            exportFile = try PictureStyleBackup.makeArchive(of: styles.library, in: staging, archiver: SystemFolderArchiver())
-            isExporting = true
-        } catch {
-            exportFailed = true
+        guard let staging, !isMakingBackup else { return }
+        isMakingBackup = true
+        let library = styles.library
+        Task {
+            let file = await PictureStyleBackup.makeArchiveInBackground(of: library, in: staging, archiver: SystemFolderArchiver())
+            isMakingBackup = false
+            exportFile = file
+            if file == nil { exportFailed = true } else { isExporting = true }
         }
     }
 

@@ -18,24 +18,29 @@ enum PictureStyleFileReader {
 
     /// Imports picked or opened files into the library the safe way
     /// (`PictureStyles/importFiles(named:read:newID:)`): the count is checked before any file is
-    /// read, then each file is read off the main thread, one at a time. Files another app opened
-    /// pass `inbox`, which is deleted once the import ends, whatever its result.
+    /// read, then each file is read off the main thread, one at a time, up to its own limit.
+    /// Files another app opened pass `opened: true`: each of their copies is deleted once the
+    /// import ends, whatever its result. A file opened meanwhile, still waiting, is kept; what
+    /// is left is deleted when the app leaves the foreground
+    /// (`ScreenRequest.discardOpenedFiles(whileImporting:)`).
     ///
     /// - Parameters:
     ///   - urls: The files, in the order picked or opened.
     ///   - styles: The person's styles.
-    ///   - inbox: The folder iOS copied opened files into, or `nil` for picked files.
+    ///   - opened: Whether the files are copies iOS made of files another app opened.
     ///   - read: Reads at most a number of bytes from a file; tests pass a fake.
     /// - Returns: The import's result.
     @MainActor
     static func importFiles(
-        at urls: [URL], into styles: PictureStyles, inbox: URL? = nil,
+        at urls: [URL], into styles: PictureStyles, opened: Bool = false,
         read: @escaping @Sendable (URL, Int) throws -> Data = Self.readPrefix
     ) async -> PictureStyleImportResult {
-        let result = await styles.importFiles(named: urls.map(\.lastPathComponent)) { index in
-            file(at: urls[index], read: read)
+        let result = await styles.importFiles(named: urls.map(\.lastPathComponent)) { index, limit in
+            file(at: urls[index], limit: limit, read: read)
         }
-        if let inbox { try? FileManager.default.removeItem(at: inbox) }
+        if opened {
+            for url in urls { try? FileManager.default.removeItem(at: url) }
+        }
         return result
     }
 
@@ -48,7 +53,7 @@ enum PictureStyleFileReader {
     static func files(
         at urls: [URL], read: (URL, Int) throws -> Data = Self.readPrefix
     ) -> [PictureStyleFile] {
-        urls.map { file(at: $0, read: read) }
+        urls.map { file(at: $0, limit: readLimit, read: read) }
     }
 
     /// Reads one picked file.
@@ -59,12 +64,13 @@ enum PictureStyleFileReader {
     ///
     /// - Parameters:
     ///   - url: The picked file.
+    ///   - limit: The most bytes read.
     ///   - read: Reads at most a number of bytes from a file; tests pass a fake.
     /// - Returns: The file, named by the URL's last path component.
-    static func file(at url: URL, read: (URL, Int) throws -> Data = Self.readPrefix) -> PictureStyleFile {
+    static func file(at url: URL, limit: Int, read: (URL, Int) throws -> Data) -> PictureStyleFile {
         let isScoped = url.startAccessingSecurityScopedResource()
         defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
-        let data = (try? read(url, readLimit)) ?? Data()
+        let data = (try? read(url, limit)) ?? Data()
         return PictureStyleFile(fileName: url.lastPathComponent, data: data)
     }
 
@@ -73,9 +79,8 @@ enum PictureStyleFileReader {
     /// (`LSSupportsOpeningDocumentsInPlace` is `NO` in its Info.plist).
     ///
     /// Privacy (AGENTS.md, "Photos never linger", applied to every file the app is handed): the
-    /// whole folder is deleted after each import of opened files
-    /// (``importFiles(at:into:inbox:read:)``) and when the app leaves the foreground with
-    /// nothing waiting (`ScreenRequest.discardOpenedFiles(whileImporting:)`), so nothing opened
+    /// copies are deleted after their import (``importFiles(at:into:opened:read:)``), and the
+    /// whole folder when the app leaves the foreground with nothing waiting (`ScreenRequest.discardOpenedFiles(whileImporting:)`), so nothing opened
     /// stays in the app's container.
     static var inbox: URL {
         URL.documentsDirectory.appending(path: "Inbox", directoryHint: .isDirectory)

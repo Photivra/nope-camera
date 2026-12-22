@@ -87,6 +87,10 @@ struct PictureStyleLibraryTests {
         #expect(PictureStyleName.cleaned("Warm\u{2800}Film") == "Warm Film")
         #expect(PictureStyleName.cleaned("Warm \u{0301}Film") == "Warm Film")
         #expect(PictureStyleName.cleaned("Film\u{20DD}") == "Film\u{20DD}")
+        // Emoji keep their joiners and presentation selectors, but not on their own.
+        #expect(PictureStyleName.cleaned("\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}") == "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}")
+        #expect(PictureStyleName.cleaned("\u{2764}\u{FE0F} Film") == "\u{2764}\u{FE0F} Film")
+        #expect(PictureStyleName.cleaned("\u{200D}\u{FE0F}") == nil)
     }
 
     @Test func fileNamesLoseFoldersAndTheCubeExtension() {

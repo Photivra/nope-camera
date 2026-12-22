@@ -63,29 +63,44 @@ public enum PictureStyleBackup {
     }
 
     /// The files of a backup: each style's `.cube` file (a style whose stored table can't be
-    /// read is left out), named from its name with characters
-    /// that aren't safe in a file name removed and the name in its `TITLE` line where it can be
-    /// written, then the settings file.
+    /// read is left out), named from its name with characters that aren't safe in a file name
+    /// removed and the name in its `TITLE` line where it can be written, then the settings file.
+    ///
+    /// This holds every file in memory at once; ``makeArchive(of:in:archiver:)`` makes and
+    /// writes them one at a time instead (``eachFile(of:_:)``).
     ///
     /// - Parameter library: The person's styles.
     /// - Returns: The files, in library order, with the settings file last.
     public static func files(of library: PictureStyleLibrary) -> [PictureStyleFile] {
-        var taken: Set<String> = [settingsFileName.lowercased()]
         var files: [PictureStyleFile] = []
+        eachFile(of: library) { files.append($0) }
+        return files
+    }
+
+    /// Makes the files of a backup one at a time, in the order of ``files(of:)``, handing each
+    /// to `body` before the next is made, so only one table's text is in memory at once.
+    ///
+    /// - Parameters:
+    ///   - library: The person's styles.
+    ///   - body: Takes each file; an error it throws stops the backup.
+    /// - Throws: What `body` throws.
+    static func eachFile<Failure: Error>(
+        of library: PictureStyleLibrary, _ body: (PictureStyleFile) throws(Failure) -> Void
+    ) throws(Failure) {
+        var taken: Set<String> = [settingsFileName.lowercased()]
         var entries: [Settings.Entry] = []
         for style in library.styles {
             // A style whose stored table is damaged has nothing to back up.
             guard let table = style.table else { continue }
             let fileName = uniqueFileName(for: style.name, taken: &taken)
-            files.append(PictureStyleFile(fileName: fileName, data: Data(table.cubeText(title: style.name).utf8)))
+            try body(PictureStyleFile(fileName: fileName, data: Data(table.cubeText(title: style.name).utf8)))
             entries.append(Settings.Entry(name: style.name, file: fileName, enabled: style.isEnabled))
         }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         // Encoding plain strings, an integer and Booleans can't fail.
         let settings = try! encoder.encode(Settings(version: encodingVersion, styles: entries))
-        files.append(PictureStyleFile(fileName: settingsFileName, data: settings))
-        return files
+        try body(PictureStyleFile(fileName: settingsFileName, data: settings))
     }
 
     /// A `.cube` file name for a style, not yet used in the backup, compared without case.

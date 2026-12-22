@@ -347,7 +347,7 @@ struct ColorLookupTableTests {
         #expect(error(CubeText.data("TITLE \"a") + Data([0xFF, 0xFE]) + CubeText.data("\"\n" + valid)) == .invalidCharacter(line: 1))
         #expect(error("TITLE \"a\u{1B}\"\n" + valid) == .invalidCharacter(line: 1))
         // C1 controls and bidirectional formatting characters are refused in a title.
-        for refused in ["\u{85}", "\u{9F}", "\u{61C}", "\u{200E}", "\u{200F}", "\u{202A}", "\u{202E}", "\u{2066}", "\u{2069}"] {
+        for refused in ["\u{85}", "\u{9F}", "\u{61C}", "\u{200E}", "\u{200F}", "\u{2028}", "\u{2029}", "\u{202A}", "\u{202E}", "\u{2066}", "\u{2069}"] {
             #expect(error("TITLE \"a\(refused)b\"\n" + valid) == .invalidCharacter(line: 1))
         }
         #expect(!CubeReader.isRefusedInTitle("\u{2065}"))

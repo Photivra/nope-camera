@@ -65,29 +65,35 @@ struct PictureStyleImportTests {
     }
 
     @MainActor
-    @Test func openedFilesAreImportedThenTheInboxIsDeleted() async throws {
+    @Test func openedFilesAreImportedThenTheirCopiesAreDeleted() async throws {
         let inbox = FileManager.default.temporaryDirectory.appending(path: "PictureStyleImportTests-Inbox-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: inbox) }
         let file = inbox.appending(path: "Warm.cube")
         try Data("LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n".utf8).write(to: file)
-        // A copy left by an earlier opening goes too.
-        try Data("old".utf8).write(to: inbox.appending(path: "Old.cube"))
+        // A file opened meanwhile, still waiting to be imported, is kept.
+        let waiting = inbox.appending(path: "Waiting.cube")
+        try Data("x".utf8).write(to: waiting)
         let styles = PictureStyles(store: NoStore(), capacity: 2)
-        let result = await PictureStyleFileReader.importFiles(at: [file], into: styles, inbox: inbox)
+        let result = await PictureStyleFileReader.importFiles(at: [file], into: styles, opened: true)
         guard case .finished(let items) = result, case .added = items.first else {
             Issue.record("The opened file wasn't imported.")
             return
         }
         #expect(styles.library.styles.map(\.name) == ["Warm"])
-        #expect(!FileManager.default.fileExists(atPath: inbox.path))
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+        #expect(FileManager.default.fileExists(atPath: waiting.path))
     }
 
     @MainActor
-    @Test func pickedFilesUseTheReaderAndASelectionThatDoesntFitReadsNothing() async {
+    @Test func pickedFilesUseTheReaderAndASelectionThatDoesntFitReadsNothing() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PictureStyleImportTests-Picked-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
         let styles = PictureStyles(store: NoStore(), capacity: 1)
         let reads = Reads()
-        let urls = [URL(filePath: "/picked/A.cube"), URL(filePath: "/picked/B.cube")]
+        let urls = [folder.appending(path: "A.cube"), folder.appending(path: "B.cube")]
+        try Data("x".utf8).write(to: urls[0])
         let refused = await PictureStyleFileReader.importFiles(at: urls, into: styles) { _, limit in
             reads.add(limit)
             return Data()
@@ -100,6 +106,8 @@ struct PictureStyleImportTests {
         }
         #expect(read == .finished([.refused(fileName: "A", reason: .malformed)]))
         #expect(reads.all == [PictureStyleFileReader.readLimit])
+        // A picked file is never deleted.
+        #expect(FileManager.default.fileExists(atPath: urls[0].path))
     }
 
     @Test func theInboxIsInTheAppsDocuments() {

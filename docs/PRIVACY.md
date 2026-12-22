@@ -367,7 +367,8 @@ color tables the person imports. They change only the HEIF and JPEG copies, neve
   no imported byte is kept), and an index (`styles.json`) of each style's random identifier,
   name and switch. At most 25 styles. The index and every table are size-checked before they
   are read, and a table is read, through the same value checks, only when its style is first
-  used; a damaged index never leads to deleting the tables. No
+  used. A damaged index never leads to deleting the tables: their styles come back, turned off,
+  as "Style 1", "Style 2" and so on. A backup is made and written one file at a time. No
   photo, location, date or device identifier. Device backups include the folder as they include
   the app's other data; the app never syncs or sends it. The app bundles no style.
 - **The Lock Screen camera** never reads the folder and applies no style.

@@ -80,7 +80,7 @@ struct PictureStyleStoreTests {
         #expect(store.load() == [first, second])
     }
 
-    @Test func aDamagedEntryIsLeftOutAndADamagedIndexOpensEmpty() throws {
+    @Test func aDamagedEntryIsLeftOutAndADamagedIndexKeepsTheTables() throws {
         let folder = Self.folder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let store = PictureStyleFileStore(folder: folder)
@@ -97,10 +97,11 @@ struct PictureStyleStoreTests {
         renamed[3].name = "\u{202E}"
         try JSONEncoder().encode(renamed).write(to: index)
         #expect(store.load() == [kept])
+        // A damaged index: the styles whose tables are readable come back, unnamed and off.
         try Data(count: PictureStyleFileStore.maximumIndexSize + 1).write(to: index)
-        #expect(store.load().isEmpty)
+        #expect(store.load().map(\.id) == [kept.id, broken.id, unnamed.id].filter { store.tableSource($0) != nil })
         try Data("not json".utf8).write(to: index)
-        #expect(store.load().isEmpty)
+        #expect(store.load().allSatisfy { !$0.isEnabled })
     }
 
     @Test func aFolderThatCantBeWrittenFails() throws {

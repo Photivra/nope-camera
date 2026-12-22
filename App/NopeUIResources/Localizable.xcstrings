@@ -616,6 +616,10 @@
       "comment" : "Explanation of the Astro switch in Interval Shooting: the night sky helper takes long exposures one after another (issue #214). Astro is the helper's name on the camera.",
       "extractionState" : "manual"
     },
+    "Making Backup…" : {
+      "comment" : "Shown under Export Backup in Picture Styles while the backup ZIP of the styles is made.",
+      "extractionState" : "manual"
+    },
     "Making the Preview" : {
       "comment" : "Timing in the photo details: making the small preview picture inside the RAW file that file browsers show, and placing it in the file.",
       "extractionState" : "manual"

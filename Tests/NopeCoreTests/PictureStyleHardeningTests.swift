@@ -216,7 +216,7 @@ struct PictureStyleHardeningTests {
         let table = store.tableURL(kept.id)
         // Too large to read: the library opens empty, and the next save keeps the old table.
         try Data(count: PictureStyleFileStore.maximumIndexSize + 1).write(to: store.indexURL)
-        #expect(store.load().isEmpty)
+        #expect(store.load().map(\.name) == ["Style 1"])
         try store.save([])
         #expect(FileManager.default.fileExists(atPath: table.path))
         // Not a JSON list: the same.
@@ -229,6 +229,28 @@ struct PictureStyleHardeningTests {
         try store.save([])
         #expect(!FileManager.default.fileExists(atPath: table.path))
         #expect(!FileManager.default.fileExists(atPath: store.legacyTableURL(kept.id).path))
+    }
+
+    @Test func aLostIndexIsRebuiltFromTheTableFiles() throws {
+        let store = Self.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        #expect(store.load().isEmpty)
+        let first = Self.style(try Self.table(), name: "First", number: 1)
+        let second = Self.style(try Self.table(), name: "Second", number: 2)
+        let third = Self.style(try Self.table(), name: "Third", number: 3)
+        try store.save([third, first, second])
+        // An earlier build's table counts too; other files and a damaged table don't.
+        try FileManager.default.moveItem(at: store.tableURL(second.id), to: store.legacyTableURL(second.id))
+        try Data(PictureStyleStoreTests.table().cubeText(title: nil).utf8).write(to: store.legacyTableURL(second.id))
+        try Data("x".utf8).write(to: store.tableURL(third.id))
+        try Data("x".utf8).write(to: store.folder.appendingPathComponent("notes.table"))
+        try FileManager.default.removeItem(at: store.indexURL)
+        let recovered = store.load()
+        #expect(recovered.map(\.id) == [first.id, second.id])
+        #expect(recovered.map(\.name) == ["Style 1", "Style 2"])
+        #expect(recovered.allSatisfy { !$0.isEnabled })
+        try store.save(recovered)
+        #expect(store.load().map(\.name) == ["Style 1", "Style 2"])
     }
 
     @Test func aStyleWithoutATableOrAFileIsLeftOutOfTheIndex() throws {
@@ -274,7 +296,7 @@ struct PictureStyleHardeningTests {
         let styles = PictureStyles(store: PictureStyleStoreTests.FakeStore(), capacity: 2)
         let reads = Counter()
         let names = ["A.cube", "B.cube", "C.cube", "Picture Styles.json"]
-        let result = await styles.importFiles(named: names) { index in
+        let result = await styles.importFiles(named: names) { index, _ in
             reads.increment()
             return Self.cubeFile(names[index])
         }
@@ -289,7 +311,7 @@ struct PictureStyleHardeningTests {
         let reads = Counter()
         let ids = PictureStyleLibraryTests.IDSequence()
         let names = ["A.cube", "notes.txt", "B.cube"]
-        let result = await styles.importFiles(named: names, read: { index in
+        let result = await styles.importFiles(named: names, read: { index, _ in
             reads.increment()
             return Self.cubeFile(names[index])
         }, newID: ids.make)
@@ -299,11 +321,12 @@ struct PictureStyleHardeningTests {
                     .added(PictureStyleLibraryTests.id(1)), .refused(fileName: "notes.txt", reason: .notCubeFile),
                     .added(PictureStyleLibraryTests.id(2)),
                 ]))
-        #expect(reads.value == 3)
+        // The file that isn't a .cube file is refused by its name, without being read.
+        #expect(reads.value == 2)
         #expect(store.saves == 1)
         #expect(styles.library.styles.map(\.name) == ["A", "B"])
         // Nothing added: nothing saved.
-        _ = await styles.importFiles(named: ["x.txt"]) { _ in PictureStyleFile(fileName: "x.txt", data: Data()) }
+        _ = await styles.importFiles(named: ["x.txt"]) { _, _ in PictureStyleFile(fileName: "x.txt", data: Data()) }
         #expect(store.saves == 1)
     }
 
@@ -311,14 +334,14 @@ struct PictureStyleHardeningTests {
         let styles = PictureStyles(store: PictureStyleStoreTests.FakeStore(), capacity: 3)
         let gate = DispatchSemaphore(value: 0)
         let first = Task {
-            await styles.importFiles(named: ["A.cube"]) { _ in
+            await styles.importFiles(named: ["A.cube"]) { _, _ in
                 gate.wait()
                 return Self.cubeFile("A.cube")
             }
         }
         while !styles.isImporting { await Task.yield() }
         let reads = Counter()
-        let second = await styles.importFiles(named: ["B.cube"]) { _ in
+        let second = await styles.importFiles(named: ["B.cube"]) { _, _ in
             reads.increment()
             return Self.cubeFile("B.cube")
         }
@@ -332,6 +355,89 @@ struct PictureStyleHardeningTests {
         }
         #expect(!styles.isImporting)
         #expect(styles.library.styles.count == 1)
+    }
+
+    @Test func onlyTheFirstSettingsFileIsReadAndOnlyUpToItsLimit() async {
+        #expect(
+            PictureStyles.readLimits(["A.cube", "Picture Styles.json", "picture styles.JSON", "notes.txt"])
+                == [CubeFile.maximumFileSize + 1, PictureStyleBackup.maximumSettingsFileSize + 1, nil, nil])
+        let styles = PictureStyles(store: PictureStyleStoreTests.FakeStore(), capacity: 2)
+        let limits = Limits()
+        let names = ["A.cube", "Picture Styles.json", "Picture Styles.json"]
+        let settings = Data(#"{"version":1,"styles":[{"name":"Warm","file":"A.cube","enabled":false}]}"#.utf8)
+        let result = await styles.importFiles(named: names) { index, limit in
+            limits.add(index, limit)
+            return index == 0 ? Self.cubeFile("A.cube") : PictureStyleFile(fileName: names[index], data: settings)
+        }
+        #expect(
+            result
+                == .finished([.added(styles.library.styles[0].id), .restoredSettings, .refusedSettings]))
+        #expect(limits.all.map(\.0) == [0, 1])
+        #expect(limits.all.map(\.1) == [CubeFile.maximumFileSize + 1, PictureStyleBackup.maximumSettingsFileSize + 1])
+        #expect(styles.library.styles.map(\.name) == ["Warm"])
+    }
+
+    @Test func anImportsFailedSaveIsReported() async {
+        let store = PictureStyleStoreTests.FakeStore()
+        store.fails = true
+        let styles = PictureStyles(store: store, capacity: 2)
+        _ = await styles.importFiles(named: ["A.cube"]) { _, _ in Self.cubeFile("A.cube") }
+        #expect(styles.lastSaveFailed)
+        #expect(styles.library.styles.count == 1)
+        store.fails = false
+        _ = await styles.importFiles(named: ["B.cube"]) { _, _ in Self.cubeFile("B.cube") }
+        #expect(!styles.lastSaveFailed)
+        #expect(store.stored.count == 2)
+    }
+
+    /// A store whose first save waits for a gate.
+    final class GatedStore: PictureStyleStoring, @unchecked Sendable {
+        let gate = DispatchSemaphore(value: 0)
+        private let lock = NSLock()
+        private var savesSoFar = 0
+        private var kept: [PictureStyle] = []
+        var saves: Int { lock.withLock { savesSoFar } }
+        var stored: [PictureStyle] { lock.withLock { kept } }
+        func load() -> [PictureStyle] { [] }
+        func save(_ styles: [PictureStyle]) throws(PictureStyleStoreError) {
+            let isFirst = lock.withLock {
+                savesSoFar += 1
+                return savesSoFar == 1
+            }
+            if isFirst { gate.wait() }
+            lock.withLock { kept = styles }
+        }
+    }
+
+    @Test func aChangeMadeWhileAnImportIsSavedIsSavedLast() async {
+        let store = GatedStore()
+        let styles = PictureStyles(store: store, capacity: 2)
+        let ids = PictureStyleLibraryTests.IDSequence()
+        let importing = Task { await styles.importFiles(named: ["A.cube"], read: { _, _ in Self.cubeFile("A.cube") }, newID: ids.make) }
+        while store.saves == 0 { await Task.yield() }
+        styles.setEnabled(PictureStyleLibraryTests.id(1), false)
+        store.gate.signal()
+        _ = await importing.value
+        #expect(store.saves == 3)
+        #expect(store.stored.first?.isEnabled == false)
+    }
+
+    /// Records each read's place and limit from any thread.
+    final class Limits: @unchecked Sendable {
+        private let lock = NSLock()
+        private var reads: [(Int, Int)] = []
+        var all: [(Int, Int)] { lock.withLock { reads } }
+        func add(_ index: Int, _ limit: Int) { lock.withLock { reads.append((index, limit)) } }
+    }
+
+    @Test func theSwipePassesOverAStyleWithoutATable() throws {
+        let good = Self.style(try Self.table(), name: "Good", number: 1)
+        let lost = PictureStyle(
+            id: PictureStyleLibraryTests.id(2), name: "Lost", isEnabled: true, source: PictureStyleTableSource { nil })
+        let library = PictureStyleLibrary(styles: [good, lost], capacity: 2)
+        #expect(library.step(.next, from: good.id) == nil)
+        #expect(library.step(.previous, from: nil) == good.id)
+        #expect(library.step(.next, from: nil) == good.id)
     }
 
     @Test func readFilesThatNoLongerFitAreNotAdded() {

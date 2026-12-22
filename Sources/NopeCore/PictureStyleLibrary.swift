@@ -172,6 +172,16 @@ public struct PictureStyleLibrary: Equatable, Sendable {
         let fileName: String
         /// What it holds.
         let content: Content
+
+        /// Creates a read file.
+        ///
+        /// - Parameters:
+        ///   - fileName: The file's name.
+        ///   - content: What it holds.
+        init(fileName: String, content: Content) {
+            self.fileName = fileName
+            self.content = content
+        }
     }
 
     /// Reads and checks one picked file: the slow part of an import, which needs no library and
@@ -321,7 +331,8 @@ public struct PictureStyleLibrary: Equatable, Sendable {
     }
 
     /// The style a swipe steps to (PS6, PS7): the steps are None, then the enabled styles in
-    /// library order, and the swipe wraps around.
+    /// library order, and the swipe wraps around. A style whose stored table can't be read
+    /// (``PictureStyle/table``) is passed over.
     ///
     /// - Parameters:
     ///   - direction: Which way the swipe went.
@@ -330,9 +341,14 @@ public struct PictureStyleLibrary: Equatable, Sendable {
     /// - Returns: The style to choose, or `nil` for None. With no enabled style it is `nil`;
     ///   the interface then shows the hint when the app's configuration asks for it (PS19).
     public func step(_ direction: PictureStyleStep, from current: PictureStyleID?) -> PictureStyleID? {
-        let order: [PictureStyleID?] = [nil] + enabledStyles.map(\.id)
-        let index = order.firstIndex(of: current) ?? 0
+        let order: [PictureStyle?] = [nil] + enabledStyles
+        var index = order.firstIndex { $0?.id == current } ?? 0
         let offset = direction == .next ? 1 : order.count - 1
-        return order[(index + offset) % order.count]
+        repeat {
+            index = (index + offset) % order.count
+            // A style whose stored table can't be read is passed over: it would apply nothing.
+            // Only the styles stepped onto are read.
+        } while order[index].map { $0.table == nil } ?? false
+        return order[index]?.id
     }
 }

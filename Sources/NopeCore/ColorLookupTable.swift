@@ -695,7 +695,8 @@ struct CubeReader {
     }
 
     /// Whether a character is refused in a title: a C1 control character (C0 controls other
-    /// than tab are refused for the whole line), or a bidirectional formatting character, which
+    /// than tab are refused for the whole line), the line and paragraph separators U+2028 and
+    /// U+2029, or a bidirectional formatting character, which
     /// could make a name read differently from what it holds (Unicode Standard Annex #9,
     /// "Explicit Directional Formatting Characters", and U+061C).
     ///
@@ -703,7 +704,7 @@ struct CubeReader {
     /// - Returns: Whether it is refused.
     static func isRefusedInTitle(_ scalar: Unicode.Scalar) -> Bool {
         switch scalar.value {
-        case 0x80...0x9F, 0x061C, 0x200E, 0x200F, 0x202A...0x202E, 0x2066...0x2069: true
+        case 0x80...0x9F, 0x061C, 0x200E, 0x200F, 0x2028...0x202E, 0x2066...0x2069: true
         default: false
         }
     }

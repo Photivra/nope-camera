@@ -169,6 +169,17 @@ struct PictureStyleBackupTests {
         func archive(_ folder: URL, to destination: URL) throws(PictureStyleExportError) { throw .failed }
     }
 
+    @Test func theBackupIsMadeOffTheMainThreadToo() async throws {
+        let staging = FileManager.default.temporaryDirectory.appendingPathComponent("BackupTests-" + UUID().uuidString)
+        defer { PictureStyleBackup.removeStaging(staging) }
+        let zip = await PictureStyleBackup.makeArchiveInBackground(
+            of: Self.library(["A"]), in: staging, archiver: SystemFolderArchiver())
+        #expect(zip?.lastPathComponent == PictureStyleBackup.archiveName)
+        let failed = await PictureStyleBackup.makeArchiveInBackground(
+            of: Self.library(["A"]), in: staging, archiver: FailingArchiver())
+        #expect(failed == nil)
+    }
+
     @Test func aBackupFailsWhenAFileOrTheArchiveCantBeMade() throws {
         let staging = FileManager.default.temporaryDirectory.appendingPathComponent("BackupTests-" + UUID().uuidString)
         defer { PictureStyleBackup.removeStaging(staging) }
