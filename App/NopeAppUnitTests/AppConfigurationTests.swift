@@ -273,6 +273,8 @@ struct AppConfigurationTests {
         #expect(!save.metadata.namesPictureStyle)
         // Show Style Name changes no file: the camera names the active style unless turned off.
         #expect(save.showsPictureStyleName)
+        // Show Swipe Hint changes no file either: the hint shows unless turned off.
+        #expect(save.showsPictureStyleSwipeHint)
     }
 
     // MARK: - Timings and thresholds (decision 211, item A18)

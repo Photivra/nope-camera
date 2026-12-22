@@ -4,8 +4,8 @@ title: Picture styles
 summary: Add your own .cube looks, choose one for the HEIF and JPEG copies, swipe between them, and back them up.
 kind: task
 keywords: LUT, cube, .cube, look, filter, color grading, preset, style, swipe, backup, import, export
-index: Picture Styles = settings.pictureStyles; LUT (see); Cube files (see); Active Style > #choose = settings.pictureStyles.inUse; Show Style Name > #choose = settings.pictureStyles.showStyleName; Import .cube Files > #import = settings.pictureStyles.import; Export Backup > #backup = settings.pictureStyles.export; Swipe, to change the style > #swipe
-settings: settings.pictureStyles, settings.pictureStyles.inUse, settings.pictureStyles.showStyleName, settings.pictureStyles.import, settings.pictureStyles.export
+index: Picture Styles = settings.pictureStyles; LUT (see); Cube files (see); Active Style > #choose = settings.pictureStyles.inUse; Show Style Name > #choose = settings.pictureStyles.showStyleName; Show Swipe Hint > #swipe = settings.pictureStyles.showSwipeHint; Import .cube Files > #import = settings.pictureStyles.import; Export Backup > #backup = settings.pictureStyles.export; Swipe, to change the style > #swipe
+settings: settings.pictureStyles, settings.pictureStyles.inUse, settings.pictureStyles.showStyleName, settings.pictureStyles.showSwipeHint, settings.pictureStyles.import, settings.pictureStyles.export
 screens: settings.pictureStyles
 since: 1.2.0
 related: picture-style-copies, get-cube-files, neutral-copies, siri-and-shortcuts
@@ -34,8 +34,8 @@ Each file is checked; the app says how many it left out and why. The library hol
 ## Swipe on the camera {#swipe}
 
 Left is the next style, right the previous one. None is one of the steps, and the swipe goes round. With VoiceOver, use the viewfinder's **{ui:Next Style}**
-and **{ui:Previous Style}** actions. With no style turned on, a swipe shows a hint with a
-button to Picture Styles.
+and **{ui:Previous Style}** actions. With no style on, a swipe shows a hint;
+**{ui:Show Swipe Hint}** turns it off.
 [Siri and Shortcuts](topic:siri-and-shortcuts) can choose a turned-on style.
 
 ## Back up your styles {#backup}

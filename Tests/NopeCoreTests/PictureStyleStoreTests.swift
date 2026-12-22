@@ -243,4 +243,21 @@ struct PictureStyleStoreTests {
         // On is the default, so it isn't stored: settings saved before it existed read as on.
         #expect(try !String(decoding: JSONEncoder().encode(settings.save), as: UTF8.self).contains("ShowsPictureStyleName"))
     }
+
+    /// Show Swipe Hint is on unless turned off, is kept, and goes with the encoded settings, so
+    /// presets keep it (issue #362).
+    @Test func showSwipeHintIsOnAndIsKept() throws {
+        let store = InMemorySettingsStore()
+        let settings = NopeSettings(store: store, configuration: .test)
+        #expect(settings.save.showsPictureStyleSwipeHint)
+        settings.setShowsPictureStyleSwipeHint(false)
+        #expect(!settings.save.showsPictureStyleSwipeHint)
+        #expect(!NopeSettings(store: store, configuration: .test).save.showsPictureStyleSwipeHint)
+        let encoded = try JSONEncoder().encode(settings.save)
+        #expect(try !JSONDecoder().decode(SaveSettings.self, from: encoded).showsPictureStyleSwipeHint)
+        settings.setShowsPictureStyleSwipeHint(true)
+        #expect(settings.save.showsPictureStyleSwipeHint)
+        // On is the default, so it isn't stored: settings saved before it existed read as on.
+        #expect(try !String(decoding: JSONEncoder().encode(settings.save), as: UTF8.self).contains("SwipeHint"))
+    }
 }

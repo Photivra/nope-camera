@@ -35,6 +35,9 @@ struct PictureStylesSettingsView: View {
 
     /// Where Settings is, to scroll to a row search opened, or `nil`.
     @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
+    /// Whether the app shows the swipe hint at all (its configuration, PS19): Show Swipe Hint is
+    /// offered only then.
+    @Environment(\.showsNoPictureStyleHint) private var showsNoPictureStyleHint
 
     /// Whether the Files picker is shown.
     @State private var isImporting = false
@@ -236,7 +239,7 @@ struct PictureStylesSettingsView: View {
         }
     }
 
-    /// Tone Curve with Styles and Also Save Unmodified.
+    /// Show Style Name, Show Swipe Hint, Tone Curve with Styles and Also Save Unmodified.
     private var optionsSection: some View {
         Section {
             ExplainedToggle(
@@ -247,6 +250,17 @@ struct PictureStylesSettingsView: View {
                     bundle: .module,
                     comment: "Explains the Show Style Name switch on Picture Styles: when on, the camera shows the name of the picture style in use next to the photo format, such as RAW + HEIF."))
             .settingsRow(.showStyleName)
+            if showsNoPictureStyleHint {
+                ExplainedToggle(
+                    isOn: Binding(
+                        get: { settings.save.showsPictureStyleSwipeHint }, set: { settings.setShowsPictureStyleSwipeHint($0) }),
+                    title: Text(SettingsText.showSwipeHint),
+                    explanation: Text(
+                        "Shows a hint when you swipe on the camera with no style turned on.",
+                        bundle: .module,
+                        comment: "Explains the Show Swipe Hint switch on Picture Styles: when on, a sideways swipe on the camera while no picture style is turned on shows a hint that leads to Picture Styles."))
+                .settingsRow(.showSwipeHint)
+            }
             ExplainedToggle(
                 isOn: Binding(get: { settings.save.toneCurveWithStyles }, set: { settings.setToneCurveWithStyles($0) }),
                 title: Text(SettingsText.toneCurveWithStyles),

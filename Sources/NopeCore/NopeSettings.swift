@@ -592,6 +592,15 @@ public final class NopeSettings {
         storeSave()
     }
 
+    /// Sets Show Swipe Hint (issue #362, plan decision PS19), and saves the change.
+    ///
+    /// - Parameter isOn: Whether a swipe on the camera with no picture style turned on shows the
+    ///   hint.
+    public func setShowsPictureStyleSwipeHint(_ isOn: Bool) {
+        save.showsPictureStyleSwipeHint = isOn
+        storeSave()
+    }
+
     /// Sets Also Save Unmodified (plan decision PS23), and saves the change.
     ///
     /// - Parameter isOn: Whether the unmodified copy is saved beside a styled one.

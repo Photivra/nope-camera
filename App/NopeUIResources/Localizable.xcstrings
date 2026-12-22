@@ -1068,6 +1068,14 @@
       "comment" : "Switch on Picture Styles: whether the camera shows the name of the picture style in use next to the photo format.",
       "extractionState" : "manual"
     },
+    "Show Swipe Hint" : {
+      "comment" : "Switch on Picture Styles: whether a sideways swipe on the camera with no picture style turned on shows a hint that leads to Picture Styles.",
+      "extractionState" : "manual"
+    },
+    "Shows a hint when you swipe on the camera with no style turned on." : {
+      "comment" : "Explains the Show Swipe Hint switch on Picture Styles: when on, a sideways swipe on the camera while no picture style is turned on shows a hint that leads to Picture Styles.",
+      "extractionState" : "manual"
+    },
     "Shows the active style's name beside the photo format at the top of the camera." : {
       "comment" : "Explains the Show Style Name switch on Picture Styles: when on, the camera shows the name of the picture style in use next to the photo format, such as RAW + HEIF.",
       "extractionState" : "manual"

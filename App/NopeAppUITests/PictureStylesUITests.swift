@@ -33,7 +33,7 @@ extension NopeAppUITests {
         let export = settingsElement(app, "settings.pictureStyles.export")
         XCTAssertTrue(export.exists, file: file, line: line)
         XCTAssertFalse(export.isEnabled, "there is nothing to back up", file: file, line: line)
-        for row in ["showStyleName", "toneCurve", "alsoSaveUnmodified"] {
+        for row in ["showStyleName", "showSwipeHint", "toneCurve", "alsoSaveUnmodified"] {
             XCTAssertTrue(settingsElement(app, "settings.pictureStyles.\(row)").exists, row, file: file, line: line)
         }
         try audit(
