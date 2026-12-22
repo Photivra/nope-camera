@@ -20,9 +20,9 @@ struct LightMeterLayoutTests {
         #expect(LightMeterLayout.forWindow(verticalSizeClass: nil, dynamicTypeSize: .large) == .column)
     }
 
-    /// The picture takes up to 26 % of the height in one column and four fifths of it side by side.
+    /// The picture takes up to 28 % of the height in one column and four fifths of it side by side.
     @Test func thePicturesShareOfThePage() {
-        #expect(LightMeterLayout.column.pictureShareOfPage == 0.26)
+        #expect(LightMeterLayout.column.pictureShareOfPage == 0.28)
         #expect(LightMeterLayout.sideBySide.pictureShareOfPage == 4.0 / 5)
     }
 }

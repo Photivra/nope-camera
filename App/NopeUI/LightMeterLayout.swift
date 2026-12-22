@@ -30,19 +30,19 @@ enum LightMeterLayout: Equatable {
 
     /// The largest share of the page's height the live picture takes.
     ///
-    /// In one column 26 %, so the reading, Metering and the calculation still fit one iPhone
-    /// screen at the default text size, with compact gaps between the cards: the maintainer asked
-    /// for the picture to use the empty space under the result (2026-12-22; it was a third in
-    /// 1.1). Measured on an iPhone 18 Pro Simulator (a 725-point page), at 24 % the result's
-    /// card ended 20 points above where the page starts to scroll with Shutter worked out, the
-    /// tallest result; 26 % (about 189 points) takes 14 of them and 27 % scrolls. The picture
-    /// keeps one size whichever value is worked out. In Spot the line under the picture makes the
-    /// page scroll by about 10 points. Side by side
+    /// In one column 28 %, so the reading, Metering and the calculation still fit one iPhone
+    /// screen at the default text size, with compact gaps between the cards and no extra margin
+    /// under the last one: the maintainer asked for the picture to use the empty space under the
+    /// result (2026-12-22; it was a third in 1.1). Measured on an iPhone 18 Pro Simulator (a
+    /// 725-point page) with Shutter worked out, the tallest result: at 30 % the page scrolled by
+    /// 12 points, so 28 % (about 203 points) ends the last card about 2 points above the Home
+    /// indicator's area. Spot's line under the picture is a footer and fits too. The picture
+    /// keeps one size whichever value is worked out. Side by side
     /// the picture stands alone on its side, so it takes up to four fifths of the height, the
     /// rest being the form's own margins.
     var pictureShareOfPage: CGFloat {
         switch self {
-        case .column: 0.26
+        case .column: 0.28
         case .sideBySide: 4.0 / 5
         }
     }
