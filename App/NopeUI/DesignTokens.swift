@@ -698,6 +698,11 @@ enum NopeColor {
     /// 0.3.0 audit reported for small text. Not in tokens.md (design-system.html, `--fill`).
     static var controlFillNight: Color { Color(white: 0.08) }
 
+    /// A 20% gray, shown as `#330000` under the night multiply: the fill of the buttons a swipe on
+    /// a row uncovers (``NopeSwipeButton``), which lie on the black page, where
+    /// ``controlFillNight`` is hardly seen. The night red is 4.6:1 on it. Not in tokens.md.
+    static var swipeFillNight: Color { Color(white: 0.2) }
+
     /// Black (`#000000`): night mode's background, behind and inside the Night Mode search field
     /// (docs/design/night-search-field.md), which stays black under the red multiply. Not in
     /// tokens.md.
@@ -798,6 +803,7 @@ enum NopeColor {
     static var additional: [(name: String, color: Color)] {
         [
             ("nightOutlineUnderMultiply", nightOutlineUnderMultiply), ("controlFillNight", controlFillNight),
+            ("swipeFillNight", swipeFillNight),
             ("selectedLabel", selectedLabel), ("selectedLabelSecondary", selectedLabelSecondary),
             ("nightBackground", nightBackground), ("hairline", hairline), ("nightInk", nightInk),
             ("nightInkDark", nightInkDark), ("nightTrackUnderMultiply", nightTrackUnderMultiply),

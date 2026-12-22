@@ -47,11 +47,11 @@ struct NopeSwipeButton: View {
     /// The button's fill.
     ///
     /// - Parameter isNightMode: Whether night mode is on.
-    /// - Returns: In night mode the fill of its other controls, ``NopeColor/controlFillNight``,
-    ///   on which the night red is 5.1:1; otherwise `nil`, the system's own: red for a
-    ///   destructive button and gray for the others, in every theme.
+    /// - Returns: In night mode ``NopeColor/swipeFillNight``, on which the night red is 4.6:1;
+    ///   otherwise `nil`, the system's own: red for a destructive button and gray for the
+    ///   others, in every theme.
     static func tint(isNightMode: Bool) -> Color? {
-        isNightMode ? NopeColor.controlFillNight : nil
+        isNightMode ? NopeColor.swipeFillNight : nil
     }
 
     /// The button.

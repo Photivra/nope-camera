@@ -170,6 +170,8 @@ struct PictureStylesSettingsView: View {
                 Toggle(isOn: Binding(get: { style.isEnabled }, set: { styles.setEnabled(style.id, $0) })) {
                     Text(verbatim: style.name)
                 }
+                // As tall as with the system's switch, so the swipe buttons hold their words.
+                .environment(\.switchReachesIntoRowInset, true)
                 .swipeActions {
                     NopeSwipeButton(
                         Text("Delete", bundle: .module, comment: "Deletes a picture style."), systemImage: "trash", role: .destructive
