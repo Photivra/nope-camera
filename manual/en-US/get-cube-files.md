@@ -4,7 +4,7 @@ title: Get .cube files for picture styles
 summary: Where .cube color looks come from, and how to put them in Files so that Picture Styles can import them.
 kind: task
 keywords: LUT, cube, look, download, AirDrop, iCloud Drive, Files, export, grade
-index: Cube files, getting > #get; LUT, getting > #get; Log looks, on photos > #get; AirDrop, cube files > #move
+index: Cube files, getting > #get; LUT, getting > #get; Log looks, on photos > #get; AirDrop, cube files > #move; Share sheet, cube files > #move
 since: 1.2.0
 related: picture-styles, picture-style-copies, cube-file-not-imported
 tests: PictureStyleImportTests
@@ -34,6 +34,8 @@ The file must be a text .cube file. 3D tables work, and so do 1D tables, which t
 3. In [Picture Styles](settings:settings.pictureStyles), tap **{ui:Import .cube Files}** and pick
    them.
 
-Or, in another app, share a .cube file to this app: Picture Styles imports it.
+Or share the file to this app: in Files, touch and hold it, tap **Share**, and pick this app.
+Picture Styles opens and imports it. A browser such as Chrome may not offer this app: save the
+file to Files there first.
 
 If a style looks flat, see [Tone Curve with Styles](topic:picture-style-copies#tone-curve).
