@@ -263,10 +263,13 @@ shows.
 move into Photos, and signing a large file takes longer (plan, risk "Signing very large files").
 **Fix:** section 7.
 
-**F18. Photo-only people.** The switch can be hidden in Settings › Shooting Modes (part 1). With
-it hidden the app never asks for the microphone, shows no Video pills and looks as 1.2.0 does.
-The Video page stays in Settings and in search, so the switch can be found again; a search for
-"video" answers with "Video is hidden. Turn on Photo and Video Switch in Shooting Modes." (VT65).
+**F18. Photo-only and video-only people.** Settings › Shooting Modes › Camera chooses Photo and
+Video, Photo Only or Video Only (V29, part 1 section 1; it replaces the switch that hid Video).
+In Photo Only the app never asks for the microphone, shows no Video pills and looks as 1.2.0
+does. The Video page stays in Settings and in search, so the choice can be found again; a search
+for "video" in Photo Only answers with "The camera is set to Photo Only. Change Camera in
+Shooting Modes." (VT65), and a search for a photo setting in Video Only answers the same with
+"Video Only".
 
 **F19. Sound in a time-lapse and at high frame rates is not said.** Part 1 doesn't say whether a
 time-lapse has a sound track. **Proposed:** a time-lapse records no sound (one frame every few
@@ -310,7 +313,7 @@ requires access"; a custom screen before the alert may have "only one button", t
 
 - **When:** the first time the camera is in Video with Sound on. That is when the meter first
   needs the microphone, and it is before the person presses record, so a take is never
-  interrupted. Never at launch, never in Photo, never while the switch is hidden (F18).
+  interrupted. Never at launch, never in Photo, never in Photo Only (F18).
 - **How:** no screen of the app's own. The switch to Video is the context, and the system alert
   carries the purpose string: "Photivra Nope Camera records sound with your videos. It is saved
   only in the video file." (VT66, in `InfoPlist.xcstrings`; the name follows the catalog's rule
@@ -699,7 +702,7 @@ Figure: [site-store.html](release-1.3/site-store.html).
 
 ## 14. Decisions for the maintainer, and what stays open
 
-Each is asked one at a time. V20 to V26 were answered on 2026-12-21, V27 and V28 on 2026-12-22.
+Each is asked one at a time. V20 to V26 were answered on 2026-12-21, V27 to V29 on 2026-12-22.
 
 | # | Question | Recommended | Other options |
 | --- | --- | --- | --- |
@@ -712,6 +715,7 @@ Each is asked one at a time. V20 to V26 were answered on 2026-12-21, V27 and V28
 | V26 | Are the lens buttons and pills dimmed during a recording (F14)? | **Decided 2026-12-21, as recommended:** yes, and `lens-while-busy.md` says recordings are not covered by the 1.2.0 exception | No: they keep their look, as in 1.2.0 |
 | V27 | Where is the Photo and Video switch, and what shape? (Asked after the merge, on drawings over a screenshot of the app.) | **Decided 2026-12-22:** one round button in the lens row, after Switch Camera, in its size and style; its symbol shows what a tap does. The picture keeps its 1.2.0 size | V2's two-item switch on its own row (44 points taller, picture 8% smaller on a 393-point iPhone); the words Photo and Video as a switch in the lens row (the Manual Controls button shortens to "M") |
 | V28 | Does the Manual Controls button read a word or a letter? | **Decided 2026-12-22:** "A" or "M" at every size in 1.3.0, a round button; the spoken names stay "Auto" and "Manual"; Quick Start and Help explain the letters (part 1 section 1) | The words where they fit and the letters where they don't, as in 1.2.0 (uneven gaps beside the centered lens buttons) |
+| V29 | Can the camera be set up as only a photo camera or only a video camera? (The maintainer's ask; four questions, each on a card.) | **Decided 2026-12-22:** Settings › Shooting Modes › Camera: Photo and Video, Photo Only, Video Only. Only the camera screen changes; actions for the other mode say why not; Video Only takes no photo while recording; Presets save it (part 1 section 1) | Also hiding the other mode's settings pages, or its Siri, Watch and Lock Screen actions; doing the action anyway; keeping Photo While Recording in Video Only; keeping it outside Presets |
 
 **Changes made to part 1 with the answers (2026-12-21):** the names of V25; "color" (also in the
 plan); the Live Aids places of V21; the dimming note of V26; a pointer from its settings table to
@@ -738,7 +742,7 @@ the watch states, the control and the actions (S); VH gains the topic list, stor
 | # | Where | Text |
 | --- | --- | --- |
 | VT64 | Banner, battery at 10% while recording | Battery is low. Stop soon so the recording is saved. |
-| VT65 | Settings search, switch hidden | Video is hidden. Turn on Photo and Video Switch in Shooting Modes. |
+| VT65 | Settings search, Photo Only or Video Only (V29) | The camera is set to Photo Only. Change Camera in Shooting Modes. (and the same with "Video Only") |
 | VT66 | Microphone purpose string | Photivra Nope Camera records sound with your videos. It is saved only in the video file. |
 | VT67 | Sound row, microphone refused | Off: microphone access is off |
 | VT68 | Result, no microphone access yet | Video saved, no sound. Open the app to allow the microphone. |
@@ -761,3 +765,7 @@ the watch states, the control and the actions (S); VH gains the topic list, stor
 | VT88 | Setting (V25) | Red Frame While Recording |
 | VT89 | Record button, VoiceOver, Time-lapse on | Record time-lapse |
 | VT90 | Sound row, Time-lapse on | Time-lapse records no sound. |
+| VT91 | Photo action, Video Only (V29) | The camera is set to Video Only. Change Camera in Settings, Shooting Modes. |
+| VT92 | Recording action, Photo Only (V29) | The camera is set to Photo Only. Change Camera in Settings, Shooting Modes. |
+| VT93 | Photo While Recording row, Video Only (V29) | The camera is set to Video Only. |
+| VT94 | Setting and its values (V29) | Camera: Photo and Video; Photo Only; Video Only |

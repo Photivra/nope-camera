@@ -39,8 +39,8 @@ documentation. Draft strings are numbered VT1 and up (section 9); "H" marks a st
 - **One round button in the lens row** (V27, decided 2026-12-22; it replaces V2's two-item
   switch on a row of its own above the shooting modes). It sits after Switch Camera, at the end of
   the row, and has Switch Camera's size and style. It shows only on devices that can record video
-  (every supported device) and can be hidden in Settings › Shooting Modes for people who never
-  record. "The switch" in this design and in part 2 means this button.
+  (every supported device), and only while Settings › Shooting Modes › Camera is Photo and Video
+  (V29, below). "The switch" in this design and in part 2 means this button.
   - **The symbol shows what a tap does,** as Switch Camera's does: a video camera in Photo, a
     still camera in Video. The mode the camera is in is shown by the rest of the screen: the
     shooting modes row and the white shutter in Photo; the format line and the `recording` disc in
@@ -96,6 +96,26 @@ documentation. Draft strings are numbered VT1 and up (section 9); "H" marks a st
     also a camera shape. The two symbols must be told apart at a glance; this is checked in the
     design comps and in the release's UX review, with people if it can be. Not tested: the row at
     the larger text sizes.
+- **Photo Only and Video Only** (V29, decided 2026-12-22). Settings › Shooting Modes gains a
+  picker, **Camera**: Photo and Video (the default), Photo Only, Video Only. It replaces the
+  switch that hid Video.
+  - **Only the camera screen changes.** In Photo Only or Video Only the Photo and Video button
+    is not shown, the camera stays in that mode, and Switch Camera ends at the trailing margin
+    as it does in 1.2.0. The other mode's settings stay in Settings, unchanged.
+  - **Photo Only** never uses or asks for the microphone, shows no Video pills and looks as
+    1.2.0 does apart from the "A" or "M" button.
+  - **Video Only** takes no photos at all: the photo button never shows while recording, and
+    Settings › Video › Photo While Recording is dimmed with "The camera is set to Video Only."
+    (VT93). The shooting modes row is never shown; the Timer stays in the Q menu.
+  - **Actions for the other mode say why not** and capture nothing: Siri, Shortcuts, the Lock
+    Screen and Control Center controls, the Apple Watch, Camera Control and the volume buttons
+    act only on the mode the camera has. A photo action in Video Only answers "The camera is
+    set to Video Only. Change Camera in Settings, Shooting Modes." (VT91); a recording action in
+    Photo Only answers the same with "Photo Only" (VT92). Set Camera Mode answers the same way.
+  - **Presets save it,** with the mode. Loading a preset can make the camera Photo Only or
+    Video Only; the preset's summary names it.
+  - Changing it during a recording, a series or a countdown waits until that ends, as the switch
+    does (VT3).
 - **In Video,** the shooting modes row (Single, Timer, Burst, Interval) is replaced by the format
   line (section 3); the shutter becomes the record button (section 2). The self-timer stays
   available in Video (it delays the start of a recording), from the Q menu.
