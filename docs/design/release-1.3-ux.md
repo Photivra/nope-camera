@@ -699,7 +699,7 @@ Figure: [site-store.html](release-1.3/site-store.html).
 
 ## 14. Decisions for the maintainer, and what stays open
 
-Each is asked one at a time. V20 to V26 were answered on 2026-12-21, V27 on 2026-12-22.
+Each is asked one at a time. V20 to V26 were answered on 2026-12-21, V27 and V28 on 2026-12-22.
 
 | # | Question | Recommended | Other options |
 | --- | --- | --- | --- |
@@ -711,6 +711,7 @@ Each is asked one at a time. V20 to V26 were answered on 2026-12-21, V27 on 2026
 | V25 | The names of F12 | **Decided 2026-12-21:** Viewfinder Look (As Recorded, Normal Contrast), Red Frame While Recording and "False Color", as proposed. The one label for HEVC was not part of the question and stays a proposal for the Honesty review | Keep part 1's names |
 | V26 | Are the lens buttons and pills dimmed during a recording (F14)? | **Decided 2026-12-21, as recommended:** yes, and `lens-while-busy.md` says recordings are not covered by the 1.2.0 exception | No: they keep their look, as in 1.2.0 |
 | V27 | Where is the Photo and Video switch, and what shape? (Asked after the merge, on drawings over a screenshot of the app.) | **Decided 2026-12-22:** one round button in the lens row, after Switch Camera, in its size and style; its symbol shows what a tap does. The picture keeps its 1.2.0 size | V2's two-item switch on its own row (44 points taller, picture 8% smaller on a 393-point iPhone); the words Photo and Video as a switch in the lens row (the Manual Controls button shortens to "M") |
+| V28 | Does the Manual Controls button read a word or a letter? | **Decided 2026-12-22:** "A" or "M" at every size in 1.3.0, a round button; the spoken names stay "Auto" and "Manual"; Quick Start and Help explain the letters (part 1 section 1) | The words where they fit and the letters where they don't, as in 1.2.0 (uneven gaps beside the centered lens buttons) |
 
 **Changes made to part 1 with the answers (2026-12-21):** the names of V25; "color" (also in the
 plan); the Live Aids places of V21; the dimming note of V26; a pointer from its settings table to

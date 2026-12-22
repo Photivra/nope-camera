@@ -52,35 +52,46 @@ documentation. Draft strings are numbered VT1 and up (section 9); "H" marks a st
   - **The lens buttons stay centered under the picture,** where they are in 1.2.0 (the
     maintainer, 2026-12-22). Switch Camera and the Photo and Video button share the space after
     them.
-  - **Spacing looks even** (the maintainer, 2026-12-22). The rule, in order:
-    1. The Manual Controls button starts at the leading margin and the Photo and Video button
-       ends at the trailing margin, so the row's two ends mirror each other.
-    2. The two gaps after the lens buttons (to Switch Camera, and from it to the Photo and Video
-       button) are always equal.
-    3. The Manual Controls button keeps its word only where that leaves at least 12 points
-       before the lens buttons; otherwise it reads "A" or "M", as it already does where the row
-       is tight.
-    4. Where the equal gaps of rule 2 would be under 6 points, the Manual Controls button reads
-       "A" or "M" and the lens buttons move toward the leading side until all three gaps in the
-       row are equal. No button is dropped and no target goes under 44 points.
+  - **The Manual Controls button reads "A" or "M" at every size** (V28, the maintainer,
+    2026-12-22; 1.3.0 only, 1.2.0 stays as built). It is a round button of Switch Camera's size:
+    "A" in the row's plain style while the camera sets everything, "M" filled while Manual
+    Controls are on, as the word button is filled in 1.2.0.
+    - Its spoken names stay whole: VoiceOver reads "Manual Controls", with the value "Auto" or
+      "Manual"; Voice Control answers to "Manual Controls"; the Large Content Viewer shows
+      "Auto" or "Manual".
+    - A letter is less clear than a word to someone new. Quick Start's camera page names the
+      button and its two letters, and Help's Manual Controls topic and A to Z entry say "A" and
+      "M" where they said "Auto" and "Manual" (`manual/`, the `{ui:Manual Controls button: ...}`
+      tokens). Not tested with people.
+  - **Spacing is even** (the maintainer, 2026-12-22). The rule, in order:
+    1. The lens buttons are centered, and the Photo and Video button ends at the trailing
+       margin.
+    2. The gap from the lens buttons to Switch Camera and the gap from it to the Photo and Video
+       button are equal. The Manual Controls button sits the same gap before the lens buttons,
+       so all three gaps in the row are equal. The space left over is at the leading edge.
+    3. Where that gap would be under 6 points, the Manual Controls button moves to the leading
+       margin and the lens buttons move toward the leading side until the three gaps are equal
+       again. No button is dropped and no target goes under 44 points.
   - **The gaps this gives** (measured on a screenshot of the app at 393 points with three lens
     buttons; every other row is computed from those sizes and drawn, not run on a device, and
     assumes the buttons and margins keep those sizes):
 
-    | Width | Rear lens buttons | Auto: gap before, gaps after | Manual: gap before, gaps after | Lens buttons |
-    | --- | --- | --- | --- | --- |
-    | 393 points | Three | Word: 36, 19 and 19 | "M" (the word would leave 7): 77, 19 and 19 | Centered |
-    | 393 points | Four (an estimate) | Word: 14, 8 and 8 | "M": 55, 8 and 8 | Centered |
-    | 375 points | Three (iPhone 11 Pro) | Word: 27, 14 and 14 | "M": 68, 14 and 14 | Centered |
-    | 375 points | Two (iPhone 12 mini, 13 mini) | Word: 49, 25 and 25 | Word: 20, 25 and 25 | Centered |
-    | 375 points | One (iPhone SE) | Word: 71, 36 and 36 | Word: 42, 36 and 36 | Centered |
-    | 320 points (Display Zoom) | Three | "A": 14, 14 and 14 | "M": 14, 14 and 14 | 27 points toward the leading side (rule 4) |
-    | 320 points | Two | Word: 22, 11 and 11 | "M": 62, 11 and 11 | Centered |
-    | 320 points | One | Word: 44, 23 and 23 | Word: 14, 23 and 23 | Centered |
+    | Width | Rear lens buttons | Each of the three gaps | Lens buttons |
+    | --- | --- | --- | --- |
+    | 393 points | Three | 19 points | Centered |
+    | 393 points | Four (an estimate) | 8 points | Centered |
+    | 375 points | Three (iPhone 11 Pro) | 14 points | Centered |
+    | 375 points | Two (iPhone 12 mini, 13 mini) | 25 points | Centered |
+    | 375 points | One (iPhone SE) | 36 points | Centered |
+    | 320 points (Display Zoom) | Three | 14 points | 27 points toward the leading side (rule 3) |
+    | 320 points | Two | 11 points | Centered |
+    | 320 points | One | 23 points | Centered |
 
     More lens buttons than these, and the larger text sizes, follow the row's existing rules for
     tight widths. **Assumption:** 320 points is the narrowest width, an iPhone with a 375-point
-    screen and Display Zoom on.
+    screen and Display Zoom on. The other placement drawn, the Manual Controls button at the
+    leading margin where it is in 1.2.0, leaves 77 points before the lens buttons and 19 after
+    at 393 points; it was not chosen because the gaps are uneven.
   - **Known weak point:** in Video the still camera symbol sits beside Switch Camera, which is
     also a camera shape. The two symbols must be told apart at a glance; this is checked in the
     design comps and in the release's UX review, with people if it can be. Not tested: the row at
