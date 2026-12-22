@@ -3490,6 +3490,7 @@ NopeCore	NopeSettings/setShowsLiveActivity(_:)	@MainActor func setShowsLiveActiv
 NopeCore	NopeSettings/setShowsLiveReadout(_:)	@MainActor func setShowsLiveReadout(_ isOn: Bool)
 NopeCore	NopeSettings/setShowsManualControls(_:)	@MainActor func setShowsManualControls(_ isOn: Bool)
 NopeCore	NopeSettings/setShowsNoRAWOnLensButtons(_:)	@MainActor func setShowsNoRAWOnLensButtons(_ isOn: Bool)
+NopeCore	NopeSettings/setShowsPictureStyleName(_:)	@MainActor func setShowsPictureStyleName(_ isOn: Bool)
 NopeCore	NopeSettings/setShowsProcessedMarker(_:)	@MainActor func setShowsProcessedMarker(_ isOn: Bool)
 NopeCore	NopeSettings/setShowsSteadyHint(_:)	@MainActor func setShowsSteadyHint(_ isOn: Bool)
 NopeCore	NopeSettings/setShowsZebras(_:)	@MainActor func setShowsZebras(_ isOn: Bool)
@@ -4146,10 +4147,11 @@ NopeCore	PictureStyle	: Identifiable
 NopeCore	PictureStyle	: Sendable
 NopeCore	PictureStyle	: SendableMetatype
 NopeCore	PictureStyle	struct PictureStyle
+NopeCore	PictureStyle/==(_:_:)	static func == (lhs: PictureStyle, rhs: PictureStyle) -> Bool
 NopeCore	PictureStyle/id	let id: PictureStyleID
 NopeCore	PictureStyle/isEnabled	var isEnabled: Bool { get }
 NopeCore	PictureStyle/name	var name: String { get }
-NopeCore	PictureStyle/table	let table: ColorLookupTable
+NopeCore	PictureStyle/table	var table: ColorLookupTable? { get }
 NopeCore	PictureStyleArchiving	: Sendable
 NopeCore	PictureStyleArchiving	: SendableMetatype
 NopeCore	PictureStyleArchiving	protocol PictureStyleArchiving : Sendable
@@ -4179,6 +4181,7 @@ NopeCore	PictureStyleBackup/encodingVersion	static let encodingVersion: Int
 NopeCore	PictureStyleBackup/files(of:)	static func files(of library: PictureStyleLibrary) -> [PictureStyleFile]
 NopeCore	PictureStyleBackup/isSettingsFile(_:)	static func isSettingsFile(_ fileName: String) -> Bool
 NopeCore	PictureStyleBackup/makeArchive(of:in:archiver:)	static func makeArchive(of library: PictureStyleLibrary, in staging: URL, archiver: any PictureStyleArchiving) throws(PictureStyleExportError) -> URL
+NopeCore	PictureStyleBackup/makeArchiveInBackground(of:in:archiver:)	static func makeArchiveInBackground(of library: PictureStyleLibrary, in staging: URL, archiver: any PictureStyleArchiving) async -> URL?
 NopeCore	PictureStyleBackup/maximumSettingsFileSize	static let maximumSettingsFileSize: Int
 NopeCore	PictureStyleBackup/removeStaging(_:)	static func removeStaging(_ staging: URL)
 NopeCore	PictureStyleBackup/settings(from:)	static func settings(from data: Data) -> Settings?
@@ -4202,9 +4205,11 @@ NopeCore	PictureStyleFileStore	: Sendable
 NopeCore	PictureStyleFileStore	: SendableMetatype
 NopeCore	PictureStyleFileStore	struct PictureStyleFileStore
 NopeCore	PictureStyleFileStore/folder	let folder: URL
-NopeCore	PictureStyleFileStore/init(folder:)	init(folder: URL)
+NopeCore	PictureStyleFileStore/init(folder:recoveredName:)	init(folder: URL, recoveredName: String = "Style")
+NopeCore	PictureStyleFileStore/isReadable	var isReadable: Bool { get }
 NopeCore	PictureStyleFileStore/load()	func load() -> [PictureStyle]
 NopeCore	PictureStyleFileStore/maximumIndexSize	static let maximumIndexSize: Int
+NopeCore	PictureStyleFileStore/recoveredName	let recoveredName: String
 NopeCore	PictureStyleFileStore/save(_:)	func save(_ styles: [PictureStyle]) throws(PictureStyleStoreError)
 NopeCore	PictureStyleID	: Decodable
 NopeCore	PictureStyleID	: Encodable
@@ -4235,12 +4240,18 @@ NopeCore	PictureStyleLibrary	: Equatable
 NopeCore	PictureStyleLibrary	: Sendable
 NopeCore	PictureStyleLibrary	: SendableMetatype
 NopeCore	PictureStyleLibrary	struct PictureStyleLibrary
+NopeCore	PictureStyleLibrary/ReadFile	: Sendable
+NopeCore	PictureStyleLibrary/ReadFile	: SendableMetatype
+NopeCore	PictureStyleLibrary/ReadFile	struct ReadFile
+NopeCore	PictureStyleLibrary/add(_:newID:)	mutating func add(_ files: [ReadFile], newID: () -> PictureStyleID) -> PictureStyleImportResult
 NopeCore	PictureStyleLibrary/capacity	let capacity: Int
+NopeCore	PictureStyleLibrary/cubeFileCount(_:)	static func cubeFileCount(_ fileNames: [String]) -> Int
 NopeCore	PictureStyleLibrary/delete(_:)	mutating func delete(_ id: PictureStyleID)
 NopeCore	PictureStyleLibrary/enabledStyles	var enabledStyles: [PictureStyle] { get }
 NopeCore	PictureStyleLibrary/importFiles(_:newID:)	mutating func importFiles(_ files: [PictureStyleFile], newID: () -> PictureStyleID = PictureStyleID.random) -> PictureStyleImportResult
 NopeCore	PictureStyleLibrary/init(styles:capacity:)	init(styles: [PictureStyle] = [], capacity: Int)
 NopeCore	PictureStyleLibrary/move(_:to:)	mutating func move(_ id: PictureStyleID, to index: Int)
+NopeCore	PictureStyleLibrary/read(_:)	static func read(_ file: PictureStyleFile) -> ReadFile
 NopeCore	PictureStyleLibrary/rename(_:to:)	@discardableResult mutating func rename(_ id: PictureStyleID, to name: String) -> Bool
 NopeCore	PictureStyleLibrary/room	var room: Int { get }
 NopeCore	PictureStyleLibrary/setEnabled(_:_:)	mutating func setEnabled(_ id: PictureStyleID, _ isEnabled: Bool)
@@ -4253,7 +4264,9 @@ NopeCore	PictureStyleName/cleaned(_:)	static func cleaned(_ raw: String) -> Stri
 NopeCore	PictureStyleName/cleaned(fileName:)	static func cleaned(fileName: String) -> String?
 NopeCore	PictureStyleName/cubeExtension	static let cubeExtension: String
 NopeCore	PictureStyleName/isCubeFileName(_:)	static func isCubeFileName(_ fileName: String) -> Bool
+NopeCore	PictureStyleName/maximumByteCount	static let maximumByteCount: Int
 NopeCore	PictureStyleName/maximumLength	static let maximumLength: Int
+NopeCore	PictureStyleName/maximumMarksPerCharacter	static let maximumMarksPerCharacter: Int
 NopeCore	PictureStyleRefusal	: Equatable
 NopeCore	PictureStyleRefusal	: Hashable
 NopeCore	PictureStyleRefusal	: Sendable
@@ -4286,6 +4299,7 @@ NopeCore	PictureStyleStoreError/writeFailed	case writeFailed
 NopeCore	PictureStyleStoring	: Sendable
 NopeCore	PictureStyleStoring	: SendableMetatype
 NopeCore	PictureStyleStoring	protocol PictureStyleStoring : Sendable
+NopeCore	PictureStyleStoring/isReadable	var isReadable: Bool { get }
 NopeCore	PictureStyleStoring/load()	func load() -> [PictureStyle]
 NopeCore	PictureStyleStoring/save(_:)	func save(_ styles: [PictureStyle]) throws(PictureStyleStoreError)
 NopeCore	PictureStyles	: Copyable
@@ -4295,10 +4309,14 @@ NopeCore	PictureStyles	: Sendable
 NopeCore	PictureStyles	@MainActor final class PictureStyles
 NopeCore	PictureStyles/delete(_:)	@MainActor func delete(_ id: PictureStyleID)
 NopeCore	PictureStyles/importFiles(_:newID:)	@MainActor func importFiles(_ files: [PictureStyleFile], newID: () -> PictureStyleID = PictureStyleID.random) -> PictureStyleImportResult
+NopeCore	PictureStyles/importFiles(named:read:newID:)	@MainActor func importFiles(named fileNames: [String], read: @escaping @Sendable (_ index: Int, _ limit: Int) -> PictureStyleFile, newID: () -> PictureStyleID = PictureStyleID.random) async -> PictureStyleImportResult
 NopeCore	PictureStyles/init(store:capacity:)	@MainActor init(store: any PictureStyleStoring, capacity: Int)
+NopeCore	PictureStyles/isImporting	@MainActor var isImporting: Bool { get set }
+NopeCore	PictureStyles/isLoaded	@MainActor var isLoaded: Bool { get set }
 NopeCore	PictureStyles/lastSaveFailed	@MainActor var lastSaveFailed: Bool { get set }
 NopeCore	PictureStyles/library	@MainActor var library: PictureStyleLibrary { get set }
 NopeCore	PictureStyles/move(_:to:)	@MainActor func move(_ id: PictureStyleID, to index: Int)
+NopeCore	PictureStyles/reloadIfNeeded()	@MainActor func reloadIfNeeded()
 NopeCore	PictureStyles/rename(_:to:)	@discardableResult @MainActor func rename(_ id: PictureStyleID, to name: String) -> Bool
 NopeCore	PictureStyles/setEnabled(_:_:)	@MainActor func setEnabled(_ id: PictureStyleID, _ isEnabled: Bool)
 NopeCore	PictureStyles/setEnabledStyles(_:)	@MainActor func setEnabledStyles(_ ids: Set<PictureStyleID>)
@@ -4544,6 +4562,7 @@ NopeCore	SaveSettings/offersRAWPairingChoice	var offersRAWPairingChoice: Bool { 
 NopeCore	SaveSettings/pictureStyle	var pictureStyle: PictureStyle?
 NopeCore	SaveSettings/rawPairing	var rawPairing: RAWPairing { get set }
 NopeCore	SaveSettings/setFormat(_:isSelected:)	@discardableResult mutating func setFormat(_ format: PhotoFormat, isSelected: Bool) -> Bool
+NopeCore	SaveSettings/showsPictureStyleName	var showsPictureStyleName: Bool { get set }
 NopeCore	SaveSettings/showsSteadyHint	var showsSteadyHint: Bool
 NopeCore	SaveSettings/toneCurveWithStyles	var toneCurveWithStyles: Bool { get set }
 NopeCore	SaveSettings/whenSharing	var whenSharing: WhenSharing
