@@ -573,7 +573,7 @@
       "comment" : "A setting of nope.'s Take Bracket action: the exposure difference between neighboring photos, in stops."
     },
     "Stop" : {
-      "comment" : "Button on nope.'s Live Activity that stops interval shooting or the night sky helper's frames. Every photo already taken is saved."
+      "comment" : "Button of the question Siri asks before nope. stops interval shooting.\nButton on nope.'s Live Activity that stops interval shooting or the night sky helper's frames. Every photo already taken is saved."
     },
     "Stop Interval Shooting" : {
       "comment" : "The name of nope.'s action that stops a running series of interval photos, in the Shortcuts app."
@@ -604,7 +604,7 @@
       "extractionState" : "manual"
     },
     "Take Bracket" : {
-      "comment" : "The name of nope.'s action that takes a bracket: several separate photos at different exposures or focus positions, in the Shortcuts app."
+      "comment" : "The name of nope.'s action that takes a bracket: several separate photos at different exposures or focus positions, in the Shortcuts app.\nThe name of nope.'s action that takes an exposure bracket: several separate photos at different exposures, in the Shortcuts app."
     },
     "Take Photo" : {
       "comment" : "The name of nope.'s action that takes a photo, in the Shortcuts app and Siri."

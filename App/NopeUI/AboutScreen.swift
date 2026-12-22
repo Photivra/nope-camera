@@ -197,7 +197,7 @@ struct AboutScreen: View {
                 .settingsRow(.license)
                 Text(
                     "Photivra Nope Camera is free software: you can redistribute it and modify it under the terms of this license.", bundle: .module,
-                    comment: "Plain summary of the GPL on the About screen. Keep \"Photivra Nope Camera\" unchanged.")
+                    comment: "Plain summary of the GPL on the About screen. About sections use the app's full name: keep \"Photivra Nope Camera\" unchanged (AGENTS.md, \"Name and wordmark\").")
                     .foregroundStyle(CameraStyle.secondaryText)
             } header: {
                 Text("License", bundle: .module, comment: "Title of the screen showing the full license text.")
@@ -245,7 +245,7 @@ struct AboutScreen: View {
             } footer: {
                 Text(
                     "Opens in your browser. Photivra Nope Camera itself makes no network connections.", bundle: .module,
-                    comment: "Footer under the source code link on the About screen. Keep \"Photivra Nope Camera\" unchanged.")
+                    comment: "Footer under the source code link on the About screen. About sections use the app's full name: keep \"Photivra Nope Camera\" unchanged (AGENTS.md, \"Name and wordmark\").")
             }
             feedbackSection
             reportProblemSection

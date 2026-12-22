@@ -102,8 +102,8 @@ struct ManualControlsButton: View {
     /// "Auto" or "Manual", the visible word.
     private var stateWord: Text {
         isOn
-            ? Text(String(localized: "Manual Controls button: Manual", defaultValue: "Manual", bundle: .module, comment: "Word on the Manual Controls button on the camera while manual controls are on. One tap turns them off. A short word: it shares a row with the lens buttons."))
-            : Text(String(localized: "Manual Controls button: Auto", defaultValue: "Auto", bundle: .module, comment: "Word on the Manual Controls button on the camera while the camera sets everything automatically (manual controls off). One tap turns manual controls on. A short word: it shares a row with the lens buttons."))
+            ? Text(String(localized: "Manual Controls button: Manual", defaultValue: "Manual", bundle: .module, comment: "Word on the Manual Controls button on the camera while manual controls are on; one tap turns them off. Keep it short: it shares a row with the lens buttons. Not the Manual state of a single control, which has its own key."))
+            : Text(String(localized: "Manual Controls button: Auto", defaultValue: "Auto", bundle: .module, comment: "Word on the Manual Controls button on the camera while the camera sets everything automatically (manual controls off); one tap turns manual controls on. Keep it short: it shares a row with the lens buttons. Not the Auto state of a single control, which has its own key."))
     }
 
     /// The button's accessibility identifier.

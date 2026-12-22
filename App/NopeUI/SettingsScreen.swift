@@ -389,7 +389,7 @@ public struct SettingsScreen: View {
     static let distortionCorrectionExplanation = Text(
         "Lets the camera correct lens distortion in processed photos, on lenses that allow it. RAW files are never corrected: they keep the lens correction instructions, so editors can correct them.",
         tableName: "Honesty", bundle: .module,
-        comment: "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW), where the lens lets apps turn it off. RAW (DNG) files are never corrected, but keep the instructions editors use to correct them, when Lens Correction Instructions is on in Details in Each Photo. Must not claim more than the English.")
+        comment: "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW), where the lens lets apps turn it off. RAW (DNG) files are never corrected, but keep the instructions editors use to correct them, when Lens Correction Instructions is on in Details in Each Photo. Must not claim more than the English. Draft wording for the maintainer's review (decision 211, item A7). Honesty wording: a fluent speaker must review every translation before release.")
 
     /// Formats, HEIF and JPEG Copies, Picture Styles, Photo Size, Mirror Front Camera and
     /// Distortion Correction: what each photo is saved as.
@@ -427,7 +427,7 @@ public struct SettingsScreen: View {
                 title: Text(SettingsText.mirrorFrontCamera),
                 explanation: Text(
                     "Saves front camera photos mirrored, as the viewfinder shows them.", tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Mirror Front Camera switch: when on, front camera photos are saved mirrored, as the viewfinder shows them. Must not claim more than the English."))
+                    comment: "Explains the Mirror Front Camera switch: when on, front camera photos are saved mirrored, as the viewfinder shows them. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release."))
             .settingsRow(.mirrorFrontCamera, learnMore: nil)
         case .distortionCorrection:
             ExplainedToggle(
@@ -591,7 +591,7 @@ public struct SettingsScreen: View {
                 title: Text(SettingsText.showProcessedMarker),
                 explanation: Text(
                     "Shows Processed on the camera when a lens can't save RAW.", tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Show Processed Marker switch. \"Processed\" is the marker's text on the camera; use the same word as its translation. RAW is a file format name. Must not claim more than the English."))
+                    comment: "Explains the Show Processed Marker switch. \"Processed\" is the marker's text on the camera; use the same word as its translation. RAW is a file format name. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release."))
             .settingsRow(.showProcessedMarker)
         case .showSteadyHint:
             ExplainedToggle(
@@ -608,7 +608,7 @@ public struct SettingsScreen: View {
                 explanation: Text(
                     "Red on black, to keep your eyes used to the dark. Night Mode doesn't change the screen's brightness.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Night Mode switch. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English: Keep Screen On and interval shooting may dim the screen, Night Mode doesn't. Draft wording for the Honesty review."))
+                    comment: "Explains the Night Mode switch. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English: Keep Screen On and interval shooting may dim the screen, Night Mode doesn't. Draft wording for the Honesty review (issue #97). Honesty wording: a fluent speaker must review every translation before release."))
             .settingsRow(.nightMode)
         case .keepNightModeAfterAstro:
             ExplainedToggle(
@@ -627,7 +627,7 @@ public struct SettingsScreen: View {
                 explanation: Text(
                     "In Night Mode, shows the live picture in red too. Only the screen changes; photos keep their colors.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English."))
+                    comment: "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release."))
             .settingsRow(.redViewfinder, learnMore: SettingsID.nightMode.rawValue)
         case .keepScreenOn:
             ExplainedToggle(
@@ -647,7 +647,7 @@ public struct SettingsScreen: View {
                 explanation: Text(
                     "Shows a series' progress on the Lock Screen and in the Dynamic Island when you leave Photivra Nope Camera. Counts only; the app sends nothing.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Live Activity switch. Privacy wording: the Live Activity shows only counts and status, and nothing is sent. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Lock Screen and Dynamic Island are names of iOS features: use their names in the language's iOS. Must not claim more than the English."))
+                    comment: "Explains the Live Activity switch. Privacy wording: the Live Activity shows only counts and nothing is sent. Lock Screen and Dynamic Island are names of iOS features: use their names in the language's iOS. No default note. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release. \"the app sends nothing\": iOS itself may show the Live Activity on other devices (see Live Activities on Other Devices). Draft for the Honesty review."))
             .settingsRow(.liveActivity)
         default:
             EmptyView()
@@ -727,7 +727,7 @@ struct SettingsSearchField: ViewModifier {
     func body(content: Content) -> some View {
         content.nightSearchable(
             text: $text,
-            accessibilityName: Text("Search Settings", bundle: .module, comment: "VoiceOver and Voice Control name of the search field on the Settings screen in Night Mode."),
+            accessibilityName: Text("Search Settings", bundle: .module, comment: "VoiceOver and Voice Control name of the search field on the Settings screen in Night Mode (issue #88)."),
             placement: .navigationBarDrawer(displayMode: scrollsAway ? .automatic : .always))
     }
 }

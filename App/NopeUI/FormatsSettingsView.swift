@@ -59,7 +59,7 @@ struct FormatsSettingsView: View {
                     if !deviceSupportsBayerRAW {
                         Text(
                             "This device's cameras don't provide unprocessed RAW.", tableName: "Honesty", bundle: .module,
-                            comment: "Explains why the RAW format can't be chosen on this device. RAW is a file format name.")
+                            comment: "Explains why the RAW format can't be chosen on this device. RAW is a file format name. Honesty wording: a fluent speaker must review every translation before release.")
                     }
                 }
             }

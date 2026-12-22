@@ -122,7 +122,7 @@ scripts/test-check-repo.sh
 scripts/test-check-security.sh && scripts/check-security.sh
 scripts/test-check-no-ai.sh && scripts/check-no-ai.sh
 scripts/test-check-architecture.sh && scripts/check-architecture.sh
-scripts/test-check-localization.sh && scripts/check-localization.sh
+scripts/test-check-localization.sh && scripts/check-localization.sh   # also that the translator comments in the code and the catalogs match
 scripts/test-check-coverage.sh
 scripts/test-dump-tags.sh   # macOS only: the tag dumper's TIFF walker
 scripts/test-check-file-compat.sh

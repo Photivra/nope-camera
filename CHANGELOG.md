@@ -25,6 +25,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Website and Help: shorter wording on how email to the project is handled and where the site is hosted.
 - iPad: the shooting mode switch's capsule fits its words and is centered under the mode card, instead of taking the card's full width (#293).
 - Light Meter: VoiceOver reads the Metering mode in use as the Metering row's value (issue #306).
+- Localization: the translator comments in the code and in the string catalogs are the same, and `scripts/check-localization.sh` fails on one that differs (issue #290).
 - CI: a UI test that fails fails its job; it is no longer run once more (issue #333).
 - Tests: the contrast measurement's tests run as unit tests (`ContrastMeasurementTests`) instead of UI tests, and the repository checks fail on a UI test class that never launches the app (issue #336).
 - Tests: UI tests wait for a condition or for the layout to hold still instead of fixed sleeps, and the repository checks fail on a fixed wait in a UI test without a stated reason (issue #334).

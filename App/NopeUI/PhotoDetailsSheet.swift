@@ -314,11 +314,11 @@ struct PhotoDetailsSections: View {
     static func processingText(_ processing: PhotoDetails.Processing) -> String {
         switch processing {
         case .none:
-            String(localized: "The RAW sensor data as the camera delivered it. Photivra Nope Camera didn't develop it.", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of the RAW (DNG) file: Photivra Nope Camera didn't develop or change it. Must not claim more than the English: it doesn't say the phone did nothing.")
+            String(localized: "The RAW sensor data as the camera delivered it. Photivra Nope Camera didn't develop it.", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of the RAW (DNG) file: the app didn't develop or change it. Must not claim more than the English: it doesn't say the phone did nothing.")
         case .developed, .developedWithToneCurve:
             String(localized: "Developed by Photivra Nope Camera from the RAW", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of a HEIF or JPEG file: the app developed it from the RAW (issue #353). Approved by the maintainer, 2026-12-21.")
         case .byDevice:
-            String(localized: "Processed by the phone's camera: this lens can't save RAW", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of the fallback file of a lens without RAW: the phone's camera processed it.")
+            String(localized: "Processed by the phone's camera: this lens can't save RAW", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of the fallback file of a lens without RAW: the phone's camera processed it. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
         }
     }
 

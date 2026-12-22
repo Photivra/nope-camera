@@ -100,7 +100,7 @@ struct ComparisonScreen: View {
                     message: Text(
                         "Your photo was saved. The second photo, with the phone's processing, couldn't be taken, so there is nothing to compare. You can try again.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Compare view, when the second photo of the comparison shot failed. Must not claim more than the English."))
+                        comment: "Compare view, when the second photo of the comparison shot failed. Must not claim more than the English. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review."))
             }
         case .preparing, .idle:
             ComparisonNavigation(close: close) {
@@ -554,7 +554,7 @@ struct ComparisonPicturesView: View {
             Text(
                 "Split: \(split.formatted(.percent.precision(.fractionLength(0)))) this app, \((1 - split).formatted(.percent.precision(.fractionLength(0)))) phone processing",
                 bundle: .module,
-                comment: "VoiceOver value of the compare view's divider: how much of the width shows this app's photo and how much the phone-processed version, such as 60% and 40%. \"this app\" is Photivra Nope Camera.")
+                comment: "VoiceOver value of the compare view's divider: how much of the width shows this app's photo and how much the phone-processed version, such as 60% and 40%. \"this app\" is Photivra Nope Camera. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
         }
     }
 
@@ -830,7 +830,7 @@ struct ComparisonEntryRow: View {
                 Text(verbatim: entry.isSignature ? ComparisonText.signatureName : entry.name)
                     .font(.body.monospaced())
                 if let value = entry.phoneValue {
-                    Text("Phone: \(ComparisonText.describe(value, masked: isMasked))", bundle: .module, comment: "Compare view: the value the phone-processed version holds for a metadata item.")
+                    Text("Phone: \(ComparisonText.describe(value, masked: isMasked))", bundle: .module, comment: "Compare view: the value the phone-processed version holds for a metadata item. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
                         .foregroundStyle(CameraStyle.secondaryText)
                 }
                 if let value = entry.nopeValue {
@@ -890,7 +890,7 @@ enum ComparisonText {
 
     /// The label of the phone's side.
     static var phoneSide: Text {
-        Text("Phone Processing", bundle: .module, comment: "Compare view: the label of the side that shows the photo with the phone's full processing, which isn't saved.")
+        Text("Phone Processing", bundle: .module, comment: "Compare view: the label of the side that shows the photo with the phone's full processing, which isn't saved. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
     }
 
     /// The name of the signature item.
@@ -903,7 +903,7 @@ enum ComparisonText {
         switch view {
         case .nope: Text("This App Only", bundle: .module, comment: "Button in the compare view: shows only this app's photo, not the phone-processed one. \"This App\" is Photivra Nope Camera.")
         case .split: Text("Split", bundle: .module, comment: "Button in the compare view: shows the app's photo and the phone-processed version side by side, split by a divider.")
-        case .phone: Text("Phone Only", bundle: .module, comment: "Button in the compare view: shows only the phone-processed version.")
+        case .phone: Text("Phone Only", bundle: .module, comment: "Button in the compare view: shows only the phone-processed version. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
         }
     }
 
@@ -912,7 +912,7 @@ enum ComparisonText {
     /// - Parameter difference: The difference.
     static func heading(of difference: MetadataComparison.Difference) -> Text {
         switch difference {
-        case .onlyInPhoneVersion: Text("Only in Phone Version", tableName: "Honesty", bundle: .module, comment: "Heading in the compare view's details, also spoken for each item: metadata only the phone-processed version holds.")
+        case .onlyInPhoneVersion: Text("Only in Phone Version", tableName: "Honesty", bundle: .module, comment: "Heading in the compare view's details, also spoken for each item: metadata only the phone-processed version holds. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
         case .different: Text("Different", tableName: "Honesty", bundle: .module, comment: "Heading in the compare view's details, also spoken for each item: metadata both files hold, with different values.")
         case .onlyInNopeFile: Text("Only in the App's File", tableName: "Honesty", bundle: .module, comment: "Heading in the compare view's details, also spoken for each item: metadata only the app's saved file holds, such as its signature.")
         case .same: Text("Same in Both", tableName: "Honesty", bundle: .module, comment: "Heading in the compare view's details, also spoken for each item: metadata both files hold with the same value.")

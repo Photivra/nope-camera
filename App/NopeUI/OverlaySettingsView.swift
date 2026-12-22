@@ -139,7 +139,7 @@ struct OverlaySettingsView: View {
         case 2:
             return Text("\(names[0]), \(names[1])", bundle: .module, comment: "Value of the Viewfinder Overlays row in Settings: the names of the two overlays that are on, such as Grid, Level.")
         default:
-            return Text("\(names.count) On", bundle: .module, comment: "Value of the Viewfinder Overlays row in Settings: how many overlays are on, three or more.")
+            return Text("\(names.count) On", bundle: .module, comment: "Value of the Viewfinder Overlays row in Settings when three or more overlays are on: how many. The number is at least 3.")
         }
     }
 

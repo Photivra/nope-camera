@@ -198,7 +198,7 @@ struct PrivacySettingsView: View {
                 }
             }
         } header: {
-            Text("Other Details", tableName: "Honesty", bundle: .module, comment: "Section header on Details in Each Photo, above the switches for the optional details other than Location.")
+            Text("Other Details", tableName: "Honesty", bundle: .module, comment: "Section header on Details in Each Photo, above the switches for the optional details other than Location. Honesty wording: a fluent speaker must review every translation before release.")
         }
     }
 
@@ -233,7 +233,7 @@ struct PrivacySettingsView: View {
                     explanation: Text(
                         "Fixed values the file standard asks for, such as version numbers and the color space. Nothing in them identifies you or your phone.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Explains the Standard File Tags switch. Must not claim more than the English."))
+                        comment: "Explains the Standard File Tags switch. No default note. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review."))
             }
             .settingsRow(.detailsStandardFileTags, learnMore: nil)
         }
@@ -271,7 +271,7 @@ struct PrivacySettingsView: View {
                         .foregroundStyle(CameraStyle.secondaryText)
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityValue(Text("Locked", tableName: "Honesty", bundle: .module, comment: "VoiceOver: this detail is always saved and can't be turned off."))
+                .accessibilityValue(Text("Locked", tableName: "Honesty", bundle: .module, comment: "VoiceOver: this detail is always saved and can't be turned off. Honesty wording: a fluent speaker must review every translation before release."))
             }
         } header: {
             Text(SettingsText.alwaysSaved)
@@ -280,7 +280,7 @@ struct PrivacySettingsView: View {
         } footer: {
             Text(
                 "A photo can't be opened or shown correctly without these. They describe the camera's sensor and color, not you.",
-                tableName: "Honesty", bundle: .module, comment: "Explains why the locked details are always saved. Must not claim more than the English.")
+                tableName: "Honesty", bundle: .module, comment: "Explains why the locked details are always saved. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Don't say these details can't identify a device or link photos: whether any value differs between two devices of the same model hasn't been checked. Draft for the Honesty review.")
         }
     }
 
@@ -299,9 +299,9 @@ struct PrivacySettingsView: View {
                 "Fewest Details", tableName: "Honesty", bundle: .module,
                 comment: "Row value: the master switch is on, so no optional detail from the list is saved; the separate switches (Lens Correction Instructions, Standard File Tags) may still add theirs. Replaces \"Required Only\" (the maintainer's decision of 2026-12-21); must not say more than it. Approved by the maintainer, 2026-12-21.")
         } else if metadata.isOn(.location) {
-            Text("Custom, Location On", tableName: "Honesty", bundle: .module, comment: "Value of the Details in Each Photo row in Settings: the details are chosen one by one, and Location is one of them. One whole value, not Custom joined to another phrase.")
+            Text("Custom, Location On", tableName: "Honesty", bundle: .module, comment: "Value of the Details in Each Photo row in Settings: the details are chosen one by one, and Location is on, so photos include where they were taken. One whole value, not Custom joined to another phrase; use the translations of Custom and Location On. Honesty wording: a fluent speaker must review every translation before release.")
         } else {
-            Text("Custom", tableName: "Honesty", bundle: .module, comment: "Settings row value: the person chose the optional details one by one.")
+            Text("Custom", tableName: "Honesty", bundle: .module, comment: "Settings row value: the person chose the optional details one by one. Honesty wording: a fluent speaker must review every translation before release.")
         }
     }
 
@@ -311,19 +311,19 @@ struct PrivacySettingsView: View {
     /// - Returns: A localized title from `Honesty.xcstrings`.
     nonisolated static func title(of item: MetadataItem) -> LocalizedStringResource {
         switch item {
-        case .location: LocalizedStringResource("Location", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: where the photo was taken.")
-        case .dateAndTime: LocalizedStringResource("Date and Time Taken", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item.")
-        case .subSecondTime: LocalizedStringResource("Sub-Second Time", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: fractions of a second in the time taken.")
-        case .timeZone: LocalizedStringResource("Time Zone", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item.")
-        case .cameraMakeAndModel: LocalizedStringResource("Camera Make and Model", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: which device took the photo.")
-        case .lensMakeAndModel: LocalizedStringResource("Lens Make and Model", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: which lens took the photo.")
-        case .exactCameraModel: LocalizedStringResource("Exact Model for RAW Editors", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: the exact device model, used by RAW editing apps to pick a color profile. RAW is a file format name.")
-        case .lensCorrections: LocalizedStringResource("Lens Correction Instructions", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: instructions editors can use to correct lens distortion.")
-        case .exposureSettings: LocalizedStringResource("Exposure Settings", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: shutter speed, ISO, aperture and focal length.")
-        case .systemVersion: LocalizedStringResource("iOS Version", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: the operating system version. iOS is a product name; keep it unchanged.")
-        case .makerNotes: LocalizedStringResource("Maker Notes", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: the camera maker's private notes in the file.")
-        case .nameAndCopyright: LocalizedStringResource("Your Name and Copyright", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item.")
-        case .appNameAndVersion: LocalizedStringResource("App Name and Version", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: records that the app made the file.")
+        case .location: LocalizedStringResource("Location", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: where the photo was taken. Honesty wording: a fluent speaker must review every translation before release.")
+        case .dateAndTime: LocalizedStringResource("Date and Time Taken", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item. Honesty wording: a fluent speaker must review every translation before release.")
+        case .subSecondTime: LocalizedStringResource("Sub-Second Time", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: fractions of a second in the time taken. Honesty wording: a fluent speaker must review every translation before release.")
+        case .timeZone: LocalizedStringResource("Time Zone", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item. Honesty wording: a fluent speaker must review every translation before release.")
+        case .cameraMakeAndModel: LocalizedStringResource("Camera Make and Model", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: which device took the photo. Honesty wording: a fluent speaker must review every translation before release.")
+        case .lensMakeAndModel: LocalizedStringResource("Lens Make and Model", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: which lens took the photo. Honesty wording: a fluent speaker must review every translation before release.")
+        case .exactCameraModel: LocalizedStringResource("Exact Model for RAW Editors", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: the exact device model, used by RAW editing apps to pick a color profile. RAW is a file format name. Honesty wording: a fluent speaker must review every translation before release.")
+        case .lensCorrections: LocalizedStringResource("Lens Correction Instructions", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: instructions editors can use to correct lens distortion. Honesty wording: a fluent speaker must review every translation before release.")
+        case .exposureSettings: LocalizedStringResource("Exposure Settings", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: shutter speed, ISO, aperture and focal length. Honesty wording: a fluent speaker must review every translation before release.")
+        case .systemVersion: LocalizedStringResource("iOS Version", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: the operating system version. iOS is a product name; keep it unchanged. Honesty wording: a fluent speaker must review every translation before release.")
+        case .makerNotes: LocalizedStringResource("Maker Notes", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: the camera maker's private notes in the file. Honesty wording: a fluent speaker must review every translation before release.")
+        case .nameAndCopyright: LocalizedStringResource("Your Name and Copyright", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item. Honesty wording: a fluent speaker must review every translation before release.")
+        case .appNameAndVersion: LocalizedStringResource("App Name and Version", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: records that the app made the file. Honesty wording: a fluent speaker must review every translation before release.")
         }
     }
 
@@ -334,18 +334,18 @@ struct PrivacySettingsView: View {
     static func explanation(of item: MetadataItem) -> LocalizedStringResource {
         switch item {
         case .location: LocalizedStringResource("Latitude, longitude and altitude, while the camera is open. Off: nothing is lost.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What the Location item writes into each photo, and what turning it off costs. Must not claim more than the English.")
-        case .dateAndTime: LocalizedStringResource("Off: Photos sorts it by the date it was saved instead.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the date costs. Photos is the system photo library app.")
-        case .subSecondTime: LocalizedStringResource("Off: nothing visible changes.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off a metadata item costs: nothing the person can see.")
-        case .timeZone: LocalizedStringResource("Off: the photo's local time can't be converted to other time zones.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the time zone costs.")
-        case .cameraMakeAndModel: LocalizedStringResource("Off: the file doesn't name the device.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the camera model costs.")
-        case .lensMakeAndModel: LocalizedStringResource("Off: the file doesn't name the lens.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the lens model costs.")
-        case .exactCameraModel: LocalizedStringResource("Off: some RAW editors can't choose their color profile for this camera and use the file's own color data instead. The DNG standard requires this item, so Photivra Nope Camera writes a generic value instead.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the exact model costs. RAW and DNG are file format names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
-        case .lensCorrections: LocalizedStringResource("Off: editors can't automatically correct this lens's distortion and vignetting. The RAW's pixels are never corrected either way.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off lens correction instructions costs.")
-        case .exposureSettings: LocalizedStringResource("Shutter speed, ISO, aperture and focal length. Off: you can't see later how the photo was taken.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What the exposure settings are, and what turning them off costs.")
-        case .systemVersion: LocalizedStringResource("Off: nothing visible changes.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off a metadata item costs: nothing the person can see.")
-        case .makerNotes: LocalizedStringResource("Hold the time since the device restarted and IDs for each photo, which can link your photos. Off: nothing visible changes.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What maker notes contain, and what turning them off costs.")
-        case .nameAndCopyright: LocalizedStringResource("Off: nothing is lost. Only written if you enter them.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the name and copyright costs.")
-        case .appNameAndVersion: LocalizedStringResource("Off: the file doesn't name the app that made it.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the app name costs.")
+        case .dateAndTime: LocalizedStringResource("Off: Photos sorts it by the date it was saved instead.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the date costs. Photos is the system photo library app. Honesty wording: a fluent speaker must review every translation before release.")
+        case .subSecondTime: LocalizedStringResource("Off: nothing visible changes.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off a metadata item costs: nothing the person can see. Honesty wording: a fluent speaker must review every translation before release.")
+        case .timeZone: LocalizedStringResource("Off: the photo's local time can't be converted to other time zones.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the time zone costs. Honesty wording: a fluent speaker must review every translation before release.")
+        case .cameraMakeAndModel: LocalizedStringResource("Off: the file doesn't name the device.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the camera model costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds, not what software can infer from it. Draft for the Honesty review.")
+        case .lensMakeAndModel: LocalizedStringResource("Off: the file doesn't name the lens.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the lens model costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds, not what software can infer from it. Draft for the Honesty review.")
+        case .exactCameraModel: LocalizedStringResource("Off: some RAW editors can't choose their color profile for this camera and use the file's own color data instead. The DNG standard requires this item, so Photivra Nope Camera writes a generic value instead.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the exact model costs. RAW and DNG are file format names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release.")
+        case .lensCorrections: LocalizedStringResource("Off: editors can't automatically correct this lens's distortion and vignetting. The RAW's pixels are never corrected either way.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off lens correction instructions costs. Honesty wording: a fluent speaker must review every translation before release. Scoped to the RAW: on a lens without RAW the device may correct its processed file. Draft for the Honesty review.")
+        case .exposureSettings: LocalizedStringResource("Shutter speed, ISO, aperture and focal length. Off: you can't see later how the photo was taken.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What the exposure settings are, and what turning them off costs. Honesty wording: a fluent speaker must review every translation before release.")
+        case .systemVersion: LocalizedStringResource("Off: nothing visible changes.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off a metadata item costs: nothing the person can see. Honesty wording: a fluent speaker must review every translation before release.")
+        case .makerNotes: LocalizedStringResource("Hold the time since the device restarted and IDs for each photo, which can link your photos. Off: nothing visible changes.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What maker notes contain, and what turning them off costs. Honesty wording: a fluent speaker must review every translation before release.")
+        case .nameAndCopyright: LocalizedStringResource("Off: nothing is lost. Only written if you enter them.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the name and copyright costs. Honesty wording: a fluent speaker must review every translation before release.")
+        case .appNameAndVersion: LocalizedStringResource("Off: the file doesn't name the app that made it.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the app name costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds; Photos keeps its own record of which app added a photo. Draft for the Honesty review.")
         }
     }
 
@@ -355,13 +355,13 @@ struct PrivacySettingsView: View {
     /// - Returns: A localized title from `Honesty.xcstrings`.
     static func title(of item: LockedMetadataItem) -> LocalizedStringResource {
         switch item {
-        case .imageLayout: LocalizedStringResource("Image Size and Layout", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item: image size, bit depth, compression and data layout.")
-        case .colorFilterPattern: LocalizedStringResource("Color Filter Pattern", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item: the sensor's red, green and blue pixel pattern.")
-        case .blackAndWhiteLevels: LocalizedStringResource("Black and White Levels", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item.")
-        case .colorCalibration: LocalizedStringResource("Color Data and White Balance", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item: color matrices and the as-shot white balance.")
-        case .dngVersion: LocalizedStringResource("DNG Version", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item. DNG is a file format name.")
-        case .orientation: LocalizedStringResource("Orientation", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item: which way up the photo is.")
-        case .colorProfile: LocalizedStringResource("Color Profile (HEIF and JPEG)", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item. HEIF and JPEG are file format names.")
+        case .imageLayout: LocalizedStringResource("Image Size and Layout", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item: image size, bit depth, compression and data layout. Honesty wording: a fluent speaker must review every translation before release.")
+        case .colorFilterPattern: LocalizedStringResource("Color Filter Pattern", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item: the sensor's red, green and blue pixel pattern. Honesty wording: a fluent speaker must review every translation before release.")
+        case .blackAndWhiteLevels: LocalizedStringResource("Black and White Levels", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item. Honesty wording: a fluent speaker must review every translation before release.")
+        case .colorCalibration: LocalizedStringResource("Color Data and White Balance", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item: color matrices and the as-shot white balance. Honesty wording: a fluent speaker must review every translation before release.")
+        case .dngVersion: LocalizedStringResource("DNG Version", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item. DNG is a file format name. Honesty wording: a fluent speaker must review every translation before release.")
+        case .orientation: LocalizedStringResource("Orientation", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item: which way up the photo is. Honesty wording: a fluent speaker must review every translation before release.")
+        case .colorProfile: LocalizedStringResource("Color Profile (HEIF and JPEG)", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Locked metadata item. HEIF and JPEG are file format names. Honesty wording: a fluent speaker must review every translation before release.")
         }
     }
 
@@ -371,13 +371,13 @@ struct PrivacySettingsView: View {
     /// - Returns: A localized explanation from `Honesty.xcstrings`.
     static func explanation(of item: LockedMetadataItem) -> LocalizedStringResource {
         switch item {
-        case .imageLayout: LocalizedStringResource("Without it, the file can't be read at all.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the image size and layout are always saved.")
-        case .colorFilterPattern: LocalizedStringResource("Tells editors which pixels are red, green and blue. Without it, the RAW has no color.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the color filter pattern is always saved. RAW is a file format name.")
-        case .blackAndWhiteLevels: LocalizedStringResource("Without them, shadows and highlights come out wrong.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the black and white levels are always saved.")
-        case .colorCalibration: LocalizedStringResource("Without them, colors are wrong.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the color data and white balance are always saved.")
-        case .dngVersion: LocalizedStringResource("Required by the DNG standard. Editors refuse the file without it.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the DNG version is always saved. DNG is a file format name.")
-        case .orientation: LocalizedStringResource("Without it, the photo shows sideways or upside down.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the orientation is always saved.")
-        case .colorProfile: LocalizedStringResource("Without it, colors look washed out or oversaturated.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the color profile is always saved.")
+        case .imageLayout: LocalizedStringResource("Without it, the file can't be read at all.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the image size and layout are always saved. Honesty wording: a fluent speaker must review every translation before release.")
+        case .colorFilterPattern: LocalizedStringResource("Tells editors which pixels are red, green and blue. Without it, the RAW has no color.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the color filter pattern is always saved. RAW is a file format name. Honesty wording: a fluent speaker must review every translation before release.")
+        case .blackAndWhiteLevels: LocalizedStringResource("Without them, shadows and highlights come out wrong.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the black and white levels are always saved. Honesty wording: a fluent speaker must review every translation before release.")
+        case .colorCalibration: LocalizedStringResource("Without them, colors are wrong.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the color data and white balance are always saved. Honesty wording: a fluent speaker must review every translation before release.")
+        case .dngVersion: LocalizedStringResource("Required by the DNG standard. Editors refuse the file without it.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the DNG version is always saved. DNG is a file format name. Honesty wording: a fluent speaker must review every translation before release.")
+        case .orientation: LocalizedStringResource("Without it, the photo shows sideways or upside down.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the orientation is always saved. Honesty wording: a fluent speaker must review every translation before release.")
+        case .colorProfile: LocalizedStringResource("Without it, colors look washed out or oversaturated.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Why the color profile is always saved. Honesty wording: a fluent speaker must review every translation before release.")
         }
     }
 }

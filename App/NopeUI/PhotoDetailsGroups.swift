@@ -580,7 +580,7 @@ struct ProcessingSection: View {
             if let correction = details.distortionCorrection {
                 ProcessingNote.distortion(correction)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("Photivra Nope Camera didn't change this file's picture.", tableName: "Honesty", bundle: .module, comment: "In the photo details, for a file the phone's camera processed (a lens without RAW): Photivra Nope Camera didn't change its picture. Draft wording for the Honesty review.")
+                Text("Photivra Nope Camera didn't change this file's picture.", tableName: "Honesty", bundle: .module, comment: "In the photo details, for a file the phone's camera processed (a lens without RAW): the app didn't change its picture. Draft wording for the Honesty review.")
                     .fixedSize(horizontal: false, vertical: true)
             }
         } header: {
