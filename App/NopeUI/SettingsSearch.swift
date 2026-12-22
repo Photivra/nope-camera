@@ -6,7 +6,7 @@ import SwiftUI
 ///
 /// The raw value is the row's accessibility identifier, so UI tests and assistive tools find a
 /// row whatever the language. Search uses the identifiers as destinations, the Photo Format
-/// sheet's All Photo Settings opens ``photos`` and its Look row opens ``copies``, and the
+/// sheet's All Photo Settings opens ``photos``, and the
 /// Location warning's explanation opens ``details``. They leave room for links into Settings
 /// later (issue 82); in 1.0.0 nothing outside the app can open them (there is no URL scheme).
 ///
@@ -43,8 +43,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case pairedWithRAW = "settings.formats.pairedWithRAW"
     /// The HEIF and JPEG Copies row and page.
     case copies = "settings.copies"
-    /// The Look section of HEIF and JPEG Copies.
-    case copiesLook = "settings.copies.look"
+    /// The Development section of HEIF and JPEG Copies (issue #353; it replaces Look).
+    case copiesDevelopment = "settings.copies.development"
     /// HEIF Bit Depth, on HEIF and JPEG Copies.
     case heifBitDepth = "settings.copies.heifBitDepth"
     /// Color Space, on HEIF and JPEG Copies.
@@ -59,6 +59,18 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case mirrorFrontCamera = "settings.mirrorFrontCamera"
     /// The Distortion Correction switch.
     case distortionCorrection = "settings.distortionCorrection"
+    /// The Picture Styles row and page (issue #362).
+    case pictureStyles = "settings.pictureStyles"
+    /// The style in use, on Picture Styles.
+    case pictureStyleInUse = "settings.pictureStyles.inUse"
+    /// Import, on Picture Styles.
+    case importPictureStyles = "settings.pictureStyles.import"
+    /// Export Backup, on Picture Styles.
+    case exportPictureStyles = "settings.pictureStyles.export"
+    /// The Tone Curve with Styles switch, on Picture Styles (plan decision PS24).
+    case toneCurveWithStyles = "settings.pictureStyles.toneCurve"
+    /// The Also Save Unmodified switch, on Picture Styles (plan decision PS23).
+    case alsoSaveUnmodified = "settings.pictureStyles.alsoSaveUnmodified"
 
     // Privacy.
 
@@ -96,6 +108,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case detailsNeutralFileNames = "settings.details.neutralFileNames"
     /// The Always Saved section.
     case detailsAlwaysSaved = "settings.details.alwaysSaved"
+    /// The Picture Style Name switch (plan decision PS8).
+    case detailsPictureStyleName = "settings.details.pictureStyleName"
     /// The Sign Each Photo switch.
     case signEachPhoto = "settings.signEachPhoto"
     /// The When Sharing row and page (issue #132), after Sign Each Photo.
@@ -230,8 +244,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The page this item is on, or `nil` for the Settings list itself.
     var page: SettingsPage? {
         switch self {
-        case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .copies, .photoSize, .mirrorFrontCamera,
-            .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .focusOnFaces, .shootingModes, .pinch, .shutterSound,
+        case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .copies, .pictureStyles, .photoSize,
+            .mirrorFrontCamera, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .focusOnFaces, .shootingModes, .pinch, .shutterSound,
             .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro,
             .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity, .howToUse, .help, .accessibility, .honesty, .about:
             nil
@@ -240,12 +254,14 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .accessibilityShutterSound: .accessibility
         case .factoryDefaults, .saveCurrentSettings: .presets
         case .pairedWithRAW: .formats
-        case .copiesLook, .heifBitDepth, .colorSpace, .copySize, .copiesRestoreDefaults:
+        case .copiesDevelopment, .heifBitDepth, .colorSpace, .copySize, .copiesRestoreDefaults:
             .copies
+        case .pictureStyleInUse, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles, .alsoSaveUnmodified:
+            .pictureStyles
         case .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime, .detailsTimeZone,
             .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel, .detailsLensCorrections,
             .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes, .detailsAppNameAndVersion,
-            .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved:
+            .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved, .detailsPictureStyleName:
             .details
         case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysHistogram,
             .overlaysLiveReadout, .overlaysKeepReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
@@ -262,14 +278,15 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The group this item belongs to, or `nil` for Presets, which has none.
     var group: SettingsID? {
         switch self {
-        case .photos, .formats, .pairedWithRAW, .copies, .copiesLook, .heifBitDepth, .colorSpace, .copySize,
-            .copiesRestoreDefaults, .photoSize, .mirrorFrontCamera, .distortionCorrection:
+        case .photos, .formats, .pairedWithRAW, .copies, .copiesDevelopment, .heifBitDepth, .colorSpace, .copySize,
+            .copiesRestoreDefaults, .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles,
+            .toneCurveWithStyles, .alsoSaveUnmodified, .photoSize, .mirrorFrontCamera, .distortionCorrection:
             .photos
         case .privacy, .details, .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime,
             .detailsTimeZone, .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel,
             .detailsLensCorrections, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes,
             .detailsAppNameAndVersion, .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved,
-            .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
+            .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
         case .camera, .fastShutter, .focusOnFaces, .shootingModes, .pinch, .shutterSound: .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
@@ -316,6 +333,8 @@ enum SettingsPage: String, Hashable, CaseIterable {
     case formats = "settings.formats"
     /// HEIF and JPEG Copies.
     case copies = "settings.copies"
+    /// Picture Styles (issue #362).
+    case pictureStyles = "settings.pictureStyles"
     /// Photo Size.
     case photoSize = "settings.photoSize"
     /// Details in Each Photo.
@@ -508,7 +527,7 @@ struct OpenSettingsAction {
 
 extension EnvironmentValues {
     /// Opens Settings at an item, or `nil` where Settings can't be opened. The camera screen
-    /// sets it; the Photo Format sheet's All Photo Settings and Look rows and the Location
+    /// sets it; the Photo Format sheet's All Photo Settings row and the Location
     /// warning's explanation use it, for example `openSettingsAt?(.photos)`.
     @Entry var openSettingsAt: OpenSettingsAction?
 }
@@ -607,9 +626,9 @@ enum SettingsText {
     /// "Paired with RAW".
     static let pairedWithRAW = LocalizedStringResource("Paired with RAW", bundle: bundle, comment: "Picker: which processed copy (HEIF or JPEG) Photos keeps together with the RAW. RAW is a file format name.")
     /// "HEIF and JPEG Copies".
-    static let copies = LocalizedStringResource("HEIF and JPEG Copies", bundle: bundle, comment: "Settings row and screen title: the look and the file options of the HEIF and JPEG copies developed from the RAW. HEIF and JPEG are file format names.")
-    /// "Look".
-    static let look = LocalizedStringResource("Look", bundle: bundle, comment: "Settings row and screen title: how the HEIF and JPEG copies are developed from the RAW (Standard or Flat).")
+    static let copies = LocalizedStringResource("HEIF and JPEG Copies", bundle: bundle, comment: "Settings row and screen title: how the HEIF and JPEG copies are developed from the RAW, and their file options. HEIF and JPEG are file format names.")
+    /// "Development".
+    static let development = LocalizedStringResource("Settings section: Development", defaultValue: "Development", bundle: bundle, comment: "Section header on the HEIF and JPEG Copies page, and its Settings search result: how the app develops the HEIF and JPEG copies from the RAW (no tone curve). A heading, not a choice.")
     /// "HEIF Bit Depth".
     static let heifBitDepth = LocalizedStringResource("HEIF Bit Depth", bundle: bundle, comment: "Picker: bits per color channel of the HEIF copy. HEIF is a file format name.")
     /// "Color Space".
@@ -618,6 +637,22 @@ enum SettingsText {
     static let copySize = LocalizedStringResource("Copy Size", bundle: bundle, comment: "Picker: the width and height of the HEIF and JPEG copies, compared with the RAW.")
     /// "Restore Defaults".
     static let restoreDefaults = LocalizedStringResource("Restore Defaults", bundle: bundle, comment: "Button that sets every file option back to its default.")
+    /// "Picture Styles" (issue #362).
+    static let pictureStyles = LocalizedStringResource("Picture Styles", bundle: bundle, comment: "Settings row and screen title: the person's own color styles (.cube files) that can be applied to the HEIF and JPEG copies.")
+    /// "Style in Use".
+    static let pictureStyleInUse = LocalizedStringResource("Style in Use", bundle: bundle, comment: "Picker on Picture Styles: which of the person's picture styles the HEIF and JPEG copies use now, or None.")
+    /// "None", the choice of no picture style.
+    static let noPictureStyle = LocalizedStringResource("Picture style: none", defaultValue: "None", bundle: bundle, comment: "The choice of no picture style: copies are saved without a style. Also the Picture Styles row's value then.")
+    /// "Import .cube Files".
+    static let importPictureStyles = LocalizedStringResource("Import .cube Files", bundle: bundle, comment: "Button on Picture Styles that opens the Files picker to add picture styles. .cube is a file name extension; keep it unchanged.")
+    /// "Export Backup".
+    static let exportPictureStyles = LocalizedStringResource("Export Backup", bundle: bundle, comment: "Button on Picture Styles that saves every picture style, with their names, order and switches, as one ZIP file.")
+    /// "Tone Curve with Styles".
+    static let toneCurveWithStyles = LocalizedStringResource("Tone Curve with Styles", table: "Honesty", bundle: bundle, comment: "Switch on Picture Styles: a copy with a picture style is developed with Apple's standard tone curve before the style.")
+    /// "Also Save Unmodified".
+    static let alsoSaveUnmodified = LocalizedStringResource("Also Save Unmodified", table: "Honesty", bundle: bundle, comment: "Switch on Picture Styles: with a style in use, the copy without the style is saved too.")
+    /// "Picture Style Name", on Details in Each Photo.
+    static let pictureStyleName = LocalizedStringResource("Picture Style Name", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each Photo: whether a photo saved with a picture style names the style in its Content Credentials.")
     /// "Photo Size".
     static let photoSize = LocalizedStringResource("Photo Size", bundle: bundle, comment: "Settings row and screen title: the size of photos from lenses that offer more than one.")
     /// "Mirror Front Camera".
@@ -730,11 +765,17 @@ enum SettingsText {
         case .formats: formats
         case .pairedWithRAW: pairedWithRAW
         case .copies: copies
-        case .copiesLook: look
+        case .copiesDevelopment: development
         case .heifBitDepth: heifBitDepth
         case .colorSpace: colorSpace
         case .copySize: copySize
         case .copiesRestoreDefaults: restoreDefaults
+        case .pictureStyles: pictureStyles
+        case .pictureStyleInUse: pictureStyleInUse
+        case .importPictureStyles: importPictureStyles
+        case .exportPictureStyles: exportPictureStyles
+        case .toneCurveWithStyles: toneCurveWithStyles
+        case .alsoSaveUnmodified: alsoSaveUnmodified
         case .photoSize: photoSize
         case .mirrorFrontCamera: mirrorFrontCamera
         case .distortionCorrection: distortionCorrection
@@ -755,6 +796,7 @@ enum SettingsText {
         case .detailsStandardFileTags: standardFileTags
         case .detailsNeutralFileNames: neutralFileNames
         case .detailsAlwaysSaved: alwaysSaved
+        case .detailsPictureStyleName: pictureStyleName
         case .signEachPhoto: signEachPhoto
         case .whenSharing: whenSharing
         case .assistantAccess, .assistantAccessSwitch: assistantAccess
@@ -815,6 +857,10 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Formats", defaultValue: "RAW, DNG, HEIF, HEIC, JPEG, file type", bundle: bundle, comment: "Settings search keywords for Formats, separated by commas. Not shown on screen. RAW, DNG, HEIF, HEIC and JPEG are file format names.")
         case .copies:
             LocalizedStringResource("Search keywords: HEIF and JPEG Copies", defaultValue: "resize, look, JPG", bundle: bundle, comment: "Settings search keywords for HEIF and JPEG Copies, separated by commas. Not shown on screen.")
+        case .copiesDevelopment:
+            LocalizedStringResource("Search keywords: Development", defaultValue: "look, tone curve, contrast, flat, neutral, standard", bundle: bundle, comment: "Settings search keywords for Development on HEIF and JPEG Copies, separated by commas. Not shown on screen: list the words people in your language would type to find how the copies are developed (no tone curve), including the names of the removed Look choices, Standard and Flat.")
+        case .pictureStyles:
+            LocalizedStringResource("Search keywords: Picture Styles", defaultValue: "LUT, cube, look, filter, color grading, preset, style", bundle: bundle, comment: "Settings search keywords for Picture Styles, separated by commas. Not shown on screen: list the words people in your language would type to find where their own color looks (LUT files) are added. LUT is a standard name.")
         case .copySize:
             LocalizedStringResource("Search keywords: Copy Size", defaultValue: "resize, resolution, smaller", bundle: bundle, comment: "Settings search keywords for Copy Size, separated by commas. Not shown on screen.")
         case .photoSize:
@@ -1118,6 +1164,9 @@ enum SettingsSearch {
         /// (``SwiftUICore/EnvironmentValues/openPhotosApp``), not in the Lock Screen camera
         /// (issue #263).
         var offersLastPhotoOpens = true
+        /// Whether Settings has Picture Styles: not in the Lock Screen camera, which applies no
+        /// style (plan decision PS22).
+        var offersPictureStyles = true
 
         /// Creates the availability.
         ///
@@ -1139,13 +1188,15 @@ enum SettingsSearch {
         ///   - offersShutterSoundRow: Whether the system allows silence, so the Shutter Sound
         ///     switch exists; `true` when not known.
         ///   - offersLastPhotoOpens: Whether the app can open Photos, so Last Photo Opens applies.
+        ///   - offersPictureStyles: Whether Settings has Picture Styles.
         init(
             hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true,
             offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersDistortionCorrection: Bool = false,
             offersLiveActivity: Bool = false,
             offersAstro: Bool = false, offersKeepScreenOn: Bool = true,
             offersPinch: Bool = false, offersAssistantAccessPage: Bool = true, offersRateOrReview: Bool = false,
-            offersHelp: Bool = false, offersShutterSoundRow: Bool = true, offersLastPhotoOpens: Bool = true
+            offersHelp: Bool = false, offersShutterSoundRow: Bool = true, offersLastPhotoOpens: Bool = true,
+            offersPictureStyles: Bool = true
         ) {
             self.hasPresets = hasPresets
             self.offersPhotoSize = offersPhotoSize
@@ -1162,6 +1213,7 @@ enum SettingsSearch {
             self.offersHelp = offersHelp
             self.offersShutterSoundRow = offersShutterSoundRow
             self.offersLastPhotoOpens = offersLastPhotoOpens
+            self.offersPictureStyles = offersPictureStyles
         }
 
         /// Whether the Distortion Correction switch changes anything on these lenses: only on a
@@ -1197,6 +1249,9 @@ enum SettingsSearch {
             case .help: offersHelp
             case .shutterSound: offersShutterSoundRow
             case .lastPhotoOpens: offersLastPhotoOpens
+            case .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles,
+                .alsoSaveUnmodified:
+                offersPictureStyles
             default: true
             }
         }

@@ -85,6 +85,7 @@ struct SeriesScreen: ViewModifier {
         KeepScreenOnConditions(
             isSwitchOn: settings.keepsScreenOn, isActive: sceneActivity == .active,
             isCameraInFront: !showsSettings && !isCoveredByCamera, isCameraRunning: model.sessionStatus == .running,
+            isCameraPausedWhileIdle: model.sessionStatus == .pausedWhileIdle,
             isBatteryLow: model.deviceStatus.batteryWarning != nil,
             isLowPowerMode: model.deviceStatus.battery?.isLowPowerMode == true, dimAfter: settings.dimAfter,
             heatLevel: model.heatLevel)
@@ -113,6 +114,10 @@ struct SeriesScreen: ViewModifier {
             .onChange(of: sceneActivity) { update() }
             .onChange(of: keepScreenOn) { update() }
             .onChange(of: model.activityCount) { keeper?.noteActivity() }
+            // Keep Screen On holds the camera live until the screen dims, then pauses it (#260).
+            .onChange(of: keeper?.idleHold ?? .none, initial: true) { _, hold in
+                Task { await model.send(.setKeepScreenOnHold(hold)) }
+            }
             .onChange(of: keeper?.isDimmed) { _, isDimmed in
                 guard let isDimmed else { return }
                 Self.announce(

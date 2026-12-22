@@ -132,6 +132,15 @@ public enum CameraIntent: Equatable, Sendable {
     /// - Parameter isRunning: Whether either is running now.
     case setAssistiveTechnologyRunning(Bool)
 
+    /// What Keep Screen On asks of the idle pause (``KeepScreenOnIdleHold``, issue #260;
+    /// `docs/design/release-1.2.md`, section 11): while it holds the camera live, the camera never
+    /// pauses for being idle; when it releases it, as the screen dims at the Dim After time, the
+    /// camera pauses at once, unless something else keeps it running (``IdlePause/Blockers``).
+    /// Send ``SeriesScreenKeeper/idleHold`` as the camera screen appears and whenever it changes.
+    ///
+    /// - Parameter hold: The hold now.
+    case setKeepScreenOnHold(KeepScreenOnIdleHold)
+
     /// Whether the Light Meter page is open (issue #184), during which the camera never pauses
     /// for being idle (docs/design/release-1.1.md, 37.3). Send it as the page appears and
     /// disappears.
@@ -159,7 +168,7 @@ extension CameraIntent {
     public var isActivity: Bool {
         switch self {
         case .start, .requestPermission, .setPhotoSizes, .setDistortionCorrection, .setInForeground, .releasePhotoPreviews,
-            .setAssistiveTechnologyRunning, .setLightMeterOpen, .setDisplay:
+            .setAssistiveTechnologyRunning, .setKeepScreenOnHold, .setLightMeterOpen, .setDisplay:
             false
         case .selectLens, .capture, .manual, .setCleanView, .drive, .auto, .light, .astro, .bracket, .comparison,
             .setViewerOpen, .dismissFailure, .resumeCamera:

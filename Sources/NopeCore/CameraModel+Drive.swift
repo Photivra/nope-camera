@@ -146,16 +146,18 @@ extension CameraModel {
         currentShootingMode == .timer
     }
 
-    /// The camera's Timer and Burst choices, which the app stores whenever they change
-    /// (``NopeSettings/storeRememberedDrive(_:changedFrom:)``, issue #265).
+    /// The camera's Timer, Burst and Interval choices, which the app stores whenever they change
+    /// (``NopeSettings/storeRememberedDrive(_:changedFrom:)``, issues #265 and #274).
     public var rememberedDrive: RememberedDrive {
-        RememberedDrive(timerDelay: drive.timerDelay, burstSpeed: drive.burstSpeed, startsOnTimer: isOnTimer)
+        RememberedDrive(
+            timerDelay: drive.timerDelay, burstSpeed: drive.burstSpeed, startsOnTimer: isOnTimer, interval: manual.interval)
     }
 
-    /// Gives the camera the stored Timer and Burst choices when it opens (issue #265; decision 149
-    /// (a)): the delay and the burst speed, and Timer as the mode when the camera was on Timer when
-    /// it was last closed. With no stored choice (a new install, or an update from 1.0.0) the
-    /// camera stays at 3 seconds, Fast and Single. It opens on Timer only from Single, with no
+    /// Gives the camera the stored Timer, Burst and Interval choices when it opens (issue #265;
+    /// decision 149 (a); issue #274): the delay, the burst speed and the interval series, and Timer
+    /// as the mode when the camera was on Timer when it was last closed. With no stored choice (a
+    /// new install, or an update from 1.0.0) the camera stays at 3 seconds, Fast and Single, and
+    /// with no stored series it keeps its own. It opens on Timer only from Single, with no
     /// bracket or astro helper on, and never when the person hid Timer (Shooting Modes). Burst,
     /// Bracket and Interval as modes are never opened again.
     ///
@@ -167,6 +169,9 @@ extension CameraModel {
     public func restoreDrive(from settings: NopeSettings) async {
         await handle(.setBurstSpeed(settings.burstSpeed))
         await handle(.setTimerDelay(settings.timerDelay))
+        // The series used last (issue #274). Never Interval as the mode: the camera doesn't
+        // reopen on it (decision 149 of the 1.1.0 final plan).
+        if let interval = settings.interval { await manual.handle(.setInterval(interval), capture: intervalCapture) }
         guard settings.startsOnTimer, currentShootingMode == .single, !settings.hiddenDriveModes.contains(.timer) else {
             return
         }

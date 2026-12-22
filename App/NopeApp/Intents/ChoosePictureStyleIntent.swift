@@ -1,0 +1,139 @@
+import AppIntents
+import Foundation
+import NopeCore
+
+/// "Choose Picture Style" for Siri and the Shortcuts app (issue #362, plan 4.4): chooses one of
+/// the person's enabled picture styles, or None, for the HEIF and JPEG copies, as the picker in
+/// Settings › Picture Styles and the swipe on the camera do.
+///
+/// It holds no rules (AGENTS.md, "Siri and Shortcuts"): it calls
+/// ``NopeSettings/setChosenPictureStyle(_:)``, and the camera applies the style only while it is
+/// enabled. It changes only the stored setting, so it runs without opening the app. No action
+/// imports a file. It has no Siri phrase: every App Shortcut slot is used (`NopeShortcuts`).
+struct ChoosePictureStyleIntent: AppIntent {
+    /// The action's name in the Shortcuts app.
+    static let title = LocalizedStringResource(
+        "Choose Picture Style", comment: "The name of nope.'s action that chooses a picture style (a color look the person added) for the HEIF and JPEG copies, in the Shortcuts app.")
+
+    /// What the action does, in the Shortcuts app.
+    static let description = IntentDescription(
+        LocalizedStringResource(
+            "Chooses one of your picture styles for nope.'s HEIF and JPEG copies, or none. Needs Assistant Access, in nope. › Settings › Privacy.",
+            comment: "Describes nope.'s Choose Picture Style action in the Shortcuts app. HEIF and JPEG are file format names. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera."))
+
+    /// The style; none chooses no style.
+    @Parameter(
+        title: LocalizedStringResource(
+            "Picture Style", comment: "A setting of nope.'s Choose Picture Style action: which picture style to use. Empty means none."))
+    var style: PictureStyleEntity?
+
+    /// The person's settings, the same object the camera screen shows.
+    @Dependency private var settings: NopeSettings
+
+    /// The person's styles, the same object Settings shows.
+    @Dependency private var styles: PictureStyles
+
+    /// Every gated action needs an unlocked device (issue #82).
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+
+    /// The Assistant Access check (issue #82).
+    @Dependency private var gate: AssistantGate
+
+    /// How the action reads in the Shortcuts editor.
+    static var parameterSummary: some ParameterSummary {
+        Summary("Use \(\.$style)")
+    }
+
+    /// Chooses the style and says the result.
+    ///
+    /// - Returns: The outcome, said by Siri or shown by Shortcuts.
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let chosen = style.map { PictureStyleID(rawValue: $0.id) }
+        // The name shown is the entity's: the person's own text.
+        let name = style.map { String(localized: $0.name) }
+        let answer = try await gate.answer(
+            .choosePictureStyle, question: AssistantQuestions.pictureStyle(named: name), intent: self, opensApp: false
+        ) {
+            if let chosen, styles.library.style(chosen)?.isEnabled != true {
+                return AssistantAnswer(
+                    LocalizedStringResource(
+                        "That picture style was deleted or turned off.",
+                        comment: "Siri's answer when the chosen picture style was deleted or turned off in nope.'s Settings."))
+            }
+            settings.setChosenPictureStyle(chosen)
+            return AssistantAnswer(
+                chosen == nil
+                    ? LocalizedStringResource("No picture style is used now.", comment: "Siri's answer after nope. chose no picture style.")
+                    : LocalizedStringResource("The picture style is set.", comment: "Siri's answer after nope. chose a picture style."))
+        }
+        return .result(dialog: IntentDialog(answer.sentence))
+    }
+}
+
+/// A picture style as the Shortcuts app shows and picks it.
+struct PictureStyleEntity: AppEntity {
+    /// The type's name in the Shortcuts app.
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(
+        name: LocalizedStringResource(
+            "Picture Style", comment: "A setting of nope.'s Choose Picture Style action: which picture style to use. Empty means none."))
+
+    /// Finds styles by identifier and lists them.
+    static let defaultQuery = PictureStyleQuery()
+
+    /// The style's identifier.
+    let id: UUID
+
+    /// The name the person gave.
+    let name: LocalizedStringResource
+
+    /// How the style is shown in Shortcuts.
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: name)
+    }
+
+    /// A style.
+    ///
+    /// - Parameter style: The style.
+    init(_ style: PictureStyle) {
+        id = style.id.rawValue
+        // The person's own text: shown as typed, never looked up in a string catalog.
+        var interpolation = String.LocalizationValue.StringInterpolation(literalCapacity: 0, interpolationCount: 1)
+        interpolation.appendInterpolation(style.name)
+        name = LocalizedStringResource(String.LocalizationValue(stringInterpolation: interpolation))
+    }
+}
+
+/// The styles Shortcuts can pick: the enabled ones, in library order, only while Assistant
+/// Access is on (``AssistantAccess/offeredPictureStyles(_:)``): a style's name is the person's
+/// own text.
+struct PictureStyleQuery: EntityQuery {
+    /// The person's styles.
+    @Dependency private var styles: PictureStyles
+
+    /// The Assistant Access check.
+    @Dependency private var gate: AssistantGate
+
+    /// The styles with these identifiers that are still offered.
+    ///
+    /// - Parameter identifiers: Identifiers from ``PictureStyleEntity/id``.
+    /// - Returns: The styles found.
+    @MainActor
+    func entities(for identifiers: [UUID]) async throws -> [PictureStyleEntity] {
+        all().filter { identifiers.contains($0.id) }
+    }
+
+    /// Every style offered, for the picker.
+    ///
+    /// - Returns: The enabled styles while Assistant Access is on.
+    @MainActor
+    func suggestedEntities() async throws -> [PictureStyleEntity] {
+        all()
+    }
+
+    /// The styles assistants may see.
+    @MainActor
+    private func all() -> [PictureStyleEntity] {
+        gate.access.offeredPictureStyles(styles.library).map(PictureStyleEntity.init)
+    }
+}

@@ -124,7 +124,8 @@ enum TestConfiguration {
             overlays: overlays, fastShutter: .handheld, flashMode: .off, torchLevel: 0.25, isNightModeOn: false,
             tintsViewfinderInNightMode: false, keepsScreenOn: false, dimAfter: .twoMinutes, keepsNightModeAfterAstro: false,
             showsLiveActivity: false, followsFaces: false, pinch: .switchLenses, hiddenDriveModes: [],
-            timerDelay: .threeSeconds, burstSpeed: .fast, startsOnTimer: false, showsSteadyHint: true,
+            timerDelay: .threeSeconds, burstSpeed: .fast, startsOnTimer: false, interval: nil,
+            showsSteadyHint: true,
             appearance: "standard",
             customColors: ThemeCustomColors(background: NopeRGB(hex: 0x000000), foreground: NopeRGB(hex: 0xFFFFFF)),
             shutterSound: true, whenSharing: .asSaved, neutralFileNames: false, showsProcessedMarker: true, photoSizes: [:],
@@ -139,7 +140,7 @@ extension NopeConfiguration {
     /// options, timings and lists.
     static let test = NopeConfiguration(
         metadataPolicy: .documented, factorySettings: .empty, factoryCamera: .factory,
-        itemsOnWhenCustomizing: TestConfiguration.itemsOnWhenCustomizing, development: .neutral,
+        itemsOnWhenCustomizing: TestConfiguration.itemsOnWhenCustomizing, itemsOutsideRemoveAll: [], development: .neutral,
         metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview,
         viewer: TestConfiguration.viewer, capture: TestConfiguration.capture, timing: TestConfiguration.timing,
         drive: TestConfiguration.drive)

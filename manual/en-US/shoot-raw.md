@@ -41,4 +41,6 @@ See [When a lens says Processed](topic:processed-marker).
   decides how it looks.
 - To get a picture you can send right away, also
   [save a HEIF or JPEG copy](topic:save-copies).
+- While a copy is saved, **{ui:Formats}** also shows **{ui:Style in Use}** for
+  [picture styles](topic:picture-styles).
 - The RAW file is never ProRAW, and frames are never merged into it.

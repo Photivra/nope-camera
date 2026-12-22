@@ -29,14 +29,14 @@ struct CopyQualityTests {
         #expect(FilesConfig.copyQuality.lossyCompressionQuality == 1.0)
     }
 
-    /// Only the two compressions change; the formats, metadata, look and the other file options
+    /// Only the two compressions change; the formats, metadata, mirroring and the other file options
     /// are the person's.
     @Test(arguments: CompressionQuality.allCases)
     func everyStoredCompressionGivesMaximum(stored: CompressionQuality) {
         var save = SaveSettings()
         save.setFormat(.heif, isSelected: true)
         save.setFormat(.jpeg, isSelected: true)
-        save.developedLook = .flat
+        save.mirrorsFrontCamera = true
         var options = Self.lowered
         options.heifQuality = stored
         options.jpegQuality = stored
@@ -50,7 +50,7 @@ struct CopyQualityTests {
         #expect(used.fileOptions.colorSpace == .sRGB)
         #expect(used.fileOptions.size == .half)
         #expect(used.formats == save.formats)
-        #expect(used.developedLook == .flat)
+        #expect(used.mirrorsFrontCamera)
         #expect(used.metadata == save.metadata)
     }
 

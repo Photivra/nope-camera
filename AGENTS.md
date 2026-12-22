@@ -184,8 +184,8 @@ test, and the Honesty wording is then reviewed. Another app built on the package
 
 - **The capture and the files.** Photivra Nope Camera captures single-frame Bayer RAW on every
   lens that has it, with the least processing the camera allows on the others, and develops its
-  copies with noise reduction, sharpening and lens correction all off; the tone curve follows the
-  person's Look (one global curve for Standard, none for Flat). Each value
+  copies with noise reduction, sharpening, lens correction and the tone curve all off (issue
+  #353: no Look setting). Each value
   is in `App/NopeUI/Configs/`, and each Honesty statement rests on the value it describes.
 - **Metadata.** The app passes `MetadataPolicy.documented`, the allowlist `docs/PRIVACY.md`
   documents, from its configuration folder.
@@ -218,6 +218,11 @@ test, and the Honesty wording is then reviewed. Another app built on the package
   - no web views, custom URL schemes, clipboard access or file import; an `https` link may
     open in the system browser only when the person taps it, and the app itself makes no network
     request;
+  - one exception to file import: picture styles (issue #362). The person picks `.cube` files,
+    or a style backup's settings file, in Settings > Picture Styles with the system Files picker,
+    and nowhere else (no "Open in", share extension or document type). Each file is read as data,
+    at most the parser's size limit plus one byte, and validated by the package before anything
+    is kept; the app bundles no `.cube` file;
   - a `mailto:` link to the project's own address may open the mail app, only when the person
     taps it (About, Send Feedback); the app sends nothing itself;
   - no background modes;
@@ -430,6 +435,11 @@ and need no build.
   - puts an interpolation, error text or variable in a crash or assertion message;
   - shows system error text, or an error, path, file name or identifier, in interface text;
   - builds a `mailto:` link anywhere but `Sources/NopeCore/FeedbackMessage.swift`.
+  - imports files anywhere but Picture Styles' Files picker
+    (`App/NopeUI/PictureStylesSettingsView.swift`), or declares a document type, an opened URL
+    or a drop target;
+  - holds a `.cube` file outside the tests and the developer example apps (`Examples/`): the app
+    bundles no picture style.
 - `scripts/check-no-ai.sh` fails the pull request when app code imports or links an AI or
   machine-learning framework, or the repository holds a model file.
 - **Allowlists are reviewed decisions.** A pull request that edits a file in `security/`
@@ -460,7 +470,7 @@ privacy, signing or development code.
   | `NopeCapture` | AVFoundation and PhotoKit adapters, and the location and motion adapters, that implement `NopeCore` protocols | `NopeCore`, AVFoundation, Photos, CoreLocation, CoreMotion |
   | `NopeDevelop` | RAW development to HEIF and JPEG | `NopeCore`, Core Image, ImageIO |
   | `NopeSigning` | C2PA signing with Secure Enclave keys | `NopeCore`, CryptoKit, the C2PA package |
-  | `NopeUI` (a framework target of the app's project, `App/NopeUI/`; not part of the package) | Photivra Nope Camera's SwiftUI views, strings, Honesty text, themes, tokens and manual | `NopeCore`, Foundation, SwiftUI |
+  | `NopeUI` (a framework target of the app's project, `App/NopeUI/`; not part of the package) | Photivra Nope Camera's SwiftUI views, strings, Honesty text, themes, tokens and manual | `NopeCore`, Foundation, SwiftUI, UniformTypeIdentifiers (the Files picker's types) |
   | `NopeViewfinder` | The live viewfinder view, and its color table mode | `NopeCore`, `NopeCapture`, SwiftUI, UIKit, AVFoundation, Core Image, Metal |
   | `NopeWatchLink` | Both ends of the Apple Watch link over WatchConnectivity | `NopeCore`, WatchConnectivity |
   | App targets | Wire the adapters into `NopeCore` and host `NopeUI`; the app, the Lock Screen camera and the controls read every value they pass to the package from `App/NopeUI/Configs/` | Everything, with plain imports of the package's modules: the stable tier only, no `@_spi(` or `@testable import` (test bundles and `App/NopeApp/DebugTools/` excepted) |

@@ -32,7 +32,6 @@ struct NopeSettingsTests {
         #expect(!settings.savesDevelopedFormat)
         #expect(!settings.showsManualControls)
         #expect(!settings.startsInCleanView)
-        #expect(settings.developedLook == .standard)
         #expect(!settings.showsLiveActivity)
         // Issue #233: Shutter Sound on, and nothing written for it.
         #expect(settings.shutterSound)
@@ -84,7 +83,6 @@ struct NopeSettingsTests {
         settings.setShowsProcessedMarker(false)
         settings.setShowsManualControls(true)
         settings.setStartsInCleanView(true)
-        settings.setDevelopedLook(.flat)
         settings.setShowsLiveActivity(true)
 
         let reloaded = NopeSettings(defaults: scratch.defaults)
@@ -94,7 +92,6 @@ struct NopeSettingsTests {
         #expect(reloaded.signsPhotos)
         #expect(!reloaded.showsProcessedMarker)
         #expect(reloaded.showsManualControls)
-        #expect(reloaded.developedLook == .flat)
         #expect(reloaded.startsInCleanView)
         #expect(reloaded.showsLiveActivity)
 
@@ -144,7 +141,6 @@ struct NopeSettingsTests {
         let settings = NopeSettings(defaults: scratch.defaults)
         #expect(settings.save == SaveSettings())
         #expect(!settings.showsManualControls)
-        #expect(settings.developedLook == .standard)
     }
 
     @MainActor

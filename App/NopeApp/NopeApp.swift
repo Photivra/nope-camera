@@ -48,12 +48,20 @@ struct NopeApp: App {
     /// and for the Live Activity.
     @Environment(\.scenePhase) private var scenePhase
 
+    /// The person's picture styles (issue #362): their own .cube tables, kept in a folder of the
+    /// app's own container that the Lock Screen camera never reads (plan decision PS22).
+    @State private var pictureStyles = Self.sharedPictureStyles
+
+    /// The picture style library, created once so Choose Picture Style lists and checks the same
+    /// styles Settings shows (``ChoosePictureStyleIntent``).
+    private static let sharedPictureStyles = makePictureStyles()
+
     /// The saved settings presets (issue #72), stored with the settings on the device.
     @State private var presets = Self.sharedPresets
 
     /// The presets object, created once so the Apply Preset action lists and applies the same
     /// presets the camera screen shows (``ApplyPresetIntent``).
-    private static let sharedPresets = SettingsPresets(settings: sharedSettings)
+    private static let sharedPresets = SettingsPresets(settings: sharedSettings, pictureStyles: sharedPictureStyles)
 
     /// Requests from Siri and Shortcuts (issue #62), which the camera screen serves.
     private static let shortcuts = ShortcutInbox()
@@ -105,6 +113,8 @@ struct NopeApp: App {
         AppDependencyManager.shared.add(dependency: shortcuts)
         let presets = Self.sharedPresets
         AppDependencyManager.shared.add(dependency: presets)
+        let pictureStyles = Self.sharedPictureStyles
+        AppDependencyManager.shared.add(dependency: pictureStyles)
         let assistantGate = Self.assistantGate
         AppDependencyManager.shared.add(dependency: assistantGate)
         _ = Self.settingsSync
@@ -203,10 +213,10 @@ struct NopeApp: App {
             #if DEBUG
             // The UI tests' simulated pictures (``SimulatedViewfinderPlaceholder``).
             Viewfinder(source: source) { SimulatedViewfinderPlaceholder() }
-                .modifier(RedViewfinder())
+                .modifier(RedViewfinder(style: model.saveSettings.pictureStyle))
             #else
             Viewfinder(source: source, background: Color(white: ViewfinderConfig.backgroundWhite))
-                .modifier(RedViewfinder())
+                .modifier(RedViewfinder(style: model.saveSettings.pictureStyle))
             #endif
         }
         .environment(\.cameraUprightRotation, orientation.rotation)
@@ -276,6 +286,14 @@ struct NopeApp: App {
                     }
                 })
         .environment(\.photosOpenStatus, Self.simulatesLockScreenCamera ? nil : Self.photosOpenStatus)
+        // Picture styles (issue #362): none in the Lock Screen camera (plan decision PS22). The
+        // backup ZIP is made in the share folder, which the launch sweep empties
+        // (`TemporaryFiles.sweep()`), so an export the app was closed during leaves nothing.
+        .environment(\.pictureStyles, Self.simulatesLockScreenCamera ? nil : pictureStyles)
+        .environment(\.showsNoPictureStyleHint, PictureStylesConfig.showsNoStyleHint)
+        .environment(
+            \.pictureStyleStaging,
+            TemporaryFiles.app.url(of: .share).appending(path: "PictureStyleBackup", directoryHint: .isDirectory))
         .onCameraCaptureEvent(isEnabled: model.handlesHardwareButtons) { event in
             let phase: ShutterPhase =
                 switch event.phase {
@@ -391,6 +409,9 @@ struct NopeApp: App {
         .onChange(of: settings.save, initial: true) { _, save in
             model.saveSettings = FilesConfig.withCopyQuality(save)
         }
+        // The picture style library the camera steps through and saves with (issue #362): the
+        // chosen style applies from the next photo, and only while it is enabled.
+        .onChange(of: pictureStyles.library, initial: true) { _, library in model.pictureStyles = library }
         // Shutter Sound applies from the next photo (issue #128).
         .onChange(of: settings.shutterSound, initial: true) { _, isOn in model.shutterSoundIsOn = isOn }
         // Location runs only while the Location switch is on and the camera is running
@@ -584,7 +605,24 @@ struct NopeApp: App {
             thumbnailer: ImageIOThumbnailer(maximumPixelSize: NopeConfiguration.app.viewer.thumbnailPixelSize),
             previewer: previewer, makesPreviews: makesPreviews, shareStaging: ShareStaging(),
             metadataPolicy: NopeConfiguration.app.metadataPolicy, metadataText: NopeConfiguration.app.metadataText,
-            dngPreview: NopeConfiguration.app.dngPreview, viewer: NopeConfiguration.app.viewer)
+            dngPreview: NopeConfiguration.app.dngPreview, viewer: NopeConfiguration.app.viewer,
+            pictureStyleOptions: PictureStylesConfig.rendering)
+    }
+
+    /// The picture style library for this launch, in Application Support's
+    /// `PictureStylesConfig.folderName` folder; in Debug builds launched by the UI tests, an
+    /// empty folder of this launch's own in the temporary directory, so each test starts with
+    /// no styles.
+    private static func makePictureStyles() -> PictureStyles {
+        var folder = URL.applicationSupportDirectory.appending(
+            path: PictureStylesConfig.folderName, directoryHint: .isDirectory)
+        #if DEBUG
+        if SimulatedCameraLaunch.scenario != nil {
+            folder = FileManager.default.temporaryDirectory.appending(
+                path: "NopeUITestStyles-" + UUID().uuidString, directoryHint: .isDirectory)
+        }
+        #endif
+        return PictureStyles(store: PictureStyleFileStore(folder: folder), capacity: PictureStylesConfig.capacity)
     }
 
     /// The Last Photo viewer's previewer, at the app's preview size and quality

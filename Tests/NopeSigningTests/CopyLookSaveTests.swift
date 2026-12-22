@@ -45,7 +45,7 @@ struct CopyLookSaveTests {
             entries.append(.init(red: Float(blue) / last, green: Float(green) / last, blue: Float(red) / last))
         } } }
         return CopyLook(
-            toneCurve: curve, colorTable: try ColorLookupTable(size: size, entries: entries),
+            toneCurve: curve, colorTable: try ColorLookupTable(size: size, entries: entries), colorTableSpace: .displayP3,
             profileName: try ProfileName(Self.longestName),
             dngLookTableSize: try DNGLookTableSize(
                 hue: DNGLookTableSize.hueRange.upperBound, saturation: DNGLookTableSize.saturationRange.upperBound,
@@ -63,7 +63,7 @@ struct CopyLookSaveTests {
         let compatibilityCase = CompatibilityCase(name: "largest-look", metadata: CompatibilityCase.unsignedAllOn)
         let library = RecordingLibrary()
         let saver = PhotoSaver(
-            developer: PreviewingFixtureDeveloper(developer: RAWDeveloper(renderer: LookFixtureRenderer(), appLook: look)), signer: nil,
+            developer: PreviewingFixtureDeveloper(developer: RAWDeveloper(renderer: LookFixtureRenderer(), appRendering: CopyRendering(toneCurveAmount: 0, look: look))), signer: nil,
             reader: ImageIOReadBack(), library: library, appVersion: CompatibilityRun.appVersion,
             softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText,
             dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)

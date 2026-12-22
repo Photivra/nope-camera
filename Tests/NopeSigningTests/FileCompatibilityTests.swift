@@ -84,7 +84,6 @@ struct FileCompatibilityTests {
         // A larger photo size than the default, chosen per lens, only changes a processed
         // fallback (Bayer RAW is always the sensor's binned size; `Lens.photoSizeChoices`).
         #expect(Set(all.filter { $0.photoSize != nil }.compactMap(\.fallback)) == Set(ProcessedFallback.allCases))
-        #expect(Set(all.map(\.look)) == Set(DevelopedLook.allCases))
         #expect(Set(all.compactMap(\.fallback)) == Set(ProcessedFallback.allCases))
         #expect(Set(all.map(\.lens.id)) == Set(CompatibilityLens.all.map(\.id)))
         let items = Set(CompatibilityCase.metadataClasses.flatMap(\.metadata.enabledItems))
@@ -148,7 +147,6 @@ struct CompatibilityCase: Sendable, CustomTestStringConvertible {
     let name: String
     var metadata = MetadataSettings()
     var formats: Set<PhotoFormat> = [.raw, .heif, .jpeg]
-    var look = DevelopedLook.standard
     var options = DevelopedFileOptions()
     /// A processed fallback instead of a Bayer RAW photo.
     var fallback: ProcessedFallback?
@@ -217,24 +215,22 @@ struct CompatibilityCase: Sendable, CustomTestStringConvertible {
         }
     }
 
-    /// Every compression, HEIF bit depth, color space and look, signed. The JPEG takes the same
+    /// Every compression, HEIF bit depth and color space, signed. The JPEG takes the same
     /// compression as the HEIF, so each JPEG encoding is covered too.
     static var fileOptions: [CompatibilityCase] {
         var cases: [CompatibilityCase] = []
         for quality in CompressionQuality.allCases {
             for depth in HEIFBitDepth.allCases {
                 for space in OutputColorSpace.allCases {
-                    for look in DevelopedLook.allCases {
-                        var options = DevelopedFileOptions()
-                        options.heifQuality = quality
-                        options.jpegQuality = quality
-                        options.heifBitDepth = depth
-                        options.colorSpace = space
-                        cases.append(
-                            CompatibilityCase(
-                                name: "options-\(quality.rawValue)-\(depth.rawValue)bit-\(space.rawValue)-\(look.rawValue)",
-                                formats: [.heif, .jpeg], look: look, options: options))
-                    }
+                    var options = DevelopedFileOptions()
+                    options.heifQuality = quality
+                    options.jpegQuality = quality
+                    options.heifBitDepth = depth
+                    options.colorSpace = space
+                    cases.append(
+                        CompatibilityCase(
+                            name: "options-\(quality.rawValue)-\(depth.rawValue)bit-\(space.rawValue)",
+                            formats: [.heif, .jpeg], options: options))
                 }
             }
         }
@@ -421,16 +417,16 @@ struct PreviewingFixtureDeveloper: PhotoDeveloping, DNGPreviewing {
     var developer = RAWDeveloper(renderer: FixtureRenderer())
     let writer = DNGPreviewWriter(picture: { _, side in CompatibilityRun.previewPicture(side: side) })
 
-    func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan)
+    func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan)
         async throws(CaptureError) -> PhotoFile
     {
-        try await developer.develop(raw, to: format, look: look, metadata: metadata)
+        try await developer.develop(raw, to: format, metadata: metadata)
     }
 
     func develop(
-        _ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, options: DevelopedFileOptions, metadata: MetadataPlan
+        _ raw: PhotoFile, to format: PhotoFormat, options: DevelopedFileOptions, metadata: MetadataPlan
     ) async throws(CaptureError) -> PhotoFile {
-        try await developer.develop(raw, to: format, look: look, options: options, metadata: metadata)
+        try await developer.develop(raw, to: format, options: options, metadata: metadata)
     }
 
     func addingPreview(to dng: PhotoFile, jpeg: DNGPreviewOptions.JPEG) -> PhotoFile? {
@@ -528,7 +524,6 @@ enum CompatibilityRun {
             settings.setFormat(format, isSelected: false)
         }
         settings.metadata = compatibilityCase.metadata
-        settings.developedLook = compatibilityCase.look
         settings.fileOptions = compatibilityCase.options
         settings.mirrorsFrontCamera = compatibilityCase.mirrored
 
@@ -570,7 +565,7 @@ enum CompatibilityRun {
             for format in [PhotoFormat.heif, .jpeg] where compatibilityCase.formats.contains(format) {
                 files.append(
                     try await RAWDeveloper(renderer: FixtureRenderer()).develop(
-                        files[0], to: format, look: settings.developedLook, options: settings.fileOptions, metadata: plan))
+                        files[0], to: format, options: settings.fileOptions, metadata: plan))
             }
         }
         for file in files {

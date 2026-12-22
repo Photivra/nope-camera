@@ -1133,6 +1133,33 @@ complete protection makes a file unwritable and unreadable while the device is l
 would split every pair the Lock Screen camera takes, or that finishes saving after the screen
 locks, into two photos.
 
+### Picture styles (issue #362)
+
+The person's `.cube` styles (plan `docs/plans/1.2.0-picture-styles.md`) are package logic in
+`NopeCore`; `NopeUI` only shows them and sends intents.
+
+- **Reading.** `ColorLookupTable` reads a file's data (never a path) with its strict `.cube`
+  grammar and size caps (issue #357); a 1D table is converted to 3D. `PictureStyleName` cleans a
+  name. `PictureStyleLibrary` holds up to the app's capacity (25 in
+  `App/NopeUI/Configs/PictureStylesConfig.swift`) and their order and switches;
+  `PictureStyleStore` keeps them in the app's container, re-serialised, and reads them back
+  through the same checks. `PictureStyles` is the observable the interface and the App Intents
+  share; `PictureStyleBackup` makes and restores the ZIP backup.
+- **Saving.** `SaveSettings.pictureStyle` names the style in use. `PhotoSaver` develops a styled
+  copy with a `CopyRendering` built from the style, Tone Curve with Styles and the app's
+  `PictureStyleRenderingOptions`; the RAW is unchanged, and Also Save Unmodified adds the plain
+  copy as a separate photo. The styled file carries `AppliedPictureStyle`, which the signer turns
+  into a `c2pa.color_adjustments` action (docs/PRIVACY.md, "Picture styles"); its
+  `hasToneCurve` lets the photo's details say when the copy got the tone curve.
+- **Color space.** The table is applied in the space the app passes (`ColorTableSpace`). The
+  developer converts the copy's pixels into it before the lookup and back after it
+  (`CIColorCubeWithColorSpace`), so a color the space can't hold is clipped. Photivra Nope Camera
+  passes sRGB, the space most `.cube` files are made for (decision PS25): with a Display P3 copy,
+  colors outside sRGB are clipped in the styled copy only. The RAW and an unmodified copy keep
+  every color.
+- **Viewfinder.** `ViewfinderTableChoice` gives the viewfinder the style's table, unless the red
+  viewfinder's table is on, which wins. The Lock Screen camera applies no style.
+
 ### Signing
 
 `NopeCore` defines the signing hook, `PhotoSigning.sign(_:)`, which takes and returns a
@@ -1207,8 +1234,8 @@ Lock Screen capture extension sets no renderer, so it isn't offered on a locked 
 `NopeSettings` (in `NopeCore`, main actor, Observation) holds the person's choices:
 `SaveSettings` (the formats, at least one, RAW only by default, issue #80; `MetadataSettings`, with the
 master switch "Remove all optional details", on by default, one switch per optional item, as in
-[`PRIVACY.md`](PRIVACY.md), "Metadata plan", and signing, off by default; and the HEIF and JPEG
-look, `DevelopedLook`, standard by default, or flat, which never changes the RAW), manual
+[`PRIVACY.md`](PRIVACY.md), "Metadata plan", and signing, off by default; the HEIF and JPEG
+copies have no look to choose since issue #353), manual
 controls (off), clean view (off) and the "Processed" marker of a lens without Bayer RAW (on,
 `showsProcessedMarker`). Values the person stored are read back as stored, so a change of
 default applies only to a fresh install and Factory Defaults. Interfaces change it only through its methods, which hold the rules (the

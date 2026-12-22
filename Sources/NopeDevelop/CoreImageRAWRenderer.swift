@@ -17,9 +17,9 @@ import NopeCore
 ///   correction take the app's `DevelopmentOptions` where the filter supports them (decision
 ///   210); with `DevelopmentOptions/neutral` they are 0 and off (issue #1, "Formats"), and the
 ///   pixels are never corrected (`docs/PRIVACY.md`).
-/// - The tone follows the copy's `CopyRendering`: `boostAmount` is its tone curve amount, 1
-///   ("full global tone curve", the filter's default) for `DevelopedLook.standard`, and 0 ("no
-///   global tone curve, i.e. linear response") for `DevelopedLook.flat` and Neutral.
+/// - The tone follows the copy's `CopyRendering`: `boostAmount` is its tone curve amount, from 0
+///   ("no global tone curve, i.e. linear response"; Neutral) to 1 ("full global tone curve", the
+///   filter's default).
 ///   `boostShadowAmount` "has no effect if the boostAmount is 0".
 /// - Everything else (white balance, color matrices, highlight recovery, baseline exposure)
 ///   keeps the filter's defaults for the file.

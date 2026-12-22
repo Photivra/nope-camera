@@ -138,7 +138,7 @@ struct SessionPhotosTests {
     @Test func aRecordComparesItsPreviewWithTheSavedSize() throws {
         let file = PhotoDetails.File(
             format: .heif, byteCount: 10, pixelWidth: 4032, pixelHeight: 3024, bitDepth: 10, colorFilterPattern: nil,
-            blackLevels: [], whiteLevels: [], storesLensCorrections: false, processing: .developed(.standard),
+            blackLevels: [], whiteLevels: [], storesLensCorrections: false, processing: .developed,
             contentCredentials: nil, contents: [])
         let unsized = PhotoDetails.File(
             format: .raw, byteCount: 10, pixelWidth: nil, pixelHeight: 3024, bitDepth: nil, colorFilterPattern: nil,

@@ -30,9 +30,12 @@ public struct CopyLook: Equatable, Sendable {
     public var toneCurve: ToneCurve?
 
     /// The color table applied to the copies after the curve, or `nil` for none. Its input and
-    /// output are Display P3 colors with the sRGB transfer function, each component from 0 to 1,
-    /// the encoding of the copies' pixels.
+    /// output are colors in ``colorTableSpace``, each component from 0 to 1.
     public var colorTable: ColorLookupTable?
+
+    /// The color space ``colorTable`` is applied in. A color outside it is clipped in the copy
+    /// (``ColorTableSpace``).
+    public var colorTableSpace: ColorTableSpace
 
     /// The name of the DNG camera profile the look would be written as, or `nil`.
     ///
@@ -51,21 +54,24 @@ public struct CopyLook: Equatable, Sendable {
     /// - Parameters:
     ///   - toneCurve: The tone curve, or `nil`.
     ///   - colorTable: The color table, or `nil`.
+    ///   - colorTableSpace: The color space the table is applied in.
     ///   - profileName: The DNG camera profile's name, or `nil`; not written yet.
     ///   - dngLookTableSize: The DNG look table's size, or `nil`; not written yet.
     public init(
-        toneCurve: ToneCurve?, colorTable: ColorLookupTable?, profileName: ProfileName?,
-        dngLookTableSize: DNGLookTableSize?
+        toneCurve: ToneCurve?, colorTable: ColorLookupTable?, colorTableSpace: ColorTableSpace,
+        profileName: ProfileName?, dngLookTableSize: DNGLookTableSize?
     ) {
         self.toneCurve = toneCurve
         self.colorTable = colorTable
+        self.colorTableSpace = colorTableSpace
         self.profileName = profileName
         self.dngLookTableSize = dngLookTableSize
     }
 
     /// No curve, no table and no profile: the copies are developed as the RAW decoder leaves
-    /// them.
-    public static let none = CopyLook(toneCurve: nil, colorTable: nil, profileName: nil, dngLookTableSize: nil)
+    /// them. Its table space, Display P3, is the copies' own and is never used.
+    public static let none = CopyLook(
+        toneCurve: nil, colorTable: nil, colorTableSpace: .displayP3, profileName: nil, dngLookTableSize: nil)
 
     /// Whether the look changes a copy's pixels: it has a curve that isn't the identity
     /// (``ToneCurve/isIdentity``), or a table.

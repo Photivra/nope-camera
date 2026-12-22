@@ -18,7 +18,7 @@ final class GatedCopier: PhotoDeveloping, DetailFreeCopying, @unchecked Sendable
     /// How many copies have finished.
     var finished: Int { lock.withLock { done } }
 
-    func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan)
+    func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan)
         async throws(CaptureError) -> PhotoFile
     {
         throw .developmentFailed

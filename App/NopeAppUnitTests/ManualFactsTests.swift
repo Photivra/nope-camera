@@ -80,9 +80,9 @@ struct ManualFactsTests {
         "mirrorFrontCamera.default": .compare { FactWords.onOff(FactWords.newSettings().mirrorsFrontCamera) },
         "processedMarker.default": .compare { FactWords.onOff(FactWords.newSettings().showsProcessedMarker) },
         "distortionCorrection.default": .compare { FactWords.onOff(FactWords.newSettings().correctsDistortion) },
-        "look.default": .compare { try FactWords.english(CopiesSettingsView.title(of: FactWords.newSettings().developedLook)) },
         "processed.quality": .compare { CaptureConfig.options.processed.compressionQuality.lossyCompressionQuality.map { String($0) } ?? "" },
         "copies.quality": .compare { FilesConfig.copyQuality.lossyCompressionQuality.map { String($0) } ?? "" },
+        "pictureStyles.capacity": .compare { String(PictureStylesConfig.capacity) },
         "copies.heifBitDepthDefault": .compare { try FactWords.english(CopiesSettingsView.title(of: DevelopedFileOptions().heifBitDepth)) },
         "copies.colorSpaces": .compare {
             FactWords.list(OutputColorSpace.allCases.map { CopiesSettingsView.name(of: $0) }, "or")
@@ -144,11 +144,6 @@ struct ManualFactsTests {
         "liveActivity.default": .compare { FactWords.onOff(FactWords.newSettings().showsLiveActivity) },
         "lastPhoto.sessionLimit": .compare { FactWords.count(NopeConfiguration.app.viewer.maximumRecords, "photo") },
         "lastPhoto.previews": .compare { String(NopeConfiguration.app.viewer.maximumPreviews) },
-        "details.onWhenCustomizing": .compare {
-            let titles = MetadataItem.offeredInSettings.filter(NopeConfiguration.app.itemsOnWhenCustomizing.contains)
-                .map { String(localized: PrivacySettingsView.title(of: $0)) }
-            return FactWords.list(titles, "and", serialComma: true)
-        },
         "details.removeAllDefault": .compare { FactWords.onOff(MetadataSettings().removesAllOptionalDetails) },
         "location.default": .compare {
             FactWords.onOff(MetadataSettings().isOn(.location) || NopeConfiguration.app.itemsOnWhenCustomizing.contains(.location))
@@ -164,9 +159,12 @@ struct ManualFactsTests {
         "keepScreenOn.default": .compare { FactWords.onOff(FactWords.newSettings().keepsScreenOn) },
         "dimAfter.choices": .compare {
             let delays = KeepScreenOnRule.DimDelays.standard
-            // Never has no delay, so it drops out here, as the fact leaves it out.
-            let minutes = try DimAfter.allCases.compactMap { delays.delay(for: $0) }.map { try String(FactWords.wholeMinutes($0)) }
-            return FactWords.list(minutes, "or") + " minutes"
+            // Never has no delay, so it drops out here, as the fact leaves it out. The choices
+            // under an hour are listed in minutes, then the hour ones by themselves (issue #260).
+            let all = DimAfter.allCases.compactMap { delays.delay(for: $0) }
+            let minutes = try all.filter { $0 < .seconds(3600) }.map { try String(FactWords.wholeMinutes($0)) }
+            let hours = try all.filter { $0 >= .seconds(3600) }.map { try FactWords.count(FactWords.wholeHours(Double(FactWords.wholeSeconds($0))), "hour") }
+            return FactWords.list(minutes, "or") + " minutes" + (hours.isEmpty ? "" : ", or " + FactWords.list(hours, "or"))
         },
         "dimAfter.default": .compare {
             let choice = FactWords.newSettings().dimAfter
@@ -177,7 +175,9 @@ struct ManualFactsTests {
         "keepScreenOn.hotDim": .compare {
             FactWords.count(FactWords.wholeSeconds(KeepScreenOnRule.standard.lowPowerDimDelay), "second")
         },
-        "keepScreenOn.limit": .compare { try FactWords.count(FactWords.wholeMinutes(KeepScreenOnRule.standard.limit), "minute") },
+        "keepScreenOn.limit": .compare {
+            try FactWords.count(FactWords.wholeHours(Double(FactWords.wholeSeconds(KeepScreenOnRule.standard.limit))), "hour")
+        },
         "presets.nameLength": .compare { String(DriveConfig.options.maximumPresetNameLength) },
         "focusBracket.startDelayDefault": .compare {
             BracketModel().focusStartDelay.map { FactWords.count($0.seconds, "second") } ?? "no delay"
