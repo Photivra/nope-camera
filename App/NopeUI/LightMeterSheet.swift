@@ -499,12 +499,13 @@ struct LightMeterSheet: View {
         .controlSize(.large)
         .nopeHitTarget()
         .accessibilityIdentifier("lightMeterHold")
-        if held == nil, isNightMode {
+        if isNightMode {
             // In night mode the system's bordered fill is the tint under the red multiply, and
-            // the red word on it measured 3.79:1 (PR 392's audit). The app's own night look for a
-            // control that is off: the full night red on the near-black control fill, outlined
-            // (``NopeControlAppearance``), as the camera's buttons are.
-            button.buttonStyle(NopeCapsuleStyle(size: NopeSize.capsuleLarge))
+            // the red word on it measured 3.79:1 (PR 392's audit). The app's own night look:
+            // Hold, off, is the full night red on the near-black control fill, outlined; Resume,
+            // on, is filled (``NopeControlAppearance``), as the camera's buttons are. One style
+            // gives both the same height, where Resume's system style stood 6 points taller.
+            button.buttonStyle(NopeCapsuleStyle(isSelected: held != nil, size: NopeSize.capsuleLarge))
         } else if held == nil {
             button.buttonStyle(.bordered)
         } else {

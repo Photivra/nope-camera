@@ -9,14 +9,24 @@ import Testing
 /// English the tests run in.
 @MainActor
 struct MeterMatchTextTests {
-    @Test func theValueIsOffOrTheStopsWithOneDecimalAndTheirSign() {
+    @Test func theValueIsOffOrTheThirdsOfAStopWithTheirSign() {
         #expect(MeterMatchText.value(.off) == "Off")
-        #expect(MeterMatchText.value(MeterMatch(thirds: 1)) == "+0.3 stops")
-        #expect(MeterMatchText.value(MeterMatch(thirds: 2)) == "+0.7 stops")
-        #expect(MeterMatchText.value(MeterMatch(thirds: 3)) == "+1.0 stops")
-        #expect(MeterMatchText.value(MeterMatch(thirds: -4)) == "-1.3 stops")
-        #expect(MeterMatchText.value(MeterMatch(thirds: 6)) == "+2.0 stops")
-        #expect(MeterMatchText.amount(MeterMatch(thirds: -5)) == "-1.7")
+        #expect(MeterMatchText.value(MeterMatch(thirds: 1)) == "+1/3 stop")
+        #expect(MeterMatchText.value(MeterMatch(thirds: 2)) == "+2/3 stops")
+        #expect(MeterMatchText.value(MeterMatch(thirds: 3)) == "+1 stop")
+        #expect(MeterMatchText.value(MeterMatch(thirds: -1)) == "\u{2212}1/3 stop")
+        #expect(MeterMatchText.value(MeterMatch(thirds: -4)) == "\u{2212}1 1/3 stops")
+        #expect(MeterMatchText.value(MeterMatch(thirds: 5)) == "+1 2/3 stops")
+        #expect(MeterMatchText.value(MeterMatch(thirds: -6)) == "\u{2212}2 stops")
+        #expect(MeterMatchText.amount(MeterMatch(thirds: -5)) == "\u{2212}1 2/3")
+    }
+
+    @Test func thePageLineSaysStopOrStops() {
+        let line = { (thirds: Int) in MeterMatchText.pageLineWords(MeterMatch(thirds: thirds)) }
+        #expect(line(1) == "Matched to your meter: +1/3 stop")
+        #expect(line(2) == "Matched to your meter: +2/3 stops")
+        #expect(line(3) == "Matched to your meter: +1 stop")
+        #expect(line(-6) == "Matched to your meter: \u{2212}2 stops")
     }
 
     @Test func theTextsRender() {

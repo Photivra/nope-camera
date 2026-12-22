@@ -12,17 +12,35 @@ extension EnvironmentValues {
 /// explanation say about it is Honesty wording: it says "matched to your meter", never
 /// "calibrated", and claims no accuracy.
 enum MeterMatchText {
-    /// The adjustment's amount as the Light Meter's numbers show stops: one decimal with its
-    /// sign, "+0.3", "−1.7" or "+2.0". A third of a stop is 0.3 and two thirds 0.7, as the meter
-    /// scale shows them (``MeterText/number(_:)``).
+    /// The adjustment's amount in thirds of a stop, as a photographer says it: its sign, the
+    /// whole stops and the third, "+1/3", "+2/3", "+1", "−1 1/3" or "+2".
     ///
     /// - Parameter match: The adjustment; not Off.
-    /// - Returns: The signed number.
+    /// - Returns: The signed amount.
     static func amount(_ match: MeterMatch) -> String {
-        match.stops.formatted(.number.precision(.fractionLength(1)).sign(strategy: .always(includingZero: false)))
+        let thirds = abs(match.thirds)
+        let whole = thirds / MeterMatch.thirdsPerStop
+        let third = thirds % MeterMatch.thirdsPerStop
+        let sign = match.thirds < 0 ? "\u{2212}" : "+"
+        let fraction = "\(third)/\(MeterMatch.thirdsPerStop)"
+        switch (whole, third) {
+        case (_, 0): return sign + String(whole)
+        case (0, _): return sign + fraction
+        default: return sign + String(whole) + " " + fraction
+        }
     }
 
-    /// The setting's value: "Off", or the amount in stops, such as "+0.3 stops".
+    /// The number that picks "stop" or "stops" in the catalog's plural variants: 1 for one third
+    /// and for one whole stop ("+1/3 stop", "+1 stop"), the thirds otherwise ("+2/3 stops").
+    ///
+    /// - Parameter match: The adjustment; not Off.
+    /// - Returns: The plural count.
+    static func pluralCount(_ match: MeterMatch) -> Int {
+        let thirds = abs(match.thirds)
+        return thirds == MeterMatch.thirdsPerStop ? 1 : thirds
+    }
+
+    /// The setting's value: "Off", or the amount in stops, such as "+1/3 stop" or "+2/3 stops".
     ///
     /// - Parameter match: The adjustment.
     /// - Returns: The value's words.
@@ -31,18 +49,28 @@ enum MeterMatchText {
             return String(localized: "Match Your Meter: off", defaultValue: "Off", bundle: .module, comment: "Settings › Light Meter, the value of Match Your Meter when no adjustment is set: the Light Meter shows the camera's own reading.")
         }
         let amount = amount(match)
-        return String(localized: "Match Your Meter: amount", defaultValue: "\(amount) stops", bundle: .module, comment: "Settings › Light Meter, the value of Match Your Meter: the adjustment in stops, with its sign and one decimal, such as +0.3 stops or −1.7 stops. A third of a stop is written 0.3.")
+        let count = pluralCount(match)
+        return String(localized: "Match Your Meter: amount", defaultValue: "\(amount) \(count) stops", bundle: .module, comment: "Settings › Light Meter, the value of Match Your Meter: the adjustment in thirds of a stop with its sign, such as +1/3 stop, +2/3 stops or −1 1/3 stops. The second argument is not shown: it only picks stop or stops (1 for one third and for one whole stop).")
     }
 
     /// The line under the Light Meter's reading while an adjustment is set: "Matched to your
-    /// meter: +0.3 stops", so an adjusted value is never taken for the camera's own. Honesty
+    /// meter: +1/3 stop", so an adjusted value is never taken for the camera's own. Honesty
     /// wording.
     ///
     /// - Parameter match: The adjustment; on.
     /// - Returns: The line.
     static func pageLine(_ match: MeterMatch) -> Text {
+        Text(verbatim: pageLineWords(match))
+    }
+
+    /// The words of ``pageLine(_:)``.
+    ///
+    /// - Parameter match: The adjustment; on.
+    /// - Returns: The line's words.
+    static func pageLineWords(_ match: MeterMatch) -> String {
         let amount = amount(match)
-        return Text("Matched to your meter: \(amount) stops", tableName: "Honesty", bundle: .module, comment: "Light Meter page, under the exposure value, shown only while Match Your Meter in Settings is set: the value and the settings for another camera include this many stops, with its sign and one decimal, such as +0.3. Say matched, never calibrated. Draft wording for the Honesty review (issue #391).")
+        let count = pluralCount(match)
+        return String(localized: "Matched to your meter: amount", defaultValue: "Matched to your meter: \(amount) \(count) stops", table: "Honesty", bundle: .module, comment: "Light Meter page, under the exposure value, shown only while Match Your Meter in Settings is set: the value and the settings for another camera include this many thirds of a stop, with its sign, such as +1/3 stop or +2/3 stops. The second argument is not shown: it only picks stop or stops (1 for one third and for one whole stop). Say matched, never calibrated. Draft wording for the Honesty review (issue #391).")
     }
 
     /// What the setting does, under its name. Honesty wording.

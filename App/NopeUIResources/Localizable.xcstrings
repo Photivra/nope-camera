@@ -5734,13 +5734,35 @@
       }
     },
     "Match Your Meter: amount" : {
-      "comment" : "Settings › Light Meter, the value of Match Your Meter: the adjustment in stops, with its sign and one decimal, such as +0.3 stops or −1.7 stops. A third of a stop is written 0.3.",
+      "comment" : "Settings › Light Meter, the value of Match Your Meter: the adjustment in thirds of a stop with its sign, such as +1/3 stop, +2/3 stops or −1 1/3 stops. The second argument is not shown: it only picks stop or stops (1 for one third and for one whole stop).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ stops"
+            "value" : "%1$@ %#@stops@"
+          },
+          "substitutions" : {
+            "stops" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "stop"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "stops"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
