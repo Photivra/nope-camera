@@ -391,8 +391,8 @@ public struct SettingsScreen: View {
         tableName: "Honesty", bundle: .module,
         comment: "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW), where the lens lets apps turn it off. RAW (DNG) files are never corrected, but keep the instructions editors use to correct them, when Lens Correction Instructions is on in Details in Each Photo. Must not claim more than the English.")
 
-    /// Formats, HEIF and JPEG Copies, Photo Size, Mirror Front Camera and Distortion Correction:
-    /// what each photo is saved as.
+    /// Formats, HEIF and JPEG Copies, Picture Styles, Photo Size, Mirror Front Camera and
+    /// Distortion Correction: what each photo is saved as.
     private var photosSection: some View {
         Section {
             ForEach(rows(in: .photos), id: \.self) { id in
