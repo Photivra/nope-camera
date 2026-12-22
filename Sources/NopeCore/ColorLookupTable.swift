@@ -390,8 +390,8 @@ public enum ColorLookupTableError: Error, Equatable, Sendable {
     /// A line is longer than ``CubeFile/maximumLineLength`` bytes.
     case lineTooLong(line: Int)
     /// A line holds a byte other than printable ASCII (0x20 to 0x7E) or a tab, such as a
-    /// carriage return that isn't followed by a newline, a control byte or a non-ASCII
-    /// character.
+    /// carriage return that isn't followed by a newline, a control byte or, outside a comment,
+    /// a non-ASCII character.
     case invalidCharacter(line: Int)
     /// A line isn't a valid keyword line, comment or line of table data: a wrong number of
     /// values, a number that isn't written as the format allows, or a `TITLE` that isn't quoted.
@@ -459,7 +459,9 @@ public enum ColorLookupTableError: Error, Equatable, Sendable {
 ///   sample reader refuses them (Annex B, `UnknownOrRepeatedKeyword`).
 /// - Numbers are decimal, with an optional sign, an integer part, a fractional part or both,
 ///   and an optional exponent (section 5.4). `nan`, `inf` and hexadecimal are refused.
-/// - Only printable ASCII and tabs are allowed (section 4).
+/// - Only printable ASCII and tabs are allowed (section 4), with two exceptions that change
+///   nothing read: a comment may hold characters beyond ASCII, as in a `©` sign, because it is
+///   never read; and a UTF-8 byte order mark at the very start is skipped.
 public enum CubeFile: Sendable, Equatable {
     /// A three-dimensional table.
     case threeDimensional(ColorLookupTable)
@@ -491,6 +493,8 @@ public enum CubeFile: Sendable, Equatable {
         var reader = CubeReader()
         var lineNumber = 0
         var lineStart = data.startIndex
+        // A UTF-8 byte order mark, which some editors write at the start, is skipped.
+        if data.starts(with: Self.byteOrderMark) { lineStart = data.index(lineStart, offsetBy: Self.byteOrderMark.count) }
         while lineStart < data.endIndex {
             lineNumber += 1
             let newline = data[lineStart...].firstIndex(of: Self.newline) ?? data.endIndex
@@ -507,6 +511,9 @@ public enum CubeFile: Sendable, Equatable {
 
     /// The carriage return byte, 0x0D.
     static let carriageReturn = UInt8(ascii: "\r")
+
+    /// The UTF-8 byte order mark, EF BB BF.
+    static let byteOrderMark: [UInt8] = [0xEF, 0xBB, 0xBF]
 }
 
 /// The state of a `.cube` file being read, one line at a time.
@@ -549,8 +556,13 @@ struct CubeReader {
     /// - Throws: A ``ColorLookupTableError`` for a line that isn't allowed.
     mutating func read(_ line: [UInt8], number: Int) throws(ColorLookupTableError) {
         guard line.count <= CubeFile.maximumLineLength else { throw .lineTooLong(line: number) }
+        if line.first == UInt8(ascii: "#") {
+            // A comment is never read, so it may hold any text, such as a © sign in UTF-8;
+            // control bytes are still refused, since text holds none.
+            guard line.allSatisfy(Self.isCommentByte) else { throw .invalidCharacter(line: number) }
+            return
+        }
         guard line.allSatisfy(Self.isTextOrTab) else { throw .invalidCharacter(line: number) }
-        if line.first == UInt8(ascii: "#") { return }
         let fields = line.split(whereSeparator: Self.isSpace)
         guard let first = fields.first?.first else { return }
         if Self.isLetter(first) {
@@ -728,6 +740,16 @@ struct CubeReader {
     /// - Returns: Whether it is allowed in a line.
     static func isTextOrTab(_ byte: UInt8) -> Bool {
         (0x20...0x7E).contains(byte) || byte == 0x09
+    }
+
+    /// Whether a byte is allowed in a comment: a text character, a tab, or a byte of a
+    /// character beyond ASCII (0x80 to 0xFF), as in a UTF-8 © sign. Comments are skipped
+    /// unread, so their encoding is never decoded.
+    ///
+    /// - Parameter byte: The byte.
+    /// - Returns: Whether it is allowed in a comment.
+    static func isCommentByte(_ byte: UInt8) -> Bool {
+        isTextOrTab(byte) || byte >= 0x80
     }
 
     /// Whether a byte is a space or a tab, the separators of section 4 (`<sp>`).

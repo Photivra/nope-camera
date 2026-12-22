@@ -327,6 +327,28 @@ struct ColorLookupTableTests {
         #expect(error(Data(bytes)) == .invalidCharacter(line: 1))
     }
 
+    /// A comment may hold text beyond ASCII, as real files' copyright lines do; it is never read.
+    @Test func aCommentMayHoldTextBeyondASCII() {
+        let valid = CubeText.threeDimensional(size: 2)
+        #expect(error("#Website: \u{A9} example\n" + valid) == nil)
+        #expect(error("# caf\u{E9} \u{1F3A8}\t\n" + valid) == nil)
+        // Control bytes are still refused in a comment.
+        #expect(error("# a\u{0}b\n" + valid) == .invalidCharacter(line: 1))
+        #expect(error("# a\u{1B}b\n" + valid) == .invalidCharacter(line: 1))
+        // A comment's character doesn't make a keyword or table line beyond ASCII allowed.
+        #expect(error("#\n" + valid + "0 0 0 \u{A9}\n") == .invalidCharacter(line: 11))
+    }
+
+    /// A UTF-8 byte order mark at the start is skipped; anywhere else it is refused.
+    @Test func aByteOrderMarkAtTheStartIsSkipped() throws {
+        let valid = CubeText.threeDimensional(size: 2)
+        let withMark = Data([0xEF, 0xBB, 0xBF]) + CubeText.data(valid)
+        #expect(try CubeFile(data: withMark) == CubeFile(data: CubeText.data(valid)))
+        #expect(error(Data([0xEF, 0xBB, 0xBF]) + CubeText.data("# first\n" + valid)) == nil)
+        #expect(error(CubeText.data("# first\n") + Data([0xEF, 0xBB, 0xBF]) + CubeText.data(valid)) == .invalidCharacter(line: 2))
+        #expect(error(Data([0xEF, 0xBB, 0xBF])) == .missingSize)
+    }
+
     @Test func numbersAreWrittenAsTheSpecificationAllows() {
         for good in ["1", "-1", "+1", ".5", "1.", "1.5", "1e3", "1E-3", "1.5e+2", "-.5e1", "0"] {
             #expect(CubeReader.isNumber(ArraySlice(good.utf8)), "\(good)")
