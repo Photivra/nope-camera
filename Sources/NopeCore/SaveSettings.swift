@@ -52,6 +52,10 @@ public struct SaveSettings: Equatable, Codable, Sendable {
     /// before it existed still decode; read ``showsPictureStyleName``.
     private var storedShowsPictureStyleName: Bool?
 
+    /// Whether a swipe with no style turned on shows the hint. Stored as an optional so settings
+    /// saved before it existed still decode; read ``showsPictureStyleSwipeHint``.
+    private var storedShowsPictureStyleSwipeHint: Bool?
+
     /// The chosen picture style itself, with its table: set by the model from the person's
     /// library whenever the library or ``chosenPictureStyle`` changes, and never encoded, so no
     /// preset or stored setting holds a table (plan section 4.6). `nil` when no style is chosen,
@@ -100,6 +104,8 @@ public struct SaveSettings: Equatable, Codable, Sendable {
         case storedAlsoSaveUnmodified
         /// ``showsPictureStyleName``'s stored value.
         case storedShowsPictureStyleName
+        /// ``showsPictureStyleSwipeHint``'s stored value.
+        case storedShowsPictureStyleSwipeHint
     }
 
     /// Which processed copy Photos keeps with the RAW when RAW, HEIF and JPEG are all saved
@@ -149,6 +155,15 @@ public struct SaveSettings: Equatable, Codable, Sendable {
     public var showsPictureStyleName: Bool {
         get { storedShowsPictureStyleName ?? true }
         set { storedShowsPictureStyleName = newValue ? nil : false }
+    }
+
+    /// Whether a sideways swipe on the camera with no picture style turned on shows the hint
+    /// that leads to Picture Styles (Show Swipe Hint, issue #362, plan decision PS19). On by
+    /// default. It changes no file: it rides with the picture style settings so that presets
+    /// keep it with them. The app's configuration can still leave the hint out altogether.
+    public var showsPictureStyleSwipeHint: Bool {
+        get { storedShowsPictureStyleSwipeHint ?? true }
+        set { storedShowsPictureStyleSwipeHint = newValue ? nil : false }
     }
 
     /// How the HEIF and JPEG copies are encoded (issue #57). ``DevelopedFileOptions/init()``

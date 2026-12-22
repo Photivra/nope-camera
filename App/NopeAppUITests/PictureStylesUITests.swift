@@ -25,13 +25,15 @@ extension NopeAppUITests {
         XCTAssertFalse(app.navigationBars["Picture Styles"].buttons["Edit"].exists, "nothing to edit", file: file, line: line)
         try audit(app, checksDynamicType: checksDynamicType, checksContrast: !isPad, file: file, line: line)
         XCTAssertTrue(settingsElement(app, "settings.pictureStyles.empty").exists, "the empty note", file: file, line: line)
+        XCTAssertFalse(
+            settingsElement(app, "settings.pictureStyles.inUse").exists, "no Active Style without styles", file: file, line: line)
         let importing = settingsElement(app, "settings.pictureStyles.import")
         XCTAssertTrue(importing.exists, file: file, line: line)
         XCTAssertTrue(importing.isEnabled, "Import is available", file: file, line: line)
         let export = settingsElement(app, "settings.pictureStyles.export")
         XCTAssertTrue(export.exists, file: file, line: line)
         XCTAssertFalse(export.isEnabled, "there is nothing to back up", file: file, line: line)
-        for row in ["showStyleName", "toneCurve", "alsoSaveUnmodified"] {
+        for row in ["showStyleName", "showSwipeHint", "toneCurve", "alsoSaveUnmodified"] {
             XCTAssertTrue(settingsElement(app, "settings.pictureStyles.\(row)").exists, row, file: file, line: line)
         }
         try audit(
@@ -49,7 +51,7 @@ extension NopeAppUITests {
         swipe(app, from: CGPoint(x: picture.midX - dx / 2, y: picture.midY), dy: 0, dx: dx)
     }
 
-    /// The row in Settings shows None and opens the page, which is audited with no style in it, in
+    /// The row in Settings shows Add and opens the page, which is audited with no style in it, in
     /// light and dark.
     @MainActor
     func testPictureStylesPageWithNoStyles() throws {
@@ -60,7 +62,7 @@ extension NopeAppUITests {
             let row = settingsElement(app, "settings.pictureStyles")
             XCTAssertTrue(row.exists, "Picture Styles is in Settings")
             XCTAssertTrue(self.row(row, shows: "Picture Styles"), row.debugDescription)
-            XCTAssertTrue(self.row(row, shows: "None"), row.debugDescription)
+            XCTAssertTrue(self.row(row, shows: "Add"), row.debugDescription)
             row.tap()
             try checkEmptyPictureStyles(app)
         }
@@ -77,8 +79,9 @@ extension NopeAppUITests {
     }
 
     /// With no style turned on, a swipe either way on the picture shows the hint and leaves the
-    /// controls shown; Close removes it, and Picture Styles opens the page. The scrolling layout of
-    /// the largest text sizes has no swipe, so the hint is audited at the default size.
+    /// controls shown; Close removes it, and Picture Styles opens the page, where Show Swipe Hint
+    /// turns it off. The scrolling layout of the largest text sizes has no swipe, so the hint is
+    /// audited at the default size.
     @MainActor
     func testSidewaysSwipeWithNoStylesShowsTheHint() throws {
         let app = launch("manual")
@@ -98,5 +101,14 @@ extension NopeAppUITests {
         XCTAssertTrue(hint.appears(timeout: 5), "a swipe to the right shows the hint")
         app.buttons["pictureStyleHint.open"].tap()
         XCTAssertTrue(app.navigationBars["Picture Styles"].appears(timeout: 10), "the hint opens the page")
+
+        // Show Swipe Hint, turned off there: the camera's next swipe shows none.
+        let toggle = settingsElement(app, "settings.pictureStyles.showSwipeHint")
+        XCTAssertEqual(switchValue(toggle), "1", "Show Swipe Hint is on by default")
+        flipSwitch(toggle)
+        XCTAssertEqual(switchValue(toggle), "0")
+        closeSettingsToCamera(app)
+        swipePictureSideways(app, dx: -160)
+        XCTAssertFalse(hint.appears(timeout: 2), "the hint is turned off")
     }
 }

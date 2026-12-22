@@ -434,10 +434,11 @@ struct FormatDetailsSheet: View {
         }
     }
 
-    /// The style in use, while a HEIF or JPEG copy is saved and the app has picture styles
-    /// (plan section 4.4: the format menu lists None and the enabled styles).
+    /// The style in use, while a HEIF or JPEG copy is saved and the person has imported a
+    /// picture style (plan section 4.4: the format menu lists None and the enabled styles; none
+    /// is shown before a style is imported, the maintainer's request of 2026-12-22).
     @ViewBuilder private var styleSection: some View {
-        if settings.savesDevelopedFormat, let pictureStyles {
+        if settings.savesDevelopedFormat, let pictureStyles, !pictureStyles.library.styles.isEmpty {
             Section {
                 PictureStylePicker(settings: settings, styles: pictureStyles)
                     .accessibilityIdentifier("formatSheet.pictureStyle")

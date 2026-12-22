@@ -1384,7 +1384,7 @@ struct CameraReadyView: View {
         guard let pictureStyles else { return }
         let library = pictureStyles.library
         switch PictureStyleSwipe.outcome(
-            of: step, library: library, current: settings.save.chosenPictureStyle, showsHint: showsNoPictureStyleHint)
+            of: step, library: library, current: settings.save.chosenPictureStyle, showsHint: showsNoPictureStyleHint && settings.save.showsPictureStyleSwipeHint)
         {
         case .choose(let id):
             settings.setChosenPictureStyle(id)

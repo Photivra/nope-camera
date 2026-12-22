@@ -35,6 +35,9 @@ struct PictureStylesSettingsView: View {
 
     /// Where Settings is, to scroll to a row search opened, or `nil`.
     @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
+    /// Whether the app shows the swipe hint at all (its configuration, PS19): Show Swipe Hint is
+    /// offered only then.
+    @Environment(\.showsNoPictureStyleHint) private var showsNoPictureStyleHint
 
     /// Whether the Files picker is shown.
     @State private var isImporting = false
@@ -79,7 +82,8 @@ struct PictureStylesSettingsView: View {
     /// The form.
     var body: some View {
         NopeForm {
-            inUseSection
+            // Nothing to choose until a style is imported (the maintainer's request of 2026-12-22).
+            if !styles.library.styles.isEmpty { inUseSection }
             stylesSection
             filesSection
             optionsSection
@@ -163,7 +167,7 @@ struct PictureStylesSettingsView: View {
     private var stylesSection: some View {
         Section {
             if styles.library.styles.isEmpty {
-                Text("No picture styles yet. Import .cube files to add some.", bundle: .module, comment: "Shown in Picture Styles while the person has imported none. .cube is a file name extension; keep it unchanged.")
+                Text("No picture styles yet. Import .cube files to add some below.", bundle: .module, comment: "Shown in Picture Styles while the person has imported none. .cube is a file name extension; keep it unchanged.")
                     .accessibilityIdentifier("settings.pictureStyles.empty")
             }
             ForEach(styles.library.styles) { style in
@@ -235,7 +239,7 @@ struct PictureStylesSettingsView: View {
         }
     }
 
-    /// Tone Curve with Styles and Also Save Unmodified.
+    /// Show Style Name, Show Swipe Hint, Tone Curve with Styles and Also Save Unmodified.
     private var optionsSection: some View {
         Section {
             ExplainedToggle(
@@ -246,6 +250,17 @@ struct PictureStylesSettingsView: View {
                     bundle: .module,
                     comment: "Explains the Show Style Name switch on Picture Styles: when on, the camera shows the name of the picture style in use next to the photo format, such as RAW + HEIF."))
             .settingsRow(.showStyleName)
+            if showsNoPictureStyleHint {
+                ExplainedToggle(
+                    isOn: Binding(
+                        get: { settings.save.showsPictureStyleSwipeHint }, set: { settings.setShowsPictureStyleSwipeHint($0) }),
+                    title: Text(SettingsText.showSwipeHint),
+                    explanation: Text(
+                        "Shows a hint when you swipe on the camera with no style turned on.",
+                        bundle: .module,
+                        comment: "Explains the Show Swipe Hint switch on Picture Styles: when on, a sideways swipe on the camera while no picture style is turned on shows a hint that leads to Picture Styles."))
+                .settingsRow(.showSwipeHint)
+            }
             ExplainedToggle(
                 isOn: Binding(get: { settings.save.toneCurveWithStyles }, set: { settings.setToneCurveWithStyles($0) }),
                 title: Text(SettingsText.toneCurveWithStyles),
@@ -331,13 +346,15 @@ struct PictureStylesSettingsView: View {
         return sentences.joined(separator: " ")
     }
 
-    /// The Settings row's value: the style in use, or None.
+    /// The Settings row's value: the style in use, None, or Add when no style has been imported
+    /// yet (the maintainer's request of 2026-12-22).
     ///
     /// - Parameters:
     ///   - settings: The settings.
     ///   - library: The person's styles.
     /// - Returns: The value.
     static func summary(of settings: NopeSettings, library: PictureStyleLibrary) -> Text {
+        if library.styles.isEmpty { return Text(SettingsText.addPictureStyles) }
         if let id = settings.save.chosenPictureStyle, let style = library.style(id), style.isEnabled {
             return Text(verbatim: style.name)
         }

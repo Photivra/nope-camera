@@ -209,7 +209,8 @@ public struct SettingsScreen: View {
             offersShutterSoundRow: allowsSilentCapture,
             offersLastPhotoOpens: openPhotosApp != nil,
             offersLightMeter: camera?.manual.isSupported ?? true,
-            offersPictureStyles: pictureStyles != nil)
+            offersPictureStyles: pictureStyles != nil,
+            hasPictureStyles: !(pictureStyles?.library.styles.isEmpty ?? true))
     }
 
     /// The list or the search results, in the navigation stack.

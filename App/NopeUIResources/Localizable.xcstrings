@@ -664,7 +664,7 @@
       "comment" : "Hint on the camera after a sideways swipe on the picture while no picture style is turned on. Picture Styles is the name of the Settings page.",
       "extractionState" : "manual"
     },
-    "No picture styles yet. Import .cube files to add some." : {
+    "No picture styles yet. Import .cube files to add some below." : {
       "comment" : "Shown in Picture Styles while the person has imported none. .cube is a file name extension; keep it unchanged.",
       "extractionState" : "manual"
     },
@@ -751,6 +751,18 @@
     "Picture Styles" : {
       "comment" : "Settings row and screen title: the person's own color styles (.cube files) that can be applied to the HEIF and JPEG copies.",
       "extractionState" : "manual"
+    },
+    "Picture styles: add" : {
+      "comment" : "The Picture Styles row's value on the main Settings screen when no style has been imported yet: it leads to the page where the person adds styles.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        }
+      }
     },
     "Presets tile, spoken: %lld saved" : {
       "comment" : "VoiceOver value of the Presets tile in the Quick Menu: how many presets the person has saved, at least 1, read after the name Presets. Use plural rules.",
@@ -1054,6 +1066,14 @@
     },
     "Show Style Name" : {
       "comment" : "Switch on Picture Styles: whether the camera shows the name of the picture style in use next to the photo format.",
+      "extractionState" : "manual"
+    },
+    "Show Swipe Hint" : {
+      "comment" : "Switch on Picture Styles: whether a sideways swipe on the camera with no picture style turned on shows a hint that leads to Picture Styles.",
+      "extractionState" : "manual"
+    },
+    "Shows a hint when you swipe on the camera with no style turned on." : {
+      "comment" : "Explains the Show Swipe Hint switch on Picture Styles: when on, a sideways swipe on the camera while no picture style is turned on shows a hint that leads to Picture Styles.",
       "extractionState" : "manual"
     },
     "Shows the active style's name beside the photo format at the top of the camera." : {

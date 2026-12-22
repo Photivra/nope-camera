@@ -71,6 +71,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case alsoSaveUnmodified = "settings.pictureStyles.alsoSaveUnmodified"
     /// Show Style Name, on Picture Styles.
     case showStyleName = "settings.pictureStyles.showStyleName"
+    /// Show Swipe Hint, on Picture Styles.
+    case showSwipeHint = "settings.pictureStyles.showSwipeHint"
 
     // Privacy.
 
@@ -266,7 +268,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .copiesDevelopment, .colorSpace, .copySize, .copiesRestoreDefaults:
             .copies
         case .pictureStyleInUse, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles, .alsoSaveUnmodified,
-            .showStyleName:
+            .showStyleName, .showSwipeHint:
             .pictureStyles
         case .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime, .detailsTimeZone,
             .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel, .detailsLensCorrections,
@@ -290,7 +292,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         switch self {
         case .photos, .formats, .pairedWithRAW, .copies, .copiesDevelopment, .colorSpace, .copySize,
             .copiesRestoreDefaults, .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles,
-            .toneCurveWithStyles, .alsoSaveUnmodified, .showStyleName, .photoSize, .mirrorFrontCamera,
+            .toneCurveWithStyles, .alsoSaveUnmodified, .showStyleName, .showSwipeHint, .photoSize, .mirrorFrontCamera,
             .distortionCorrection:
             .photos
         case .privacy, .details, .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime,
@@ -670,6 +672,8 @@ enum SettingsText {
     static let pictureStyleInUse = LocalizedStringResource("Active Style", bundle: bundle, comment: "Picker on Picture Styles: which of the person's picture styles the HEIF and JPEG copies use now, or None.")
     /// "None", the choice of no picture style.
     static let noPictureStyle = LocalizedStringResource("Picture style: none", defaultValue: "None", bundle: bundle, comment: "The choice of no picture style: copies are saved without a style. Also the Picture Styles row's value then.")
+    /// "Add", the Picture Styles row's value while no style is imported.
+    static let addPictureStyles = LocalizedStringResource("Picture styles: add", defaultValue: "Add", bundle: bundle, comment: "The Picture Styles row's value on the main Settings screen when no style has been imported yet: it leads to the page where the person adds styles.")
     /// "Import .cube Files".
     static let importPictureStyles = LocalizedStringResource("Import .cube Files", bundle: bundle, comment: "Button on Picture Styles that opens the Files picker to add picture styles. .cube is a file name extension; keep it unchanged.")
     /// "Export Backup".
@@ -680,6 +684,8 @@ enum SettingsText {
     static let alsoSaveUnmodified = LocalizedStringResource("Also Save Unmodified", table: "Honesty", bundle: bundle, comment: "Switch on Picture Styles: with a style in use, the copy without the style is saved too. Approved by the maintainer, 2026-12-21.")
     /// "Show Style Name".
     static let showStyleName = LocalizedStringResource("Show Style Name", bundle: bundle, comment: "Switch on Picture Styles: whether the camera shows the name of the picture style in use next to the photo format.")
+    /// "Show Swipe Hint", the switch for the hint a swipe shows with no picture style turned on.
+    static let showSwipeHint = LocalizedStringResource("Show Swipe Hint", bundle: bundle, comment: "Switch on Picture Styles: whether a sideways swipe on the camera with no picture style turned on shows a hint that leads to Picture Styles.")
     /// "Picture Style Name", on Details in Each Photo.
     static let pictureStyleName = LocalizedStringResource("Picture Style Name", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each Photo: whether a photo saved with a picture style names the style in its Content Credentials. Approved by the maintainer, 2026-12-21.")
     /// "Photo Size".
@@ -817,6 +823,7 @@ enum SettingsText {
         case .toneCurveWithStyles: toneCurveWithStyles
         case .alsoSaveUnmodified: alsoSaveUnmodified
         case .showStyleName: showStyleName
+        case .showSwipeHint: showSwipeHint
         case .photoSize: photoSize
         case .mirrorFrontCamera: mirrorFrontCamera
         case .distortionCorrection: distortionCorrection
@@ -1217,6 +1224,9 @@ enum SettingsSearch {
         /// Whether Settings has Picture Styles: not in the Lock Screen camera, which applies no
         /// style (plan decision PS22).
         var offersPictureStyles = true
+        /// Whether the person has imported a picture style: Active Style is shown only then (the
+        /// maintainer's request of 2026-12-22).
+        var hasPictureStyles = true
 
         /// Creates the availability.
         ///
@@ -1241,6 +1251,7 @@ enum SettingsSearch {
         ///   - offersLightMeter: Whether the camera reports exposure readings, so the Light Meter
         ///     and its settings apply.
         ///   - offersPictureStyles: Whether Settings has Picture Styles.
+        ///   - hasPictureStyles: Whether the person has imported a picture style.
         init(
             hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true,
             offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersDistortionCorrection: Bool = false,
@@ -1249,7 +1260,7 @@ enum SettingsSearch {
             offersPinch: Bool = false, offersAssistantAccessPage: Bool = true, offersRateOrReview: Bool = false,
             offersHelp: Bool = false, offersShutterSoundRow: Bool = true, offersLastPhotoOpens: Bool = true,
             offersLightMeter: Bool = true,
-            offersPictureStyles: Bool = true
+            offersPictureStyles: Bool = true, hasPictureStyles: Bool = true
         ) {
             self.hasPresets = hasPresets
             self.offersPhotoSize = offersPhotoSize
@@ -1268,6 +1279,7 @@ enum SettingsSearch {
             self.offersLastPhotoOpens = offersLastPhotoOpens
             self.offersLightMeter = offersLightMeter
             self.offersPictureStyles = offersPictureStyles
+            self.hasPictureStyles = hasPictureStyles
         }
 
         /// Whether the Distortion Correction switch changes anything on these lenses: only on a
@@ -1304,8 +1316,9 @@ enum SettingsSearch {
             case .shutterSound: offersShutterSoundRow
             case .lastPhotoOpens: offersLastPhotoOpens
             case .lightMeter, .matchYourMeter: offersLightMeter
-            case .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles,
-                .alsoSaveUnmodified, .showStyleName:
+            case .pictureStyleInUse: offersPictureStyles && hasPictureStyles
+            case .pictureStyles, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles,
+                .alsoSaveUnmodified, .showStyleName, .showSwipeHint:
                 offersPictureStyles
             default: true
             }

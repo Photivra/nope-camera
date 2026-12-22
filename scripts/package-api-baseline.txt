@@ -3506,6 +3506,7 @@ NopeCore	NopeSettings/setShowsLiveReadout(_:)	@MainActor func setShowsLiveReadou
 NopeCore	NopeSettings/setShowsManualControls(_:)	@MainActor func setShowsManualControls(_ isOn: Bool)
 NopeCore	NopeSettings/setShowsNoRAWOnLensButtons(_:)	@MainActor func setShowsNoRAWOnLensButtons(_ isOn: Bool)
 NopeCore	NopeSettings/setShowsPictureStyleName(_:)	@MainActor func setShowsPictureStyleName(_ isOn: Bool)
+NopeCore	NopeSettings/setShowsPictureStyleSwipeHint(_:)	@MainActor func setShowsPictureStyleSwipeHint(_ isOn: Bool)
 NopeCore	NopeSettings/setShowsProcessedMarker(_:)	@MainActor func setShowsProcessedMarker(_ isOn: Bool)
 NopeCore	NopeSettings/setShowsSteadyHint(_:)	@MainActor func setShowsSteadyHint(_ isOn: Bool)
 NopeCore	NopeSettings/setShowsZebras(_:)	@MainActor func setShowsZebras(_ isOn: Bool)
@@ -4577,6 +4578,7 @@ NopeCore	SaveSettings/pictureStyle	var pictureStyle: PictureStyle?
 NopeCore	SaveSettings/rawPairing	var rawPairing: RAWPairing { get set }
 NopeCore	SaveSettings/setFormat(_:isSelected:)	@discardableResult mutating func setFormat(_ format: PhotoFormat, isSelected: Bool) -> Bool
 NopeCore	SaveSettings/showsPictureStyleName	var showsPictureStyleName: Bool { get set }
+NopeCore	SaveSettings/showsPictureStyleSwipeHint	var showsPictureStyleSwipeHint: Bool { get set }
 NopeCore	SaveSettings/showsSteadyHint	var showsSteadyHint: Bool
 NopeCore	SaveSettings/toneCurveWithStyles	var toneCurveWithStyles: Bool { get set }
 NopeCore	SaveSettings/whenSharing	var whenSharing: WhenSharing
