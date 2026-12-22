@@ -389,8 +389,8 @@ First run | default | default | left to right | light | both | all
 First run | default | default | right to left | light | both | all
 First run | default | largest | left to right | light | both | all (elements past the window edge left out)
 First run | default | largest | left to right | light | both | all (issues outside the window skipped)
-Formats (format sheet) | lens with RAW, HEIF ticked, Look row | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
-Formats (format sheet) | lens with RAW, HEIF ticked, Look row | default | left to right | dark | iPhone | all but Dynamic Type (default size); contrast in a second audit
+Formats (format sheet) | lens with RAW, HEIF ticked | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Formats (format sheet) | lens with RAW, HEIF ticked | default | left to right | dark | iPhone | all but Dynamic Type (default size); contrast in a second audit
 Formats (format sheet) | lens without RAW, processing note | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad)
 Formats (format sheet) | lens without RAW, processing note | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size); contrast in a second audit
 Formats (format sheet) | lens without RAW, processing note | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
