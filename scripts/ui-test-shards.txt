@@ -860,3 +860,5 @@
 6 7 MoveOverlaysUITests/testPlacesMirrorRightToLeft 26e 28e
 6 6 NopeAppUITests/testCalculateTheISOAtTheLargestTextSizeNightModeAndRightToLeft 160e 160e
 6 6 NopeAppUITests/testCalculateTheISO 70e 70e
+6 6 NopeAppUITests/testWhatsInThisPhotoLargeTitleAtTheLargestTextSize 60e 60e
+6 6 NopeAppUITests/testWhatsInThisPhotoTitleIsTheLargeTitle 40e 40e

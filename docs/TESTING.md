@@ -2816,6 +2816,9 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Photo Details | signing off, scrolled to the signature explanation | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testDetailsSignatureStates` |
 | Photo Details | signing on, scrolled to Files | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testLastPhotoDetailsListWhatWasSaved` |
 | Photo Details | signing on, scrolled to the left-out details (Off in Settings) | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testLastPhotoDetailsListWhatWasSaved` |
+| Photo Details | manual camera photo, large sheet title | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testWhatsInThisPhotoTitleIsTheLargeTitle` |
+| Photo Details | manual camera photo, large sheet title | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testWhatsInThisPhotoTitleIsTheLargeTitle` |
+| Photo Details | manual camera photo, large sheet title | largest | left to right | dark | both | all | `NopeAppUITests/testWhatsInThisPhotoLargeTitleAtTheLargestTextSize` |
 | Photo Details › RAW (DNG) | every tag of the RAW, groups closed | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testDetailsEveryTagPage` |
 | Photo Details › RAW (DNG) | every tag of the RAW, groups closed | default | left to right | dark | iPad | all but contrast, Dynamic Type (test choice) | `NopeAppUITests/testDetailsOnIPad` |
 | Photo Details › RAW (DNG) | every tag of the RAW, groups closed | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testDetailsEveryTagPage` |

@@ -26,6 +26,8 @@ final class OpenHelpIntentsUITests: XCTestCase {
                 return
             } catch let error as NSError where error.domain == "AppIntentsServicesMetadataErrorDomain" && error.code == 400 {
                 last = error
+                // Fixed wait: the pause before asking App Intents again after its metadata error; the error
+                // is the only state, and it has no event to wait on.
                 try? await Task.sleep(for: .seconds(2))
             } catch let error as NSError where error.domain == "AppIntentsServicesSecurityErrorDomain" && error.code == 803 {
                 throw XCTSkip("The App Intents runner needs a signed build: \(error.localizedDescription)")
