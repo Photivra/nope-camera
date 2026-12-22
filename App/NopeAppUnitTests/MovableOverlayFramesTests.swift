@@ -122,6 +122,14 @@ struct MovableOverlayFramesTests {
         #expect(try #require(frames[.histogram]).minY == 212)
     }
 
+    /// A Move action passes one of the camera's rows, and ends at least the gap past it.
+    @Test func aStepPassesACameraRow() throws {
+        let inputs = Self.inputs(blocks: [CGRect(x: 0, y: 100, width: 400, height: 50)])
+        let frames = [MovableOverlay.histogram: CGRect(x: 170, y: 40, width: 60, height: 40)]
+        let down = try #require(MovableOverlayFrames.stepped(.histogram, .down, frames: frames, inputs))
+        #expect(abs(down.y - 180 / 300.0) < 0.001)
+    }
+
     /// Dropped on an overlay the person placed, it still goes to the nearest free place.
     @Test func aDropOnAMovedOverlayGoesBesideIt() throws {
         let other = CGRect(x: 160, y: 120, width: 80, height: 60)
