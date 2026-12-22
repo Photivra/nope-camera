@@ -222,7 +222,7 @@
       "extractionState" : "manual"
     },
     "Also Save Unmodified" : {
-      "comment" : "Switch on Picture Styles: with a style in use, the copy without the style is saved too.",
+      "comment" : "Switch on Picture Styles: with a style in use, the copy without the style is saved too. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Always kept" : {
@@ -345,7 +345,7 @@
       "extractionState" : "manual"
     },
     "Develops a styled copy with Apple's standard tone curve before the style, as most styles expect. Off, the style goes on the neutral development." : {
-      "comment" : "Explains the Tone Curve with Styles switch: when on, a copy with a picture style is first developed with Apple's standard contrast curve. Off, the style is applied to the copy developed with no curve. Must not claim more than the English.",
+      "comment" : "Explains the Tone Curve with Styles switch: when on, a copy with a picture style is first developed with Apple's standard contrast curve. Off, the style is applied to the copy developed with no curve. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Different" : {
@@ -365,7 +365,7 @@
       "extractionState" : "manual"
     },
     "Distortion correction: this lens lets apps turn it off, and Photivra Nope Camera leaves it on because Distortion Correction is on in Settings." : {
-      "comment" : "Processing note and photo details: the lens lets the app turn off the camera's geometric distortion correction, which reshapes the picture, and the person turned on the Distortion Correction setting, so the app asked for the correction. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"Distortion Correction\" is the setting's name. Must not claim more than the English: the app asks for the correction, the camera applies it. Draft wording for the maintainer's review (decision 211, item A7). Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Processing note and photo details: the lens lets the app turn off the camera's geometric distortion correction, which reshapes the picture, and the person turned on the Distortion Correction setting, so the app asked for the correction. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"Distortion Correction\" is the setting's name. Must not claim more than the English: the app asks for the correction, the camera applies it. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Each frame is a separate single-frame photo. Nothing is merged." : {
@@ -554,12 +554,12 @@
       "comment" : "Settings row and screen title: what the app does and doesn't do, and what it can't control. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
-    "Lets the camera correct lens distortion in processed photos, on lenses that allow it. RAW files are never corrected: they keep the lens correction instructions, so editors can correct them." : {
-      "comment" : "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW), where the lens lets apps turn it off. RAW (DNG) files are never corrected, but keep the instructions editors use to correct them, when Lens Correction Instructions is on in Details in Each Photo. Must not claim more than the English. Draft wording for the maintainer's review (decision 211, item A7). Honesty wording: a fluent speaker must review every translation before release.",
+    "Lets the camera correct lens distortion in processed photos, on lenses that allow it. RAW files are never corrected. With Lens Correction Instructions on, they keep the instructions editors use to correct them." : {
+      "comment" : "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW), where the lens lets apps turn it off. RAW (DNG) files are never corrected, but keep the instructions editors use to correct them, when Lens Correction Instructions is on in Details in Each Photo. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Most of the app's code and documentation was written with Claude, an AI model made by Anthropic, following the maintainer's planning direction and rules. Each change is checked by the project's automated tests before it is merged, and the history on GitHub shows which changes Claude helped write. The app itself adds no AI image processing to your photos." : {
-      "comment" : "Statement on the About screen: who wrote the app's code, and that the app does no AI processing of photos. The site's Support answer, word for word, so one review covers both. Keep Claude, Anthropic and GitHub unchanged. Must not claim more than the English: the code was written with an AI model's help; the app itself contains no AI and adds no AI processing to photos. Honesty wording: a fluent speaker must review every translation before release. Draft for the Honesty review.",
+      "comment" : "Statement on the About screen: who wrote the app's code, and that the app does no AI processing of photos. The site's Support answer, word for word, so one review covers both. Keep Claude, Anthropic and GitHub unchanged. Must not claim more than the English: the code was written with an AI model's help; the app itself contains no AI and adds no AI processing to photos. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "iCloud Photos" : {
@@ -887,11 +887,11 @@
       "extractionState" : "manual"
     },
     "Removes the photos Photivra Nope Camera no longer holds from Last Photo. They stay in Photos." : {
-      "comment" : "VoiceOver hint of Clear in the Last Photo viewer and on Last Photo. Keep \"Photivra Nope Camera\" unchanged. \"Photos\" is the system photo library app. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "VoiceOver hint of Clear in the Last Photo viewer and on Last Photo. Keep \"Photivra Nope Camera\" unchanged. \"Photos\" is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full or share it, open the Photos app. The When Sharing setting doesn't apply to photos shared from there." : {
-      "comment" : "Under \"Saved in Photos\" in the Last Photo viewer when the app holds neither the preview nor the files (string 525, a complete sentence since 1.2, issue #327). Keep \"Photivra Nope Camera\" unchanged. \"When Sharing\" is the setting's name. Says \"open the Photos app\", not \"open it in Photos\": the app can't open Photos at this photo. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Under \"Saved in Photos\" in the Last Photo viewer when the app holds neither the preview nor the files (string 525, a complete sentence since 1.2, issue #327). Keep \"Photivra Nope Camera\" unchanged. \"When Sharing\" is the setting's name. Says \"open the Photos app\", not \"open it in Photos\": the app can't open Photos at this photo. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full, open the Photos app." : {
@@ -1249,7 +1249,7 @@
       "extractionState" : "manual"
     },
     "Picture Style Name" : {
-      "comment" : "Switch on Details in Each Photo: whether a photo saved with a picture style names the style in its Content Credentials.",
+      "comment" : "Switch on Details in Each Photo: whether a photo saved with a picture style names the style in its Content Credentials. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Picture Styles Only When You Choose" : {
@@ -1425,7 +1425,7 @@
       "extractionState" : "manual"
     },
     "Shown in Compare as iOS displays RAW files." : {
-      "comment" : "Compare view's Details page, when only the RAW was saved: Compare displays the RAW with the system's own RAW decoding, not developed by the app. Compare is the name of the screen; RAW is a file format name; iOS is a product name.",
+      "comment" : "Compare view's Details page, when only the RAW was saved: Compare displays the RAW with the system's own RAW decoding, not developed by the app. Compare is the name of the screen; RAW is a file format name; iOS is a product name. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Shown under Exposure" : {
@@ -1437,7 +1437,7 @@
       "extractionState" : "manual"
     },
     "Shows a series' progress on the Lock Screen, and in the Dynamic Island on iPhones that have one, when you leave Photivra Nope Camera. Counts only; the app sends nothing." : {
-      "comment" : "Explains the Live Activity switch. Privacy wording: the Live Activity shows only counts and status, and nothing is sent. The Dynamic Island is named only for iPhones that have one: iPads and some iPhones don't (issue #282). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Lock Screen and Dynamic Island are names of iOS features: use their names in the language's iOS. \"the app sends nothing\": iOS itself may show the Live Activity on other devices (see Live Activities on Other Devices). Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Draft for the Honesty review.",
+      "comment" : "Explains the Live Activity switch. Privacy wording: the Live Activity shows only counts and status, and nothing is sent. The Dynamic Island is named only for iPhones that have one: iPads and some iPhones don't (issue #282). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Lock Screen and Dynamic Island are names of iOS features: use their names in the language's iOS. \"the app sends nothing\": iOS itself may show the Live Activity on other devices (see Live Activities on Other Devices). Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Shows Processed on the camera when a lens can't save RAW." : {
@@ -1545,7 +1545,7 @@
       }
     },
     "Swipe left or right on the camera to change the style. Only the HEIF and JPEG copies are styled; the RAW is never changed." : {
-      "comment" : "Footer under the picture style picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English.",
+      "comment" : "Footer under the picture style picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Takes at most %lld photos. Needs up to %@ of storage." : {
@@ -1755,7 +1755,7 @@
       "extractionState" : "manual"
     },
     "Tone Curve with Styles" : {
-      "comment" : "Switch on Picture Styles: a copy with a picture style is developed with Apple's standard tone curve before the style.",
+      "comment" : "Switch on Picture Styles: a copy with a picture style is developed with Apple's standard tone curve before the style. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Try again." : {
@@ -1861,11 +1861,11 @@
       "extractionState" : "manual"
     },
     "With a picture style in use and Sign Each Photo on, the Content Credentials name the style. Off, they say only that a style was applied." : {
-      "comment" : "Explains the Picture Style Name switch. Content Credentials is the name of the signature standard; Sign Each Photo is a switch in Settings. Must not claim more than the English.",
+      "comment" : "Explains the Picture Style Name switch. Content Credentials is the name of the signature standard; Sign Each Photo is a switch in Settings. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "With a style in use, also saves the copy without the style, as a separate photo." : {
-      "comment" : "Explains the Also Save Unmodified switch: when on and a picture style is in use, the HEIF or JPEG copy without the style is saved too, as its own photo. Must not claim more than the English.",
+      "comment" : "Explains the Also Save Unmodified switch: when on and a picture style is in use, the HEIF or JPEG copy without the style is saved too, as its own photo. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "With Compare on, Photivra Nope Camera takes a second photo with the phone's processing, only to show it next to yours. That photo is never saved, signed or shared, and it is discarded when you close the comparison. Only your own photo goes to Photos." : {
@@ -2371,7 +2371,7 @@
       }
     },
     "If you write, we use your message and email address only to answer you. We delete messages after 1 year, or sooner if you ask." : {
-      "comment" : "Second paragraph of the footer under Send Feedback on the About screen: the support page's sentence, word for word, so one review covers both. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Second paragraph of the footer under Send Feedback on the About screen: the support page's sentence, word for word, so one review covers both. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Opens in your browser. Issues are public and need a free GitHub account. Don't include personal information, and attach a photo only if you're willing to make it public: a photo can carry its location and other details." : {
@@ -2591,7 +2591,7 @@
       "extractionState" : "manual"
     },
     "Lens buttons say No RAW on lenses that can't save a RAW file. With this off, the format on the camera still says when a photo won't be RAW." : {
-      "comment" : "Explains the Show No RAW on Lens Buttons switch (issue #267, string 530). \"No RAW\" is the words under a lens button; use the same translation. RAW is a file format name. Must not claim more than the English.",
+      "comment" : "Explains the Show No RAW on Lens Buttons switch (issue #267, string 530). \"No RAW\" is the words under a lens button; use the same translation. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     }
   },

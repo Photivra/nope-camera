@@ -297,6 +297,11 @@ public final class NopeSettings {
     /// optional detail and doesn't sign: the most private choice (AGENTS.md, "Fail closed"),
     /// whatever the factory settings hold.
     ///
+    /// Stored save settings that predate a detail's own switch outside the master switch
+    /// (``NopeConfiguration/itemsOutsideRemoveAll``) read that switch from the factory settings
+    /// (``MetadataSettings/adoptFactoryChoices(of:outside:)``); it is stored with the person's
+    /// next change to the save settings.
+    ///
     /// Side effects: moves the "Manual controls" option stored before this type existed, and
     /// removes the values of removed settings (``Key/retiredKeys``), in the store.
     ///
@@ -309,8 +314,16 @@ public final class NopeSettings {
         self.store = store
         self.configuration = configuration
         let reader = SettingsReader(store: store, factorySettings: configuration.factorySettings)
-        save = reader.data(forKey: Key.save).flatMap { try? JSONDecoder().decode(SaveSettings.self, from: $0) }
-            ?? SaveSettings()
+        var loadedSave =
+            reader.data(forKey: Key.save).flatMap { try? JSONDecoder().decode(SaveSettings.self, from: $0) }
+        // Privacy: stored settings from before a detail got its own switch outside Remove All
+        // Optional Details take the factory value for that switch (the maintainer's decision of
+        // 2026-12-21). Unreadable settings are left at the most private choice below.
+        if let factorySave = reader.factorySaveSettings {
+            loadedSave?.metadata.adoptFactoryChoices(
+                of: factorySave.metadata, outside: configuration.itemsOutsideRemoveAll)
+        }
+        save = loadedSave ?? SaveSettings()
         // A value from a launch argument (`-NopeSettings.showsManualControls YES`) arrives as a
         // string, which `bool(forKey:)` reads; a missing value is the default, off.
         showsManualControls = reader.bool(forKey: Key.showsManualControls)
@@ -1358,6 +1371,12 @@ struct SettingsReader {
     /// - Returns: The array, or `nil`.
     func stringArray(forKey key: String) -> [String]? {
         source(for: key).stringArray(forKey: key)
+    }
+
+    /// The factory settings' save settings, or `nil` when the factory settings hold none that
+    /// can be read.
+    var factorySaveSettings: SaveSettings? {
+        factory?.data(forKey: NopeSettings.Key.save).flatMap { try? JSONDecoder().decode(SaveSettings.self, from: $0) }
     }
 
     /// The value as data, as ``SettingsStoring/data(forKey:)`` reads it.

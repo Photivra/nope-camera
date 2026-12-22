@@ -135,7 +135,7 @@ struct PictureStylesSettingsView: View {
             PictureStylePicker(settings: settings, styles: styles)
                 .settingsContainerRow(.pictureStyleInUse)
         } footer: {
-            Text("Swipe left or right on the camera to change the style. Only the HEIF and JPEG copies are styled; the RAW is never changed.", tableName: "Honesty", bundle: .module, comment: "Footer under the picture style picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English.")
+            Text("Swipe left or right on the camera to change the style. Only the HEIF and JPEG copies are styled; the RAW is never changed.", tableName: "Honesty", bundle: .module, comment: "Footer under the picture style picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Approved by the maintainer, 2026-12-21.")
         }
     }
 
@@ -212,7 +212,7 @@ struct PictureStylesSettingsView: View {
                 explanation: Text(
                     "Develops a styled copy with Apple's standard tone curve before the style, as most styles expect. Off, the style goes on the neutral development.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Tone Curve with Styles switch: when on, a copy with a picture style is first developed with Apple's standard contrast curve. Off, the style is applied to the copy developed with no curve. Must not claim more than the English."))
+                    comment: "Explains the Tone Curve with Styles switch: when on, a copy with a picture style is first developed with Apple's standard contrast curve. Off, the style is applied to the copy developed with no curve. Must not claim more than the English. Approved by the maintainer, 2026-12-21."))
             .settingsRow(.toneCurveWithStyles)
             ExplainedToggle(
                 isOn: Binding(get: { settings.save.alsoSaveUnmodified }, set: { settings.setAlsoSaveUnmodified($0) }),
@@ -220,7 +220,7 @@ struct PictureStylesSettingsView: View {
                 explanation: Text(
                     "With a style in use, also saves the copy without the style, as a separate photo.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Also Save Unmodified switch: when on and a picture style is in use, the HEIF or JPEG copy without the style is saved too, as its own photo. Must not claim more than the English."))
+                    comment: "Explains the Also Save Unmodified switch: when on and a picture style is in use, the HEIF or JPEG copy without the style is saved too, as its own photo. Must not claim more than the English. Approved by the maintainer, 2026-12-21."))
             .settingsRow(.alsoSaveUnmodified)
         }
     }

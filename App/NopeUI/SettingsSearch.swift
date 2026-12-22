@@ -667,11 +667,11 @@ enum SettingsText {
     /// "Export Backup".
     static let exportPictureStyles = LocalizedStringResource("Export Backup", bundle: bundle, comment: "Button on Picture Styles that saves every picture style, with their names, order and switches, as one ZIP file.")
     /// "Tone Curve with Styles".
-    static let toneCurveWithStyles = LocalizedStringResource("Tone Curve with Styles", table: "Honesty", bundle: bundle, comment: "Switch on Picture Styles: a copy with a picture style is developed with Apple's standard tone curve before the style.")
+    static let toneCurveWithStyles = LocalizedStringResource("Tone Curve with Styles", table: "Honesty", bundle: bundle, comment: "Switch on Picture Styles: a copy with a picture style is developed with Apple's standard tone curve before the style. Approved by the maintainer, 2026-12-21.")
     /// "Also Save Unmodified".
-    static let alsoSaveUnmodified = LocalizedStringResource("Also Save Unmodified", table: "Honesty", bundle: bundle, comment: "Switch on Picture Styles: with a style in use, the copy without the style is saved too.")
+    static let alsoSaveUnmodified = LocalizedStringResource("Also Save Unmodified", table: "Honesty", bundle: bundle, comment: "Switch on Picture Styles: with a style in use, the copy without the style is saved too. Approved by the maintainer, 2026-12-21.")
     /// "Picture Style Name", on Details in Each Photo.
-    static let pictureStyleName = LocalizedStringResource("Picture Style Name", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each Photo: whether a photo saved with a picture style names the style in its Content Credentials.")
+    static let pictureStyleName = LocalizedStringResource("Picture Style Name", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each Photo: whether a photo saved with a picture style names the style in its Content Credentials. Approved by the maintainer, 2026-12-21.")
     /// "Photo Size".
     static let photoSize = LocalizedStringResource("Photo Size", bundle: bundle, comment: "Settings row and screen title: the size of photos from lenses that offer more than one.")
     /// "Mirror Front Camera".
@@ -750,7 +750,7 @@ enum SettingsText {
     static let liveActivityExplanation = LocalizedStringResource(
         "Shows a series' progress on the Lock Screen, and in the Dynamic Island on iPhones that have one, when you leave Photivra Nope Camera. Counts only; the app sends nothing.",
         table: "Honesty", bundle: bundle,
-        comment: "Explains the Live Activity switch. Privacy wording: the Live Activity shows only counts and status, and nothing is sent. The Dynamic Island is named only for iPhones that have one: iPads and some iPhones don't (issue #282). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Lock Screen and Dynamic Island are names of iOS features: use their names in the language's iOS. \"the app sends nothing\": iOS itself may show the Live Activity on other devices (see Live Activities on Other Devices). Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Draft for the Honesty review.")
+        comment: "Explains the Live Activity switch. Privacy wording: the Live Activity shows only counts and status, and nothing is sent. The Dynamic Island is named only for iPhones that have one: iPads and some iPhones don't (issue #282). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Lock Screen and Dynamic Island are names of iOS features: use their names in the language's iOS. \"the app sends nothing\": iOS itself may show the Live Activity on other devices (see Live Activities on Other Devices). Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.")
     /// "Accessibility".
     static let accessibility = LocalizedStringResource("Accessibility", bundle: bundle, comment: "Settings row and screen title: taking photos without looking at the screen (hardware buttons, haptics, spoken feedback).")
     /// "Honesty".

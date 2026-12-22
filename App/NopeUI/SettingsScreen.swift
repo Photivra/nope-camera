@@ -395,9 +395,9 @@ public struct SettingsScreen: View {
     /// RAW captures never have it), and a DNG's instructions follow only the Lens Correction
     /// Instructions detail.
     static let distortionCorrectionExplanation = Text(
-        "Lets the camera correct lens distortion in processed photos, on lenses that allow it. RAW files are never corrected: they keep the lens correction instructions, so editors can correct them.",
+        "Lets the camera correct lens distortion in processed photos, on lenses that allow it. RAW files are never corrected. With Lens Correction Instructions on, they keep the instructions editors use to correct them.",
         tableName: "Honesty", bundle: .module,
-        comment: "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW), where the lens lets apps turn it off. RAW (DNG) files are never corrected, but keep the instructions editors use to correct them, when Lens Correction Instructions is on in Details in Each Photo. Must not claim more than the English. Draft wording for the maintainer's review (decision 211, item A7). Honesty wording: a fluent speaker must review every translation before release.")
+        comment: "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW), where the lens lets apps turn it off. RAW (DNG) files are never corrected, but keep the instructions editors use to correct them, when Lens Correction Instructions is on in Details in Each Photo. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.")
 
     /// Formats, HEIF and JPEG Copies, Picture Styles, Photo Size, Mirror Front Camera and
     /// Distortion Correction: what each photo is saved as.
@@ -552,7 +552,7 @@ public struct SettingsScreen: View {
                 explanation: Text(
                     "Lens buttons say No RAW on lenses that can't save a RAW file. With this off, the format on the camera still says when a photo won't be RAW.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Show No RAW on Lens Buttons switch (issue #267, string 530). \"No RAW\" is the words under a lens button; use the same translation. RAW is a file format name. Must not claim more than the English."))
+                    comment: "Explains the Show No RAW on Lens Buttons switch (issue #267, string 530). \"No RAW\" is the words under a lens button; use the same translation. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-21."))
             .settingsRow(.showNoRAWOnLensButtons)
         case .shutterSound:
             ShutterSoundSettingRow(settings: settings, allowsSilentCapture: allowsSilentCapture)
