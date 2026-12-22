@@ -115,15 +115,11 @@ extension NopeAppUITests {
     func isSettledInSettingsView(
         _ element: XCUIElement, in app: XCUIApplication, list: CGRect, listElement: XCUIElement?
     ) -> Bool {
-        let deadline = Date().addingTimeInterval(Self.settingsListSettleTimeout)
-        var position = settingsListPosition(listElement)
-        repeat {
-            Thread.sleep(forTimeInterval: 0.25)
-            let next = settingsListPosition(listElement)
-            if next == position { return isInSettingsView(element, in: app, list: list) }
-            position = next
-        } while Date() < deadline
-        return false
+        // Two readings 0.25 s apart, with no fixed wait of its own (issue #334).
+        let stopped = waitUntilUnchanged(timeout: .seconds(Self.settingsListSettleTimeout), interval: .milliseconds(250)) {
+            settingsListPosition(listElement)
+        }
+        return stopped && isInSettingsView(element, in: app, list: list)
     }
 
     /// The most drags ``settingsElement(_:_:)`` makes in one direction: enough for the longest

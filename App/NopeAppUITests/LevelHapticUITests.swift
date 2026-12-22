@@ -39,6 +39,7 @@ extension NopeAppUITests {
     /// Waits for a number of seconds without touching the app.
     @MainActor
     func pause(_ seconds: TimeInterval) {
+        // Fixed wait: the tests check what happens, or doesn't, while time passes untouched.
         _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Time passes")], timeout: seconds)
     }
 

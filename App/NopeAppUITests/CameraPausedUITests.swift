@@ -111,6 +111,8 @@ extension NopeAppUITests {
         shutter.tap()
         let comparison = app.descendants(matching: .any)["Comparison"]
         XCTAssertTrue(app.descendants(matching: .any)["ComparisonPicture"].appears(timeout: 20))
+        // Fixed wait: the test checks that Compare isn't paused after the idle period, so the period has to
+        // pass.
         // Longer than the period, in Compare.
         Thread.sleep(forTimeInterval: 20)
         XCTAssertTrue(comparison.exists)
@@ -133,6 +135,8 @@ extension NopeAppUITests {
         row.tap()
         let bar = app.navigationBars["Light Meter"]
         XCTAssertTrue(bar.appears(timeout: 10))
+        // Fixed wait: the test checks that the page isn't paused after the idle period, so the period has to
+        // pass.
         // Longer than the period, on the page.
         Thread.sleep(forTimeInterval: 20)
         XCTAssertTrue(bar.exists)

@@ -18,6 +18,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Website: the header and footer of every page link to the app's App Store page.
 - Website and Help: shorter wording on how email to the project is handled and where the site is hosted.
 - Light Meter: VoiceOver reads the Metering mode in use as the Metering row's value (issue #306).
+- CI: a UI test that fails fails its job; it is no longer run once more (issue #333).
+- Tests: the contrast measurement's tests run as unit tests (`ContrastMeasurementTests`) instead of UI tests, and the repository checks fail on a UI test class that never launches the app (issue #336).
+- Tests: UI tests wait for a condition or for the layout to hold still instead of fixed sleeps, and the repository checks fail on a fixed wait in a UI test without a stated reason (issue #334).
+- Tests: the long Settings sweeps audit only what no other test audits in their setting and size, and the Shutter Sound row's growth at each text size is a unit test (issue #331).
+- CI: `scripts/shard_times.py` writes the runner's measured times from one full run into the UI test shard list and balances the shards on them (issue #335).
+- CI: 97 UI tests that neither audit nor depend on the device run on the iPhone Simulator only, and the repository checks keep any test that audits or depends on the device on iPad (issue #332).
+- CI: the unit test steps stop a run that prints nothing for 5 minutes and record what its tests were doing, instead of waiting for the job's limit (issue #379).
+- Tests: the signing tests that run the real save pipeline run one at a time; several HEIF encodes at once could leave the system's HEVC encoder with no thread to run on, and the tests hung on GitHub's runner (issue #379).
+- Tests: the watch's last-result chip is measured from the words it draws, and sets its Debug-only value itself; a first narrow layout of the bottom bar could leave it reading "cut" for words drawn whole. The chip test keeps a screenshot when it fails (issue #316).
 - Red Viewfinder: in Night Mode, the live picture now shows brightness in red, so lights of every color stay visible; before, it was the picture's red light only. The screen only: photos keep their colors. Not checked on a device yet (device check 8).
 
 ### For developers
