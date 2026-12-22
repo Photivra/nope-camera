@@ -196,8 +196,8 @@ struct LiveAidToggles: View {
         .settingsRow(.overlaysFocusPeaking)
         Toggle(isOn: Binding(get: { options.showsHistogram }, set: { settings.setShowsHistogram($0) })) {
             SettingLabel(
-                title: Text("Histogram", bundle: .module, comment: "Name of the live brightness histogram shown with the manual controls, and of its switch."),
-                explanation: Text("Shown with the manual controls. It measures the processed live preview, not the RAW.", tableName: "Honesty", bundle: .module, comment: "Explains the Histogram switch. RAW is a file format name. Must not claim more than the English."))
+                title: Text("Histogram", bundle: .module, comment: "Name of the live brightness histogram over the picture, and of its switch."),
+                explanation: Text("Shows the brightness of the processed live preview, not of the RAW.", tableName: "Honesty", bundle: .module, comment: "Explains the Histogram switch. RAW is a file format name. Must not claim more than the English."))
         }
         .settingsRow(.overlaysHistogram)
         Toggle(isOn: Binding(get: { options.showsLiveReadout }, set: { settings.setShowsLiveReadout($0) })) {

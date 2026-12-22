@@ -181,7 +181,7 @@ struct HistogramView: View {
         .padding(NopeSpace.xs)
         .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Histogram", bundle: .module, comment: "Name of the live brightness histogram shown with the manual controls, and of its switch."))
+        .accessibilityLabel(Text("Histogram", bundle: .module, comment: "Name of the live brightness histogram over the picture, and of its switch."))
         .accessibilityValue(HistogramText.description(of: histogram.clipping))
         .accessibilityIdentifier("histogram")
     }

@@ -18,15 +18,15 @@ on.
 
 ## Histogram {#histogram}
 
-{ui:Shown with the manual controls. It measures the processed live preview, not the RAW.}
+{ui:Shows the brightness of the processed live preview, not of the RAW.}
 It reads **{ui:Preview}** under the graph, and **{ui:Highlights clipped}** or
 **{ui:Shadows clipped}** when part of the preview is pure white or pure black.
 
 - In [Viewfinder Overlays](settings:settings.overlays.histogram).
 - In **{ui:Manual Tools}**, under **{ui:Live Aids}**.
 
-The histogram shows only while [Manual Controls](topic:manual-controls) are on and the
-controls aren't hidden.
+The histogram shows in Auto and with [Manual Controls](topic:manual-controls), and hides with
+the other controls.
 
 ## Live Camera Readout {#readout}
 

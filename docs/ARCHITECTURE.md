@@ -923,7 +923,7 @@ legend and the readout take a touch, to be moved (below); every other touch reac
 - **Live analysis** (`LiveViewModel`, `CameraModel.live`, `LiveViewBackend`): focus peaking,
   the histogram with clipping indicators, zebras and false color. `SystemLiveView` adds an `AVCaptureVideoDataOutput`
   only while one of them is shown (`LiveAnalysisNeeds`: peaking whenever on; the histogram only
-  with the manual controls and outside clean view). It delivers preview-sized frames with the
+  outside clean view). It delivers preview-sized frames with the
   `.photo` preset; at most four a second (two in Low Power Mode or at serious heat, none at
   critical heat, `LiveUpdateRate`) are sampled to about 160 × 120 cells (`LumaSampler`), turned to
   the viewfinder's orientation and analyzed (`Histogram`, `FocusPeakingMap`). The photo output

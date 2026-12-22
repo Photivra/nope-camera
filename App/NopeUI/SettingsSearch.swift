@@ -722,7 +722,7 @@ enum SettingsText {
     /// "Focus Peaking".
     static let focusPeaking = LocalizedStringResource("Focus Peaking", bundle: bundle, comment: "Name of the switch that highlights in-focus edges over the viewfinder.")
     /// "Histogram".
-    static let histogram = LocalizedStringResource("Histogram", bundle: bundle, comment: "Name of the live brightness histogram shown with the manual controls, and of its switch.")
+    static let histogram = LocalizedStringResource("Histogram", bundle: bundle, comment: "Name of the live brightness histogram over the picture, and of its switch.")
     /// "Live Camera Readout".
     static let liveReadout = LocalizedStringResource("Live Camera Readout", bundle: bundle, comment: "Name of the optional overlay that lists the camera's live technical values (shutter, ISO, focus, white balance, and so on), and of its switch.")
     /// "Keep Readout in Clean View".

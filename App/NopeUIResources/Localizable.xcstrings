@@ -3071,7 +3071,7 @@
       "extractionState" : "manual"
     },
     "Histogram" : {
-      "comment" : "Name of the live brightness histogram shown with the manual controls, and of its switch.",
+      "comment" : "Name of the live brightness histogram over the picture, and of its switch.",
       "extractionState" : "manual"
     },
     "Hold it steady or use a tripod." : {

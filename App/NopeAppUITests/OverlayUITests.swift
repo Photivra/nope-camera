@@ -266,10 +266,10 @@ final class OverlayUITests: XCTestCase {
     }
 
     @MainActor
-    func testHistogramIsNeverShownInFullAuto() throws {
+    func testHistogramShowsInFullAuto() throws {
         let app = launch("manual", ["-NopeSettings.overlays.showsHistogram", "YES", "-NopeSettings.overlays.showsLiveReadout", "YES"])
         XCTAssertTrue(app.otherElements["Live Camera Readout"].appears(timeout: 10))
-        XCTAssertFalse(app.otherElements["Histogram"].exists)
+        XCTAssertTrue(app.otherElements["Histogram"].appears(timeout: 10))
     }
 
     @MainActor

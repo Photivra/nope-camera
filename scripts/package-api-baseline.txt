@@ -2516,7 +2516,7 @@ NopeCore	LiveAnalysisNeeds/falseColor	static let falseColor: LiveAnalysisNeeds
 NopeCore	LiveAnalysisNeeds/focusPeaking	static let focusPeaking: LiveAnalysisNeeds
 NopeCore	LiveAnalysisNeeds/histogram	static let histogram: LiveAnalysisNeeds
 NopeCore	LiveAnalysisNeeds/init(rawValue:)	init(rawValue: Int)
-NopeCore	LiveAnalysisNeeds/needed(for:manualControlsShown:isCleanView:)	static func needed(for options: OverlayOptions, manualControlsShown: Bool, isCleanView: Bool) -> LiveAnalysisNeeds
+NopeCore	LiveAnalysisNeeds/needed(for:isCleanView:)	static func needed(for options: OverlayOptions, isCleanView: Bool) -> LiveAnalysisNeeds
 NopeCore	LiveAnalysisNeeds/rawValue	let rawValue: Int
 NopeCore	LiveAnalysisNeeds/zebras	static let zebras: LiveAnalysisNeeds
 NopeCore	LiveViewBackend	: CaptureBackend

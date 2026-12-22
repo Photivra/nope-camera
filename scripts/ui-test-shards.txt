@@ -620,7 +620,7 @@
 2 4 OverlayUITests/testGridOnlyAndLevelOnly 30 27
 9 1 OverlayUITests/testGridStyleTextGrowsAtEveryTextSize 116 90
 3 4 OverlayUITests/testHistogramAndReadoutShowWithTheManualControls 21 17
-4 3 OverlayUITests/testHistogramIsNeverShownInFullAuto 10 9
+4 3 OverlayUITests/testHistogramShowsInFullAuto 10 9
 5 4 OverlayUITests/testKeepReadoutTextGrowsAtEveryTextSize 115 121
 7 4 OverlayUITests/testLiveAidsAtTheLargestTextSizeAndRightToLeft 38 29
 7 6 OverlayUITests/testOverlaySettingsAndManualTools 78 65

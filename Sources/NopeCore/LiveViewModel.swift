@@ -93,7 +93,7 @@ public final class LiveViewModel {
 
     /// Asks for what the screen shows now, and drops what it no longer needs.
     ///
-    /// - Parameter needs: What to measure; see ``LiveAnalysisNeeds/needed(for:manualControlsShown:isCleanView:)``.
+    /// - Parameter needs: What to measure; see ``LiveAnalysisNeeds/needed(for:isCleanView:)``.
     ///
     /// Side effect: starts, changes or stops the backend's video analysis.
     public func setNeeds(_ needs: LiveAnalysisNeeds) async {

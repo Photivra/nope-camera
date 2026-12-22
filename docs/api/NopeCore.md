@@ -28070,23 +28070,21 @@ Creates a value from its bits.
 
 - Parameter rawValue: The bits.
 
-## `LiveAnalysisNeeds/needed(for:manualControlsShown:isCleanView:)`
+## `LiveAnalysisNeeds/needed(for:isCleanView:)`
 
 public, declared in `Sources/NopeCore/FrameAnalysis.swift`
 
 ```swift
-static func needed(for options: OverlayOptions, manualControlsShown: Bool, isCleanView: Bool) -> LiveAnalysisNeeds
+static func needed(for options: OverlayOptions, isCleanView: Bool) -> LiveAnalysisNeeds
 ```
 
-What the camera screen needs now: the histogram only while it is on and the manual
-controls are shown outside clean view (issue #47: never in full auto), and focus peaking
-whenever it is on. Zebras and false color follow focus peaking's rule (design 12.5);
+What the camera screen needs now: the histogram while it is on, outside clean
+view, and focus peaking whenever it is on. Zebras and false color follow focus peaking's rule (design 12.5);
 while both are on, false color is drawn and zebras are not, so only false color is
 measured.
 
 - Parameters:
   - options: The overlay options.
-  - manualControlsShown: Whether the manual controls are on.
   - isCleanView: Whether clean view is on.
 - Returns: The needs; empty when no overlay that needs video is shown.
 
@@ -28367,7 +28365,7 @@ public, declared in `Sources/NopeCore/LiveViewModel.swift`
 
 Asks for what the screen shows now, and drops what it no longer needs.
 
-- Parameter needs: What to measure; see ``LiveAnalysisNeeds/needed(for:manualControlsShown:isCleanView:)``.
+- Parameter needs: What to measure; see ``LiveAnalysisNeeds/needed(for:isCleanView:)``.
 
 Side effect: starts, changes or stops the backend's video analysis.
 
@@ -39365,7 +39363,7 @@ public, declared in `Sources/NopeCore/OverlayOptions.swift`
 
 Shows or hides the histogram, and saves the change.
 
-- Parameter isOn: Whether the histogram is shown with the manual controls.
+- Parameter isOn: Whether the histogram is shown.
 
 ## `NopeSettings/setShowsLevel(_:)`
 
@@ -40704,7 +40702,7 @@ public, declared in `Sources/NopeCore/OverlayOptions.swift`
 var showsHistogram: Bool
 ```
 
-Whether the live histogram and clipping indicators are shown with the manual controls.
+Whether the live histogram and clipping indicators are shown.
 
 ## `OverlayOptions/showsLevel`
 

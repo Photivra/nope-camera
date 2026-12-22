@@ -69,7 +69,7 @@ Every stored setting, and every Settings row that is not a stored setting. "B" i
 | Grid Style (Thirds, 4 × 4, Square) | Same | Same | Thirds (two styles removed, issue 76) | Presets |
 | Level | Quick Controls (2); Viewfinder Overlays (3) | Q tile (2); Viewfinder Overlays (4) | Off | Presets |
 | Focus Peaking | Pro Tools (3, with Manual Controls on); Viewfinder Overlays (3) | Same (3 and 4) | Off | Presets |
-| Histogram | Same | Same | Off. Shown with the manual controls | Presets |
+| Histogram | Same | Same | Off. Shown in full auto too since 1.2.0; until then with the manual controls | Presets |
 | Live Camera Readout | Quick Controls (3); Pro Tools (3); Viewfinder Overlays (3) | Q tile (3); Pro Tools (3); Viewfinder Overlays (4) | Off | Presets |
 | Keep Readout in Clean View | Quick Controls menu (3); Viewfinder Overlays (3) | Q tile menu (3); Viewfinder Overlays (4) | Off | Presets |
 | Night Mode | Quick Controls (2); Settings › Camera (2) | Q tile (2); Settings › Screen (3) | Off | Control Center. Siri (on and off). Set Night Mode. Presets |

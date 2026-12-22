@@ -37,7 +37,7 @@ public struct OverlayOptions: Equatable, Sendable {
     /// Whether in-focus edges are highlighted (focus peaking).
     public var showsFocusPeaking = false
 
-    /// Whether the live histogram and clipping indicators are shown with the manual controls.
+    /// Whether the live histogram and clipping indicators are shown.
     public var showsHistogram = false
 
     /// Whether the live camera readout ("stats for nerds") is shown.
@@ -193,7 +193,7 @@ extension NopeSettings {
 
     /// Shows or hides the histogram, and saves the change.
     ///
-    /// - Parameter isOn: Whether the histogram is shown with the manual controls.
+    /// - Parameter isOn: Whether the histogram is shown.
     public func setShowsHistogram(_ isOn: Bool) {
         var options = overlays
         options.showsHistogram = isOn

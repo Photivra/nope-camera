@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Package: a signed processed photo that an app asks for at balanced or quality prioritization names the IPTC digital source type `computationalCapture`; every other file keeps `digitalCapture`, including every file Photivra Nope Camera saves (#206).
 
 ### Changed
+- Histogram: with its switch on, it now shows in full auto as well as with Manual Controls; before, it showed only with Manual Controls on. Hide Controls still hides it. For developers, `LiveAnalysisNeeds.needed(for:isCleanView:)` no longer takes `manualControlsShown`.
 - Help and website: the topic "A .cube file wasn't imported" says why a file is left out; the support page says how to make a picture style that fits, and has an identity chart to download (#362).
 - Last Photo: leaving the app now also clears the photos whose previews it let go, so Last Photo is empty when you come back, and the viewer's "Saved in Photos" screen has Clear, which empties Last Photo until the next photo. Nothing is removed from Photos. The sentence on that screen now ends "The When Sharing setting doesn't apply to photos shared from there." (issue #327).
 - The hint "Hold it steady or use a tripod." has a close button. A closed hint stays away until the shutter is fast enough again, and returns the next time it is too slow to hold; Show Steady Hint in Settings is unchanged (issue #258).
