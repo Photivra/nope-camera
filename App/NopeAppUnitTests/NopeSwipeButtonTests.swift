@@ -8,10 +8,21 @@ import Testing
 /// (`testASwipedPresetShowsItsButtonsIcons`).
 @MainActor
 struct NopeSwipeButtonTests {
-    @Test func theSystemColorsTheButtonsOutsideNightMode() {
-        #expect(NopeSwipeButton.tint(isNightMode: false, role: .destructive, asksFirst: false) == nil)
-        #expect(NopeSwipeButton.tint(isNightMode: false, role: nil, asksFirst: false) == nil)
-        #expect(NopeSwipeButton.tint(isNightMode: false, role: nil, asksFirst: true) == nil)
+    @Test func theSystemColorsDeleteAndTheDarkAppearancesRename() {
+        for isLight in [false, true] {
+            #expect(NopeSwipeButton.tint(isNightMode: false, isLight: isLight, role: .destructive, asksFirst: false) == nil)
+        }
+        for asksFirst in [false, true] {
+            #expect(NopeSwipeButton.tint(isNightMode: false, isLight: false, role: nil, asksFirst: asksFirst) == nil)
+        }
+    }
+
+    /// The system's light gray left Rename's white word at 1.68:1.
+    @Test func renameIsADarkerGrayInTheLightAppearance() throws {
+        let fill = try #require(NopeSwipeButton.tint(isNightMode: false, isLight: true, role: nil, asksFirst: false))
+        #expect(fill == NopeColor.swipeFillLight)
+        // WCAG 2.2, 1.4.3: 4.5:1 for the label, which is white as the icon is.
+        #expect(DesignTokensTests.contrast(NopeSwipeButton.ink, fill) >= 4.5)
     }
 
     /// With the destructive role the system takes the row away before the question is answered
@@ -20,14 +31,22 @@ struct NopeSwipeButtonTests {
         #expect(NopeSwipeButton.systemRole(.destructive, asksFirst: true) == nil)
         #expect(NopeSwipeButton.systemRole(.destructive, asksFirst: false) == .destructive)
         #expect(NopeSwipeButton.systemRole(nil, asksFirst: false) == nil)
-        #expect(NopeSwipeButton.tint(isNightMode: false, role: .destructive, asksFirst: true) == NopeColor.swipeFillDelete)
+        for isLight in [false, true] {
+            #expect(
+                NopeSwipeButton.tint(isNightMode: false, isLight: isLight, role: .destructive, asksFirst: true)
+                    == NopeColor.swipeFillDelete)
+        }
     }
 
     @Test func nightModeFillsTheButtonsWithADarkRed() throws {
         for asksFirst in [false, true] {
-            #expect(NopeSwipeButton.tint(isNightMode: true, role: .destructive, asksFirst: asksFirst) == NopeColor.swipeFillNight)
+            for isLight in [false, true] {
+                #expect(
+                    NopeSwipeButton.tint(isNightMode: true, isLight: isLight, role: .destructive, asksFirst: asksFirst)
+                        == NopeColor.swipeFillNight)
+            }
         }
-        let fill = try #require(NopeSwipeButton.tint(isNightMode: true, role: nil, asksFirst: false))
+        let fill = try #require(NopeSwipeButton.tint(isNightMode: true, isLight: true, role: nil, asksFirst: false))
         #expect(fill == NopeColor.swipeFillNight)
         // WCAG 2.2, 1.4.3: 4.5:1 for the label, which is the icon's color.
         #expect(DesignTokensTests.contrast(NopeSwipeButton.ink, fill, multiply: NopeColor.night) >= 4.5)
