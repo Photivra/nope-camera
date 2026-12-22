@@ -143,10 +143,22 @@ struct GuideLink {
     let title: LocalizedStringResource
 
     /// What VoiceOver says the link does.
-    var hint = GuideText.linkHint
+    let hint: LocalizedStringResource
 
     /// The page of Settings it opens; ``SettingsID/help`` opens Help's home.
     let destination: SettingsID
+
+    /// Creates a link.
+    ///
+    /// - Parameters:
+    ///   - title: The link's words.
+    ///   - hint: What VoiceOver says the link does: that it opens Settings, unless given.
+    ///   - destination: The page of Settings it opens.
+    init(title: LocalizedStringResource, hint: LocalizedStringResource = GuideText.linkHint, destination: SettingsID) {
+        self.title = title
+        self.hint = hint
+        self.destination = destination
+    }
 }
 
 /// What the device's cameras are, for the lens page's sentence and picture: nothing a device
@@ -603,6 +615,9 @@ struct GuideFigure: View {
             Image(systemName: "arrow.right")
                 .font(.title2.weight(.semibold))
         }
+        // Left and right are the hand's in every language, and the arrows don't mirror: in a
+        // mirrored row they pointed at the picture instead of away from it.
+        .environment(\.layoutDirection, .leftToRight)
     }
 
     /// Hide the Controls' picture: the picture with a downward arrow on it, and the shutter below
