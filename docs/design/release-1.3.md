@@ -51,30 +51,36 @@ documentation. Draft strings are numbered VT1 and up (section 9); "H" marks a st
   - **No row is added,** so the picture keeps the size it has in 1.2.0.
   - **The lens buttons stay centered under the picture,** where they are in 1.2.0 (the
     maintainer, 2026-12-22). Switch Camera and the Photo and Video button share the space after
-    them. Measured on a screenshot of the app, 393 points wide, three lens buttons: 19-point gaps
-    after the lens buttons; the Manual Controls button keeps its word reading Auto and reading
-    Manual, where it ends 7 points before the lens buttons. With four lens buttons (drawn, an
-    estimate) they stay centered with 8-point gaps after them, Auto keeps its word and Manual
-    shortens to "M", as that button already does where the row is tight.
-  - **Smaller iPhones** (computed from the sizes measured at 393 points; drawn, not run on a
-    device, and assuming the buttons and the row's margins keep those sizes):
+    them.
+  - **Spacing looks even** (the maintainer, 2026-12-22). The rule, in order:
+    1. The Manual Controls button starts at the leading margin and the Photo and Video button
+       ends at the trailing margin, so the row's two ends mirror each other.
+    2. The two gaps after the lens buttons (to Switch Camera, and from it to the Photo and Video
+       button) are always equal.
+    3. The Manual Controls button keeps its word only where that leaves at least 12 points
+       before the lens buttons; otherwise it reads "A" or "M", as it already does where the row
+       is tight.
+    4. Where the equal gaps of rule 2 would be under 6 points, the Manual Controls button reads
+       "A" or "M" and the lens buttons move toward the leading side until all three gaps in the
+       row are equal. No button is dropped and no target goes under 44 points.
+  - **The gaps this gives** (measured on a screenshot of the app at 393 points with three lens
+    buttons; every other row is computed from those sizes and drawn, not run on a device, and
+    assumes the buttons and margins keep those sizes):
 
-    | Width | Rear lens buttons | Auto | Manual | Lens buttons |
+    | Width | Rear lens buttons | Auto: gap before, gaps after | Manual: gap before, gaps after | Lens buttons |
     | --- | --- | --- | --- | --- |
-    | 375 points | Three (iPhone 11 Pro) | Word | "M" (the word would overlap by 2 points) | Centered, 14-point gaps after them |
-    | 375 points | Two (iPhone 12 mini, 13 mini) | Word | Word | Centered |
-    | 375 points | One (iPhone SE) | Word | Word | Centered |
-    | 320 points (Display Zoom) | Three | "A" | "M" | 27 points toward the leading side, 14-point gaps |
-    | 320 points | Two | Word | "M" | Centered, 11-point gaps after them |
-    | 320 points | One | Word | Word | Centered |
+    | 393 points | Three | Word: 36, 19 and 19 | "M" (the word would leave 7): 77, 19 and 19 | Centered |
+    | 393 points | Four (an estimate) | Word: 14, 8 and 8 | "M": 55, 8 and 8 | Centered |
+    | 375 points | Three (iPhone 11 Pro) | Word: 27, 14 and 14 | "M": 68, 14 and 14 | Centered |
+    | 375 points | Two (iPhone 12 mini, 13 mini) | Word: 49, 25 and 25 | Word: 20, 25 and 25 | Centered |
+    | 375 points | One (iPhone SE) | Word: 71, 36 and 36 | Word: 42, 36 and 36 | Centered |
+    | 320 points (Display Zoom) | Three | "A": 14, 14 and 14 | "M": 14, 14 and 14 | 27 points toward the leading side (rule 4) |
+    | 320 points | Two | Word: 22, 11 and 11 | "M": 62, 11 and 11 | Centered |
+    | 320 points | One | Word: 44, 23 and 23 | Word: 14, 23 and 23 | Centered |
 
-  - **What gives way, in order,** where the row is too narrow: first the Manual Controls button
-    shortens to "A" or "M"; then the lens buttons move toward the leading side, only as far as
-    the two round buttons after them need; no button is dropped and no target goes under 44
-    points. In the widths above that second step happens only at 320 points with three lens
-    buttons. More lens buttons than that, and the larger text sizes, follow the row's existing
-    rules for tight widths. **Assumption:** 320 points is the narrowest width, an iPhone with a
-    375-point screen and Display Zoom on.
+    More lens buttons than these, and the larger text sizes, follow the row's existing rules for
+    tight widths. **Assumption:** 320 points is the narrowest width, an iPhone with a 375-point
+    screen and Display Zoom on.
   - **Known weak point:** in Video the still camera symbol sits beside Switch Camera, which is
     also a camera shape. The two symbols must be told apart at a glance; this is checked in the
     design comps and in the release's UX review, with people if it can be. Not tested: the row at
