@@ -23,6 +23,16 @@ enum SettingsRootRows {
 
         /// The group's rows, in order.
         let rows: [SettingsID]
+
+        /// Creates a group.
+        ///
+        /// - Parameters:
+        ///   - header: The group's header, or `nil` for the Presets group.
+        ///   - rows: The group's rows, in order.
+        init(header: SettingsID?, rows: [SettingsID]) {
+            self.header = header
+            self.rows = rows
+        }
     }
 
     /// Every group with every row it can hold, in order (`docs/design/BUILD-SPEC.md`, 3.10).
