@@ -35,7 +35,6 @@ extension CopyRendering {
         CopyRendering(
             toneCurveAmount: toneCurve ? 1 : 0,
             look: CopyLook(
-                toneCurve: nil, colorTable: style.table, colorTableSpace: options.tableSpace, profileName: nil,
-                dngLookTableSize: nil))
+                toneCurve: nil, colorTable: style.table, colorTableSpace: options.tableSpace))
     }
 }

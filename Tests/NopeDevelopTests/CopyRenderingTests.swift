@@ -50,8 +50,7 @@ extension ImageIOTests {
             let styled = CopyRendering(
                 toneCurveAmount: 1,
                 look: CopyLook(
-                    toneCurve: nil, colorTable: try CopyLookReference.halvingTable(), colorTableSpace: .displayP3, profileName: nil,
-                    dngLookTableSize: nil))
+                    toneCurve: nil, colorTable: try CopyLookReference.halvingTable(), colorTableSpace: .displayP3))
             let styledFile = try await developer.develop(
                 raw, to: format, rendering: styled, options: DevelopedFileOptions(), metadata: Self.plan)
             let unmodified = try await developer.develop(
@@ -76,7 +75,7 @@ extension ImageIOTests {
         @Test(arguments: [0.0, 0.5, 1])
         func theAppsRenderingIsUsedForPlainCopies(amount: Double) async throws {
             let table = try CopyLookReference.halvingTable()
-            let look = CopyLook(toneCurve: nil, colorTable: table, colorTableSpace: .displayP3, profileName: nil, dngLookTableSize: nil)
+            let look = CopyLook(toneCurve: nil, colorTable: table, colorTableSpace: .displayP3)
             let rendering = CopyRendering(toneCurveAmount: amount, look: look)
             let withLook = RAWDeveloper(renderer: ToneCurveFixtureRenderer(options: .neutral), appRendering: rendering)
             let raw = RAWDeveloperTests.raw
@@ -91,8 +90,7 @@ extension ImageIOTests {
         /// ``CopyRendering/neutral``.
         @Test func theDeveloperKeepsTheAppsRendering() throws {
             let look = CopyLook(
-                toneCurve: nil, colorTable: try CopyLookReference.halvingTable(), colorTableSpace: .displayP3,
-                profileName: nil, dngLookTableSize: nil)
+                toneCurve: nil, colorTable: try CopyLookReference.halvingTable(), colorTableSpace: .displayP3)
             #expect(RAWDeveloper(options: .neutral).appRendering == .neutral)
             let options = DevelopmentOptions(
                 luminanceNoiseReduction: 0, colorNoiseReduction: 0, sharpness: 0, lensCorrection: false, detail: 0,

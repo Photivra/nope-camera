@@ -260,8 +260,6 @@ struct PictureStyleRenderingTests {
         #expect(flat.look.colorTable == style.table)
         #expect(flat.look.colorTableSpace == .sRGB)
         #expect(flat.look.toneCurve == nil)
-        #expect(flat.look.profileName == nil)
-        #expect(flat.look.dngLookTableSize == nil)
         let curved = CopyRendering.styled(with: style, toneCurve: true, options: PictureStyleRenderingOptions(tableSpace: .displayP3))
         #expect(curved.toneCurveAmount == 1)
         #expect(curved.look.colorTableSpace == .displayP3)

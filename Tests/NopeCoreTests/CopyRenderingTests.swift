@@ -20,7 +20,7 @@ struct CopyRenderingTests {
     @Test(arguments: [0.0, 0.5, 1])
     func theAppsOptionsGiveThePlainRendering(amount: Double) throws {
         let table = try ColorLookupTable(size: 2, entries: (0..<8).map { _ in ColorLookupTable.Color(red: 0, green: 0, blue: 0) })
-        let look = CopyLook(toneCurve: nil, colorTable: table, colorTableSpace: .displayP3, profileName: nil, dngLookTableSize: nil)
+        let look = CopyLook(toneCurve: nil, colorTable: table, colorTableSpace: .displayP3)
         var options = DevelopmentOptions.neutral
         options.toneCurveAmount = amount
         options.look = look

@@ -12782,7 +12782,7 @@ let look = CopyLook(
     toneCurve: try ToneCurve(points: [
         .init(input: 0, output: 0), .init(input: 0.5, output: 0.6), .init(input: 1, output: 1),
     ]),
-    colorTable: nil, profileName: nil, dngLookTableSize: nil)
+    colorTable: nil)
 ```
 
 ## `CopyLook/changesCopies`
@@ -12905,7 +12905,7 @@ decoder's other processing (noise reduction, sharpening, lens correction and the
 
 ```swift
 let styled = CopyRendering(toneCurveAmount: 1, look: CopyLook(
-    toneCurve: nil, colorTable: style, colorTableSpace: .sRGB, profileName: nil, dngLookTableSize: nil))
+    toneCurve: nil, colorTable: style, colorTableSpace: .sRGB))
 let unmodified = CopyRendering.neutral
 ```
 

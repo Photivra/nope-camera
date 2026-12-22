@@ -1106,10 +1106,8 @@ NopeCore	CopyLook	struct CopyLook
 NopeCore	CopyLook/changesCopies	var changesCopies: Bool { get }
 NopeCore	CopyLook/colorTable	var colorTable: ColorLookupTable?
 NopeCore	CopyLook/colorTableSpace	var colorTableSpace: ColorTableSpace
-NopeCore	CopyLook/dngLookTableSize	var dngLookTableSize: DNGLookTableSize?
-NopeCore	CopyLook/init(toneCurve:colorTable:colorTableSpace:profileName:dngLookTableSize:)	init(toneCurve: ToneCurve?, colorTable: ColorLookupTable?, colorTableSpace: ColorTableSpace, profileName: ProfileName?, dngLookTableSize: DNGLookTableSize?)
+NopeCore	CopyLook/init(toneCurve:colorTable:colorTableSpace:)	init(toneCurve: ToneCurve?, colorTable: ColorLookupTable?, colorTableSpace: ColorTableSpace)
 NopeCore	CopyLook/none	static let none: CopyLook
-NopeCore	CopyLook/profileName	var profileName: ProfileName?
 NopeCore	CopyLook/toneCurve	var toneCurve: ToneCurve?
 NopeCore	CopyRendering	: Equatable
 NopeCore	CopyRendering	: Sendable
@@ -1171,19 +1169,6 @@ NopeCore	CubeFile/maximumFileSize	static let maximumFileSize: Int
 NopeCore	CubeFile/maximumLineLength	static let maximumLineLength: Int
 NopeCore	CubeFile/oneDimensional(_:)	case oneDimensional(OneDimensionalColorLookupTable)
 NopeCore	CubeFile/threeDimensional(_:)	case threeDimensional(ColorLookupTable)
-NopeCore	DNGLookTableSize	: Equatable
-NopeCore	DNGLookTableSize	: Sendable
-NopeCore	DNGLookTableSize	: SendableMetatype
-NopeCore	DNGLookTableSize	struct DNGLookTableSize
-NopeCore	DNGLookTableSize/dataByteCount	var dataByteCount: Int { get }
-NopeCore	DNGLookTableSize/hue	let hue: Int
-NopeCore	DNGLookTableSize/hueRange	static let hueRange: ClosedRange<Int>
-NopeCore	DNGLookTableSize/init(hue:saturation:value:)	init(hue: Int, saturation: Int, value: Int) throws(LookInputError)
-NopeCore	DNGLookTableSize/maximumDataByteCount	static let maximumDataByteCount: Int
-NopeCore	DNGLookTableSize/saturation	let saturation: Int
-NopeCore	DNGLookTableSize/saturationRange	static let saturationRange: ClosedRange<Int>
-NopeCore	DNGLookTableSize/value	let value: Int
-NopeCore	DNGLookTableSize/valueRange	static let valueRange: ClosedRange<Int>
 NopeCore	DNGPreviewOptions	: Equatable
 NopeCore	DNGPreviewOptions	: Sendable
 NopeCore	DNGPreviewOptions	: SendableMetatype
@@ -2683,13 +2668,8 @@ NopeCore	LookInputError	: Error
 NopeCore	LookInputError	: Sendable
 NopeCore	LookInputError	: SendableMetatype
 NopeCore	LookInputError	enum LookInputError
-NopeCore	LookInputError/bidirectionalCharacterInName	case bidirectionalCharacterInName
-NopeCore	LookInputError/controlCharacterInName	case controlCharacterInName
-NopeCore	LookInputError/emptyName	case emptyName
 NopeCore	LookInputError/endPointsNotFixed	case endPointsNotFixed
 NopeCore	LookInputError/inputsNotIncreasing(index:)	case inputsNotIncreasing(index: Int)
-NopeCore	LookInputError/lookTableSizeOutOfRange	case lookTableSizeOutOfRange
-NopeCore	LookInputError/nameTooLong	case nameTooLong
 NopeCore	LookInputError/pointOutOfRange(index:)	case pointOutOfRange(index: Int)
 NopeCore	LookInputError/tooFewPoints	case tooFewPoints
 NopeCore	LookInputError/tooManyPoints	case tooManyPoints
@@ -4455,14 +4435,6 @@ NopeCore	ProcessingFeature/geometricDistortionCorrection	case geometricDistortio
 NopeCore	ProcessingFeature/qualityPrioritization	case qualityPrioritization
 NopeCore	ProcessingFeature/responsiveCapture	case responsiveCapture
 NopeCore	ProcessingFeature/zeroShutterLag	case zeroShutterLag
-NopeCore	ProfileName	: Equatable
-NopeCore	ProfileName	: Sendable
-NopeCore	ProfileName	: SendableMetatype
-NopeCore	ProfileName	struct ProfileName
-NopeCore	ProfileName/dngBytes	var dngBytes: [UInt8] { get }
-NopeCore	ProfileName/init(_:)	init(_ text: String) throws(LookInputError)
-NopeCore	ProfileName/maximumByteCount	static let maximumByteCount: Int
-NopeCore	ProfileName/text	let text: String
 NopeCore	RAWClipping	: Equatable
 NopeCore	RAWClipping	: Sendable
 NopeCore	RAWClipping	: SendableMetatype

@@ -115,4 +115,4 @@ The probe of `docs/plans/notes-1.2/DB-LT.md`, section 9, on an iPhone 16 Pro Max
 
 - The DNG opens in Apple's RAW decoder on macOS, and its tone curve changes the decoded picture. It was not opened in Preview's or Photos' windows or in another editor.
 - With the probe's tags, the app's read-back refused the photo, as section 9 expected, so nothing reached Photos.
-- **Decision.** A missing look table is a no-go (section 9), so the maintainer dropped the DNG look from 1.2.0. `CopyLook.profileName` and `CopyLook.dngLookTableSize` stay in the package's stable tier, unused; no file carries them.
+- **Decision.** A missing look table is a no-go (section 9), so the maintainer dropped the DNG look from 1.2.0. He then had the unused `ProfileName`, `DNGLookTableSize` and `CopyLook`'s two DNG fields removed from the package before 1.2.0 shipped them (2026-12-22).
