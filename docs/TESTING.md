@@ -202,6 +202,9 @@ sample of the declarations, the two largest and the longest-named of each module
 node site/checks/browser-checks.mjs _site --all
 ```
 
+The support page's identity chart for picture styles (issue #362) is written by
+`scripts/site_style_chart.py`; `scripts/test_site_style_chart.py` checks each of its 262,144 pixels.
+
 `scripts/test-check-site.sh` runs the builder's unit tests, `scripts/test_site_api.py`. Measure their
 coverage with [coverage.py](https://coverage.readthedocs.io/) (100%, lines and branches):
 
@@ -3630,7 +3633,7 @@ code block, at most 200) and the reason for the result.
 | ci | `.github/`, `scripts/` (except the site and store scripts below) | full |
 | docs | the rest of `docs/`, any other `*.md`, `llms.txt` | light |
 | store | `store/`, `scripts/check-store.sh` and `scripts/test-check-store.sh` (the repository checks run them on every pull request) | light |
-| site | `site/` (the `site` workflow has its own checks), `scripts/preview-site.sh` (it serves the built site locally and changes no build), and the scripts that only the website uses: `build-site.py`, `check-site.sh`, `site_checks.py`, `site_manual.py`, `site_api.py`, `site_release_guard.py`, `test-check-site.sh`, `test_check_site.py`, `test_site_api.py` (issue #280; the pages workflow runs them) | light |
+| site | `site/` (the `site` workflow has its own checks), `scripts/preview-site.sh` (it serves the built site locally and changes no build), and the scripts that only the website uses: `build-site.py`, `check-site.sh`, `site_checks.py`, `site_manual.py`, `site_api.py`, `site_release_guard.py`, `site_style_chart.py`, `test-check-site.sh`, `test_check_site.py`, `test_site_api.py`, `test_site_style_chart.py` (issue #280; the pages workflow runs them) | light |
 | none | anything else | full |
 
 The run is light only when every changed path is in a light group. It is always full:

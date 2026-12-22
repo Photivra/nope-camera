@@ -35,6 +35,14 @@
     "text": "25",
     "compare": "PictureStylesConfig.capacity (App/NopeUI/Configs/PictureStylesConfig.swift)"
   },
+  "pictureStyles.tableSizes": {
+    "text": "2 to 65",
+    "compare": "ColorLookupTable.sizeRange (Sources/NopeCore/ColorLookupTable.swift)"
+  },
+  "pictureStyles.fileLimit": {
+    "text": "16 MB",
+    "compare": "CubeFile.maximumFileSize in whole megabytes of 1,048,576 bytes (Sources/NopeCore/ColorLookupTable.swift)"
+  },
   "copies.heifBitDepthDefault": {
     "text": "10-bit",
     "compare": "CopiesSettingsView.title(of:) of DevelopedFileOptions().heifBitDepth, HEIFBitDepth.ten"

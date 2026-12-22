@@ -383,7 +383,41 @@ Review notes, submitting for review, and releasing. A field without a file in
 ### What's New, by hand
 
 The tool doesn't publish the version's What's New text, so paste it into App Store Connect
-(the version's "What's New in This Version") before submitting. For 1.1.0 it is the list below
+(the version's "What's New in This Version") before submitting.
+
+**For 1.2.0 (draft, until the maintainer approves it).** Written from the change log of every 1.2.0
+branch, for someone coming from 1.1.0. Before pasting, check each line against the release build, and
+take out any line whose check fails.
+
+```text
+• Picture Styles: import your own .cube color looks for the HEIF and JPEG copies, and swipe on the camera to change them. The app comes with none, and the RAW is never changed.
+• HEIF and JPEG copies now have no tone curve, so they look flatter and are ready for editing. The Look setting is gone.
+• HEIF and JPEG copies are always saved at maximum quality, so they can be larger than before.
+• Move the histogram, the false-color legend and the camera readout: touch and hold one, then drag it. Presets save the places.
+• Seven very dark themes, and shorter theme names.
+• Light Meter: work out the ISO for another camera from an aperture and a shutter speed.
+• Interval starts from the photo count and spacing you used last.
+• Dim After can be up to 1 hour, and the camera stays live until the screen dims.
+• Details in Each Photo: turning off Remove All Optional Details no longer turns details on by itself. Lens Correction Instructions has its own switch and is on for new installs.
+• The hint to hold the camera steady can be closed.
+• Lens buttons keep their look while photos are being taken. A switch hides "No RAW" on them.
+• On an iPad with two front camera views, the camera uses the wider one.
+• Last Photo: Clear empties it. Your photos stay in Photos.
+• Distortion Correction, off by default, for lenses that can't save RAW, where the device allows it.
+• Siri and Shortcuts can open Help and Quick Start.
+• Clearer titles on sheets, and Compare fits smaller iPhones.
+• About says how the app was built and how email to us is used.
+```
+
+Held back, with the check that lets each one in:
+
+- "Red Viewfinder shows lights of every color": device check 8, which also sets the red table's values.
+- A line for Whole Frame metering (#307): its fix, after device check D5.
+- A line that a RAW holds a style's look: it isn't built, and waits for the device test of spike S6.
+
+**For 1.1.0:**
+
+It is the list below
 (`docs/design/marketing-1.1.md`, 4.7, and `docs/plans/1.1.0-final.md`, section 12): each line is
 there because its item shipped and automated tests cover what the line states. The list is written
 for someone coming from 1.0.0, so it describes what 1.1.0 has, not the steps between its builds.

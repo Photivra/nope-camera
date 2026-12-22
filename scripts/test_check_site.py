@@ -41,7 +41,7 @@ COPY = [
     "Config/Base.xcconfig", "CHANGELOG.md", "README.md", "NOTICE",
     "manual", "scripts/manual_tool.py", "scripts/site_manual.py", "llms.txt",
     "scripts/preview-site.sh",
-    "scripts/site_api.py", "docs/BUILDING-YOUR-OWN-CAMERA.md", "docs/BUILDING-AN-INTERFACE.md",
+    "scripts/site_api.py", "scripts/site_style_chart.py", "docs/BUILDING-YOUR-OWN-CAMERA.md", "docs/BUILDING-AN-INTERFACE.md",
 ]
 # Folders and files the guides link and show (scripts/site_api.py): linked in, read-only.
 LINKED = ["AGENTS.md", "docs/*.md", "docs/design/*.html", "docs/design/screens/example-*.png", "Examples", "Tools"]
