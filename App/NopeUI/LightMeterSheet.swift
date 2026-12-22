@@ -725,7 +725,7 @@ enum LightMeterText {
     /// The texts of a worked-out value for another camera.
     struct Result: Equatable {
         /// The value in large type: the nearest third, or the exact value outside the series, such
-        /// as "1/30 s", "f/16", "ISO 400" or "ISO 12".
+        /// as "1/30 s", "f/16", or for ISO the number alone, "400" or "12".
         let value: String
         /// The exact value shown under the nearest third, such as "1/29.9 s", "f/5.53" or
         /// "ISO 387", or `nil` outside the series, where the value is the exact one.
@@ -768,11 +768,13 @@ enum LightMeterText {
             exactNumber = MeterText.exactISONumber(result.exact)
             exact = MeterText.iso(exactNumber)
         }
+        // The ISO result's large value is the number alone: the "ISO" label above it already
+        // names it (the maintainer, 2026-12-22), as "1/30 s" sits under "Shutter".
         guard let nearest = result.nearestThird else {
-            return Result(value: exact, exact: nil, number: exactNumber)
+            return Result(value: control == .iso ? exactNumber : exact, exact: nil, number: exactNumber)
         }
         let number = ControlText.value(nearest, of: control)
-        let value = control == .iso ? MeterText.iso(number) : MeterText.value(nearest, of: control)
+        let value = control == .iso ? number : MeterText.value(nearest, of: control)
         return Result(value: value, exact: exact, number: number)
     }
 
