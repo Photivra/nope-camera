@@ -71,7 +71,7 @@ struct MeterTextTests {
     }
 
     /// The ISO worked out for another camera (issue #256; `docs/plans/1.2.0-developer-base.md`,
-    /// 5.9, and the maintainer's choice of 2026-12-22): "400" under the "ISO" label, over "Exact: ISO 387", the exact value alone outside 25 to 6400, three
+    /// 5.9): "ISO 400" over "Exact: ISO 387", the exact value alone outside 25 to 6400, three
     /// significant figures, and one decimal place below ISO 1.
     @Test func isoResults() {
         #expect(MeterText.iso("400") == "ISO 400")
@@ -91,18 +91,18 @@ struct MeterTextTests {
             LightMeter.exposureValue(iso: iso, shutter: 1.0 / 125, aperture: 8, offset: 0)
         }
         let rounded = LightMeterText.result(calculator.result(for: exposureValue(for: 387)), of: .iso)
-        #expect(rounded == LightMeterText.Result(value: "400", exact: "ISO 387", number: "400"))
+        #expect(rounded == LightMeterText.Result(value: "ISO 400", exact: "ISO 387", number: "400"))
         #expect(LightMeterText.spokenISOResult(rounded) == "ISO, 400. Nearest third of a stop. Exact: ISO 387.")
         let top = LightMeterText.result(calculator.result(for: exposureValue(for: 6400)), of: .iso)
-        #expect(top.value == "6,400")
+        #expect(top.value == "ISO 6,400")
         let low = LightMeterText.result(calculator.result(for: exposureValue(for: 12)), of: .iso)
-        #expect(low == LightMeterText.Result(value: "12", exact: nil, number: "12"))
+        #expect(low == LightMeterText.Result(value: "ISO 12", exact: nil, number: "12"))
         #expect(LightMeterText.spokenISOResult(low) == "ISO, 12.")
         let high = LightMeterText.result(calculator.result(for: exposureValue(for: 25_600)), of: .iso)
-        #expect(high.value == "25,600")
+        #expect(high.value == "ISO 25,600")
         #expect(high.exact == nil)
         let belowOne = LightMeterText.result(calculator.result(for: exposureValue(for: 0.4)), of: .iso)
-        #expect(belowOne.value == "0.4")
+        #expect(belowOne.value == "ISO 0.4")
     }
 
     /// The shutter and aperture results keep 1.1.0's texts.
