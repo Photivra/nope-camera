@@ -4,7 +4,7 @@ title: Picture styles
 summary: Add your own .cube looks, choose one for the HEIF and JPEG copies, swipe between them, and back them up.
 kind: task
 keywords: LUT, cube, .cube, look, filter, color grading, preset, style, swipe, backup, import, export
-index: Picture Styles = settings.pictureStyles; LUT (see); Cube files (see); Style in Use > #choose = settings.pictureStyles.inUse; Import .cube Files > #import = settings.pictureStyles.import; Export Backup > #backup = settings.pictureStyles.export; Swipe, to change the style > #swipe
+index: Picture Styles = settings.pictureStyles; LUT (see); Cube files (see); Active Style > #choose = settings.pictureStyles.inUse; Import .cube Files > #import = settings.pictureStyles.import; Export Backup > #backup = settings.pictureStyles.export; Swipe, to change the style > #swipe
 settings: settings.pictureStyles, settings.pictureStyles.inUse, settings.pictureStyles.import, settings.pictureStyles.export
 screens: settings.pictureStyles
 since: 1.2.0
@@ -26,7 +26,7 @@ library holds up to {fact:pictureStyles.capacity} styles.
 
 ## Choose a style {#choose}
 
-- Pick it under **{ui:Style in Use}**, or **{ui:None}**.
+- Pick it under **{ui:Active Style}**, or **{ui:None}**.
 - A style that is turned off with its switch is kept, but the camera skips it.
 - To rename or delete a style, swipe left on it, or touch and hold it. To change the order, tap
   **Edit** and drag.

@@ -132,6 +132,10 @@
       "comment" : "Link on page 2 of the Quick Start guide: closes the guide and opens the Honesty page in Settings, which explains what the app does and doesn't process.",
       "extractionState" : "manual"
     },
+    "Active Style" : {
+      "comment" : "Picker on Picture Styles: which of the person's picture styles the HEIF and JPEG copies use now, or None.",
+      "extractionState" : "manual"
+    },
     "App Store" : {
       "comment" : "Section header on the About screen above the Rate or Review row. App Store is Apple's name; use its name in the language's iOS.",
       "extractionState" : "manual"
@@ -1082,10 +1086,6 @@
     },
     "Stop When Battery Is Low" : {
       "comment" : "Switch in Interval Shooting: the series stops before the next photo when the battery is nearly empty and not charging (issue #213).",
-      "extractionState" : "manual"
-    },
-    "Style in Use" : {
-      "comment" : "Picker on Picture Styles: which of the person's picture styles the HEIF and JPEG copies use now, or None.",
       "extractionState" : "manual"
     },
     "Styles" : {

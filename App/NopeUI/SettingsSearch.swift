@@ -654,8 +654,8 @@ enum SettingsText {
     static let restoreDefaults = LocalizedStringResource("Restore Defaults", bundle: bundle, comment: "Button that sets every file option back to its default.")
     /// "Picture Styles" (issue #362).
     static let pictureStyles = LocalizedStringResource("Picture Styles", bundle: bundle, comment: "Settings row and screen title: the person's own color styles (.cube files) that can be applied to the HEIF and JPEG copies.")
-    /// "Style in Use".
-    static let pictureStyleInUse = LocalizedStringResource("Style in Use", bundle: bundle, comment: "Picker on Picture Styles: which of the person's picture styles the HEIF and JPEG copies use now, or None.")
+    /// "Active Style".
+    static let pictureStyleInUse = LocalizedStringResource("Active Style", bundle: bundle, comment: "Picker on Picture Styles: which of the person's picture styles the HEIF and JPEG copies use now, or None.")
     /// "None", the choice of no picture style.
     static let noPictureStyle = LocalizedStringResource("Picture style: none", defaultValue: "None", bundle: bundle, comment: "The choice of no picture style: copies are saved without a style. Also the Picture Styles row's value then.")
     /// "Import .cube Files".
