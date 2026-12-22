@@ -4380,7 +4380,7 @@ watch jobs and, before its tests, in `unit-tests (iOS 26)`. It counts from the j
 of simctl, which it notes in a file (`SIMULATOR_FIRST_USE_FILE`) when it is the first; in the
 three iOS and watchOS 26 jobs that first use is `scripts/add-simulator-runtime.sh`, which notes
 the time before its own first simctl call, ten minutes of download earlier, so the later wait
-counts from when the disk image service started. It reads `xcrun simctl runtime list -j`. When a runtime other than the two usual ones
+counts from when the disk image service started. It reads `xcrun simctl runtime list -j`. When a runtime other than the usual ones
 (`SIMULATOR_RUNTIMES_ON_DISK_IMAGES` in `build.yml`) is mounted under
 `/Library/Developer/CoreSimulator/Volumes`, it waits until 750 seconds have passed, with nothing
 booted, so the remounting is over before a Simulator runs: in the bundles the last unmount came
@@ -4393,6 +4393,15 @@ if the runner mounts it under `/Library/Developer/CoreSimulator/Volumes` by desi
 would take its full 12.5 minutes in each of those jobs (not seen yet; the job limits allow for
 it). After the first run on the runner, add the 26.5 runtime identifiers to
 `SIMULATOR_RUNTIMES_ON_DISK_IMAGES` if they are mounted that way in every job.
+
+Since runner image `xcode-27-arm64` 20261216.0451.1, iOS 27.0 and xrOS 27.0 are mounted from plain
+disk images in every job too: in all 12 unit and UI test jobs of build 51038575635 whose logs
+were read, and in the unit test and both watch jobs of build 51121976257. No job tests on either. None was
+mounted the usual way during the 750 seconds, so each of those jobs waited in full for nothing, and
+`unit-tests-run` reached its 30-minute limit in both builds with no failed test (the Simulator took
+16 minutes to start, 12.5 of them this wait). Both are in `SIMULATOR_RUNTIMES_ON_DISK_IMAGES` since
+then; a runtime under test, iOS 27.2 or watchOS 27.2, still makes the job wait. An xrOS 27.0 that is
+remounted, as in 44124454610, no longer does.
 
 The wait also covers a runtime the job downloaded. `scripts/add-simulator-runtime.sh` records
 what it added (platform, version, device type, name, runtime, and whether it downloaded the
