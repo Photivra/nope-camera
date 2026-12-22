@@ -558,6 +558,19 @@ no thread. `NopeDevelopTests` already runs its ImageIO tests this way (`ImageIOT
 `PhotoEncoder` outside `extension SavePipelineTests {`. The app is not affected the same way: `SaveQueue` runs saves one at a time, in the order the
 photos were taken.
 
+In build run 50976978833 (pull request #392) the watchdog stopped a run that wasn't stuck. xcodebuild
+finished building at 05:12:59 and printed nothing until the first test process started at about
+05:19:55, 7 minutes later; the tests then passed one after another until the watchdog, which had
+already begun its diagnostics, ended the run. In earlier passing runs that gap was 1 to 2.5 minutes. No
+test ran in it. Build run 50978237664 (pull request #388) was stopped the same day in the same gap, and
+its sample shows why it was quiet: `xctest` had been launched in the Simulator 1.5 minutes after the
+build and 5 minutes later was still loading its libraries, waiting in dyld for the process that
+watches it (`RemoteNotificationResponder::blockOnSynchronousEvent`). A Simulator that has just booted
+does much work of its own at that moment on a runner with 3 CPUs; that this causes the wait is an
+assumption. The job now boots the Simulator in a step of its own before the build, with that step's
+own limits, and stops its background tasks (`scripts/prepare-simulator.sh`), so it has the build's
+minutes to settle. The watchdog's 5 minutes are unchanged.
+
 ### Settings in the unit tests
 
 Unit tests keep settings in memory, never in a real `UserDefaults` store: `ScratchDefaults` gives
@@ -1487,7 +1500,12 @@ other finding fails the test:
     Version" of Compare's Details page (`isMeasuredCompareHeadingFinding`; issue #290). The page
     starts with what each photo is, and the audit enlarges that text above the heading. The
     iPad Air 11-inch (M4) Simulator (iOS 27.2) reported it in all three rounds, the iPhone 18
-    Pro not at all. `testCompareDetailsHeadingGrowsWithTheTextSize` measures the heading;
+    Pro not at all. `testCompareDetailsHeadingGrowsWithTheTextSize` measures the heading. With
+    both descriptions in one list row the audit also reported the same finding with no element, in
+    all three rounds of two tests. With two rows in one section it was gone on the iPad, but the
+    iPhone 18 Pro reported the second description's text. Neither is set aside: with a section for
+    each photo, neither Simulator reports them. The iPhone 18 Pro then reports the heading "Only
+    in Phone Version", 731 points down, which the rule for the list's bottom fifth skips;
   - on iPad, the Dynamic Type check of the Photo Format popover after it was scrolled, an open
     finding: at the largest text size the audit reported the Show Processed Marker switch's
     title, scrolled to the popover's top edge, as "Dynamic Type font sizes are unsupported",
@@ -1590,22 +1608,6 @@ other finding fails the test:
   so the finding is taken to be a false one. Only that finding, on that text, in that test
   is skipped; the measuring test keeps checking that it grows, and a screenshot at the largest
   size is attached to its result;
-- a finding from the 1.1.0 integration, set aside after it was measured, the same way
-  (`isMeasuredKeepReadoutFinding` in `OverlayUITests.swift`; the owner accepted this exception on
-  2026-12-09, as for Grid Style on 2026-11-19): in `testOverlaySettingsAtTheLargestTextSize`, on the iPad Air 11-inch (M4)
-  Simulator with iOS 27.2 (2026-12-09), "Dynamic Type font sizes are unsupported" on the Keep Readout in Clean View row's title and explanation
-  after the two swipes. Measured: the audit scrolls the popover's list while it runs (by 145,
-  209.5 and 457 points in three runs), so the frame a failure names is where the row is after
-  the audit, not where it stood; the finding came back in each repeated audit with the row
-  standing still and whole in the middle of the popover; at `8f7ba66e`, before the zebra and
-  false color rows (issue #207), the audit already reported it on the explanation, then below the
-  window, where the test skips findings, so the longer Live Aids section moved the row into view
-  rather than making the finding. `testKeepReadoutTextGrowsAtEveryTextSize` measures both texts
-  at each size from Large to the largest: the title 20.5, 23, 25.5, 27.5, 33.5, 39.5, 48, 112.5
-  and 125.5 points high, the explanation 34, 38, 42.5, 47, 56.5, 65.5, 79.5, 137.5 and 157 (iPad
-  popover), taller at every step. Why the audit reports these two texts and not the rows above
-  them, which are built the same way (`SettingLabel`), is not known. Only that check, on those
-  two texts, in that test is skipped; every other finding still fails;
 - a finding from the 1.1.0 final build, set aside after it was measured
   (`isMeasuredShutterSoundRowFinding` in `NopeAppUITests.swift`; the owner accepted this
   exception on 2026-12-13): in `testTheAccessibilityPageExplainsTheFade`, on the iPad Air 11-inch
@@ -1669,9 +1671,9 @@ takes in strips of the picture above and below the 28-point capsule. Over false 
 reported a contrast finding on its "RAW" (iPad Air 11-inch (M4) Simulator, iOS 27.2), and the frame measured 5.20:1 in
 Night Mode (red on black reaches about 5.25:1) and 5.63:1 right to left, over the red of
 Highlights clipped: neither reaches the 7:1 at which a finding is set aside. In
-`ExposureAidsUITests` such a finding on iPad is measured on the capsule alone instead, cut from a
-screenshot: at least 7:1, or 4.5:1 in Night Mode (measured 19.95:1 right to left and 5.20:1 in
-Night Mode).
+`ExposureAidsUITests` and `MoveOverlaysUITests` (5.35:1 on the whole frame, with false color on)
+such a finding on iPad is measured on the capsule alone instead, cut from a screenshot: at least
+7:1, or 4.5:1 in Night Mode (measured 19.95:1 right to left and 5.20:1 in Night Mode).
 
 The Simulator has no camera, so `NopeAppUITests` launches Debug builds with
 `-NopeSimulatedCamera <scenario>` (`App/NopeApp/DebugTools/SimulatedCameraLaunch.swift`), which
@@ -2013,7 +2015,7 @@ Measured on 2026-12-05 on `int-1.1.0`, on a Mac running five groups' Simulators 
   `main` in `chooseCopiesOption` (the menu's choice not found); on `int-1.1.0`, with Settings rows
   tapped only below the navigation bar, it passes on the iPhone, the iPad and iOS 26.5. That test
   was removed with its setting (#180).
-- **`testPinnedReadoutStaysInCleanView` (#158).** It read the readout at once after Show Controls
+- **`testPinnedReadoutStaysInCleanView` (#158; removed in 1.2.0 with its setting).** It read the readout at once after Show Controls
   appeared; clean view lays the camera out again, and the new copy of the overlays shows the
   readout once its first reading arrives. It now waits for the readout. Not reproduced: the
   release run's result bundle was not kept.
@@ -2057,7 +2059,7 @@ and docs. This is a one-time exception (AGENTS.md):
   aperture dial's audit didn't, and failed. It now goes through `audit(_:)` too, which takes
   the f-number rule as one more finding to set aside (`alsoIgnoring:`); no other audit passes
   one.
-- **Keep Readout in Clean View's text sizes on iPad (test).**
+- **Keep Readout in Clean View's text sizes on iPad (test; removed in 1.2.0 with its setting).**
   `testKeepReadoutTextGrowsAtEveryTextSize` scrolled until both of the row's texts were
   hittable. Since the switch rows became one accessibility element (issue #261), a text inside
   one is never hittable by itself, so the test made all twelve of its drags at every text size
@@ -2273,7 +2275,6 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | clean view (controls hidden) | default | left to right | dark | both | all | `NopeAppUITests/testCleanViewHidesManualControlsButton` |
 | Camera | clean view after a photo, Light pill at 50% | default | left to right | dark | both | all | `NopeAppUITests/testLightStaysOnWhileTakingPhotosAndTurnsOffFromItsPill` |
 | Camera | clean view, after a swipe down below the picture | default | left to right | dark | both | all | `NopeAppUITests/testSwipeBelowThePictureHidesAndShowsTheControls` |
-| Camera | clean view, live readout pinned | default | left to right | dark | both | all | `OverlayUITests/testPinnedReadoutStaysInCleanView` |
 | Camera | clean view, manual controls on | default | left to right | dark | both | all | `NopeAppUITests/testCleanViewHidesControlsButKeepsTheShutter` |
 | Camera | clean view, Night Mode status (time, battery 45 percent) | default | left to right | Night Mode | both | all | `NopeAppUITests/testNightStatusStaysInCleanViewAndUnderSettings` |
 | Camera | clean view, status bar hidden | default | left to right | dark | both | all | `NopeAppUITests/testCleanViewHidesTheStatusBarAndThePictureStays` |
@@ -2360,7 +2361,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | guide invitation card | default | left to right | dark | both | all | `NopeAppUITests/testGuideCardShowsOnTheCameraWithoutBlockingTheShutter` |
 | Camera | guide invitation card | default | right to left | dark | both | all | `NopeAppUITests/testGuideRightToLeft` |
 | Camera | guide invitation card | largest | left to right | dark | both | all | `NopeAppUITests/testGuideAtTheLargestTextSize` |
-| Camera | histogram, readout and false color on, the histogram moved by touch and hold, then drag (issue #259) | default | left to right | dark | both | all | `MoveOverlaysUITests/testTouchAndHoldThenDragMovesTheHistogram` |
+| Camera | histogram, readout and false color on, the histogram moved by a drag (issue #259) | default | left to right | dark | both | all | `MoveOverlaysUITests/testDragMovesTheHistogram` |
 | Camera | histogram, readout and false color on, the histogram at a stored place near the leading edge (issue #259) | default | right to left | dark | both | all | `MoveOverlaysUITests/testPlacesMirrorRightToLeft` |
 | Camera | interrupted by another app or a call | default | left to right | dark | both | all | `NopeAppUITests/testInterruptionIsExplained` |
 | Camera | interrupted by another app or a call | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testLargestTextSize` |
@@ -2504,6 +2505,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | no RAW on any lens, HEIF fallback | default | left to right | dark | both | all | `NopeAppUITests/testDeviceWithoutRAWShowsTheFallbackChip` |
 | Camera | no RAW on any lens, HEIF fallback, landscape left | default | left to right | dark | both | all | `NopeAppUITests/testDeviceWithoutRAWShowsTheFallbackChip` |
 | Camera | no RAW, fallback chip | largest | left to right | dark | both | all (elements past the window edge left out) | `NopeAppUITests/testDeviceWithoutRAWAtTheLargestTextSize` |
+| Camera | no picture style turned on, hint shown after a sideways swipe | default | left to right | dark | both | all | `NopeAppUITests/testSidewaysSwipeWithNoStylesShowsTheHint` |
 | Camera | Not Signed chip after a photo (signing failed) | default | left to right | dark | both | all | `NopeAppUITests/testNotSignedOnlyWhenSigningFailed` |
 | Camera | Not Signed warning after a photo, Light on | default | left to right | Night Mode | both | all | `NopeAppUITests/testNightModeCameraWithPhotoWarningAndLight` |
 | Camera | one shooting mode (Single) in the row | default | left to right | dark | both | all | `NopeAppUITests/testShootingModesRowWithOneAndThreeModes` |
@@ -3377,6 +3379,18 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Photo Size | lenses without RAW | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPhotoSizeOfALensWithoutRAW` |
 | Settings › Photo Size | lenses without RAW | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testPhotoSizeAtTheLargestTextSize` |
 | Settings › Photo Size | lenses without RAW | largest | left to right | light | iPhone | all | `NopeAppUITests/testPhotoSizeAtTheLargestTextSize` |
+| Settings › Picture Styles | no styles | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testPictureStylesPageWithNoStyles` |
+| Settings › Picture Styles | no styles | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testPictureStylesPageWithNoStyles` |
+| Settings › Picture Styles | no styles | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testPictureStylesPageWithNoStyles` |
+| Settings › Picture Styles | no styles | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testPictureStylesPageWithNoStyles` |
+| Settings › Picture Styles | no styles | default | right to left | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
+| Settings › Picture Styles | no styles | default | right to left | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
+| Settings › Picture Styles | no styles | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
+| Settings › Picture Styles | no styles | largest | left to right | light | iPhone | all | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
+| Settings › Picture Styles | no styles, scrolled to the switches | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testPictureStylesPageWithNoStyles` |
+| Settings › Picture Styles | no styles, scrolled to the switches | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testPictureStylesPageWithNoStyles` |
+| Settings › Picture Styles | no styles, scrolled to the switches | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
+| Settings › Picture Styles | no styles, scrolled to the switches | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
 | Settings › Presets | Factory Defaults applied with the camera off, a note line with the warning mark | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetNoticesAreNoteLines` |
 | Settings › Presets | Factory Defaults applied with the camera off, a note line with the warning mark | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetNoticesAreNoteLines` |
 | Settings › Presets | Factory Defaults applied, Undo offered, one preset saved | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
@@ -5404,7 +5418,7 @@ and Light Meter.
 | DS-5 | Increase Contrast. Point the camera at a white wall, then at something dark | All text and symbols over the picture can be read on both | | |
 | DS-6 | Reduce Transparency. Point the camera at a white wall | The backing behind text over the picture is solid | | |
 | DS-7 | Differentiate Without Color, with False Color and Zebras on. Then Color Filters, Grayscale | False color bands differ by pattern. In gray, you can still tell what is on, what is selected and what is a warning | | |
-| DS-8 | Motion, Reduce Motion. Open and close Quick Menu, the viewer and a sheet. **1.2:** drag the histogram | Things fade in place of sliding or zooming. The histogram doesn't grow when it lifts | | |
+| DS-8 | Motion, Reduce Motion. Open and close Quick Menu, the viewer and a sheet. **1.2:** drag the histogram | Things fade in place of sliding or zooming. The histogram doesn't grow while it is dragged | | |
 | DS-9 | Smart Invert | The picture on the camera and photos in the viewer keep their real colors | | |
 | DS-10 | Appearance in the system's Display & Brightness: Light, then Dark | Settings follows it and can be read in both. The camera stays dark | | |
 | DS-11 | Night Mode in the app, with the largest text size | Everything the app draws is red on black and can be read | | |
@@ -5725,6 +5739,12 @@ the device is locked (if it can't, photos are saved unsigned and the "Not Signed
   privacy cover (black with the launch mark) over the camera, the Last Photo viewer, Photo
   Details or the Light Meter, and the level's tap plays; after closing it and unlocking, the app
   switcher shows no picture from it (issue #136).
+- Light Meter (issue #390): the Light Meter control in Control Center, on the Lock Screen and on
+  the Action button, the Open Light Meter action in Shortcuts, and "Open the Light Meter in nope."
+  each open the meter over the camera, with the app closed, open on the camera, and open in
+  Settings. A locked iPhone asks to unlock first. During an interval series the series goes on.
+- Interval phrases (issue #390): "Start interval shooting in nope." and "Stop interval shooting in
+  nope." work as before, and a shortcut made in 1.1.0 with each of the two earlier actions still runs.
 - Siri on the iPhone: "Take a photo with nope." takes a photo and Siri says "Photo saved and
   signed."; "Take a photo in 10 seconds with nope." shows and speaks the countdown; with camera
   access off, Siri says how to turn it on. From an Apple Watch through Siri, the same phrases.
@@ -6403,6 +6423,21 @@ on an iPhone, in full auto, with the Light Meter opened from Q:
    photo taken right away matches one taken before the page was opened.
 4. The front camera shows only the metering modes it offers (no Metering row when it offers
    Center alone).
+5. One tap on Spot in Metering chooses it while the reading changes, and one tap on a value in
+   Film or Sensor ISO, Aperture and Shutter chooses it.
+
+### Light Meter menus while the reading changes every frame
+
+On a device the camera reports its exposure about 30 times a second. While the Light Meter's page
+read each report in its own body, the open Metering menu was rebuilt with each one and a tap on
+Spot was lost: the item only pulsed (found on an iPhone by the maintainer, 2026-12-22). Metering
+and the menus of the group for another camera are now views of their own that read only their
+own values (`LightMeterMeteringPicker`, `LightMeterCalculatePicker`, `LightMeterCalculatorMenu`).
+The `lightMeterEveryFrame` scenario sends a reading every frame, a hundredth of a stop or so apart
+(`SimulatedMeterReading.everyFrame`), and `testMenusTakeAChoiceWhileTheReadingChangesEveryFrame`
+opens the page from Q in full auto and picks Spot, ISO 400 and f/11 with one tap each. Before
+the fix the Spot tap left Metering at Center; after it, all three take. Step 5 above checks the
+same on a device.
 
 ### Settings choice rows with assistive technologies on a device (issue #220)
 
@@ -6429,9 +6464,9 @@ Simulator (`FileOptionsEncodingTests`). The location adapter's decisions are uni
 fake (`CoreLocationProviderTests`); its Core Location calls, in
 `Sources/NopeCapture/SystemLocation.swift`, are checked here. On a device:
 
-- **File options** (issue #57): with each compression, HEIF bit depth and color space, a RAW plus
-  HEIF plus JPEG photo is saved, opens in Photos and a RAW editor, and the HEIF's depth and both
-  copies' color profile (exiftool `ProfileDescription`) match the choice;
+- **File options** (issue #57): with each color space, a RAW plus HEIF plus JPEG photo is
+  saved, opens in Photos and a RAW editor, the HEIF is 10-bit, and both copies' color profile
+  (exiftool `ProfileDescription`) matches the choice;
 - **Copy Size** (issue #57): with Half Size and Quarter Size, the HEIF and JPEG open in Photos at
   half (2016 × 1512 from a 12 MP RAW) and a quarter of the RAW's width and height, the RAW is
   unchanged, and exiftool's `ExifImageWidth` and `ExifImageHeight` match the copy;
@@ -6587,8 +6622,7 @@ The geometry, level, analysis and rate rules are unit-tested; these checks cover
   live aid is off, and the energy impact with them on is recorded in the release notes;
 - live camera readout: the values match the saved files' EXIF (ExposureTime, ISOSpeedRatings,
   FNumber, ExposureBiasValue); the processing line reads "All" in RAW; the near focus limit and
-  the torch show when another feature turns them on; with Keep Readout in Clean View on, the
-  readout stays in clean view and keeps updating, and with it off clean view hides it.
+  the torch show when another feature turns them on; clean view hides it.
 
 ### Zebras and false color on a device (issue #207)
 

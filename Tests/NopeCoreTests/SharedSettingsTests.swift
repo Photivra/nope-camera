@@ -378,7 +378,6 @@ struct NopeSettingsSnapshotTests {
         overlays.showsFocusPeaking = true
         overlays.showsHistogram = true
         overlays.showsLiveReadout = true
-        overlays.pinsLiveReadout = true
         settings.setOverlays(overlays)
         settings.setFastShutter(Self.longest(FastShutter.self))
         settings.setFlashMode(Self.longest(FlashMode.self))

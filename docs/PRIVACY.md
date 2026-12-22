@@ -347,21 +347,28 @@ Shortcuts app and other assistants that run App Intents may use the app's action
 Picture styles (plan `docs/plans/1.2.0-picture-styles.md`, decisions PS1 to PS25) are `.cube`
 color tables the person imports. They change only the HEIF and JPEG copies, never the RAW.
 
-- **File import, the one exception.** Settings › Picture Styles › Import is the only place the
-  app reads a file the person picks, through the system Files picker (`.fileImporter` in
-  `App/NopeUI/PictureStylesSettingsView.swift`; enforced by `scripts/check-security.sh`). There is
-  no "Open in", share extension, document type or drop target. The app gets access to the picked
-  files only, for as long as it reads them.
+- **File import, the one exception.** The app reads a `.cube` file only when the person picks it
+  in Settings › Picture Styles › Import, through the system Files picker (`.fileImporter` in
+  `App/NopeUI/PictureStylesSettingsView.swift`), or opens it in the app from another app ("Open
+  in" or the share sheet; the maintainer's decision of 2026-12-22). For that, the app declares
+  one document type, its `.cube` type (`com.photivra.nope.cube`), not opened in place: iOS copies
+  the file into the app's `Documents/Inbox` folder, the app reads it as a picked file is read, and
+  then deletes the whole folder. There is no share extension, no other document type and no drop
+  target; `scripts/check-security.sh` enforces this. The app gets access to the picked files
+  only, for as long as it reads them.
 - **Every file is validated before anything is kept.** Each file is read as data, at most the
   `.cube` reader's size limit plus one byte, and checked by the package's reader (issue #357):
   size caps, an exact table size, a strict number grammar with no NaN, infinity or hexadecimal,
   and values in range. A file that fails is refused, and the import summary counts it; no text from
   a file is shown except a cleaned style name. A style's name is cleaned of control, bidirectional and
-  zero-width characters and capped in length.
+  zero-width characters, and capped in length and in combining marks.
 - **What is stored.** In the app's own container (Application Support › Picture Styles), with
   complete file protection: each style's table, re-written by the app from the checked values (so
   no imported byte is kept), and an index (`styles.json`) of each style's random identifier,
-  name and switch. At most 25 styles. Read back through the same checks at every launch. No
+  name and switch. At most 25 styles. The index and every table are size-checked before they
+  are read, and a table is read, through the same value checks, only when its style is first
+  used. A damaged index never leads to deleting the tables: their styles come back, turned off,
+  as "Style 1", "Style 2" and so on. A backup is made and written one file at a time. No
   photo, location, date or device identifier. Device backups include the folder as they include
   the app's other data; the app never syncs or sends it. The app bundles no style.
 - **The Lock Screen camera** never reads the folder and applies no style.
@@ -374,8 +381,9 @@ color tables the person imports. They change only the HEIF and JPEG copies, neve
   action after `c2pa.created` (wording approved by the maintainer, 2026-12-21): "A picture
   style the person chose was applied to this copy." With
   Settings › Privacy › Details in Each Photo › Picture Style Name on (off by default), the
-  sentence names the style: "A picture style the person chose, "<name>", was applied to this
-  copy." The name is the person's own text, so it is off by default. The RAW and an unmodified
+  action also carries the style's name, in its own `name` parameter; the sentence stays the
+  same, so text from an imported file never becomes part of a signed sentence. The name is the
+  person's own text, so it is off by default. The RAW and an unmodified
   copy (Also Save Unmodified) carry no style action.
 - **Siri and Shortcuts.** Choose Picture Style offers the names of turned-on styles only while
   Assistant Access is on, like preset names, and is a gated action.
@@ -738,13 +746,15 @@ copy. Orientation is a locked item and the read-back accepts all eight values.
 
 ### Developed file options
 
-Settings › Photos › HEIF and JPEG Copies (issue #57; File Options before 1.0.0): the HEIF bit
-depth (10 or 8), the color space (Display P3 or sRGB) and the copy size (full, half or a quarter
+Settings › Photos › HEIF and JPEG Copies (issue #57; File Options before 1.0.0): the color
+space (Display P3 or sRGB) and the copy size (full, half or a quarter
 of the RAW's width and height). They change only how the developed copies are encoded, never the
 RAW; the only metadata they touch is EXIF `PixelXDimension` and `PixelYDimension` of a smaller
 copy, set to its size. The defaults are the earlier encoding. The copies are always compressed at
 maximum quality, 1.0 (`FilesConfig.copyQuality`; maintainer's decision of 2026-12-19); there is
-no compression setting, and a lower quality saved before is ignored. Every combination is encoded and read back in the unit tests. The full list of what an
+no compression setting, and a lower quality saved before is ignored. A HEIF copy is always 10-bit
+(`FilesConfig.heifBitDepth`; maintainer's decision of 2026-12-22) and a JPEG 8-bit; an 8-bit HEIF
+choice saved before is ignored. Every combination is encoded and read back in the unit tests. The full list of what an
 app can control, and what the app offers, is in
 [`research/capture-and-file-settings.md`](research/capture-and-file-settings.md).
 
@@ -807,8 +817,8 @@ allow, from the system's metadata. A tag the system adds that isn't listed here 
   re-encoded by the app (`docs/ARCHITECTURE.md`, "From capture to Photos").
 - **HEIF and JPEG developed from the RAW:** encoded by ImageIO from a rendered image that has no
   metadata, with the dictionary built from the DNG's (already allowlisted) metadata, orientation
-  "up", no embedded thumbnail, maximum quality, and the person's file options (HEIF bit depth,
-  color space; see "Developed file options"). The development demosaics the sensor data and
+  "up", no embedded thumbnail, maximum quality, a 10-bit HEIF, and the person's file options (color
+  space and size; see "Developed file options"). The development demosaics the sensor data and
   applies the file's white balance and color matrices, with noise reduction, sharpening, local
   contrast, local tone mapping and lens correction turned off, and with no tone curve (issue
   #353; `DevelopmentOptions.toneCurveAmount` 0 in `App/NopeUI/Configs/DevelopmentConfig.swift`):

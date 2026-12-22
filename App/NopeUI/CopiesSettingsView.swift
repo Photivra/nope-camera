@@ -6,14 +6,16 @@ import SwiftUI
 ///
 /// Sections, in order: a line saying no copy is saved, while none is; Development, a sentence
 /// saying the copies have no tone curve (issue #353: the Look setting, Standard or Flat, is
-/// removed, decision 206; the curve is the app's `DevelopmentConfig`, 0); Files (HEIF Bit Depth, Color Space and Copy Size,
-/// each a ``SettingsChoiceRow`` menu with its explanation, its choices highest quality first:
-/// ``bitDepthChoices``; issue #241); Restore Defaults, while a file option shown here is changed
+/// removed, decision 206; the curve is the app's `DevelopmentConfig`, 0); Files
+/// (Color Space and Copy Size, each a ``SettingsChoiceRow`` menu with its explanation, its choices
+/// widest or largest first: ``colorSpaceChoices`` and ``sizeChoices``; issue #241); Restore
+/// Defaults, while a file option shown here is changed
 /// (``CopiesRestore``), with the footer that the RAW is never changed. There is no compression
 /// choice: the copies are always saved at maximum quality (the maintainer's decision of
-/// 2026-12-19; the app's `FilesConfig.copyQuality`). Every control stays
-/// enabled with RAW only, so the copies can be set up before one is turned on in Formats. The
-/// Settings row is always shown. The rules and values are in `NopeSettings` and
+/// 2026-12-19; the app's `FilesConfig.copyQuality`). There is no bit depth choice either: a HEIF
+/// copy is always 10-bit (the maintainer's decision of 2026-12-22; `FilesConfig.heifBitDepth`).
+/// Every control stays enabled with RAW only, so the copies can be set up before one is turned on
+/// in Formats. The Settings row is always shown. The rules and values are in `NopeSettings` and
 /// `DevelopedFileOptions`; this view only shows them.
 struct CopiesSettingsView: View {
     /// The settings to show and change.
@@ -73,23 +75,9 @@ struct CopiesSettingsView: View {
         tableName: "Honesty", bundle: .module,
         comment: "The one row under Development on the HEIF and JPEG Copies page: the app develops the HEIF and JPEG copies from the RAW with no tone curve (issue #353). Must not claim more than the English. Approved by the maintainer, 2026-12-21.")
 
-    /// The three file options.
+    /// The two file options.
     private var filesSection: some View {
         Section {
-            SettingsChoiceRow(
-                title: SettingsText.heifBitDepth,
-                selection: Binding(
-                    get: { settings.fileOptions.heifBitDepth },
-                    set: { depth in update { $0.heifBitDepth = depth } }),
-                choices: Self.bitDepthChoices,
-                details: [
-                    LocalizedStringResource(
-                        "10-bit keeps smoother gradients. 8-bit files are smaller.", bundle: SettingsText.bundle,
-                        comment: "Explains the HEIF bit depth picker.")
-                ],
-                menuName: Self.string(of:)
-            )
-            .settingsContainerRow(.heifBitDepth)
             SettingsChoiceRow(
                 title: SettingsText.colorSpace,
                 selection: Binding(
@@ -119,7 +107,7 @@ struct CopiesSettingsView: View {
             )
             .settingsContainerRow(.copySize)
         } header: {
-            Text("Files", bundle: .module, comment: "Section header on the HEIF and JPEG Copies page, above the bit depth, color space and size of the copies.")
+            Text("Files", bundle: .module, comment: "Section header on the HEIF and JPEG Copies page, above the color space and size of the copies.")
         }
     }
 
@@ -156,10 +144,6 @@ struct CopiesSettingsView: View {
         settings.setFileOptions(options)
     }
 
-    /// The HEIF bit depths in the order the menu shows them, highest first (issue #241): 10-bit,
-    /// then 8-bit. The default stays 10-bit.
-    static let bitDepthChoices: [[HEIFBitDepth]] = [[.ten, .eight]]
-
     /// The color spaces in the order the menu shows them: Display P3, then sRGB, unchanged
     /// (issue #241's inventory: a choice of kind, already widest first).
     static let colorSpaceChoices: [[OutputColorSpace]] = [[.displayP3, .sRGB]]
@@ -195,25 +179,6 @@ struct CopiesSettingsView: View {
         case .full: String(localized: "Full Size", bundle: .module, comment: "Copy size choice: the same width and height as the RAW.")
         case .half: String(localized: "Half Size", bundle: .module, comment: "Copy size choice: half the width and height of the RAW (a quarter of the pixels).")
         case .quarter: String(localized: "Quarter Size", bundle: .module, comment: "Copy size choice: a quarter of the width and height of the RAW.")
-        }
-    }
-
-    /// A bit depth's name.
-    ///
-    /// - Parameter depth: The bit depth.
-    /// - Returns: "10-bit" or "8-bit", localized.
-    static func title(of depth: HEIFBitDepth) -> Text {
-        Text(verbatim: string(of: depth))
-    }
-
-    /// A bit depth's name as plain text, as the system menu takes it.
-    ///
-    /// - Parameter depth: The bit depth.
-    /// - Returns: "10-bit" or "8-bit", localized.
-    static func string(of depth: HEIFBitDepth) -> String {
-        switch depth {
-        case .ten: String(localized: "10-bit", bundle: .module, comment: "HEIF bit depth choice: 10 bits per color channel.")
-        case .eight: String(localized: "8-bit", bundle: .module, comment: "HEIF bit depth choice: 8 bits per color channel.")
         }
     }
 

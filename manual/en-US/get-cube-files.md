@@ -34,4 +34,6 @@ The file must be a text .cube file. 3D tables work, and so do 1D tables, which t
 3. In [Picture Styles](settings:settings.pictureStyles), tap **{ui:Import .cube Files}** and pick
    them.
 
+Or, in another app, share a .cube file to this app: Picture Styles imports it.
+
 If a style looks flat, see [Tone Curve with Styles](topic:picture-style-copies#tone-curve).

@@ -79,10 +79,11 @@ every app (the read-back, one checked Bayer frame per RAW, the signed claim's se
 AGENTS.md, "The package's guarantees".
 
 Photivra Nope Camera sets every value in one folder, `App/NopeUI/Configs/`, one Swift file per
-configuration, and `AppConfigurationTests` pins each one. One value there isn't passed to the
-package as configuration: the copies' compression (`FilesConfig.copyQuality`) replaces the
-person's `DevelopedFileOptions` qualities in the save settings the app hands to `CameraModel`
-(`FilesConfig.withCopyQuality(_:)`), so the package keeps the choice for other apps. A developer building another app on the
+configuration, and `AppConfigurationTests` pins each one. Two values there aren't passed to the
+package as configuration: the copies' compression (`FilesConfig.copyQuality`) and the HEIF's bit
+depth (`FilesConfig.heifBitDepth`) replace the person's `DevelopedFileOptions` values in the save
+settings the app hands to `CameraModel`
+(`FilesConfig.withCopyQuality(_:)`), so the package keeps both choices for other apps. A developer building another app on the
 package can use that folder and its `README.md` as a guide: copy the files, change the values,
 and build `NopeConfiguration` the same way as `NopeConfiguration+App.swift`.
 [BUILDING-YOUR-OWN-CAMERA.md](BUILDING-YOUR-OWN-CAMERA.md) walks through the folder file by file,
@@ -616,8 +617,9 @@ burst and astro runs), ending with `BurstEnd.countReached`. The other requests f
 path: `SwitchLensIntent` (`.selectLens(_:)`, refused with `.lensBusy` while `canChangeLens` is
 false), `SetLightIntent` with On or Off (and, out of the Shortcuts app's list since 1.2 but kept
 for shortcuts made with them, `TurnOnLightIntent` and `TurnOffLightIntent`)
-(`.setLight(isOn:)`, Q's `LightIntent.setTorch(_:)`), and `StartIntervalIntent` and
-`StopIntervalIntent` (`.startInterval(_:)` with an optional interval, count and duration in
+(`.setLight(isOn:)`, Q's `LightIntent.setTorch(_:)`), and `IntervalShootingIntent`
+with Start or Stop (and, kept the same way, `StartIntervalIntent` and `StopIntervalIntent`; issue
+#390) (`.startInterval(_:)` with an optional interval, count and duration in
 minutes; a duration makes the series stop after that time, `IntervalShortcut`; and
 `.stopInterval`, the `ManualControlIntent` values the Interval drive mode sends; Manual Tools, called Pro Tools
 in 1.0.0, no longer starts a series).
@@ -642,7 +644,7 @@ from Settings. `SetFastShutterIntent` and `SetFaceDetectionIntent` change only s
 (`NopeSettings.setFastShutter(_:)`, `setFollowsFaces(_:)`), as `SetNightModeIntent` does, so they
 run without opening the app. None of them changes a manual value. App Shortcuts allows ten per
 app, all used by capture and eyes-free actions (photo, bracket, open, lens, light, interval and
-night mode), so these settings, which are set rather than used while shooting, are Shortcuts
+night mode), Help, Quick Start and the Light Meter, so these settings, which are set rather than used while shooting, are Shortcuts
 actions that a person can still run by voice through a shortcut they name. Requests that need the
 camera open the app, because the camera, the light and a series run only in the foreground
 (AGENTS.md, "Battery"). Turning the light off and stopping a series don't open the app: without
@@ -651,6 +653,18 @@ once with `ShortcutRequest.outcomeWithoutCameraScreen`. A series started by Siri
 the Interval drive mode's: full auto, or the manual settings while manual controls are on; it
 never turns them on. A request never starts while a photo, countdown, burst, series or astro run is
 in progress (`ShortcutOutcome.busy`).
+
+Opening a screen: `OpenHelpIntent`, `OpenQuickStartIntent` and `OpenLightMeterIntent` ask the camera
+screen through `ScreenRequest` and aren't gated. The Light Meter's request (issue #390) waits until
+the ready camera takes it, so it also works when it starts the app. The camera first closes what is
+open over it (Settings, Q, a sheet, Compare or the Last Photo viewer) and brightens a dimmed screen;
+a countdown, series or burst goes on, as when Q's tile opens the page. A camera without exposure
+readings stays as it is, as Q has no tile there. The `LightMeterControl` in Control Center, on the
+Lock Screen and on the Action button runs `OpenLightMeterControlIntent`, an `OpenIntent` compiled into the
+app and the control extension (`App/Shared`), as Apple requires for a control that opens the app; it
+runs in the app and makes the same request through `LightMeterControlActions`. On a locked device it
+asks to unlock (`authenticationPolicy`): the Lock Screen camera can't be opened at the meter, for the
+reason below.
 
 Siri on a locked device: the app's intents can't take a photo without unlocking. A request that
 opens the app needs the device unlocked (iOS asks first), and the camera only runs in the
@@ -923,7 +937,7 @@ legend and the readout take a touch, to be moved (below); every other touch reac
 - **Live analysis** (`LiveViewModel`, `CameraModel.live`, `LiveViewBackend`): focus peaking,
   the histogram with clipping indicators, zebras and false color. `SystemLiveView` adds an `AVCaptureVideoDataOutput`
   only while one of them is shown (`LiveAnalysisNeeds`: peaking whenever on; the histogram only
-  with the manual controls and outside clean view). It delivers preview-sized frames with the
+  outside clean view). It delivers preview-sized frames with the
   `.photo` preset; at most four a second (two in Low Power Mode or at serious heat, none at
   critical heat, `LiveUpdateRate`) are sampled to about 160 × 120 cells (`LumaSampler`), turned to
   the viewfinder's orientation and analyzed (`Histogram`, `FocusPeakingMap`). The photo output
@@ -955,14 +969,14 @@ legend and the readout take a touch, to be moved (below); every other touch reac
 - **Live camera readout** ("stats for nerds"): the values AVFoundation reports
   (`CameraStatsReading`), built from the camera readings' own key-value observations (at most
   four a second) while the readout is shown; no second set of observations and no video. Hidden
-  in clean view unless pinned (`OverlayOptions.pinsLiveReadout`, "Keep Readout in Clean View",
-  `OverlayOptions.showsLiveReadout(inCleanView:)`).
+  in clean view (`OverlayOptions.showsLiveReadout(inCleanView:)`).
 - **Moving the histogram, legend and readout** (issue #259; `docs/design/release-1.2.md`,
-  section 13, decision 171 (b)): each can be dragged after a touch and hold, or moved with the
+  section 13, decision 171 (b)): each can be dragged, or moved with the
   Move actions, and stays where it is dropped. Where it may stay is decided in `NopeCore` by
   `OverlayPlacement` (inside the picture, a margin from its edges, off every control and other
   overlay; the nearest free place when dropped on one; steps of a tenth of the picture), with no
-  sizes of its own, so any interface can use it. The places are `OverlayOptions.places`
+  sizes of its own, so any interface can use it. The app's `MovableOverlayFrames` lets an overlay
+  still in its own row make way for a moved one, where there is room. The places are `OverlayOptions.places`
   (`OverlayPlaces`): each overlay's center as fractions of the picture from its leading and top
   edges, per `OverlayLayout` (stacked upright, stacked sideways, column), stored under one key
   and so in presets and the Lock Screen camera's snapshot. A preset saved before 1.2.0 holds no

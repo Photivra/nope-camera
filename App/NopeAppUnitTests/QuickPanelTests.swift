@@ -144,13 +144,20 @@ struct QuickPanelTests {
         #expect(QuickControlsText.saved(0) != QuickControlsText.saved(2))
     }
 
-    @Test func readoutTileSaysPinned() {
+    /// The Readout tile is a switch, On or Off, and its presses turn the readout on and off.
+    @Test func readoutTileIsASwitch() throws {
         let context = RegistryTests.context(suite: "QuickPanelTests.readout")
-        #expect(QuickControls.readoutValue(context) == QuickControlsText.off)
-        context.settings.setShowsLiveReadout(true)
-        #expect(QuickControls.readoutValue(context) == QuickControlsText.on)
-        context.settings.setPinsLiveReadout(true)
-        #expect(QuickControls.readoutValue(context) == QuickControlsText.pinned)
+        for isOn in [true, false] {
+            let tile = try #require(QuickControls.liveReadout(context))
+            #expect(tile.isOn != isOn)
+            #expect(tile.value == (isOn ? QuickControlsText.off : QuickControlsText.on))
+            guard case .toggle(_, let set) = tile.kind else {
+                Issue.record("the Readout tile isn't a switch")
+                return
+            }
+            set(isOn)
+            #expect(context.settings.overlays.showsLiveReadout == isOn)
+        }
     }
 
     @Test func presetsTileSaysNoneAndReadsItInFull() throws {
@@ -342,14 +349,6 @@ struct QuickPanelTests {
         for (identifier, name) in dark {
             #expect(String(localized: AppearanceText.name(of: identifier)) == name)
         }
-    }
-
-    @Test func withValueReplacesTheValue() {
-        let context = RegistryTests.context(suite: "QuickPanelTests.withValue")
-        let builder = QuickControls.withValue(QuickControls.level) { _ in Text(verbatim: "X") }
-        #expect(builder(context)?.value == Text(verbatim: "X"))
-        let none = QuickControls.withValue({ _ in nil }) { _ in Text(verbatim: "X") }
-        #expect(none(context) == nil)
     }
 
     @Test func hideControlsIsAButton() {

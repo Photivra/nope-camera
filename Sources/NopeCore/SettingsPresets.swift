@@ -46,8 +46,9 @@ public struct SettingsPreset: Codable, Identifiable, Equatable, Sendable {
     public let camera: CameraSetup
 
     /// The picture styles that were turned on, by identifier, never their tables (plan decision
-    /// PS13), or `nil` for a preset saved without them (before picture styles, or by an app with
-    /// no style library), which leaves the switches as they are.
+    /// PS13), or `nil` for a preset saved without them (before picture styles, by an app with no
+    /// style library, or while the library couldn't be read), which leaves the switches as they
+    /// are.
     public let enabledPictureStyles: [PictureStyleID]?
 
     /// Creates a preset.
@@ -290,12 +291,24 @@ public final class SettingsPresets {
     public init(settings: NopeSettings, pictureStyles: PictureStyles? = nil) {
         self.settings = settings
         self.pictureStyles = pictureStyles
-        saved = Self.load(from: settings.store)
+        let longest = settings.configuration.drive.maximumPresetNameLength
+        // Stored names are cleaned as typed ones are, so a damaged or crafted store can't show a
+        // name that reads differently from what it holds, or one too long to show.
+        saved = Self.load(from: settings.store).compactMap { preset in
+            var preset = preset
+            preset.name = String(Self.trimmed(preset.name).prefix(longest))
+            return preset.name.isEmpty ? nil : preset
+        }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
-    /// The identifiers of the picture styles turned on now, or `nil` without a style library.
-    private var enabledPictureStyleIDs: [PictureStyleID]? {
-        pictureStyles?.library.enabledStyles.map(\.id)
+    /// The identifiers of the picture styles turned on now, or `nil` without a style library or
+    /// while it can't be read, as while the device is locked: which styles are on isn't known
+    /// then, so a preset saved meanwhile leaves the switches as they are when it is applied.
+    private func enabledPictureStyleIDs() -> [PictureStyleID]? {
+        guard let pictureStyles else { return nil }
+        pictureStyles.reloadIfNeeded()
+        guard pictureStyles.isLoaded else { return nil }
+        return pictureStyles.library.enabledStyles.map(\.id)
     }
 
     /// Whether ``undo(camera:location:)`` would restore anything.
@@ -347,7 +360,7 @@ public final class SettingsPresets {
         settings.storeTimerDelay()
         let preset = SettingsPreset(
             name: Self.trimmed(name), settings: try settings.makePresetSnapshot(), camera: camera?.cameraSetup ?? .factory,
-            enabledPictureStyles: enabledPictureStyleIDs)
+            enabledPictureStyles: enabledPictureStyleIDs())
         saved.append(preset)
         store()
         return preset
@@ -451,7 +464,7 @@ public final class SettingsPresets {
         settings.storeTimerDelay()
         let before = try? SettingsPreset(
             name: "", settings: settings.makeSnapshot(), camera: camera?.cameraSetup ?? .factory,
-            enabledPictureStyles: enabledPictureStyleIDs)
+            enabledPictureStyles: enabledPictureStyleIDs())
         let keepsAssistantAccess = keepsPrivacySettings || choice != .factoryDefaults
         let keepsShutterSound = choice != .factoryDefaults
         let keepsWhenSharing = keepsAssistantAccess
@@ -595,8 +608,14 @@ public final class SettingsPresets {
     /// - Returns: ``PresetNotice/pictureStyleUnavailable`` when its style couldn't be chosen.
     private func applyPictureStyles(of preset: SettingsPreset) -> [PresetNotice] {
         guard let pictureStyles else { return [] }
+        // A library that can't be read yet, as while the device is locked, is left alone, and so
+        // is the chosen style: it isn't known to be gone.
+        pictureStyles.reloadIfNeeded()
+        guard pictureStyles.isLoaded else { return [] }
         if let ids = preset.enabledPictureStyles { pictureStyles.setEnabledStyles(Set(ids)) }
-        guard let chosen = settings.save.chosenPictureStyle, CameraModel.pictureStyle(chosen, in: pictureStyles.library) == nil
+        // Only a chosen style that was deleted or turned off is cleared; one whose table can't
+        // be read now stays chosen.
+        guard let chosen = settings.save.chosenPictureStyle, pictureStyles.library.style(chosen)?.isEnabled != true
         else { return [] }
         settings.setChosenPictureStyle(nil)
         return [.pictureStyleUnavailable]
@@ -633,13 +652,27 @@ public final class SettingsPresets {
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
-    /// Removes spaces and line breaks at either end of a name.
+    /// Cleans a name: control characters (line breaks and tabs among them) become spaces,
+    /// bidirectional formatting characters and zero-width spaces are removed, so a name can't
+    /// read differently from what it holds, and spaces at either end are removed.
     ///
-    /// - Parameter name: The name as typed.
-    /// - Returns: The name without them.
+    /// - Parameter name: The name as typed or stored.
+    /// - Returns: The cleaned name.
     static func trimmed(_ name: String) -> String {
-        name.trimmingCharacters(in: .whitespacesAndNewlines)
+        var scalars = String.UnicodeScalarView()
+        for scalar in name.unicodeScalars {
+            if scalar.properties.generalCategory == .control {
+                scalars.append(" ")
+            } else if !scalar.properties.isBidiControl, !Self.zeroWidthSpaces.contains(scalar.value) {
+                scalars.append(scalar)
+            }
+        }
+        return String(scalars).trimmingCharacters(in: .whitespacesAndNewlines)
     }
+
+    /// Characters that take no room and draw nothing, removed from names: zero width space,
+    /// word joiner and zero width no-break space (the byte order mark).
+    static let zeroWidthSpaces: Set<UInt32> = [0x200B, 0x2060, 0xFEFF]
 
     /// The store key of the saved presets. It doesn't start with ``SharedSettingsStore/keyPrefix``,
     /// so the presets aren't part of a settings snapshot (a preset never contains other presets,

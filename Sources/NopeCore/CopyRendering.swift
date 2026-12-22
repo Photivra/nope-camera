@@ -13,7 +13,7 @@ import Foundation
 ///
 /// ```swift
 /// let styled = CopyRendering(toneCurveAmount: 1, look: CopyLook(
-///     toneCurve: nil, colorTable: style, colorTableSpace: .sRGB, profileName: nil, dngLookTableSize: nil))
+///     toneCurve: nil, colorTable: style, colorTableSpace: .sRGB))
 /// let unmodified = CopyRendering.neutral
 /// ```
 public struct CopyRendering: Equatable, Sendable {

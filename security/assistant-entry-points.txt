@@ -16,6 +16,7 @@ TakePhotoIntent takes-photos
 TakeBracketIntent takes-photos
 StartIntervalIntent takes-photos
 StopIntervalIntent changes
+IntervalShootingIntent takes-photos
 SwitchLensIntent changes
 TurnOnLightIntent changes
 TurnOffLightIntent changes
@@ -32,7 +33,9 @@ OpenCameraIntent opens-screen
 OpenAssistantAccessIntent opens-screen
 OpenHelpIntent opens-screen
 OpenQuickStartIntent opens-screen
+OpenLightMeterIntent opens-screen
 SetNightModeControlIntent pressed-by-person
+OpenLightMeterControlIntent pressed-by-person
 StopSeriesIntent pressed-by-person
 PresetEntity entity
 PresetQuery query
@@ -41,3 +44,4 @@ PictureStyleQuery query
 NopeShortcuts shortcuts
 OpenCameraControl control
 NightModeControl control
+LightMeterControl control

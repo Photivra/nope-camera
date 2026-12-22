@@ -713,7 +713,7 @@ struct ComparisonSavedStatus: View {
     }
 }
 
-/// What each side of the comparison is, in plain words: the first row of the Details page. Under
+/// What each side of the comparison is, in plain words: the first sections of the Details page. Under
 /// the pictures it was cut by the lower edge of a 402-point and a 375-point iPhone (issue #290).
 /// Which side is saved is said once, in ``ComparisonSavedStatus`` under the pictures.
 struct ComparisonSidesDescription: View {
@@ -727,9 +727,12 @@ struct ComparisonSidesDescription: View {
         self.result = result
     }
 
-    /// One paragraph per side.
+    /// One section per side. The iPad and iPhone accessibility audits reported "Dynamic Type font
+    /// sizes are partially unsupported" on this text with both sides in one list row (iPad) or in
+    /// two rows of one section (iPhone), and not with a section each (issue #290; docs/TESTING.md,
+    /// "UI tests and accessibility audits").
     var body: some View {
-        VStack(alignment: .leading, spacing: NopeSpace.s) {
+        Section {
             VStack(alignment: .leading, spacing: NopeSpace.xxs) {
                 ComparisonText.nopeSide.font(.headline)
                 if let file = result.nopeFile {
@@ -742,7 +745,11 @@ struct ComparisonSidesDescription: View {
                     }
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
+        }
+        Section {
             VStack(alignment: .leading, spacing: NopeSpace.xxs) {
                 ComparisonText.phoneSide.font(.headline)
                 Text(verbatim: FormatsSettingsView.name(of: result.phoneFormat))
@@ -752,10 +759,10 @@ struct ComparisonSidesDescription: View {
                     comment: "Compare view: what the phone-processed side is. The value is a time such as 850 ms. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English.")
                     .foregroundStyle(CameraStyle.secondaryText)
             }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -779,9 +786,7 @@ struct ComparisonDetailsList: View {
     /// What each side is, then one section per kind of difference that has entries.
     var body: some View {
         NopeList {
-            Section {
-                ComparisonSidesDescription(result: result)
-            }
+            ComparisonSidesDescription(result: result)
             Section {
                 Text("What each file holds, read on this device. Values are shown on this screen only: nothing is stored or copied.", tableName: "Honesty", bundle: .module, comment: "Introduction of the compare view's Details tab. Must not claim more than the English.")
                     .fixedSize(horizontal: false, vertical: true)

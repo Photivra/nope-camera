@@ -67,10 +67,6 @@
     "title": "Copy Size",
     "place": "Photos › HEIF and JPEG Copies"
   },
-  "settings.copies.heifBitDepth": {
-    "title": "HEIF Bit Depth",
-    "place": "Photos › HEIF and JPEG Copies"
-  },
   "settings.copies.development": {
     "title": "Development",
     "place": "Photos › HEIF and JPEG Copies"
@@ -117,10 +113,6 @@
   },
   "settings.overlays.liveReadout": {
     "title": "Live Camera Readout",
-    "place": "Screen › Viewfinder Overlays"
-  },
-  "settings.overlays.keepReadout": {
-    "title": "Keep Readout in Clean View",
     "place": "Screen › Viewfinder Overlays"
   },
   "settings.overlays.zebras": {
@@ -304,7 +296,7 @@
     "place": "Photos"
   },
   "settings.pictureStyles.inUse": {
-    "title": "Style in Use",
+    "title": "Active Style",
     "place": "Photos › Picture Styles"
   },
   "settings.pictureStyles.import": {
@@ -321,6 +313,10 @@
   },
   "settings.pictureStyles.alsoSaveUnmodified": {
     "title": "Also Save Unmodified",
+    "place": "Photos › Picture Styles"
+  },
+  "settings.pictureStyles.showStyleName": {
+    "title": "Show Style Name",
     "place": "Photos › Picture Styles"
   },
   "settings.details.pictureStyleName": {

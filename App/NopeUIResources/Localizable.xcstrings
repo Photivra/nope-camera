@@ -132,6 +132,10 @@
       "comment" : "Link on page 2 of the Quick Start guide: closes the guide and opens the Honesty page in Settings, which explains what the app does and doesn't process.",
       "extractionState" : "manual"
     },
+    "Active Style" : {
+      "comment" : "Picker on Picture Styles: which of the person's picture styles the HEIF and JPEG copies use now, or None.",
+      "extractionState" : "manual"
+    },
     "App Store" : {
       "comment" : "Section header on the About screen above the Rate or Review row. App Store is Apple's name; use its name in the language's iOS.",
       "extractionState" : "manual"
@@ -416,10 +420,6 @@
       "comment" : "Focus bracket card while the series is paused: it goes on when the app is open and the camera runs again.",
       "extractionState" : "manual"
     },
-    "Couldn't be read as a .cube table: %lld." : {
-      "comment" : "Import alert: how many picked files couldn't be read as a .cube color table. .cube is a file name extension; keep it unchanged.",
-      "extractionState" : "manual"
-    },
     "Counts down before the first photo, and again when a paused series continues." : {
       "comment" : "Explanation under the Start Delay picker of Interval Shooting (issue #213).",
       "extractionState" : "manual"
@@ -520,6 +520,10 @@
       "comment" : "Footer under Import and Export Backup in Picture Styles. .cube and ZIP are file name extensions or formats; keep them unchanged.",
       "extractionState" : "manual"
     },
+    "Importing Styles…" : {
+      "comment" : "Shown under Import in Picture Styles while the picked .cube files are read and checked.",
+      "extractionState" : "manual"
+    },
     "In This Sheet" : {
       "comment" : "Section header in Interval Shooting: options that change only what the sheet shows, such as the estimate (issue #213).",
       "extractionState" : "manual"
@@ -612,6 +616,10 @@
       "comment" : "Explanation of the Astro switch in Interval Shooting: the night sky helper takes long exposures one after another (issue #214). Astro is the helper's name on the camera.",
       "extractionState" : "manual"
     },
+    "Making Backup…" : {
+      "comment" : "Shown under Export Backup in Picture Styles while the backup ZIP of the styles is made.",
+      "extractionState" : "manual"
+    },
     "Making the Preview" : {
       "comment" : "Timing in the photo details: making the small preview picture inside the RAW file that file browsers show, and placing it in the file.",
       "extractionState" : "manual"
@@ -660,12 +668,12 @@
       "comment" : "Shown in Picture Styles while the person has imported none. .cube is a file name extension; keep it unchanged.",
       "extractionState" : "manual"
     },
-    "No Style on the Lock Screen" : {
-      "comment" : "Shown in the camera's format status on the Lock Screen camera, after the format (for example RAW + HEIF ·), while a picture style is chosen in the app: the Lock Screen camera saves its copies without a style.",
-      "extractionState" : "manual"
-    },
     "Not .cube files: %lld." : {
       "comment" : "Import alert: how many picked files weren't .cube files. .cube is a file name extension; keep it unchanged.",
+      "extractionState" : "manual"
+    },
+    "Not a .cube table the app can read: %lld. The file may be damaged, or written in a way the app doesn't support; see Help." : {
+      "comment" : "Import alert: how many picked files couldn't be read as a .cube color table, with what may be wrong. .cube is a file name extension; keep it unchanged. Help is the app's Help, opened with the question mark button.",
       "extractionState" : "manual"
     },
     "Not recorded" : {
@@ -1044,6 +1052,14 @@
       "comment" : "Switch in Interval Shooting: shows the line with the series' time and the storage it can need (issue #213).",
       "extractionState" : "manual"
     },
+    "Show Style Name" : {
+      "comment" : "Switch on Picture Styles: whether the camera shows the name of the picture style in use next to the photo format.",
+      "extractionState" : "manual"
+    },
+    "Shows the active style's name beside the photo format at the top of the camera." : {
+      "comment" : "Explains the Show Style Name switch on Picture Styles: when on, the camera shows the name of the picture style in use next to the photo format, such as RAW + HEIF.",
+      "extractionState" : "manual"
+    },
     "Shows what's in this photo." : {
       "comment" : "VoiceOver hint of the facts block in the Last Photo viewer, named Photo Details, which opens the \"What's in This Photo\" sheet (design string 431).",
       "extractionState" : "manual"
@@ -1084,8 +1100,8 @@
       "comment" : "Switch in Interval Shooting: the series stops before the next photo when the battery is nearly empty and not charging (issue #213).",
       "extractionState" : "manual"
     },
-    "Style in Use" : {
-      "comment" : "Picker on Picture Styles: which of the person's picture styles the HEIF and JPEG copies use now, or None.",
+    "Style" : {
+      "comment" : "Start of the name given to a picture style recovered after the list of styles was damaged; the app adds a number, as in \"Style 2\". The person can rename it.",
       "extractionState" : "manual"
     },
     "Styles" : {
@@ -2432,18 +2448,6 @@
       "comment" : "Grid style: three lines each way, dividing the picture into 4 by 4.",
       "extractionState" : "manual"
     },
-    "8-bit" : {
-      "comment" : "HEIF bit depth choice: 8 bits per color channel.",
-      "extractionState" : "manual"
-    },
-    "10-bit" : {
-      "comment" : "HEIF bit depth choice: 10 bits per color channel.",
-      "extractionState" : "manual"
-    },
-    "10-bit keeps smoother gradients. 8-bit files are smaller." : {
-      "comment" : "Explains the HEIF bit depth picker.",
-      "extractionState" : "manual"
-    },
     "About and Licenses" : {
       "comment" : "Settings row and screen title: version, license and third-party notices.",
       "extractionState" : "manual"
@@ -2880,7 +2884,7 @@
       "extractionState" : "manual"
     },
     "Files" : {
-      "comment" : "Heading in the photo details: the files saved for this photo.\nSection header on the HEIF and JPEG Copies page, above the bit depth, color space and size of the copies.",
+      "comment" : "Heading in the photo details: the files saved for this photo.\nSection header on the HEIF and JPEG Copies page, above the color space and size of the copies.",
       "extractionState" : "manual"
     },
     "Fired" : {
@@ -3038,10 +3042,6 @@
       "comment" : "Settings row and screen title: how the HEIF and JPEG copies are developed from the RAW, and their file options. HEIF, JPEG and RAW are file format names.",
       "extractionState" : "manual"
     },
-    "HEIF Bit Depth" : {
-      "comment" : "Picker: bits per color channel of the HEIF copy. HEIF is a file format name.",
-      "extractionState" : "manual"
-    },
     "Hidden" : {
       "comment" : "Compare view: an identifying value, such as a unique photo ID, hidden until the person taps Show Value.",
       "extractionState" : "manual"
@@ -3071,7 +3071,7 @@
       "extractionState" : "manual"
     },
     "Histogram" : {
-      "comment" : "Name of the live brightness histogram shown with the manual controls, and of its switch.",
+      "comment" : "Name of the live brightness histogram over the picture, and of its switch.",
       "extractionState" : "manual"
     },
     "Hold it steady or use a tripod." : {
@@ -3124,14 +3124,6 @@
     },
     "Keep Night Mode After Astro" : {
       "comment" : "Switch and its Voice Control name: night mode stays on after leaving Astro, the night sky drive mode, instead of going back off. Night Mode and Astro are names of the app's features; use their translations.",
-      "extractionState" : "manual"
-    },
-    "Keep Readout in Clean View" : {
-      "comment" : "Switch, and choice in the quick-controls tray: the live camera readout stays on screen when clean view hides the other controls.",
-      "extractionState" : "manual"
-    },
-    "Keeps the readout on screen when the other controls are hidden." : {
-      "comment" : "Explains the Keep Readout in Clean View switch. Clean view hides every control but the shutter.",
       "extractionState" : "manual"
     },
     "Last Photo" : {
@@ -3577,10 +3569,6 @@
     },
     "Picture unavailable" : {
       "comment" : "Shown in the compare view where a photo couldn't be decoded for display.",
-      "extractionState" : "manual"
-    },
-    "Pinned" : {
-      "comment" : "Value of the Readout tile in the Quick Menu: the live camera readout is on and stays on screen in clean view. Short: it sits in a small tile.",
       "extractionState" : "manual"
     },
     "Pointing down, not level" : {

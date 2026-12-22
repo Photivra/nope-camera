@@ -220,9 +220,12 @@ test, and the Honesty wording is then reviewed. Another app built on the package
     request;
   - one exception to file import: picture styles (issue #362). The person picks `.cube` files,
     or a style backup's settings file, in Settings > Picture Styles with the system Files picker,
-    and nowhere else (no "Open in", share extension or document type). Each file is read as data,
-    at most the parser's size limit plus one byte, and validated by the package before anything
-    is kept; the app bundles no `.cube` file;
+    or opens a `.cube` file in the app from another app ("Open in" or the share sheet; the
+    maintainer's decision of 2026-12-22), and nowhere else. The app declares one document type,
+    its `.cube` type, copied in rather than opened in place, and one opened-URL handler, which
+    takes only local `.cube` files; no share extension and no other type. Each file is read as
+    data, at most the parser's size limit plus one byte, and validated by the package before
+    anything is kept; the copy iOS made is deleted; the app bundles no `.cube` file;
   - a `mailto:` link to the project's own address may open the mail app, only when the person
     taps it (About, Send Feedback); the app sends nothing itself;
   - no background modes;
@@ -436,8 +439,10 @@ and need no build.
   - shows system error text, or an error, path, file name or identifier, in interface text;
   - builds a `mailto:` link anywhere but `Sources/NopeCore/FeedbackMessage.swift`.
   - imports files anywhere but Picture Styles' Files picker
-    (`App/NopeUI/PictureStylesSettingsView.swift`), or declares a document type, an opened URL
-    or a drop target;
+    (`App/NopeUI/PictureStylesSettingsView.swift`) and the `.cube` "Open in" (one opened-URL
+    handler in `App/NopeApp/NopeApp.swift`, one `.cube` document type in
+    `App/NopeApp-Info.plist`, never opened in place), or declares any other document type,
+    opened URL or drop target;
   - holds a `.cube` file outside the tests and the developer example apps (`Examples/`): the app
     bundles no picture style.
 - `scripts/check-no-ai.sh` fails the pull request when app code imports or links an AI or

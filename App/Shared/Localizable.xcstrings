@@ -1269,6 +1269,82 @@
           }
         }
       }
+    },
+    "Light Meter" : {
+      "comment" : "The name of nope.'s page that shows the camera's exposure reading, and of the control that opens it.",
+      "extractionState" : "manual"
+    },
+    "Open Light Meter" : {
+      "comment" : "The name of nope.'s action that opens the Light Meter, the page that shows the camera's exposure reading, in Siri and the Shortcuts app. Light Meter is the name of the page.",
+      "extractionState" : "manual"
+    },
+    "Opens nope.'s Light Meter. It changes no setting and takes no photo." : {
+      "comment" : "Describes what nope.'s Open Light Meter action and Light Meter control do, in the Shortcuts app and the controls gallery. Light Meter is the name of the page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Photivra Nope Camera's Light Meter. It changes no setting and takes no photo."
+          }
+        }
+      }
+    },
+    "Page" : {
+      "comment" : "The setting of the action behind nope.'s Light Meter control: the page it opens. Not shown to people.",
+      "extractionState" : "manual"
+    },
+    "Start or Stop" : {
+      "comment" : "The choice of nope.'s Start or Stop Interval Shooting action: start or stop.",
+      "extractionState" : "manual"
+    },
+    "Interval action: Start" : {
+      "comment" : "A choice of nope.'s Start or Stop Interval Shooting action, also said to Siri, as in \"Start interval shooting\". Use the word people say to Siri in this language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
+          }
+        }
+      }
+    },
+    "Interval action: Stop" : {
+      "comment" : "A choice of nope.'s Start or Stop Interval Shooting action, also said to Siri, as in \"Stop interval shooting\". Use the word people say to Siri in this language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        }
+      }
+    },
+    "Start or Stop Interval Shooting" : {
+      "comment" : "The name of nope.'s action that starts a series of photos taken at a fixed interval, or stops the running one, in the Shortcuts app.",
+      "extractionState" : "manual"
+    },
+    "Starts or stops a series of photos at a fixed interval. Start opens nope.; Stop keeps the photos already taken. Needs Assistant Access, in nope. › Settings › Privacy." : {
+      "comment" : "Describes nope.'s Start or Stop Interval Shooting action in the Shortcuts app. Photivra Nope Camera is the app's full name; use it in full and don't shorten it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts or stops a series of photos at a fixed interval. Start opens Photivra Nope Camera; Stop keeps the photos already taken. Needs Assistant Access, in Photivra Nope Camera › Settings › Privacy."
+          }
+        }
+      }
+    },
+    "Action" : {
+      "comment" : "The setting of nope.'s Start or Stop Interval Shooting action: start or stop.",
+      "extractionState" : "manual"
+    },
+    "${action} interval shooting" : {
+      "comment" : "How nope.'s Start or Stop Interval Shooting action reads in the Shortcuts editor. ${action} is \"Start\" or \"Stop\". Keep ${action} unchanged.",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

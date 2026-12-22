@@ -183,10 +183,12 @@ private struct MovableOverlayActionsFromEnvironment: ViewModifier {
 /// #259; docs/design/release-1.2.md, section 13). Each is on its slot in the aids row until it
 /// is moved, then at its stored place.
 ///
-/// Touch and hold an overlay for 0.4 s and it lifts; drag, and it stays where it is released.
-/// It never leaves the picture while dragged; released over a control or another overlay, it
-/// goes to the nearest free place. A tap on the overlay does nothing, and every touch elsewhere
-/// reaches the picture as before. With Reduce Motion it doesn't grow as it lifts.
+/// Drag an overlay, with no hold first (the maintainer's decision of 2026-12-22), and it stays
+/// where it is released.
+/// It never leaves the picture while dragged; released over a control or another moved overlay,
+/// it goes to the nearest free place, and an overlay still where the app puts it makes way. A tap on the overlay does nothing, a drag that starts on it
+/// moves only it (no swipe of the picture), and every touch elsewhere reaches
+/// the picture as before. It grows a little while dragged, except with Reduce Motion.
 ///
 /// The Move actions (Move Up, Move Down, Move Leading, Move Trailing, and Move to Original Place
 /// once it was moved) do the same without dragging, a tenth of the picture at a time, and
@@ -213,7 +215,7 @@ struct MovableOverlaysLayer: View {
     /// The overlay being dragged and how far, or `nil`.
     @GestureState private var drag: Drag?
 
-    /// Whether Reduce Motion is on: the overlay doesn't grow as it lifts.
+    /// Whether Reduce Motion is on: the overlay doesn't grow while dragged.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The layout direction: places are measured from the leading edge.
@@ -222,7 +224,7 @@ struct MovableOverlaysLayer: View {
     /// The name of the layer's own space, in which drags are measured.
     private static let space = "MovableOverlaysLayer"
 
-    /// How much a lifted overlay grows.
+    /// How much a dragged overlay grows.
     private static let liftScale: CGFloat = 1.05
 
     /// A drag under way.
@@ -349,7 +351,7 @@ struct MovableOverlaysLayer: View {
         }
     }
 
-    /// Touch and hold, then drag: the overlay follows and stays where it is released.
+    /// A drag: the overlay follows and stays where it is released.
     ///
     /// - Parameters:
     ///   - overlay: The overlay.
@@ -360,15 +362,13 @@ struct MovableOverlaysLayer: View {
     private func moveGesture(
         _ overlay: MovableOverlay, frame: CGRect?, frames: [MovableOverlay: CGRect], inputs: MovableOverlayFrames.Inputs
     ) -> some Gesture {
-        LongPressGesture(minimumDuration: MovableOverlayFrames.liftDelay)
-            .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.space)))
+        DragGesture(minimumDistance: MovableOverlayFrames.dragStart, coordinateSpace: .named(Self.space))
             .updating($drag) { value, state, _ in
-                guard case .second(true, let dragValue) = value else { return }
-                state = Drag(overlay: overlay, translation: dragValue?.translation ?? .zero)
+                state = Drag(overlay: overlay, translation: value.translation)
             }
             .onEnded { value in
-                guard case .second(true, let dragValue?) = value, let frame else { return }
-                let released = MovableOverlayFrames.dragged(frame, by: leading(dragValue.translation), inputs)
+                guard let frame else { return }
+                let released = MovableOverlayFrames.dragged(frame, by: leading(value.translation), inputs)
                 guard let place = MovableOverlayFrames.dropped(overlay, at: released, frames: frames, inputs) else { return }
                 settings.setOverlayPlace(place, for: overlay, in: layout)
             }

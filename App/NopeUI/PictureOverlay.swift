@@ -125,6 +125,7 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
                 .coordinateSpace(.named(pictureRowsSpace))
                 // Turned once here, so its parts don't turn again.
                 .environment(\.cameraUprightRotation, .portrait)
+                .environment(\.liveReadoutRoom, Self.readoutRoom(inWidth: upright.width))
                 .rotationEffect(rotation.angle)
                 .frame(width: region.width, height: region.height)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: NamedCoordinateSpace.camera) } action: {
@@ -187,6 +188,18 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
         CGSize(
             width: max(size.width - insets.leading - insets.trailing, 0),
             height: max(size.height - insets.top - insets.bottom, 0))
+    }
+
+    /// The widest the live readout may be, so that alone it always fits across the picture: where
+    /// the app puts it, the aids row keeps `NopeSpace.xs` before it inside the rows' padding; where
+    /// a person moved it, it keeps ``MovableOverlayFrames/edgeMargin`` from both edges. One point
+    /// less than that: offered 378 points, the readout's grid measured 378.33 at the XXXL text size
+    /// (iPhone 18 Pro Simulator), and an aid wider than its room is left out.
+    ///
+    /// - Parameter width: The rows' upright width with their padding, in points.
+    /// - Returns: The width, never negative.
+    static func readoutRoom(inWidth width: CGFloat) -> CGFloat {
+        max(width - max(3 * NopeSpace.xs, 2 * MovableOverlayFrames.edgeMargin) - 1, 0)
     }
 
     /// The size the rows are laid out in: the region's own, or its width and height swapped
@@ -297,7 +310,7 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
         } else {
             HStack(alignment: .top, spacing: 0) {
                 // Slots: ``MovableOverlaysLayer`` draws the legend, the histogram and the readout on
-                // them, so a touch and hold can move each one (issue #259).
+                // them, so a drag can move each one (issue #259).
                 if arrangement.showsLegend {
                     FalseColorLegend(map: model.live.analysis?.falseColor)
                         .movableOverlaySlot(.falseColorLegend)

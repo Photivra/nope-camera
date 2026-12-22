@@ -174,7 +174,6 @@ Camera | clean view | default | left to right | dark | both | all
 Camera | clean view, Night Mode status (time, battery 45 percent) | default | left to right | Night Mode | both | all
 Camera | clean view, Telephoto without RAW | default | left to right | dark | both | all
 Camera | clean view, after a swipe down below the picture | default | left to right | dark | both | all
-Camera | clean view, live readout pinned | default | left to right | dark | both | all
 Camera | clean view, manual controls on | default | left to right | dark | both | all
 Camera | clean view, status bar hidden | default | left to right | dark | both | all
 Camera | close-up hint (About Close-Up Focus, Dismiss, Switch to Ultra Wide) | default | left to right | dark | both | all

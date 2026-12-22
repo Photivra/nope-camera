@@ -272,6 +272,14 @@ public struct CameraScreen<Viewfinder: View>: View {
             settingsNavigation.openQuickStart()
             showsSettings = true
         }
+        // .cube files another app opened in this one (issue #362): Settings opens at Picture
+        // Styles, which imports them. Also at first appearance, for files that opened the app;
+        // only while files wait, so the page opens once for them.
+        .onChange(of: ScreenRequest.shared.pictureStylesCount, initial: true) {
+            guard !ScreenRequest.shared.pictureStyleFiles.isEmpty else { return }
+            settingsNavigation.open(.pictureStyles)
+            showsSettings = true
+        }
         .modifier(OpensSettingsAtLaunch(navigation: settingsNavigation, isShown: $showsSettings))  // UI tests: `-NopeSimulatedSettingsPage` (issue #157)
         // Open Assistant Access, from Shortcuts or the off answer, opens Settings at the page.
         .onChange(of: assistantSession?.opensSettingsPage, initial: true) { _, opens in
@@ -403,7 +411,7 @@ public struct CameraScreen<Viewfinder: View>: View {
             // it (see body).
             CameraReadyView(
                 model: model, settings: settings, lenses: capabilities.lenses, openSettings: { showsSettings = true },
-                presets: presets)
+                closeSettings: { showsSettings = false }, presets: presets)
             // A warning chip's Learn More opens its topic from here (docs/design/manual-1.1.md, 20.4).
             .helpTopicHost(as: \.cameraHelpTopicHost)
             // Settings over the camera holds the level's tap back.

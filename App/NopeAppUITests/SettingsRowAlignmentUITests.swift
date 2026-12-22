@@ -520,10 +520,10 @@ extension NopeAppUITests {
 
     // Issue #220, section 5: the HEIF and JPEG Copies, Formats and Photo Size pages.
 
-    /// The three Files rows of HEIF and JPEG Copies, each a menu (the compression rows were
-    /// removed on 2026-12-19).
+    /// The two Files rows of HEIF and JPEG Copies, each a menu (the compression rows were
+    /// removed on 2026-12-19, the HEIF bit depth row on 2026-12-22).
     static let copiesFilesRows = [
-        "settings.copies.heifBitDepth", "settings.copies.colorSpace", "settings.copies.copySize",
+        "settings.copies.colorSpace", "settings.copies.copySize",
     ]
 
     /// The leading edge of each line of ink in a row's leading part, in pixels: where each line of
@@ -624,7 +624,7 @@ extension NopeAppUITests {
     @MainActor
     func testCopiesRowsAlignTheirMarks() throws {
         let app = launchOnSettingsPage("denied", page: "settings.copies", title: "HEIF and JPEG Copies")
-        assertSettingsRowsAligned(app, rows: Self.copiesFilesRows, reference: "settings.copies.heifBitDepth")
+        assertSettingsRowsAligned(app, rows: Self.copiesFilesRows, reference: "settings.copies.colorSpace")
         app.terminate()
         let largest = launchOnSettingsPage(
             "denied", page: "settings.copies", title: "HEIF and JPEG Copies", extraArguments: Self.largestTextSize)
@@ -632,7 +632,7 @@ extension NopeAppUITests {
         // takes the row's width and the mark moves to the value's line (design section 4): every
         // mark still ends at one trailing edge.
         assertSettingsRowsAligned(
-            largest, rows: Self.copiesFilesRows, reference: "settings.copies.heifBitDepth", marksOnFirstLine: false)
+            largest, rows: Self.copiesFilesRows, reference: "settings.copies.colorSpace", marksOnFirstLine: false)
         for identifier in Self.copiesFilesRows {
             assertNoLineIndented(largest, identifier)
         }
@@ -642,7 +642,7 @@ extension NopeAppUITests {
     @MainActor
     func testCopiesRowsAlignRightToLeft() throws {
         let app = launchOnSettingsPage("denied", page: "settings.copies", title: "HEIF and JPEG Copies", extraArguments: Self.rightToLeft)
-        assertSettingsRowsAligned(app, rows: Self.copiesFilesRows, mirrored: true, reference: "settings.copies.heifBitDepth")
+        assertSettingsRowsAligned(app, rows: Self.copiesFilesRows, mirrored: true, reference: "settings.copies.colorSpace")
     }
 
     /// Formats: Paired with RAW, a row that pushes its page, has its chevron on the title's first

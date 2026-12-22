@@ -117,6 +117,8 @@ struct NopeApp: App {
         AppDependencyManager.shared.add(dependency: pictureStyles)
         let assistantGate = Self.assistantGate
         AppDependencyManager.shared.add(dependency: assistantGate)
+        // The Light Meter control opens the page in this app (issue #390).
+        LightMeterControlActions.open = { ScreenRequest.shared.requestLightMeter() }
         _ = Self.settingsSync
         Self.watchSession.activate()
         // Leave less behind (issue #135): delete what an earlier run left in the temporary
@@ -213,6 +215,11 @@ struct NopeApp: App {
     /// one: one chain with every modifier is too long for the Swift compiler to type-check.
     private var cameraScreen: some View {
         cameraWithControls
+            // .cube files another app opens in this app ("Open in", the share sheet; issue #362, the
+            // maintainer's decision of 2026-12-22). The one opened-URL handler in the app: it takes
+            // only local .cube files (``ScreenRequest/requestPictureStyleImport(_:)``), and Picture
+            // Styles reads and checks them as picked files.
+            .onOpenURL { url in ScreenRequest.shared.requestPictureStyleImport(url) }
             // The battery and Low Power Mode warnings follow the system's change notifications;
             // nothing polls (AGENTS.md, "Battery").
             .task { await refreshDeviceStatus(on: UIDevice.batteryLevelDidChangeNotification) }
@@ -229,7 +236,7 @@ struct NopeApp: App {
             // The compare view's pictures (issue #55); set once, as for the location below.
             .task { if model.comparison.renderer == nil { model.comparison.renderer = Self.makeComparisonRenderer() } }
             // The person's save settings (formats, metadata, signing) apply from the next photo, with
-            // the copies' compression always the app's (`FilesConfig.copyQuality`).
+            // the copies' compression and bit depth always the app's (`FilesConfig`).
             .onChange(of: settings.save, initial: true) { _, save in
                 model.saveSettings = FilesConfig.withCopyQuality(save)
             }
@@ -288,6 +295,11 @@ struct NopeApp: App {
             // Without a change, the copy is handed over again: a retry while Settings shows the
             // notice, and the confirmation of a control's own hand-off (issue #134).
             .onChange(of: scenePhase) { _, phase in
+                if phase == .background {
+                    ScreenRequest.shared.discardOpenedFiles(whileImporting: Self.sharedPictureStyles.isImporting)
+                }
+                // Picture styles that couldn't be read while the device was locked are read now.
+                if phase == .active { Self.sharedPictureStyles.reloadIfNeeded() }
                 if phase == .active, Self.settingsSync != nil {
                     if settings.reload() { Self.settingsDidChange() } else { Self.lockScreenCopy.returnedToForeground() }
                 }
@@ -646,7 +658,9 @@ struct NopeApp: App {
                 path: "NopeUITestStyles-" + UUID().uuidString, directoryHint: .isDirectory)
         }
         #endif
-        return PictureStyles(store: PictureStyleFileStore(folder: folder), capacity: PictureStylesConfig.capacity)
+        return PictureStyles(
+            store: PictureStyleFileStore(folder: folder, recoveredName: PictureStyleRecovery.name),
+            capacity: PictureStylesConfig.capacity)
     }
 
     /// The Last Photo viewer's previewer, at the app's preview size and quality

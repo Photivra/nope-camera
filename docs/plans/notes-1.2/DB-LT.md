@@ -152,7 +152,9 @@ The full result is in [LT-S6.md](LT-S6.md).
 - **DNG 1.6's `RGBTables`, the near-exact path, has no ImageIO key.**
 - **The approximate path loses accuracy.** The hue, saturation and value look table measured a mean ΔE 2000 of 0.07 to 0.37 on a fine grid, but single colors reach 5 to 19, and a brightness-to-red look can't be held.
 
-**Needed from the maintainer: one of these.**
+**Decided (2026-12-22).** The device probe (a) ran on an iPhone: the system kept `ProfileName` and `ProfileToneCurve` but dropped the look table and the hue and saturation map ([LT-S6.md](LT-S6.md), section 6). The maintainer then chose (b): the DNG profile is dropped from 1.2.0.
+
+**The choices were:**
 
 - **(a)** One device capture to see whether AVFoundation's `replacementMetadata` writes the profile keys, then build or drop.
 - **(b)** Drop the DNG profile from 1.2.0.
@@ -220,5 +222,5 @@ Commits on `db-LT` after the merge of `int-1.2.0` (968bfa7c), each signed off:
 
 Runs, on the iOS 27.3 Simulator "b9 iPhone 18 Pro", 2026-12-20: the package's unit tests with coverage, the app's unit tests (the `NopeUI` scheme) with coverage, `scripts/check-coverage.sh`, `scripts/check-repo.sh`, `check-architecture.sh`, `check-security.sh`, `check-no-ai.sh`, `check-manual.sh` and `check-docs.sh`. The results are in the group's report. Then the 23 UI tests of `LightAndNightModeUITests.swift` and `AstroUITests.swift`, including the two changed for the dimmer red, passed on the same Simulator.
 
-**What remains:** the DNG camera profile (spike S6, section 5); the example app's own table (groups EX and DG); device check 8, which sets the red table's cap and shadow lift and measures its energy; a device measurement of `CIColorCubeWithColorSpace`'s precision and of the largest cube sizes; the UI tests that expect the dimmed red; and group PS's second copy and Tone Curve with Styles setting, on `CopyRendering`.
+**What remains:** the example app's own table (groups EX and DG); device check 8, which sets the red table's cap and shadow lift and measures its energy; a device measurement of `CIColorCubeWithColorSpace`'s precision and of the largest cube sizes; the UI tests that expect the dimmed red; and group PS's second copy and Tone Curve with Styles setting, on `CopyRendering`.
 

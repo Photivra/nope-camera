@@ -90,6 +90,29 @@ struct PresetPictureStylesTests {
         #expect(settings.save.chosenPictureStyle == nil)
     }
 
+    @Test func aPresetLeavesStylesItCantReadYetAndAStyleWithoutATableStaysChosen() async throws {
+        let table = try PictureStyleStoreTests.table()
+        let a = PictureStyleLibraryTests.id(1)
+        let store = PictureStyleHardeningTests.LockedStore([PictureStyleStoreTests.style(table, name: "A", number: 1)])
+        let styles = PictureStyles(store: store, capacity: 3)
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        settings.setChosenPictureStyle(a)
+        let presets = SettingsPresets(settings: settings, pictureStyles: styles)
+        let preset = try presets.saveCurrent(named: "Locked", camera: nil)
+        // Which styles are on isn't known yet, so the preset doesn't say.
+        #expect(preset.enabledPictureStyles == nil)
+        let locked = await presets.apply(.saved(preset.id), camera: nil, location: nil)
+        #expect(locked.notices == [.cameraNotReady])
+        #expect(settings.save.chosenPictureStyle == a)
+        // A style whose table can't be read now is still the chosen one.
+        let unreadable = PictureStyle(id: a, name: "A", isEnabled: true, source: PictureStyleTableSource(reading: { .unavailable }))
+        let other = PictureStyles(store: PictureStyleStoreTests.FakeStore([unreadable]), capacity: 3)
+        let otherPresets = SettingsPresets(settings: settings, pictureStyles: other)
+        let applied = await otherPresets.apply(.saved(preset.id), camera: nil, location: nil)
+        #expect(applied.notices == [.cameraNotReady])
+        #expect(settings.save.chosenPictureStyle == a)
+    }
+
     @Test func factoryDefaultsLeaveTheSwitchesAndNoStyleIsChosen() async throws {
         let (styles, _) = try Self.styles()
         let b = PictureStyleLibraryTests.id(2)

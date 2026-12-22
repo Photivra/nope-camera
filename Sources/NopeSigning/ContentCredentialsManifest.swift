@@ -57,6 +57,9 @@ struct ContentCredentialsManifest: Encodable, Equatable {
         let digitalSourceType: String?
         /// The plain-English description of what happened to the file.
         let description: String
+        /// The action's parameters (C2PA 2.1, "Actions": a map whose keys vary by action), or
+        /// `nil` to leave the field out.
+        let parameters: Parameters?
 
         /// Creates an action.
         ///
@@ -64,10 +67,25 @@ struct ContentCredentialsManifest: Encodable, Equatable {
         ///   - action: The action's label.
         ///   - digitalSourceType: The IPTC digital source type URI, or `nil`.
         ///   - description: What happened to the file.
-        init(action: String, digitalSourceType: String?, description: String) {
+        ///   - parameters: The action's parameters, or `nil`.
+        init(action: String, digitalSourceType: String?, description: String, parameters: Parameters? = nil) {
             self.action = action
             self.digitalSourceType = digitalSourceType
             self.description = description
+            self.parameters = parameters
+        }
+    }
+
+    /// An action's parameters.
+    struct Parameters: Encodable, Equatable {
+        /// The picture style's name, as the person's switch put it in the file (PS8).
+        let name: String
+
+        /// Creates the parameters.
+        ///
+        /// - Parameter name: The picture style's name.
+        init(name: String) {
+            self.name = name
         }
     }
 
@@ -156,21 +174,18 @@ struct ContentCredentialsManifest: Encodable, Equatable {
             actions.append(
                 Action(
                     action: Self.colorAdjustmentsAction, digitalSourceType: nil,
-                    description: Self.description(of: pictureStyle)))
+                    description: Self.pictureStyleDescription,
+                    parameters: pictureStyle.name.map(Parameters.init(name:))))
         }
         self.assertions = [Assertion(label: Self.actionsLabel, data: Actions(actions: actions))]
     }
 
     /// The description of a picture style's color adjustment (plan decision PS9). Like the
-    /// other sentences it isn't localized, and it names the style only when the person's switch
-    /// put the name in the file (PS8).
-    ///
-    /// - Parameter style: The applied style.
-    /// - Returns: One plain sentence.
-    static func description(of style: AppliedPictureStyle) -> String {
-        guard let name = style.name else { return "A picture style the person chose was applied to this copy." }
-        return "A picture style the person chose, \"\(name)\", was applied to this copy."
-    }
+    /// other sentences it isn't localized. It is the same for every style: when the person's
+    /// switch puts the style's name in the file (PS8), the name goes in the action's `name`
+    /// parameter, never in the sentence, so text from an imported file can't add wording to a
+    /// signed sentence.
+    static let pictureStyleDescription = "A picture style the person chose was applied to this copy."
 
     /// The description of what happened to a file, in the manifest's own words.
     ///

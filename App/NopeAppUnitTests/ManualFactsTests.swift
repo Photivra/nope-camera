@@ -88,7 +88,7 @@ struct ManualFactsTests {
             "\(ColorLookupTable.sizeRange.lowerBound) to \(ColorLookupTable.sizeRange.upperBound)"
         },
         "pictureStyles.fileLimit": .compare { "\(CubeFile.maximumFileSize / 1_048_576) MB" },
-        "copies.heifBitDepthDefault": .compare { try FactWords.english(CopiesSettingsView.title(of: DevelopedFileOptions().heifBitDepth)) },
+        "copies.heifBitDepth": .compare { "\(FilesConfig.heifBitDepth.rawValue)-bit" },
         "copies.colorSpaces": .compare {
             FactWords.list(OutputColorSpace.allCases.map { CopiesSettingsView.name(of: $0) }, "or")
         },

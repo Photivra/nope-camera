@@ -4,11 +4,11 @@ title: Siri and Shortcuts
 summary: The actions Siri and the Shortcuts app can run in the app, and what they need first.
 kind: reference
 keywords: siri, shortcuts, automation, voice, hey siri, action, intent, take a photo with nope
-index: Siri; Shortcuts app; Actions, for Siri and Shortcuts; Take Photo, Siri action > #actions = intent.takePhoto; Take Bracket, Siri action > #actions = intent.takeBracket; Apply Preset, Siri action > #actions = intent.applyPreset; Choose Picture Style, Siri action > #actions = intent.choosePictureStyle; Automation (see); Switch Lens, Siri action > #actions = intent.switchLens; Turn the Light On or Off, Siri action > #actions = intent.setLight; Start Interval Shooting, Siri action > #actions = intent.startInterval; Stop Interval Shooting, Siri action > #actions = intent.stopInterval; Set Night Mode, Siri action > #actions = intent.nightModeSwitch; Set Focus Range, Siri action > #actions = intent.setFocusRange; Set Photo Size, Siri action > #actions = intent.setPhotoSize; Set Fast Shutter, Siri action > #actions = intent.setFastShutter; Set Focus on Faces, Siri action > #actions = intent.setFaceDetection; Open Assistant Access, Siri action > #actions = intent.openAssistantAccess; Open Help, Siri action > #actions = intent.openHelp; Open Quick Start, Siri action > #actions = intent.openQuickStart
-controls: intent.takePhoto, intent.takeBracket, intent.switchLens, intent.setLight, intent.startInterval, intent.stopInterval, intent.nightModeSwitch, intent.setFocusRange, intent.setPhotoSize, intent.setFastShutter, intent.setFaceDetection, intent.applyPreset, intent.choosePictureStyle, intent.openAssistantAccess, intent.openHelp, intent.openQuickStart
+index: Siri; Shortcuts app; Actions, for Siri and Shortcuts; Take Photo, Siri action > #actions = intent.takePhoto; Take Bracket, Siri action > #actions = intent.takeBracket; Apply Preset, Siri action > #actions = intent.applyPreset; Choose Picture Style, Siri action > #actions = intent.choosePictureStyle; Automation (see); Switch Lens, Siri action > #actions = intent.switchLens; Turn the Light On or Off, Siri action > #actions = intent.setLight; Start or Stop Interval Shooting, Siri action > #actions = intent.intervalShooting; Set Night Mode, Siri action > #actions = intent.nightModeSwitch; Set Focus Range, Siri action > #actions = intent.setFocusRange; Set Photo Size, Siri action > #actions = intent.setPhotoSize; Set Fast Shutter, Siri action > #actions = intent.setFastShutter; Set Focus on Faces, Siri action > #actions = intent.setFaceDetection; Open Assistant Access, Siri action > #actions = intent.openAssistantAccess; Open Help, Siri action > #actions = intent.openHelp; Open Quick Start, Siri action > #actions = intent.openQuickStart; Open Light Meter, Siri action > #actions = intent.openLightMeter
+controls: intent.takePhoto, intent.takeBracket, intent.switchLens, intent.setLight, intent.intervalShooting, intent.nightModeSwitch, intent.setFocusRange, intent.setPhotoSize, intent.setFastShutter, intent.setFaceDetection, intent.applyPreset, intent.choosePictureStyle, intent.openAssistantAccess, intent.openHelp, intent.openQuickStart, intent.openLightMeter
 since: 1.0.0
 related: assistant-access, open-the-camera, presets, picture-styles
-tests: ShortcutTests, ShortcutUITests, TakePhotoIntentUITests, OpenHelpIntentsUITests, AssistantAccessTests, ShortcutLimitTests
+tests: ShortcutTests, ShortcutUITests, TakePhotoIntentUITests, OpenHelpIntentsUITests, OpenLightMeterIntentUITests, AssistantAccessTests, ShortcutLimitTests
 ---
 
 An action that takes a photo or changes something works only after you turn on
@@ -20,13 +20,13 @@ An action that takes a photo or changes something works only after you turn on
 - **{ui:Assistant action: Take Bracket}**.
 - **{ui:Assistant action: Switch Lens}**.
 - **{ui:Turn the Light On or Off}**.
-- **{ui:Assistant action: Start Interval Shooting}** and **{ui:Assistant action: Stop Interval Shooting}**.
+- **{ui:Start or Stop Interval Shooting}**.
 - **{ui:Assistant action: Set Night Mode}**.
 - **{ui:Assistant action: Set Focus Range}**, **{ui:Assistant action: Set Photo Size}**,
   **{ui:Assistant action: Set Fast Shutter}** and **{ui:Assistant action: Set Focus on Faces}**.
 - **{ui:Assistant action: Apply Preset}** and **{ui:Assistant action: Choose Picture Style}**.
 - **{ui:Assistant action: Open the Camera}**, **{ui:Assistant action: Open Assistant Access}**,
-  **{ui:Open Help}** and **{ui:Open Quick Start}**. They change nothing and work with
+  **{ui:Open Help}**, **{ui:Open Quick Start}** and **{ui:Open Light Meter}**. They change nothing and work with
   Assistant Access off.
 
 Ask Siri, for example: “Take a photo with nope.”

@@ -181,7 +181,7 @@ struct HistogramView: View {
         .padding(NopeSpace.xs)
         .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Histogram", bundle: .module, comment: "Name of the live brightness histogram shown with the manual controls, and of its switch."))
+        .accessibilityLabel(Text("Histogram", bundle: .module, comment: "Name of the live brightness histogram over the picture, and of its switch."))
         .accessibilityValue(HistogramText.description(of: histogram.clipping))
         .accessibilityIdentifier("histogram")
     }
@@ -255,6 +255,17 @@ struct LiveReadoutView: View {
     /// small type, as a camera's readout does.
     static let lineSpacing: CGFloat = 1
 
+    /// The widest the readout gets, in points at the default text size; longer values wrap. It
+    /// holds the longest exposure line ("1/71,429 · ISO 12,096 · f/1.48 · Custom") on one line, so
+    /// the readout doesn't change its height as the exposure changes.
+    static let widest: CGFloat = 340
+
+    /// ``widest``, growing with the text size.
+    @ScaledMetric(relativeTo: .caption2) private var scaledWidest: CGFloat = Self.widest
+
+    /// The width the picture leaves the readout, in points.
+    @Environment(\.liveReadoutRoom) private var room
+
     /// Creates the readout.
     ///
     /// - Parameter rows: The lines.
@@ -264,26 +275,72 @@ struct LiveReadoutView: View {
 
     /// The lines.
     var body: some View {
-        Grid(alignment: .leading, horizontalSpacing: NopeSpace.xs, verticalSpacing: Self.lineSpacing) {
-            ForEach(rows) { row in
-                GridRow {
-                    Text(row.name)
-                        .foregroundStyle(NopeColor.label.opacity(0.85))
-                    Text(row.value)
-                        .foregroundStyle(NopeColor.label)
-                        .monospacedDigit()
+        // Without a limit the longest value set the readout's width: a camera with zero shutter lag
+        // and responsive capture on lists six names after Processing Off, wider than any iPhone,
+        // so the readout never fitted and never showed (``PictureOverlay``).
+        WidthLimitLayout(limit: min(scaledWidest, room)) {
+            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: NopeSpace.xs, verticalSpacing: Self.lineSpacing) {
+                ForEach(rows) { row in
+                    GridRow {
+                        Text(row.name)
+                            .foregroundStyle(NopeColor.label.opacity(0.85))
+                        Text(row.value)
+                            .foregroundStyle(NopeColor.label)
+                            .monospacedDigit()
+                    }
                 }
             }
+            .font(.caption2)
+            .padding(NopeSpace.xs)
+            .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
         }
-        .font(.caption2)
-        .padding(NopeSpace.xs)
-        .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(LiveReadoutText.title)
         .accessibilityValue(LiveReadoutText.spokenValue(of: rows))
         .accessibilityIdentifier("liveReadout")
         // The readout's Move actions, on the one element (``MovableOverlaysLayer``).
         .movableOverlayActionsFromEnvironment()
+    }
+}
+
+extension EnvironmentValues {
+    /// The width the live readout may take where it is drawn, in points: over the picture,
+    /// ``PictureOverlay`` sets what the picture leaves it. Without a limit elsewhere.
+    @Entry var liveReadoutRoom: CGFloat = .infinity
+}
+
+/// One view at its own width up to a limit; past the limit it is offered the limit, so its text
+/// wraps, also where the view is asked for its natural size (`fixedSize()`).
+struct WidthLimitLayout: Layout {
+    /// The widest the view gets, in points.
+    let limit: CGFloat
+
+    /// Creates the layout.
+    ///
+    /// - Parameter limit: The widest the view gets, in points.
+    init(limit: CGFloat) {
+        self.limit = limit
+    }
+
+    /// The width to offer the view.
+    ///
+    /// - Parameters:
+    ///   - proposed: The width offered to the layout, or `nil` for the natural width.
+    ///   - limit: The limit, in points.
+    /// - Returns: The smaller of the two.
+    static func offered(_ proposed: CGFloat?, limit: CGFloat) -> CGFloat {
+        min(proposed ?? .infinity, limit)
+    }
+
+    /// The view's size in the width offered.
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let offer = ProposedViewSize(width: Self.offered(proposal.width, limit: limit), height: proposal.height)
+        return subviews.reduce(CGSize.zero) { _, view in view.sizeThatFits(offer) }
+    }
+
+    /// Places the view in the whole of the space.
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.forEach { $0.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size)) }
     }
 }
 
@@ -330,11 +387,6 @@ enum LiveReadoutText {
     /// The readout's short name in the quick-controls tray, "Readout".
     static var shortTitle: Text {
         Text("Readout", bundle: .module, comment: "Name of the live camera readout in the quick-controls tray, where space is short; the full name is Live Camera Readout.")
-    }
-
-    /// The name of the choice that keeps the readout on screen in clean view.
-    static var pinTitle: Text {
-        Text("Keep Readout in Clean View", bundle: .module, comment: "Switch, and choice in the quick-controls tray: the live camera readout stays on screen when clean view hides the other controls.")
     }
 
     /// The readout's lines for a reading: several values share a line, separated by " · ", so

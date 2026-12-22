@@ -271,6 +271,8 @@ struct AppConfigurationTests {
         #expect(!save.toneCurveWithStyles)
         #expect(!save.alsoSaveUnmodified)
         #expect(!save.metadata.namesPictureStyle)
+        // Show Style Name changes no file: the camera names the active style unless turned off.
+        #expect(save.showsPictureStyleName)
     }
 
     // MARK: - Timings and thresholds (decision 211, item A18)

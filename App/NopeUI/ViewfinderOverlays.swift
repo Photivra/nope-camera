@@ -20,7 +20,7 @@ extension EnvironmentValues {
 ///
 /// Everything here is on screen only and never written to the photo (issues #40, #47, #51 and
 /// #52). Nothing takes touches, so the viewfinder's own gestures still work. The guides stay in
-/// clean view; the histogram doesn't, and the readout only when it is pinned.
+/// clean view; the histogram and the readout don't.
 ///
 /// It tells the model what the live analysis must measure and whether the readout is on, as
 /// the options and the screen change; both are turned off when the last copy of the overlays
@@ -61,15 +61,14 @@ struct ViewfinderOverlays: View {
     /// What the live analysis must measure now.
     private var needs: LiveAnalysisNeeds {
         guard model.live.isSupported, model.sessionStatus == .running else { return [] }
-        var needs = LiveAnalysisNeeds.needed(
-            for: options, manualControlsShown: model.manual.isEnabled, isCleanView: model.isCleanView)
+        var needs = LiveAnalysisNeeds.needed(for: options, isCleanView: model.isCleanView)
         // Focus peaking shows while an end of a focus bracket's range is set, whatever its
         // switch says (docs/design/BRACKETING.md, section 5).
         if model.bracketing.rangeEditing != nil { needs.insert(.focusPeaking) }
         return needs
     }
 
-    /// Whether the live readout is shown: on, supported, and not in clean view unless pinned.
+    /// Whether the live readout is shown: on, supported, and not in clean view.
     private var showsStats: Bool {
         options.showsLiveReadout(inCleanView: model.isCleanView) && model.live.isSupported && model.sessionStatus == .running
     }

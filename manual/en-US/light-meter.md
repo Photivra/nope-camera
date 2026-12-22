@@ -8,8 +8,8 @@ index: Light Meter > #open; Light Meter, in Q > #open = q.lightMeter; Meter scal
 screens: sheet.lightMeter, sheet.lightMeterTile
 controls: q.lightMeter
 since: 1.1.0
-related: manual-tools, manual-exposure, manual-controls
-tests: LightMeterTests, LightMeterUITests
+related: manual-tools, manual-exposure, manual-controls, open-the-camera
+tests: LightMeterTests, LightMeterUITests, OpenLightMeterIntentUITests
 ---
 
 It shows the camera meter's exposure value, {ui:at ISO 100 · reflected light}.
@@ -19,6 +19,8 @@ It shows the camera meter's exposure value, {ui:at ISO 100 · reflected light}.
 1. In **Q** or [Manual Tools](topic:manual-tools), tap **{ui:Light Meter}**.
 2. Read the value. The picture outlines the metered area.
 3. **{ui:Hold}** keeps the reading; **{ui:Resume}** reads live again.
+
+[Siri](topic:siri-and-shortcuts) opens it too.
 
 Past its range it shows **{ui:Too dark to meter}** or **{ui:Too bright to meter}**.
 

@@ -45,8 +45,6 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case copies = "settings.copies"
     /// The Development section of HEIF and JPEG Copies (issue #353; it replaces Look).
     case copiesDevelopment = "settings.copies.development"
-    /// HEIF Bit Depth, on HEIF and JPEG Copies.
-    case heifBitDepth = "settings.copies.heifBitDepth"
     /// Color Space, on HEIF and JPEG Copies.
     case colorSpace = "settings.copies.colorSpace"
     /// Copy Size, on HEIF and JPEG Copies.
@@ -71,6 +69,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case toneCurveWithStyles = "settings.pictureStyles.toneCurve"
     /// The Also Save Unmodified switch, on Picture Styles (plan decision PS23).
     case alsoSaveUnmodified = "settings.pictureStyles.alsoSaveUnmodified"
+    /// Show Style Name, on Picture Styles.
+    case showStyleName = "settings.pictureStyles.showStyleName"
 
     // Privacy.
 
@@ -160,8 +160,6 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case overlaysHistogram = "settings.overlays.histogram"
     /// Live Camera Readout, on Viewfinder Overlays.
     case overlaysLiveReadout = "settings.overlays.liveReadout"
-    /// Keep Readout in Clean View, on Viewfinder Overlays (shown while the readout is on).
-    case overlaysKeepReadout = "settings.overlays.keepReadout"
     /// Zebras, on Viewfinder Overlays (issue #207; design 12.4).
     case overlaysZebras = "settings.overlays.zebras"
     /// Zebra Level, on Viewfinder Overlays (shown while zebras are on).
@@ -257,9 +255,10 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .accessibilityShutterSound: .accessibility
         case .factoryDefaults, .saveCurrentSettings: .presets
         case .pairedWithRAW: .formats
-        case .copiesDevelopment, .heifBitDepth, .colorSpace, .copySize, .copiesRestoreDefaults:
+        case .copiesDevelopment, .colorSpace, .copySize, .copiesRestoreDefaults:
             .copies
-        case .pictureStyleInUse, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles, .alsoSaveUnmodified:
+        case .pictureStyleInUse, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles, .alsoSaveUnmodified,
+            .showStyleName:
             .pictureStyles
         case .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime, .detailsTimeZone,
             .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel, .detailsLensCorrections,
@@ -267,7 +266,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved, .detailsPictureStyleName:
             .details
         case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysHistogram,
-            .overlaysLiveReadout, .overlaysKeepReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
+            .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
         }
@@ -281,9 +280,10 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The group this item belongs to, or `nil` for Presets, which has none.
     var group: SettingsID? {
         switch self {
-        case .photos, .formats, .pairedWithRAW, .copies, .copiesDevelopment, .heifBitDepth, .colorSpace, .copySize,
+        case .photos, .formats, .pairedWithRAW, .copies, .copiesDevelopment, .colorSpace, .copySize,
             .copiesRestoreDefaults, .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles,
-            .toneCurveWithStyles, .alsoSaveUnmodified, .photoSize, .mirrorFrontCamera, .distortionCorrection:
+            .toneCurveWithStyles, .alsoSaveUnmodified, .showStyleName, .photoSize, .mirrorFrontCamera,
+            .distortionCorrection:
             .photos
         case .privacy, .details, .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime,
             .detailsTimeZone, .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel,
@@ -293,7 +293,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .privacy
         case .camera, .fastShutter, .focusOnFaces, .shootingModes, .pinch, .showNoRAWOnLensButtons, .shutterSound: .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
-            .overlaysFocusPeaking, .overlaysHistogram, .overlaysLiveReadout, .overlaysKeepReadout, .overlaysZebras,
+            .overlaysFocusPeaking, .overlaysHistogram, .overlaysLiveReadout, .overlaysZebras,
             .overlaysZebraLevel, .overlaysFalseColor,
             .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn,
             .dimAfter, .liveActivity:
@@ -648,8 +648,6 @@ enum SettingsText {
     static let copies = LocalizedStringResource("HEIF and JPEG Copies", bundle: bundle, comment: "Settings row and screen title: how the HEIF and JPEG copies are developed from the RAW, and their file options. HEIF, JPEG and RAW are file format names.")
     /// "Development".
     static let development = LocalizedStringResource("Settings section: Development", defaultValue: "Development", bundle: bundle, comment: "Section header on the HEIF and JPEG Copies page, and its Settings search result: how the app develops the HEIF and JPEG copies from the RAW (no tone curve). A heading, not a choice.")
-    /// "HEIF Bit Depth".
-    static let heifBitDepth = LocalizedStringResource("HEIF Bit Depth", bundle: bundle, comment: "Picker: bits per color channel of the HEIF copy. HEIF is a file format name.")
     /// "Color Space".
     static let colorSpace = LocalizedStringResource("Color Space", bundle: bundle, comment: "Picker: the color space of the HEIF and JPEG copies (Display P3 or sRGB).")
     /// "Copy Size".
@@ -658,8 +656,8 @@ enum SettingsText {
     static let restoreDefaults = LocalizedStringResource("Restore Defaults", bundle: bundle, comment: "Button that sets every file option back to its default.")
     /// "Picture Styles" (issue #362).
     static let pictureStyles = LocalizedStringResource("Picture Styles", bundle: bundle, comment: "Settings row and screen title: the person's own color styles (.cube files) that can be applied to the HEIF and JPEG copies.")
-    /// "Style in Use".
-    static let pictureStyleInUse = LocalizedStringResource("Style in Use", bundle: bundle, comment: "Picker on Picture Styles: which of the person's picture styles the HEIF and JPEG copies use now, or None.")
+    /// "Active Style".
+    static let pictureStyleInUse = LocalizedStringResource("Active Style", bundle: bundle, comment: "Picker on Picture Styles: which of the person's picture styles the HEIF and JPEG copies use now, or None.")
     /// "None", the choice of no picture style.
     static let noPictureStyle = LocalizedStringResource("Picture style: none", defaultValue: "None", bundle: bundle, comment: "The choice of no picture style: copies are saved without a style. Also the Picture Styles row's value then.")
     /// "Import .cube Files".
@@ -670,6 +668,8 @@ enum SettingsText {
     static let toneCurveWithStyles = LocalizedStringResource("Tone Curve with Styles", table: "Honesty", bundle: bundle, comment: "Switch on Picture Styles: a copy with a picture style is developed with Apple's standard tone curve before the style. Approved by the maintainer, 2026-12-21.")
     /// "Also Save Unmodified".
     static let alsoSaveUnmodified = LocalizedStringResource("Also Save Unmodified", table: "Honesty", bundle: bundle, comment: "Switch on Picture Styles: with a style in use, the copy without the style is saved too. Approved by the maintainer, 2026-12-21.")
+    /// "Show Style Name".
+    static let showStyleName = LocalizedStringResource("Show Style Name", bundle: bundle, comment: "Switch on Picture Styles: whether the camera shows the name of the picture style in use next to the photo format.")
     /// "Picture Style Name", on Details in Each Photo.
     static let pictureStyleName = LocalizedStringResource("Picture Style Name", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each Photo: whether a photo saved with a picture style names the style in its Content Credentials. Approved by the maintainer, 2026-12-21.")
     /// "Photo Size".
@@ -722,11 +722,9 @@ enum SettingsText {
     /// "Focus Peaking".
     static let focusPeaking = LocalizedStringResource("Focus Peaking", bundle: bundle, comment: "Name of the switch that highlights in-focus edges over the viewfinder.")
     /// "Histogram".
-    static let histogram = LocalizedStringResource("Histogram", bundle: bundle, comment: "Name of the live brightness histogram shown with the manual controls, and of its switch.")
+    static let histogram = LocalizedStringResource("Histogram", bundle: bundle, comment: "Name of the live brightness histogram over the picture, and of its switch.")
     /// "Live Camera Readout".
     static let liveReadout = LocalizedStringResource("Live Camera Readout", bundle: bundle, comment: "Name of the optional overlay that lists the camera's live technical values (shutter, ISO, focus, white balance, and so on), and of its switch.")
-    /// "Keep Readout in Clean View".
-    static let keepReadout = LocalizedStringResource("Keep Readout in Clean View", bundle: bundle, comment: "Switch, and choice in the quick-controls tray: the live camera readout stays on screen when clean view hides the other controls.")
     /// "Show Processed Marker".
     static let showProcessedMarker = LocalizedStringResource("Show Processed Marker", bundle: bundle, comment: "Switch and its Voice Control name: whether the camera shows the Processed marker before a photo on a lens that can't save RAW. \"Processed\" is the marker's word; use the same translation. RAW is a file format name.")
     /// "Show No RAW on Lens Buttons" (issue #267, string 529).
@@ -793,7 +791,6 @@ enum SettingsText {
         case .pairedWithRAW: pairedWithRAW
         case .copies: copies
         case .copiesDevelopment: development
-        case .heifBitDepth: heifBitDepth
         case .colorSpace: colorSpace
         case .copySize: copySize
         case .copiesRestoreDefaults: restoreDefaults
@@ -803,6 +800,7 @@ enum SettingsText {
         case .exportPictureStyles: exportPictureStyles
         case .toneCurveWithStyles: toneCurveWithStyles
         case .alsoSaveUnmodified: alsoSaveUnmodified
+        case .showStyleName: showStyleName
         case .photoSize: photoSize
         case .mirrorFrontCamera: mirrorFrontCamera
         case .distortionCorrection: distortionCorrection
@@ -843,7 +841,6 @@ enum SettingsText {
         case .overlaysFocusPeaking: focusPeaking
         case .overlaysHistogram: histogram
         case .overlaysLiveReadout: liveReadout
-        case .overlaysKeepReadout: keepReadout
         case .overlaysZebras: FalseColorText.zebrasTitle
         case .overlaysZebraLevel: FalseColorText.zebraLevelTitle
         case .overlaysFalseColor: FalseColorText.falseColorTitle
@@ -1281,7 +1278,7 @@ enum SettingsSearch {
             case .shutterSound: offersShutterSoundRow
             case .lastPhotoOpens: offersLastPhotoOpens
             case .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles,
-                .alsoSaveUnmodified:
+                .alsoSaveUnmodified, .showStyleName:
                 offersPictureStyles
             default: true
             }
