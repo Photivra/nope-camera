@@ -79,8 +79,9 @@ extension NopeAppUITests {
     }
 
     /// With no style turned on, a swipe either way on the picture shows the hint and leaves the
-    /// controls shown; Close removes it, and Picture Styles opens the page. The scrolling layout of
-    /// the largest text sizes has no swipe, so the hint is audited at the default size.
+    /// controls shown; Close removes it, and Picture Styles opens the page, where Show Swipe Hint
+    /// turns it off. The scrolling layout of the largest text sizes has no swipe, so the hint is
+    /// audited at the default size.
     @MainActor
     func testSidewaysSwipeWithNoStylesShowsTheHint() throws {
         let app = launch("manual")
@@ -100,5 +101,14 @@ extension NopeAppUITests {
         XCTAssertTrue(hint.appears(timeout: 5), "a swipe to the right shows the hint")
         app.buttons["pictureStyleHint.open"].tap()
         XCTAssertTrue(app.navigationBars["Picture Styles"].appears(timeout: 10), "the hint opens the page")
+
+        // Show Swipe Hint, turned off there: the camera's next swipe shows none.
+        let toggle = settingsElement(app, "settings.pictureStyles.showSwipeHint")
+        XCTAssertEqual(switchValue(toggle), "1", "Show Swipe Hint is on by default")
+        flipSwitch(toggle)
+        XCTAssertEqual(switchValue(toggle), "0")
+        closeSettingsToCamera(app)
+        swipePictureSideways(app, dx: -160)
+        XCTAssertFalse(hint.appears(timeout: 2), "the hint is turned off")
     }
 }
