@@ -387,9 +387,9 @@ extension NopeAppUITests {
         XCTAssertTrue(isoRow.appears(timeout: 5), "Film or Sensor ISO didn't come back")
     }
 
-    /// Sideways on an iPhone the page is two columns (the maintainer, 2026-12-22): the reading
-    /// with Resume on the leading side and Calculate with its result on the trailing side, all
-    /// on screen without scrolling, and the page passes the audit there. A UI test, because the
+    /// Sideways on an iPhone the page is two columns (the maintainer, 2026-12-22): the picture
+    /// alone on the leading side, and the reading with Resume above Calculate on the trailing
+    /// side, which scrolls on its own to the result, and the page passes the audit there. A UI test, because the
     /// layout follows the window's height class, which only a turned device gives; the choice
     /// itself is unit-tested in LightMeterLayoutTests.
     @MainActor
@@ -407,12 +407,21 @@ extension NopeAppUITests {
         let resume = app.buttons["lightMeterHold"]
         let calculate = app.segmentedControls["lightMeterCalculate"]
         let result = app.descendants(matching: .any)["lightMeterResult"]
-        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { result.isHittable }, "the result needs scrolling")
-        XCTAssertTrue(reading.isHittable, "the reading needs scrolling")
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { reading.isHittable }, "the reading needs scrolling")
         XCTAssertTrue(resume.isHittable, "Resume needs scrolling")
         XCTAssertTrue(calculate.isHittable, "Calculate needs scrolling")
-        XCTAssertLessThan(reading.frame.maxX, calculate.frame.minX, "the reading isn't beside Calculate")
+        XCTAssertLessThan(reading.frame.maxY, calculate.frame.minY, "the reading isn't above Calculate")
+        XCTAssertGreaterThan(reading.frame.minX, app.windows.firstMatch.frame.midX, "the reading isn't on the trailing side")
         try pageAudit(app)
+        // The trailing side scrolls on its own; a swipe on it reaches the result.
+        var swipes = 0
+        while !result.isHittable && swipes < 4 {
+            calculate.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(result.isHittable, "the trailing side didn't scroll to the result")
+        XCTAssertTrue(result.label.hasPrefix("Shutter"), result.label)
+        XCTAssertTrue(result.label.contains("Nearest third of a stop."), result.label)
     }
 
     /// With ISO worked out, at the largest text size Calculate is a menu row (5.9), in Night
