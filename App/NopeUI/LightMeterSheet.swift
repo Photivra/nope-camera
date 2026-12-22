@@ -207,11 +207,13 @@ struct LightMeterSheet: View {
             reading
             holdButton(fullWidth: true)
         } else {
-            HStack(spacing: NopeSpace.s) {
+            HStack(alignment: .center, spacing: NopeSpace.s) {
                 reading
                     .frame(maxWidth: .infinity, alignment: .leading)
                 holdButton(fullWidth: false)
+                    // Its own width and height: without this the button took the row's height.
                     .fixedSize()
+                    .layoutPriority(1)
             }
         }
     }
@@ -405,21 +407,18 @@ struct LightMeterSheet: View {
                 heldArea = nil
             }
         } label: {
-            Group {
+            // Symbol and word side by side, written out rather than a `Label`, whose style may
+            // drop the word in a compact row (seen beside the reading on the Simulator).
+            HStack(spacing: NopeSpace.xs) {
+                Image(systemName: held == nil ? "pause.fill" : "play.fill")
+                    .accessibilityHidden(true)
                 if held == nil {
-                    Label {
-                        Text("Hold", bundle: .module, comment: "Light Meter page: button that keeps the current reading on the page.")
-                    } icon: {
-                        Image(systemName: "pause.fill")
-                    }
+                    Text("Hold", bundle: .module, comment: "Light Meter page: button that keeps the current reading on the page.")
                 } else {
-                    Label {
-                        Text("Resume", bundle: .module, comment: "Light Meter page: button that returns from a held reading to the live one.")
-                    } icon: {
-                        Image(systemName: "play.fill")
-                    }
+                    Text("Resume", bundle: .module, comment: "Light Meter page: button that returns from a held reading to the live one.")
                 }
             }
+            .lineLimit(1)
             .frame(maxWidth: fullWidth ? .infinity : nil)
         }
         .controlSize(.large)
