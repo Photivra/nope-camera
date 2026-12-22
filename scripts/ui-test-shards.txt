@@ -128,6 +128,7 @@
 4 1 NopeAppUITests/testColumnLayoutOrder 1 62
 3 4 NopeAppUITests/testCommandQuestionMarkOpensHelp 1 46
 5 7 NopeAppUITests/testCompareBarButtonsAreReadable 200 269
+2 2 NopeAppUITests/testCompareDetailsHeadingGrowsWithTheTextSize 5e 100e
 5 4 NopeAppUITests/testCompareDividerTrackFollowsTheAppearance 94 78
 9 4 NopeAppUITests/testCompareSavedStatusShowsUnderTheControls 65 56
 3 3 NopeAppUITests/testCompareViewAtTheLargestTextSizeAndRightToLeft 83 56

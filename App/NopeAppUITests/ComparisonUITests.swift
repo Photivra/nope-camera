@@ -258,6 +258,34 @@ extension NopeAppUITests {
         }
     }
 
+    /// The first group's heading on Compare's Details page is larger at each of three text sizes,
+    /// the default, the largest before the accessibility sizes and the largest: the measurement
+    /// behind `isMeasuredCompareHeadingFinding`, on iPad, where the audit reported the heading. A
+    /// UI test, because the size the system draws a list's heading at can only be measured in the
+    /// running app.
+    @MainActor
+    func testCompareDetailsHeadingGrowsWithTheTextSize() throws {
+        guard isPad else { throw XCTSkip("The audit checks the heading's Dynamic Type on iPhone.") }
+        var areas: [CGFloat] = []
+        for category in ["L", "XXXL", "AccessibilityXXXL"] {
+            let app = launch("allow", extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
+            allowCamera(app)
+            takeComparisonShot(app)
+            _ = waitForPictures(app)
+            app.buttons["Details"].tap()
+            XCTAssertTrue(app.navigationBars["Details"].appears(timeout: 5), category)
+            let heading = app.staticTexts[Self.measuredCompareHeading].firstMatch
+            // At the largest size the heading starts below the window, and the list makes no
+            // element for a row it hasn't laid out.
+            scrollUntilHittable(app, heading)
+            XCTAssertTrue(heading.isHittable, "the heading at \(category)")
+            NSLog("Compare heading at %@: %@", category, String(describing: heading.frame))
+            areas.append(heading.frame.width * heading.frame.height)
+            app.terminate()
+        }
+        XCTAssertNil(Self.firstSizeNotLarger(areas), "the heading doesn't grow at each size: \(areas)")
+    }
+
     /// Whether the system's glass is drawn behind a bar button: the most common color inside the
     /// button's frame differs from the bar's own color, read halfway between the button and the
     /// title, by more than ``glassEdgeDifference`` in red, green or blue.

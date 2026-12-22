@@ -1386,6 +1386,11 @@ other finding fails the test:
     popover (184.5 points wide beside the switch at the default size) as text that may be
     clipped at larger sizes, while screenshots show both whole, the title also at the largest
     text size, where it wraps onto three lines;
+  - on iPad, "Dynamic Type font sizes are partially unsupported" on the heading "Only in iPad
+    Version" of Compare's Details page (`isMeasuredCompareHeadingFinding`; issue #290). The page
+    starts with what each photo is, and the audit enlarges that text above the heading. The
+    iPad Air 11-inch (M4) Simulator (iOS 27.2) reported it in all three rounds, the iPhone 18
+    Pro not at all. `testCompareDetailsHeadingGrowsWithTheTextSize` measures the heading;
   - on iPad, the Dynamic Type check of the Photo Format popover after it was scrolled, an open
     finding: at the largest text size the audit reported the Show Processed Marker switch's
     title, scrolled to the popover's top edge, as "Dynamic Type font sizes are unsupported",
@@ -1772,6 +1777,28 @@ taps on the picture between the status chips, and without an axis it didn't size
 Whether a card keeps its state across that point is not tested; check it on the iPhone 13 mini
 Simulator at the Extra Extra Extra Large text size: open the Interval card, change its count,
 then open and close the White Balance dial, and record whether the count stays.
+
+### The audit finding on the iPhone 13 mini Simulator (issue #290)
+
+On the iPhone 13 mini Simulator the audits of the camera and of Compare fail with "Potentially
+inaccessible text" with no element, in every round. No CI device is a 13 mini, and no rule sets
+the finding aside. Its cause isn't proven. Measured on 2026-12-22 with the element detection
+check alone, each count the same in two rounds:
+
+| Simulator | Camera, Single | Compare | The app's Settings | Safari |
+|---|---|---|---|---|
+| iPhone 13 mini (375 points wide), iOS 27.2 and 26.5 | 1 | 2 | 0 | 3 |
+| iPhone SE (3rd generation, 375 points wide), iOS 27.2 | 0 | 0 | 0 | 0 |
+| iPhone 18 Pro (402 points wide), iOS 27.2 | 0 | 0 | 0 | 0 |
+
+- It isn't the bottom stack scrolling (`ScrollingWhenTaller`): it is reported with no card open
+  and without the Dynamic Type check, which is what enlarges the text.
+- With one control at a time painted over, the camera's finding goes away when either Manual
+  Controls or the Wide lens button beside it is covered, and stays with any of the other ten
+  controls covered. With everything but one control covered, it is never reported.
+
+So it follows from neighboring controls being visible together on that Simulator, not from one
+unlabeled or cut text. Not checked: VoiceOver on an iPhone 12 mini or 13 mini.
 
 ### The watch tests at the largest text size (issue #198)
 

@@ -773,6 +773,7 @@ final class NopeAppUITests: XCTestCase {
                 || (!checksContrast && issue.auditType == .dynamicType && issue.element == nil)
                 || Self.isOpenIPadFinding(issue)
                 || Self.isCompareBarTextFinding(issue, in: app)
+                || Self.isMeasuredCompareHeadingFinding(issue, in: app)
                 || self.isApprovedAuditException(issue)
                 || Self.isMeasuredDynamicTypeFinding(issue)
                 || Self.isMeasuredShutterSoundRowFinding(issue, in: app)
@@ -1094,6 +1095,24 @@ final class NopeAppUITests: XCTestCase {
                 && (element.identifier == "settings.assistantAccess.switch" || element.label.contains("Lets Siri, Shortcuts"))
         }
         return false
+    }
+
+    /// The first group's heading on Compare's Details page on iPad.
+    static let measuredCompareHeading = "Only in iPad Version"
+
+    /// Whether an issue is a Dynamic Type finding on ``measuredCompareHeading`` on Compare's
+    /// Details page on iPad. The page starts with what each photo is (issue #290), and the audit
+    /// enlarges the text where it is, so that text grows above the heading. On the iPad Air
+    /// 11-inch (M4) Simulator (iOS 27.2) the audit reported the heading in each of its three
+    /// rounds; on the iPhone 18 Pro Simulator it reported nothing.
+    /// `testCompareDetailsHeadingGrowsWithTheTextSize` measures the heading instead. Only this
+    /// check, on this text, on this page and on iPad, is skipped.
+    @MainActor
+    private static func isMeasuredCompareHeadingFinding(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
+        guard UIDevice.current.userInterfaceIdiom == .pad, issue.auditType == .dynamicType,
+            issue.currentElement?.label == measuredCompareHeading
+        else { return false }
+        return app.navigationBars["Details"].exists && app.descendants(matching: .any)["Comparison"].exists
     }
 
     /// Whether an issue is "Dynamic Type font sizes are partially unsupported" on Details in the
