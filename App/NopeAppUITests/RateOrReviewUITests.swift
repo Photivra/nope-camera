@@ -31,17 +31,18 @@ extension NopeAppUITests {
         return app
     }
 
-    /// The source code link, by its VoiceOver name, whatever element type it is reported as.
+    /// Report a Problem on GitHub, the last row before the App Store section, whatever element
+    /// type it is reported as.
     @MainActor
-    func sourceCodeLink(_ app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Source code address")).firstMatch
+    func reportProblemLink(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: Self.reportProblemRow).firstMatch
     }
 
     @MainActor
     func testRateOrReviewIsHiddenWithoutAnAppStoreID() throws {
         let app = openAbout(Self.noAppStoreID)
         scrollToTheEndOfTheSettingsPage(app)
-        XCTAssertTrue(sourceCodeLink(app).exists, "the page's end is on screen")
+        XCTAssertTrue(reportProblemLink(app).exists, "the page's end is on screen")
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: Self.rateOrReviewRow).firstMatch.exists)
         XCTAssertFalse(element(app, containing: Self.rateOrReviewFooter).exists)
         XCTAssertFalse(app.staticTexts["App Store"].exists)
@@ -66,7 +67,7 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: Self.rateOrReviewFooter).exists)
         // Last: below Report a Problem on GitHub, the section before it. The source code link,
         // further up, may be scrolled off the screen, where the list holds no row for it.
-        let problem = app.descendants(matching: .any).matching(identifier: Self.reportProblemRow).firstMatch
+        let problem = reportProblemLink(app)
         XCTAssertTrue(problem.exists, "Report a Problem on GitHub is on screen with the row")
         XCTAssertLessThan(problem.frame.minY, row.frame.minY)
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
