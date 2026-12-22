@@ -97,6 +97,32 @@ struct PictureStyleHardeningTests {
         #expect(reads.value == 2)
     }
 
+    @Test func aTableThatCantBeReadNowIsTriedAgain() throws {
+        let table = try Self.table()
+        let readable = Counter()
+        let source = PictureStyleTableSource(reading: { readable.value == 0 ? .unavailable : .table(table) })
+        #expect(source.table == nil)
+        readable.increment()
+        #expect(source.table == table)
+        // In the store: a table file that is there but can't be opened is tried again.
+        let store = Self.store()
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: store.tableURL(PictureStyleLibraryTests.id(1)).path)
+            try? FileManager.default.removeItem(at: store.folder)
+        }
+        try store.save([Self.style(table, number: 1)])
+        let loaded = store.load()
+        #expect(PictureStyleFileStore.missingOrUnavailable(store.tableURL(PictureStyleLibraryTests.id(1))) == .unavailable)
+        #expect(PictureStyleFileStore.missingOrUnavailable(store.folder.appendingPathComponent("gone")) == .damaged)
+        let url = store.tableURL(PictureStyleLibraryTests.id(1))
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: url.path)
+        if (try? FileHandle(forReadingFrom: url)) == nil {
+            #expect(loaded.first?.table == nil)
+        }
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: url.path)
+        #expect(loaded.first?.table == table)
+    }
+
     @Test func stylesCompareTheirTablesOnlyWhenTheirSourcesDiffer() throws {
         let table = try Self.table()
         let source = PictureStyleTableSource { nil }
@@ -172,6 +198,17 @@ struct PictureStyleHardeningTests {
         try Data([1]).write(to: store.tableURL(id).appendingPathComponent("x"))
         #expect(store.load().first?.table == table)
         #expect(FileManager.default.fileExists(atPath: store.legacyTableURL(id).path))
+    }
+
+    @Test func anEarlierBuildsTableRemovedAfterLoadingHasNoTable() throws {
+        let store = Self.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        let id = PictureStyleLibraryTests.id(1)
+        try Self.writeIndex([.init(id: id, name: "Old", isEnabled: true)], in: store)
+        try Data(Self.table().cubeText(title: nil).utf8).write(to: store.legacyTableURL(id))
+        let loaded = store.load()
+        try FileManager.default.removeItem(at: store.legacyTableURL(id))
+        #expect(loaded.first?.table == nil)
     }
 
     @Test func anEarlierBuildsTableThatIsTooLargeOrDamagedIsLeftOut() throws {

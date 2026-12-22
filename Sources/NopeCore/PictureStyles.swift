@@ -47,7 +47,7 @@ public final class PictureStyles {
     /// Whether ``library`` was read from the store. `false` when the store couldn't be read at
     /// launch, as while the device is locked: the library then shows no styles until
     /// ``reloadIfNeeded()`` reads it, and nothing is written over the stored one meanwhile.
-    private var isLoaded: Bool
+    public private(set) var isLoaded: Bool
 
     /// Reads the stored styles when they couldn't be read before and can be now, as after the
     /// device is unlocked. The app calls it when it becomes active, and every intent calls it

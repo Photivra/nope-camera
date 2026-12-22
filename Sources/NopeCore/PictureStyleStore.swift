@@ -145,6 +145,11 @@ public struct PictureStyleFileStore: PictureStyleStoring {
 
     /// Reads the index, and checks that each style's table is there, without reading the tables.
     ///
+    /// While the library can't be read (``isReadable`` is `false`, as while the device is locked)
+    /// this returns no styles, and ``save(_:)`` refuses to write; a caller that keeps what
+    /// `load()` returned must read again once ``isReadable`` is `true`, before it saves, as
+    /// ``PictureStyles`` does.
+    ///
     /// An index that is missing, larger than ``maximumIndexSize`` or that isn't a JSON list
     /// reads as the styles of the table files in the folder (``recovered()``).
     /// An entry that doesn't decode, repeats an identifier, has a name that cleans to nothing,
@@ -217,22 +222,23 @@ public struct PictureStyleFileStore: PictureStyleStoring {
         {
             let length = ColorLookupTable.storedLength(size: size)
             return PictureStyleTableSource {
-                guard let data = Self.read(url, atMost: length) else { return nil }
-                return try? ColorLookupTable(storedData: data)
+                guard let data = Self.read(url, atMost: length) else { return Self.missingOrUnavailable(url) }
+                return (try? ColorLookupTable(storedData: data)).map(PictureStyleTableSource.Reading.table) ?? .damaged
             }
         }
         let legacy = legacyTableURL(id)
         guard Self.isRegularFile(legacy), let size = Self.fileSize(legacy), size <= CubeFile.maximumFileSize
         else { return nil }
-        return PictureStyleTableSource {
-            guard let data = Self.read(legacy, atMost: CubeFile.maximumFileSize),
-                let table = try? ColorLookupTable(cubeFile: data)
-            else { return nil }
+        return PictureStyleTableSource { () -> PictureStyleTableSource.Reading in
+            guard let data = Self.read(legacy, atMost: CubeFile.maximumFileSize) else {
+                return Self.missingOrUnavailable(legacy)
+            }
+            guard let table = try? ColorLookupTable(cubeFile: data) else { return .damaged }
             // Kept in the binary form from now on; if that fails, the `.cube` file stays.
             if (try? table.storedData.write(to: url, options: [.atomic, .completeFileProtection])) != nil {
                 try? FileManager.default.removeItem(at: legacy)
             }
-            return table
+            return .table(table)
         }
     }
 
@@ -276,6 +282,15 @@ public struct PictureStyleFileStore: PictureStyleStoring {
         } catch {
             throw .writeFailed
         }
+    }
+
+    /// A table file that couldn't be read: damaged when it is gone, unavailable when it is there,
+    /// as while the device is locked, so it is tried again later.
+    ///
+    /// - Parameter url: The file.
+    /// - Returns: The reading.
+    static func missingOrUnavailable(_ url: URL) -> PictureStyleTableSource.Reading {
+        FileManager.default.fileExists(atPath: url.path) ? .unavailable : .damaged
     }
 
     /// Whether a path is a regular file, not a link or a folder.

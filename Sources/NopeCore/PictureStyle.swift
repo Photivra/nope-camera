@@ -93,12 +93,23 @@ public struct PictureStyle: Identifiable, Equatable, Sendable {
 /// It is shared by the copies of a style, so a table is read at most once. A lock makes it safe
 /// to ask from any thread.
 final class PictureStyleTableSource: @unchecked Sendable {
+    /// What one attempt to read a stored table found.
+    enum Reading: Equatable {
+        /// The table, checked.
+        case table(ColorLookupTable)
+        /// The file is missing or fails the checks: it never will be read.
+        case damaged
+        /// The file is there but can't be opened now, as while the device is locked: the next
+        /// ask tries again.
+        case unavailable
+    }
+
     /// What the source holds.
     private enum State {
         /// The table.
         case loaded(ColorLookupTable)
         /// A file not read yet, and how to read it.
-        case stored(@Sendable () -> ColorLookupTable?)
+        case stored(@Sendable () -> Reading)
         /// A file that couldn't be read.
         case failed
     }
@@ -116,14 +127,22 @@ final class PictureStyleTableSource: @unchecked Sendable {
         state = .loaded(table)
     }
 
-    /// A source that reads its table the first time it is asked for.
+    /// A source that reads its table the first time it is asked for; `nil` reads as damaged.
     ///
     /// - Parameter read: Reads and checks the table, or returns `nil`; called at most once.
-    init(read: @escaping @Sendable () -> ColorLookupTable?) {
-        state = .stored(read)
+    convenience init(read: @escaping @Sendable () -> ColorLookupTable?) {
+        self.init(reading: { read().map(Reading.table) ?? .damaged })
     }
 
-    /// The table, read now if it wasn't yet, or `nil` when it couldn't be read.
+    /// A source that reads its table when it is asked for, until a reading is the table or
+    /// finds it damaged.
+    ///
+    /// - Parameter reading: Reads and checks the table.
+    init(reading: @escaping @Sendable () -> Reading) {
+        state = .stored(reading)
+    }
+
+    /// The table, read now if it wasn't yet, or `nil` when it is damaged or can't be read now.
     var table: ColorLookupTable? {
         lock.withLock {
             switch state {
@@ -132,12 +151,16 @@ final class PictureStyleTableSource: @unchecked Sendable {
             case .failed:
                 return nil
             case .stored(let read):
-                guard let table = read() else {
+                switch read() {
+                case .table(let table):
+                    state = .loaded(table)
+                    return table
+                case .damaged:
                     state = .failed
                     return nil
+                case .unavailable:
+                    return nil
                 }
-                state = .loaded(table)
-                return table
             }
         }
     }

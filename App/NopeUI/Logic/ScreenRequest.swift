@@ -83,13 +83,23 @@ public final class ScreenRequest {
     /// - Returns: Whether the file was taken.
     @discardableResult
     public func requestPictureStyleImport(_ url: URL) -> Bool {
-        let folder = inbox.standardizedFileURL.resolvingSymlinksInPath().path + "/"
         guard url.isFileURL, url.pathExtension.lowercased() == PictureStyleName.cubeExtension,
-            url.standardizedFileURL.resolvingSymlinksInPath().path.hasPrefix(folder)
+            Self.comparablePath(url).hasPrefix(Self.comparablePath(inbox) + "/")
         else { return false }
         pictureStyleFiles.append(url)
         pictureStylesCount += 1
         return true
+    }
+
+    /// A path to compare: standardized, with links resolved and without a leading `/private`,
+    /// because iOS names the same container `/var/...` or `/private/var/...` (`/var` is a link to
+    /// `/private/var`), and `resolvingSymlinksInPath` drops `/private` only for a file that exists.
+    ///
+    /// - Parameter url: A file URL.
+    /// - Returns: The path.
+    static func comparablePath(_ url: URL) -> String {
+        let path = url.standardizedFileURL.resolvingSymlinksInPath().path
+        return path.hasPrefix("/private/") ? String(path.dropFirst("/private".count)) : path
     }
 
     /// Takes the files waiting to be imported, so each is imported once.

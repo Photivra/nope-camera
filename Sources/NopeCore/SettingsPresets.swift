@@ -602,8 +602,14 @@ public final class SettingsPresets {
     /// - Returns: ``PresetNotice/pictureStyleUnavailable`` when its style couldn't be chosen.
     private func applyPictureStyles(of preset: SettingsPreset) -> [PresetNotice] {
         guard let pictureStyles else { return [] }
+        // A library that can't be read yet, as while the device is locked, is left alone, and so
+        // is the chosen style: it isn't known to be gone.
+        pictureStyles.reloadIfNeeded()
+        guard pictureStyles.isLoaded else { return [] }
         if let ids = preset.enabledPictureStyles { pictureStyles.setEnabledStyles(Set(ids)) }
-        guard let chosen = settings.save.chosenPictureStyle, CameraModel.pictureStyle(chosen, in: pictureStyles.library) == nil
+        // Only a chosen style that was deleted or turned off is cleared; one whose table can't
+        // be read now stays chosen.
+        guard let chosen = settings.save.chosenPictureStyle, pictureStyles.library.style(chosen)?.isEnabled != true
         else { return [] }
         settings.setChosenPictureStyle(nil)
         return [.pictureStyleUnavailable]

@@ -61,6 +61,9 @@ struct ScreenRequestTests {
         #expect(!request.requestPictureStyleImport(URL(filePath: "/Inbox/../Other/Warm.cube")))
         #expect(!request.requestPictureStyleImport(URL(filePath: "/InboxOther/Warm.cube")))
         #expect(ScreenRequest().inbox == PictureStyleFileReader.inbox)
+        // The same folder named through /private is the same folder.
+        #expect(ScreenRequest(inbox: URL(filePath: "/var/Inbox")).requestPictureStyleImport(URL(filePath: "/private/var/Inbox/A.cube")))
+        #expect(ScreenRequest(inbox: URL(filePath: "/private/var/Inbox")).requestPictureStyleImport(URL(filePath: "/var/Inbox/A.cube")))
         #expect(!request.requestPictureStyleImport(try #require(URL(string: "https://example.com/Warm.cube"))))
         #expect(!request.requestPictureStyleImport(try #require(URL(string: "nope://open"))))
         #expect(!request.requestPictureStyleImport(URL(filePath: "/Inbox/Styles.zip")))
