@@ -37,7 +37,7 @@ struct LightMeterLayoutTests {
     @Test func thePictureTakesWhatTheRestLeaves() {
         #expect(LightMeterLayout.columnPictureHeight(pictureHeight: 226, spareHeight: 96, pageHeight: 807) == 322)
         #expect(LightMeterLayout.columnPictureHeight(pictureHeight: 322, spareHeight: -20, pageHeight: 807) == 302)
-        #expect(LightMeterLayout.columnPictureHeight(pictureHeight: 226, spareHeight: -40, pageHeight: 800) == 224)
+        #expect(LightMeterLayout.columnPictureHeight(pictureHeight: 226, spareHeight: -40, pageHeight: 800) == 800 * LightMeterLayout.column.pictureShareOfPage)
         #expect(LightMeterLayout.columnPictureHeight(pictureHeight: 226, spareHeight: 0, pageHeight: 807) == 226)
     }
 

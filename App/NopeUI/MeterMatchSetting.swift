@@ -69,7 +69,7 @@ enum MeterMatchText {
     static func pageLineWords(_ match: MeterMatch) -> String {
         let amount = amount(match)
         let count = pluralCount(match)
-        return String(localized: "Calibration: page line", defaultValue: "Calibration: \(amount) \(count) stops", table: "Honesty", bundle: .module, comment: "Light Meter page, under the exposure value, shown only while Calibration in Settings is set: the value and the settings for another camera include this many thirds of a stop, with its sign, such as +1/3 stop or +2/3 stops. The second argument is not shown: it only picks stop or stops (1 for one third and for one whole stop). Calibration is the setting's name, the maintainer's (2026-12-22); the line claims no accuracy. Awaits the maintainer's approval (issue #391).")
+        return String(localized: "Calibration: page line", defaultValue: "Calibration: \(amount) \(count) stops", table: "Honesty", bundle: .module, comment: "Light Meter page, under the exposure value, shown only while Calibration in Settings is set: the value and the settings for another camera include this many thirds of a stop, with its sign, such as +1/3 stop or +2/3 stops. The second argument is not shown: it only picks stop or stops (1 for one third and for one whole stop). Calibration is the setting's name, the maintainer's (2026-12-22); the line claims no accuracy. Follows the maintainer's rename of the setting to Calibration, 2026-12-22 (issue #391).")
     }
 
     /// What the setting does, under its name. Honesty wording.
