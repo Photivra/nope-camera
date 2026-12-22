@@ -32,11 +32,12 @@ enum LightMeterLayout: Equatable {
     /// In one column a fifth, so the reading, Metering and the calculation fit one iPhone screen
     /// at the default text size (the maintainer, 2026-12-22; it was a third in 1.1). Side by side
     /// the leading column holds only the picture, the reading and Metering, so the picture takes
-    /// up to half of the height.
+    /// up to a third of the height: at a half, Metering fell below an iPhone 18 Pro's landscape
+    /// screen when the held reading's line wrapped (Simulator, 2026-12-22).
     var pictureShareOfPage: CGFloat {
         switch self {
         case .column: 1.0 / 5
-        case .sideBySide: 1.0 / 2
+        case .sideBySide: 1.0 / 3
         }
     }
 }

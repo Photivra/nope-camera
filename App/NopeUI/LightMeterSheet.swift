@@ -243,7 +243,7 @@ struct LightMeterSheet: View {
 
     /// The live picture with the metered area outlined (36.3). It keeps running while the
     /// reading is held. The whole frame is shown, upright, in the camera screen's shape, at most
-    /// a fifth of the page high in one column and half of it side by side (``LightMeterLayout/pictureShareOfPage``); night mode's red reaches it with the rest of the page.
+    /// a fifth of the page high in one column and a third of it side by side (``LightMeterLayout/pictureShareOfPage``); night mode's red reaches it with the rest of the page.
     ///
     /// In Spot a tap moves the spot to the tapped point (``canMoveSpot``), and the picture is one
     /// adjustable element, "Metering Spot", whose value is the nearest of the nine places;
