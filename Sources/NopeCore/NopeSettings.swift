@@ -1239,9 +1239,12 @@ public final class NopeSettings {
         /// The key of the burst count setting, which 1.0.0 stored (issue #121) and 1.1.0 removed (issue
         /// #180). A 1.0.0 value is deleted at launch (``retiredKeys``) and ignored in a preset.
         static let removedBurstLimit = "NopeSettings.burstLimit"
+        /// The key of Keep Readout in Clean View, which 1.0.0 and 1.1.0 stored (issue #52) and
+        /// 1.2.0 removed. A stored value is deleted at launch (``retiredKeys``) and ignored in a preset.
+        static let removedReadoutPin = "NopeSettings.overlays.pinsLiveReadout"
         /// The keys of removed settings: deleted from the store at launch, and never written back
         /// from a snapshot or a preset saved by an older version.
-        static let retiredKeys: Set<String> = [removedBurstLimit]
+        static let retiredKeys: Set<String> = [removedBurstLimit, removedReadoutPin]
         /// Whether Shutter Sound is on, a Boolean; missing reads as on, the default, and is
         /// never written at launch (issue #233). Inside ``SharedSettingsStore/keyPrefix``, so
         /// the Lock Screen camera's snapshot carries it; presets leave it out

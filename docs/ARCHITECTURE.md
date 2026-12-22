@@ -937,7 +937,7 @@ legend and the readout take a touch, to be moved (below); every other touch reac
 - **Live analysis** (`LiveViewModel`, `CameraModel.live`, `LiveViewBackend`): focus peaking,
   the histogram with clipping indicators, zebras and false color. `SystemLiveView` adds an `AVCaptureVideoDataOutput`
   only while one of them is shown (`LiveAnalysisNeeds`: peaking whenever on; the histogram only
-  with the manual controls and outside clean view). It delivers preview-sized frames with the
+  outside clean view). It delivers preview-sized frames with the
   `.photo` preset; at most four a second (two in Low Power Mode or at serious heat, none at
   critical heat, `LiveUpdateRate`) are sampled to about 160 × 120 cells (`LumaSampler`), turned to
   the viewfinder's orientation and analyzed (`Histogram`, `FocusPeakingMap`). The photo output
@@ -969,14 +969,14 @@ legend and the readout take a touch, to be moved (below); every other touch reac
 - **Live camera readout** ("stats for nerds"): the values AVFoundation reports
   (`CameraStatsReading`), built from the camera readings' own key-value observations (at most
   four a second) while the readout is shown; no second set of observations and no video. Hidden
-  in clean view unless pinned (`OverlayOptions.pinsLiveReadout`, "Keep Readout in Clean View",
-  `OverlayOptions.showsLiveReadout(inCleanView:)`).
+  in clean view (`OverlayOptions.showsLiveReadout(inCleanView:)`).
 - **Moving the histogram, legend and readout** (issue #259; `docs/design/release-1.2.md`,
-  section 13, decision 171 (b)): each can be dragged after a touch and hold, or moved with the
+  section 13, decision 171 (b)): each can be dragged, or moved with the
   Move actions, and stays where it is dropped. Where it may stay is decided in `NopeCore` by
   `OverlayPlacement` (inside the picture, a margin from its edges, off every control and other
   overlay; the nearest free place when dropped on one; steps of a tenth of the picture), with no
-  sizes of its own, so any interface can use it. The places are `OverlayOptions.places`
+  sizes of its own, so any interface can use it. The app's `MovableOverlayFrames` lets an overlay
+  still in its own row make way for a moved one, where there is room. The places are `OverlayOptions.places`
   (`OverlayPlaces`): each overlay's center as fractions of the picture from its leading and top
   edges, per `OverlayLayout` (stacked upright, stacked sideways, column), stored under one key
   and so in presets and the Lock Screen camera's snapshot. A preset saved before 1.2.0 holds no

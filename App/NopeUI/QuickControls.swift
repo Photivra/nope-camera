@@ -165,7 +165,7 @@ enum QuickControls {
         focusPeaking,
         grid,
         level,
-        withValue(liveReadout, readoutValue),
+        liveReadout,
         night,
         lightMeter,
         compare,
@@ -178,33 +178,6 @@ enum QuickControls {
     /// - Parameter context: The model and settings.
     static func current(_ context: CameraControlContext) -> [QuickControlItem] {
         builders.compactMap { $0(context) }
-    }
-
-    /// A builder whose item shows a value worked out here, for builders that live in other
-    /// files and show something other than their menu's option name or a switch's On or Off.
-    ///
-    /// - Parameters:
-    ///   - builder: The item's builder.
-    ///   - value: The value to show.
-    /// - Returns: The builder with the value added.
-    static func withValue(
-        _ builder: @escaping @MainActor (CameraControlContext) -> QuickControlItem?,
-        _ value: @escaping @MainActor (CameraControlContext) -> Text
-    ) -> @MainActor (CameraControlContext) -> QuickControlItem? {
-        { context in
-            guard var item = builder(context) else { return nil }
-            item.customValue = value(context)
-            return item
-        }
-    }
-
-    /// The Readout tile's value: Off, On, or Pinned while the readout stays in clean view.
-    ///
-    /// - Parameter context: The model and settings.
-    static func readoutValue(_ context: CameraControlContext) -> Text {
-        let overlays = context.settings.overlays
-        guard overlays.showsLiveReadout else { return QuickControlsText.off }
-        return overlays.pinsLiveReadout ? QuickControlsText.pinned : QuickControlsText.on
     }
 
     /// The Presets tile with its value, "None" or "2 Saved", and VoiceOver's value in full,
@@ -382,11 +355,6 @@ enum QuickControlsText {
     /// "Off", the value of a switch tile that is off.
     static var off: Text {
         Text("Off", bundle: .module, comment: "Live readout value: a feature is off.")
-    }
-
-    /// "Pinned", the Readout tile's value while the readout stays in clean view.
-    static var pinned: Text {
-        Text("Pinned", bundle: .module, comment: "Value of the Readout tile in the Quick Menu: the live camera readout is on and stays on screen in clean view. Short: it sits in a small tile.")
     }
 
     /// "Hide Controls", the first button of the panel's foot.

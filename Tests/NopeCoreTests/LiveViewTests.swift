@@ -72,13 +72,12 @@ struct FrameAnalysisTests {
 
     @Test func needsFollowTheOptionsAndTheScreen() {
         var options = OverlayOptions()
-        #expect(LiveAnalysisNeeds.needed(for: options, manualControlsShown: true, isCleanView: false).isEmpty)
+        #expect(LiveAnalysisNeeds.needed(for: options, isCleanView: false).isEmpty)
         options.showsHistogram = true
         options.showsFocusPeaking = true
-        #expect(LiveAnalysisNeeds.needed(for: options, manualControlsShown: true, isCleanView: false) == [.histogram, .focusPeaking])
-        // The histogram is never shown in full auto or clean view; peaking is.
-        #expect(LiveAnalysisNeeds.needed(for: options, manualControlsShown: false, isCleanView: false) == .focusPeaking)
-        #expect(LiveAnalysisNeeds.needed(for: options, manualControlsShown: true, isCleanView: true) == .focusPeaking)
+        #expect(LiveAnalysisNeeds.needed(for: options, isCleanView: false) == [.histogram, .focusPeaking])
+        // Clean view hides the histogram; peaking stays.
+        #expect(LiveAnalysisNeeds.needed(for: options, isCleanView: true) == .focusPeaking)
     }
 
     @Test func updateRateFollowsPowerAndHeat() {

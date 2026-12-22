@@ -1432,7 +1432,7 @@
       "comment" : "In the photo details, the value of the Exposure Settings detail: its values are listed in the Exposure group. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
-    "Shown with the manual controls. It measures the processed live preview, not the RAW." : {
+    "Shows the brightness of the processed live preview, not of the RAW." : {
       "comment" : "Explains the Histogram switch. RAW is a file format name. Must not claim more than the English.",
       "extractionState" : "manual"
     },

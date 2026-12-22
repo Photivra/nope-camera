@@ -1605,22 +1605,6 @@ other finding fails the test:
   so the finding is taken to be a false one. Only that finding, on that text, in that test
   is skipped; the measuring test keeps checking that it grows, and a screenshot at the largest
   size is attached to its result;
-- a finding from the 1.1.0 integration, set aside after it was measured, the same way
-  (`isMeasuredKeepReadoutFinding` in `OverlayUITests.swift`; the owner accepted this exception on
-  2026-12-09, as for Grid Style on 2026-11-19): in `testOverlaySettingsAtTheLargestTextSize`, on the iPad Air 11-inch (M4)
-  Simulator with iOS 27.2 (2026-12-09), "Dynamic Type font sizes are unsupported" on the Keep Readout in Clean View row's title and explanation
-  after the two swipes. Measured: the audit scrolls the popover's list while it runs (by 145,
-  209.5 and 457 points in three runs), so the frame a failure names is where the row is after
-  the audit, not where it stood; the finding came back in each repeated audit with the row
-  standing still and whole in the middle of the popover; at `8f7ba66e`, before the zebra and
-  false color rows (issue #207), the audit already reported it on the explanation, then below the
-  window, where the test skips findings, so the longer Live Aids section moved the row into view
-  rather than making the finding. `testKeepReadoutTextGrowsAtEveryTextSize` measures both texts
-  at each size from Large to the largest: the title 20.5, 23, 25.5, 27.5, 33.5, 39.5, 48, 112.5
-  and 125.5 points high, the explanation 34, 38, 42.5, 47, 56.5, 65.5, 79.5, 137.5 and 157 (iPad
-  popover), taller at every step. Why the audit reports these two texts and not the rows above
-  them, which are built the same way (`SettingLabel`), is not known. Only that check, on those
-  two texts, in that test is skipped; every other finding still fails;
 - a finding from the 1.1.0 final build, set aside after it was measured
   (`isMeasuredShutterSoundRowFinding` in `NopeAppUITests.swift`; the owner accepted this
   exception on 2026-12-13): in `testTheAccessibilityPageExplainsTheFade`, on the iPad Air 11-inch
@@ -2028,7 +2012,7 @@ Measured on 2026-12-05 on `int-1.1.0`, on a Mac running five groups' Simulators 
   `main` in `chooseCopiesOption` (the menu's choice not found); on `int-1.1.0`, with Settings rows
   tapped only below the navigation bar, it passes on the iPhone, the iPad and iOS 26.5. That test
   was removed with its setting (#180).
-- **`testPinnedReadoutStaysInCleanView` (#158).** It read the readout at once after Show Controls
+- **`testPinnedReadoutStaysInCleanView` (#158; removed in 1.2.0 with its setting).** It read the readout at once after Show Controls
   appeared; clean view lays the camera out again, and the new copy of the overlays shows the
   readout once its first reading arrives. It now waits for the readout. Not reproduced: the
   release run's result bundle was not kept.
@@ -2072,7 +2056,7 @@ and docs. This is a one-time exception (AGENTS.md):
   aperture dial's audit didn't, and failed. It now goes through `audit(_:)` too, which takes
   the f-number rule as one more finding to set aside (`alsoIgnoring:`); no other audit passes
   one.
-- **Keep Readout in Clean View's text sizes on iPad (test).**
+- **Keep Readout in Clean View's text sizes on iPad (test; removed in 1.2.0 with its setting).**
   `testKeepReadoutTextGrowsAtEveryTextSize` scrolled until both of the row's texts were
   hittable. Since the switch rows became one accessibility element (issue #261), a text inside
   one is never hittable by itself, so the test made all twelve of its drags at every text size
@@ -2288,7 +2272,6 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | clean view (controls hidden) | default | left to right | dark | both | all | `NopeAppUITests/testCleanViewHidesManualControlsButton` |
 | Camera | clean view after a photo, Light pill at 50% | default | left to right | dark | both | all | `NopeAppUITests/testLightStaysOnWhileTakingPhotosAndTurnsOffFromItsPill` |
 | Camera | clean view, after a swipe down below the picture | default | left to right | dark | both | all | `NopeAppUITests/testSwipeBelowThePictureHidesAndShowsTheControls` |
-| Camera | clean view, live readout pinned | default | left to right | dark | both | all | `OverlayUITests/testPinnedReadoutStaysInCleanView` |
 | Camera | clean view, manual controls on | default | left to right | dark | both | all | `NopeAppUITests/testCleanViewHidesControlsButKeepsTheShutter` |
 | Camera | clean view, Night Mode status (time, battery 45 percent) | default | left to right | Night Mode | both | all | `NopeAppUITests/testNightStatusStaysInCleanViewAndUnderSettings` |
 | Camera | clean view, status bar hidden | default | left to right | dark | both | all | `NopeAppUITests/testCleanViewHidesTheStatusBarAndThePictureStays` |
@@ -2375,7 +2358,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | guide invitation card | default | left to right | dark | both | all | `NopeAppUITests/testGuideCardShowsOnTheCameraWithoutBlockingTheShutter` |
 | Camera | guide invitation card | default | right to left | dark | both | all | `NopeAppUITests/testGuideRightToLeft` |
 | Camera | guide invitation card | largest | left to right | dark | both | all | `NopeAppUITests/testGuideAtTheLargestTextSize` |
-| Camera | histogram, readout and false color on, the histogram moved by touch and hold, then drag (issue #259) | default | left to right | dark | both | all | `MoveOverlaysUITests/testTouchAndHoldThenDragMovesTheHistogram` |
+| Camera | histogram, readout and false color on, the histogram moved by a drag (issue #259) | default | left to right | dark | both | all | `MoveOverlaysUITests/testDragMovesTheHistogram` |
 | Camera | histogram, readout and false color on, the histogram at a stored place near the leading edge (issue #259) | default | right to left | dark | both | all | `MoveOverlaysUITests/testPlacesMirrorRightToLeft` |
 | Camera | interrupted by another app or a call | default | left to right | dark | both | all | `NopeAppUITests/testInterruptionIsExplained` |
 | Camera | interrupted by another app or a call | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testLargestTextSize` |
@@ -5419,7 +5402,7 @@ and Light Meter.
 | DS-5 | Increase Contrast. Point the camera at a white wall, then at something dark | All text and symbols over the picture can be read on both | | |
 | DS-6 | Reduce Transparency. Point the camera at a white wall | The backing behind text over the picture is solid | | |
 | DS-7 | Differentiate Without Color, with False Color and Zebras on. Then Color Filters, Grayscale | False color bands differ by pattern. In gray, you can still tell what is on, what is selected and what is a warning | | |
-| DS-8 | Motion, Reduce Motion. Open and close Quick Menu, the viewer and a sheet. **1.2:** drag the histogram | Things fade in place of sliding or zooming. The histogram doesn't grow when it lifts | | |
+| DS-8 | Motion, Reduce Motion. Open and close Quick Menu, the viewer and a sheet. **1.2:** drag the histogram | Things fade in place of sliding or zooming. The histogram doesn't grow while it is dragged | | |
 | DS-9 | Smart Invert | The picture on the camera and photos in the viewer keep their real colors | | |
 | DS-10 | Appearance in the system's Display & Brightness: Light, then Dark | Settings follows it and can be read in both. The camera stays dark | | |
 | DS-11 | Night Mode in the app, with the largest text size | Everything the app draws is red on black and can be read | | |
@@ -6623,8 +6606,7 @@ The geometry, level, analysis and rate rules are unit-tested; these checks cover
   live aid is off, and the energy impact with them on is recorded in the release notes;
 - live camera readout: the values match the saved files' EXIF (ExposureTime, ISOSpeedRatings,
   FNumber, ExposureBiasValue); the processing line reads "All" in RAW; the near focus limit and
-  the torch show when another feature turns them on; with Keep Readout in Clean View on, the
-  readout stays in clean view and keeps updating, and with it off clean view hides it.
+  the torch show when another feature turns them on; clean view hides it.
 
 ### Zebras and false color on a device (issue #207)
 

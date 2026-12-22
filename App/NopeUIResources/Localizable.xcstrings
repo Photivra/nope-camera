@@ -3055,7 +3055,7 @@
       "extractionState" : "manual"
     },
     "Histogram" : {
-      "comment" : "Name of the live brightness histogram shown with the manual controls, and of its switch.",
+      "comment" : "Name of the live brightness histogram over the picture, and of its switch.",
       "extractionState" : "manual"
     },
     "Hold it steady or use a tripod." : {
@@ -3108,14 +3108,6 @@
     },
     "Keep Night Mode After Astro" : {
       "comment" : "Switch and its Voice Control name: night mode stays on after leaving Astro, the night sky drive mode, instead of going back off. Night Mode and Astro are names of the app's features; use their translations.",
-      "extractionState" : "manual"
-    },
-    "Keep Readout in Clean View" : {
-      "comment" : "Switch, and choice in the quick-controls tray: the live camera readout stays on screen when clean view hides the other controls.",
-      "extractionState" : "manual"
-    },
-    "Keeps the readout on screen when the other controls are hidden." : {
-      "comment" : "Explains the Keep Readout in Clean View switch. Clean view hides every control but the shutter.",
       "extractionState" : "manual"
     },
     "Last Photo" : {
@@ -3561,10 +3553,6 @@
     },
     "Picture unavailable" : {
       "comment" : "Shown in the compare view where a photo couldn't be decoded for display.",
-      "extractionState" : "manual"
-    },
-    "Pinned" : {
-      "comment" : "Value of the Readout tile in the Quick Menu: the live camera readout is on and stays on screen in clean view. Short: it sits in a small tile.",
       "extractionState" : "manual"
     },
     "Pointing down, not level" : {

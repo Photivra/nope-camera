@@ -620,12 +620,10 @@
 2 4 OverlayUITests/testGridOnlyAndLevelOnly 30 27
 9 1 OverlayUITests/testGridStyleTextGrowsAtEveryTextSize 116 90
 3 4 OverlayUITests/testHistogramAndReadoutShowWithTheManualControls 21 17
-4 3 OverlayUITests/testHistogramIsNeverShownInFullAuto 10 9
-5 4 OverlayUITests/testKeepReadoutTextGrowsAtEveryTextSize 115 121
+4 3 OverlayUITests/testHistogramShowsInFullAuto 10 9
 7 4 OverlayUITests/testLiveAidsAtTheLargestTextSizeAndRightToLeft 38 29
 7 6 OverlayUITests/testOverlaySettingsAndManualTools 78 65
 3 1 OverlayUITests/testOverlaySettingsAtTheLargestTextSize 120 94
-2 2 OverlayUITests/testPinnedReadoutStaysInCleanView 40 40
 2 2 OverlapUITests/testADialAndACardKeepTheShutterOnScreen 14 11
 8 - NopeAppUITests/testSwitchCameraTakesTheFrontCameraBesideTheDisplay 25 -
 6 - NopeAppUITests/testOnTheDuoSimulatorTheClosedHingeTakesTheOuterFrontCamera 1 -
@@ -857,7 +855,7 @@
 8 7 NopeAppUITests/testClosingTheSteadyHint 60e 60e
 5 5 NopeAppUITests/testShareIsUnavailableOnceTheFilesAreReleased 27 28
 7 2 MoveOverlaysUITests/testStoredPlacesOverlapNothingInEveryLayout 278e 291e
-5 5 MoveOverlaysUITests/testTouchAndHoldThenDragMovesTheHistogram 33e 36e
+5 5 MoveOverlaysUITests/testDragMovesTheHistogram 33e 36e
 6 7 MoveOverlaysUITests/testPlacesMirrorRightToLeft 26e 28e
 6 6 NopeAppUITests/testCalculateTheISOAtTheLargestTextSizeNightModeAndRightToLeft 160e 160e
 6 6 NopeAppUITests/testCalculateTheISO 70e 70e

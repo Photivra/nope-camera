@@ -1,6 +1,6 @@
 import Foundation
 
-/// A viewfinder overlay the person can move by touch and hold, or with the Move actions of
+/// A viewfinder overlay the person can move by dragging it, or with the Move actions of
 /// VoiceOver, Voice Control and Switch Control (issue #259; docs/design/release-1.2.md,
 /// section 13).
 ///

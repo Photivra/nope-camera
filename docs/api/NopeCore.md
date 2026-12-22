@@ -28070,23 +28070,21 @@ Creates a value from its bits.
 
 - Parameter rawValue: The bits.
 
-## `LiveAnalysisNeeds/needed(for:manualControlsShown:isCleanView:)`
+## `LiveAnalysisNeeds/needed(for:isCleanView:)`
 
 public, declared in `Sources/NopeCore/FrameAnalysis.swift`
 
 ```swift
-static func needed(for options: OverlayOptions, manualControlsShown: Bool, isCleanView: Bool) -> LiveAnalysisNeeds
+static func needed(for options: OverlayOptions, isCleanView: Bool) -> LiveAnalysisNeeds
 ```
 
-What the camera screen needs now: the histogram only while it is on and the manual
-controls are shown outside clean view (issue #47: never in full auto), and focus peaking
-whenever it is on. Zebras and false color follow focus peaking's rule (design 12.5);
+What the camera screen needs now: the histogram while it is on, outside clean
+view, and focus peaking whenever it is on. Zebras and false color follow focus peaking's rule (design 12.5);
 while both are on, false color is drawn and zebras are not, so only false color is
 measured.
 
 - Parameters:
   - options: The overlay options.
-  - manualControlsShown: Whether the manual controls are on.
   - isCleanView: Whether clean view is on.
 - Returns: The needs; empty when no overlay that needs video is shown.
 
@@ -28367,7 +28365,7 @@ public, declared in `Sources/NopeCore/LiveViewModel.swift`
 
 Asks for what the screen shows now, and drops what it no longer needs.
 
-- Parameter needs: What to measure; see ``LiveAnalysisNeeds/needed(for:manualControlsShown:isCleanView:)``.
+- Parameter needs: What to measure; see ``LiveAnalysisNeeds/needed(for:isCleanView:)``.
 
 Side effect: starts, changes or stops the backend's video analysis.
 
@@ -36607,7 +36605,7 @@ Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `RawRepresentable`, `Senda
 enum MovableOverlay
 ```
 
-A viewfinder overlay the person can move by touch and hold, or with the Move actions of
+A viewfinder overlay the person can move by dragging it, or with the Move actions of
 VoiceOver, Voice Control and Switch Control (issue #259; docs/design/release-1.2.md,
 section 13).
 
@@ -37972,6 +37970,17 @@ static let removedBurstLimit: String
 The key of the burst count setting, which 1.0.0 stored (issue #121) and 1.1.0 removed (issue
 #180). A 1.0.0 value is deleted at launch (``retiredKeys``) and ignored in a preset.
 
+## `NopeSettings/Key/removedReadoutPin`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let removedReadoutPin: String
+```
+
+The key of Keep Readout in Clean View, which 1.0.0 and 1.1.0 stored (issue #52) and
+1.2.0 removed. A stored value is deleted at launch (``retiredKeys``) and ignored in a preset.
+
 ## `NopeSettings/Key/retiredKeys`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -39262,19 +39271,6 @@ Sets what a pinch on the viewfinder does, and saves the change.
 
 - Parameter action: Switch Lenses or Off.
 
-## `NopeSettings/setPinsLiveReadout(_:)`
-
-public, declared in `Sources/NopeCore/OverlayOptions.swift`
-
-```swift
-@MainActor func setPinsLiveReadout(_ isOn: Bool)
-```
-
-Pins the live camera readout so it stays in clean view, or unpins it, and saves the
-change.
-
-- Parameter isOn: Whether the readout stays in clean view.
-
 ## `NopeSettings/setRAWPairing(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -39365,7 +39361,7 @@ public, declared in `Sources/NopeCore/OverlayOptions.swift`
 
 Shows or hides the histogram, and saves the change.
 
-- Parameter isOn: Whether the histogram is shown with the manual controls.
+- Parameter isOn: Whether the histogram is shown.
 
 ## `NopeSettings/setShowsLevel(_:)`
 
@@ -40485,16 +40481,6 @@ static let gridStyle: String
 
 The grid style, a ``GridStyle`` raw value.
 
-## `OverlayOptions/Key/pinsLiveReadout`
-
-internal, declared in `Sources/NopeCore/OverlayOptions.swift`
-
-```swift
-static let pinsLiveReadout: String
-```
-
-Whether the live camera readout stays in clean view, a Boolean.
-
 ## `OverlayOptions/Key/removedSpiralPlacement`
 
 internal, declared in `Sources/NopeCore/OverlayOptions.swift`
@@ -40632,17 +40618,6 @@ var isAnyOn: Bool { get }
 
 Whether any overlay is on, for the settings row's summary.
 
-## `OverlayOptions/pinsLiveReadout`
-
-public, declared in `Sources/NopeCore/OverlayOptions.swift`
-
-```swift
-var pinsLiveReadout: Bool
-```
-
-Whether the live camera readout stays shown in clean view ("pinned"); otherwise clean
-view hides it with the other controls. Off by default.
-
 ## `OverlayOptions/places`
 
 public, declared in `Sources/NopeCore/OverlayOptions.swift`
@@ -40704,7 +40679,7 @@ public, declared in `Sources/NopeCore/OverlayOptions.swift`
 var showsHistogram: Bool
 ```
 
-Whether the live histogram and clipping indicators are shown with the manual controls.
+Whether the live histogram and clipping indicators are shown.
 
 ## `OverlayOptions/showsLevel`
 
@@ -40735,8 +40710,8 @@ public, declared in `Sources/NopeCore/OverlayOptions.swift`
 func showsLiveReadout(inCleanView isCleanView: Bool) -> Bool
 ```
 
-Whether the live camera readout is shown on a camera screen: when it is on, and in clean
-view only when it is pinned (issue #52).
+Whether the live camera readout is shown on a camera screen: when it is on, and not
+in clean view, which hides it with the other controls (issue #52).
 
 - Parameter isCleanView: Whether clean view is on.
 - Returns: `true` if the readout is shown.

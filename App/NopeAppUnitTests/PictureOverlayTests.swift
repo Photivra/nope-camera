@@ -31,6 +31,11 @@ struct PictureOverlayTests {
         #expect(readoutMoved.first == AidsArrangement(parts: [.histogram, .zebraLine], showsLegend: true))
     }
 
+    @Test func theReadoutLeavesTheRowsPaddingAndAMovedOverlaysMargins() {
+        #expect(PictureOverlay<EmptyView, EmptyView, EmptyView, EmptyView>.readoutRoom(inWidth: 402) == 377)
+        #expect(PictureOverlay<EmptyView, EmptyView, EmptyView, EmptyView>.readoutRoom(inWidth: 10) == 0)
+    }
+
     @Test func arrangementsThatRepeatAreLeftOut() {
         let order = AidsArrangement.removalOrder(shown: [.histogram], showsLegend: false)
         #expect(order == [AidsArrangement(parts: [.histogram], showsLegend: false), AidsArrangement(parts: [], showsLegend: false)])

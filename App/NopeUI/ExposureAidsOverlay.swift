@@ -8,7 +8,7 @@ import SwiftUI
 /// enlargement (``FocusPeakingLayer``), so the stripes and the map stay on the cells they mark.
 /// The live picture is not altered: it is covered on screen, and nothing here is written to a
 /// photo. While both switches are on, false color is drawn and zebras are not
-/// (`LiveAnalysisNeeds.needed(for:manualControlsShown:isCleanView:)`). When the analysis rests
+/// (`LiveAnalysisNeeds.needed(for:isCleanView:)`). When the analysis rests
 /// (critical heat, the camera paused) the analysis is cleared, so the map is removed rather than
 /// left stale.
 struct ExposureAidsLayer: View {
