@@ -404,11 +404,11 @@ struct GuideView: View {
     /// "2 of 9", read as "Page, 2 of 9": the label "Page" and the number as its value. The total
     /// is the pages shown: 8 where picture styles are not offered.
     private var pageNumber: some View {
-        Text(GuideText.pageNumber(page.number, of: pages.count))
+        Text(GuideText.pageNumber(page.number(in: pages), of: pages.count))
             .font(.subheadline)
             .foregroundStyle(CameraStyle.secondaryText)
             .accessibilityLabel(Text(GuideText.page))
-            .accessibilityValue(Text(GuideText.pageNumber(page.number, of: pages.count)))
+            .accessibilityValue(Text(GuideText.pageNumber(page.number(in: pages), of: pages.count)))
             .accessibilityIdentifier("guide.pageNumber")
     }
 
