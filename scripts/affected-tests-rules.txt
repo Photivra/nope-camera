@@ -178,6 +178,8 @@ tests *NightStatus* LightAndNightMode* StatusLine*
 # --- Settings -------------------------------------------------------------------------------------
 # Photo Size and the rule that holds a new size while the camera is busy (before *Settings*).
 tests *PhotoSize* PhotoSizeWhileBusy* CaptureSettings* SettingsRowAlignment* LensWhileBusy* Shortcut*
+# The Picture Styles page (before *Settings*).
+tests *PictureStylesSettings* PictureStyles* Settings* CaptureSettings*
 tests *Settings* Settings* SettingScope* FastShutterScope* CaptureSettings* KeepScreenOn* ShutterSound* WhenSharing* ShootingModes* AssistantAccess* TargetSize*
 tests *SettingRow* Settings* KeepScreenOn* ShutterSound* WhenSharing*
 tests App/NopeUI/ExplainedToggle.swift Settings* CaptureSettings*
