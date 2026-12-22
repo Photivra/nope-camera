@@ -42,7 +42,7 @@ struct NopeSwipeButton: View {
 
     /// The icon's color: white, as the system draws the icon where no style is set, and the
     /// night red under Night Mode's multiply (``NightModeStyle``).
-    static var ink: Color { .white }
+    static var ink: Color { NopeColor.nightInk }
 
     /// The button's fill.
     ///
