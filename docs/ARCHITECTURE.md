@@ -79,10 +79,10 @@ every app (the read-back, one checked Bayer frame per RAW, the signed claim's se
 AGENTS.md, "The package's guarantees".
 
 Photivra Nope Camera sets every value in one folder, `App/NopeUI/Configs/`, one Swift file per
-configuration, and `AppConfigurationTests` pins each one. One value there isn't passed to the
-package as configuration: the copies' compression (`FilesConfig.copyQuality`) replaces the
-person's `DevelopedFileOptions` qualities in the save settings the app hands to `CameraModel`
-(`FilesConfig.withCopyQuality(_:)`), so the package keeps the choice for other apps. A developer building another app on the
+configuration, and `AppConfigurationTests` pins each one. Two values there aren't passed to the
+package as configuration: the copies' compression (`FilesConfig.copyQuality`) and the HEIF's bit
+depth (`FilesConfig.heifBitDepth`) replace the person's `DevelopedFileOptions` values in the save settings the app hands to `CameraModel`
+(`FilesConfig.withCopyQuality(_:)`), so the package keeps both choices for other apps. A developer building another app on the
 package can use that folder and its `README.md` as a guide: copy the files, change the values,
 and build `NopeConfiguration` the same way as `NopeConfiguration+App.swift`.
 [BUILDING-YOUR-OWN-CAMERA.md](BUILDING-YOUR-OWN-CAMERA.md) walks through the folder file by file,

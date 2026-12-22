@@ -229,7 +229,7 @@ struct NopeApp: App {
             // The compare view's pictures (issue #55); set once, as for the location below.
             .task { if model.comparison.renderer == nil { model.comparison.renderer = Self.makeComparisonRenderer() } }
             // The person's save settings (formats, metadata, signing) apply from the next photo, with
-            // the copies' compression always the app's (`FilesConfig.copyQuality`).
+            // the copies' compression and bit depth always the app's (`FilesConfig`).
             .onChange(of: settings.save, initial: true) { _, save in
                 model.saveSettings = FilesConfig.withCopyQuality(save)
             }

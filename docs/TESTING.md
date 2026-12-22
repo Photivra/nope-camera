@@ -6402,9 +6402,9 @@ Simulator (`FileOptionsEncodingTests`). The location adapter's decisions are uni
 fake (`CoreLocationProviderTests`); its Core Location calls, in
 `Sources/NopeCapture/SystemLocation.swift`, are checked here. On a device:
 
-- **File options** (issue #57): with each compression, HEIF bit depth and color space, a RAW plus
-  HEIF plus JPEG photo is saved, opens in Photos and a RAW editor, and the HEIF's depth and both
-  copies' color profile (exiftool `ProfileDescription`) match the choice;
+- **File options** (issue #57): with each color space, a RAW plus HEIF plus JPEG photo is
+  saved, opens in Photos and a RAW editor, the HEIF is 10-bit, and both copies' color profile
+  (exiftool `ProfileDescription`) matches the choice;
 - **Copy Size** (issue #57): with Half Size and Quarter Size, the HEIF and JPEG open in Photos at
   half (2016 × 1512 from a 12 MP RAW) and a quarter of the RAW's width and height, the RAW is
   unchanged, and exiftool's `ExifImageWidth` and `ExifImageHeight` match the copy;
