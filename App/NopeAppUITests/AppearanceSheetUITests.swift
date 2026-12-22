@@ -1,20 +1,20 @@
 import XCTest
 
 /// UI tests for the Appearance tile and sheet (issue #138; docs/design/release-1.1.md, 13.5 and
-/// 13.10): the tile last in Q, the seventeen theme tiles (1.2.0, issues #257 and #298), the custom color rows, Night Mode, presets,
+/// 13.10): the tile last in Q, the rows of theme swatches (1.2.0, issues #257 and #298), the custom color rows, Night Mode, presets,
 /// and accessibility audits at the default and largest text sizes, right to left and in Night
 /// Mode.
 ///
 /// The theme is chosen through the interface here, not with a launch argument: a launch
 /// argument overrides the stored value, so a choice couldn't be seen to change it.
 extension NopeAppUITests {
-    /// The theme tiles' identifiers in the sheet's order.
+    /// The themes' identifiers in the sheet's order.
     static let themeTileOrder = [
         "standard", "white", "hotPink", "darkHotPink", "green", "darkGreen", "red", "darkRed", "blue", "darkBlue",
         "orange", "darkOrange", "purpleAndYellow", "darkPurpleAndYellow", "gray", "darkGray", "custom",
     ]
 
-    /// The names the theme tiles show, by identifier.
+    /// The names of the themes' buttons, by identifier.
     static let themeNames = [
         "standard": "Standard", "white": "White", "hotPink": "Pink", "darkHotPink": "Dark Pink", "green": "Green",
         "darkGreen": "Dark Green", "red": "Red", "darkRed": "Dark Red", "blue": "Blue", "darkBlue": "Dark Blue",
@@ -22,7 +22,8 @@ extension NopeAppUITests {
         "gray": "Gray", "darkGray": "Dark Gray", "custom": "Custom",
     ]
 
-    /// A theme tile in the sheet.
+    /// A theme's button in the sheet: its swatch, or the whole row of a theme that has a row of
+    /// its own (Standard, White and Custom).
     @MainActor
     func themeTile(_ app: XCUIApplication, _ id: String) -> XCUIElement {
         app.buttons["appearance.theme.\(id)"]
@@ -47,7 +48,7 @@ extension NopeAppUITests {
     }
 
     /// Scrolls the open sheet back toward its top until the element can be tapped: with
-    /// seventeen theme tiles, a tile above the rows can be scrolled out of the list.
+    /// seventeen themes, a swatch above the color rows can be scrolled out of the list.
     @MainActor
     private func scrollBackUntilHittable(_ app: XCUIApplication, _ element: XCUIElement) {
         var swipes = 0
@@ -87,16 +88,22 @@ extension NopeAppUITests {
         }
         XCTAssertTrue(themeTile(app, "standard").isSelected)
         XCTAssertEqual(Self.themeTileOrder.filter { themeTile(app, $0).isSelected }, ["standard"])
-        let first = themeTile(app, "standard").frame, second = themeTile(app, "white").frame
-        XCTAssertEqual(first.minY, second.minY, accuracy: 1, "two columns")
-        // Each dark theme sits beside its original (decision 193).
+        // Each dark theme sits beside its original (decision 193), in one column of its own, and
+        // every swatch is a full target.
+        let darkColumn = themeTile(app, "darkHotPink").frame.minX
         for (original, dark) in [("hotPink", "darkHotPink"), ("purpleAndYellow", "darkPurpleAndYellow"), ("gray", "darkGray")] {
-            XCTAssertEqual(themeTile(app, original).frame.minY, themeTile(app, dark).frame.minY, accuracy: 1, dark)
+            let first = themeTile(app, original).frame, second = themeTile(app, dark).frame
+            XCTAssertEqual(first.minY, second.minY, accuracy: 1, dark)
+            XCTAssertLessThanOrEqual(first.maxX, second.minX + 0.5, dark)
+            XCTAssertEqual(second.minX, darkColumn, accuracy: 1, dark)
+            // A frame is the difference of two screen positions, so it can read 43.99999999999997.
+            for frame in [first, second] {
+                XCTAssertGreaterThanOrEqual(frame.width, 44 - 0.01, dark)
+                XCTAssertGreaterThanOrEqual(frame.height, 44 - 0.01, dark)
+            }
         }
-        XCTAssertLessThan(first.maxX, second.minX)
-        // A tile is at least 60 points high. Its frame is the difference of two screen positions, so
-        // it can read 59.99999999999997.
-        XCTAssertGreaterThanOrEqual(themeTile(app, "standard").frame.height, 60 - 0.01)
+        // Standard's row is a button as a whole, over both columns.
+        XCTAssertLessThan(themeTile(app, "standard").frame.minX, themeTile(app, "hotPink").frame.minX)
         try audit(app, checksDynamicType: false)
         // Each theme applies at once and the sheet stays open; Gray last.
         for id in Self.themeTileOrder.dropFirst() where id != "custom" && id != "gray" {
@@ -105,7 +112,7 @@ extension NopeAppUITests {
             XCTAssertEqual(Self.themeTileOrder.filter { themeTile(app, $0).isSelected }, [id])
         }
         chooseTheme(app, "gray")
-        // Seventeen tiles need a scroll, and the audit's contrast check reads stale frames after
+        // The themes can need a scroll, and the audit's contrast check reads stale frames after
         // one (`audit`'s `afterScrolling`): the sheet is opened again, at its top, so Gray is
         // audited with every check as before.
         closeAppearance(app)
@@ -119,8 +126,7 @@ extension NopeAppUITests {
         scrollUntilHittable(app, themeTile(app, "gray"))
         themeTile(app, "gray").tap()
         XCTAssertTrue(themeTile(app, "gray").isSelected)
-        // The footer, under the color rows: below the seventeen tiles, out of the list until
-        // scrolled to.
+        // The footer, under the color rows: it can be out of the list until scrolled to.
         let footer = element(app, containing: "Themes change the app's colors only.")
         scrollUntilHittable(app, footer)
         XCTAssertTrue(footer.exists)
@@ -208,7 +214,7 @@ extension NopeAppUITests {
         XCTAssertTrue(viewfinder.appears(timeout: 20))
         openAppearance(app)
         // The sheet at its top, every check: the contrast check reads stale frames after a
-        // scroll (`audit`'s `afterScrolling`), and the color rows are below the seventeen tiles.
+        // scroll (`audit`'s `afterScrolling`), and the color rows are below the themes.
         try audit(app, checksDynamicType: false)
         // The color rows can't be used, and the footer says why.
         let background = app.descendants(matching: .any)["appearance.background"]
@@ -218,7 +224,7 @@ extension NopeAppUITests {
         XCTAssertFalse(foreground.isEnabled)
         XCTAssertTrue(element(app, containing: "Turn off Night Mode to choose custom colors.").exists)
         XCTAssertTrue(element(app, containing: "Night Mode is on.").exists)
-        // The sheet is red on black, whatever the tiles' own colors would be: Night Mode draws
+        // The sheet is red on black, whatever the swatches' own colors would be: Night Mode draws
         // with Standard.
         XCTAssertEqual(nonRedPixels(app, outside: viewfinder.frame), 0, "the Appearance sheet is red on black")
         // Disabled rows are measured at their 3:1 floor, by their pixels, as the audit's contrast
@@ -235,10 +241,10 @@ extension NopeAppUITests {
         // A theme can still be chosen; it shows once Night Mode is off.
         scrollBackUntilHittable(app, themeTile(app, "orange"))
         chooseTheme(app, "orange")
-        // The selected outline, 3 pt wide and 3 pt outside the tile, shows in the night red: in
-        // Orange's dark text color it was black on the black page.
+        // The selected outline, 3 pt wide and 2 pt outside the 62 pt swatch in the middle of its
+        // button, shows in the night red: in Orange's dark text color it was black.
         let tile = themeTile(app, "orange").frame
-        let outline = CGRect(x: tile.minX - 4.5, y: tile.minY + tile.height / 4, width: 1, height: tile.height / 2)
+        let outline = CGRect(x: tile.midX - 31 - 4, y: tile.midY - 5, width: 1, height: 10)
         XCTAssertGreaterThanOrEqual(share(app, of: (red: 255, green: 0, blue: 0), in: outline), 0.8, "the selected outline is red")
         closeAppearance(app)
         openQuickMenu(app)
@@ -254,7 +260,7 @@ extension NopeAppUITests {
     func testAppearanceAtTheLargestTextSize() throws {
         let app = launch("aids", extraArguments: Self.largestTextSize)
         openAppearance(app)
-        // One column.
+        // One row for each theme, its full name included.
         let first = themeTile(app, "standard").frame, second = themeTile(app, "white").frame
         XCTAssertEqual(first.minX, second.minX, accuracy: 1)
         XCTAssertGreaterThan(second.minY, first.maxY)
@@ -270,10 +276,10 @@ extension NopeAppUITests {
     func testAppearanceInRightToLeftLayout() throws {
         let app = launch("aids", extraArguments: Self.rightToLeft)
         openAppearance(app)
-        // The first tile is on the right.
-        let first = themeTile(app, "standard").frame, second = themeTile(app, "white").frame
+        // The dark version is on the left of its original.
+        let first = themeTile(app, "hotPink").frame, second = themeTile(app, "darkHotPink").frame
         XCTAssertEqual(first.minY, second.minY, accuracy: 1)
-        XCTAssertGreaterThan(first.minX, second.maxX)
+        XCTAssertGreaterThanOrEqual(first.minX, second.maxX - 0.5)
         attachQuickScreenshot("Appearance, right to left")
         try audit(app, checksDynamicType: false)
     }

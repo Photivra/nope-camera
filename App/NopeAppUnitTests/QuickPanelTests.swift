@@ -327,13 +327,7 @@ struct QuickPanelTests {
         #expect(placement.top + placement.height == 400 - QuickPanelMetrics.columnInset)
     }
 
-    @Test func themeTilesAreTheSixteenProvidedThenCustom() {
-        #expect(ThemeTileMetrics.order.count == 17)
-        #expect(ThemeTileMetrics.order.first == .standard)
-        #expect(ThemeTileMetrics.order.last == .custom)
-        #expect(Set(ThemeTileMetrics.order) == Set(NopeTheme.Identifier.allCases))
-        #expect(ThemeTileMetrics.columns(isAccessibilitySize: false) == 2)
-        #expect(ThemeTileMetrics.columns(isAccessibilitySize: true) == 1)
+    @Test func appearanceNamesAreDistinctAndOneWordOrDark() {
         #expect(ThemeColorRole.allCases.map(\.identifier) == ["background", "foreground"])
         let names = NopeTheme.Identifier.allCases.map { String(localized: AppearanceText.name(of: $0)) }
         #expect(Set(names).count == names.count)

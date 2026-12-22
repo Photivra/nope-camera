@@ -2,9 +2,9 @@ import NopeCore
 import SwiftUI
 
 /// The Appearance sheet (issue #138; docs/design/release-1.1.md, 13.5 and 13.10; figure
-/// `release-1.1/appearance-sheet.svg`): the seventeen theme tiles (sixteen provided themes and
-/// Custom; 1.2.0, issue #257), the two custom color rows and the
-/// footer, opened from the Appearance tile, the last tile of Q (``QuickControls/appearance(_:)``).
+/// `release-1.1/appearance-sheet.svg`; the layout in rows is 1.2.0's): one row for each color
+/// with a swatch for the theme and one for its dark version (``ThemeRow``; issue #257), then
+/// Custom with its two color rows and the footer, opened from the Appearance tile, the last tile of Q (``QuickControls/appearance(_:)``).
 ///
 /// A tap on a theme applies and stores it at once; the sheet stays open, keeps its scrolling and
 /// VoiceOver's focus, and the camera behind it is drawn again in the new colors without being
@@ -44,13 +44,16 @@ struct AppearanceSheet: View {
     }
 }
 
-/// The Appearance sheet's list: Themes, then Custom Colors with the footer.
+/// The Appearance sheet's list: Themes, then Custom and its two colors with the footer.
 struct AppearanceScreen: View {
     /// The person's settings.
     let settings: NopeSettings
 
     /// Whether night mode is on, so the color rows are unavailable.
     @Environment(\.isNightMode) private var isNightMode
+
+    /// The text size: at the accessibility sizes each theme has its own row.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// The environment, to read a picked color in sRGB.
     @Environment(\.self) private var environment
@@ -70,15 +73,19 @@ struct AppearanceScreen: View {
     var body: some View {
         NopeList {
             Section {
-                ThemeTileGrid(settings: settings)
-                    .listRowBackground(Color.clear)
+                ForEach(ThemeRow.rows(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize), id: \.self) { row in
+                    ThemeRowView(row: row, settings: settings)
+                        .appearanceRow()
+                }
             } header: {
-                AppearanceText.themes
-                    .accessibilityAddTraits(.isHeader)
+                themesHeader
             }
             Section {
+                ThemeRowView(row: ThemeRow(name: .custom, color: nil, dark: .custom), settings: settings)
+                    .appearanceRow()
                 ForEach(ThemeColorRole.allCases, id: \.self) { role in
                     colorRow(role)
+                        .appearanceRow()
                 }
                 #if DEBUG
                 if let pick = SimulatedColorPick.requested {
@@ -93,9 +100,6 @@ struct AppearanceScreen: View {
                     .disabled(isNightMode)
                 }
                 #endif
-            } header: {
-                AppearanceText.customColors
-                    .accessibilityAddTraits(.isHeader)
             } footer: {
                 VStack(alignment: .leading, spacing: NopeSpace.xs) {
                     if isNightMode {
@@ -108,7 +112,45 @@ struct AppearanceScreen: View {
                 .accessibilityIdentifier("appearance.footer")
             }
         }
+        .environment(\.defaultMinListRowHeight, ThemeSwatchMetrics.rowHeight)
         .sheetTitle(AppearanceText.titleString)
+    }
+
+    /// "Themes", with the names of the two swatch columns over them. VoiceOver doesn't read the
+    /// columns' names, as each swatch has its theme's full name; at the accessibility text sizes
+    /// there are no columns.
+    private var themesHeader: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            AppearanceText.themes
+                .appearanceName()
+                .accessibilityAddTraits(.isHeader)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if !dynamicTypeSize.isAccessibilitySize {
+                Group {
+                    AppearanceText.colorColumn
+                    AppearanceText.darkColumn
+                }
+                .font(.footnote.weight(.semibold))
+                .appearanceName()
+                .frame(width: ThemeSwatchMetrics.column)
+                .accessibilityHidden(true)
+            }
+        }
+        .listRowInsets(.trailing, NopeSpace.xs)
+    }
+
+    /// A custom color's well, centered under the swatches.
+    ///
+    /// - Parameters:
+    ///   - color: The stored color.
+    ///   - outline: The well's outline.
+    private func well(_ color: NopeRGB, outline: Color) -> some View {
+        Circle()
+            .fill(NopeColor.swatch(color))
+            .overlay(Circle().strokeBorder(outline))
+            .frame(width: ThemeSwatchMetrics.well, height: ThemeSwatchMetrics.well)
+            .frame(width: ThemeSwatchMetrics.column)
+            .accessibilityHidden(true)
     }
 
     /// A custom color row: the system's color picker with no opacity; in night mode an
@@ -121,16 +163,15 @@ struct AppearanceScreen: View {
             // of disabled text (release-1.1.md, 18.1). The row is a button that can't be used,
             // with the disabled color and the not-enabled trait, and the stored color's well.
             Button {} label: {
-                HStack {
+                HStack(spacing: 0) {
                     AppearanceText.name(of: role)
-                        .nopeRowLabel()
+                        .appearanceName()
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Circle()
-                        .fill(NopeColor.swatch(settings.customColors.color(for: role)))
-                        .overlay(Circle().strokeBorder(NopeColor.disabledLabel(isNightMode: true, increaseContrast: false)))
-                        .frame(width: ThemeTileMetrics.disc, height: ThemeTileMetrics.disc)
-                        .accessibilityHidden(true)
+                    well(
+                        settings.customColors.color(for: role),
+                        outline: NopeColor.disabledLabel(isNightMode: true, increaseContrast: false))
                 }
+                .frame(minHeight: ThemeSwatchMetrics.rowHeight)
                 .contentShape(.rect)
             }
             .buttonStyle(NopeRowButtonStyle())
@@ -145,16 +186,13 @@ struct AppearanceScreen: View {
                     settings.setCustomColor($0, for: role)
                 }
             } label: {
-                HStack {
+                HStack(spacing: 0) {
                     AppearanceText.name(of: role)
-                        .nopeRowLabel()
+                        .appearanceName()
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Circle()
-                        .fill(NopeColor.swatch(color))
-                        .overlay(Circle().strokeBorder(NopeColor.labelSecondary))
-                        .frame(width: ThemeTileMetrics.disc, height: ThemeTileMetrics.disc)
-                        .accessibilityHidden(true)
+                    well(color, outline: NopeColor.labelSecondary)
                 }
+                .frame(minHeight: ThemeSwatchMetrics.rowHeight)
                 .contentShape(.rect)
             }
             .buttonStyle(NopeRowButtonStyle())
@@ -252,15 +290,23 @@ enum AppearanceText {
 
     /// "Themes", the first heading (string 125).
     static var themes: Text {
-        Text(LocalizedStringResource("Themes", bundle: bundle, comment: "Heading in the Appearance sheet, above the tiles of the color themes to choose from."))
+        Text(LocalizedStringResource("Themes", bundle: bundle, comment: "Heading in the Appearance sheet, above the rows of color themes to choose from."))
     }
 
-    /// "Custom Colors", the second heading (string 125).
-    static var customColors: Text {
+    /// "Color", over the column of the themes' swatches.
+    static var colorColumn: Text {
         Text(
             LocalizedStringResource(
-                "Custom Colors", bundle: bundle,
-                comment: "Heading in the Appearance sheet, above the two rows where the person picks their own background and text colors."))
+                "Appearance: Color", defaultValue: "Color", bundle: bundle,
+                comment: "Name of a column in the Appearance sheet: the swatches of the color themes, such as Pink. The column beside it, Dark, holds their very dark versions."))
+    }
+
+    /// "Dark", over the column of the dark themes' swatches.
+    static var darkColumn: Text {
+        Text(
+            LocalizedStringResource(
+                "Appearance: Dark", defaultValue: "Dark", bundle: bundle,
+                comment: "Name of a column in the Appearance sheet: the swatches of the very dark version of each color theme, such as Dark Pink."))
     }
 
     /// A color row's name (string 126).
@@ -325,7 +371,7 @@ enum AppearanceText {
                 comment: "Shown under the two custom color rows of the Appearance sheet while Night Mode (the red screens) is on, when the rows can't be used."))
     }
 
-    /// A theme's name: the sheet's tiles and the tile's value in Q (string 124; 1.2.0 strings 544 to
+    /// A theme's name: the sheet's rows and the tile's value in Q (string 124; 1.2.0 strings 544 to
     /// 552: one-word Pink and Purple, issue #298, and the seven dark themes, issue #257).
     ///
     /// - Parameter identifier: The theme.
