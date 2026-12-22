@@ -215,6 +215,11 @@ struct NopeApp: App {
     /// one: one chain with every modifier is too long for the Swift compiler to type-check.
     private var cameraScreen: some View {
         cameraWithControls
+            // .cube files another app opens in this app ("Open in", the share sheet; issue #362, the
+            // maintainer's decision of 2026-12-22). The one opened-URL handler in the app: it takes
+            // only local .cube files (``ScreenRequest/requestPictureStyleImport(_:)``), and Picture
+            // Styles reads and checks them as picked files.
+            .onOpenURL { url in ScreenRequest.shared.requestPictureStyleImport(url) }
             // The battery and Low Power Mode warnings follow the system's change notifications;
             // nothing polls (AGENTS.md, "Battery").
             .task { await refreshDeviceStatus(on: UIDevice.batteryLevelDidChangeNotification) }

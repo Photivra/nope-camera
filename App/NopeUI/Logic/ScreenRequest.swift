@@ -1,8 +1,10 @@
 // Requests from outside the camera screen to open Help, Quick Start or the Light Meter: the Help
 // menu's command, the Open Help and Open Quick Start actions for Siri and Shortcuts (issue #195),
-// and the Open Light Meter action and the Light Meter control (issue #390). App logic under the
-// coverage gate (App/NopeUI/Logic/).
+// the Open Light Meter action and the Light Meter control (issue #390), and .cube files another
+// app opens in this one (issue #362). App logic under the coverage gate (App/NopeUI/Logic/).
 
+import Foundation
+import NopeCore
 import Observation
 
 /// Asks the camera screen to open Help's home page or Quick Start, which it follows by opening
@@ -29,6 +31,13 @@ public final class ScreenRequest {
     /// then opens the page.
     public private(set) var wantsLightMeter = false
 
+    /// How many times another app opened `.cube` files in this one (issue #362).
+    public private(set) var pictureStylesCount = 0
+
+    /// The `.cube` files another app opened in this one and that Picture Styles hasn't imported
+    /// yet, in the order they arrived.
+    private(set) var pictureStyleFiles: [URL] = []
+
     /// Creates a request; the app uses ``shared``.
     public init() {}
 
@@ -45,6 +54,33 @@ public final class ScreenRequest {
     /// Asks the ready camera to open the Light Meter, now or as soon as it is shown.
     public func requestLightMeter() {
         wantsLightMeter = true
+    }
+
+    /// Asks the camera screen to open Picture Styles and import a file another app opened in this
+    /// one, through the share sheet or "Open in" (issue #362; the maintainer's decision of
+    /// 2026-12-22). Only a local `.cube` file is taken: anything else, such as a web address, is
+    /// ignored, as the app declares no URL scheme and opens no other document type.
+    ///
+    /// Privacy and safety (AGENTS.md, "Prevention first"): the file is only remembered here; it is
+    /// read as data, with the same size limit and checks as a file picked in Settings, when
+    /// Picture Styles imports it (``takePictureStyleFiles()``).
+    ///
+    /// - Parameter url: The opened file's URL.
+    /// - Returns: Whether the file was taken.
+    @discardableResult
+    public func requestPictureStyleImport(_ url: URL) -> Bool {
+        guard url.isFileURL, url.pathExtension.lowercased() == PictureStyleName.cubeExtension else { return false }
+        pictureStyleFiles.append(url)
+        pictureStylesCount += 1
+        return true
+    }
+
+    /// Takes the files waiting to be imported, so each is imported once.
+    ///
+    /// - Returns: The files, in the order they arrived; empty when none is waiting.
+    func takePictureStyleFiles() -> [URL] {
+        defer { pictureStyleFiles = [] }
+        return pictureStyleFiles
     }
 
     /// Takes the request for the Light Meter, so it opens the page once.

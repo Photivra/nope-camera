@@ -48,6 +48,36 @@ struct PictureStyleImportTests {
         #expect(throws: (any Error).self) { try PictureStyleFileReader.readPrefix(folder.appending(path: "Missing.cube"), limit: 4) }
     }
 
+    // MARK: - Opened from another app
+
+    @Test func openedFilesAreReadThenTheInboxIsDeleted() throws {
+        let inbox = FileManager.default.temporaryDirectory.appending(path: "PictureStyleImportTests-Inbox-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: inbox) }
+        let file = inbox.appending(path: "Warm.cube")
+        try Data("LUT_3D_SIZE 2".utf8).write(to: file)
+        // A copy left by an earlier opening goes too.
+        try Data("old".utf8).write(to: inbox.appending(path: "Old.cube"))
+        let files = PictureStyleFileReader.openedFiles(at: [file], inbox: inbox)
+        #expect(files == [PictureStyleFile(fileName: "Warm.cube", data: Data("LUT_3D_SIZE 2".utf8))])
+        #expect(!FileManager.default.fileExists(atPath: inbox.path))
+    }
+
+    @Test func openedFilesUseTheReaderAndAMissingInboxIsFine() {
+        let inbox = FileManager.default.temporaryDirectory.appending(path: "PictureStyleImportTests-NoInbox-" + UUID().uuidString)
+        var limits: [Int] = []
+        let files = PictureStyleFileReader.openedFiles(at: [URL(filePath: "/opened/A.cube")], inbox: inbox) { _, limit in
+            limits.append(limit)
+            return Data("A".utf8)
+        }
+        #expect(files == [PictureStyleFile(fileName: "A.cube", data: Data("A".utf8))])
+        #expect(limits == [PictureStyleFileReader.readLimit])
+    }
+
+    @Test func theInboxIsInTheAppsDocuments() {
+        #expect(PictureStyleFileReader.inbox == URL.documentsDirectory.appending(path: "Inbox", directoryHint: .isDirectory))
+    }
+
     @Test func theDefaultReaderReadsTheFile() throws {
         let file = FileManager.default.temporaryDirectory.appending(path: "PictureStyleImportTests-" + UUID().uuidString + ".cube")
         try Data("LUT_3D_SIZE 2".utf8).write(to: file)

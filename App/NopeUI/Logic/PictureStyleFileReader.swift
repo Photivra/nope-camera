@@ -37,6 +37,33 @@ enum PictureStyleFileReader {
         }
     }
 
+    /// The folder iOS copies a file into when another app opens it in this one: `Inbox` in the
+    /// app's Documents folder, as the app doesn't open documents in place
+    /// (`LSSupportsOpeningDocumentsInPlace` is `NO` in its Info.plist).
+    static var inbox: URL {
+        URL.documentsDirectory.appending(path: "Inbox", directoryHint: .isDirectory)
+    }
+
+    /// Reads the files another app opened in this one, then deletes the copies iOS made of them.
+    ///
+    /// Privacy (AGENTS.md, "Photos never linger", applied to every file the app is handed): the
+    /// copies are read once, as ``files(at:read:)`` reads a picked file, and the whole inbox is
+    /// deleted at once, so nothing opened stays in the app's container, including a copy left
+    /// by an earlier opening that the app quit before importing.
+    ///
+    /// - Parameters:
+    ///   - urls: The opened files.
+    ///   - inbox: The folder iOS copies opened files into; tests pass a temporary one.
+    ///   - read: Reads at most a number of bytes from a file; tests pass a fake.
+    /// - Returns: One file per URL.
+    static func openedFiles(
+        at urls: [URL], inbox: URL = Self.inbox, read: (URL, Int) throws -> Data = Self.readPrefix
+    ) -> [PictureStyleFile] {
+        let files = files(at: urls, read: read)
+        try? FileManager.default.removeItem(at: inbox)
+        return files
+    }
+
     /// Reads at most `limit` bytes from the start of a file.
     ///
     /// - Parameters:

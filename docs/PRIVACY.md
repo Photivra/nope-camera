@@ -347,11 +347,15 @@ Shortcuts app and other assistants that run App Intents may use the app's action
 Picture styles (plan `docs/plans/1.2.0-picture-styles.md`, decisions PS1 to PS25) are `.cube`
 color tables the person imports. They change only the HEIF and JPEG copies, never the RAW.
 
-- **File import, the one exception.** Settings › Picture Styles › Import is the only place the
-  app reads a file the person picks, through the system Files picker (`.fileImporter` in
-  `App/NopeUI/PictureStylesSettingsView.swift`; enforced by `scripts/check-security.sh`). There is
-  no "Open in", share extension, document type or drop target. The app gets access to the picked
-  files only, for as long as it reads them.
+- **File import, the one exception.** The app reads a `.cube` file only when the person picks it
+  in Settings › Picture Styles › Import, through the system Files picker (`.fileImporter` in
+  `App/NopeUI/PictureStylesSettingsView.swift`), or opens it in the app from another app ("Open
+  in" or the share sheet; the maintainer's decision of 2026-12-22). For that, the app declares
+  one document type, its `.cube` type (`com.photivra.nope.cube`), not opened in place: iOS copies
+  the file into the app's `Documents/Inbox` folder, the app reads it as a picked file is read, and
+  then deletes the whole folder. There is no share extension, no other document type and no drop
+  target; `scripts/check-security.sh` enforces this. The app gets access to the picked files
+  only, for as long as it reads them.
 - **Every file is validated before anything is kept.** Each file is read as data, at most the
   `.cube` reader's size limit plus one byte, and checked by the package's reader (issue #357):
   size caps, an exact table size, a strict number grammar with no NaN, infinity or hexadecimal,

@@ -93,6 +93,13 @@ struct PictureStylesSettingsView: View {
             importSummary = PictureStyleImportSummary(styles.importFiles(PictureStyleFileReader.files(at: urls)))
         }
         .fileMover(isPresented: $isExporting, file: exportFile) { _ in finishExport() }
+        // .cube files another app opened in this one (issue #362): imported as picked files are,
+        // with the same summary, then the copies iOS made are deleted.
+        .onChange(of: ScreenRequest.shared.pictureStylesCount, initial: true) {
+            let urls = ScreenRequest.shared.takePictureStyleFiles()
+            guard !urls.isEmpty else { return }
+            importSummary = PictureStyleImportSummary(styles.importFiles(PictureStyleFileReader.openedFiles(at: urls)))
+        }
         .alert(
             Text("Import Finished", bundle: .module, comment: "Title of the alert after the person imports picture style files."),
             isPresented: Binding(get: { importSummary != nil }, set: { if !$0 { importSummary = nil } }),
