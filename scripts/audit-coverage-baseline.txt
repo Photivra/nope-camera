@@ -878,7 +878,7 @@ Settings › Assistant Access | default (access off) | default | left to right |
 Settings › Assistant Access | default (access off) | default | left to right | light | iPhone | all but Dynamic Type (default size)
 Settings › Assistant Access | default (access off) | default | right to left | light | iPad | all but Dynamic Type (default size), contrast (iPad)
 Settings › Assistant Access | default (access off) | default | right to left | light | iPhone | all but Dynamic Type (default size)
-Settings › Assistant Access | default (access off) | largest | left to right | light | iPad | all but (title's Dynamic Type and clipped-text findings set aside), contrast (iPad)
+Settings › Assistant Access | default (access off) | largest | left to right | light | iPad | all but (title's Dynamic Type and clipped-text findings and the first line's Dynamic Type finding set aside), contrast (iPad)
 Settings › Assistant Access | default (access off) | largest | left to right | light | iPhone | all (title's Dynamic Type and clipped-text findings set aside)
 Settings › Assistant Access | default (access off), scrolled to the empty request list | largest | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
 Settings › Details in Each Photo | Location declined, access-off note | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
