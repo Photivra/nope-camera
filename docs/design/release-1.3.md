@@ -472,9 +472,11 @@ device does not offer (progressive enhancement). Full auto needs none of them.
   label on the picture reads "Preview: " and the table's name, then "Not recorded." The
   recording is never changed (V9 stands), and the histogram still measures the signal as
   recorded (V19). The app can't tell which log curve a table expects, so the person chooses
-  the table that matches the format; Help says so. Tables are imported where picture styles
-  are, with the same limits (25 tables, a 3D table of at most 65 steps). **Open (V33):** whether
-  such a table can also be chosen as a picture style for photos and HEVC video.
+  the table that matches the format; Help says so. **Preview only** (V33, decided 2026-12-22):
+  these tables are not picture styles and can't be chosen for photos or HEVC video, where a log
+  table would look wrong; picture styles stay as 1.2.0 built them. They are imported from
+  Settings › Video › Viewfinder Look, into a list of their own, through the same importer and
+  limits as picture styles (a 3D table of at most 65 steps; the count limit is set with VS13).
 - **No picture styles with Log** (V9, the maintainer, 2026-12-19): in a Log format the style
   swipe and the chosen style do not apply; the preview LUT is the only conversion. ProRes RAW is
   treated the same way (it is also footage to grade in an editor); its preview conversion depends

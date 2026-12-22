@@ -712,7 +712,7 @@ Figure: [site-store.html](release-1.3/site-store.html).
 
 ## 14. Decisions for the maintainer, and what stays open
 
-Each is asked one at a time. V20 to V26 were answered on 2026-12-21, V27 to V32 on 2026-12-22.
+Each is asked one at a time. V20 to V26 were answered on 2026-12-21, V27 to V33 on 2026-12-22.
 
 | # | Question | Recommended | Other options |
 | --- | --- | --- | --- |
@@ -729,6 +729,7 @@ Each is asked one at a time. V20 to V26 were answered on 2026-12-21, V27 to V32 
 | V30 | How is an upright 16:9 video shown in the viewfinder? | **Decided 2026-12-22, as recommended:** whole, with a bar on each side (section 4) | Taller, running behind the controls; filling the photo area, cropped |
 | V31 | Can manual values be changed while recording? | **Decided 2026-12-22, as recommended:** yes, all of them; white balance stays locked for ProRes RAW (part 1 section 4) | Only focus and exposure compensation; nothing, with the readouts dimmed |
 | V32 | Where do "REC", the format line and the audio meter go when the iPhone is held sideways? | **Decided 2026-12-22, as recommended:** in the bars beside the picture (section 8) | In their upright places, turned, with the format line wrapping along the short edge |
+| V33 | Where can a DaVinci Resolve log table be used (#393)? | **Decided 2026-12-22, as recommended:** as the Viewfinder Look for Log video only; the recording is never changed (part 1 section 5) | Also as a picture style for photos and HEVC video; also recorded into Log video (against V9) |
 
 **Changes made to part 1 with the answers (2026-12-21):** the names of V25; "color" (also in the
 plan); the Live Aids places of V21; the dimming note of V26; a pointer from its settings table to
