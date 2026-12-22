@@ -176,7 +176,14 @@ class PreviewHostView: UIView {
         updateTableMode()
     }
 
-    /// Shows the layer's view, filling the host.
+    /// Shows the layer's view, filling the host at once.
+    ///
+    /// The layer comes from a host of another size while a page opens or closes, often inside that
+    /// page's own animation. Without turning animations off, the picture grew from the other
+    /// host's size at the top left corner to this one's: UIKit animates the view's new frame, and
+    /// Core Animation the layers inside the preview layer, which belong to no view ("Implicit
+    /// animations", `CATransaction.setDisableActions(_:)`). The layout is done here so that it falls
+    /// inside the same transaction.
     ///
     /// - Parameter view: The shared preview layer's view.
     func adopt(_ view: PreviewLayerView) {
@@ -184,8 +191,14 @@ class PreviewHostView: UIView {
         for case let other as PreviewLayerView in subviews where other !== view { other.removeFromSuperview() }
         view.isHidden = isTableModeActive
         guard view.superview !== self else { return }
-        view.frame = bounds
-        insertSubview(view, at: 0)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        UIView.performWithoutAnimation {
+            view.frame = bounds
+            insertSubview(view, at: 0)
+            view.layoutIfNeeded()
+        }
+        CATransaction.commit()
     }
 }
 
