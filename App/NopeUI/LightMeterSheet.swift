@@ -132,6 +132,9 @@ struct LightMeterSheet: View {
         }
         // Compact gaps between the cards give the picture room (the maintainer, 2026-12-22).
         .listSectionSpacing(.compact)
+        // No extra margin under the last card, so the picture can take that space too (the
+        // maintainer, 2026-12-22); the safe area still keeps the cards clear of the Home indicator.
+        .contentMargins(.bottom, 0, for: .scrollContent)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { pageSize = $0 }
         .navigationTitle(LightMeterText.title)
         .navigationBarTitleDisplayMode(.inline)
