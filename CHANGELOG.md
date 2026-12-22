@@ -7,10 +7,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Picture Styles, in Settings: import your own `.cube` color looks, up to 25, and choose one for the HEIF and JPEG copies in Settings, in the photo format sheet, by swiping left or right on the camera, or with Siri and Shortcuts. The app comes with none and uses none until you choose one; the RAW is never changed. Tone Curve with Styles and Also Save Unmodified are off by default, a backup is one ZIP, presets save the style in use, and Content Credentials name it only if you turn on Picture Style Name. The Lock Screen camera applies no style (#362).
 - Distortion Correction is a new setting in Settings › Photos, off by default, offered on a device with a lens that can't save RAW and lets apps turn the camera's distortion correction off. On, that lens's processed photos are corrected by the camera, and the processing note and the photo's details say so. RAW files are never corrected and keep their lens correction instructions, under Lens Correction Instructions, so editors can correct them; no file records the setting (#206).
 - Package: a signed processed photo that an app asks for at balanced or quality prioritization names the IPTC digital source type `computationalCapture`; every other file keeps `digitalCapture`, including every file Photivra Nope Camera saves (#206).
 
 ### Changed
+- Help and website: the topic "A .cube file wasn't imported" says why a file is left out; the support page says how to make a picture style that fits, and has an identity chart to download (#362).
 - HEIF and JPEG copies are always saved at maximum quality, and the HEIF Compression and JPEG Compression choices are removed. The processed photo of a lens without RAW and the DNG's preview for file browsers are also saved at maximum quality, and the preview's size limit is raised from 300,000 bytes to 1,048,576 bytes so it fits, so each DNG can be up to about 0.7 MB larger (#206).
 - Help: the Last Photo and Appearance topics no longer mention version 1.0.
 - Website: Help and support are one section, led by the links to Help; the home page's tagline reads as plain text on phones; the pronunciation and a note that the app was built with Claude are among the support page's common questions.
