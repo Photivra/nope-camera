@@ -464,6 +464,17 @@ device does not offer (progressive enhancement). Full auto needs none of them.
   of the Q menu): when on, Log video is converted in real time to normal contrast (Apple Log or
   Log 2 to Rec. 709) through the viewfinder lookup table of #350. A "Preview: normal contrast. Not recorded." label (V25)
   on the picture's backing says so. The recording is never changed.
+- **A table of the person's own as the Viewfinder Look** (#393, the maintainer, 2026-12-22; group
+  VY). Viewfinder Look gains a third value after As Recorded and Normal Contrast: a table the
+  person imported, chosen by name. It is how a DaVinci Resolve log table is used: the reader
+  takes a `.cube` file with a 1D shaper and a 3D table together and input ranges other than 0 to
+  1 (plan, VS13 and group VY; #357's rules apply). The table changes the viewfinder only; the
+  label on the picture reads "Preview: " and the table's name, then "Not recorded." The
+  recording is never changed (V9 stands), and the histogram still measures the signal as
+  recorded (V19). The app can't tell which log curve a table expects, so the person chooses
+  the table that matches the format; Help says so. Tables are imported where picture styles
+  are, with the same limits (25 tables, a 3D table of at most 65 steps). **Open (V33):** whether
+  such a table can also be chosen as a picture style for photos and HEVC video.
 - **No picture styles with Log** (V9, the maintainer, 2026-12-19): in a Log format the style
   swipe and the chosen style do not apply; the preview LUT is the only conversion. ProRes RAW is
   treated the same way (it is also footage to grade in an editor); its preview conversion depends
