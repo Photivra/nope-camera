@@ -101,18 +101,21 @@ struct LightMeterSheet: View {
         manual.capabilities.meteringModes.count > 1
     }
 
+    /// The largest share of the page's height the live picture takes: a fifth, so the reading,
+    /// Metering and the group for another camera fit one iPhone screen at the default text size
+    /// (the maintainer, 2026-12-22; it was a third in 1.1).
+    static let pictureShareOfPage: CGFloat = 1.0 / 5
+
     /// The page.
     var body: some View {
         NopeForm {
             readingSection
-            if showsMetering {
+            // With a reading, Metering is in the reading's card (see `readingSection`).
+            if showsMetering, !showsReading {
                 Section {
                     meteringPicker
                 } footer: {
-                    if !manual.isEnabled {
-                        LightMeterText.meteringScope
-                            .accessibilityIdentifier("lightMeterMeteringScope")
-                    }
+                    meteringFooter
                 }
             }
             if isRunning, let shown, let exposureValue = shown.exposureValue {
@@ -160,20 +163,62 @@ struct LightMeterSheet: View {
                         .foregroundStyle(SecondaryText())
                         .accessibilityIdentifier("lightMeterSpotHint")
                 }
-                switch shown.range {
-                case .within:
-                    exposureValueRow(shown)
-                case .tooDark, .tooBright:
-                    outOfRange(shown.range == .tooDark)
+                readingAndHold(shown)
+                if showsMetering {
+                    meteringPicker
                 }
-                holdButton
+            } footer: {
+                if showsMetering {
+                    meteringFooter
+                }
+            }
+        }
+    }
+
+    /// Whether the page shows a reading, so Metering joins its card (the maintainer,
+    /// 2026-12-22: everything but What This Measures on one iPhone screen).
+    private var showsReading: Bool {
+        isRunning && shown != nil
+    }
+
+    /// The footer under Metering with Manual Controls off: it applies only while the page is open.
+    @ViewBuilder private var meteringFooter: some View {
+        if !manual.isEnabled {
+            LightMeterText.meteringScope
+                .accessibilityIdentifier("lightMeterMeteringScope")
+        }
+    }
+
+    /// The reading with Hold or Resume beside it, so the page fits one iPhone screen at the
+    /// default text size (the maintainer, 2026-12-22). At the accessibility sizes the button goes
+    /// under the reading at full width, where the page scrolls anyway and the words have room.
+    ///
+    /// - Parameter shown: The reading shown.
+    @ViewBuilder private func readingAndHold(_ shown: MeterReading) -> some View {
+        let reading = Group {
+            switch shown.range {
+            case .within:
+                exposureValueRow(shown)
+            case .tooDark, .tooBright:
+                outOfRange(shown.range == .tooDark)
+            }
+        }
+        if dynamicTypeSize.isAccessibilitySize {
+            reading
+            holdButton(fullWidth: true)
+        } else {
+            HStack(spacing: NopeSpace.s) {
+                reading
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                holdButton(fullWidth: false)
+                    .fixedSize()
             }
         }
     }
 
     /// The live picture with the metered area outlined (36.3). It keeps running while the
     /// reading is held. The whole frame is shown, upright, in the camera screen's shape, at most
-    /// a third of the page high; night mode's red reaches it with the rest of the page.
+    /// a fifth of the page high (``pictureShareOfPage``); night mode's red reaches it with the rest of the page.
     ///
     /// In Spot a tap moves the spot to the tapped point (``canMoveSpot``), and the picture is one
     /// adjustable element, "Metering Spot", whose value is the nearest of the nine places;
@@ -209,7 +254,7 @@ struct LightMeterSheet: View {
                 .onChange(of: manual.meterReading) { _, reading in
                     announceSettledReading(reading)
                 }
-                .frame(maxWidth: .infinity, maxHeight: max(pageSize.height / 3, 1))
+                .frame(maxWidth: .infinity, maxHeight: max(pageSize.height * Self.pictureShareOfPage, 1))
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(NopeColor.viewfinderPlaceholder)
                 // The picture is laid out left to right in every language, as on the camera.
@@ -340,13 +385,17 @@ struct LightMeterSheet: View {
     /// Hold, or Resume while held. The live reading keeps arriving; only what the page shows is
     /// kept.
     ///
-    /// A full-width system button, so it reads as a button and not a line of text (the
-    /// maintainer, 2026-12-22): bordered while the page follows the camera, and filled with the
-    /// app's selected colors (`.borderedProminent`, the "System" type of `NopeButtonStyles.swift`)
-    /// while a reading is held, so the held state is told apart by shape as well as by the word, never by color
-    /// alone. System styles keep Night Mode, Increase Contrast, Button Shapes and Dynamic Type;
+    /// A system button beside the reading (full width at the accessibility sizes), so it reads as
+    /// a button and not a line of text (the maintainer, 2026-12-22): bordered while the page
+    /// follows the camera, and filled with the app's selected colors (`.borderedProminent`, the
+    /// "System" type of `NopeButtonStyles.swift`) while a reading is held, so the held state is
+    /// told apart by shape as well as by the word, never by color alone. System styles keep
+    /// Night Mode, Increase Contrast, Button Shapes and Dynamic Type;
     /// the large control size gives a target of at least 44 points.
-    @ViewBuilder private var holdButton: some View {
+    ///
+    /// - Parameter fullWidth: Whether the button spans its row (at the accessibility sizes) or
+    ///   sits beside the reading at its own width.
+    @ViewBuilder private func holdButton(fullWidth: Bool) -> some View {
         let button = Button {
             if held == nil {
                 held = manual.meterReading
@@ -371,7 +420,7 @@ struct LightMeterSheet: View {
                     }
                 }
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: fullWidth ? .infinity : nil)
         }
         .controlSize(.large)
         .nopeHitTarget()
