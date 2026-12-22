@@ -707,6 +707,11 @@ enum NopeColor {
     /// (``NopeSwipeButton``), the same color as the system gives a destructive one. Not in tokens.md.
     static var swipeFillDelete: Color { Color.red }
 
+    /// A gray (`#6C6C70`): the fill of Rename under a swiped row in the light appearance
+    /// (``NopeSwipeButton``). White is 5.2:1 on it; on the system's own light gray it was 1.68:1.
+    /// Not in tokens.md.
+    static var swipeFillLight: Color { Color(.sRGB, red: 0x6C / 255, green: 0x6C / 255, blue: 0x70 / 255) }
+
     /// Black (`#000000`): night mode's background, behind and inside the Night Mode search field
     /// (docs/design/night-search-field.md), which stays black under the red multiply. Not in
     /// tokens.md.
@@ -807,7 +812,7 @@ enum NopeColor {
     static var additional: [(name: String, color: Color)] {
         [
             ("nightOutlineUnderMultiply", nightOutlineUnderMultiply), ("controlFillNight", controlFillNight),
-            ("swipeFillNight", swipeFillNight), ("swipeFillDelete", swipeFillDelete),
+            ("swipeFillNight", swipeFillNight), ("swipeFillDelete", swipeFillDelete), ("swipeFillLight", swipeFillLight),
             ("selectedLabel", selectedLabel), ("selectedLabelSecondary", selectedLabelSecondary),
             ("nightBackground", nightBackground), ("hairline", hairline), ("nightInk", nightInk),
             ("nightInkDark", nightInkDark), ("nightTrackUnderMultiply", nightTrackUnderMultiply),
