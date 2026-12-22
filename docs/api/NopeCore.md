@@ -39383,6 +39383,19 @@ Sets Show Style Name (issue #362), and saves the change.
 
 - Parameter isOn: Whether the camera shows the active picture style's name.
 
+## `NopeSettings/setShowsPictureStyleSwipeHint(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setShowsPictureStyleSwipeHint(_ isOn: Bool)
+```
+
+Sets Show Swipe Hint (issue #362, plan decision PS19), and saves the change.
+
+- Parameter isOn: Whether a swipe on the camera with no picture style turned on shows the
+  hint.
+
 ## `NopeSettings/setShowsProcessedMarker(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -51158,6 +51171,19 @@ var showsPictureStyleName: Bool { get set }
 Whether the camera shows the active picture style's name beside the photo format (Show
 Style Name, issue #362). On by default. It changes no file: it rides with the picture
 style settings so that presets keep it with them.
+
+## `SaveSettings/showsPictureStyleSwipeHint`
+
+public, declared in `Sources/NopeCore/SaveSettings.swift`
+
+```swift
+var showsPictureStyleSwipeHint: Bool { get set }
+```
+
+Whether a sideways swipe on the camera with no picture style turned on shows the hint
+that leads to Picture Styles (Show Swipe Hint, issue #362, plan decision PS19). On by
+default. It changes no file: it rides with the picture style settings so that presets
+keep it with them. The app's configuration can still leave the hint out altogether.
 
 ## `SaveSettings/showsSteadyHint`
 
