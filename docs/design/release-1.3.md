@@ -102,6 +102,25 @@ documentation. Draft strings are numbered VT1 and up (section 9); "H" marks a st
   - **Only the camera screen changes.** In Photo Only or Video Only the Photo and Video button
     is not shown, the camera stays in that mode, and Switch Camera ends at the trailing margin
     as it does in 1.2.0. The other mode's settings stay in Settings, unchanged.
+  - **The Manual Controls button is full size again** in Photo Only and Video Only (the
+    maintainer, 2026-12-22): its icon and the word "Auto" or "Manual", as in 1.2.0, in the room
+    the Photo and Video button leaves. With Photo and Video it stays "A" or "M" (V28). The
+    lens buttons stay centered. The word is used where "Manual" leaves at least 6 points before
+    the lens buttons; where it doesn't, the button reads "A" or "M" in both states, so it never
+    changes shape when Manual Controls are turned on. Computed from the sizes measured at 393
+    points ("Manual" is taken as 109 points wide from the 1.2.0 mockup, an estimate; not run on
+    a device):
+
+    | Width | Rear lens buttons | Manual Controls button | Gap before the lens buttons, Auto and Manual |
+    | --- | --- | --- | --- |
+    | 393 points | Three | Word | 36 and 7 points |
+    | 393 points | Four (an estimate) | Letter | 55 points |
+    | 375 points | Three (iPhone 11 Pro) | Letter | 68 points |
+    | 375 points | Two (iPhone 12 mini, 13 mini) | Word | 49 and 20 points |
+    | 375 points | One (iPhone SE) | Word | 71 and 42 points |
+    | 320 points (Display Zoom) | Three | Letter | 40 points |
+    | 320 points | Two | Letter | 62 points |
+    | 320 points | One | Word | 44 and 14 points |
   - **Photo Only** never uses or asks for the microphone, shows no Video pills and looks as
     1.2.0 does apart from the "A" or "M" button.
   - **Video Only** takes no photos at all: the photo button never shows while recording, and
