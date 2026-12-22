@@ -127,9 +127,12 @@ class PreviewHostView: UIView {
         if let tableView {
             tableView.isHidden = !active
             if tableView.superview !== self {
-                tableView.frame = bounds
                 tableView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-                addSubview(tableView)
+                Self.withoutAnimations {
+                    tableView.frame = bounds
+                    addSubview(tableView)
+                    tableView.layoutIfNeeded()
+                }
             }
             bringSubviewToFront(tableView)
         }
@@ -191,13 +194,21 @@ class PreviewHostView: UIView {
         for case let other as PreviewLayerView in subviews where other !== view { other.removeFromSuperview() }
         view.isHidden = isTableModeActive
         guard view.superview !== self else { return }
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        UIView.performWithoutAnimation {
+        Self.withoutAnimations {
             view.frame = bounds
             insertSubview(view, at: 0)
             view.layoutIfNeeded()
         }
+    }
+
+    /// Makes changes with UIKit's and Core Animation's animations off, also inside another
+    /// animation, so a picture placed while a page opens or closes has its size at once.
+    ///
+    /// - Parameter changes: The changes.
+    private static func withoutAnimations(_ changes: () -> Void) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        UIView.performWithoutAnimation(changes)
         CATransaction.commit()
     }
 }

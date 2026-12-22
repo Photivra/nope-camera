@@ -269,6 +269,21 @@ struct ColorTableModeTests {
         #expect(!source.frameFeed.wantsFrames)
     }
 
+    /// A page that opens with a style on makes its drawing view inside the page's animation; the
+    /// picture must not grow from nothing at the top left corner.
+    @Test func theDrawnPictureTakesItsSizeWithoutAnimating() async throws {
+        let host = ScreenHost(source: CaptureSessionPreviewSource(session: AVCaptureSession()))
+        host.frame = CGRect(x: 0, y: 0, width: 90, height: 120)
+        host.show(true)
+        let table = try identityTable()
+        UIView.animate(withDuration: 1) { host.colorTable = table }
+        let tableView = try #require(host.tableView)
+        #expect(tableView.frame == host.bounds)
+        #expect((tableView.layer.animationKeys() ?? []).isEmpty)
+        host.colorTable = nil
+        await host.tableMode?.settled()
+    }
+
     @Test func aHostWithANewSourceStartsAFreshMode() async throws {
         let first = CaptureSessionPreviewSource(session: AVCaptureSession())
         let second = CaptureSessionPreviewSource(session: AVCaptureSession())
