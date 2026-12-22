@@ -1,11 +1,5 @@
 import NopeCore
 import SwiftUI
-#if DEBUG
-import os
-
-/// Device check D5 probe (issue #307), never merged: logs each menu choice on the Light Meter page.
-let probeMenuLog = Logger(subsystem: "com.photivra.nope.d5probe", category: "D5Menu")
-#endif
 
 /// The Light Meter page (issue #184; `docs/design/release-1.1.md`, 36.3 and 36.5; figure
 /// `release-1.1/light-meter.html`), pushed inside Manual Tools from its Light Meter row, and
@@ -151,7 +145,10 @@ struct LightMeterSheet: View {
         .onDisappear { Task { await model.send(.setLightMeterOpen(false)) } }
         #if DEBUG
         .onChange(of: calculator.choices) { _, choices in
-            probeMenuLog.debug("D5 menu: another camera \(String(describing: choices), privacy: .private)")
+            D5ProbeLog.write("D5 menu: another camera \(choices)")
+        }
+        .onChange(of: manual.meterReading?.exposureValue.map { ($0 * 10).rounded() / 10 }) { _, value in
+            D5ProbeLog.write("D5 reading EV=\(value.map { String($0) } ?? "none") metering=\(manual.settings.metering)")
         }
         #endif
     }
@@ -657,7 +654,7 @@ struct LightMeterMeteringPicker: View {
                 get: { manual.settings.metering },
                 set: { mode in
                     #if DEBUG
-                    probeMenuLog.debug("D5 menu: Metering chose \(String(describing: mode), privacy: .private)")
+                    D5ProbeLog.write("D5 menu: Metering chose \(mode)")
                     #endif
                     Task { await model.send(.manual(.setMetering(mode))) }
                 })

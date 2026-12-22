@@ -620,7 +620,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         #if DEBUG
         let spot = controls.meteringSpot.map { "\($0.x),\($0.y)" } ?? "none"
         let poi = controls.pointOfInterest.map { "\($0.point.x),\($0.point.y) exposes=\($0.exposes) locks=\($0.locks)" } ?? "none"
-        logger.debug("D5 metering applied: setting=\(String(describing: controls.metering), privacy: .private) spot=\(spot, privacy: .private) tap=\(poi, privacy: .private) exposure=\(String(describing: controls.exposure), privacy: .private)")
+        D5ProbeLog.write("D5 metering applied: setting=\(controls.metering) spot=\(spot) tap=\(poi) exposure=\(controls.exposure)")
         probeExposure("D5 after controls", device)
         #endif
         return .success(())
@@ -1696,8 +1696,8 @@ extension SystemCaptureHardware {
     fileprivate func probeExposure(_ event: StaticString, _ device: AVCaptureDevice) {
         let rect = device.exposureRectOfInterest
         let point = device.exposurePointOfInterest
-        logger.debug(
-            "\(event, privacy: .private) lens=\(device.deviceType.rawValue, privacy: .private) position=\(device.position.rawValue, privacy: .private) mode=\(device.exposureMode.rawValue, privacy: .private) faceAE=\(device.isFaceDrivenAutoExposureEnabled, privacy: .private) faceAEauto=\(device.automaticallyAdjustsFaceDrivenAutoExposureEnabled, privacy: .private) rect=\(rect.origin.x, privacy: .private),\(rect.origin.y, privacy: .private),\(rect.size.width, privacy: .private),\(rect.size.height, privacy: .private) point=\(point.x, privacy: .private),\(point.y, privacy: .private) rectSupported=\(device.isExposureRectOfInterestSupported, privacy: .private)"
+        D5ProbeLog.write(
+            "\(event) lens=\(device.deviceType.rawValue) position=\(device.position.rawValue) mode=\(device.exposureMode.rawValue) faceAE=\(device.isFaceDrivenAutoExposureEnabled) faceAEauto=\(device.automaticallyAdjustsFaceDrivenAutoExposureEnabled) rect=\(rect.origin.x),\(rect.origin.y),\(rect.size.width),\(rect.size.height) point=\(point.x),\(point.y) rectSupported=\(device.isExposureRectOfInterestSupported)"
         )
     }
 
