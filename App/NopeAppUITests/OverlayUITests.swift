@@ -304,49 +304,6 @@ final class OverlayUITests: XCTestCase {
                 withVelocity: .slow, thenHoldForDuration: 0.3)
     }
 
-    /// Scrolls a list until every one of the texts lies wholly in it, below the navigation bar.
-    ///
-    /// While none of the texts is there yet, the list moves by ``scrollUp(_:)``. Once one is,
-    /// a slow drag that ends held moves the middle of the texts to the middle of the list's
-    /// visible part, so the row can't be stepped over; the search stops when a drag no longer
-    /// moves them. The texts are placed by their frames: a text inside a switch row, which is one
-    /// accessibility element (issue #261), is never hittable by itself, so a search that waited
-    /// for `isHittable` ran to the list's end every time, and at the largest text size the list
-    /// had removed the row by then.
-    ///
-    /// - Parameters:
-    ///   - page: The popover, or the app when Settings is a sheet.
-    ///   - app: The app.
-    ///   - texts: The texts to bring into view together.
-    /// - Returns: Whether every text is wholly in view.
-    @MainActor
-    private func scroll(_ page: XCUIElement, of app: XCUIApplication, untilInView texts: [XCUIElement]) -> Bool {
-        var last: CGRect?
-        for _ in 0..<24 {
-            // The page below its navigation bar, which the popover's list runs under.
-            let pageFrame = page.frame
-            let barBottom = (try? app.navigationBars.firstMatch.snapshot())?.frame.maxY ?? pageFrame.minY
-            let top = min(max(pageFrame.minY, barBottom), pageFrame.maxY)
-            let visible = CGRect(x: pageFrame.minX, y: top, width: pageFrame.width, height: pageFrame.maxY - top)
-            let frames = texts.filter(\.exists).map(\.frame)
-            if frames.count == texts.count, frames.allSatisfy({ visible.contains($0) }) { return true }
-            guard let first = frames.first else {
-                scrollUp(page)
-                continue
-            }
-            let together = frames.dropFirst().reduce(first) { $0.union($1) }
-            // The same place as after the last drag: the list is at its end, or the texts don't fit.
-            if together == last { return false }
-            last = together
-            let shift = max(-0.35, min(0.35, (visible.midY - together.midY) / pageFrame.height))
-            page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-                .press(
-                    forDuration: 0.05, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5 + shift)),
-                    withVelocity: .slow, thenHoldForDuration: 0.3)
-        }
-        return false
-    }
-
     /// The "Grid Style" text grows at every text size, the measurement behind the audit's
     /// Dynamic Type finding on it (third review of 1.0.0, S5; docs/TESTING.md): its height at
     /// each size from Large to the largest, attached to the result, each taller than the last.
