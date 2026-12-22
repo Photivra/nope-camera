@@ -479,25 +479,10 @@ struct LightMeterSheet: View {
         }
     }
 
-    /// The Metering setting itself. With Manual Controls on it is the menu Manual Tools has:
-    /// changing it here changes it there. With them off it is the page's own, used while the page
-    /// is open (``LightMeterText/meteringScope``).
+    /// The Metering setting (``LightMeterMeteringPicker``), a view of its own so a new reading
+    /// doesn't rebuild its menu while it is open.
     private var meteringPicker: some View {
-        Picker(
-            selection: Binding(
-                get: { manual.settings.metering },
-                set: { mode in Task { await model.send(.manual(.setMetering(mode))) } })
-        ) {
-            ForEach(manual.capabilities.meteringModes, id: \.self) { mode in
-                Text(verbatim: ControlText.name(mode)).tag(mode)
-            }
-        } label: {
-            Text("Metering", bundle: .module, comment: "Picker for how auto exposure measures the scene.")
-        }
-        // The chosen mode as the row's value (issue #306): the menu row otherwise reports no
-        // value, so VoiceOver users and the UI tests can read which mode is in use.
-        .accessibilityValue(Text(verbatim: LightMeterText.meteringValue(manual.settings.metering)))
-        .accessibilityIdentifier("lightMeterMetering")
+        LightMeterMeteringPicker(model: model)
     }
 
     // MARK: - For This Photo
@@ -588,63 +573,24 @@ struct LightMeterSheet: View {
         }
     }
 
-    /// The film or sensor ISO given, when the shutter or the aperture is worked out.
+    /// The film or sensor ISO given (``LightMeterCalculatorMenu``).
     private var isoMenu: some View {
-        Picker(selection: $calculator.choices.iso) {
-            ForEach(LightMeter.otherCameraISOValues, id: \.self) { iso in
-                Text(verbatim: ControlText.value(iso, of: .iso)).tag(iso)
-            }
-        } label: {
-            Text("Film or Sensor ISO", bundle: .module, comment: "Light Meter page, the group for another camera: picker for the ISO of the film or the other camera's sensor.")
-        }
-        .accessibilityIdentifier("lightMeterISO")
+        LightMeterCalculatorMenu(calculator: calculator, value: .iso)
     }
 
-    /// Which value is worked out: Shutter, Aperture or ISO. Three segments, except at the
-    /// accessibility text sizes, where three segments clip "Aperture" on a 375-point screen and
-    /// the choice becomes a menu row, the fallback Settings uses for choice rows (5.9).
-    @ViewBuilder
+    /// Which value is worked out (``LightMeterCalculatePicker``).
     private var calculatePicker: some View {
-        let picker = Picker(selection: $calculator.choices.calculates) {
-            Text(verbatim: ControlText.name(.shutter)).tag(LightMeterCalculator.Calculated.shutter)
-            Text(verbatim: ControlText.name(.aperture)).tag(LightMeterCalculator.Calculated.aperture)
-            Text(verbatim: ControlText.name(.iso)).tag(LightMeterCalculator.Calculated.iso)
-        } label: {
-            Text("Calculate", bundle: .module, comment: "Light Meter page, the group for another camera: the choice of which value is worked out, Shutter, Aperture or ISO.")
-        }
-        if dynamicTypeSize.isAccessibilitySize {
-            picker
-                .pickerStyle(.menu)
-                .accessibilityIdentifier("lightMeterCalculate")
-        } else {
-            picker
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("lightMeterCalculate")
-        }
+        LightMeterCalculatePicker(calculator: calculator)
     }
 
-    /// The aperture given, when the shutter or the ISO is worked out.
+    /// The aperture given (``LightMeterCalculatorMenu``).
     private var apertureMenu: some View {
-        Picker(selection: $calculator.choices.aperture) {
-            ForEach(LightMeter.otherCameraApertureValues, id: \.self) { fNumber in
-                Text(verbatim: ControlText.value(fNumber, of: .aperture)).tag(fNumber)
-            }
-        } label: {
-            Text(verbatim: ControlText.name(.aperture))
-        }
-        .accessibilityIdentifier("lightMeterAperture")
+        LightMeterCalculatorMenu(calculator: calculator, value: .aperture)
     }
 
-    /// The shutter given, when the aperture or the ISO is worked out.
+    /// The shutter given (``LightMeterCalculatorMenu``).
     private var shutterMenu: some View {
-        Picker(selection: $calculator.choices.shutter) {
-            ForEach(LightMeter.otherCameraShutterValues, id: \.self) { seconds in
-                Text(verbatim: MeterText.shutter(seconds)).tag(seconds)
-            }
-        } label: {
-            Text(verbatim: ControlText.name(.shutter))
-        }
-        .accessibilityIdentifier("lightMeterShutter")
+        LightMeterCalculatorMenu(calculator: calculator, value: .shutter)
     }
 
     /// The worked-out value in large type, with the exact value under the nearest third; outside
@@ -670,6 +616,119 @@ struct LightMeterSheet: View {
         .accessibilityElement(children: .combine)
         .modifier(SpokenISOResult(text: text, control: control))
         .accessibilityIdentifier("lightMeterResult")
+    }
+}
+
+/// The Light Meter page's Metering setting. With Manual Controls on it is the menu Manual Tools
+/// has: changing it here changes it there. With them off it is the page's own, used while the page
+/// is open (``LightMeterText/meteringScope``).
+///
+/// A view of its own, reading only the metering mode and the lens's modes: the camera reports a
+/// new exposure about 30 times a second, and while the page's body read it, each report rebuilt
+/// the open menu and a tap on an item was lost (the maintainer, 2026-12-22: Spot only pulsed).
+struct LightMeterMeteringPicker: View {
+    /// The camera model.
+    let model: CameraModel
+
+    /// The menu row.
+    var body: some View {
+        let manual = model.manual
+        Picker(
+            selection: Binding(
+                get: { manual.settings.metering },
+                set: { mode in Task { await model.send(.manual(.setMetering(mode))) } })
+        ) {
+            ForEach(manual.capabilities.meteringModes, id: \.self) { mode in
+                Text(verbatim: ControlText.name(mode)).tag(mode)
+            }
+        } label: {
+            Text("Metering", bundle: .module, comment: "Picker for how auto exposure measures the scene.")
+        }
+        // The chosen mode as the row's value (issue #306): the menu row otherwise reports no
+        // value, so VoiceOver users and the UI tests can read which mode is in use.
+        .accessibilityValue(Text(verbatim: LightMeterText.meteringValue(manual.settings.metering)))
+        .accessibilityIdentifier("lightMeterMetering")
+    }
+}
+
+/// Which value the group for another camera works out: Shutter, Aperture or ISO. Three segments,
+/// except at the accessibility text sizes, where three segments clip "Aperture" on a 375-point
+/// screen and the choice becomes a menu row, the fallback Settings uses for choice rows (5.9).
+///
+/// A view of its own, reading only the calculator, so a new reading doesn't rebuild it
+/// (``LightMeterMeteringPicker``).
+struct LightMeterCalculatePicker: View {
+    /// The group's choices.
+    @Bindable var calculator: LightMeterCalculator
+
+    /// The text size, for the menu at the accessibility sizes.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// The segments, or the menu row.
+    var body: some View {
+        let picker = Picker(selection: $calculator.choices.calculates) {
+            Text(verbatim: ControlText.name(.shutter)).tag(LightMeterCalculator.Calculated.shutter)
+            Text(verbatim: ControlText.name(.aperture)).tag(LightMeterCalculator.Calculated.aperture)
+            Text(verbatim: ControlText.name(.iso)).tag(LightMeterCalculator.Calculated.iso)
+        } label: {
+            Text("Calculate", bundle: .module, comment: "Light Meter page, the group for another camera: the choice of which value is worked out, Shutter, Aperture or ISO.")
+        }
+        if dynamicTypeSize.isAccessibilitySize {
+            picker
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("lightMeterCalculate")
+        } else {
+            picker
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("lightMeterCalculate")
+        }
+    }
+}
+
+/// A value the group for another camera is given: the film or sensor ISO, the aperture or the
+/// shutter, as a menu row.
+///
+/// A view of its own, reading only the calculator, so a new reading doesn't rebuild its menu while
+/// it is open (``LightMeterMeteringPicker``).
+struct LightMeterCalculatorMenu: View {
+    /// The group's choices.
+    @Bindable var calculator: LightMeterCalculator
+
+    /// Which value the menu gives: ``ManualControl/iso``, ``ManualControl/aperture`` or
+    /// ``ManualControl/shutter``.
+    let value: ManualControl
+
+    /// The menu row.
+    var body: some View {
+        switch value {
+        case .iso:
+            Picker(selection: $calculator.choices.iso) {
+                ForEach(LightMeter.otherCameraISOValues, id: \.self) { iso in
+                    Text(verbatim: ControlText.value(iso, of: .iso)).tag(iso)
+                }
+            } label: {
+                Text("Film or Sensor ISO", bundle: .module, comment: "Light Meter page, the group for another camera: picker for the ISO of the film or the other camera's sensor.")
+            }
+            .accessibilityIdentifier("lightMeterISO")
+        case .aperture:
+            Picker(selection: $calculator.choices.aperture) {
+                ForEach(LightMeter.otherCameraApertureValues, id: \.self) { fNumber in
+                    Text(verbatim: ControlText.value(fNumber, of: .aperture)).tag(fNumber)
+                }
+            } label: {
+                Text(verbatim: ControlText.name(.aperture))
+            }
+            .accessibilityIdentifier("lightMeterAperture")
+        default:
+            Picker(selection: $calculator.choices.shutter) {
+                ForEach(LightMeter.otherCameraShutterValues, id: \.self) { seconds in
+                    Text(verbatim: MeterText.shutter(seconds)).tag(seconds)
+                }
+            } label: {
+                Text(verbatim: ControlText.name(.shutter))
+            }
+            .accessibilityIdentifier("lightMeterShutter")
+        }
     }
 }
 

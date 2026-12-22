@@ -864,3 +864,4 @@
 2 2 NopeAppUITests/testLightMeterSideBySideInLandscape 60e 2e
 6 6 NopeAppUITests/testWhatsInThisPhotoLargeTitleAtTheLargestTextSize 60e 60e
 6 6 NopeAppUITests/testWhatsInThisPhotoTitleIsTheLargeTitle 40e 40e
+4 4 NopeAppUITests/testMenusTakeAChoiceWhileTheReadingChangesEveryFrame 50e 50e

@@ -6403,6 +6403,21 @@ on an iPhone, in full auto, with the Light Meter opened from Q:
    photo taken right away matches one taken before the page was opened.
 4. The front camera shows only the metering modes it offers (no Metering row when it offers
    Center alone).
+5. One tap on Spot in Metering chooses it while the reading changes, and one tap on a value in
+   Film or Sensor ISO, Aperture and Shutter chooses it.
+
+### Light Meter menus while the reading changes every frame
+
+On a device the camera reports its exposure about 30 times a second. While the Light Meter's page
+read each report in its own body, the open Metering menu was rebuilt with each one and a tap on
+Spot was lost: the item only pulsed (found on an iPhone by the maintainer, 2026-12-22). Metering
+and the menus of the group for another camera are now views of their own that read only their
+own values (`LightMeterMeteringPicker`, `LightMeterCalculatePicker`, `LightMeterCalculatorMenu`).
+The `lightMeterEveryFrame` scenario sends a reading every frame, a hundredth of a stop or so apart
+(`SimulatedMeterReading.everyFrame`), and `testMenusTakeAChoiceWhileTheReadingChangesEveryFrame`
+opens the page from Q in full auto and picks Spot, ISO 400 and f/11 with one tap each. Before
+the fix the Spot tap left Metering at Center; after it, all three take. Step 5 above checks the
+same on a device.
 
 ### Settings choice rows with assistive technologies on a device (issue #220)
 

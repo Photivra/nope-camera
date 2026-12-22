@@ -73,6 +73,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The save path marks its Save, Sign and Read back stages as intervals in Instruments' Points of Interest, beside the capture's signposts: `PhotoSaver.signposted(by:)` with `SystemSaveSignposter`, or any `SaveSignposting`. A signpost records only the stage's name and time (#254).
 
 ### Fixed
+- Light Meter: one tap on an item of Metering, or of a menu in the group for another camera, chooses it while the reading changes; on a device the menu was rebuilt with each new reading and Spot could not be chosen.
 - Details in Each Photo: after location access is declined, the note on how to allow it shows every time; a check of the access made as the page opened could finish later and hide it (issue #339).
 - Compare: the text that says what each photo is moved from under the pictures to the top of Details. On iPhones 402 points wide or narrower, the bottom edge of the screen cut it. At the default text size Compare now fits without scrolling (issue #290).
 

@@ -156,6 +156,11 @@ enum SimulatedCameraLaunch {
         /// As `lightMeter`, and the camera then reports another app using it, so the Light Meter
         /// page shows the camera's message and no reading.
         case lightMeterInterrupted
+        /// As `lightMeter`, with a new reading every frame, about 30 a second, each a hundredth of
+        /// a stop or so from the last, as a camera's meter reports them on a device; the page's
+        /// value still reads EV 8.4 (``SimulatedMeterReading/everyFrame``). For the menus that
+        /// must take a choice while the reading changes under them.
+        case lightMeterEveryFrame
         /// Access already allowed; two front cameras, as on the iPad Air (5th generation)
         /// (docs/plans/notes-1.1/FL.md): a rear ultra wide and wide with Bayer RAW, and a front
         /// ultra wide (0.5×) and front (1×) camera, neither with Bayer RAW.
@@ -576,7 +581,7 @@ enum SimulatedCameraLaunch {
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: aidLenses),
                 readingSequence: closeUpSweepReadings, readingInterval: readingInterval, capturePreference: NopeConfiguration.app.capture.preference)
-        case .lightMeter, .lightMeterDark, .lightMeterInterrupted:
+        case .lightMeter, .lightMeterDark, .lightMeterInterrupted, .lightMeterEveryFrame:
             return SimulatedMeterReading.backend(for: scenario, lenses: manualLenses)
         case .slowStart:
             return HeldStartBackend(simulated: SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, capturePreference: NopeConfiguration.app.capture.preference))
