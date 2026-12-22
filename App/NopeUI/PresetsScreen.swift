@@ -80,7 +80,7 @@ struct PresetsScreen: View {
             } footer: {
                 VStack(alignment: .leading, spacing: NopeSpace.xs) {
                     Text("A preset holds every setting: photos, privacy, camera, the app's colors, and the lens, exposure and drive mode. A preset that includes Location still asks for location access.", bundle: .module, comment: "Explains what a settings preset contains. \"The app's colors\" is the Appearance theme chosen from the Quick Menu. Location is the name of the privacy switch.")
-                    Text("Photivra Nope Camera doesn't sync or send presets. Your device backups include them, like other app settings.", tableName: "Honesty", bundle: .module, comment: "Privacy note under the settings presets. Must not claim more than the English.")
+                    Text("Photivra Nope Camera doesn't sync or send presets. Your device backups include them, like other app settings.", tableName: "Honesty", bundle: .module, comment: "Privacy note under the settings presets: presets are never synced or sent, but device backups (iCloud Backup or a computer) include them with the other settings (docs/PRIVACY.md, \"Settings presets\"). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Draft for the Honesty review.")
                 }
             }
         }
@@ -500,7 +500,7 @@ enum PresetText {
     /// - Parameter name: The preset's name.
     /// - Returns: The localized title.
     static func deleteTitle(_ name: String) -> String {
-        String(localized: "Delete “\(name)”?", bundle: .module, comment: "Title of the confirmation before deleting a saved preset. The placeholder is the preset's name, in the language's quotation marks.")
+        String(localized: "Delete “\(name)”?", bundle: .module, comment: "Title of the confirmation before deleting a saved preset. The placeholder is the preset's name; use your language's quotation marks.")
     }
 
     /// The Presets row's value in Settings: "None Saved" or "2 Saved".
@@ -549,7 +549,7 @@ enum PresetText {
     static func notice(_ notice: PresetNotice) -> String {
         switch notice {
         case .locationNotAllowed:
-            String(localized: "Location stays off, because location access isn't allowed for nope. You can allow it in Settings.", table: "Honesty", bundle: .module, comment: "Shown after applying a settings preset that includes Location when location access is off. Must not claim more than the English.")
+            String(localized: "Location stays off, because location access isn't allowed for nope. You can allow it in Settings.", table: "Honesty", bundle: .module, comment: "Shown after applying a settings preset that includes Location when location access is off. Keep \"nope.\" unchanged. Must not claim more than the English.")
         case .lensUnavailable:
             String(localized: "This device has no lens like the preset's, so the lens didn't change.", bundle: .module, comment: "Shown after applying a settings preset saved with a lens this device doesn't have.")
         case .cameraValuesAdjusted:
@@ -560,6 +560,8 @@ enum PresetText {
             String(localized: "The camera is taking photos. Try again when it's done.", bundle: .module, comment: "Shown when a settings preset can't be applied, and VoiceOver hint of a dimmed lens button, during a countdown, burst, series or astro run.")
         case .unreadable:
             String(localized: "This preset can't be read.", bundle: .module, comment: "Shown when a saved settings preset is damaged and can't be applied.")
+        case .pictureStyleUnavailable:
+            String(localized: "This preset's picture style was deleted or is turned off, so no style is in use.", bundle: .module, comment: "Shown after applying a settings preset whose picture style (a .cube color look the person imported) was deleted or is turned off in Picture Styles; the copies are then saved without a style.")
         }
     }
 

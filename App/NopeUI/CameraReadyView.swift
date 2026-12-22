@@ -50,6 +50,9 @@ struct CameraReadyView: View {
     /// Opens Settings.
     let openSettings: () -> Void
 
+    /// Closes Settings, before the Light Meter opens from outside the app (issue #390).
+    let closeSettings: () -> Void
+
     /// The saved settings presets (issue #72), or `nil` for no Presets item.
     let presets: SettingsPresets?
 
@@ -78,6 +81,10 @@ struct CameraReadyView: View {
 
     /// Whether the app offers Keep Screen On, for the Battery Low warning's explanation.
     @Environment(\.offersKeepScreenOn) private var offersKeepScreenOn
+
+    /// Keeps the screen awake and dimmed during a series, or `nil` where the app gives none: the
+    /// Light Meter opened from outside the app brightens it (issue #390).
+    @Environment(\.seriesScreenKeeper) private var seriesScreenKeeper
 
     /// Whether a sheet, popover or full-screen cover opened here is over the camera.
     private var presentsOwnSheet: Bool {
@@ -206,6 +213,22 @@ struct CameraReadyView: View {
     /// What assistants did since the app opened, for the hint that takes the guide card's place.
     @Environment(\.assistantSession) private var assistantSession
 
+    /// The person's picture styles, which a sideways swipe steps through, or `nil` where none
+    /// are offered (the Lock Screen camera, plan decision PS22).
+    @Environment(\.pictureStyles) private var pictureStyles
+
+    /// Whether a swipe with no style turned on shows the hint (the app's configuration, PS19).
+    @Environment(\.showsNoPictureStyleHint) private var showsNoPictureStyleHint
+
+    /// Opens Settings at a page, for the picture style hint's button.
+    @Environment(\.openSettingsAt) private var openSettingsAt
+
+    /// Whether the picture style hint shows (PS19): until it is closed.
+    @State private var showsPictureStyleHint = false
+
+    /// How many times a swipe or action changed the picture style, for the haptic.
+    @State private var pictureStyleChanges = 0
+
     /// Whether the Interval sheet is shown (the selected Interval word, or the interval card).
     @State private var showsIntervalSettings = false
 
@@ -240,15 +263,17 @@ struct CameraReadyView: View {
     ///   - settings: The person's settings.
     ///   - lenses: The lenses, in display order.
     ///   - openSettings: Opens Settings.
+    ///   - closeSettings: Closes Settings, before the Light Meter opens from outside the app.
     ///   - presets: The saved settings presets, or `nil` for no Presets item.
     init(
         model: CameraModel, settings: NopeSettings, lenses: [Lens], openSettings: @escaping () -> Void,
-        presets: SettingsPresets? = nil
+        closeSettings: @escaping () -> Void, presets: SettingsPresets? = nil
     ) {
         self.model = model
         self.settings = settings
         self.lenses = lenses
         self.openSettings = openSettings
+        self.closeSettings = closeSettings
         self.presets = presets
     }
 
@@ -367,6 +392,13 @@ struct CameraReadyView: View {
         // When "Hold it steady or use a tripod." shows, decided here, on a view that is always
         // there (``SteadyHintPresence``).
         .modifier(SteadyHintPresence(isWanted: model.showsSteadyHint, isShown: $showsSteadyHint))
+        // The records were cleared (issue #327): by Clear, or when the app left the foreground.
+        // Last Photo is empty until the next photo.
+        .onChange(of: model.sessionPhotos.newest == nil) { _, isEmpty in
+            guard isEmpty else { return }
+            sessionPhotos = nil
+            showsPhotoDetails = false
+        }
         // The space the picture, Q's panel and the picture's free middle are measured in: not
         // the window's, which moves while a sheet is over the camera, so measuring them never
         // redraws the camera behind Settings (a redraw sent the Settings list back to its top;
@@ -376,6 +408,8 @@ struct CameraReadyView: View {
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY + $0.safeAreaInsets.bottom } action: { swipeEdges.bottomEdge = $0 }
         // The lens controls follow the model's one rule for a lens change (issue #96).
         .tracksLensBusy(model.lensChangeBlocker)
+        // Whether the lens views say "No RAW" (issue #267).
+        .environment(\.showsNoRAWOnLensButtons, settings.showsNoRAWOnLensButtons)
         // While Manual Tools or the Last Photo viewer covers the screen, the camera controls under
         // it are hidden from assistive technologies, so VoiceOver reads only what covers them.
         .accessibilityHidden(showsManualTools || model.isViewerOpen)
@@ -397,7 +431,8 @@ struct CameraReadyView: View {
                 FormatDetailsSheet(
                     settings: settings, format: format,
                     deviceSupportsBayerRAW: model.capabilities?.supportsBayerRAW ?? true,
-                    distortionCorrection: model.selectedLensDistortionCorrection ?? .notSwitchable)
+                    distortionCorrection: model.selectedLensDistortionCorrection ?? .notSwitchable,
+                    appliesPictureStyle: model.saveSettings.pictureStyle != nil)
                     .nightModeStyle(isNightMode)
                     .frame(idealWidth: 420, idealHeight: 560)
                     // Opaque: a translucent sheet or popover lets the live picture through and
@@ -499,6 +534,9 @@ struct CameraReadyView: View {
                 .presentationDetents([.large])
                 .presentationSizing(.page)
         }
+        // Open Light Meter from Siri and Shortcuts, and the Light Meter control (issue #390). Also
+        // when the camera first appears, for a request that opened the app.
+        .onChange(of: ScreenRequest.shared.wantsLightMeter, initial: true) { openRequestedLightMeter() }
         // The Quick Start guide, from its invitation card (issue #117).
         .guideSheet(isPresented: $showsGuide, lenses: lenses)
         .onChange(of: presentsOwnSheet) { _, isPresenting in presentsSheet(isPresenting) }
@@ -704,7 +742,7 @@ struct CameraReadyView: View {
                 LiveAidsPanel(model: model, settings: settings)
             }
             modeCards
-            CameraHints(model: model, showsSteadyHint: showsSteadyHint)
+            CameraHints(model: model, showsSteadyHint: $showsSteadyHint)
             if showsControls, showsExposureDial {
                 AutoExposureDial(model: model) { showsExposureDial = false }
             }
@@ -823,7 +861,8 @@ struct CameraReadyView: View {
         {
             FormatChip(
                 format: format, savedFormats: settings.selectedFormats(deviceSupportsBayerRAW: format.isBayerRAW),
-                showsProcessedMarker: settings.showsProcessedMarker
+                showsProcessedMarker: settings.showsProcessedMarker, styleName: PictureStyleText.statusName(
+                    .of(applied: model.saveSettings.pictureStyle?.name, chosen: settings.save.chosenPictureStyle, hasLibrary: pictureStyles != nil))
             ) {
                 showsFormats = true
             }
@@ -1051,7 +1090,8 @@ struct CameraReadyView: View {
                 isCapturing: model.captureStatus == .capturing && !runsFrames,
                 photosSaving: model.saveQueue.photoCount,
                 // What a tap opens: Photos or the viewer (issue #263).
-                opens: settings.lastPhotoOpens
+                opens: settings.lastPhotoOpens,
+                clear: model.canClearReleasedPhotos ? { Task { await model.send(.clearReleasedPhotos) } } : nil
             )
             .accessibilityFocused($isLastPhotoFocused)
             .uprightUnit()
@@ -1169,7 +1209,7 @@ struct CameraReadyView: View {
             }
             .overlay {
                 PictureOverlay(
-                    model: model, settings: settings, insets: pictureInsets(isColumn: isColumn),
+                    model: model, settings: settings, isColumn: isColumn, insets: pictureInsets(isColumn: isColumn),
                     middleFrameChanged: { pictureMiddleFrame = $0 }
                 ) {
                     if isColumn || rotation.isSideways { pictureStatus }
@@ -1194,8 +1234,8 @@ struct CameraReadyView: View {
                     // Q's panel may cover them; they return when it closes.
                     if !isQuickMenuOpen {
                         if isColumn {
-                            // The mode card and the switch share their edges, 12 points apart
-                            // (docs/design/release-1.1-final.md, section 7).
+                            // The switch is centered under the mode card, 12 points apart; its
+                            // capsule fits its words (docs/design/release-1.2.md, section 8).
                             VStack(spacing: NopeSpace.s) {
                                 pictureBottomStack()
                                 // While a series runs the switch can't change the mode, so it is
@@ -1282,7 +1322,7 @@ struct CameraReadyView: View {
     /// 7).
     private func pictureBottomStack() -> some View {
         VStack(spacing: NopeSpace.xs) {
-            CameraHints(model: model, showsSteadyHint: showsSteadyHint)
+            CameraHints(model: model, showsSteadyHint: $showsSteadyHint)
             if showsControls, !hidesReadouts, !dynamicTypeSize.isAccessibilitySize {
                 if let openControl, model.manual.isEnabled {
                     ControlDial(model: model, control: openControl)
@@ -1291,6 +1331,7 @@ struct CameraReadyView: View {
                 }
             }
             modeCards
+            pictureStyleHint
             guideCard
             if showsControls, model.manual.isEnabled, !hidesReadouts {
                 // Each readout is a tile with its own backing (docs/design/screens/camera-manual).
@@ -1319,7 +1360,42 @@ struct CameraReadyView: View {
     private var showsOtherBottomCard: Bool {
         ModeCardState.current(model, endedBurst: nil, showsControls: showsControls) != nil
             || openControl != nil || showsExposureDial || model.showsSteadyHint || model.closeUpLens != nil
-            || model.comparisonAppliesToNextPhoto || assistantSession?.notice != nil
+            || model.comparisonAppliesToNextPhoto || assistantSession?.notice != nil || showsPictureStyleHint
+    }
+
+    /// The hint a sideways swipe shows while no picture style is turned on (PS19).
+    @ViewBuilder private var pictureStyleHint: some View {
+        if showsPictureStyleHint, pictureStyles != nil {
+            PictureStyleHintCard {
+                showsPictureStyleHint = false
+                openSettingsAt?(.pictureStyles)
+            } close: {
+                showsPictureStyleHint = false
+            }
+        }
+    }
+
+    /// Steps to the next or previous picture style (plan decisions PS6 and PS7), from a swipe
+    /// or a VoiceOver action, or shows the hint when none is turned on. The choice is saved, and
+    /// applies from the next photo; VoiceOver announces the new style and a haptic confirms it.
+    ///
+    /// - Parameter step: The direction.
+    private func stepPictureStyle(_ step: PictureStyleStep) {
+        guard let pictureStyles else { return }
+        let library = pictureStyles.library
+        switch PictureStyleSwipe.outcome(
+            of: step, library: library, current: settings.save.chosenPictureStyle, showsHint: showsNoPictureStyleHint)
+        {
+        case .choose(let id):
+            settings.setChosenPictureStyle(id)
+            pictureStyleChanges += 1
+            let name = id.flatMap { library.style($0)?.name }
+            AccessibilityNotification.Announcement(PictureStyleText.announcement(name: name)).post()
+        case .showHint:
+            showsPictureStyleHint = true
+        case .none:
+            break
+        }
     }
 
     /// The running or chosen mode's card (BUILD-SPEC.md, 3.5, ``ModeCards``).
@@ -1456,17 +1532,24 @@ struct CameraReadyView: View {
                     swipe: { height in Task { await model.send(.setCleanView(height > 0)) } },
                     allowsPinch: pinchSwitchesLenses,
                     pinchChanged: { pinch.change(scale: $0, model: model, isAvailable: pinchSwitchesLenses) },
-                    pinchEnded: { pinch.end(model: model, labelSeconds: pinchLabelSeconds) }))
+                    pinchEnded: { pinch.end(model: model, labelSeconds: pinchLabelSeconds) },
+                    styleSwipe: { stepPictureStyle($0) }))
             // A pinch that can no longer switch lenses (a photo started, Q opened) stops at once.
             .onChange(of: pinchSwitchesLenses) { _, isAvailable in
                 if !isAvailable { pinch.cancel() }
             }
+            .sensoryFeedback(NopeHaptic.lensChanged, trigger: pictureStyleChanges)
             .environment(\.layoutDirection, .leftToRight)
     }
 
     /// The viewfinder's VoiceOver, Voice Control and Switch Control actions: the same as a tap
     /// in the middle and the lock button (issue #68, "VoiceOver viewfinder actions").
     @ViewBuilder private var viewfinderActions: some View {
+        // The swipe's equal path (plan 4.4): Next Style and Previous Style, while a style is on.
+        if let pictureStyles, !pictureStyles.library.enabledStyles.isEmpty {
+            Button { stepPictureStyle(.next) } label: { PictureStyleText.nextStyle }
+            Button { stepPictureStyle(.previous) } label: { PictureStyleText.previousStyle }
+        }
         if model.manual.capabilities.supportsTapToFocus {
             Button {
                 Task { await model.send(.auto(.focusAndExpose(at: .center))) }
@@ -1577,6 +1660,41 @@ struct CameraReadyView: View {
     private func select(_ id: Lens.ID) {
         showsQuickMenu = false
         Task { await model.send(.selectLens(id)) }
+    }
+
+    /// Opens the Light Meter over the camera when it was asked for from outside the app (issue
+    /// #390), as Q's tile does: what else is open over the camera closes first, a camera paused
+    /// for being idle starts again, and a dimmed screen brightens. A countdown, series or burst
+    /// goes on, as it does when the page is opened from Q.
+    private func openRequestedLightMeter() {
+        guard ScreenRequest.shared.takeLightMeterRequest(hasReadings: model.manual.isSupported) else { return }
+        closeSettings()
+        closeOwnSheets()
+        seriesScreenKeeper?.brighten()
+        showsLightMeter = true
+        Task {
+            await model.send(.resumeCamera)
+            if model.comparison.isPresented { await model.send(.comparison(.close)) }
+            if model.isViewerOpen { await model.send(.setViewerOpen(false)) }
+        }
+    }
+
+    /// Closes Q, the open dial and every sheet this screen presents from its own state
+    /// (``presentsOwnSheet``), except the Light Meter.
+    private func closeOwnSheets() {
+        showsQuickMenu = false
+        openControl = nil
+        showsExposureDial = false
+        showsManualTools = false
+        showsFormats = false
+        showsPhotoDetails = false
+        showsIntervalSettings = false
+        showsBracketSettings = false
+        showsTimerOptions = false
+        showsBurstOptions = false
+        showsPresets = false
+        showsAppearance = false
+        showsGuide = false
     }
 
     // MARK: - Feedback

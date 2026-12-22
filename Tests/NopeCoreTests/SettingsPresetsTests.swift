@@ -34,11 +34,13 @@ struct SettingsPresetsTests {
         "appearance": { $0.setAppearance("white") },
         "customColors": { $0.setCustomColor(NopeRGB(hex: 0x12_34_56), for: .background) },
         "showsProcessedMarker": { $0.setShowsProcessedMarker(false) },
+        "showsNoRAWOnLensButtons": { $0.setShowsNoRAWOnLensButtons(false) },
         "correctsDistortion": { $0.setCorrectsDistortion(true) },
         "showsLiveActivity": { $0.setShowsLiveActivity(true) },
         "timerDelay": { $0.storeRememberedDrive(RememberedDrive(timerDelay: .tenSeconds)) },
         "burstSpeed": { $0.storeRememberedDrive(RememberedDrive(burstSpeed: .slow)) },
         "startsOnTimer": { $0.storeRememberedDrive(RememberedDrive(startsOnTimer: true)) },
+        "interval": { $0.storeRememberedDrive(RememberedDrive(interval: IntervalSettings(interval: 30, count: 50))) },
         "photoSizes": {
             // A lens without Bayer RAW that offers two sizes; the larger isn't the default.
             let lens = Lens(

@@ -181,6 +181,16 @@ extension NopeAppUITests {
             XCTAssertFalse(bracketWord(app, "Single").isEnabled, "the other words are dimmed")
         }
         try audit(app, checksContrast: false)
+        // The audit runs while the series does, but on a slow runner it can outlast the series:
+        // in build 50869889390 (ui-tests 2/9) it took 49 seconds and the 50 frames, about 25
+        // seconds, had ended, so Stop Bracket was gone. A second series is then started from the
+        // end card and stopped at once, so the stop and its end card are still checked.
+        if !stop.exists {
+            XCTAssertTrue(element(app, containing: "50 photos saved").appears(timeout: 15), "the first series ended")
+            app.buttons["Take Photo"].tap()
+            brightenIfDimmed(app)
+            XCTAssertTrue(stop.appears(timeout: 10))
+        }
         stop.tap()
         XCTAssertTrue(element(app, containing: "Bracket stopped:").appears(timeout: 15))
         XCTAssertTrue(element(app, containing: "of 50 photos saved").exists)
@@ -199,6 +209,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Stop Bracket"].appears(timeout: 10))
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackgroundSuspended, timeout: 10) || app.state == .runningBackground)
+        // Fixed wait: the bracket is checked after time away from the app.
         _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Away from the app")], timeout: 3)
         app.activate()
         // Not brightened again: the series can end, and the cover go, before a tap lands, and

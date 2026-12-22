@@ -1,8 +1,12 @@
 {
-  "1": {"caption": "Unprocessed RAW. One frame.", "second": "Never many frames stacked into one."},
-  "2": {"caption": "No RAW on this lens? It says so."},
-  "3": {"caption": "No network. No analytics.", "second": "Check it in App Privacy Report."},
-  "4": {"caption": "You choose what each file keeps.", "second": "Optional details are removed by default."},
-  "5": {"caption": "Cryptographically signed, if you choose.", "second": "Shows if the file has changed since it was saved."},
-  "6": {"caption": "Manual when you want it.", "second": "Focus, shutter, ISO, white balance."}
+  "locale": "en-US",
+  "source": "docs/design/marketing-1.1.md, section 5.2, as shipped in 1.1.0",
+  "images": [
+    {"id": "camera", "caption": "Unprocessed RAW. One frame.", "second": "Never many frames stacked into one.", "wordmark": true, "sets": ["iphone", "ipad"]},
+    {"id": "no-raw-lens", "caption": "No RAW on this lens? It says so.", "sets": ["iphone"]},
+    {"id": "honesty", "caption": "No network. No analytics.", "second": "Check it in App Privacy Report.", "sets": ["iphone", "ipad"]},
+    {"id": "details-in-each-photo", "caption": "You choose what each file keeps.", "second": "Optional details are removed by default.", "sets": ["iphone", "ipad"]},
+    {"id": "signed-photo", "caption": "Cryptographically signed, if you choose.", "second": "Shows if the file has changed since it was saved.", "sets": ["iphone", "ipad"]},
+    {"id": "manual-controls", "caption": "Manual when you want it.", "second": "Focus, shutter, ISO, white balance.", "sets": ["iphone", "ipad"]}
+  ]
 }

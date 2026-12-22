@@ -1,6 +1,6 @@
 import ImageIO
 import NopeCore
-import NopeDevelop
+@_spi(NopeInternals) import NopeDevelop
 import Testing
 import UniformTypeIdentifiers
 

@@ -2,7 +2,7 @@ import Foundation
 import NopeCore
 import Testing
 
-@testable import NopeCapture
+@_spi(NopeInternals) @testable import NopeCapture
 
 /// A fake device motion: available or not, records the interval and the stop, and sends the
 /// readings a test gives it.

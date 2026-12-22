@@ -14,7 +14,9 @@ The pages say nothing the repository doesn't (section 13):
 - the app version is MARKETING_VERSION in Config/Base.xcconfig, and the release date is its
   CHANGELOG.md entry;
 - the manual's pages, /help/, are built from manual/ by scripts/site_manual.py, from the same parse
-  as the app's Help (docs/design/manual-1.1.md, section 10).
+  as the app's Help (docs/design/manual-1.1.md, section 10);
+- the package's API reference and guides, /developers/api/, are built from docs/api/ and docs/ by
+  scripts/site_api.py (decision 197).
 
 The build refuses to publish a policy that still has a [bracketed] item or the word "draft" (in
 any case). --preview skips that rule, and, while such markers remain, the policy's app version
@@ -52,9 +54,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 
 
-def load_site_manual():
-    """scripts/site_manual.py, by its path, as the other scripts load their helpers."""
-    spec = importlib.util.spec_from_file_location("site_manual", ROOT / "scripts" / "site_manual.py")
+def load_helper(name):
+    """A helper beside this script (site_manual, site_api), by its path, as the other scripts load theirs."""
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -594,12 +596,19 @@ def build(out, preview):
     check_listing_accessibility()
     pages["/"] = page_home(home, common, config, version, available, badge, out)
     pages["/privacy/"] = page_privacy(privacy, config, version, preview)
-    pages["/support/"] = page_support(support, common, version)
+    chart = load_helper("site_style_chart")
+    (out / "assets" / chart.NAME).write_bytes(chart.png())
+    pages["/support/"] = page_support(support, common, version, f"/assets/{chart.NAME}")
     pages["/accessibility/"] = page_accessibility(accessibility, version)
     pages["/404.html"] = page_404(notfound)
-    help_pages, help_listed, write_llms = load_site_manual().build(
+    help_pages, help_listed, write_llms = load_helper("site_manual").build(
         sys.modules[__name__], out, base, version, released, content("help"), common_text, plain(home["description"]))
     pages.update(help_pages)
+    api_pages, api_overview, api_declarations, waiting = load_helper("site_api").build(
+        sys.modules[__name__], out, version, content("developers"))
+    pages.update(api_pages)
+    for guide in waiting:
+        print(f"build-site: {guide}: its license paragraph awaits review, so the site leaves it out")
 
     # The CSS, with the fonts' hashed names.
     css = tailwind()
@@ -651,8 +660,9 @@ def build(out, preview):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(html_text, encoding="utf-8")
 
-    public = [path for path, _, _ in PAGES] + help_listed
-    write_sitemap(out, base, public, released)
+    public = [path for path, _, _ in PAGES] + help_listed + api_overview
+    write_sitemap(out, base, public + api_declarations, released)
+    # llms.txt lists the reference's modules, not each declaration: a module's page lists those.
     (out / "llms.txt").write_text(write_llms(pages, public), encoding="utf-8")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {base}/sitemap.xml\n", encoding="utf-8")
     write_manifest(out, icon_svg, touch_icon)
@@ -679,7 +689,7 @@ def store_url(config):
 def nav_items(t, current=None, footer=False, app_store=None):
     if footer:
         links = [("/", t["footHome"]), ("/privacy/", t["footPrivacy"]), ("/support/", t["footSupport"]),
-                 ("/accessibility/", t["footAccessibility"]),
+                 ("/accessibility/", t["footAccessibility"]), ("/developers/api/", t["footDevelopers"]),
                  ("https://github.com/Photivra/nope-camera", t["footSource"])]
         store_label = t["footAppStore"]
         cls = "inline-flex items-center min-h-11 text-ink font-semibold text-small"
@@ -981,7 +991,7 @@ def page_privacy(privacy, config, version, preview):
     return {"title": plain(privacy["title"]), "description": plain(privacy["description"]), "main": main}
 
 
-def page_support(support, common, version):
+def page_support(support, common, version, chart):
     source = "site/content/support.json"
     t = texts(support, source)
     check_readme_phrases([support["text"]["tested"]], source)
@@ -1004,8 +1014,12 @@ def page_support(support, common, version):
         f'<li class="m-0!"><a class="block h-full px-6 py-5 border-2 border-ink rounded-small no-underline hover:bg-surface" '
         f'href="{html.escape(card["href"])}"><strong class="block mb-1 text-h3 underline decoration-1 underline-offset-[0.2em]">{md(card["title"], source)}</strong>'
         f'<span class="text-muted">{md(card["text"], source)}</span></a></li>' for card in support["helpCards"])
+    steps = {name: "".join(f"<li>{md(step, source)}</li>" for step in support[name])
+             for name in ("styleExportSteps", "styleChartSteps")}
     main = fill("support.html", {
         **t,
+        **steps,
+        "styleChart": html.escape(chart),
         "helpCards": help_cards,
         "doc": DOC,
         "metaDl": META_DL,

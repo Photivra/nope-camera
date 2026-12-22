@@ -3,7 +3,7 @@
 #
 #   scripts/prepare-simulator.sh --find "<xcodebuild destination>"
 #   scripts/prepare-simulator.sh --start "<xcodebuild destination>"
-#   scripts/prepare-simulator.sh "<xcodebuild destination>" [<app> [launch arguments…]]
+#   scripts/prepare-simulator.sh [--companion <iOS app>] "<xcodebuild destination>" [<app> [launch arguments…]]
 #
 # With --find it only looks the Simulator up, boots nothing, prints its identifier ("udid=…")
 # and in a GitHub Actions step writes it to the step's outputs, so later steps can name the
@@ -26,6 +26,14 @@
 # first watch test waited for its launch, which xcodebuild started two minutes later, past
 # XCTest's limit ("Timed out while launching application via Xcode").
 #
+# With --companion, a watch app's iOS companion app is installed on the paired iPhone before the
+# watch app is installed (issue #373). Without it, the watch's pairing service removed the watch
+# app about 42 seconds after its install, logging that its counterpart was not installed on the
+# phone ("Uninstalling com.photivra.nope.dev.watchkitapp", appconduitd, reproduced on a Mac); a
+# watch test that ran then lost the app (build runs 50530833441 and 50552561171). The pairing
+# service then installs the companion's own watch app on the watch, and the script waits for it
+# before installing the given watch app, so the companion's copy doesn't replace it later.
+#
 # Before anything is booted it waits for a runtime the runner has to remount
 # (scripts/wait-for-simulator-runtimes.sh). The background task scheduler and the push service
 # of each Simulator it boots are stopped (scripts/stop-simulator-background-tasks.sh,
@@ -37,10 +45,15 @@
 # job ran to its limit (docs/TESTING.md, "Preparing the Simulator has a time limit").
 set -euo pipefail
 
-find_only= start_only=
+find_only= start_only= companion=
 if [[ ${1:-} == --find ]]; then find_only=1; shift; fi
 if [[ ${1:-} == --start ]]; then start_only=1; shift; fi
-[[ $# -ge 1 ]] || { echo "usage: $0 [--find|--start] <destination> [<app> [launch arguments…]]" >&2; exit 2; }
+if [[ ${1:-} == --companion ]]; then
+  [[ $# -ge 2 && -d $2 ]] || { echo "error: --companion needs an app that exists" >&2; exit 2; }
+  companion=$2
+  shift 2
+fi
+[[ $# -ge 1 ]] || { echo "usage: $0 [--find|--start] [--companion <iOS app>] <destination> [<app> [launch arguments…]]" >&2; exit 2; }
 destination=$1 app=${2:-}
 shift $(( $# >= 2 ? 2 : 1 ))
 scripts=$(cd "$(dirname "$0")" && pwd)
@@ -102,7 +115,27 @@ for device in "$udid" $phone; do
 done
 [[ -n $app ]] || exit 0
 
-bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+bundle_id=$("${PLISTBUDDY:-/usr/libexec/PlistBuddy}" -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+if [[ -n $companion ]]; then
+  [[ -n $phone ]] || { echo "error: $name has no paired iPhone to install the companion app on" >&2; exit 1; }
+  echo "Installing the companion app on the paired iPhone ($phone)"
+  limited 300 xcrun simctl install "$phone" "$companion" \
+    || { echo "error: the companion app couldn't be installed on the paired iPhone" >&2; exit 1; }
+  # The pairing service installs the companion's watch app on the watch; waited for, up to
+  # ${COMPANION_WATCH_APP_WAIT:-120} seconds, by polling, so its install doesn't come during a test.
+  waited=0 arrived=
+  while (( waited < ${COMPANION_WATCH_APP_WAIT:-120} )); do
+    if limited 30 xcrun simctl get_app_container "$udid" "$bundle_id" >/dev/null 2>&1; then arrived=1; break; fi
+    # Fixed wait: the pause between two checks for the companion's watch app.
+    sleep 2
+    waited=$((waited + 2))
+  done
+  if [[ -n $arrived ]]; then
+    echo "The companion's watch app is on the watch after about $waited seconds"
+  else
+    echo "The companion's watch app didn't reach the watch within $waited seconds; installing the watch app directly"
+  fi
+fi
 echo "Installing and launching $bundle_id once"
 # The install is tried three times: right after a watch and its iPhone booted, the pairing
 # service removed the watch app while it was being installed ("Client appconduitd … requested

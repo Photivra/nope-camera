@@ -13,7 +13,7 @@ import NopeCore
 public struct MotionGravitySource: GravitySource {
     /// The time between two readings, in seconds: the app's (decision 211, item A19). The
     /// package has no default.
-    public let updateInterval: Double
+    @_spi(NopeInternals) public let updateInterval: Double
 
     /// Makes the device motion of one stream.
     private let makeMotion: @Sendable () -> any DeviceMotionProviding

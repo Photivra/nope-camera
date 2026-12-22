@@ -39,7 +39,8 @@ final class OverlayUITests: XCTestCase {
         _ app: XCUIApplication, checksDynamicType: Bool = true, checksContrast: Bool = true, visibleBottom: CGFloat? = nil,
         file: StaticString = #filePath, line: UInt = #line
     ) throws {
-        _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Animations finish")], timeout: 2)
+        // Animations finish: until the layout holds still, at most two seconds (issue #334).
+        waitForStillLayout(app, timeout: .seconds(2))
         // The text below the fold before the audit: the audit scrolls such text into view itself
         // and measures it while the scroll view moves (on iPad at the largest size it reported a
         // manual control row, 1,324 points down, as low contrast at the place it scrolled it
@@ -177,7 +178,7 @@ final class OverlayUITests: XCTestCase {
         XCTAssertEqual(grid.value as? String, "4 × 4")
         for _ in 0..<3 where hide.exists {
             quickMenuButton(app).tap()
-            _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Q closes")], timeout: 1)
+            waitUntil(timeout: .seconds(1)) { !hide.exists }
         }
         XCTAssertFalse(hide.exists)
         try audit(app)
@@ -214,8 +215,10 @@ final class OverlayUITests: XCTestCase {
         let histogram = app.otherElements["Histogram"]
         XCTAssertTrue(histogram.appears(timeout: 10))
         XCTAssertEqual(histogram.value as? String, "Highlights and shadows clipped")
-        XCTAssertTrue(app.otherElements["Live Camera Readout"].appears(timeout: 5))
-        XCTAssertTrue(app.staticTexts["1/120 · ISO 100 · f/1.8 · Auto"].exists)
+        let readout = app.otherElements["Live Camera Readout"]
+        XCTAssertTrue(readout.appears(timeout: 5))
+        // One VoiceOver item that speaks every line (owner's decision of 2026-12-21, issue #259).
+        XCTAssertTrue((readout.value as? String)?.contains("1/120 · ISO 100 · f/1.8 · Auto") == true)
         try audit(app)
 
         // Clean view hides both; the guides and peaking would stay.

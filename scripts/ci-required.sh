@@ -20,6 +20,10 @@
 # scripts/check-owner-mac-proof.sh with the combined result ("success", or the first other
 # result), which passes on "success" and otherwise only with a valid proof from the owner's Mac.
 #
+# On a hot release run (docs/TESTING.md, "Hot release runs") NOPE_HOT_NOTE holds what the check ran and
+# skipped. A check whose work then passed says that it was reduced, with that note, and the proof
+# isn't asked for; every other result is decided as above.
+#
 # It writes one line to the job summary (GITHUB_STEP_SUMMARY, optional) and standard output.
 set -euo pipefail
 
@@ -51,6 +55,11 @@ done
 
 if [[ $scope_result == success && $scope_app == false && $any_broken == 0 && $all_light == 1 ]]; then
   say "### $check: passed" "" "Not needed for this change: only documents, store text or the site changed (the scope job's summary lists the paths)." ""
+  exit 0
+fi
+
+if ((proof && all_success)) && [[ -n ${NOPE_HOT_NOTE:-} ]]; then
+  say "### $check: passed, reduced for a hot release" "" "$NOPE_HOT_NOTE" "" "This is not a full pass: the full UI suite runs on main after the merge." ""
   exit 0
 fi
 

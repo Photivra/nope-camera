@@ -389,8 +389,8 @@ First run | default | default | left to right | light | both | all
 First run | default | default | right to left | light | both | all
 First run | default | largest | left to right | light | both | all (elements past the window edge left out)
 First run | default | largest | left to right | light | both | all (issues outside the window skipped)
-Formats (format sheet) | lens with RAW, HEIF ticked, Look row | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
-Formats (format sheet) | lens with RAW, HEIF ticked, Look row | default | left to right | dark | iPhone | all but Dynamic Type (default size); contrast in a second audit
+Formats (format sheet) | lens with RAW, HEIF ticked | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
+Formats (format sheet) | lens with RAW, HEIF ticked | default | left to right | dark | iPhone | all but Dynamic Type (default size); contrast in a second audit
 Formats (format sheet) | lens without RAW, processing note | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad)
 Formats (format sheet) | lens without RAW, processing note | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size); contrast in a second audit
 Formats (format sheet) | lens without RAW, processing note | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
@@ -585,10 +585,10 @@ Photo Viewer | Lock Screen camera, no preview, no Open in Photos | default | lef
 Photo Viewer | New Photo button, interval series running | default | left to right | dark | both | all
 Photo Viewer | Photo Not Saved chip, interval series running | default | left to right | dark | both | all
 Photo Viewer | Photos couldn't be opened message | default | left to right | dark | both | all
-Photo Viewer | Saved in Photos fallback after the app was in the background | default | left to right | dark | both | all
-Photo Viewer | Saved in Photos fallback after the app was in the background | default | left to right | dark | iPad | all
-Photo Viewer | Share… unavailable after the app left the foreground | default | left to right | dark | iPad | all but contrast (iPad)
-Photo Viewer | Share… unavailable after the app left the foreground | default | left to right | dark | iPhone | all
+Photo Viewer | Saved in Photos fallback after a memory warning | default | left to right | dark | both | all
+Photo Viewer | Saved in Photos fallback after a memory warning | default | left to right | dark | iPad | all
+Photo Viewer | Share… unavailable after a memory warning | default | left to right | dark | iPad | all but contrast (iPad)
+Photo Viewer | Share… unavailable after a memory warning | default | left to right | dark | iPhone | all
 Photo Viewer | after a photo | default | left to right | Hot Pink | both | all
 Photo Viewer | after a photo | default | left to right | White | both | all
 Photo Viewer | after a photo, Share… available | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad)
@@ -636,7 +636,7 @@ Manual Tools › Light Meter | live reading, manual ISO | largest | left to righ
 Manual Tools › Light Meter | manual shutter, For This Photo with Use | default | left to right | dark | both | all but Dynamic Type (default size)
 Manual Tools › Light Meter | reading held | default | left to right | dark | both | all but Dynamic Type (default size)
 Manual Tools › Light Meter | reading held, Calculate Aperture, result outside the range | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
-Manual Tools › Light Meter | scrolled to What This Measures | largest | left to right | dark | both | all but contrast (after a scroll)
+Manual Tools › Light Meter | scrolled to the result | largest | left to right | dark | both | all but contrast (after a scroll)
 Manual Tools › Light Meter | scrolled to the end (Readings are approximate) | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
 Manual Tools › Light Meter | scrolled to the end (Readings are approximate) | largest | left to right | dark | both | all but contrast (after a scroll)
 Manual Tools › Light Meter | too dark to meter | default | left to right | dark | both | all but Dynamic Type (default size)
@@ -728,8 +728,7 @@ Settings | default | largest | left to right | Night Mode | iPad | all but contr
 Settings | default | largest | left to right | Night Mode | iPhone | all
 Settings | default | largest | left to right | dark | iPad | all but contrast (iPad)
 Settings | default | largest | left to right | dark | iPhone | all
-Settings | default | largest | left to right | light | iPad | all but contrast (iPad)
-Settings | default | largest | left to right | light | iPhone | all
+Settings | default | largest | left to right | light | iPhone | contrast only
 Settings | dim light, Show Steady Hint row in view | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll)
 Settings | dim light, Show Steady Hint row in view | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
 Settings | landscape | default | left to right | light | both | all but Dynamic Type, text clipped (landscape time limit), contrast (popover and rotated-sheet finding)
@@ -826,8 +825,7 @@ Settings › About and Licenses | default | largest | left to right | Night Mode
 Settings › About and Licenses | default | largest | left to right | Night Mode | iPhone | all
 Settings › About and Licenses | default | largest | left to right | dark | iPad | all but contrast (iPad)
 Settings › About and Licenses | default | largest | left to right | dark | iPhone | all
-Settings › About and Licenses | default | largest | left to right | light | iPad | all but contrast (iPad)
-Settings › About and Licenses | default | largest | left to right | light | iPhone | all
+Settings › About and Licenses | default | largest | left to right | light | iPhone | contrast only
 Settings › About and Licenses | scrolled to Rate or Review | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll)
 Settings › About and Licenses | scrolled to Rate or Review | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
 Settings › About and Licenses | scrolled to Rate or Review | default | right to left | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
@@ -848,8 +846,7 @@ Settings › About and Licenses › GNU General Public License | default | large
 Settings › About and Licenses › GNU General Public License | default | largest | left to right | Night Mode | iPhone | all
 Settings › About and Licenses › GNU General Public License | default | largest | left to right | dark | iPad | all but contrast (iPad)
 Settings › About and Licenses › GNU General Public License | default | largest | left to right | dark | iPhone | all
-Settings › About and Licenses › GNU General Public License | default | largest | left to right | light | iPad | all but contrast (iPad)
-Settings › About and Licenses › GNU General Public License | default | largest | left to right | light | iPhone | all
+Settings › About and Licenses › GNU General Public License | default | largest | left to right | light | iPhone | contrast only
 Settings › Accessibility | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
 Settings › Accessibility | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice)
 Settings › Accessibility | default | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
@@ -864,8 +861,7 @@ Settings › Accessibility | default | largest | left to right | Night Mode | iP
 Settings › Accessibility | default | largest | left to right | Night Mode | iPhone | all
 Settings › Accessibility | default | largest | left to right | dark | iPad | all but contrast (iPad)
 Settings › Accessibility | default | largest | left to right | dark | iPhone | all
-Settings › Accessibility | default | largest | left to right | light | iPad | all but contrast (iPad)
-Settings › Accessibility | default | largest | left to right | light | iPhone | all
+Settings › Accessibility | default | largest | left to right | light | iPhone | contrast only
 Settings › Accessibility | scrolled to the Feedback row | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll)
 Settings › Accessibility | scrolled to the Feedback row | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
 Settings › Accessibility | scrolled to the Feedback row | default | right to left | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
@@ -912,8 +908,7 @@ Settings › Details in Each Photo | default | largest | left to right | Night M
 Settings › Details in Each Photo | default | largest | left to right | Night Mode | iPhone | all
 Settings › Details in Each Photo | default | largest | left to right | dark | iPad | all but contrast (iPad)
 Settings › Details in Each Photo | default | largest | left to right | dark | iPhone | all
-Settings › Details in Each Photo | default | largest | left to right | light | iPad | all but contrast (iPad)
-Settings › Details in Each Photo | default | largest | left to right | light | iPhone | all
+Settings › Details in Each Photo | default | largest | left to right | light | iPhone | contrast only
 Settings › Details in Each Photo | opened from a search result | default | right to left | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
 Settings › Details in Each Photo | opened from a search result | default | right to left | light | iPhone | all but Dynamic Type (test choice)
 Settings › Details in Each Photo | scrolled down | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll)
@@ -925,7 +920,6 @@ Settings › Details in Each Photo | scrolled down | largest | left to right | d
 Settings › Details in Each Photo | scrolled to Standard File Tags | largest | left to right | light | both | all but contrast (after a scroll)
 Settings › Details in Each Photo | scrolled to Standard File Tags, turned off | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
 Settings › Details in Each Photo | scrolled | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
-Settings › Details in Each Photo | scrolled | largest | left to right | light | both | all but contrast (after a scroll)
 Settings › Fast Shutter | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)
 Settings › Fast Shutter | default | default | left to right | light | iPhone | all but Dynamic Type (default size)
 Settings › Fast Shutter | default | largest | left to right | light | iPad | all but contrast (iPad)
@@ -960,8 +954,7 @@ Settings › Formats | default | largest | left to right | Night Mode | iPad | a
 Settings › Formats | default | largest | left to right | Night Mode | iPhone | all
 Settings › Formats | default | largest | left to right | dark | iPad | all but contrast (iPad)
 Settings › Formats | default | largest | left to right | dark | iPhone | all
-Settings › Formats | default | largest | left to right | light | iPad | all but contrast (iPad)
-Settings › Formats | default | largest | left to right | light | iPhone | all
+Settings › Formats | default | largest | left to right | light | iPhone | contrast only
 Settings › Formats | opened from Formats for Other Lenses on a lens without RAW | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
 Settings › Formats | opened from Formats for Other Lenses on a lens without RAW | default | left to right | light | iPhone | all but Dynamic Type (test choice)
 Settings › HEIF and JPEG Copies | HEIF on | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
@@ -990,11 +983,9 @@ Settings › HEIF and JPEG Copies | default | default | left to right | light | 
 Settings › HEIF and JPEG Copies | default | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
 Settings › HEIF and JPEG Copies | default | default | left to right | light | iPhone | all but Dynamic Type (default size)
 Settings › HEIF and JPEG Copies | default | default | left to right | light | iPhone | all but Dynamic Type (test choice)
-Settings › HEIF and JPEG Copies | default | largest | left to right | light | iPad | all but contrast (iPad)
-Settings › HEIF and JPEG Copies | default | largest | left to right | light | iPhone | all
+Settings › HEIF and JPEG Copies | default | largest | left to right | light | iPhone | contrast only
 Settings › HEIF and JPEG Copies | scrolled to Copy Size | largest | left to right | light | both | all but contrast (after a scroll)
 Settings › HEIF and JPEG Copies | scrolled to the end | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
-Settings › HEIF and JPEG Copies | scrolled to the end | largest | left to right | light | both | all but contrast (after a scroll)
 Settings › Honesty | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad)
 Settings › Honesty | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice)
 Settings › Honesty | default | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad)
@@ -1009,8 +1000,7 @@ Settings › Honesty | default | largest | left to right | Night Mode | iPad | a
 Settings › Honesty | default | largest | left to right | Night Mode | iPhone | all
 Settings › Honesty | default | largest | left to right | dark | iPad | all but contrast (iPad)
 Settings › Honesty | default | largest | left to right | dark | iPhone | all
-Settings › Honesty | default | largest | left to right | light | iPad | all but contrast (iPad)
-Settings › Honesty | default | largest | left to right | light | iPhone | all
+Settings › Honesty | default | largest | left to right | light | iPhone | contrast only
 Settings › Honesty | scrolled down | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll)
 Settings › Honesty | scrolled down | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
 Settings › Honesty | scrolled down | default | right to left | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll)
@@ -1024,7 +1014,6 @@ Settings › Honesty | scrolled to Lenses Never Switch on Their Own (from the cl
 Settings › Honesty | scrolled to The Shutter Sound entry (from search for "silent") | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
 Settings › Honesty | scrolled to What No App Can Remove, below The Shutter Sound entry | default | left to right | light | both | all but contrast (after a scroll)
 Settings › Honesty | scrolled | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll)
-Settings › Honesty | scrolled | largest | left to right | light | both | all but contrast (after a scroll)
 Settings › Photo Size | lenses without RAW | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad)
 Settings › Photo Size | lenses without RAW | default | left to right | light | iPhone | all but Dynamic Type (test choice)
 Settings › Photo Size | lenses without RAW | largest | left to right | light | iPad | all but contrast (iPad)

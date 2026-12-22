@@ -90,6 +90,45 @@ CI" and "The Mac proof and the smoke tests"):
    a UI test input (the app, its tests, the package or the scripts the tests use) needs a new
    proof.
 
+## A hot release
+
+A small, urgent fix can ship with a reduced CI run and a shorter audit (issue #384). It is your
+choice for one pull request, never the default.
+
+**What qualifies.** `scripts/hot_release.py` decides, and refuses anything else:
+
+- a later patch version of the version on `main` (1.2.0 to 1.2.1), with nothing else changed in
+  `Config/Base.xcconfig` but the build number;
+- only paths that `scripts/hot-release-rules.txt` allows: most of the interface, the watch app's
+  views, tests, the manual, documents, the site and store text. Capture, development, signing,
+  metadata, file writing, permissions, entitlements, privacy and format settings, Honesty wording,
+  dependencies, `security/`, workflows and scripts are not allowed;
+- a change that can't affect every screen. A shared view, or any interface text in a String
+  Catalog, runs the whole suite (`scripts/affected-tests-rules.txt`), so it takes the full path.
+
+**Steps.**
+
+1. Branch from `main`, make the fix with its tests, and set the version, the build number and the
+   `CHANGELOG.md` entry ("Before a release", above). See what would run:
+
+   ```sh
+   python3 -I scripts/hot_release.py decide origin/main HEAD
+   ```
+
+   `hot=false` comes with the reason in `why=`.
+2. Open the pull request to `main` and add the label `hot-release`. Adding a label doesn't start a
+   run: push a commit, or re-run all jobs of the `build` workflow, which reads the labels again. The
+   scope job's summary says whether the run is hot and what it skips. Removing the label and
+   re-running gives the full run.
+3. Do the audit's checks that need no device, on the archive (`docs/SECURITY_AUDIT.md`, "How to use
+   this page"), and the manual accessibility pass on the screens the fix changes. The device
+   checks' results carry over from the last full release.
+4. Merge, then archive, upload and submit as for any release. Each step that reaches users is
+   yours.
+5. The push to `main` runs the full UI suite on the merged commit. Run the iOS 26 check ("The
+   release's test runs", step 3) on it too. Both must pass before the next normal release; fix a
+   failure forward, in a new pull request.
+
 ## When the GitHub UI runners are failing: a proof from the owner's Mac
 
 If GitHub's macOS runners keep failing the UI shards for reasons outside the tests, a passing run
@@ -344,7 +383,41 @@ Review notes, submitting for review, and releasing. A field without a file in
 ### What's New, by hand
 
 The tool doesn't publish the version's What's New text, so paste it into App Store Connect
-(the version's "What's New in This Version") before submitting. For 1.1.0 it is the list below
+(the version's "What's New in This Version") before submitting.
+
+**For 1.2.0 (draft, until the maintainer approves it).** Written from the change log of every 1.2.0
+branch, for someone coming from 1.1.0. Before pasting, check each line against the release build, and
+take out any line whose check fails.
+
+```text
+• Picture Styles: import your own .cube color looks for the HEIF and JPEG copies, and swipe on the camera to change them. The app comes with none, and the RAW is never changed.
+• HEIF and JPEG copies now have no tone curve, so they look flatter and are ready for editing. The Look setting is gone.
+• HEIF and JPEG copies are always saved at maximum quality, so they can be larger than before.
+• Move the histogram, the false-color legend and the camera readout: touch and hold one, then drag it. Presets save the places.
+• Seven very dark themes, and shorter theme names.
+• Light Meter: work out the ISO for another camera from an aperture and a shutter speed.
+• Interval starts from the photo count and spacing you used last.
+• Dim After can be up to 1 hour, and the camera stays live until the screen dims.
+• Details in Each Photo: turning off Remove All Optional Details no longer turns details on by itself. Lens Correction Instructions has its own switch and is on for new installs.
+• The hint to hold the camera steady can be closed.
+• Lens buttons keep their look while photos are being taken. A switch hides "No RAW" on them.
+• On an iPad with two front camera views, the camera uses the wider one.
+• Last Photo: Clear empties it. Your photos stay in Photos.
+• Distortion Correction, off by default, for lenses that can't save RAW, where the device allows it.
+• Siri and Shortcuts can open Help and Quick Start.
+• Clearer titles on sheets, and Compare fits smaller iPhones.
+• About says how the app was built and how email to us is used.
+```
+
+Held back, with the check that lets each one in:
+
+- "Red Viewfinder shows lights of every color": device check 8, which also sets the red table's values.
+- A line for Whole Frame metering (#307): its fix, after device check D5.
+- A line that a RAW holds a style's look: it isn't built, and waits for the device test of spike S6.
+
+**For 1.1.0:**
+
+It is the list below
 (`docs/design/marketing-1.1.md`, 4.7, and `docs/plans/1.1.0-final.md`, section 12): each line is
 there because its item shipped and automated tests cover what the line states. The list is written
 for someone coming from 1.0.0, so it describes what 1.1.0 has, not the steps between its builds.
@@ -474,6 +547,9 @@ In this order (`docs/design/nope-site.md`, section 15):
   Nutrition Labels are declared.
 - **Each release:** pushing the tag `vX.Y.Z` rebuilds and republishes the site. Pre-release tags
   don't publish.
+- **The developer reference, `/developers/api/`** (from release 1.2.0), is built from the committed
+  `docs/api/` files and the two guides, so it is that release's. While a guide's license paragraph is
+  still its placeholder (decision 186), the build leaves the paragraph out and says so in its output.
 - **Each January 1:** the footer's copyright notice runs from 2026 to the year the site was built
   (UTC): "© 2026" in 2026, "© 2026–2027" from 2027. The holder comes from
   `store/metadata/en-US/copyright.txt`; that file's own last year, like the app's, is the
@@ -520,7 +596,8 @@ site images: run `node tools/render-images.mjs --manual` in `site/` and commit
 `site/assets/help/`), a manual that isn't complete (a publishing run calls
 `scripts/check-manual.sh --release --site _site`, which fails while a gate is pending, a planned
 topic has no file, a picture isn't captured for this version or the app's file is missing; the
-site isn't published until the manual is), or a Lighthouse score under its floor. Each says what to fix. To see the pages locally, before the
+site isn't published until the manual is), a page of `/developers/api/` that doesn't match its file
+in `docs/api/` or its guide, or a comment there with Markdown the site's builder doesn't know, or a Lighthouse score under its floor. Each says what to fix. To see the pages locally, before the
 policy is final too, run `scripts/preview-site.sh` ("Look at the site before publishing", below).
 
 `--preview` is for looking only: the publishing workflow never uses it. It skips only the policy's

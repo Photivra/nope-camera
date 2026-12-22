@@ -266,9 +266,9 @@ struct PhotoSummaryCard: View {
     /// - Parameter details: The details.
     /// - Returns: The sentence, from `Honesty.xcstrings`.
     static func kind(of details: PhotoDetails) -> String {
-        let copies = details.files.filter { if case .developed = $0.processing { true } else { false } }
+        let copies = details.files.filter { $0.processing == .developed || $0.processing == .developedWithToneCurve }
         guard details.rawFile != nil else {
-            return PhotoDetailsSections.processingText(copies.first?.processing ?? .developed(.standard))
+            return PhotoDetailsSections.processingText(copies.first?.processing ?? .developed)
         }
         let names = copies.map { FormatsSettingsView.name(of: $0.format) }.formatted(.list(type: .and))
         switch copies.count {

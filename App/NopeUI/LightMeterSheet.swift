@@ -11,9 +11,9 @@ import SwiftUI
 /// viewfinder, ``LivePicture``), and the scene's exposure value from the camera's own exposure
 /// reading (`ManualControlsModel.meterReading`), with Hold; the Metering setting itself; For
 /// This Photo, the manual values that would bring the meter to 0, each with Use; the group for
-/// another camera, a shutter or an aperture worked out for an ISO, with no heading of its own
-/// (issue #244; `docs/design/release-1.1-final.md`, section 21): its first row, Film or Sensor
-/// ISO, says what it is for; and What This Measures, its limits in plain words. It reads the
+/// another camera, the shutter, the aperture or the ISO worked out from the other two (issue
+/// #256), with no heading of its own (issue #244; `docs/design/release-1.1-final.md`, section
+/// 21): its first row, Calculate, says what it is for. What the meter measures and its limits are in Help, behind the page's "?" (the maintainer, 2026-12-22). It reads the
 /// model's reading and makes no hardware call of its own; it adds no processing, saves nothing
 /// and writes nothing to a photo.
 ///
@@ -25,8 +25,8 @@ import SwiftUI
 ///
 /// | State | What it shows |
 /// | --- | --- |
-/// | Manual Controls off (from Q) | The picture, the reading, Hold, Metering with a footer that says it applies only while the page is open, the group for another camera, What This Measures; no For This Photo |
-/// | Manual Controls on, no manual shutter or ISO | The reading, Metering, the group for another camera, What This Measures |
+/// | Manual Controls off (from Q) | The picture, the reading, Hold, Metering with a footer that says it applies only while the page is open, the group for another camera; no For This Photo |
+/// | Manual Controls on, no manual shutter or ISO | The reading, Metering, the group for another camera |
 /// | A manual shutter or ISO | The same, with For This Photo above the group for another camera |
 /// | Spot | The line "Tap the picture to move the spot." under the picture; a tap moves the square and the reading follows |
 /// | Held | The reading and every value from it stay; "Held" beside it; the button reads Resume; the picture keeps running, takes no taps, and its square stays where the reading was taken |
@@ -57,6 +57,9 @@ struct LightMeterSheet: View {
 
     /// Whether night mode is on, for the privacy cover's mark.
     @Environment(\.isNightMode) private var isNightMode
+
+    /// The text size, for Calculate's form at the accessibility sizes (issue #256).
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Makes the live picture from the camera's preview source, or `nil` outside the camera
     /// screen (previews and tests).
@@ -98,36 +101,40 @@ struct LightMeterSheet: View {
         manual.capabilities.meteringModes.count > 1
     }
 
-    /// The page.
+    /// The window's height class, for the side-by-side layout in landscape.
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    /// One column, or side by side in a short window (``LightMeterLayout``).
+    private var layout: LightMeterLayout {
+        .forWindow(verticalSizeClass: verticalSizeClass, dynamicTypeSize: dynamicTypeSize)
+    }
+
+    /// The page: one column, or two side by side in a short window (the maintainer, 2026-12-22).
     var body: some View {
-        NopeForm {
-            readingSection
-            if showsMetering {
-                Section {
-                    meteringPicker
-                } footer: {
-                    if !manual.isEnabled {
-                        LightMeterText.meteringScope
-                            .accessibilityIdentifier("lightMeterMeteringScope")
+        Group {
+            // Without a reading there is no picture, so the page stays one column.
+            switch showsReading ? layout : .column {
+            case .column:
+                NopeForm {
+                    meterSections
+                    calculationSections
+                }
+            case .sideBySide:
+                // The picture alone on the leading side (the maintainer, 2026-12-22).
+                HStack(spacing: 0) {
+                    NopeForm { pictureSection }
+                    NopeForm {
+                        readingSection
+                        calculationSections
                     }
                 }
             }
-            if isRunning, let shown, let exposureValue = shown.exposureValue {
-                if hasManualExposure {
-                    thisPhotoSection(shown)
-                }
-                anotherCameraSection(exposureValue)
-            }
-            Section {
-                LightMeterText.whatThisMeasures
-                    .accessibilityIdentifier("lightMeterLimits")
-                LightMeterText.accuracy
-                    .accessibilityIdentifier("lightMeterAccuracy")
-            } header: {
-                Text("What This Measures", bundle: .module, comment: "Light Meter page: heading over what the meter measures and its limits.")
-                    .accessibilityIdentifier("lightMeterWhatThisMeasures")
-            }
         }
+        // Compact gaps between the cards give the picture room (the maintainer, 2026-12-22).
+        .listSectionSpacing(.compact)
+        // No extra margin under the last card, so the picture can take that space too (the
+        // maintainer, 2026-12-22); the safe area still keeps the cards clear of the Home indicator.
+        .contentMargins(.bottom, 0, for: .scrollContent)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { pageSize = $0 }
         .sheetTitle(LightMeterText.title)
         .sheetHelpButton("sheet.lightMeter")
@@ -137,10 +144,40 @@ struct LightMeterSheet: View {
         .onDisappear { Task { await model.send(.setLightMeterOpen(false)) } }
     }
 
+    /// The picture, the reading with Hold, and Metering.
+    @ViewBuilder private var meterSections: some View {
+        // The picture in a section of its own, so the reading's card has whole rounded corners and
+        // no line runs part way under the picture (the maintainer, 2026-12-22).
+        if showsReading {
+            pictureSection
+        }
+        readingSection
+        // With a reading, Metering is in the reading's card (see `readingSection`).
+        if showsMetering, !showsReading {
+            Section {
+                meteringPicker
+            } footer: {
+                meteringFooter
+            }
+        }
+    }
+
+    /// For This Photo and the group for another camera. What the meter measures and its limits are
+    /// in Help, behind the page's "?" (the maintainer, 2026-12-22), and on the Honesty screen.
+    @ViewBuilder private var calculationSections: some View {
+        if isRunning, let shown, let exposureValue = shown.exposureValue {
+            if hasManualExposure {
+                thisPhotoSection(shown)
+            }
+            anotherCameraSection(exposureValue)
+        }
+    }
+
     // MARK: - The reading
 
     /// The reading with Hold, the out-of-range message, or the camera's own message when it isn't
     /// running.
+
     @ViewBuilder private var readingSection: some View {
         if !isRunning {
             Section {
@@ -149,27 +186,82 @@ struct LightMeterSheet: View {
             }
         } else if let shown {
             Section {
-                picture
-                if canMoveSpot {
-                    LightMeterText.spotHint
-                        .font(.footnote)
-                        .foregroundStyle(SecondaryText())
-                        .accessibilityIdentifier("lightMeterSpotHint")
+                readingAndHold(shown)
+                if showsMetering {
+                    meteringPicker
                 }
-                switch shown.range {
-                case .within:
-                    exposureValueRow(shown)
-                case .tooDark, .tooBright:
-                    outOfRange(shown.range == .tooDark)
+            } footer: {
+                if showsMetering {
+                    meteringFooter
                 }
-                holdButton
+            }
+        }
+    }
+
+    /// The live picture in a section of its own: above the reading in one column, alone on the
+    /// leading side side by side.
+    private var pictureSection: some View {
+        Section {
+            picture
+        } footer: {
+            // In Spot, the line under the picture is the section's footer, with no card of its
+            // own, so no seam joins it to the picture (the maintainer, 2026-12-22).
+            if canMoveSpot {
+                LightMeterText.spotHint
+                    // Centered under the picture, which is centered too (the maintainer, 2026-12-22).
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("lightMeterSpotHint")
+            }
+        }
+    }
+
+    /// Whether the page shows a reading, so Metering joins its card (the maintainer,
+    /// 2026-12-22: the whole page on one iPhone screen).
+    private var showsReading: Bool {
+        isRunning && shown != nil
+    }
+
+    /// The footer under Metering with Manual Controls off: it applies only while the page is open.
+    @ViewBuilder private var meteringFooter: some View {
+        if !manual.isEnabled {
+            LightMeterText.meteringScope
+                .accessibilityIdentifier("lightMeterMeteringScope")
+        }
+    }
+
+    /// The reading with Hold or Resume beside it, so the page fits one iPhone screen at the
+    /// default text size (the maintainer, 2026-12-22). At the accessibility sizes the button goes
+    /// under the reading at full width, where the page scrolls anyway and the words have room.
+    ///
+    /// - Parameter shown: The reading shown.
+    @ViewBuilder private func readingAndHold(_ shown: MeterReading) -> some View {
+        let reading = Group {
+            switch shown.range {
+            case .within:
+                exposureValueRow(shown)
+            case .tooDark, .tooBright:
+                outOfRange(shown.range == .tooDark)
+            }
+        }
+        if dynamicTypeSize.isAccessibilitySize {
+            reading
+            holdButton(fullWidth: true)
+        } else {
+            HStack(alignment: .center, spacing: NopeSpace.s) {
+                reading
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                holdButton(fullWidth: false)
+                    // Its own width and height: without this the button took the row's height.
+                    .fixedSize()
+                    .layoutPriority(1)
             }
         }
     }
 
     /// The live picture with the metered area outlined (36.3). It keeps running while the
     /// reading is held. The whole frame is shown, upright, in the camera screen's shape, at most
-    /// a third of the page high; night mode's red reaches it with the rest of the page.
+    /// 24 % of the page high in one column and most of it side by side, where it stands alone (``LightMeterLayout/pictureShareOfPage``); night mode's red reaches it with the rest of the page.
     ///
     /// In Spot a tap moves the spot to the tapped point (``canMoveSpot``), and the picture is one
     /// adjustable element, "Metering Spot", whose value is the nearest of the nine places;
@@ -205,7 +297,7 @@ struct LightMeterSheet: View {
                 .onChange(of: manual.meterReading) { _, reading in
                     announceSettledReading(reading)
                 }
-                .frame(maxWidth: .infinity, maxHeight: max(pageSize.height / 3, 1))
+                .frame(maxWidth: .infinity, maxHeight: max(pageSize.height * layout.pictureShareOfPage, 1))
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(NopeColor.viewfinderPlaceholder)
                 // The picture is laid out left to right in every language, as on the camera.
@@ -335,8 +427,19 @@ struct LightMeterSheet: View {
 
     /// Hold, or Resume while held. The live reading keeps arriving; only what the page shows is
     /// kept.
-    private var holdButton: some View {
-        Button {
+    ///
+    /// A system button beside the reading (full width at the accessibility sizes), so it reads as
+    /// a button and not a line of text (the maintainer, 2026-12-22): bordered while the page
+    /// follows the camera, and filled with the app's selected colors (`.borderedProminent`, the
+    /// "System" type of `NopeButtonStyles.swift`) while a reading is held, so the held state is
+    /// told apart by shape as well as by the word, never by color alone. System styles keep
+    /// Night Mode, Increase Contrast, Button Shapes and Dynamic Type;
+    /// the large control size gives a target of at least 44 points.
+    ///
+    /// - Parameter fullWidth: Whether the button spans its row (at the accessibility sizes) or
+    ///   sits beside the reading at its own width.
+    @ViewBuilder private func holdButton(fullWidth: Bool) -> some View {
+        let button = Button {
             if held == nil {
                 held = manual.meterReading
                 heldArea = manual.meteredArea
@@ -345,34 +448,41 @@ struct LightMeterSheet: View {
                 heldArea = nil
             }
         } label: {
-            if held == nil {
-                Text("Hold", bundle: .module, comment: "Light Meter page: button that keeps the current reading on the page.")
-            } else {
-                Text("Resume", bundle: .module, comment: "Light Meter page: button that returns from a held reading to the live one.")
+            // Symbol and word side by side, written out rather than a `Label`, whose style may
+            // drop the word in a compact row (seen beside the reading on the Simulator).
+            HStack(spacing: NopeSpace.xs) {
+                Image(systemName: held == nil ? "pause.fill" : "play.fill")
+                    .accessibilityHidden(true)
+                if held == nil {
+                    Text("Hold", bundle: .module, comment: "Light Meter page: button that keeps the current reading on the page.")
+                } else {
+                    Text("Resume", bundle: .module, comment: "Light Meter page: button that returns from a held reading to the live one.")
+                }
             }
+            .lineLimit(1)
+            .frame(maxWidth: fullWidth ? .infinity : nil)
         }
+        .controlSize(.large)
+        .nopeHitTarget()
         .accessibilityIdentifier("lightMeterHold")
+        if held == nil {
+            button.buttonStyle(.bordered)
+        } else {
+            // The app's selected colors (``NopeColor/primaryActionFill`` with
+            // ``NopeColor/primaryActionLabel``), as `NopePrimaryActionStyle` uses: the system blue
+            // fill fails the contrast audit with white words, and night mode's red multiply drew
+            // the tinted label red on red. These keep black words on the red fill.
+            button
+                .buttonStyle(.borderedProminent)
+                .tint(NopeColor.primaryActionFill)
+                .foregroundStyle(NopeColor.primaryActionLabel)
+        }
     }
 
-    /// The Metering setting itself. With Manual Controls on it is the menu Manual Tools has:
-    /// changing it here changes it there. With them off it is the page's own, used while the page
-    /// is open (``LightMeterText/meteringScope``).
+    /// The Metering setting (``LightMeterMeteringPicker``), a view of its own so a new reading
+    /// doesn't rebuild its menu while it is open.
     private var meteringPicker: some View {
-        Picker(
-            selection: Binding(
-                get: { manual.settings.metering },
-                set: { mode in Task { await model.send(.manual(.setMetering(mode))) } })
-        ) {
-            ForEach(manual.capabilities.meteringModes, id: \.self) { mode in
-                Text(verbatim: ControlText.name(mode)).tag(mode)
-            }
-        } label: {
-            Text("Metering", bundle: .module, comment: "Picker for how auto exposure measures the scene.")
-        }
-        // The chosen mode as the row's value (issue #306): the menu row otherwise reports no
-        // value, so VoiceOver users and the UI tests can read which mode is in use.
-        .accessibilityValue(Text(verbatim: LightMeterText.meteringValue(manual.settings.metering)))
-        .accessibilityIdentifier("lightMeterMetering")
+        LightMeterMeteringPicker(model: model)
     }
 
     // MARK: - For This Photo
@@ -432,13 +542,166 @@ struct LightMeterSheet: View {
 
     // MARK: - For another camera
 
-    /// Film or Sensor ISO, Calculate, the value given and the value worked out. No heading
-    /// (issue #244): the first row says what the group is for, and the standard space between
-    /// groups sets it apart. The Headings rotor stops at For This Photo and What This Measures.
+    /// Calculate, the values given and the value worked out. No heading (issue #244): its rows
+    /// say what the group is for, and the standard space between
+    /// groups sets it apart. The Headings rotor stops at For This Photo.
+    ///
+    /// Calculate comes first, in all three choices (the maintainer, 2026-12-22, replacing
+    /// decision 190 (a)): first what is worked out, then the two given values as menus in the
+    /// fixed order ISO, aperture, shutter, then the worked-out one as the large result. With ISO
+    /// worked out there is no ISO to give, so Film or Sensor ISO is hidden.
     ///
     /// - Parameter exposureValue: The scene's exposure value, in EV at ISO 100.
     private func anotherCameraSection(_ exposureValue: Double) -> some View {
         Section {
+            calculatePicker
+            if calculator.choices.calculates != .iso {
+                isoMenu
+            }
+            switch calculator.choices.calculates {
+            case .shutter:
+                apertureMenu
+                result(calculator.result(for: exposureValue), of: .shutter)
+            case .aperture:
+                shutterMenu
+                result(calculator.result(for: exposureValue), of: .aperture)
+            case .iso:
+                apertureMenu
+                shutterMenu
+                result(calculator.result(for: exposureValue), of: .iso)
+            }
+        }
+    }
+
+    /// The film or sensor ISO given (``LightMeterCalculatorMenu``).
+    private var isoMenu: some View {
+        LightMeterCalculatorMenu(calculator: calculator, value: .iso)
+    }
+
+    /// Which value is worked out (``LightMeterCalculatePicker``).
+    private var calculatePicker: some View {
+        LightMeterCalculatePicker(calculator: calculator)
+    }
+
+    /// The aperture given (``LightMeterCalculatorMenu``).
+    private var apertureMenu: some View {
+        LightMeterCalculatorMenu(calculator: calculator, value: .aperture)
+    }
+
+    /// The shutter given (``LightMeterCalculatorMenu``).
+    private var shutterMenu: some View {
+        LightMeterCalculatorMenu(calculator: calculator, value: .shutter)
+    }
+
+    /// The worked-out value in large type, with the exact value under the nearest third; outside
+    /// the marked series, the exact value alone.
+    ///
+    /// - Parameters:
+    ///   - result: The result.
+    ///   - control: ``ManualControl/shutter``, ``ManualControl/aperture`` or ``ManualControl/iso``.
+    private func result(_ result: OtherCameraResult, of control: ManualControl) -> some View {
+        let text = LightMeterText.result(result, of: control)
+        return VStack(alignment: .leading, spacing: NopeSpace.xxs) {
+            Text(verbatim: ControlText.name(control))
+                .font(.subheadline)
+                .foregroundStyle(SecondaryText())
+            Text(verbatim: text.value)
+                .font(.title.weight(.semibold).monospacedDigit())
+            if let exact = text.exact {
+                Text("Nearest third of a stop. Exact: \(exact).", bundle: .module, comment: "Light Meter page, the group for another camera: under the worked-out value, which is rounded to the nearest third of a stop; then the exact value, such as 1/29.9 s, f/5.53 or ISO 387.")
+                    .font(.footnote)
+                    .foregroundStyle(SecondaryText())
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .modifier(SpokenISOResult(text: text, control: control))
+        .accessibilityIdentifier("lightMeterResult")
+    }
+}
+
+/// The Light Meter page's Metering setting. With Manual Controls on it is the menu Manual Tools
+/// has: changing it here changes it there. With them off it is the page's own, used while the page
+/// is open (``LightMeterText/meteringScope``).
+///
+/// A view of its own, reading only the metering mode and the lens's modes: the camera reports a
+/// new exposure about 30 times a second, and while the page's body read it, each report rebuilt
+/// the open menu and a tap on an item was lost (the maintainer, 2026-12-22: Spot only pulsed).
+struct LightMeterMeteringPicker: View {
+    /// The camera model.
+    let model: CameraModel
+
+    /// The menu row.
+    var body: some View {
+        let manual = model.manual
+        Picker(
+            selection: Binding(
+                get: { manual.settings.metering },
+                set: { mode in Task { await model.send(.manual(.setMetering(mode))) } })
+        ) {
+            ForEach(manual.capabilities.meteringModes, id: \.self) { mode in
+                Text(verbatim: ControlText.name(mode)).tag(mode)
+            }
+        } label: {
+            Text("Metering", bundle: .module, comment: "Picker for how auto exposure measures the scene.")
+        }
+        // The chosen mode as the row's value (issue #306): the menu row otherwise reports no
+        // value, so VoiceOver users and the UI tests can read which mode is in use.
+        .accessibilityValue(Text(verbatim: LightMeterText.meteringValue(manual.settings.metering)))
+        .accessibilityIdentifier("lightMeterMetering")
+    }
+}
+
+/// Which value the group for another camera works out: Shutter, Aperture or ISO. Three segments,
+/// except at the accessibility text sizes, where three segments clip "Aperture" on a 375-point
+/// screen and the choice becomes a menu row, the fallback Settings uses for choice rows (5.9).
+///
+/// A view of its own, reading only the calculator, so a new reading doesn't rebuild it
+/// (``LightMeterMeteringPicker``).
+struct LightMeterCalculatePicker: View {
+    /// The group's choices.
+    @Bindable var calculator: LightMeterCalculator
+
+    /// The text size, for the menu at the accessibility sizes.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// The segments, or the menu row.
+    var body: some View {
+        let picker = Picker(selection: $calculator.choices.calculates) {
+            Text(verbatim: ControlText.name(.shutter)).tag(LightMeterCalculator.Calculated.shutter)
+            Text(verbatim: ControlText.name(.aperture)).tag(LightMeterCalculator.Calculated.aperture)
+            Text(verbatim: ControlText.name(.iso)).tag(LightMeterCalculator.Calculated.iso)
+        } label: {
+            Text("Calculate", bundle: .module, comment: "Light Meter page, the group for another camera: the choice of which value is worked out, Shutter, Aperture or ISO.")
+        }
+        if dynamicTypeSize.isAccessibilitySize {
+            picker
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("lightMeterCalculate")
+        } else {
+            picker
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("lightMeterCalculate")
+        }
+    }
+}
+
+/// A value the group for another camera is given: the film or sensor ISO, the aperture or the
+/// shutter, as a menu row.
+///
+/// A view of its own, reading only the calculator, so a new reading doesn't rebuild its menu while
+/// it is open (``LightMeterMeteringPicker``).
+struct LightMeterCalculatorMenu: View {
+    /// The group's choices.
+    @Bindable var calculator: LightMeterCalculator
+
+    /// Which value the menu gives: ``ManualControl/iso``, ``ManualControl/aperture`` or
+    /// ``ManualControl/shutter``.
+    let value: ManualControl
+
+    /// The menu row.
+    var body: some View {
+        switch value {
+        case .iso:
             Picker(selection: $calculator.choices.iso) {
                 ForEach(LightMeter.otherCameraISOValues, id: \.self) { iso in
                     Text(verbatim: ControlText.value(iso, of: .iso)).tag(iso)
@@ -447,71 +710,44 @@ struct LightMeterSheet: View {
                 Text("Film or Sensor ISO", bundle: .module, comment: "Light Meter page, the group for another camera: picker for the ISO of the film or the other camera's sensor.")
             }
             .accessibilityIdentifier("lightMeterISO")
-            Picker(selection: $calculator.choices.calculates) {
-                Text(verbatim: ControlText.name(.shutter)).tag(LightMeterCalculator.Calculated.shutter)
-                Text(verbatim: ControlText.name(.aperture)).tag(LightMeterCalculator.Calculated.aperture)
+        case .aperture:
+            Picker(selection: $calculator.choices.aperture) {
+                ForEach(LightMeter.otherCameraApertureValues, id: \.self) { fNumber in
+                    Text(verbatim: ControlText.value(fNumber, of: .aperture)).tag(fNumber)
+                }
             } label: {
-                Text("Calculate", bundle: .module, comment: "Light Meter page, the group for another camera: the choice of which value is worked out, Shutter or Aperture.")
+                Text(verbatim: ControlText.name(.aperture))
             }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("lightMeterCalculate")
-            switch calculator.choices.calculates {
-            case .shutter:
-                apertureMenu
-                result(calculator.result(for: exposureValue), of: .shutter)
-            case .aperture:
-                shutterMenu
-                result(calculator.result(for: exposureValue), of: .aperture)
+            .accessibilityIdentifier("lightMeterAperture")
+        default:
+            Picker(selection: $calculator.choices.shutter) {
+                ForEach(LightMeter.otherCameraShutterValues, id: \.self) { seconds in
+                    Text(verbatim: MeterText.shutter(seconds)).tag(seconds)
+                }
+            } label: {
+                Text(verbatim: ControlText.name(.shutter))
             }
+            .accessibilityIdentifier("lightMeterShutter")
         }
     }
+}
 
-    /// The aperture given, when the shutter is worked out.
-    private var apertureMenu: some View {
-        Picker(selection: $calculator.choices.aperture) {
-            ForEach(LightMeter.otherCameraApertureValues, id: \.self) { fNumber in
-                Text(verbatim: ControlText.value(fNumber, of: .aperture)).tag(fNumber)
-            }
-        } label: {
-            Text(verbatim: ControlText.name(.aperture))
-        }
-        .accessibilityIdentifier("lightMeterAperture")
-    }
+/// The ISO result's VoiceOver reading (string 568): "ISO, 400. Nearest third of a stop. Exact:
+/// ISO 387." The shown name and value would read "ISO, ISO 400", so the ISO result gets a label
+/// of its own; the shutter and aperture results keep the combined reading of 1.1.0.
+private struct SpokenISOResult: ViewModifier {
+    /// The result's texts.
+    let text: LightMeterText.Result
+    /// The control worked out.
+    let control: ManualControl
 
-    /// The shutter given, when the aperture is worked out.
-    private var shutterMenu: some View {
-        Picker(selection: $calculator.choices.shutter) {
-            ForEach(LightMeter.otherCameraShutterValues, id: \.self) { seconds in
-                Text(verbatim: MeterText.shutter(seconds)).tag(seconds)
-            }
-        } label: {
-            Text(verbatim: ControlText.name(.shutter))
+    /// Adds the label for the ISO result only.
+    func body(content: Content) -> some View {
+        if control == .iso {
+            content.accessibilityLabel(Text(verbatim: LightMeterText.spokenISOResult(text)))
+        } else {
+            content
         }
-        .accessibilityIdentifier("lightMeterShutter")
-    }
-
-    /// The worked-out value in large type, with the exact value under the nearest third; outside
-    /// the marked series, the exact value alone.
-    ///
-    /// - Parameters:
-    ///   - result: The result.
-    ///   - control: ``ManualControl/shutter`` or ``ManualControl/aperture``.
-    private func result(_ result: OtherCameraResult, of control: ManualControl) -> some View {
-        let exact = control == .shutter ? MeterText.exactShutter(result.exact) : MeterText.exactAperture(result.exact)
-        return VStack(alignment: .leading, spacing: NopeSpace.xxs) {
-            Text(verbatim: ControlText.name(control))
-                .font(.subheadline)
-                .foregroundStyle(SecondaryText())
-            Text(verbatim: result.nearestThird.map { MeterText.value($0, of: control) } ?? exact)
-                .font(.title.weight(.semibold).monospacedDigit())
-            if result.nearestThird != nil {
-                Text("Nearest third of a stop. Exact: \(exact).", bundle: .module, comment: "Light Meter page, the group for another camera: under the worked-out value, which is rounded to the nearest third of a stop; then the exact value, such as 1/29.9 s or f/5.53.")
-                    .font(.footnote)
-                    .foregroundStyle(SecondaryText())
-            }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("lightMeterResult")
     }
 }
 
@@ -534,13 +770,13 @@ enum LightMeterText {
 
     /// What the meter measures and its limits (string 180). Honesty wording.
     static var whatThisMeasures: Text {
-        Text("The light reflected from the scene, as the camera's own exposure meter reads it through the selected lens. It assumes an average scene: snow, backlight or a dark stage can mislead it. It is not an incident meter and is not calibrated against a reference. Flash isn't measured.", tableName: "Honesty", bundle: .module, comment: "Light Meter page, What This Measures, and the Honesty screen's Light Meter entry. A reflected-light meter measures light coming from the subject; an incident meter measures light falling on it. Never claim more accuracy than this. Draft wording for the Honesty review (issue #184).")
+        Text("The light reflected from the scene, as the camera's own exposure meter reads it through the selected lens. It assumes an average scene: snow, backlight or a dark stage can mislead it. It is not an incident meter and is not calibrated against a reference. Flash isn't measured.", tableName: "Honesty", bundle: .module, comment: "Help's Light Meter topic and the Honesty screen's Light Meter entry. A reflected-light meter measures light coming from the subject; an incident meter measures light falling on it. Never claim more accuracy than this. Draft wording for the Honesty review (issue #184).")
     }
 
     /// The accuracy sentence (string 293) until device check 33 gives a measured number; then
     /// string 247 by the thresholds of the plan's 4.4.
     static var accuracy: Text {
-        Text("Readings are approximate.", tableName: "Honesty", bundle: .module, comment: "Light Meter page and the Honesty screen's Light Meter entry: the accuracy sentence. No number until the readings are checked against a reference meter. Draft wording for the Honesty review (issue #184).")
+        Text("Readings are approximate.", tableName: "Honesty", bundle: .module, comment: "Help's Light Meter topic and the Honesty screen's Light Meter entry: the accuracy sentence. No number until the readings are checked against a reference meter. Draft wording for the Honesty review (issue #184).")
     }
 
     /// "Too dark to meter" (string 182). Honesty wording.
@@ -569,7 +805,7 @@ enum LightMeterText {
     /// wording, a draft for the Honesty review.
     static var meteringScope: Text {
         let center = ControlText.name(.center)
-        return Text("Manual Controls are off, so this is used only while the Light Meter is open. A photo taken while it is open is exposed for the area metered here. When the Light Meter closes, the camera meters at \(center) again.", tableName: "Honesty", bundle: .module, comment: "Light Meter page, footer under Metering, shown only while Manual Controls are off. \"This\" is the Metering choice above it, which the camera uses only while the Light Meter page is open; closing the page returns the camera to the Center metering mode. The placeholder is the name of that mode (Metering: Center), translated with the mode's own string. Never claim more than the English. Draft wording for the Honesty review (issue #245).")
+        return Text("Manual Controls are off, so this is used only while the Light Meter is open. A photo taken while it is open is exposed for the area metered here. When the Light Meter closes, the camera meters at \(center) again.", tableName: "Honesty", bundle: .module, comment: "Light Meter page, footer under Metering, shown only while Manual Controls are off. \"This\" is the Metering choice above it, which the camera uses only while the Light Meter page is open; closing the page returns the camera to the Center metering mode. The placeholder is the name of that mode (Metering: Center), translated with the mode's own string. Never claim more than the English. Draft wording for the Honesty review (issue #245). Honesty wording: a fluent speaker must review every translation before release.")
     }
 
     /// "Tap the picture to move the spot." (string 508), under the picture while the spot can
@@ -632,6 +868,75 @@ enum LightMeterText {
         let iso = ControlText.value(reading.iso, of: .iso)
         let offset = MeterText.number(reading.offset)
         return String(localized: "\(shutter) · ISO \(iso) · \(offset)", bundle: .module, comment: "Light Meter page, For This Photo, the Now row: the shutter time, the ISO and how far the exposure is from the meter in stops, such as 1/250 s · ISO 400 · +1.3.")
+    }
+
+    /// The texts of a worked-out value for another camera.
+    struct Result: Equatable {
+        /// The value in large type: the nearest third, or the exact value outside the series, such
+        /// as "1/30 s", "f/16", or for ISO the number alone, "400" or "12".
+        let value: String
+        /// The exact value shown under the nearest third, such as "1/29.9 s", "f/5.53" or
+        /// "ISO 387", or `nil` outside the series, where the value is the exact one.
+        let exact: String?
+        /// The value's number alone, for the ISO result's spoken form ("400").
+        let number: String
+
+        /// Creates the texts of a worked-out value.
+        ///
+        /// - Parameters:
+        ///   - value: The value in large type.
+        ///   - exact: The exact value under it, or `nil` outside the series.
+        ///   - number: The value's number alone.
+        init(value: String, exact: String?, number: String) {
+            self.value = value
+            self.exact = exact
+            self.number = number
+        }
+    }
+
+    /// The texts of a worked-out value (`docs/plans/1.2.0-developer-base.md`, 5.9): the nearest
+    /// third with the exact value under it, or outside the marked series the exact value alone
+    /// (decision 191 (a)).
+    ///
+    /// - Parameters:
+    ///   - result: The result.
+    ///   - control: `ManualControl.shutter`, `.aperture` or `.iso`.
+    /// - Returns: The texts.
+    static func result(_ result: OtherCameraResult, of control: ManualControl) -> Result {
+        let exact: String
+        let exactNumber: String
+        switch control {
+        case .shutter:
+            exact = MeterText.exactShutter(result.exact)
+            exactNumber = exact
+        case .aperture:
+            exact = MeterText.exactAperture(result.exact)
+            exactNumber = exact
+        default:
+            exactNumber = MeterText.exactISONumber(result.exact)
+            exact = MeterText.iso(exactNumber)
+        }
+        // The ISO result's large value is the number alone: the "ISO" label above it already
+        // names it (the maintainer, 2026-12-22), as "1/30 s" sits under "Shutter".
+        guard let nearest = result.nearestThird else {
+            return Result(value: control == .iso ? exactNumber : exact, exact: nil, number: exactNumber)
+        }
+        let number = ControlText.value(nearest, of: control)
+        let value = control == .iso ? number : MeterText.value(nearest, of: control)
+        return Result(value: value, exact: exact, number: number)
+    }
+
+    /// The ISO result as VoiceOver reads it (string 568): "ISO, 400. Nearest third of a stop.
+    /// Exact: ISO 387.", or outside 25 to 6400 "ISO, 12.".
+    ///
+    /// - Parameter result: The ISO result's texts.
+    /// - Returns: The reading.
+    static func spokenISOResult(_ result: Result) -> String {
+        let number = result.number
+        guard let exact = result.exact else {
+            return String(localized: "ISO, \(number).", bundle: .module, comment: "VoiceOver, Light Meter page, the group for another camera: the ISO worked out, outside the marked ISO 25 to 6400, so the exact value alone, such as ISO, 12. Keep ISO as it is.")
+        }
+        return String(localized: "ISO, \(number). Nearest third of a stop. Exact: \(exact).", bundle: .module, comment: "VoiceOver, Light Meter page, the group for another camera: the ISO worked out, rounded to the nearest third of a stop, then the exact value, such as ISO, 400. Nearest third of a stop. Exact: ISO 387. Keep ISO as it is.")
     }
 
     /// A suggestion's line: the changed value first, with the value kept, such as "1/640 s at

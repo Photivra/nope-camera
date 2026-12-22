@@ -7,7 +7,7 @@ import X509
 
 import class C2PA.Stream
 
-@testable import NopeSigning
+@_spi(NopeInternals) @testable import NopeSigning
 
 /// Reads and validates a signed file with the C2PA library's reader, offline, checking trust the
 /// way a validator with no trust list does.
@@ -201,6 +201,24 @@ struct ContentCredentialsSignerTests {
             action["digitalSourceType"] as? String
                 == "http://cv.iptc.org/newscodes/digitalsourcetype/computationalCapture")
         #expect(action["description"] as? String == ContentCredentialsManifest.description(of: file, by: TestBrand.signerName))
+    }
+
+    /// Plan decision PS9: a signed styled copy records the color adjustment, as the C2PA
+    /// library reads it back, and the signed file keeps its style.
+    @Test(arguments: [SignableFile.developedHEIF, .developedJPEG])
+    func aStyledCopyIsSignedWithAColorAdjustment(file: SignableFile) async throws {
+        let style = AppliedPictureStyle(name: "Warm")
+        let signed = try await signer.sign(
+            PhotoFile(format: file.format, data: SyntheticPhotos.data(for: file), pictureStyle: style))
+        #expect(signed.pictureStyle == style)
+        let manifest = Report(try validate(signed.data, as: file)).manifest
+        let assertions = try #require(manifest["assertions"] as? [[String: Any]])
+        let actionsAssertion = assertions.first { $0["label"] as? String == "c2pa.actions.v2" }
+        let data = try #require(actionsAssertion?["data"] as? [String: Any])
+        let actions = try #require(data["actions"] as? [[String: Any]])
+        #expect(actions.map { $0["action"] as? String } == ["c2pa.created", "c2pa.color_adjustments"])
+        #expect(actions.last?["description"] as? String == ContentCredentialsManifest.description(of: style))
+        #expect(actions.last?["digitalSourceType"] == nil)
     }
 
     @Test(arguments: SignableFile.allCases)

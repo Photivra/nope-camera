@@ -77,7 +77,7 @@ struct PhotoSizeSettingsView: View {
                 Text(
                     "These lenses have no RAW, so each photo is the phone's processed file. A larger size has more pixels and bigger files. The smallest size is the default.",
                     bundle: .module,
-                    comment: "Explains the Photo Size screen. RAW is a file format name.")
+                    comment: "Explains the Photo Size screen. RAW is a file format name. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
                     .font(.footnote)
             }
         }
@@ -164,7 +164,7 @@ struct PhotoSizeSettingsView: View {
         let megapixels = max(1, Int(Double(size.pixelCount) / 1_000_000))
         return Text(
             "\(megapixels) MP (\(size.width) × \(size.height))", bundle: .module,
-            comment: "A photo size choice: megapixels (MP), then the width and height in pixels.")
+            comment: "A photo size choice: megapixels (MP), then the width and height in pixels, such as 12 MP (4032 × 3024).")
     }
 }
 

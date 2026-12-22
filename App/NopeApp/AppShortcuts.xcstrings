@@ -21,14 +21,6 @@
       "comment" : "A Siri phrase that opens nope.'s camera. ${applicationName} is the app's name, nope. Keep ${applicationName} unchanged.",
       "extractionState" : "manual"
     },
-    "Start interval shooting in ${applicationName}" : {
-      "comment" : "A Siri phrase that starts a series of photos at a fixed interval in nope. ${applicationName} is the app's name, nope. Keep ${applicationName} unchanged.",
-      "extractionState" : "manual"
-    },
-    "Stop interval shooting in ${applicationName}" : {
-      "comment" : "A Siri phrase that stops nope.'s running interval series. ${applicationName} is the app's name, nope. Keep ${applicationName} unchanged.",
-      "extractionState" : "manual"
-    },
     "Switch to ${lens} in ${applicationName}" : {
       "comment" : "A Siri phrase that switches nope.'s camera to a lens. ${lens} is a lens such as \"Wide\", \"Front\" or \"Front Ultra Wide\"; ${applicationName} is the app's name, nope. Keep both placeholders unchanged.",
       "extractionState" : "manual"
@@ -71,6 +63,14 @@
     },
     "Turn ${state} the light in ${applicationName}" : {
       "comment" : "A Siri phrase that turns nope.'s steady light (the torch) on or off. ${state} is \"on\" or \"off\"; ${applicationName} is the app's name, nope. Keep both placeholders unchanged. In English it is said \"Turn on the light in nope.\" and \"Turn off the light in nope.\", the phrases of 1.1.",
+      "extractionState" : "manual"
+    },
+    "${action} interval shooting in ${applicationName}" : {
+      "comment" : "A Siri phrase that starts or stops nope.'s series of photos at a fixed interval. ${action} is \"start\" or \"stop\"; ${applicationName} is the app's name, nope. Keep both placeholders unchanged. In English it is said \"Start interval shooting in nope.\" and \"Stop interval shooting in nope.\", the phrases of 1.1.",
+      "extractionState" : "manual"
+    },
+    "Open the Light Meter in ${applicationName}" : {
+      "comment" : "A Siri phrase that opens nope.'s Light Meter, the page that shows the camera's exposure reading. ${applicationName} is the app's name, nope. Keep ${applicationName} unchanged.",
       "extractionState" : "manual"
     }
   },

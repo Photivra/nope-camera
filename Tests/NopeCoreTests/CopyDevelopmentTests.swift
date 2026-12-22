@@ -16,11 +16,11 @@ actor DevelopmentRecorder {
 struct RecordingDeveloper: PhotoDeveloping {
     let recorder = DevelopmentRecorder()
 
-    func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan)
+    func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan)
         async throws(CaptureError) -> PhotoFile
     {
         await recorder.record(raw.data, format)
-        return try await FakeDeveloper().develop(raw, to: format, look: look, metadata: metadata)
+        return try await FakeDeveloper().develop(raw, to: format, metadata: metadata)
     }
 }
 

@@ -35,7 +35,7 @@ enum TestConfiguration {
             fastCapturePrioritization: false, constantColor: false, contentAwareDistortionCorrection: false,
             compressionQuality: .systemDefault)!,
         stabilizesBrackets: false, preferredBayerFormats: [], processedContainer: .heifWhereAvailable,
-        preference: .bayerRAWWhereAvailable)
+        preference: .bayerRAWWhereAvailable, frontLenses: .everyChoice)
 }
 
 extension ProcessingSwitches {

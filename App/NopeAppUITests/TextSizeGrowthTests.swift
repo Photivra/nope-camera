@@ -1,8 +1,9 @@
 import XCTest
 
 /// Tests of ``NopeAppUITests/firstSizeNotLarger(_:)``, the rule the tests that measure a text at
-/// every text size apply instead of the audit's Dynamic Type check (issue #340). They launch no
-/// app.
+/// every text size apply instead of the audit's Dynamic Type check (issue #340).
+/// Launches no app: the rule belongs to this UI test target's helpers, which a unit test target
+/// can't import, so its tests stay beside it (issue #336).
 final class TextSizeGrowthTests: XCTestCase {
     /// A text larger at every size passes.
     func testATextThatGrowsAtEverySizePasses() {

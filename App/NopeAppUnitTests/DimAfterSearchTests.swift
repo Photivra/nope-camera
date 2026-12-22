@@ -35,6 +35,15 @@ struct DimAfterSearchTests {
         #expect(String(localized: "\(1) Minutes", bundle: .module) == "1 Minute")
         #expect(String(localized: "\(2) Minutes", bundle: .module) == "2 Minutes")
         #expect(String(localized: "\(5) Minutes", bundle: .module) == "5 Minutes")
+        #expect(String(localized: "\(1) Hours", bundle: .module) == "1 Hour")
+        #expect(String(localized: "\(2) Hours", bundle: .module) == "2 Hours", "a plural string")
+    }
+
+    /// Every choice has its name, in the menu's order (issue #260).
+    @Test func everyChoiceHasItsName() {
+        #expect(DimAfter.allCases.map(DimAfterText.string) == [
+            "1 Minute", "2 Minutes", "5 Minutes", "15 Minutes", "30 Minutes", "45 Minutes", "1 Hour", "Never",
+        ])
         let never = String(
             localized: "Never uses more battery and can warm the phone. The screen still dims in Low Power Mode and when the phone is hot.",
             table: "Honesty", bundle: .module)

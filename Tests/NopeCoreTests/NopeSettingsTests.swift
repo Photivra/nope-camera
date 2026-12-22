@@ -32,7 +32,6 @@ struct NopeSettingsTests {
         #expect(!settings.savesDevelopedFormat)
         #expect(!settings.showsManualControls)
         #expect(!settings.startsInCleanView)
-        #expect(settings.developedLook == .standard)
         #expect(!settings.showsLiveActivity)
         // Issue #233: Shutter Sound on, and nothing written for it.
         #expect(settings.shutterSound)
@@ -84,7 +83,6 @@ struct NopeSettingsTests {
         settings.setShowsProcessedMarker(false)
         settings.setShowsManualControls(true)
         settings.setStartsInCleanView(true)
-        settings.setDevelopedLook(.flat)
         settings.setShowsLiveActivity(true)
 
         let reloaded = NopeSettings(defaults: scratch.defaults)
@@ -94,7 +92,6 @@ struct NopeSettingsTests {
         #expect(reloaded.signsPhotos)
         #expect(!reloaded.showsProcessedMarker)
         #expect(reloaded.showsManualControls)
-        #expect(reloaded.developedLook == .flat)
         #expect(reloaded.startsInCleanView)
         #expect(reloaded.showsLiveActivity)
 
@@ -144,7 +141,6 @@ struct NopeSettingsTests {
         let settings = NopeSettings(defaults: scratch.defaults)
         #expect(settings.save == SaveSettings())
         #expect(!settings.showsManualControls)
-        #expect(settings.developedLook == .standard)
     }
 
     @MainActor
@@ -345,5 +341,22 @@ struct NopeSettingsTests {
         // A launch argument string reads as a Boolean.
         scratch.defaults.set("NO", forKey: NopeSettings.Key.showsProcessedMarker)
         #expect(!NopeSettings(defaults: scratch.defaults).showsProcessedMarker)
+    }
+
+    /// Show No RAW on Lens Buttons (issue #267): on by default, saved, reloaded and read from a
+    /// launch argument.
+    @Test func theNoRAWOnLensButtonsSwitchIsSavedAndReloaded() {
+        let scratch = ScratchDefaults()
+        let settings = NopeSettings(defaults: scratch.defaults)
+        #expect(settings.showsNoRAWOnLensButtons)
+        settings.setShowsNoRAWOnLensButtons(false)
+        #expect(!settings.showsNoRAWOnLensButtons)
+        #expect(!NopeSettings(defaults: scratch.defaults).showsNoRAWOnLensButtons)
+        let other = NopeSettings(defaults: scratch.defaults)
+        settings.setShowsNoRAWOnLensButtons(true)
+        #expect(other.reload())
+        #expect(other.showsNoRAWOnLensButtons)
+        scratch.defaults.set("NO", forKey: NopeSettings.Key.showsNoRAWOnLensButtons)
+        #expect(!NopeSettings(defaults: scratch.defaults).showsNoRAWOnLensButtons)
     }
 }

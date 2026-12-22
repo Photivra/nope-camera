@@ -62,6 +62,8 @@ extension NopeAppUITests {
             }
             swipes += 1
             guard !(element.exists && element.isHittable) else { break }
+            // Fixed wait: the pause between two screenshots compared to see the scrolling end; the scroll
+            // indicator fades only after it.
             Thread.sleep(forTimeInterval: 1.5)
             let now = XCUIScreen.main.screenshot().pngRepresentation
             if now == last { break }
@@ -242,7 +244,7 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: "processes this file before Photivra Nope Camera receives it").exists)
         XCTAssertTrue(element(app, containing: "this lens lets apps turn it off, and Photivra Nope Camera does").exists)
         XCTAssertTrue(element(app, containing: "What the App Does").exists)
-        XCTAssertTrue(element(app, containing: "get the Standard look").exists)
+        XCTAssertTrue(element(app, containing: "get no tone curve, noise reduction").exists)
         try auditFormatSheet(app)
         let marker = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Show Processed Marker")).firstMatch
         let swipes = scrollSheet(app, to: marker)
@@ -342,20 +344,18 @@ extension NopeAppUITests {
         }
     }
 
-    /// Look and All Photo Settings close the sheet and open Settings at HEIF and JPEG Copies and
-    /// at the Photos group; on a lens without RAW, Formats for Other Lenses opens Formats.
+    /// All Photo Settings closes the sheet and opens Settings at the Photos group; on a lens
+    /// without RAW, Formats for Other Lenses opens Formats. There is no Look row, with a copy
+    /// saved or not (issue #353).
     @MainActor
     func testFormatSheetOpensSettings() throws {
         let app = launch("aids")
         openFormatSheet(app)
-        XCTAssertFalse(app.buttons["Look"].exists, "Look shows with RAW only")
         app.buttons["HEIF"].tap()
+        XCTAssertTrue(app.buttons["HEIF"].isSelected)
         let look = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Look")).firstMatch
-        XCTAssertTrue(look.appears(timeout: 5))
+        XCTAssertFalse(look.exists, "The Look setting is removed")
         try auditFormatSheet(app)
-        scrollSheet(app, to: look)
-        look.tap()
-        XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 10))
         app.terminate()
         // A fresh launch (RAW only again): All Photo Settings opens Settings at the Photos group.
         app.launch()

@@ -48,12 +48,20 @@ struct NopeApp: App {
     /// and for the Live Activity.
     @Environment(\.scenePhase) private var scenePhase
 
+    /// The person's picture styles (issue #362): their own .cube tables, kept in a folder of the
+    /// app's own container that the Lock Screen camera never reads (plan decision PS22).
+    @State private var pictureStyles = Self.sharedPictureStyles
+
+    /// The picture style library, created once so Choose Picture Style lists and checks the same
+    /// styles Settings shows (``ChoosePictureStyleIntent``).
+    private static let sharedPictureStyles = makePictureStyles()
+
     /// The saved settings presets (issue #72), stored with the settings on the device.
     @State private var presets = Self.sharedPresets
 
     /// The presets object, created once so the Apply Preset action lists and applies the same
     /// presets the camera screen shows (``ApplyPresetIntent``).
-    private static let sharedPresets = SettingsPresets(settings: sharedSettings)
+    private static let sharedPresets = SettingsPresets(settings: sharedSettings, pictureStyles: sharedPictureStyles)
 
     /// Requests from Siri and Shortcuts (issue #62), which the camera screen serves.
     private static let shortcuts = ShortcutInbox()
@@ -105,8 +113,12 @@ struct NopeApp: App {
         AppDependencyManager.shared.add(dependency: shortcuts)
         let presets = Self.sharedPresets
         AppDependencyManager.shared.add(dependency: presets)
+        let pictureStyles = Self.sharedPictureStyles
+        AppDependencyManager.shared.add(dependency: pictureStyles)
         let assistantGate = Self.assistantGate
         AppDependencyManager.shared.add(dependency: assistantGate)
+        // The Light Meter control opens the page in this app (issue #390).
+        LightMeterControlActions.open = { ScreenRequest.shared.requestLightMeter() }
         _ = Self.settingsSync
         Self.watchSession.activate()
         // Leave less behind (issue #135): delete what an earlier run left in the temporary
@@ -198,15 +210,107 @@ struct NopeApp: App {
     /// button, as the system Camera app does, or in burst mode, takes a burst while it is held.
     /// The system delivers these events only while a capture session runs; while the camera
     /// isn't running, the interaction is off, so the buttons keep their system behavior.
+    ///
+    /// The view is built in three parts, ``cameraWithEnvironment``, ``cameraWithControls`` and this
+    /// one: one chain with every modifier is too long for the Swift compiler to type-check.
     private var cameraScreen: some View {
+        cameraWithControls
+            // The battery and Low Power Mode warnings follow the system's change notifications;
+            // nothing polls (AGENTS.md, "Battery").
+            .task { await refreshDeviceStatus(on: UIDevice.batteryLevelDidChangeNotification) }
+            .task { await refreshDeviceStatus(on: UIDevice.batteryStateDidChangeNotification) }
+            .task { await refreshDeviceStatus(on: .NSProcessInfoPowerStateDidChange) }
+            // The Last Photo viewer's previews are the first thing to let go when memory is low;
+            // leaving the foreground releases them too (docs/PRIVACY.md, "Last photo and its
+            // details").
+            .task {
+                for await _ in NotificationCenter.default.notifications(named: UIApplication.didReceiveMemoryWarningNotification) {
+                    await model.send(.releasePhotoPreviews)
+                }
+            }
+            // The compare view's pictures (issue #55); set once, as for the location below.
+            .task { if model.comparison.renderer == nil { model.comparison.renderer = Self.makeComparisonRenderer() } }
+            // The person's save settings (formats, metadata, signing) apply from the next photo, with
+            // the copies' compression and bit depth always the app's (`FilesConfig`).
+            .onChange(of: settings.save, initial: true) { _, save in
+                model.saveSettings = FilesConfig.withCopyQuality(save)
+            }
+            // The picture style library the camera steps through and saves with (issue #362): the
+            // chosen style applies from the next photo, and only while it is enabled.
+            .onChange(of: pictureStyles.library, initial: true) { _, library in model.pictureStyles = library }
+            // Shutter Sound applies from the next photo (issue #128).
+            .onChange(of: settings.shutterSound, initial: true) { _, isOn in model.shutterSoundIsOn = isOn }
+            // Location runs only while the Location switch is on and the camera is running
+            // (AGENTS.md, "Battery"); LocationTagging holds the rule.
+            .task(id: [settings.metadata.isOn(.location), model.sessionStatus == .running]) {
+                // Set once: assigning an observed property, even the same object, redraws the camera.
+                if model.location !== location { model.location = location }
+                await location.update(
+                    isOn: settings.metadata.isOn(.location), cameraIsRunning: model.sessionStatus == .running)
+            }
+            // The "Manual controls" option from Settings shows or hides the manual controls. A
+            // preset sets them up itself, with the astro helper, so its change isn't sent again.
+            .task(id: settings.showsManualControls) {
+                guard !presets.handlesManualControlsChange(to: settings.showsManualControls) else { return }
+                await model.send(.manual(.setEnabled(settings.showsManualControls)))
+            }
+            // "Fast Shutter": full auto's shutter rule, applied when the camera opens and whenever the
+            // choice changes (in Settings or the quick-controls tray).
+            .task(id: settings.fastShutter) {
+                await model.send(.auto(.setFastShutter(settings.fastShutter)))
+            }
+            // Face Detection (issue #57): applied when the camera opens and whenever it changes.
+            .task(id: settings.followsFaces) {
+                await model.send(.auto(.setFollowsFaces(settings.followsFaces)))
+            }
+            // The photo size of each lens that offers a choice (issue #57).
+            .task(id: settings.photoSizes) {
+                await model.send(.setPhotoSizes(settings.photoSizes))
+            }
+            // Distortion Correction (decision 211, item A7): applied when the camera opens and
+            // whenever it changes; the camera restarts only where it changes the next photo.
+            .task(id: settings.correctsDistortion) {
+                await model.send(.setDistortionCorrection(settings.correctsDistortion))
+            }
+            // "Start in clean view": applied when the camera opens and whenever the option changes;
+            // the camera's own button still toggles clean view at any time.
+            .task(id: settings.startsInCleanView) {
+                await model.send(.setCleanView(settings.startsInCleanView))
+            }
+            // The remembered flash mode and light brightness (issue #38); the light itself always
+            // starts off.
+            .task(id: settings.flashMode) {
+                await model.send(.light(.setFlashMode(settings.flashMode)))
+            }
+            .task(id: settings.torchLevel) {
+                await model.send(.light(.setTorchLevel(settings.torchLevel)))
+            }
+            // A control's change normally arrives at once (`SharedSettingsSync`); reading the store
+            // again on return to the foreground also covers a signal sent while the app was suspended.
+            // Without a change, the copy is handed over again: a retry while Settings shows the
+            // notice, and the confirmation of a control's own hand-off (issue #134).
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active, Self.settingsSync != nil {
+                    if settings.reload() { Self.settingsDidChange() } else { Self.lockScreenCopy.returnedToForeground() }
+                }
+                #if DEBUG
+                // UI tests: the simulated camera is interrupted in the background, as AVFoundation's is.
+                SimulatedCameraLaunch.followScenePhase(phase == .background, backend: Self.backend)
+                #endif
+            }
+    }
+
+    /// The first part of ``cameraScreen``: the camera with its viewfinder and the values the app
+    /// puts in its environment.
+    private var cameraWithEnvironment: some View {
         CameraScreen(model: model, settings: settings, presets: presets) { source in
             #if DEBUG
             // The UI tests' simulated pictures (``SimulatedViewfinderPlaceholder``).
             Viewfinder(source: source) { SimulatedViewfinderPlaceholder() }
-                .modifier(RedViewfinder())
+                .modifier(RedViewfinder(style: model.saveSettings.pictureStyle))
             #else
             Viewfinder(source: source, background: Color(white: ViewfinderConfig.backgroundWhite))
-                .modifier(RedViewfinder())
+                .modifier(RedViewfinder(style: model.saveSettings.pictureStyle))
             #endif
         }
         .environment(\.cameraUprightRotation, orientation.rotation)
@@ -235,6 +339,9 @@ struct NopeApp: App {
         .modifier(ProvidesSystemAppearance())
         .environment(\.cameraGravitySource, Self.gravitySource)
         .environment(\.cameraPresentsSheet, SheetPresentationAction { AppDelegate.setSheetPresented($0) })
+        // A tap anywhere on a Custom Colors row opens UIKit's color picker (release-1.2.md, 9.2).
+        // The Lock Screen camera has no Appearance sheet.
+        .environment(\.colorPickerPresenter, Self.simulatesLockScreenCamera ? nil : SystemColorPicker.presenter)
         // Open Settings goes to nope.'s own page in the Settings app (UIKit,
         // `openSettingsURLString`), opened only when the person taps the button.
         .environment(
@@ -276,181 +383,118 @@ struct NopeApp: App {
                     }
                 })
         .environment(\.photosOpenStatus, Self.simulatesLockScreenCamera ? nil : Self.photosOpenStatus)
-        .onCameraCaptureEvent(isEnabled: model.handlesHardwareButtons) { event in
-            let phase: ShutterPhase =
-                switch event.phase {
-                case .began: .pressed
-                case .ended: .released
-                default: .cancelled
-                }
-            // Straight to the model, with no task in between: the events arrive on the main
-            // actor in the order the system made them (issue #100).
-            model.shutter(phase, from: .hardware)
-        }
-        // A press that is down as the buttons are given back may never report its end (S6).
-        .onChange(of: model.handlesHardwareButtons) { _, isOn in
-            if !isOn { model.hardwareButtonsTurnedOff() }
-        }
-        // After a relaunch during Astro (off at every launch), night mode stays as it was, so the
-        // screen opens red in the dark; it becomes the person's (owner decision, 2026-11-18). Only
-        // the app does this, never the Lock Screen camera, whose camera screen must leave the
-        // app's record alone (issue #108); the simulated Lock Screen camera skips it too.
-        .task { if !Self.simulatesLockScreenCamera { model.forgetNightModeFromAstroAtLaunch(settings: settings) } }
-        // The Timer and Burst choices (issue #265): the stored delay and burst speed, and Timer
-        // when the camera was on it when last closed; each change on the camera is stored. Only the
-        // app stores them, never the Lock Screen camera, as for night mode above.
-        .task {
-            // A Timer the person hid since is not where the camera opens, now or once it is
-            // shown again (issue #265).
-            if !Self.simulatesLockScreenCamera { settings.forgetTimerStartIfHidden() }
-            await model.restoreCamera(from: settings)
-        }
-        .onChange(of: model.rememberedDrive) { old, choices in
-            if !Self.simulatesLockScreenCamera { settings.storeRememberedDrive(choices, changedFrom: old) }
-        }
-        .environment(\.seriesScreenKeeper, screenKeeper)
-        // Keep Screen On (issue #97): offered here, where the app has a keeper, and told about
-        // touches and VoiceOver focus changes.
-        .environment(\.offersKeepScreenOn, true)
-        .reportsScreenActivity(to: screenKeeper)
-        // The Live Activity follows the camera model while the camera screen is shown; its Stop
-        // button stops the interval series here (StopSeriesIntent runs in the app).
-        .environment(\.offersLiveActivity, ActivityAuthorizationInfo().areActivitiesEnabled)
-        .task {
-            SeriesActivityActions.stop = { [liveActivities, model] in await liveActivities.stopSeries(model) }
-            // The delay before a burst the watch started is the burst's countdown (issue #181).
-            liveActivities.watchBurstGuard = Self.watchSession.burstGuard
-            await liveActivities.observe(model)
-        }
-        // Inactive (Control Center, a system alert) is still the foreground: the camera keeps
-        // shooting. An activity starts only while the app is active.
-        .onChange(of: scenePhase, initial: true) { _, phase in
-            liveActivities.isInForeground = phase != .background
-            liveActivities.isActive = phase == .active
-        }
-        .onChange(of: settings.showsLiveActivity, initial: true) { _, isOn in liveActivities.isEnabled = isOn }
-        .onChange(of: settings.isNightModeOn, initial: true) { _, isOn in liveActivities.isNightMode = isOn }
-        // A burst's frames get previews the size of the screen (BurstPreviewSize).
-        .task { model.screenPixelSize = ScreenPixelSize.longSide() }
-        // Siri and Shortcuts requests are performed while the camera screen is shown.
-        .task { await model.serveShortcuts(from: Self.shortcuts, settings: settings, presets: presets) }
-        // The Apple Watch app's shutter and status (issue #63), while the camera screen is shown.
-        .task { await Self.watchSession.serve(model: model, inbox: Self.shortcuts) }
-        // The burst card says when the phone ended a watch burst for a lost link (string 168).
-        .environment(\.watchBurstGuard, Self.watchSession.burstGuard)
-        #if DEBUG
-        // UI tests only: `-NopeSimulatedShortcut <seconds>` sends a Take Photo request.
-        .task { await SimulatedShortcut.run(with: Self.shortcuts, gate: Self.assistantGate) }
-        // UI tests only: `-NopeSimulatedNightModeSwitch <seconds>` switches Night Mode from outside
-        // the screens, as Siri or Control Center do.
-        .task { await SimulatedNightModeSwitch.run(settings: settings) }
-        // UI tests only: `-NopeSimulatedHardwareButton` takes a hardware shutter press from the
-        // test, which the Simulator can't make (issue #109).
-        .task { await SimulatedHardwareButton.run(model: model) }
-        // UI tests only: `-NopeSimulatedWatchBurst <seconds>` sends the watch's Start Burst.
-        .task { await SimulatedWatchBurst.run(model: model, inbox: Self.shortcuts, burstGuard: Self.watchSession.burstGuard) }
-        // UI tests only: `-NopeSimulatedDriveChange` sets Single from outside the camera screen.
-        .task { await SimulatedDriveChange.run(model: model) }
-        // UI tests only: `-NopeSimulatedShareName <name>` gives every share that random name.
-        .task { SimulatedShare.applyName(to: model) }
-        .overlay(alignment: .center) { SimulatedShortcut.ResultView() }
-        // UI tests only: `-NopeSimulatedSilenceLog` shows what each photo asked for (issue #128).
-        .overlay(alignment: .top) { SimulatedShutterSound.LogView(model: model) }
-        // UI tests only: `-NopeSimulatedPinchLabelSeconds <seconds>` keeps a pinch's lens label up.
-        .environment(\.lensPinchLabelSeconds, SimulatedPinch.labelSeconds)
-        // UI tests only: `-NopeSimulatedAppStoreID <digits>` shows the Rate or Review row on About.
-        .modifier(SimulatedAppStore.Override())
-        // UI tests only: `-NopeSimulatedClock <HH:mm>` fixes the time Night Mode's indicator shows.
-        .modifier(SimulatedClock.Override())
-        // UI tests only: `-NopeSimulatedZoomDuringDrag` and `-NopeSimulatedDragCancel` do what a
-        // second finger or the system does during a swipe down in the viewer (issue #196).
-        .modifier(SimulatedViewerDrag.Override())
-        // UI tests only: `-NopeSimulatedSceneInactive` draws the privacy cover on the test's
-        // request, as if the scene weren't active (issue #136).
-        .modifier(SimulatedSceneInactive.Override())
-        .modifier(SimulatedHelp(settings: settings, model: model, presets: presets))  // UI tests: `-NopeSimulatedHelp <place>`
-        .environment(\.settingsAtLaunch, SimulatedSettingsPage.place)  // UI tests: `-NopeSimulatedSettingsPage <page>`
-        #endif
-        // The battery and Low Power Mode warnings follow the system's change notifications;
-        // nothing polls (AGENTS.md, "Battery").
-        .task { await refreshDeviceStatus(on: UIDevice.batteryLevelDidChangeNotification) }
-        .task { await refreshDeviceStatus(on: UIDevice.batteryStateDidChangeNotification) }
-        .task { await refreshDeviceStatus(on: .NSProcessInfoPowerStateDidChange) }
-        // The Last Photo viewer's previews are the first thing to let go when memory is low;
-        // leaving the foreground releases them too (docs/PRIVACY.md, "Last photo and its
-        // details").
-        .task {
-            for await _ in NotificationCenter.default.notifications(named: UIApplication.didReceiveMemoryWarningNotification) {
-                await model.send(.releasePhotoPreviews)
+        // Picture styles (issue #362): none in the Lock Screen camera (plan decision PS22). The
+        // backup ZIP is made in the share folder, which the launch sweep empties
+        // (`TemporaryFiles.sweep()`), so an export the app was closed during leaves nothing.
+        .environment(\.pictureStyles, Self.simulatesLockScreenCamera ? nil : pictureStyles)
+        .environment(\.showsNoPictureStyleHint, PictureStylesConfig.showsNoStyleHint)
+        .environment(
+            \.pictureStyleStaging,
+            TemporaryFiles.app.url(of: .share).appending(path: "PictureStyleBackup", directoryHint: .isDirectory))
+    }
+
+    /// The second part of ``cameraScreen``: ``cameraWithEnvironment`` with the hardware shutter, the
+    /// screen keeper, the Live Activity, Siri, the Apple Watch and, in Debug builds, the UI tests'
+    /// simulated events.
+    private var cameraWithControls: some View {
+        cameraWithEnvironment
+            .onCameraCaptureEvent(isEnabled: model.handlesHardwareButtons) { event in
+                let phase: ShutterPhase =
+                    switch event.phase {
+                    case .began: .pressed
+                    case .ended: .released
+                    default: .cancelled
+                    }
+                // Straight to the model, with no task in between: the events arrive on the main
+                // actor in the order the system made them (issue #100).
+                model.shutter(phase, from: .hardware)
             }
-        }
-        // The compare view's pictures (issue #55); set once, as for the location below.
-        .task { if model.comparison.renderer == nil { model.comparison.renderer = Self.makeComparisonRenderer() } }
-        // The person's save settings (formats, metadata, signing) apply from the next photo, with
-        // the copies' compression always the app's (`FilesConfig.copyQuality`).
-        .onChange(of: settings.save, initial: true) { _, save in
-            model.saveSettings = FilesConfig.withCopyQuality(save)
-        }
-        // Shutter Sound applies from the next photo (issue #128).
-        .onChange(of: settings.shutterSound, initial: true) { _, isOn in model.shutterSoundIsOn = isOn }
-        // Location runs only while the Location switch is on and the camera is running
-        // (AGENTS.md, "Battery"); LocationTagging holds the rule.
-        .task(id: [settings.metadata.isOn(.location), model.sessionStatus == .running]) {
-            // Set once: assigning an observed property, even the same object, redraws the camera.
-            if model.location !== location { model.location = location }
-            await location.update(
-                isOn: settings.metadata.isOn(.location), cameraIsRunning: model.sessionStatus == .running)
-        }
-        // The "Manual controls" option from Settings shows or hides the manual controls. A
-        // preset sets them up itself, with the astro helper, so its change isn't sent again.
-        .task(id: settings.showsManualControls) {
-            guard !presets.handlesManualControlsChange(to: settings.showsManualControls) else { return }
-            await model.send(.manual(.setEnabled(settings.showsManualControls)))
-        }
-        // "Fast Shutter": full auto's shutter rule, applied when the camera opens and whenever the
-        // choice changes (in Settings or the quick-controls tray).
-        .task(id: settings.fastShutter) {
-            await model.send(.auto(.setFastShutter(settings.fastShutter)))
-        }
-        // Face Detection (issue #57): applied when the camera opens and whenever it changes.
-        .task(id: settings.followsFaces) {
-            await model.send(.auto(.setFollowsFaces(settings.followsFaces)))
-        }
-        // The photo size of each lens that offers a choice (issue #57).
-        .task(id: settings.photoSizes) {
-            await model.send(.setPhotoSizes(settings.photoSizes))
-        }
-        // Distortion Correction (decision 211, item A7): applied when the camera opens and
-        // whenever it changes; the camera restarts only where it changes the next photo.
-        .task(id: settings.correctsDistortion) {
-            await model.send(.setDistortionCorrection(settings.correctsDistortion))
-        }
-        // "Start in clean view": applied when the camera opens and whenever the option changes;
-        // the camera's own button still toggles clean view at any time.
-        .task(id: settings.startsInCleanView) {
-            await model.send(.setCleanView(settings.startsInCleanView))
-        }
-        // The remembered flash mode and light brightness (issue #38); the light itself always
-        // starts off.
-        .task(id: settings.flashMode) {
-            await model.send(.light(.setFlashMode(settings.flashMode)))
-        }
-        .task(id: settings.torchLevel) {
-            await model.send(.light(.setTorchLevel(settings.torchLevel)))
-        }
-        // A control's change normally arrives at once (`SharedSettingsSync`); reading the store
-        // again on return to the foreground also covers a signal sent while the app was suspended.
-        // Without a change, the copy is handed over again: a retry while Settings shows the
-        // notice, and the confirmation of a control's own hand-off (issue #134).
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active, Self.settingsSync != nil {
-                if settings.reload() { Self.settingsDidChange() } else { Self.lockScreenCopy.returnedToForeground() }
+            // A press that is down as the buttons are given back may never report its end (S6).
+            .onChange(of: model.handlesHardwareButtons) { _, isOn in
+                if !isOn { model.hardwareButtonsTurnedOff() }
             }
+            // After a relaunch during Astro (off at every launch), night mode stays as it was, so the
+            // screen opens red in the dark; it becomes the person's (owner decision, 2026-11-18). Only
+            // the app does this, never the Lock Screen camera, whose camera screen must leave the
+            // app's record alone (issue #108); the simulated Lock Screen camera skips it too.
+            .task { if !Self.simulatesLockScreenCamera { model.forgetNightModeFromAstroAtLaunch(settings: settings) } }
+            // The Timer and Burst choices (issue #265): the stored delay and burst speed, and Timer
+            // when the camera was on it when last closed; each change on the camera is stored. Only the
+            // app stores them, never the Lock Screen camera, as for night mode above.
+            .task {
+                // A Timer the person hid since is not where the camera opens, now or once it is
+                // shown again (issue #265).
+                if !Self.simulatesLockScreenCamera { settings.forgetTimerStartIfHidden() }
+                await model.restoreCamera(from: settings)
+            }
+            .onChange(of: model.rememberedDrive) { old, choices in
+                if !Self.simulatesLockScreenCamera { settings.storeRememberedDrive(choices, changedFrom: old) }
+            }
+            .environment(\.seriesScreenKeeper, screenKeeper)
+            // Keep Screen On (issue #97): offered here, where the app has a keeper, and told about
+            // touches and VoiceOver focus changes.
+            .environment(\.offersKeepScreenOn, true)
+            .reportsScreenActivity(to: screenKeeper)
+            // The Live Activity follows the camera model while the camera screen is shown; its Stop
+            // button stops the interval series here (StopSeriesIntent runs in the app).
+            .environment(\.offersLiveActivity, ActivityAuthorizationInfo().areActivitiesEnabled)
+            .task {
+                SeriesActivityActions.stop = { [liveActivities, model] in await liveActivities.stopSeries(model) }
+                // The delay before a burst the watch started is the burst's countdown (issue #181).
+                liveActivities.watchBurstGuard = Self.watchSession.burstGuard
+                await liveActivities.observe(model)
+            }
+            // Inactive (Control Center, a system alert) is still the foreground: the camera keeps
+            // shooting. An activity starts only while the app is active.
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                liveActivities.isInForeground = phase != .background
+                liveActivities.isActive = phase == .active
+            }
+            .onChange(of: settings.showsLiveActivity, initial: true) { _, isOn in liveActivities.isEnabled = isOn }
+            .onChange(of: settings.isNightModeOn, initial: true) { _, isOn in liveActivities.isNightMode = isOn }
+            // A burst's frames get previews the size of the screen (BurstPreviewSize).
+            .task { model.screenPixelSize = ScreenPixelSize.longSide() }
+            // Siri and Shortcuts requests are performed while the camera screen is shown.
+            .task { await model.serveShortcuts(from: Self.shortcuts, settings: settings, presets: presets) }
+            // The Apple Watch app's shutter and status (issue #63), while the camera screen is shown.
+            .task { await Self.watchSession.serve(model: model, inbox: Self.shortcuts) }
+            // The burst card says when the phone ended a watch burst for a lost link (string 168).
+            .environment(\.watchBurstGuard, Self.watchSession.burstGuard)
             #if DEBUG
-            // UI tests: the simulated camera is interrupted in the background, as AVFoundation's is.
-            SimulatedCameraLaunch.followScenePhase(phase == .background, backend: Self.backend)
+            // UI tests only: `-NopeSimulatedShortcut <seconds>` sends a Take Photo request.
+            .task { await SimulatedShortcut.run(with: Self.shortcuts, gate: Self.assistantGate) }
+            // UI tests only: `-NopeSimulatedNightModeSwitch <seconds>` switches Night Mode from outside
+            // the screens, as Siri or Control Center do.
+            .task { await SimulatedNightModeSwitch.run(settings: settings) }
+            // UI tests only: `-NopeSimulatedHardwareButton` takes a hardware shutter press from the
+            // test, which the Simulator can't make (issue #109).
+            .task { await SimulatedHardwareButton.run(model: model) }
+            // UI tests only: a simulated low-memory warning (issue #327).
+            .task { await SimulatedMemoryWarning.run() }
+            // UI tests only: `-NopeSimulatedWatchBurst <seconds>` sends the watch's Start Burst.
+            .task { await SimulatedWatchBurst.run(model: model, inbox: Self.shortcuts, burstGuard: Self.watchSession.burstGuard) }
+            // UI tests only: `-NopeSimulatedDriveChange` sets Single from outside the camera screen.
+            .task { await SimulatedDriveChange.run(model: model) }
+            // UI tests only: `-NopeSimulatedShareName <name>` gives every share that random name.
+            .task { SimulatedShare.applyName(to: model) }
+            .overlay(alignment: .center) { SimulatedShortcut.ResultView() }
+            // UI tests only: `-NopeSimulatedSilenceLog` shows what each photo asked for (issue #128).
+            .overlay(alignment: .top) { SimulatedShutterSound.LogView(model: model) }
+            // UI tests only: `-NopeSimulatedPinchLabelSeconds <seconds>` keeps a pinch's lens label up.
+            .environment(\.lensPinchLabelSeconds, SimulatedPinch.labelSeconds)
+            // UI tests only: `-NopeSimulatedAppStoreID <digits>` shows the Rate or Review row on About.
+            .modifier(SimulatedAppStore.Override())
+            // UI tests only: `-NopeSimulatedClock <HH:mm>` fixes the time Night Mode's indicator shows.
+            .modifier(SimulatedClock.Override())
+            // UI tests only: `-NopeSimulatedZoomDuringDrag` and `-NopeSimulatedDragCancel` do what a
+            // second finger or the system does during a swipe down in the viewer (issue #196).
+            .modifier(SimulatedViewerDrag.Override())
+            // UI tests only: `-NopeSimulatedSceneInactive` draws the privacy cover on the test's
+            // request, as if the scene weren't active (issue #136).
+            .modifier(SimulatedSceneInactive.Override())
+            .modifier(SimulatedHelp(settings: settings, model: model, presets: presets))  // UI tests: `-NopeSimulatedHelp <place>`
+            .environment(\.settingsAtLaunch, SimulatedSettingsPage.place)  // UI tests: `-NopeSimulatedSettingsPage <page>`
             #endif
-        }
     }
 
     /// Reads the storage and battery again each time the notification is posted, for as long as
@@ -584,10 +628,27 @@ struct NopeApp: App {
             thumbnailer: ImageIOThumbnailer(maximumPixelSize: NopeConfiguration.app.viewer.thumbnailPixelSize),
             previewer: previewer, makesPreviews: makesPreviews, shareStaging: ShareStaging(),
             metadataPolicy: NopeConfiguration.app.metadataPolicy, metadataText: NopeConfiguration.app.metadataText,
-            dngPreview: NopeConfiguration.app.dngPreview, viewer: NopeConfiguration.app.viewer)
+            dngPreview: NopeConfiguration.app.dngPreview, viewer: NopeConfiguration.app.viewer,
+            pictureStyleOptions: PictureStylesConfig.rendering)
             // Save, Sign and Read back in Instruments' Points of Interest, beside the capture's
             // signposts (issue #254; docs/TESTING.md, "Capture timing").
             .signposted(by: SystemSaveSignposter(brand: .app))
+    }
+
+    /// The picture style library for this launch, in Application Support's
+    /// `PictureStylesConfig.folderName` folder; in Debug builds launched by the UI tests, an
+    /// empty folder of this launch's own in the temporary directory, so each test starts with
+    /// no styles.
+    private static func makePictureStyles() -> PictureStyles {
+        var folder = URL.applicationSupportDirectory.appending(
+            path: PictureStylesConfig.folderName, directoryHint: .isDirectory)
+        #if DEBUG
+        if SimulatedCameraLaunch.scenario != nil {
+            folder = FileManager.default.temporaryDirectory.appending(
+                path: "NopeUITestStyles-" + UUID().uuidString, directoryHint: .isDirectory)
+        }
+        #endif
+        return PictureStyles(store: PictureStyleFileStore(folder: folder), capacity: PictureStylesConfig.capacity)
     }
 
     /// The Last Photo viewer's previewer, at the app's preview size and quality

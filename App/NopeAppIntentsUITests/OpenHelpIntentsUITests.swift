@@ -17,7 +17,7 @@ final class OpenHelpIntentsUITests: XCTestCase {
     ///
     /// - Parameter name: The intent's type name.
     @MainActor
-    func run(_ name: String) async throws {
+    static func run(_ name: String) async throws {
         let intent = TakePhotoIntentUITests.definitions.intents[name]
         var last: (any Error)?
         for _ in 0..<TakePhotoIntentUITests.attempts {
@@ -26,6 +26,8 @@ final class OpenHelpIntentsUITests: XCTestCase {
                 return
             } catch let error as NSError where error.domain == "AppIntentsServicesMetadataErrorDomain" && error.code == 400 {
                 last = error
+                // Fixed wait: the pause before asking App Intents again after its metadata error; the error
+                // is the only state, and it has no event to wait on.
                 try? await Task.sleep(for: .seconds(2))
             } catch let error as NSError where error.domain == "AppIntentsServicesSecurityErrorDomain" && error.code == 803 {
                 throw XCTSkip("The App Intents runner needs a signed build: \(error.localizedDescription)")
@@ -38,7 +40,7 @@ final class OpenHelpIntentsUITests: XCTestCase {
     ///
     /// - Returns: The app.
     @MainActor
-    func openCamera() -> XCUIApplication {
+    static func openCamera() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-NopeSimulatedCamera", "noRAW", "-NopeSettings.assistantAccess", "NO"]
         if app.state != .notRunning {
@@ -52,15 +54,15 @@ final class OpenHelpIntentsUITests: XCTestCase {
 
     @MainActor
     func testOpenHelpOpensHelpsHomePage() async throws {
-        let app = openCamera()
-        try await run("OpenHelpIntent")
+        let app = Self.openCamera()
+        try await Self.run("OpenHelpIntent")
         XCTAssertTrue(app.navigationBars["Help"].waitForExistence(timeout: 10), "Open Help didn't open Help")
     }
 
     @MainActor
     func testOpenQuickStartOpensTheGuide() async throws {
-        let app = openCamera()
-        try await run("OpenQuickStartIntent")
+        let app = Self.openCamera()
+        try await Self.run("OpenQuickStartIntent")
         XCTAssertTrue(app.descendants(matching: .any)["guide"].waitForExistence(timeout: 10), "Open Quick Start didn't open the guide")
     }
 }

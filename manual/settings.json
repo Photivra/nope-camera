@@ -19,6 +19,10 @@
     "title": "Show Processed Marker",
     "place": "Screen"
   },
+  "settings.showNoRAWOnLensButtons": {
+    "title": "Show No RAW on Lens Buttons",
+    "place": "Camera"
+  },
   "settings.honesty": {
     "title": "Honesty",
     "place": "More"
@@ -63,12 +67,8 @@
     "title": "Copy Size",
     "place": "Photos › HEIF and JPEG Copies"
   },
-  "settings.copies.heifBitDepth": {
-    "title": "HEIF Bit Depth",
-    "place": "Photos › HEIF and JPEG Copies"
-  },
-  "settings.copies.look": {
-    "title": "Look",
+  "settings.copies.development": {
+    "title": "Development",
     "place": "Photos › HEIF and JPEG Copies"
   },
   "settings.copies.restoreDefaults": {
@@ -294,5 +294,33 @@
   "settings.help": {
     "title": "Help",
     "place": "More"
+  },
+  "settings.pictureStyles": {
+    "title": "Picture Styles",
+    "place": "Photos"
+  },
+  "settings.pictureStyles.inUse": {
+    "title": "Style in Use",
+    "place": "Photos › Picture Styles"
+  },
+  "settings.pictureStyles.import": {
+    "title": "Import .cube Files",
+    "place": "Photos › Picture Styles"
+  },
+  "settings.pictureStyles.export": {
+    "title": "Export Backup",
+    "place": "Photos › Picture Styles"
+  },
+  "settings.pictureStyles.toneCurve": {
+    "title": "Tone Curve with Styles",
+    "place": "Photos › Picture Styles"
+  },
+  "settings.pictureStyles.alsoSaveUnmodified": {
+    "title": "Also Save Unmodified",
+    "place": "Photos › Picture Styles"
+  },
+  "settings.details.pictureStyleName": {
+    "title": "Picture Style Name",
+    "place": "Privacy › Details in Each Photo"
   }
 }

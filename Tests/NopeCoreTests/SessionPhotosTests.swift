@@ -138,7 +138,7 @@ struct SessionPhotosTests {
     @Test func aRecordComparesItsPreviewWithTheSavedSize() throws {
         let file = PhotoDetails.File(
             format: .heif, byteCount: 10, pixelWidth: 4032, pixelHeight: 3024, bitDepth: 10, colorFilterPattern: nil,
-            blackLevels: [], whiteLevels: [], storesLensCorrections: false, processing: .developed(.standard),
+            blackLevels: [], whiteLevels: [], storesLensCorrections: false, processing: .developed,
             contentCredentials: nil, contents: [])
         let unsized = PhotoDetails.File(
             format: .raw, byteCount: 10, pixelWidth: nil, pixelHeight: 3024, bitDepth: nil, colorFilterPattern: nil,
@@ -336,13 +336,13 @@ struct SessionPhotosTests {
         #expect(model.sessionPhotos.newest?.preview != nil)
         await model.send(.setInForeground(false))
         #expect(!model.isViewerOpen)
-        #expect(model.sessionPhotos.photos.count == 1)
-        #expect(model.sessionPhotos.newest?.preview == nil)
-        #expect(model.sessionPhotos.newest?.previewWasReleased == true)
+        // The records of the released photos go with their previews (issue #327, decision 214).
+        #expect(model.sessionPhotos.photos.isEmpty)
+        #expect(model.lastPressPhotos.isEmpty)
         // A photo saved while in the background (Siri, a series) keeps no preview: it was
-        // made and released at once.
+        // made and released at once. Its record stays until the next time the app leaves.
         await model.send(.capture)
-        #expect(model.sessionPhotos.photos.count == 2)
+        #expect(model.sessionPhotos.photos.map(\.id) == [2])
         #expect(model.sessionPhotos.previewBytes == 0)
         #expect(model.sessionPhotos.newest?.previewWasReleased == true)
         // Back in the foreground, new photos have previews again.
@@ -360,9 +360,10 @@ struct SessionPhotosTests {
         await model.send(.start)
         await model.send(.setInForeground(true))
         await model.send(.capture)
+        #expect(model.sessionPhotos.photos.map(\.previewWasReleased) == [false])
         await model.send(.setInForeground(false))
         await model.send(.capture)
-        #expect(model.sessionPhotos.photos.map(\.previewWasReleased) == [false, false])
+        #expect(model.sessionPhotos.photos.map(\.previewWasReleased) == [false])
         // A list release keeps a released record released, and marks a made preview released.
         let list = Self.list()
         list.add(Self.saved(), lens: nil, takenAt: Self.noon, preview: Self.preview(bytes: 1))

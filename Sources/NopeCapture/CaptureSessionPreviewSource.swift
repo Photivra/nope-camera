@@ -14,7 +14,7 @@ import NopeCore
 /// happens on ``SystemCaptureHardware``'s serial queue. ``rotation`` is main-actor isolated.
 public final class CaptureSessionPreviewSource: CameraPreviewSource, @unchecked Sendable {
     /// The session to show in an `AVCaptureVideoPreviewLayer`.
-    public let session: AVCaptureSession
+    @_spi(NopeInternals) public let session: AVCaptureSession
 
     /// Turns the preview and the photos upright for the camera in use; ``SystemCaptureHardware``
     /// tells it which camera that is.
@@ -42,7 +42,7 @@ public final class CaptureSessionPreviewSource: CameraPreviewSource, @unchecked 
     /// which also gives the angle written to each photo's orientation.
     ///
     /// - Parameter previewLayer: The app's preview layer.
-    @MainActor public func connect(_ previewLayer: AVCaptureVideoPreviewLayer) {
+    @_spi(NopeInternals) @MainActor public func connect(_ previewLayer: AVCaptureVideoPreviewLayer) {
         if previewLayer.session !== session { previewLayer.session = session }
         self.previewLayer = previewLayer
         rotation.connect(previewLayer)
@@ -65,7 +65,7 @@ public final class CaptureSessionPreviewSource: CameraPreviewSource, @unchecked 
     ///
     /// - Parameter handler: Called on the video queue for each frame, or `nil` to stop. A new
     ///   handler replaces the earlier one.
-    public func setPreviewFrameHandler(_ handler: PreviewFrameHandler?) async {
+    @_spi(NopeInternals) public func setPreviewFrameHandler(_ handler: PreviewFrameHandler?) async {
         await frameFeed.setHandler(handler)
     }
 

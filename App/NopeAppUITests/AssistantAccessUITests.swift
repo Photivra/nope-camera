@@ -99,7 +99,12 @@ extension NopeAppUITests {
         let app = launch("denied", extraArguments: Self.assistantOnEveryAction)
         openAssistantAccessPage(app)
         XCTAssertFalse(app.staticTexts["settings.assistantAccess.notUsedNow"].exists)
-        XCTAssertEqual(app.switches.firstMatch.value as? String, "1")
+        // The page's own switch, by its identifier: while the page slides in, the Settings list's
+        // switches are still on the screen, and the first switch can be one of theirs (an iPad run,
+        // build 50552561171, read "0" from it).
+        let row = settingsElement(app, "settings.assistantAccess.switch")
+        let toggle = row.switches.firstMatch.exists ? row.switches.firstMatch : row
+        XCTAssertEqual(toggle.value as? String, "1")
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
     }
 
@@ -297,6 +302,7 @@ extension NopeAppUITests {
         let app = launchAssistantRequests("lens-ultraWide", Self.assistantOnEveryAction)
         let notice = app.descendants(matching: .any).matching(identifier: "assistant.notice").firstMatch
         XCTAssertTrue(notice.appears(timeout: 30))
+        // Fixed wait: the test checks that the hint outlasts the old 12-second timer, so time has to pass.
         _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Longer than the old timer")], timeout: 14)
         XCTAssertTrue(notice.exists, "the hint left on a timer")
         // The hint's Dismiss, the notices' shared close button.

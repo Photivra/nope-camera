@@ -1,6 +1,6 @@
 import CoreImage
 import CoreImage.CIFilterBuiltins
-import NopeCapture
+@_spi(NopeInternals) import NopeCapture
 @_spi(NopeInternals) import NopeCore
 import SwiftUI
 

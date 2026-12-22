@@ -98,16 +98,16 @@ struct HonestyScreen: View {
     private var neverSection: some View {
         HonestySection {
             HonestyStatement(
-                title: Text("No Network", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the app never goes online."),
+                title: Text("No Network", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the app never goes online. Honesty wording: a fluent speaker must review every translation before release."),
                 text: Text(
                     "Photivra Nope Camera contains no networking code and makes no network connections.", tableName: "Honesty", bundle: .module,
-                    comment: "Claim 1 in docs/research/privacy-claims.md. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English."))
+                    comment: "Claim 1 in docs/research/privacy-claims.md. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release."))
             HonestyStatement(
-                title: Text("No Data Collected", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the app collects no data."),
+                title: Text("No Data Collected", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the app collects no data. Honesty wording: a fluent speaker must review every translation before release."),
                 text: Text(
                     "Photivra Nope Camera contains no analytics, crash-reporting or advertising code, and collects no data.", tableName: "Honesty",
                     bundle: .module,
-                    comment: "Claims 3 and 5 in docs/research/privacy-claims.md (Data Not Collected; privacy manifest). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name."))
+                    comment: "Claims 3 and 5 in docs/research/privacy-claims.md (Data Not Collected; privacy manifest). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release."))
             HonestyStatement(
                 title: Text("Your Photo Library Is Never Read", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the app can only add photos to the photo library, never see what is in it. Draft for the Honesty review."),
                 text: Text(
@@ -115,17 +115,23 @@ struct HonestyScreen: View {
                     tableName: "Honesty", bundle: .module,
                     comment: "Claim 29 in docs/research/privacy-claims.md (PHAccessLevel.addOnly); docs/PRIVACY.md, \"Last photo and its details\"; docs/design/device-feedback-1.0.md, section 1. Last Photo is the name of the spot beside the shutter; Photos and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft for the Honesty review."))
             HonestyStatement(
-                title: Text("Check It Yourself", tableName: "Honesty", bundle: .module, comment: "Honesty heading: how to verify that the app makes no connections."),
+                title: Text("Check It Yourself", tableName: "Honesty", bundle: .module, comment: "Honesty heading: how to verify that the app makes no connections. Honesty wording: a fluent speaker must review every translation before release."),
                 text: Text(
                     "Turn on App Privacy Report (Settings › Privacy & Security). It lists every domain an app contacts during the last 7 days, starting from when you turn it on. Photivra Nope Camera should list none.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Claim 1 in docs/research/privacy-claims.md. App Privacy Report and the Settings path are Apple's names: use the names iOS shows in this language. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name."))
+                    comment: "Claim 1 in docs/research/privacy-claims.md. App Privacy Report and the Settings path are Apple's names: use the names iOS shows in this language. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release."))
             HonestyStatement(
-                title: Text("The RAW Is Never Changed", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the HEIF and JPEG look setting doesn't alter the RAW. RAW is a file format name."),
+                title: Text("The RAW Is Never Changed", tableName: "Honesty", bundle: .module, comment: "Honesty heading: developing the HEIF and JPEG copies doesn't alter the RAW. RAW is a file format name. Honesty wording: a fluent speaker must review every translation before release."),
                 text: Text(
-                    "The HEIF and JPEG look in Settings changes only the copies Photivra Nope Camera develops from the RAW. The RAW itself is never changed by it.",
+                    "Photivra Nope Camera develops the HEIF and JPEG copies from the RAW, by default with no tone curve. The RAW itself is never changed.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. Must not claim more than the English."))
+                    comment: "Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. No tone curve: issue #353; \"by default\" because the Tone Curve with Styles setting can add one to styled copies. Must not claim more than the English. Approved by the maintainer, 2026-12-21."))
+            HonestyStatement(
+                title: Text("Picture Styles Only When You Choose", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the app applies a picture style (a .cube color table the person imports) only when the person chooses one (issue #362). Approved by the maintainer, 2026-12-21."),
+                text: Text(
+                    "Photivra Nope Camera comes with no picture styles and applies none unless you add one and choose it. A style changes only the HEIF and JPEG copies; the RAW is never changed. Its colors are applied in sRGB, so colors outside sRGB are clipped in the styled copy.",
+                    tableName: "Honesty", bundle: .module,
+                    comment: "Issue #362, plan decisions PS1, PS2 and PS25; docs/PRIVACY.md, \"Picture styles\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF, JPEG and sRGB are names of file formats and a color space. Must not claim more than the English. Approved by the maintainer, 2026-12-21."))
             HonestyStatement(title: Text(SettingsText.honestyCloseUpFocus), text: closeUpFocusText)
                 .settingsRow(.honestyCloseUpFocus)
                 .accessibilityFocused($isCloseUpEntryFocused)
@@ -148,9 +154,9 @@ struct HonestyScreen: View {
                 text: Text(
                     "Location is off unless you turn it on under Details in Each Photo in Photivra Nope Camera's settings. Then the app uses your location only while the camera is open, and each photo gets its latitude and longitude, and its altitude when iOS reports one. A photo taken before iOS has a position, or from the Lock Screen, gets none. No direction, speed or GPS time is written, and the app never sends your location anywhere.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Issue #43; docs/PRIVACY.md, \"Location\". Details in Each Photo is the name of the app's own settings page; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English."))
+                    comment: "Issue #43; docs/PRIVACY.md, \"Location\". Honesty statement under Location Only If You Turn It On. Details in Each Photo is the name of the app's own settings page; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release. \"the app never sends\": iOS itself may contact Apple to find the position (see Finding Your Location). Draft for the Honesty review."))
             HonestyStatement(
-                title: Text("Signing Is Your Choice", tableName: "Honesty", bundle: .module, comment: "Honesty heading: photos are signed with Content Credentials only when the person turns signing on."),
+                title: Text("Signing Is Your Choice", tableName: "Honesty", bundle: .module, comment: "Honesty heading: photos are signed with Content Credentials only when the person turns signing on. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release."),
                 text: Text(
                     "Photos aren't signed unless you turn on Sign Each Photo in Photivra Nope Camera's settings. A cryptographically signed photo lets anyone check that it hasn't changed since it was signed. The signature names the app and its version as the maker. It is not proof: anyone could make a file that says the same. It doesn't identify you or your device.",
                     tableName: "Honesty", bundle: .module,
@@ -167,7 +173,7 @@ struct HonestyScreen: View {
                 text: Text(
                     "With Compare on, Photivra Nope Camera takes a second photo with the phone's processing, only to show it next to yours. That photo is never saved, signed or shared, and it is discarded when you close the comparison. Only your own photo goes to Photos.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Issue #55; docs/PRIVACY.md, \"Comparison shot\". Compare is the name of the app's own camera switch; use its translation. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English."))
+                    comment: "Issue #55; docs/PRIVACY.md, \"Comparison shot\". Compare is the name of the app's own camera switch; use its translation. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review."))
             HonestyStatement(
                 title: Text("What the App Leaves on This iPhone", tableName: "Honesty", bundle: .module, comment: "Honesty heading: what the app leaves on the device (issue #135, string 121). The device's name follows the device: iPhone or iPad."),
                 text: Text(
@@ -187,7 +193,7 @@ struct HonestyScreen: View {
                 text: Text(
                     "Photivra Nope Camera on Apple Watch sends only your commands, such as the shutter and the delay, to the app on your iPhone, and gets back only short status, such as \"Saved and signed\". No photos or photo details go to the watch. watchOS and iOS carry these messages between your paired devices in their own way; the app opens no network connection.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Claim 19 in docs/research/privacy-claims.md; issue #63. Apple Watch, iPhone, watchOS and iOS are Apple's names. \"Saved and signed\" is the watch app's own result text; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English."))
+                    comment: "Claim 19 in docs/research/privacy-claims.md; issue #63. Apple Watch, iPhone, watchOS and iOS are Apple's names. \"Saved and signed\" is the watch app's own result text; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Don't name a transport: Apple doesn't document how the system carries these messages. Draft for the Honesty review."))
             HonestyStatement(
                 title: Text("Siri, Shortcuts and Assistants", tableName: "Honesty", bundle: .module, comment: "Honesty heading: what Siri, Shortcuts and other assistants can do with the app and learn from it (issue #82). Siri and Shortcuts are Apple's names."),
                 text: Text(
@@ -199,7 +205,7 @@ struct HonestyScreen: View {
                 text: LightMeterText.whatThisMeasures, note: LightMeterText.accuracy)
                 .accessibilityIdentifier("honesty.lightMeter")
         } header: {
-            Text("What the App Never Does", tableName: "Honesty", bundle: .module, comment: "Honesty section header.")
+            Text("What the App Never Does", tableName: "Honesty", bundle: .module, comment: "Honesty section header. Honesty wording: a fluent speaker must review every translation before release.")
         }
     }
 
@@ -207,28 +213,28 @@ struct HonestyScreen: View {
     private var iOSSection: some View {
         HonestySection {
             HonestyStatement(
-                title: Text("iOS Connections", tableName: "Honesty", bundle: .module, comment: "Honesty heading: iOS itself goes online. iOS is a product name."),
+                title: Text("iOS Connections", tableName: "Honesty", bundle: .module, comment: "Honesty heading: iOS itself goes online. iOS is a product name. Honesty wording: a fluent speaker must review every translation before release."),
                 text: Text(
                     "iOS itself, for example iCloud Photos, makes its own connections.", tableName: "Honesty", bundle: .module,
-                    comment: "Claim 1 in docs/research/privacy-claims.md. iOS and iCloud Photos are Apple's names."))
+                    comment: "Claim 1 in docs/research/privacy-claims.md. iOS and iCloud Photos are Apple's names. Honesty wording: a fluent speaker must review every translation before release."))
             HonestyStatement(
-                title: Text("iCloud Photos", tableName: "Honesty", bundle: .module, comment: "Honesty heading. Apple's feature name: use the name iOS shows in this language."),
+                title: Text("iCloud Photos", tableName: "Honesty", bundle: .module, comment: "Honesty heading. Apple's feature name: use the name iOS shows in this language. Honesty wording: a fluent speaker must review every translation before release."),
                 text: Text(
                     "With standard protection, Apple holds the keys to iCloud Photos. With Advanced Data Protection, only your devices do. Some photo metadata and Shared Albums stay under standard protection.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Claim 11 in docs/research/privacy-claims.md. Advanced Data Protection and Shared Albums are Apple's names: use the names iOS shows in this language."))
+                    comment: "Claim 11 in docs/research/privacy-claims.md. Advanced Data Protection and Shared Albums are Apple's names: use the names iOS shows in this language. Honesty wording: a fluent speaker must review every translation before release."))
             HonestyStatement(
-                title: Text("Enhanced Visual Search", tableName: "Honesty", bundle: .module, comment: "Honesty heading. Apple's setting name: use the name iOS shows in this language."),
+                title: Text("Enhanced Visual Search", tableName: "Honesty", bundle: .module, comment: "Honesty heading. Apple's setting name: use the name iOS shows in this language. Honesty wording: a fluent speaker must review every translation before release."),
                 text: Text(
                     "Photos may privately compare landmark regions with Apple's servers (Enhanced Visual Search). You can turn it off in Settings › Apps › Photos.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Claim 10 in docs/research/privacy-claims.md. Keep \"may\": it is not verified whether it is on by default. Use the names iOS shows in this language."))
+                    comment: "Claim 10 in docs/research/privacy-claims.md. Keep \"may\": it is not verified whether it is on by default. Use the names iOS shows in this language. Honesty wording: a fluent speaker must review every translation before release."))
             HonestyStatement(
-                title: Text("Analysis in Photos", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the Photos app analyzes photos."),
+                title: Text("Analysis in Photos", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the Photos app analyzes photos. Honesty wording: a fluent speaker must review every translation before release."),
                 text: Text(
                     "Photos uses on-device analysis to recognize people and pets and to classify scenes. Names you give people sync through iCloud.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Claim 13 in docs/research/privacy-claims.md, Apple's own wording. Photos and iCloud are Apple's names."))
+                    comment: "Claim 13 in docs/research/privacy-claims.md, Apple's own wording. Photos and iCloud are Apple's names. Honesty wording: a fluent speaker must review every translation before release."))
             HonestyStatement(
                 title: Text("How a RAW Looks in Photos", tableName: "Honesty", bundle: .module, comment: "Honesty heading: Photos and other apps show a RAW with their own development. Draft for the Honesty review."),
                 text: Text(
@@ -242,21 +248,21 @@ struct HonestyScreen: View {
                     tableName: "Honesty", bundle: .module,
                     comment: "Claim 21 in docs/research/privacy-claims.md; to confirm on a device (Photos' info panel for a photo saved with every detail off). Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft for the Honesty review."))
             HonestyStatement(
-                title: Text("Share with App Developers", tableName: "Honesty", bundle: .module, comment: "Honesty heading. Apple's setting name: use the name iOS shows in this language."),
+                title: Text("Share with App Developers", tableName: "Honesty", bundle: .module, comment: "Honesty heading. Apple's setting name: use the name iOS shows in this language. Honesty wording: a fluent speaker must review every translation before release."),
                 text: Text(
                     "If you opt in, Apple may share aggregated, non-identifying crash and usage statistics with developers. They never include your photos. It's in Settings › Privacy & Security › Analytics & Improvements.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Claim 12 and note 12 in docs/research/privacy-claims.md. Use the setting names iOS shows in this language."),
+                    comment: "Claim 12 and note 12 in docs/research/privacy-claims.md. Use the setting names iOS shows in this language. Honesty wording: a fluent speaker must review every translation before release."),
                 note: Text(
                     "The App Store gives the developer totals from Apple's own records, such as how many times the app was viewed in the store and downloaded. The app itself sends nothing.",
                     tableName: "Honesty", bundle: .module,
                     comment: "Honesty, the second paragraph of Share with App Developers (issue #168, string 176); claim 30 in docs/research/privacy-claims.md. The privacy policy has the same two sentences; scripts/site_checks.py compares them. App Store is Apple's name. Must not claim more than the English: totals from Apple's records, not from the app. Draft for the Honesty review."))
             HonestyStatement(
-                title: Text("Sharing from Photos", tableName: "Honesty", bundle: .module, comment: "Honesty heading: what is sent when a photo is shared from the Photos app."),
+                title: Text("Sharing from Photos", tableName: "Honesty", bundle: .module, comment: "Honesty heading: what is sent when a photo is shared from the Photos app. Honesty wording: a fluent speaker must review every translation before release."),
                 text: Text(
                     "When you share from Photos, location is included unless you turn it off under Options. Other details, such as the date and device model, may still be sent.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Claim 14 in docs/research/privacy-claims.md. Options is Apple's button name in the share sheet: use the name iOS shows in this language."))
+                    comment: "Claim 14 in docs/research/privacy-claims.md. Options is Apple's button name in the share sheet: use the name iOS shows in this language. Honesty wording: a fluent speaker must review every translation before release."))
             HonestyStatement(
                 title: Text("Signatures and Sharing", tableName: "Honesty", bundle: .module, comment: "Honesty heading: what editing and sharing do to a Content Credentials signature. Draft for the Honesty review."),
                 text: Text(
@@ -294,7 +300,7 @@ struct HonestyScreen: View {
                     tableName: "Honesty", bundle: .module,
                     comment: "Claim 27 in docs/research/privacy-claims.md. Screen Time is Apple's name: use the name iOS shows in this language. Must not claim more than the English. Draft for the Honesty review."))
             HonestyStatement(
-                title: Text("Lenses Without RAW", tableName: "Honesty", bundle: .module, comment: "Honesty heading: on lenses that can't save RAW, the phone processes the photo. RAW is a file format name."),
+                title: Text("Lenses Without RAW", tableName: "Honesty", bundle: .module, comment: "Honesty heading: on lenses that can't save RAW, the phone processes the photo. RAW is a file format name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release."),
                 text: Text(
                     "On a lens that can't save RAW, the phone processes the photo before Photivra Nope Camera receives it, and the app can't turn that processing off. The camera marks these lenses Processed, unless you turn off Show Processed Marker in the app's settings, and the photo's details always say so.",
                     tableName: "Honesty", bundle: .module,
@@ -316,19 +322,19 @@ struct HonestyScreen: View {
                 text: Text(
                     "iOS may detect faces in the viewfinder to decide where to focus. Focus on Faces in Photivra Nope Camera's settings decides only whether the app's autofocus and auto exposure follow them. The app doesn't read or save which faces it found. With Exposure Settings on in Details in Each Photo, the files can record the area the camera focused on.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Claim 18 in docs/research/privacy-claims.md (AVCaptureDevice face-driven autofocus and auto exposure); issue #80. Focus on Faces is the name of the app's own switch; use its translation. Don't describe the switch as turning face detection off. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Exposure Settings and Details in Each Photo are the app's own names; use their translations. The last sentence is the EXIF SubjectArea tag (docs/PRIVACY.md). Must not claim more than the English. Draft wording for the Honesty review."))
+                    comment: "Honesty statement under Faces and Autofocus. Claim 18 in docs/research/privacy-claims.md (AVCaptureDevice face-driven autofocus and auto exposure); issue #80. Focus on Faces is the name of the app's own switch; use its translation. Must not say that the switch turns face detection off. Exposure Settings and Details in Each Photo are the app's own names; use their translations. The last sentence is the EXIF SubjectArea tag (docs/PRIVACY.md); final review of 1.0.0, S22. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release."))
             HonestyStatement(
-                title: Text("Keep Screen On", tableName: "Honesty", bundle: .module, comment: "Honesty heading: what the Keep Screen On switch does to the screen, the battery and locking. Keep Screen On is the name of the app's own switch; use its translation. Draft wording for the Honesty review."),
+                title: Text("Keep Screen On", tableName: "Honesty", bundle: .module, comment: "Honesty heading: what the Keep Screen On switch does to the screen, the battery and locking. Keep Screen On is the name of the app's own switch; use its translation. Draft wording for the Honesty review (issue #97). Honesty wording: a fluent speaker must review every translation before release."),
                 text: Text(
-                    "Keep Screen On stops the screen from locking by itself while the camera is showing, so the camera keeps running and uses more battery. The screen dims after the time chosen in Dim After without a touch, 2 minutes unless you change it. With Never it doesn't dim, which uses more battery and can warm the phone; it still dims after 30 seconds in Low Power Mode and when the phone is hot. After 30 minutes without a touch or a photo, the phone's Auto-Lock applies again. While the screen is on, the phone is unlocked. The side button always locks it.",
+                    "Keep Screen On stops the screen from locking by itself while the camera is showing, so the camera keeps running and uses more battery. The screen dims after the time chosen in Dim After without a touch, 2 minutes unless you change it, and the camera pauses then. With Never it doesn't dim, which uses more battery and can warm the phone; it still dims after 30 seconds in Low Power Mode and when the phone is hot. After 1 hour without a touch or a photo, the phone's Auto-Lock applies again. While the screen is on, the phone is unlocked. The side button always locks it.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Issues #97 and #119; docs/design/keep-screen-on.md, wording 7, and docs/design/finish-1.0.md, 4.4. Keep Screen On, Dim After and Never are the names of the app's own switch, menu and choice; Low Power Mode and Auto-Lock are Apple's names: use the names iOS shows in this language. Must not claim more than the English. Draft wording for the Honesty review."))
+                    comment: "Issues #97 and #119; docs/design/keep-screen-on.md, wording 7, and docs/design/finish-1.0.md, 4.4. Keep Screen On, Dim After and Never are the names of the app's own switch, menu and choice; Low Power Mode and Auto-Lock are Apple's names: use the names iOS shows in this language. Must not claim more than the English. Approved by the maintainer, 2026-12-21."))
             HonestyStatement(
                 title: Text("When the Camera Pauses", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the camera pauses after a while without use, to save battery (issue #179, design string 291). Draft for the Honesty review."),
                 text: Text(
-                    "After 3 minutes without a touch, the app pauses the camera to save battery. It never pauses during a series or a save, and a touch resumes it without taking a photo.",
+                    "After 3 minutes without a touch, or with Keep Screen On when the screen dims, the app pauses the camera to save battery. It never pauses during a series or a save, and a touch resumes it without taking a photo.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Issue #179; docs/design/release-1.1.md, 37.3 and string 291. The period is the one the app uses (IdlePause.period). Must not claim more than the English: don't say a button resumes it. Draft for the Honesty review."))
+                    comment: "Issues #179 and #260; docs/design/release-1.1.md, 37.3 and string 291. The period is the one the app uses (IdlePause.period). Must not claim more than the English: don't say a button resumes it. Approved by the maintainer, 2026-12-21."))
             // Issue #128: the last entry of the section (docs/design/release-1.1.md, 2.3), in the
             // words of issue #233 (docs/design/release-1.1-final.md, 5B).
             HonestyStatement(
@@ -336,7 +342,7 @@ struct HonestyScreen: View {
                 text: ShutterSoundText.honestyText(allowsSilentCapture: allowsSilentCapture))
                 .settingsRow(.honestyShutterSound)
         } header: {
-            Text("What iOS May Still Do", tableName: "Honesty", bundle: .module, comment: "Honesty section header: things iOS does that the app can't change. iOS is a product name.")
+            Text("What iOS May Still Do", tableName: "Honesty", bundle: .module, comment: "Honesty section header: things iOS does that the app can't change. iOS is a product name. Honesty wording: a fluent speaker must review every translation before release.")
         }
     }
 
@@ -344,17 +350,17 @@ struct HonestyScreen: View {
     private var limitsSection: some View {
         HonestySection {
             HonestyStatement(
-                title: Text("The Sensor's Noise Pattern", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the camera sensor's unique noise fingerprint."),
+                title: Text("The Sensor's Noise Pattern", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the camera sensor's unique noise fingerprint. Honesty wording: a fluent speaker must review every translation before release."),
                 text: Text(
                     "Every camera sensor leaves a faint, unique noise pattern. With enough of your photos, forensic tools can match them to the same camera. No app can fully remove it.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Claim 9 in docs/research/privacy-claims.md (peer-reviewed). Must not claim more than the English."))
+                    comment: "Claim 9 in docs/research/privacy-claims.md (peer-reviewed). Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release."))
             HonestyStatement(
-                title: Text("This Build and the Source", tableName: "Honesty", bundle: .module, comment: "Honesty heading: whether the installed app matches the public source code."),
+                title: Text("This Build and the Source", tableName: "Honesty", bundle: .module, comment: "Honesty heading: whether the installed app matches the public source code. Honesty wording: a fluent speaker must review every translation before release."),
                 text: Text(
                     "Apple encrypts and re-signs App Store apps, so there's no standard way to confirm a download was built from our public source.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Claim 15 in docs/research/privacy-claims.md. App Store is Apple's name."))
+                    comment: "Claim 15 in docs/research/privacy-claims.md. App Store is Apple's name. Honesty wording: a fluent speaker must review every translation before release."))
             HonestyStatement(
                 title: Text("Copies Outside the App", tableName: "Honesty", bundle: .module, comment: "Honesty heading: copies shared or saved elsewhere are outside the app's reach (issue #137, string 116)."),
                 text: Text(
@@ -377,7 +383,7 @@ struct HonestyScreen: View {
                     comment: "Issue #137, string 118; claim 33 in docs/research/privacy-claims.md; pairs with This Build and the Source (claim 15). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft for the Honesty review."))
                 .accessibilityIdentifier("honesty.updates")
         } header: {
-            Text("What No App Can Remove", tableName: "Honesty", bundle: .module, comment: "Honesty section header: limits no camera app can get around.")
+            Text("What No App Can Remove", tableName: "Honesty", bundle: .module, comment: "Honesty section header: limits no camera app can get around. Honesty wording: a fluent speaker must review every translation before release.")
         }
     }
 }

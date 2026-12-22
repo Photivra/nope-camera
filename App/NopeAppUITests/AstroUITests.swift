@@ -247,6 +247,7 @@ extension NopeAppUITests {
 
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackgroundSuspended, timeout: 10) || app.state == .runningBackground)
+        // Fixed wait: the run is checked after time away from the app.
         _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Away from the app")], timeout: 3)
         app.activate()
         XCTAssertTrue(stop.appears(timeout: 10), "the run is still there")

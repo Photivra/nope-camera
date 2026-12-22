@@ -3,7 +3,7 @@ import XCTest
 
 /// Tests of ``MeasuredContrast``, the measurement behind the rule that sets aside a contrast
 /// finding measured at 7:1 or more (docs/TESTING.md, "Contrast findings set aside by
-/// measurement"). They draw their own images and launch no app.
+/// measurement"). They draw their own images and launch no app, so they are unit tests (issue #336).
 final class MeasuredContrastTests: XCTestCase {
     /// An 8-bit sRGB color.
     private typealias RGB = (red: UInt8, green: UInt8, blue: UInt8)

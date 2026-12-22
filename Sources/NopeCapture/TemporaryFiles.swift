@@ -33,7 +33,7 @@ public final class TemporaryFiles: Sendable {
     /// One of the app's temporary folders.
     public enum Folder: String, CaseIterable, Sendable {
         /// The alternate file of a RAW pair while Photos adds the pair (``ResourceStaging``).
-        case staging = "NopeStaging"
+        @_spi(NopeInternals) case staging = "NopeStaging"
 
         /// The copies handed to the share sheet (issue #132).
         case share = "NopeShare"
@@ -45,7 +45,7 @@ public final class TemporaryFiles: Sendable {
         /// (``ResourceStaging/protection``): a RAW pair taken with the Lock Screen camera is
         /// staged while the device is locked. The share folder uses complete protection
         /// (AGENTS.md, "Photos never linger"), because a share needs an unlocked device.
-        public var protection: FileProtectionType {
+        @_spi(NopeInternals) public var protection: FileProtectionType {
             switch self {
             case .staging: .completeUntilFirstUserAuthentication
             case .share: .complete
@@ -58,7 +58,7 @@ public final class TemporaryFiles: Sendable {
 
     /// The directory that holds the folders: the system's temporary directory unless a test
     /// gives another.
-    public let root: URL
+    @_spi(NopeInternals) public let root: URL
 
     /// The reserved files, which the sweep and ``empty(_:)`` keep, by ``key(of:)``: the folder's
     /// name and the file's name, never the full path. A full path can be spelled two ways: the
@@ -96,7 +96,7 @@ public final class TemporaryFiles: Sendable {
     ///   - pathExtension: The file name extension, such as `dng`.
     /// - Returns: Where to write the file.
     /// - Throws: The file system's error when the folder can't be created.
-    public func reserve(in folder: Folder, pathExtension: String) throws -> URL {
+    @_spi(NopeInternals) public func reserve(in folder: Folder, pathExtension: String) throws -> URL {
         let url = url(of: folder).appending(path: UUID().uuidString).appendingPathExtension(pathExtension)
         try reserved.withLock { reserved in
             try FileManager.default.createDirectory(
@@ -126,7 +126,7 @@ public final class TemporaryFiles: Sendable {
     /// of the folders; anything else is left alone.
     ///
     /// - Parameter url: The file, from ``reserve(in:pathExtension:)``.
-    public func release(_ url: URL) {
+    @_spi(NopeInternals) public func release(_ url: URL) {
         reserved.withLock { reserved in
             if reserved.remove(Self.key(of: url)) != nil || self.isInAFolder(url) {
                 Self.remove(url)
@@ -147,7 +147,7 @@ public final class TemporaryFiles: Sendable {
     /// Deletes everything in a folder except the reserved files.
     ///
     /// - Parameter folder: The folder, for example ``Folder/share`` when a share ends.
-    public func empty(_ folder: Folder) {
+    @_spi(NopeInternals) public func empty(_ folder: Folder) {
         reserved.withLock { reserved in
             for item in Self.contents(of: self.url(of: folder)) where !reserved.contains(Self.key(of: item)) {
                 Self.remove(item)
@@ -171,7 +171,7 @@ public final class TemporaryFiles: Sendable {
     /// container scan and the tests read it.
     ///
     /// - Returns: The items, sorted by path.
-    public func leftovers() -> [URL] {
+    @_spi(NopeInternals) public func leftovers() -> [URL] {
         Folder.allCases.flatMap { Self.contents(of: url(of: $0)) }.sorted { $0.path < $1.path }
     }
 

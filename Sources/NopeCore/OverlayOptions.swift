@@ -59,6 +59,11 @@ public struct OverlayOptions: Equatable, Sendable {
     /// on, zebras are not drawn. Off by default.
     public var showsFalseColor = false
 
+    /// Where the person moved the histogram, the false-color legend and the live camera readout,
+    /// per layout (issue #259). Empty by default: each is where the app puts it. Stored, in
+    /// presets and in the Lock Screen camera's snapshot; Reset All Settings empties it.
+    public var places = OverlayPlaces()
+
     /// Creates the defaults: every overlay off and the rule-of-thirds grid style.
     public init() {}
 
@@ -83,6 +88,7 @@ public struct OverlayOptions: Equatable, Sendable {
         // A level this version doesn't have reads as Clipping.
         zebraLevel = reader.string(forKey: Key.zebraLevel).flatMap(ZebraLevel.init(rawValue:)) ?? .clipping
         showsFalseColor = reader.bool(forKey: Key.showsFalseColor)
+        places = reader.string(forKey: Self.placesKey).map(OverlayPlaces.init(storedValue:)) ?? OverlayPlaces()
     }
 
     /// Writes the options to a store.
@@ -102,6 +108,7 @@ public struct OverlayOptions: Equatable, Sendable {
         store.set(showsZebras, forKey: Key.showsZebras)
         store.set(zebraLevel.rawValue, forKey: Key.zebraLevel)
         store.set(showsFalseColor, forKey: Key.showsFalseColor)
+        store.set(places.storedValue, forKey: Self.placesKey)
     }
 
     /// Whether the live camera readout is shown on a camera screen: when it is on, and in clean

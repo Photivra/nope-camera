@@ -79,10 +79,11 @@ every app (the read-back, one checked Bayer frame per RAW, the signed claim's se
 AGENTS.md, "The package's guarantees".
 
 Photivra Nope Camera sets every value in one folder, `App/NopeUI/Configs/`, one Swift file per
-configuration, and `AppConfigurationTests` pins each one. One value there isn't passed to the
-package as configuration: the copies' compression (`FilesConfig.copyQuality`) replaces the
-person's `DevelopedFileOptions` qualities in the save settings the app hands to `CameraModel`
-(`FilesConfig.withCopyQuality(_:)`), so the package keeps the choice for other apps. A developer building another app on the
+configuration, and `AppConfigurationTests` pins each one. Two values there aren't passed to the
+package as configuration: the copies' compression (`FilesConfig.copyQuality`) and the HEIF's bit
+depth (`FilesConfig.heifBitDepth`) replace the person's `DevelopedFileOptions` values in the save
+settings the app hands to `CameraModel`
+(`FilesConfig.withCopyQuality(_:)`), so the package keeps both choices for other apps. A developer building another app on the
 package can use that folder and its `README.md` as a guide: copy the files, change the values,
 and build `NopeConfiguration` the same way as `NopeConfiguration+App.swift`.
 [BUILDING-YOUR-OWN-CAMERA.md](BUILDING-YOUR-OWN-CAMERA.md) walks through the folder file by file,
@@ -155,8 +156,8 @@ it is the one rule for every way of changing the lens: `.selectLens` does nothin
 false, `isBusyForPresets` is its negation (a preset may switch the lens), Siri's Switch Lens
 answers `ShortcutOutcome.lensBusy` ("Photivra Nope Camera is busy. The lens didn't change."), and Take Photo or
 Take Bracket with a lens answers `.busy` before switching. `NopeUI` disables every lens control
-but the lens in use (`LensBusy.swift`; docs/design/lens-while-busy.md): at once, drawn dimmed at
-once for a series and after `NopeMotion.busyDimDelay` (0.5 s) for a single photo.
+but the lens in use (`LensBusy.swift`; docs/design/lens-while-busy.md): at once, and without
+changing their look (issue #303), so only the shutter shows that a photo or series is in progress.
 
 The photo size follows the same rule (`CameraModel+PhotoSize.swift`; docs/design/lens-while-busy.md,
 section 9), because a new size restarts the camera too. `photoSizeChangeBlocker`
@@ -616,8 +617,9 @@ burst and astro runs), ending with `BurstEnd.countReached`. The other requests f
 path: `SwitchLensIntent` (`.selectLens(_:)`, refused with `.lensBusy` while `canChangeLens` is
 false), `SetLightIntent` with On or Off (and, out of the Shortcuts app's list since 1.2 but kept
 for shortcuts made with them, `TurnOnLightIntent` and `TurnOffLightIntent`)
-(`.setLight(isOn:)`, Q's `LightIntent.setTorch(_:)`), and `StartIntervalIntent` and
-`StopIntervalIntent` (`.startInterval(_:)` with an optional interval, count and duration in
+(`.setLight(isOn:)`, Q's `LightIntent.setTorch(_:)`), and `IntervalShootingIntent`
+with Start or Stop (and, kept the same way, `StartIntervalIntent` and `StopIntervalIntent`; issue
+#390) (`.startInterval(_:)` with an optional interval, count and duration in
 minutes; a duration makes the series stop after that time, `IntervalShortcut`; and
 `.stopInterval`, the `ManualControlIntent` values the Interval drive mode sends; Manual Tools, called Pro Tools
 in 1.0.0, no longer starts a series).
@@ -642,7 +644,7 @@ from Settings. `SetFastShutterIntent` and `SetFaceDetectionIntent` change only s
 (`NopeSettings.setFastShutter(_:)`, `setFollowsFaces(_:)`), as `SetNightModeIntent` does, so they
 run without opening the app. None of them changes a manual value. App Shortcuts allows ten per
 app, all used by capture and eyes-free actions (photo, bracket, open, lens, light, interval and
-night mode), so these settings, which are set rather than used while shooting, are Shortcuts
+night mode), Help, Quick Start and the Light Meter, so these settings, which are set rather than used while shooting, are Shortcuts
 actions that a person can still run by voice through a shortcut they name. Requests that need the
 camera open the app, because the camera, the light and a series run only in the foreground
 (AGENTS.md, "Battery"). Turning the light off and stopping a series don't open the app: without
@@ -651,6 +653,18 @@ once with `ShortcutRequest.outcomeWithoutCameraScreen`. A series started by Siri
 the Interval drive mode's: full auto, or the manual settings while manual controls are on; it
 never turns them on. A request never starts while a photo, countdown, burst, series or astro run is
 in progress (`ShortcutOutcome.busy`).
+
+Opening a screen: `OpenHelpIntent`, `OpenQuickStartIntent` and `OpenLightMeterIntent` ask the camera
+screen through `ScreenRequest` and aren't gated. The Light Meter's request (issue #390) waits until
+the ready camera takes it, so it also works when it starts the app. The camera first closes what is
+open over it (Settings, Q, a sheet, Compare or the Last Photo viewer) and brightens a dimmed screen;
+a countdown, series or burst goes on, as when Q's tile opens the page. A camera without exposure
+readings stays as it is, as Q has no tile there. The `LightMeterControl` in Control Center, on the
+Lock Screen and on the Action button runs `OpenLightMeterControlIntent`, an `OpenIntent` compiled into the
+app and the control extension (`App/Shared`), as Apple requires for a control that opens the app; it
+runs in the app and makes the same request through `LightMeterControlActions`. On a locked device it
+asks to unlock (`authenticationPolicy`): the Lock Screen camera can't be opened at the meter, for the
+reason below.
 
 Siri on a locked device: the app's intents can't take a photo without unlocking. A request that
 opens the app needs the device unlocked (iOS asks first), and the camera only runs in the
@@ -903,7 +917,8 @@ Guides and live aids drawn over the picture (issues #40, #47, #51, #52 and #207)
 and each its own switch in `NopeSettings.overlays` (`OverlayOptions`; Settings, "Viewfinder
 Overlays"; Grid, Level, Focus Peaking and the readout are also tiles in Q, and the live aids in
 Manual Tools).
-Nothing they show is written to a photo, stored or logged, and nothing takes touches.
+Nothing they show is written to a photo, stored or logged. Only the histogram, the false-color
+legend and the readout take a touch, to be moved (below); every other touch reaches the picture.
 
 - **Grid** (`GridStyle`): rule of thirds, 4 × 4 or a centered square (the golden ratio and
   golden spiral grids were removed in 1.0.0, issue #76). The lines come from `GridGeometry` in
@@ -956,6 +971,19 @@ Nothing they show is written to a photo, stored or logged, and nothing takes tou
   four a second) while the readout is shown; no second set of observations and no video. Hidden
   in clean view unless pinned (`OverlayOptions.pinsLiveReadout`, "Keep Readout in Clean View",
   `OverlayOptions.showsLiveReadout(inCleanView:)`).
+- **Moving the histogram, legend and readout** (issue #259; `docs/design/release-1.2.md`,
+  section 13, decision 171 (b)): each can be dragged after a touch and hold, or moved with the
+  Move actions, and stays where it is dropped. Where it may stay is decided in `NopeCore` by
+  `OverlayPlacement` (inside the picture, a margin from its edges, off every control and other
+  overlay; the nearest free place when dropped on one; steps of a tenth of the picture), with no
+  sizes of its own, so any interface can use it. The places are `OverlayOptions.places`
+  (`OverlayPlaces`): each overlay's center as fractions of the picture from its leading and top
+  edges, per `OverlayLayout` (stacked upright, stacked sideways, column), stored under one key
+  and so in presets and the Lock Screen camera's snapshot. A preset saved before 1.2.0 holds no
+  places and leaves them as they are; Factory Defaults clears them. In `NopeUI`,
+  `PictureOverlay`'s aids row keeps a slot for each overlay left where the app puts it, and
+  `MovableOverlaysLayer` draws all three over the rows, on their slots or at their places
+  (`MovableOverlayFrames`, in `App/NopeUI/Logic/`).
 
 ```
  NopeUI ViewfinderOverlays ── setNeeds / setShowsStats ──▶ CameraModel.live (LiveViewModel)
@@ -1134,6 +1162,33 @@ complete protection makes a file unwritable and unreadable while the device is l
 would split every pair the Lock Screen camera takes, or that finishes saving after the screen
 locks, into two photos.
 
+### Picture styles (issue #362)
+
+The person's `.cube` styles (plan `docs/plans/1.2.0-picture-styles.md`) are package logic in
+`NopeCore`; `NopeUI` only shows them and sends intents.
+
+- **Reading.** `ColorLookupTable` reads a file's data (never a path) with its strict `.cube`
+  grammar and size caps (issue #357); a 1D table is converted to 3D. `PictureStyleName` cleans a
+  name. `PictureStyleLibrary` holds up to the app's capacity (25 in
+  `App/NopeUI/Configs/PictureStylesConfig.swift`) and their order and switches;
+  `PictureStyleStore` keeps them in the app's container, re-serialised, and reads them back
+  through the same checks. `PictureStyles` is the observable the interface and the App Intents
+  share; `PictureStyleBackup` makes and restores the ZIP backup.
+- **Saving.** `SaveSettings.pictureStyle` names the style in use. `PhotoSaver` develops a styled
+  copy with a `CopyRendering` built from the style, Tone Curve with Styles and the app's
+  `PictureStyleRenderingOptions`; the RAW is unchanged, and Also Save Unmodified adds the plain
+  copy as a separate photo. The styled file carries `AppliedPictureStyle`, which the signer turns
+  into a `c2pa.color_adjustments` action (docs/PRIVACY.md, "Picture styles"); its
+  `hasToneCurve` lets the photo's details say when the copy got the tone curve.
+- **Color space.** The table is applied in the space the app passes (`ColorTableSpace`). The
+  developer converts the copy's pixels into it before the lookup and back after it
+  (`CIColorCubeWithColorSpace`), so a color the space can't hold is clipped. Photivra Nope Camera
+  passes sRGB, the space most `.cube` files are made for (decision PS25): with a Display P3 copy,
+  colors outside sRGB are clipped in the styled copy only. The RAW and an unmodified copy keep
+  every color.
+- **Viewfinder.** `ViewfinderTableChoice` gives the viewfinder the style's table, unless the red
+  viewfinder's table is on, which wins. The Lock Screen camera applies no style.
+
 ### Signing
 
 `NopeCore` defines the signing hook, `PhotoSigning.sign(_:)`, which takes and returns a
@@ -1208,8 +1263,8 @@ Lock Screen capture extension sets no renderer, so it isn't offered on a locked 
 `NopeSettings` (in `NopeCore`, main actor, Observation) holds the person's choices:
 `SaveSettings` (the formats, at least one, RAW only by default, issue #80; `MetadataSettings`, with the
 master switch "Remove all optional details", on by default, one switch per optional item, as in
-[`PRIVACY.md`](PRIVACY.md), "Metadata plan", and signing, off by default; and the HEIF and JPEG
-look, `DevelopedLook`, standard by default, or flat, which never changes the RAW), manual
+[`PRIVACY.md`](PRIVACY.md), "Metadata plan", and signing, off by default; the HEIF and JPEG
+copies have no look to choose since issue #353), manual
 controls (off), clean view (off) and the "Processed" marker of a lens without Bayer RAW (on,
 `showsProcessedMarker`). Values the person stored are read back as stored, so a change of
 default applies only to a fresh install and Factory Defaults. Interfaces change it only through its methods, which hold the rules (the

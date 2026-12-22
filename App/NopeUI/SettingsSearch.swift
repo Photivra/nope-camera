@@ -6,7 +6,7 @@ import SwiftUI
 ///
 /// The raw value is the row's accessibility identifier, so UI tests and assistive tools find a
 /// row whatever the language. Search uses the identifiers as destinations, the Photo Format
-/// sheet's All Photo Settings opens ``photos`` and its Look row opens ``copies``, and the
+/// sheet's All Photo Settings opens ``photos``, and the
 /// Location warning's explanation opens ``details``. They leave room for links into Settings
 /// later (issue 82); in 1.0.0 nothing outside the app can open them (there is no URL scheme).
 ///
@@ -43,10 +43,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case pairedWithRAW = "settings.formats.pairedWithRAW"
     /// The HEIF and JPEG Copies row and page.
     case copies = "settings.copies"
-    /// The Look section of HEIF and JPEG Copies.
-    case copiesLook = "settings.copies.look"
-    /// HEIF Bit Depth, on HEIF and JPEG Copies.
-    case heifBitDepth = "settings.copies.heifBitDepth"
+    /// The Development section of HEIF and JPEG Copies (issue #353; it replaces Look).
+    case copiesDevelopment = "settings.copies.development"
     /// Color Space, on HEIF and JPEG Copies.
     case colorSpace = "settings.copies.colorSpace"
     /// Copy Size, on HEIF and JPEG Copies.
@@ -59,6 +57,18 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case mirrorFrontCamera = "settings.mirrorFrontCamera"
     /// The Distortion Correction switch.
     case distortionCorrection = "settings.distortionCorrection"
+    /// The Picture Styles row and page (issue #362).
+    case pictureStyles = "settings.pictureStyles"
+    /// The style in use, on Picture Styles.
+    case pictureStyleInUse = "settings.pictureStyles.inUse"
+    /// Import, on Picture Styles.
+    case importPictureStyles = "settings.pictureStyles.import"
+    /// Export Backup, on Picture Styles.
+    case exportPictureStyles = "settings.pictureStyles.export"
+    /// The Tone Curve with Styles switch, on Picture Styles (plan decision PS24).
+    case toneCurveWithStyles = "settings.pictureStyles.toneCurve"
+    /// The Also Save Unmodified switch, on Picture Styles (plan decision PS23).
+    case alsoSaveUnmodified = "settings.pictureStyles.alsoSaveUnmodified"
 
     // Privacy.
 
@@ -96,6 +106,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case detailsNeutralFileNames = "settings.details.neutralFileNames"
     /// The Always Saved section.
     case detailsAlwaysSaved = "settings.details.alwaysSaved"
+    /// The Picture Style Name switch (plan decision PS8).
+    case detailsPictureStyleName = "settings.details.pictureStyleName"
     /// The Sign Each Photo switch.
     case signEachPhoto = "settings.signEachPhoto"
     /// The When Sharing row and page (issue #132), after Sign Each Photo.
@@ -118,6 +130,9 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case shootingModes = "settings.shootingModes"
     /// The Pinch menu (issue #95), on devices with two or more rear lenses.
     case pinch = "settings.pinch"
+    /// The Show No RAW on Lens Buttons switch (issue #267), after Pinch, where a lens can't save
+    /// Bayer RAW.
+    case showNoRAWOnLensButtons = "settings.showNoRAWOnLensButtons"
     /// The Shutter Sound switch (issue #128), after Pinch; no row where the system doesn't
     /// allow silence (issue #233).
     case shutterSound = "settings.shutterSound"
@@ -230,8 +245,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The page this item is on, or `nil` for the Settings list itself.
     var page: SettingsPage? {
         switch self {
-        case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .copies, .photoSize, .mirrorFrontCamera,
-            .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .focusOnFaces, .shootingModes, .pinch, .shutterSound,
+        case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .copies, .pictureStyles, .photoSize,
+            .mirrorFrontCamera, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .focusOnFaces, .shootingModes, .pinch, .showNoRAWOnLensButtons, .shutterSound,
             .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro,
             .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity, .howToUse, .help, .accessibility, .honesty, .about:
             nil
@@ -240,12 +255,14 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .accessibilityShutterSound: .accessibility
         case .factoryDefaults, .saveCurrentSettings: .presets
         case .pairedWithRAW: .formats
-        case .copiesLook, .heifBitDepth, .colorSpace, .copySize, .copiesRestoreDefaults:
+        case .copiesDevelopment, .colorSpace, .copySize, .copiesRestoreDefaults:
             .copies
+        case .pictureStyleInUse, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles, .alsoSaveUnmodified:
+            .pictureStyles
         case .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime, .detailsTimeZone,
             .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel, .detailsLensCorrections,
             .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes, .detailsAppNameAndVersion,
-            .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved:
+            .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved, .detailsPictureStyleName:
             .details
         case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysHistogram,
             .overlaysLiveReadout, .overlaysKeepReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
@@ -262,16 +279,17 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The group this item belongs to, or `nil` for Presets, which has none.
     var group: SettingsID? {
         switch self {
-        case .photos, .formats, .pairedWithRAW, .copies, .copiesLook, .heifBitDepth, .colorSpace, .copySize,
-            .copiesRestoreDefaults, .photoSize, .mirrorFrontCamera, .distortionCorrection:
+        case .photos, .formats, .pairedWithRAW, .copies, .copiesDevelopment, .colorSpace, .copySize,
+            .copiesRestoreDefaults, .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles,
+            .toneCurveWithStyles, .alsoSaveUnmodified, .photoSize, .mirrorFrontCamera, .distortionCorrection:
             .photos
         case .privacy, .details, .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime,
             .detailsTimeZone, .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel,
             .detailsLensCorrections, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes,
             .detailsAppNameAndVersion, .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved,
-            .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
+            .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
-        case .camera, .fastShutter, .focusOnFaces, .shootingModes, .pinch, .shutterSound: .camera
+        case .camera, .fastShutter, .focusOnFaces, .shootingModes, .pinch, .showNoRAWOnLensButtons, .shutterSound: .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
             .overlaysFocusPeaking, .overlaysHistogram, .overlaysLiveReadout, .overlaysKeepReadout, .overlaysZebras,
             .overlaysZebraLevel, .overlaysFalseColor,
@@ -316,6 +334,8 @@ enum SettingsPage: String, Hashable, CaseIterable {
     case formats = "settings.formats"
     /// HEIF and JPEG Copies.
     case copies = "settings.copies"
+    /// Picture Styles (issue #362).
+    case pictureStyles = "settings.pictureStyles"
     /// Photo Size.
     case photoSize = "settings.photoSize"
     /// Details in Each Photo.
@@ -524,7 +544,7 @@ struct OpenSettingsAction {
 
 extension EnvironmentValues {
     /// Opens Settings at an item, or `nil` where Settings can't be opened. The camera screen
-    /// sets it; the Photo Format sheet's All Photo Settings and Look rows and the Location
+    /// sets it; the Photo Format sheet's All Photo Settings row and the Location
     /// warning's explanation use it, for example `openSettingsAt?(.photos)`.
     @Entry var openSettingsAt: OpenSettingsAction?
 }
@@ -623,17 +643,31 @@ enum SettingsText {
     /// "Paired with RAW".
     static let pairedWithRAW = LocalizedStringResource("Paired with RAW", bundle: bundle, comment: "Picker: which processed copy (HEIF or JPEG) Photos keeps together with the RAW. RAW is a file format name.")
     /// "HEIF and JPEG Copies".
-    static let copies = LocalizedStringResource("HEIF and JPEG Copies", bundle: bundle, comment: "Settings row and screen title: the look and the file options of the HEIF and JPEG copies developed from the RAW. HEIF and JPEG are file format names.")
-    /// "Look".
-    static let look = LocalizedStringResource("Look", bundle: bundle, comment: "Settings row and screen title: how the HEIF and JPEG copies are developed from the RAW (Standard or Flat).")
-    /// "HEIF Bit Depth".
-    static let heifBitDepth = LocalizedStringResource("HEIF Bit Depth", bundle: bundle, comment: "Picker: bits per color channel of the HEIF copy. HEIF is a file format name.")
+    static let copies = LocalizedStringResource("HEIF and JPEG Copies", bundle: bundle, comment: "Settings row and screen title: how the HEIF and JPEG copies are developed from the RAW, and their file options. HEIF, JPEG and RAW are file format names.")
+    /// "Development".
+    static let development = LocalizedStringResource("Settings section: Development", defaultValue: "Development", bundle: bundle, comment: "Section header on the HEIF and JPEG Copies page, and its Settings search result: how the app develops the HEIF and JPEG copies from the RAW (no tone curve). A heading, not a choice.")
     /// "Color Space".
     static let colorSpace = LocalizedStringResource("Color Space", bundle: bundle, comment: "Picker: the color space of the HEIF and JPEG copies (Display P3 or sRGB).")
     /// "Copy Size".
     static let copySize = LocalizedStringResource("Copy Size", bundle: bundle, comment: "Picker: the width and height of the HEIF and JPEG copies, compared with the RAW.")
     /// "Restore Defaults".
     static let restoreDefaults = LocalizedStringResource("Restore Defaults", bundle: bundle, comment: "Button that sets every file option back to its default.")
+    /// "Picture Styles" (issue #362).
+    static let pictureStyles = LocalizedStringResource("Picture Styles", bundle: bundle, comment: "Settings row and screen title: the person's own color styles (.cube files) that can be applied to the HEIF and JPEG copies.")
+    /// "Style in Use".
+    static let pictureStyleInUse = LocalizedStringResource("Style in Use", bundle: bundle, comment: "Picker on Picture Styles: which of the person's picture styles the HEIF and JPEG copies use now, or None.")
+    /// "None", the choice of no picture style.
+    static let noPictureStyle = LocalizedStringResource("Picture style: none", defaultValue: "None", bundle: bundle, comment: "The choice of no picture style: copies are saved without a style. Also the Picture Styles row's value then.")
+    /// "Import .cube Files".
+    static let importPictureStyles = LocalizedStringResource("Import .cube Files", bundle: bundle, comment: "Button on Picture Styles that opens the Files picker to add picture styles. .cube is a file name extension; keep it unchanged.")
+    /// "Export Backup".
+    static let exportPictureStyles = LocalizedStringResource("Export Backup", bundle: bundle, comment: "Button on Picture Styles that saves every picture style, with their names, order and switches, as one ZIP file.")
+    /// "Tone Curve with Styles".
+    static let toneCurveWithStyles = LocalizedStringResource("Tone Curve with Styles", table: "Honesty", bundle: bundle, comment: "Switch on Picture Styles: a copy with a picture style is developed with Apple's standard tone curve before the style. Approved by the maintainer, 2026-12-21.")
+    /// "Also Save Unmodified".
+    static let alsoSaveUnmodified = LocalizedStringResource("Also Save Unmodified", table: "Honesty", bundle: bundle, comment: "Switch on Picture Styles: with a style in use, the copy without the style is saved too. Approved by the maintainer, 2026-12-21.")
+    /// "Picture Style Name", on Details in Each Photo.
+    static let pictureStyleName = LocalizedStringResource("Picture Style Name", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each Photo: whether a photo saved with a picture style names the style in its Content Credentials. Approved by the maintainer, 2026-12-21.")
     /// "Photo Size".
     static let photoSize = LocalizedStringResource("Photo Size", bundle: bundle, comment: "Settings row and screen title: the size of photos from lenses that offer more than one.")
     /// "Mirror Front Camera".
@@ -641,15 +675,15 @@ enum SettingsText {
     /// "Distortion Correction".
     static let distortionCorrection = LocalizedStringResource("Distortion Correction", bundle: bundle, comment: "Switch: lets the camera correct lens distortion (the bending of straight lines near the edges) in processed photos, on lenses that allow it. RAW files are never corrected.")
     /// "Details in Each Photo".
-    static let details = LocalizedStringResource("Details in Each Photo", table: "Honesty", bundle: bundle, comment: "Settings row and screen title: which optional details, such as the location, date or camera model, are saved in each photo. Replaces Choose Details.")
+    static let details = LocalizedStringResource("Details in Each Photo", table: "Honesty", bundle: bundle, comment: "Settings row and screen title: which optional details, such as the location, date or camera model, are saved in each photo. Replaces Choose Details. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.")
     /// "Remove All Optional Details".
-    static let removeAll = LocalizedStringResource("Remove All Optional Details", table: "Honesty", bundle: bundle, comment: "Master switch: when on, photos keep only the details they need to open.")
+    static let removeAll = LocalizedStringResource("Remove All Optional Details", table: "Honesty", bundle: bundle, comment: "Master switch: when on, photos keep only the details they need to open. Honesty wording: a fluent speaker must review every translation before release.")
     /// "Standard File Tags".
     static let standardFileTags = LocalizedStringResource("Standard File Tags", table: "Honesty", bundle: bundle, comment: "Switch: files carry the fixed tags the photo file standard (Exif) asks for, such as version numbers and the color space.")
     /// "Always Saved".
-    static let alwaysSaved = LocalizedStringResource("Always Saved", table: "Honesty", bundle: bundle, comment: "Section header above the details every photo keeps.")
+    static let alwaysSaved = LocalizedStringResource("Always Saved", table: "Honesty", bundle: bundle, comment: "Section header above the details every photo keeps. Honesty wording: a fluent speaker must review every translation before release.")
     /// "Sign Each Photo".
-    static let signEachPhoto = LocalizedStringResource("Sign Each Photo", table: "Honesty", bundle: bundle, comment: "Switch that adds a Content Credentials signature to each photo.")
+    static let signEachPhoto = LocalizedStringResource("Sign Each Photo", table: "Honesty", bundle: bundle, comment: "Switch that adds a Content Credentials signature to each photo. Honesty wording: a fluent speaker must review every translation before release.")
     /// "When Sharing" (string 101).
     static let whenSharing = LocalizedStringResource("When Sharing", bundle: bundle, comment: "Settings › Privacy row, its page title and its Voice Control name: what Share… in the app shares, the file as saved or a copy without optional details (issue #132). A name in the app's Settings. Draft wording for the string review.")
     /// "Neutral File Names" (string 110).
@@ -661,7 +695,7 @@ enum SettingsText {
     /// "Fast Shutter".
     static let fastShutter = LocalizedStringResource("Fast Shutter", bundle: bundle, comment: "Setting and quick control: how fast a shutter full auto prefers, to avoid blur.")
     /// "Focus on Faces".
-    static let focusOnFaces = LocalizedStringResource("Focus on Faces", bundle: bundle, comment: "Switch: autofocus and auto exposure follow faces the camera finds. Replaces Face Detection; also the name of the Shortcuts action Set Focus on Faces.")
+    static let focusOnFaces = LocalizedStringResource("Focus on Faces", bundle: bundle, comment: "Settings switch and its Voice Control name: whether faces the camera finds steer the app's autofocus and auto exposure. Replaces Face Detection. The same name as the Shortcuts action Set Focus on Faces; use the same translation.")
     /// "Pinch".
     static let pinch = LocalizedStringResource("Pinch", bundle: bundle, comment: "Setting in Settings › Camera: what a pinch on the camera picture does (Switch Lenses or Off). The gesture of two fingers moving apart or together; not zoom.")
     /// "Shutter Sound" (issue #128): the switch in Settings › Camera and the row on the
@@ -670,7 +704,7 @@ enum SettingsText {
     /// "Shooting Modes" (issue #172, string 169).
     static let shootingModes = LocalizedStringResource("Shooting Modes", bundle: bundle, comment: "Row in Settings › Camera, its page's title and its Voice Control name: chooses which shooting modes (Single, Timer, Burst and the others) the row above the shutter shows (issue #172).")
     /// "Start in Clean View".
-    static let startInCleanView = LocalizedStringResource("Start in Clean View", bundle: bundle, comment: "Switch: the camera opens with only the viewfinder and the shutter.")
+    static let startInCleanView = LocalizedStringResource("Start in Clean View", bundle: bundle, comment: "Switch: the camera opens with only the viewfinder and the shutter. Also the link on page 5 of the how-to-use guide, which closes the guide and opens Settings at this switch (issue #174).")
     /// "Last Photo Opens" (issue #263, string 517).
     static let lastPhotoOpens = LocalizedStringResource("Last Photo Opens", bundle: bundle, comment: "Name of the setting in Settings › Screen that chooses what a tap on Last Photo, the small picture beside the shutter, opens: Photos or the viewer. \"Last Photo\" is that button's name; use its translation.")
     /// "Viewfinder Overlays".
@@ -690,7 +724,9 @@ enum SettingsText {
     /// "Keep Readout in Clean View".
     static let keepReadout = LocalizedStringResource("Keep Readout in Clean View", bundle: bundle, comment: "Switch, and choice in the quick-controls tray: the live camera readout stays on screen when clean view hides the other controls.")
     /// "Show Processed Marker".
-    static let showProcessedMarker = LocalizedStringResource("Show Processed Marker", bundle: bundle, comment: "Switch and its Voice Control name: shows the Processed marker on the camera before taking a photo with a lens that can't save RAW.")
+    static let showProcessedMarker = LocalizedStringResource("Show Processed Marker", bundle: bundle, comment: "Switch and its Voice Control name: whether the camera shows the Processed marker before a photo on a lens that can't save RAW. \"Processed\" is the marker's word; use the same translation. RAW is a file format name.")
+    /// "Show No RAW on Lens Buttons" (issue #267, string 529).
+    static let showNoRAWOnLensButtons = LocalizedStringResource("Show No RAW on Lens Buttons", bundle: bundle, comment: "Switch in Settings › Camera and its Voice Control name: whether a lens button says \"No RAW\" under a lens that can't save RAW (issue #267). \"No RAW\" is the words under the lens button; use the same translation. RAW is a file format name.")
     /// "Show Steady Hint" (issue #178, string 172).
     static let showSteadyHint = LocalizedStringResource("Show Steady Hint", bundle: bundle, comment: "Switch in Settings › Screen and its Voice Control name: whether the camera shows the hint \"Hold it steady or use a tripod.\" when the shutter is slow for hand-holding (issue #178).")
     /// "Night Mode".
@@ -700,7 +736,7 @@ enum SettingsText {
     /// "Red Viewfinder".
     static let redViewfinder = LocalizedStringResource("Red Viewfinder", bundle: bundle, comment: "Switch: in night mode, the live camera picture on screen is shown in red too.")
     /// "Keep Screen On".
-    static let keepScreenOn = LocalizedStringResource("Keep Screen On", bundle: bundle, comment: "Switch and its Voice Control name: while the camera is showing, the screen doesn't lock by itself for up to 30 minutes after the last touch or photo. Draft wording for the Honesty review.")
+    static let keepScreenOn = LocalizedStringResource("Keep Screen On", bundle: bundle, comment: "Switch and its Voice Control name: while the camera is showing, the screen doesn't lock by itself for up to 30 minutes after the last touch or photo. Draft wording for the Honesty review (issue #97).")
     /// "Dim After" (issue #119).
     static let dimAfter = LocalizedStringResource("Dim After", bundle: bundle, comment: "Menu in Settings › Screen, under Keep Screen On, and its Voice Control name: how long the screen waits without a touch or photo before it dims (1, 2 or 5 minutes, or Never). Draft wording for the Honesty review (issue #119).")
     /// "Live Activity".
@@ -710,11 +746,11 @@ enum SettingsText {
     static let liveActivityExplanation = LocalizedStringResource(
         "Shows a series' progress on the Lock Screen, and in the Dynamic Island on iPhones that have one, when you leave Photivra Nope Camera. Counts only; the app sends nothing.",
         table: "Honesty", bundle: bundle,
-        comment: "Explains the Live Activity switch. Privacy wording: the Live Activity shows only counts and status, and nothing is sent. The Dynamic Island is named only for iPhones that have one: iPads and some iPhones don't (issue #282). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Lock Screen and Dynamic Island are names of iOS features: use their names in the language's iOS. \"the app sends nothing\": iOS itself may show the Live Activity on other devices (see Live Activities on Other Devices). Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Draft for the Honesty review.")
+        comment: "Explains the Live Activity switch. Privacy wording: the Live Activity shows only counts and status, and nothing is sent. The Dynamic Island is named only for iPhones that have one: iPads and some iPhones don't (issue #282). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Lock Screen and Dynamic Island are names of iOS features: use their names in the language's iOS. \"the app sends nothing\": iOS itself may show the Live Activity on other devices (see Live Activities on Other Devices). Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.")
     /// "Accessibility".
     static let accessibility = LocalizedStringResource("Accessibility", bundle: bundle, comment: "Settings row and screen title: taking photos without looking at the screen (hardware buttons, haptics, spoken feedback).")
     /// "Honesty".
-    static let honesty = LocalizedStringResource("Honesty", table: "Honesty", bundle: bundle, comment: "Settings row and screen title: what the app does and doesn't do, and what it can't control.")
+    static let honesty = LocalizedStringResource("Honesty", table: "Honesty", bundle: bundle, comment: "Settings row and screen title: what the app does and doesn't do, and what it can't control. Honesty wording: a fluent speaker must review every translation before release.")
     /// "Lenses Never Switch on Their Own": the Honesty entry on close-up focus, its heading and
     /// its name in Settings (docs/design/device-feedback-1.0.md, section 3).
     static let honestyCloseUpFocus = LocalizedStringResource(
@@ -752,11 +788,16 @@ enum SettingsText {
         case .formats: formats
         case .pairedWithRAW: pairedWithRAW
         case .copies: copies
-        case .copiesLook: look
-        case .heifBitDepth: heifBitDepth
+        case .copiesDevelopment: development
         case .colorSpace: colorSpace
         case .copySize: copySize
         case .copiesRestoreDefaults: restoreDefaults
+        case .pictureStyles: pictureStyles
+        case .pictureStyleInUse: pictureStyleInUse
+        case .importPictureStyles: importPictureStyles
+        case .exportPictureStyles: exportPictureStyles
+        case .toneCurveWithStyles: toneCurveWithStyles
+        case .alsoSaveUnmodified: alsoSaveUnmodified
         case .photoSize: photoSize
         case .mirrorFrontCamera: mirrorFrontCamera
         case .distortionCorrection: distortionCorrection
@@ -777,6 +818,7 @@ enum SettingsText {
         case .detailsStandardFileTags: standardFileTags
         case .detailsNeutralFileNames: neutralFileNames
         case .detailsAlwaysSaved: alwaysSaved
+        case .detailsPictureStyleName: pictureStyleName
         case .signEachPhoto: signEachPhoto
         case .whenSharing: whenSharing
         case .assistantAccess, .assistantAccessSwitch: assistantAccess
@@ -785,6 +827,7 @@ enum SettingsText {
         case .focusOnFaces: focusOnFaces
         case .shootingModes: shootingModes
         case .pinch: pinch
+        case .showNoRAWOnLensButtons: showNoRAWOnLensButtons
         case .shutterSound, .accessibilityShutterSound: shutterSound
         case .startInCleanView: startInCleanView
         case .lastPhotoOpens: lastPhotoOpens
@@ -830,29 +873,33 @@ enum SettingsText {
     static func keywords(of id: SettingsID) -> LocalizedStringResource? {
         switch id {
         case .presets, .factoryDefaults:
-            LocalizedStringResource("Search keywords: Presets", defaultValue: "reset, restore, defaults, factory", bundle: bundle, comment: "Settings search keywords for Presets and Factory Defaults, separated by commas. Not shown on screen: list the words people in your language would type to find where every setting is reset.")
+            LocalizedStringResource("Search keywords: Presets", defaultValue: "reset, restore, defaults, factory", bundle: bundle, comment: "Settings search keywords for Presets and Factory Defaults: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. They also find where every setting is reset.")
         case .copiesRestoreDefaults:
-            LocalizedStringResource("Search keywords: Restore Defaults", defaultValue: "reset, restore, defaults", bundle: bundle, comment: "Settings search keywords for Restore Defaults on HEIF and JPEG Copies, separated by commas. Not shown on screen.")
+            LocalizedStringResource("Search keywords: Restore Defaults", defaultValue: "reset, restore, defaults", bundle: bundle, comment: "Settings search keywords for Restore Defaults on HEIF and JPEG Copies: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .formats:
-            LocalizedStringResource("Search keywords: Formats", defaultValue: "RAW, DNG, HEIF, HEIC, JPEG, file type", bundle: bundle, comment: "Settings search keywords for Formats, separated by commas. Not shown on screen. RAW, DNG, HEIF, HEIC and JPEG are file format names.")
+            LocalizedStringResource("Search keywords: Formats", defaultValue: "RAW, DNG, HEIF, HEIC, JPEG, file type", bundle: bundle, comment: "Settings search keywords for Formats: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. RAW, DNG, HEIF, HEIC and JPEG are file format names.")
         case .copies:
-            LocalizedStringResource("Search keywords: HEIF and JPEG Copies", defaultValue: "resize, look, JPG", bundle: bundle, comment: "Settings search keywords for HEIF and JPEG Copies, separated by commas. Not shown on screen.")
+            LocalizedStringResource("Search keywords: HEIF and JPEG Copies", defaultValue: "resize, look, JPG", bundle: bundle, comment: "Settings search keywords for HEIF and JPEG Copies: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
+        case .copiesDevelopment:
+            LocalizedStringResource("Search keywords: Development", defaultValue: "look, tone curve, contrast, flat, neutral, standard", bundle: bundle, comment: "Settings search keywords for Development on HEIF and JPEG Copies, separated by commas. Not shown on screen: list the words people in your language would type to find how the copies are developed (no tone curve), including the names of the removed Look choices, Standard and Flat.")
+        case .pictureStyles:
+            LocalizedStringResource("Search keywords: Picture Styles", defaultValue: "LUT, cube, look, filter, color grading, preset, style", bundle: bundle, comment: "Settings search keywords for Picture Styles, separated by commas. Not shown on screen: list the words people in your language would type to find where their own color looks (LUT files) are added. LUT is a standard name.")
         case .copySize:
             LocalizedStringResource("Search keywords: Copy Size", defaultValue: "resize, resolution, smaller", bundle: bundle, comment: "Settings search keywords for Copy Size, separated by commas. Not shown on screen.")
         case .photoSize:
-            LocalizedStringResource("Search keywords: Photo Size", defaultValue: "resolution, megapixels, MP", bundle: bundle, comment: "Settings search keywords for Photo Size, separated by commas. Not shown on screen.")
+            LocalizedStringResource("Search keywords: Photo Size", defaultValue: "resolution, megapixels, MP", bundle: bundle, comment: "Settings search keywords for Photo Size: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .mirrorFrontCamera:
-            LocalizedStringResource("Search keywords: Mirror Front Camera", defaultValue: "selfie, flip", bundle: bundle, comment: "Settings search keywords for Mirror Front Camera, separated by commas. Not shown on screen.")
+            LocalizedStringResource("Search keywords: Mirror Front Camera", defaultValue: "selfie, flip", bundle: bundle, comment: "Settings search keywords for Mirror Front Camera: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .distortionCorrection:
-            LocalizedStringResource("Search keywords: Distortion Correction", defaultValue: "lens correction, geometric, barrel, straight lines, wide angle", bundle: bundle, comment: "Settings search keywords for Distortion Correction, separated by commas. Not shown on screen: list the words people in your language would type to find the lens distortion setting.")
+            LocalizedStringResource("Search keywords: Distortion Correction", defaultValue: "lens correction, geometric, barrel, straight lines, wide angle", bundle: bundle, comment: "Settings search keywords for Distortion Correction, the lens distortion setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .details:
-            LocalizedStringResource("Search keywords: Details in Each Photo", defaultValue: "metadata, EXIF, GPS, privacy", bundle: bundle, comment: "Settings search keywords for Details in Each Photo, separated by commas. Not shown on screen. EXIF and GPS are standard names.")
+            LocalizedStringResource("Search keywords: Details in Each Photo", defaultValue: "metadata, EXIF, GPS, privacy", bundle: bundle, comment: "Settings search keywords for Details in Each Photo: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. EXIF and GPS are standard names.")
         case .detailsLocation:
-            LocalizedStringResource("Search keywords: Location", defaultValue: "GPS, place, geotag, metadata", bundle: bundle, comment: "Settings search keywords for the Location switch, separated by commas. Not shown on screen. GPS is a standard name.")
+            LocalizedStringResource("Search keywords: Location", defaultValue: "GPS, place, geotag, metadata", bundle: bundle, comment: "Settings search keywords for the Location switch: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. GPS is a standard name.")
         case .detailsRemoveAll:
             LocalizedStringResource("Search keywords: Remove All Optional Details", defaultValue: "metadata, EXIF, strip", bundle: bundle, comment: "Settings search keywords for Remove All Optional Details, separated by commas. Not shown on screen.")
         case .signEachPhoto:
-            LocalizedStringResource("Search keywords: Sign Each Photo", defaultValue: "Content Credentials, C2PA, signature", bundle: bundle, comment: "Settings search keywords for Sign Each Photo, separated by commas. Not shown on screen. Content Credentials and C2PA are names; keep them unchanged.")
+            LocalizedStringResource("Search keywords: Sign Each Photo", defaultValue: "Content Credentials, C2PA, signature", bundle: bundle, comment: "Settings search keywords for Sign Each Photo: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. Content Credentials and C2PA are names; keep them unchanged.")
         case .whenSharing:
             LocalizedStringResource("Search keywords: When Sharing", defaultValue: "share, sharing, send, export, details, metadata, location, strip, remove, clean, AirDrop", bundle: bundle, comment: "Settings search keywords for When Sharing, separated by commas. Not shown on screen: list the words people in your language would type to find how to share a photo without its details (issue #132). AirDrop is Apple's name; keep it.")
         case .detailsNeutralFileNames:
@@ -860,11 +907,13 @@ enum SettingsText {
         case .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             LocalizedStringResource("Search keywords: Assistant Access", defaultValue: "siri, shortcuts, assistant, voice, automation, AI, intelligence, ask, confirm", bundle: bundle, comment: "Settings search keywords for Assistant Access, separated by commas. Not shown on screen. Siri and Shortcuts are Apple's names.")
         case .fastShutter:
-            LocalizedStringResource("Search keywords: Fast Shutter", defaultValue: "blur, motion, freeze, action, sports", bundle: bundle, comment: "Settings search keywords for Fast Shutter, separated by commas. Not shown on screen.")
+            LocalizedStringResource("Search keywords: Fast Shutter", defaultValue: "blur, motion, freeze, action, sports", bundle: bundle, comment: "Settings search keywords for Fast Shutter: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .focusOnFaces:
-            LocalizedStringResource("Search keywords: Focus on Faces", defaultValue: "face detection, people, portrait", bundle: bundle, comment: "Settings search keywords for Focus on Faces, separated by commas. Not shown on screen.")
+            LocalizedStringResource("Search keywords: Focus on Faces", defaultValue: "face detection, people, portrait", bundle: bundle, comment: "Settings search keywords for Focus on Faces: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .pinch:
             LocalizedStringResource("Search keywords: Pinch", defaultValue: "zoom, lens, lenses, gesture, two fingers", bundle: bundle, comment: "Settings search keywords for the Pinch setting, separated by commas. Not shown on screen. Zoom is listed so people who look for it find the setting and read that the app has no zoom; keep a word for zoom.")
+        case .showNoRAWOnLensButtons:
+            LocalizedStringResource("Search keywords: Show No RAW on Lens Buttons", defaultValue: "no RAW, lens labels, lens buttons, processed", bundle: bundle, comment: "Settings search keywords for Show No RAW on Lens Buttons, separated by commas. Not shown on screen: list the words people in your language would type to find the switch that hides \"No RAW\" under the lens buttons (issue #267). RAW is a file format name.")
         case .shutterSound, .accessibilityShutterSound:
             LocalizedStringResource("Search keywords: Shutter Sound", defaultValue: "sound, shutter, silent, quiet, mute, click, noise", bundle: bundle, comment: "Settings search keywords for the Shutter Sound switch, separated by commas. Not shown on screen: list the words people in your language would type to make photos silent or to hear the shutter (issue #128).")
         case .honestyShutterSound:
@@ -872,19 +921,19 @@ enum SettingsText {
         case .shootingModes:
             LocalizedStringResource("Search keywords: Shooting Modes", defaultValue: "modes, mode, hide, drive, Single, Timer, Burst, Bracket, Interval, Astro", bundle: bundle, comment: "Settings search keywords for Shooting Modes, separated by commas. Not shown on screen: list the words people in your language would type to hide or show modes in the row above the shutter, then the modes' names as the camera shows them (Single, Timer, Burst, Bracket, Interval, Astro; use the same translations) (issue #172).")
         case .nightMode, .redViewfinder:
-            LocalizedStringResource("Search keywords: Night Mode", defaultValue: "red, dark", bundle: bundle, comment: "Settings search keywords for Night Mode and Red Viewfinder, separated by commas. Not shown on screen.")
+            LocalizedStringResource("Search keywords: Night Mode", defaultValue: "red, dark", bundle: bundle, comment: "Settings search keywords for Night Mode and Red Viewfinder: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .keepNightModeAfterAstro:
             LocalizedStringResource("Search keywords: Keep Night Mode After Astro", defaultValue: "red, dark, night sky, stars", bundle: bundle, comment: "Settings search keywords for Keep Night Mode After Astro, separated by commas. Not shown on screen.")
         case .lastPhotoOpens:
             LocalizedStringResource("Search keywords: Last Photo Opens", defaultValue: "viewer, photos app, thumbnail, review, camera roll, gallery", bundle: bundle, comment: "Settings search keywords for Last Photo Opens, separated by commas. Not shown on screen: list the words people in your language would type to choose what the small picture beside the shutter opens (issue #263).")
         case .startInCleanView:
-            LocalizedStringResource("Search keywords: Start in Clean View", defaultValue: "hide controls, minimal", bundle: bundle, comment: "Settings search keywords for Start in Clean View, separated by commas. Not shown on screen.")
+            LocalizedStringResource("Search keywords: Start in Clean View", defaultValue: "hide controls, minimal", bundle: bundle, comment: "Settings search keywords for Start in Clean View: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .keepScreenOn:
             LocalizedStringResource("Search keywords: Keep Screen On", defaultValue: "awake, auto-lock, sleep, lock, dim, tripod, battery", bundle: bundle, comment: "Settings search keywords for Keep Screen On, separated by commas. Not shown on screen: list the words people in your language would type to keep the screen from locking or sleeping. Auto-Lock is the name of the iOS setting: use its name in the language's iOS.")
         case .dimAfter:
             LocalizedStringResource("Search keywords: Dim After", defaultValue: "dim, brightness, bright, never, battery, heat, warm", bundle: bundle, comment: "Settings search keywords for Dim After, separated by commas. Not shown on screen: list the words people in your language would type to stop the screen from dimming, or to find what it costs in battery and heat.")
         case .liveActivity:
-            LocalizedStringResource("Search keywords: Live Activity", defaultValue: "Lock Screen, Dynamic Island", bundle: bundle, comment: "Settings search keywords for Live Activity, separated by commas. Not shown on screen. Lock Screen and Dynamic Island are iOS names: use the names iOS shows in this language.")
+            LocalizedStringResource("Search keywords: Live Activity", defaultValue: "Lock Screen, Dynamic Island", bundle: bundle, comment: "Settings search keywords for Live Activity: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. Lock Screen and Dynamic Island are iOS names: use the names iOS shows in this language.")
         case .honesty:
             LocalizedStringResource("Search keywords: Honesty", defaultValue: "close-up, macro, close, near, blurry, soft, lens, AI, machine learning, delete, backup, update, shared, App Store, downloads", bundle: bundle, comment: "Settings search keywords for the Honesty page, separated by commas. Not shown on screen: the page explains why the app never changes lenses for a close-up, that it adds no AI image processing or machine learning (issue #216), the limits no app can get around: deleting, copies shared elsewhere, backups and updates (issue #137), and the App Store's totals (issue #168). AI and App Store: use the usual term and Apple's name in this language.")
         case .howToUse:
@@ -909,7 +958,7 @@ enum SettingsText {
         case .overlaysFalseColor:
             LocalizedStringResource("Search keywords: False Color", defaultValue: "false colour, exposure, brightness, colors, bands, legend, middle gray, highlights, shadows", bundle: bundle, comment: "Settings search keywords for False Color on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the overlay that shows the preview's brightness as colors with a legend (issue #207). Keep both spellings of colour where your language has them.")
         case .showProcessedMarker:
-            LocalizedStringResource("Search keywords: Show Processed Marker", defaultValue: "no RAW, processing", bundle: bundle, comment: "Settings search keywords for Show Processed Marker, separated by commas. Not shown on screen. RAW is a file format name.")
+            LocalizedStringResource("Search keywords: Show Processed Marker", defaultValue: "no RAW, processing", bundle: bundle, comment: "Settings search keywords for Show Processed Marker: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. RAW is a file format name.")
         default:
             nil
         }
@@ -971,13 +1020,13 @@ struct CameraPointer: Identifiable, Equatable {
         var text: LocalizedStringResource {
             switch self {
             case .besideLenses:
-                LocalizedStringResource("On the camera, beside the lenses", bundle: SettingsText.bundle, comment: "Settings search: where a camera control is. The Manual Controls button sits beside the lens buttons.")
+                LocalizedStringResource("On the camera, beside the lenses", bundle: SettingsText.bundle, comment: "Settings search: where a camera control is, for the Manual Controls button in the lens row. A whole phrase, shown under the control's name.")
             case .aboveShutter:
                 LocalizedStringResource("On the camera, above the shutter", bundle: SettingsText.bundle, comment: "Settings search: where a camera control is. The drive modes (Timer, Burst, Interval) are in a row above the shutter.")
             case .inIntervalShooting:
                 LocalizedStringResource("On the camera, in Interval Shooting above the shutter", bundle: SettingsText.bundle, comment: "Settings search: where a camera control is. Astro is a switch at the head of Interval Shooting, the sheet the Interval word in the row above the shutter opens.")
             case .inQ:
-                LocalizedStringResource("In Q", bundle: SettingsText.bundle, comment: "Settings search: the control is a tile of the Q panel on the camera, opened with the Q button. Keep the letter Q.")
+                LocalizedStringResource("In Q", bundle: SettingsText.bundle, comment: "Settings search: where a camera control is, for a control that is a tile in the Quick Menu, for example Flash. Q is the letter on the Quick Menu button beside the shutter: keep \"Q\" unchanged.")
             }
         }
     }
@@ -1105,7 +1154,8 @@ enum SettingsSearch {
         var hasFrontCamera = true
         /// Whether the app can tag a location.
         var offersLocation = true
-        /// Whether a lens has no Bayer RAW, so the Processed marker applies.
+        /// Whether a lens has no Bayer RAW, so the Processed marker and Show No RAW on Lens Buttons
+        /// (issue #267) apply.
         var offersProcessedMarker = false
         /// Whether a lens without Bayer RAW lets apps turn its distortion correction off, so the
         /// Distortion Correction switch changes something (``offersDistortionCorrection(on:)``).
@@ -1140,6 +1190,9 @@ enum SettingsSearch {
         /// (``SwiftUICore/EnvironmentValues/openPhotosApp``), not in the Lock Screen camera
         /// (issue #263).
         var offersLastPhotoOpens = true
+        /// Whether Settings has Picture Styles: not in the Lock Screen camera, which applies no
+        /// style (plan decision PS22).
+        var offersPictureStyles = true
 
         /// Creates the availability.
         ///
@@ -1161,13 +1214,15 @@ enum SettingsSearch {
         ///   - offersShutterSoundRow: Whether the system allows silence, so the Shutter Sound
         ///     switch exists; `true` when not known.
         ///   - offersLastPhotoOpens: Whether the app can open Photos, so Last Photo Opens applies.
+        ///   - offersPictureStyles: Whether Settings has Picture Styles.
         init(
             hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true,
             offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersDistortionCorrection: Bool = false,
             offersLiveActivity: Bool = false,
             offersAstro: Bool = false, offersKeepScreenOn: Bool = true,
             offersPinch: Bool = false, offersAssistantAccessPage: Bool = true, offersRateOrReview: Bool = false,
-            offersHelp: Bool = false, offersShutterSoundRow: Bool = true, offersLastPhotoOpens: Bool = true
+            offersHelp: Bool = false, offersShutterSoundRow: Bool = true, offersLastPhotoOpens: Bool = true,
+            offersPictureStyles: Bool = true
         ) {
             self.hasPresets = hasPresets
             self.offersPhotoSize = offersPhotoSize
@@ -1184,6 +1239,7 @@ enum SettingsSearch {
             self.offersHelp = offersHelp
             self.offersShutterSoundRow = offersShutterSoundRow
             self.offersLastPhotoOpens = offersLastPhotoOpens
+            self.offersPictureStyles = offersPictureStyles
         }
 
         /// Whether the Distortion Correction switch changes anything on these lenses: only on a
@@ -1208,7 +1264,7 @@ enum SettingsSearch {
             case .photoSize: offersPhotoSize
             case .mirrorFrontCamera: hasFrontCamera
             case .detailsLocation: offersLocation
-            case .showProcessedMarker: offersProcessedMarker
+            case .showProcessedMarker, .showNoRAWOnLensButtons: offersProcessedMarker
             case .distortionCorrection: offersDistortionCorrection
             case .liveActivity: offersLiveActivity
             case .keepNightModeAfterAstro: offersAstro
@@ -1219,6 +1275,9 @@ enum SettingsSearch {
             case .help: offersHelp
             case .shutterSound: offersShutterSoundRow
             case .lastPhotoOpens: offersLastPhotoOpens
+            case .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles,
+                .alsoSaveUnmodified:
+                offersPictureStyles
             default: true
             }
         }
@@ -1393,7 +1452,7 @@ struct SettingsSearchResults: View {
                             pointerRow(pointer)
                         }
                     } header: {
-                        Text("On the Camera", bundle: .module, comment: "Settings search: header above results that are controls on the camera, not settings.")
+                        Text("On the Camera", bundle: .module, comment: "Settings search: header above results for camera controls that are not in Settings; each says where the control is.")
                             .accessibilityAddTraits(.isHeader)
                     }
                 }
@@ -1405,7 +1464,7 @@ struct SettingsSearchResults: View {
                     } header: {
                         // Only named when pointers are listed too, as drawn.
                         if !pointers.isEmpty {
-                            Text("In Settings", bundle: .module, comment: "Settings search: header above results that are settings.")
+                            Text("In Settings", bundle: .module, comment: "Settings search: header above results that are settings, each of which opens its page.")
                                 .accessibilityAddTraits(.isHeader)
                         }
                     }
