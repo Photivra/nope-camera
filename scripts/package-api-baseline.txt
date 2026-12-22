@@ -87,6 +87,12 @@ NopeCapture	SystemCameraAuthorization	struct SystemCameraAuthorization
 NopeCapture	SystemCameraAuthorization/currentPermission()	func currentPermission() -> CameraPermission
 NopeCapture	SystemCameraAuthorization/init()	init()
 NopeCapture	SystemCameraAuthorization/requestPermission()	func requestPermission() async -> CameraPermission
+NopeCapture	SystemSaveSignposter	: SaveSignposting
+NopeCapture	SystemSaveSignposter	: Sendable
+NopeCapture	SystemSaveSignposter	: SendableMetatype
+NopeCapture	SystemSaveSignposter	struct SystemSaveSignposter
+NopeCapture	SystemSaveSignposter/begin(_:)	func begin(_ stage: SaveSignpostStage) -> SaveSignpostInterval
+NopeCapture	SystemSaveSignposter/init(brand:)	init(brand: NopeBrand)
 NopeCapture	TemporaryFiles	: Sendable
 NopeCapture	TemporaryFiles	: SendableMetatype
 NopeCapture	TemporaryFiles	final class TemporaryFiles
@@ -2273,6 +2279,7 @@ NopeCore	LightMeter	enum LightMeter
 NopeCore	LightMeter/aperture(forExposureValue:iso:shutter:)	static func aperture(forExposureValue exposureValue: Double, iso: Double, shutter: Double) -> Double
 NopeCore	LightMeter/exposureValue(iso:shutter:aperture:offset:bias:)	static func exposureValue(iso: Double, shutter: Double, aperture: Double, offset: Double, bias: Double = 0) -> Double
 NopeCore	LightMeter/isBeyondScale(_:)	static func isBeyondScale(_ offset: Double) -> Bool
+NopeCore	LightMeter/iso(forExposureValue:aperture:shutter:)	static func iso(forExposureValue exposureValue: Double, aperture: Double, shutter: Double) -> Double
 NopeCore	LightMeter/matchTolerance	static let matchTolerance: Double
 NopeCore	LightMeter/matches(_:)	static func matches(_ offset: Double) -> Bool
 NopeCore	LightMeter/nearest(to:in:)	static func nearest(to value: Double, in series: [Double]) -> Double
@@ -2299,6 +2306,7 @@ NopeCore	LightMeterCalculator/Calculated	: Sendable
 NopeCore	LightMeterCalculator/Calculated	: SendableMetatype
 NopeCore	LightMeterCalculator/Calculated	enum Calculated
 NopeCore	LightMeterCalculator/Calculated/aperture	case aperture
+NopeCore	LightMeterCalculator/Calculated/iso	case iso
 NopeCore	LightMeterCalculator/Calculated/shutter	case shutter
 NopeCore	LightMeterCalculator/Choices	: Equatable
 NopeCore	LightMeterCalculator/Choices	: Sendable
@@ -4070,6 +4078,7 @@ NopeCore	PhotoSaver/pictureStyleOptions	let pictureStyleOptions: PictureStyleRen
 NopeCore	PhotoSaver/plan(for:)	func plan(for settings: MetadataSettings) -> MetadataPlan
 NopeCore	PhotoSaver/save(_:settings:captureDuration:distortionCorrection:)	func save(_ photo: CapturedPhoto, settings: SaveSettings, captureDuration: Duration? = nil, distortionCorrection: DistortionCorrection? = nil) async throws(CaptureError) -> SavedPhoto
 NopeCore	PhotoSaver/shareStaging	let shareStaging: (any SharedFileStaging)?
+NopeCore	PhotoSaver/signposted(by:)	func signposted(by signposter: any SaveSignposting) -> PhotoSaver
 NopeCore	PhotoSaver/softwareName	let softwareName: String
 NopeCore	PhotoSaver/viewer	let viewer: ViewerLimits
 NopeCore	PhotoShortcut	: Equatable
@@ -4564,6 +4573,25 @@ NopeCore	SaveSettings/setFormat(_:isSelected:)	@discardableResult mutating func 
 NopeCore	SaveSettings/showsSteadyHint	var showsSteadyHint: Bool
 NopeCore	SaveSettings/toneCurveWithStyles	var toneCurveWithStyles: Bool { get set }
 NopeCore	SaveSettings/whenSharing	var whenSharing: WhenSharing
+NopeCore	SaveSignpostInterval	: Sendable
+NopeCore	SaveSignpostInterval	: SendableMetatype
+NopeCore	SaveSignpostInterval	struct SaveSignpostInterval
+NopeCore	SaveSignpostInterval/end()	func end()
+NopeCore	SaveSignpostInterval/init(ending:)	init(ending: @escaping @Sendable () -> Void)
+NopeCore	SaveSignpostStage	: CaseIterable
+NopeCore	SaveSignpostStage	: Equatable
+NopeCore	SaveSignpostStage	: Hashable
+NopeCore	SaveSignpostStage	: RawRepresentable
+NopeCore	SaveSignpostStage	: Sendable
+NopeCore	SaveSignpostStage	: SendableMetatype
+NopeCore	SaveSignpostStage	enum SaveSignpostStage
+NopeCore	SaveSignpostStage/readBack	case readBack
+NopeCore	SaveSignpostStage/save	case save
+NopeCore	SaveSignpostStage/sign	case sign
+NopeCore	SaveSignposting	: Sendable
+NopeCore	SaveSignposting	: SendableMetatype
+NopeCore	SaveSignposting	protocol SaveSignposting : Sendable
+NopeCore	SaveSignposting/begin(_:)	func begin(_ stage: SaveSignpostStage) -> SaveSignpostInterval
 NopeCore	SaveTimings	: Equatable
 NopeCore	SaveTimings	: Sendable
 NopeCore	SaveTimings	: SendableMetatype

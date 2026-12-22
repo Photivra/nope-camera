@@ -250,6 +250,8 @@ public struct SettingsScreen: View {
             }
             .navigationDestination(for: SettingsPage.self) { page in
                 destination(page)
+                    // Pushed pages keep the inline title (issue #285).
+                    .environment(\.isPushedPage, true)
                     .nightBarBack()
                     .toolbar { HelpToolbarItem(screen: page.rawValue, isNightMode: settings.isNightModeOn) }
                     .lockScreenCopyNotice()
@@ -270,6 +272,12 @@ public struct SettingsScreen: View {
         }
         .lockScreenCopyAnnouncements()
         .guideSheet(isPresented: $showsGuide, lenses: lenses)
+        // Open Quick Start from Siri and Shortcuts (issue #195): the guide, as its row opens it.
+        .onChange(of: navigation.opensGuide, initial: true) { _, opens in
+            guard opens else { return }
+            navigation.guideOpened()
+            showsGuide = true
+        }
         .environment(navigation)
         // Help inside Settings is pushed (`docs/design/manual-1.1.md`, 5.2), and a topic's Open in
         // Settings moves to the setting in this stack. The availability is this screen's, so
@@ -644,10 +652,7 @@ public struct SettingsScreen: View {
             ExplainedToggle(
                 isOn: Binding(get: { settings.showsLiveActivity }, set: { settings.setShowsLiveActivity($0) }),
                 title: Text(SettingsText.liveActivity),
-                explanation: Text(
-                    "Shows a series' progress on the Lock Screen and in the Dynamic Island when you leave Photivra Nope Camera. Counts only; the app sends nothing.",
-                    tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Live Activity switch. Privacy wording: the Live Activity shows only counts and nothing is sent. Lock Screen and Dynamic Island are names of iOS features: use their names in the language's iOS. No default note. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release. \"the app sends nothing\": iOS itself may show the Live Activity on other devices (see Live Activities on Other Devices). Draft for the Honesty review."))
+                explanation: Text(SettingsText.liveActivityExplanation))
             .settingsRow(.liveActivity)
         default:
             EmptyView()

@@ -2816,6 +2816,9 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Photo Details | signing off, scrolled to the signature explanation | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testDetailsSignatureStates` |
 | Photo Details | signing on, scrolled to Files | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testLastPhotoDetailsListWhatWasSaved` |
 | Photo Details | signing on, scrolled to the left-out details (Off in Settings) | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testLastPhotoDetailsListWhatWasSaved` |
+| Photo Details | manual camera photo, large sheet title | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testWhatsInThisPhotoTitleIsTheLargeTitle` |
+| Photo Details | manual camera photo, large sheet title | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testWhatsInThisPhotoTitleIsTheLargeTitle` |
+| Photo Details | manual camera photo, large sheet title | largest | left to right | dark | both | all | `NopeAppUITests/testWhatsInThisPhotoLargeTitleAtTheLargestTextSize` |
 | Photo Details › RAW (DNG) | every tag of the RAW, groups closed | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testDetailsEveryTagPage` |
 | Photo Details › RAW (DNG) | every tag of the RAW, groups closed | default | left to right | dark | iPad | all but contrast, Dynamic Type (test choice) | `NopeAppUITests/testDetailsOnIPad` |
 | Photo Details › RAW (DNG) | every tag of the RAW, groups closed | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testDetailsEveryTagPage` |
@@ -2899,6 +2902,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Manual Tools › Light Meter | manual shutter, For This Photo with Use | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testUseSetsTheManualValue` |
 | Manual Tools › Light Meter | reading held | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testHoldKeepsTheReading` |
 | Manual Tools › Light Meter | reading held, Calculate Aperture, result outside the range | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testCalculateAndAResultOutsideTheRange` |
+| Manual Tools › Light Meter | reading held, Calculate ISO, nearest third | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testCalculateTheISO` |
+| Manual Tools › Light Meter | reading held, Calculate ISO as a menu row | largest | right to left | Night Mode | both | all but contrast (after a scroll) | `NopeAppUITests/testCalculateTheISOAtTheLargestTextSizeNightModeAndRightToLeft` |
 | Manual Tools › Light Meter | scrolled to the end (Readings are approximate) | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testLightMeterPageFollowsTheReading` |
 | Manual Tools › Light Meter | scrolled to the end (Readings are approximate) | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testLightMeterAtTheLargestTextSize` |
 | Manual Tools › Light Meter | scrolled to What This Measures | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testLightMeterAtTheLargestTextSize` |
@@ -6052,7 +6057,8 @@ Device check 28 (the timing and energy of 1.1.0's capture speed work, plan 3.56)
 check 39 (zero shutter lag) read the capture's stages from signposts. Every build has them,
 Release included, because the check compares the build from the Mac with the released 1.0.0.
 `SystemCaptureHardware` marks them in Instruments' Points of Interest (subsystem
-`com.photivra.nope`). Privacy: a signpost records only a stage's name and time, and whether zero
+`com.photivra.nope`), and `SystemSaveSignposter` marks the save path's stages there too
+(`SaveSignpostStage`; `SaveSignpostTests` keeps their names stable). Privacy: a signpost records only a stage's name and time, and whether zero
 shutter lag was on; no photo data, metadata or setting value. Nothing leaves the device unless
 the person records it with Instruments.
 
@@ -6066,6 +6072,9 @@ the person records it with Instruments.
 | Reference RAW data | Interval | The system's own DNG, flattened once to keep its RAW image data for the read-back |
 | RAW clipping | Interval | The clipped photosites counted from the sensor buffer (`RAWClippingMeter`) |
 | Save preview | Interval | Debug builds only: the Last Photo viewer's preview (see "Burst rate") |
+| Read back | Interval | `PhotoSaver` reads one finished file back and checks it against its allowlist; once for each file, and again for a signed file (issue #254) |
+| Sign | Interval | `PhotoSaver` signs one file with Content Credentials, when signing is on; ends whether or not the signature was made (issue #254) |
+| Save | Interval | `PhotoSaver` adds the photo's files to Photos (`PhotoLibrary.add`), once for each photo (issue #254) |
 
 "zero shutter lag on" means the output had it on and the photo was an ordinary RAW photo it can
 apply to (`CapturePolicy.zeroShutterLagMayApply`): not a bracket frame, not a manual exposure,

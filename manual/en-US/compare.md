@@ -27,7 +27,7 @@ combine several frames.
 
 1. Choose **{ui:This App Only}**, **{ui:Split}** or the phone's side alone.
 2. In **{ui:Split}**, drag the divider. Pinch to zoom both photos together.
-3. Tap **{ui:Details}** to see what each file holds, side by side.
+3. Tap **{ui:Details}** to see what each photo is and what each file holds, side by side.
 4. Tap the checkmark, **{ui:Done}**. {ui:Not saved: it is discarded when you close this view.}
 
 ## Good to know {#notes}

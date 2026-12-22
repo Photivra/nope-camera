@@ -468,8 +468,7 @@ struct BracketSheet: View {
                     exposureSections
                 }
             }
-            .navigationTitle(BracketText.settings)
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetTitle(BracketText.settings)
             // Done is in the top bar after the "?", as on every sheet (decision 128 (a)).
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

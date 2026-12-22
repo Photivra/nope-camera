@@ -43,4 +43,4 @@ See [When a lens says Processed](topic:processed-marker).
   [save a HEIF or JPEG copy](topic:save-copies).
 - While a copy is saved, **{ui:Formats}** also shows **{ui:Style in Use}** for
   [picture styles](topic:picture-styles).
-- The RAW file is never ProRAW, and frames are never merged into it.
+- The RAW file is one frame, never several frames merged into one.

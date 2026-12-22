@@ -7,10 +7,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Siri and Shortcuts: Open Help and Open Quick Start open the app at Help's home page or with Quick Start, also by saying “Open Help in nope.” or “Open Quick Start in nope.”. They change nothing, so they work while Assistant Access is off (#195).
 - Distortion Correction is a new setting in Settings › Photos, off by default, offered on a device with a lens that can't save RAW and lets apps turn the camera's distortion correction off. On, that lens's processed photos are corrected by the camera, and the processing note and the photo's details say so. RAW files are never corrected and keep their lens correction instructions, under Lens Correction Instructions, so editors can correct them; no file records the setting (#206).
 - Show No RAW on Lens Buttons is a new switch in Settings › Camera, on by default, offered on a device with a lens that can't save RAW. Off, that lens's button, the lens row and the pinch label no longer say "No RAW"; the format status still says when a photo won't be RAW, and VoiceOver still reads why. Presets save it (#267).
 - Seven very dark themes, each beside the theme it darkens in Appearance: Dark Pink, Dark Green, Dark Red, Dark Blue, Dark Orange, Dark Purple and Dark Gray. Their text is white (yellow in Dark Purple), and their contrast is checked as for the other themes (#257).
 - The histogram, the false-color legend and the live camera readout can each be moved: touch and hold one until it lifts, drag it, and it stays where you let go, inside the picture and off every control and the other overlays. VoiceOver, Voice Control and Switch Control have Move Up, Move Down, Move Leading, Move Trailing and Move to Original Place. The iPhone upright, the iPhone on its side and iPad each keep their own places; presets save them, and Factory Defaults puts them back. A preset saved before 1.2.0 leaves them as they are (#259).
+- Light Meter: for another camera, Calculate can now work out the ISO from an aperture and a shutter speed, to the nearest third of a stop with the exact value under it; outside ISO 25 to 6400 it shows the exact value alone (#256).
 - Package: a signed processed photo that an app asks for at balanced or quality prioritization names the IPTC digital source type `computationalCapture`; every other file keeps `digitalCapture`, including every file Photivra Nope Camera saves (#206).
 
 ### Changed
@@ -19,6 +21,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - HEIF and JPEG copies are always saved at maximum quality, and the HEIF Compression and JPEG Compression choices are removed. The processed photo of a lens without RAW and the DNG's preview for file browsers are also saved at maximum quality, and the preview's size limit is raised from 300,000 bytes to 1,048,576 bytes so it fits, so each DNG can be up to about 0.7 MB larger (#206).
 - Appearance: every theme name is one word or a dark version of one; Hot Pink is now Pink and Purple and Yellow is now Purple. Only the names change: a chosen theme and saved presets keep working. White now sits beside Standard (#298).
 - Help: the Last Photo and Appearance topics no longer mention version 1.0.
+- Settings: the Live Activity switch's explanation names the Dynamic Island only for iPhones that have one (#282).
+- Siri and Shortcuts: the light and night mode each have one action with On or Off, Turn the Light On or Off and Set Night Mode, so Help and Quick Start fit Apple's limit of ten Siri shortcuts. The spoken phrases are unchanged, and shortcuts made with Turn On the Light, Turn Off the Light or the earlier Set Night Mode keep working (#195).
+- Help: Shoot RAW and the processing topic say the RAW is one frame, never several frames merged into one, instead of naming ProRAW (#283).
+- Sheets with Help and Done, such as What's in This Photo, show their title as a large title under the top bar, in the same place on every iPhone, growing with the text size (#285).
+- About and Licenses says that most of the app's code and documentation was written with Claude, an AI model made by Anthropic, and that the app adds no AI image processing to photos, in the website's words (#318).
+- About: the Send Feedback note says plainly how email is used and kept, as the support page does (#326).
 - Website: Help and support are one section, led by the links to Help; the home page's tagline reads as plain text on phones; the pronunciation and a note that the app was built with Claude are among the support page's common questions.
 - Help and website: a new Help topic, "The viewfinder is a preview", explains that the camera screen shows the live preview iOS processes, so a saved photo can differ in contrast, color, noise and sharpness; the camera screen topic and the topic on how HEIF and JPEG copies are developed link to it, and the support page answers it among its common questions (#351).
 - Website: the header and footer of every page link to the app's App Store page.
@@ -59,9 +67,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Picture styles: a library of the person's own `.cube` tables (`PictureStyleLibrary`, `PictureStyles`, `PictureStyleFileStore`, `PictureStyleBackup`), applied to copies in a color space the app chooses (`ColorTableSpace`, `PictureStyleRenderingOptions`), named in the signature only behind a switch (`MetadataSettings.namesPictureStyle`). Presets save which styles are on (`SettingsPreset.enabledPictureStyles`). Before 1.2.0 shipped, `CopyLook`'s initializer gained `colorTableSpace`, `PhotoFile`'s gained `pictureStyle`, and `SettingsPreset` and `SettingsPresets` gained optional style parameters.
 - New in the stable interface: `AutoControlIntent.dismissSteadyHint` closes the steady hint until the shutter is fast enough again (issue #258); `CameraIntent.clearReleasedPhotos`, `CameraModel.canClearReleasedPhotos` and `SessionPhoto.isReleased` clear the records of photos the app no longer holds (issue #327). The baseline in `scripts/package-api-baseline.txt` records them.
 - `NopeCore` can keep the places of overlays a person moves over the picture: `OverlayPlace`, `OverlayPlaces` (by `MovableOverlay` and `OverlayLayout`, stored in `OverlayOptions.places` and in presets), and the placement rules in `OverlayPlacement` (`OverlayFrame`, `OverlayStep`, `OverlayRegion`), all new in the stable interface (#259).
+- The save path marks its Save, Sign and Read back stages as intervals in Instruments' Points of Interest, beside the capture's signposts: `PhotoSaver.signposted(by:)` with `SystemSaveSignposter`, or any `SaveSignposting`. A signpost records only the stage's name and time (#254).
 
 ### Fixed
 - Details in Each Photo: after location access is declined, the note on how to allow it shows every time; a check of the access made as the page opened could finish later and hide it (issue #339).
+- Compare: the text that says what each photo is moved from under the pictures to the top of Details. On iPhones 402 points wide or narrower, the bottom edge of the screen cut it. At the default text size Compare now fits without scrolling (issue #290).
 
 ## [1.1.0] - 2026-12-14
 

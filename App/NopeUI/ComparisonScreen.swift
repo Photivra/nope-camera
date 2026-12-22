@@ -7,8 +7,8 @@ import SwiftUI
 ///
 /// It covers the whole screen while `CameraModel.comparison` is presented. It opens on the
 /// pictures (the divider, a choice of the app's photo only, split or phone only, and zoom); its Details
-/// button pushes a native list of the metadata, grouped by how it differs. Each side says exactly
-/// what it is.
+/// button pushes a native list of what each side is and the metadata, grouped by how it differs.
+/// Each side says exactly what it is: its name on the pictures, and in words at the top of Details.
 ///
 /// Privacy: the phone's version is shown only here and is never saved, shared or copied: the view
 /// has no save, share or copy control, its text can't be selected, and its contents are hidden
@@ -141,6 +141,11 @@ struct ComparisonNavigation<Content: View>: View {
     var body: some View {
         NavigationStack {
             content
+                // In the bar, not the sheets' large title (`sheetTitle(_:)`): Compare covers the
+                // whole screen, its design draws the title in the bar over a full-width picture
+                // (docs/design/screens/sheet-compare.png), and the large title's 52 points
+                // narrowed the picture to 368 of 402 points on the iPhone 18 Pro Simulator and
+                // 330 of 375 on the iPhone 13 mini (iOS 27.2; issue #290).
                 .navigationTitle(ComparisonText.title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -166,8 +171,8 @@ enum ComparisonView: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
-/// The pictures: both photos lined up, with the divider, the view choice, zoom, and what
-/// each side is.
+/// The pictures: both photos lined up, with the divider, the view choice, zoom, and which side is
+/// saved.
 struct ComparisonPicturesView: View {
     /// The comparison.
     let result: PhotoComparison
@@ -261,13 +266,14 @@ struct ComparisonPicturesView: View {
                 ComparisonSavedStatus()
                     .padding(.horizontal, NopeSpace.m)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { statusHeight = $0 }
-                ComparisonSidesDescription(result: result)
-                    .padding(.horizontal, NopeSpace.m)
             }
             // The pictures start right under the bar, as in docs/design/screens/sheet-compare.
             .padding(.bottom, NopeSpace.m)
         }
-        // The description continues below the fold; the flash shows that the view scrolls.
+        // Everything fits at the default text size (``maximumPictureWidth``), so nothing is cut by
+        // the lower edge and the view doesn't move; what each side is, is on Details (issue #290).
+        // At the largest text sizes it scrolls, and the flash shows that it does.
+        .scrollBounceBehavior(.basedOnSize)
         .scrollIndicatorsFlash(onAppear: true)
         // The scroll view's own height, which already leaves out the bar and the Home indicator:
         // subtracting its safe area insets as well left 574 of 724 points on the iPhone 18 Pro
@@ -707,8 +713,9 @@ struct ComparisonSavedStatus: View {
     }
 }
 
-/// What each side of the comparison is, in plain words. Which side is saved is said once, in
-/// ``ComparisonSavedStatus`` above it.
+/// What each side of the comparison is, in plain words: the first row of the Details page. Under
+/// the pictures it was cut by the lower edge of a 402-point and a 375-point iPhone (issue #290).
+/// Which side is saved is said once, in ``ComparisonSavedStatus`` under the pictures.
 struct ComparisonSidesDescription: View {
     /// The comparison.
     let result: PhotoComparison
@@ -730,7 +737,7 @@ struct ComparisonSidesDescription: View {
                     PhotoDetailsSections.processing(file.processing)
                         .foregroundStyle(CameraStyle.secondaryText)
                     if file.format == .raw {
-                        Text("Shown here as iOS displays RAW files.", tableName: "Honesty", bundle: .module, comment: "Compare view, when only the RAW was saved: the RAW is displayed with the system's own RAW decoding, not developed by the app RAW is a file format name; iOS is a product name.")
+                        Text("Shown in Compare as iOS displays RAW files.", tableName: "Honesty", bundle: .module, comment: "Compare view's Details page, when only the RAW was saved: Compare displays the RAW with the system's own RAW decoding, not developed by the app. Compare is the name of the screen; RAW is a file format name; iOS is a product name.")
                             .foregroundStyle(CameraStyle.secondaryText)
                     }
                 }
@@ -752,8 +759,8 @@ struct ComparisonSidesDescription: View {
     }
 }
 
-/// The details: the metadata of the app's file and the phone's version, grouped by how they
-/// differ, with identifying values hidden until the person asks.
+/// The details: what each side is, then the metadata of the app's file and the phone's version,
+/// grouped by how they differ, with identifying values hidden until the person asks.
 struct ComparisonDetailsList: View {
     /// The comparison.
     let result: PhotoComparison
@@ -769,9 +776,12 @@ struct ComparisonDetailsList: View {
         self.result = result
     }
 
-    /// One section per kind of difference that has entries.
+    /// What each side is, then one section per kind of difference that has entries.
     var body: some View {
         NopeList {
+            Section {
+                ComparisonSidesDescription(result: result)
+            }
             Section {
                 Text("What each file holds, read on this device. Values are shown on this screen only: nothing is stored or copied.", tableName: "Honesty", bundle: .module, comment: "Introduction of the compare view's Details tab. Must not claim more than the English.")
                     .fixedSize(horizontal: false, vertical: true)

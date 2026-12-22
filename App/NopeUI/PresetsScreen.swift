@@ -84,7 +84,7 @@ struct PresetsScreen: View {
                 }
             }
         }
-        .navigationTitle(PresetText.title)
+        .sheetTitle(PresetText.title)
         .navigationDestination(item: $renaming) { id in
             if let preset = presets.saved.first(where: { $0.id == id }) {
                 PresetNameScreen(presets: presets, camera: camera, editing: preset)

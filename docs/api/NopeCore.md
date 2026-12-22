@@ -26033,6 +26033,23 @@ keeps counting.
 
 - Parameter offset: The offset, in EV.
 
+## `LightMeter/iso(forExposureValue:aperture:shutter:)`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+static func iso(forExposureValue exposureValue: Double, aperture: Double, shutter: Double) -> Double
+```
+
+The ISO that gives an exposure value at an f-number and exposure time (issue #256): the
+exposure equation solved for ISO, ISO = 100 × N² ÷ (t × 2^EV).
+
+- Parameters:
+  - exposureValue: The scene's exposure value, in EV at ISO 100.
+  - aperture: The f-number.
+  - shutter: The exposure time, in seconds.
+- Returns: The ISO.
+
 ## `LightMeter/matchTolerance`
 
 public, declared in `Sources/NopeCore/LightMeter.swift`
@@ -26080,11 +26097,13 @@ public, declared in `Sources/NopeCore/LightMeter.swift`
 static func otherCamera(exposureValue: Double, calculator: LightMeterCalculator.Choices) -> OtherCameraResult
 ```
 
-The value For Another Camera works out from the reading and the person's other two values.
+The value For Another Camera works out from the reading and the person's other two values:
+the shutter from the ISO and the aperture, the aperture from the ISO and the shutter, or
+the ISO from the aperture and the shutter (issue #256).
 
 - Parameters:
   - exposureValue: The scene's exposure value, in EV at ISO 100.
-  - calculator: The ISO, the value given, and which value is worked out.
+  - calculator: The values given, and which value is worked out.
 - Returns: The worked-out value.
 
 ## `LightMeter/otherCameraApertureValues`
@@ -26250,8 +26269,8 @@ Conforms to: `Copyable`, `Escapable`, `Observable`, `Sendable`.
 @MainActor final class LightMeterCalculator
 ```
 
-The choices of For Another Camera (section 36.5): the film or sensor ISO, the value given and
-which value is worked out. Kept for the session only, as the design asks: never stored, so a
+The choices of For Another Camera (section 36.5): the film or sensor ISO, the aperture and the
+shutter, of which two are given, and which value is worked out (issue #256). Kept for the session only, as the design asks: never stored, so a
 new launch starts again at ISO 100, f/8 and Shutter worked out.
 
 Stability: stable since 1.2.
@@ -26277,6 +26296,16 @@ case aperture
 ```
 
 The aperture, from the ISO and the shutter.
+
+## `LightMeterCalculator/Calculated/iso`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+case iso
+```
+
+The ISO, from the aperture and the shutter (issue #256).
 
 ## `LightMeterCalculator/Calculated/shutter`
 
@@ -26308,7 +26337,7 @@ public, declared in `Sources/NopeCore/LightMeter.swift`
 var aperture: Double
 ```
 
-The f-number given, used when the shutter is worked out.
+The f-number given, used when the shutter or the ISO is worked out.
 
 ## `LightMeterCalculator/Choices/calculates`
 
@@ -26344,7 +26373,7 @@ public, declared in `Sources/NopeCore/LightMeter.swift`
 var iso: Double
 ```
 
-The film or sensor ISO.
+The film or sensor ISO given, used when the shutter or the aperture is worked out.
 
 ## `LightMeterCalculator/Choices/shutter`
 
@@ -26354,7 +26383,7 @@ public, declared in `Sources/NopeCore/LightMeter.swift`
 var shutter: Double
 ```
 
-The exposure time given, in seconds, used when the aperture is worked out.
+The exposure time given, in seconds, used when the aperture or the ISO is worked out.
 
 ## `LightMeterCalculator/Choices/start`
 
@@ -40010,7 +40039,7 @@ public, declared in `Sources/NopeCore/LightMeter.swift`
 let exact: Double
 ```
 
-The exact value: seconds or an f-number.
+The exact value: seconds, an f-number or an ISO.
 
 ## `OtherCameraResult/init(exact:series:stopsPerRatio:)`
 
@@ -40025,7 +40054,7 @@ Works out the nearest third.
 - Parameters:
   - exact: The exact value.
   - series: The marked values, smallest first.
-  - stopsPerRatio: How many stops a doubling of the value is: 1 for time, 2 for an
+  - stopsPerRatio: How many stops a doubling of the value is: 1 for time and ISO, 2 for an
     f-number.
 
 ## `OtherCameraResult/nearestThird`
@@ -40037,7 +40066,7 @@ let nearestThird: Double?
 ```
 
 The nearest marked third of a stop, or `nil` when the exact value is outside the series
-(30 s to 1/8000 s, or f/1 to f/32), where only the exact value is shown.
+(30 s to 1/8000 s, f/1 to f/32, or ISO 25 to 6400), where only the exact value is shown.
 
 ## `OutputColorSpace`
 
@@ -45797,6 +45826,23 @@ let shareStaging: (any SharedFileStaging)?
 Writes the files a share hands to the share sheet, and removes them (issue #132), or
 `nil` when this pipeline can't share: then Share… is not offered.
 
+## `PhotoSaver/signposted(by:)`
+
+public, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+func signposted(by signposter: any SaveSignposting) -> PhotoSaver
+```
+
+The same pipeline, with its Save, Sign and Read back stages marked as intervals by the
+signposter (issue #254; `docs/TESTING.md`, "Capture timing"). Nothing else changes: the
+signposter only sees each stage's start and end.
+
+Stability: stable since 1.2.
+
+- Parameter signposter: Marks the stages, such as `NopeCapture`'s `SystemSaveSignposter`.
+- Returns: The pipeline with the signposter.
+
 ## `PhotoSaver/softwareName`
 
 public, declared in `Sources/NopeCore/PhotoSaver.swift`
@@ -50523,6 +50569,123 @@ var whenSharing: WhenSharing
 What Share… in the Last Photo viewer shares (When Sharing, issue #132). As Saved unless
 set. Like ``neutralFileNames`` it travels to ``CameraModel/saveSettings`` and is never
 encoded: ``NopeSettings`` stores it under its own key.
+
+## `SaveSignpostInterval`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+struct SaveSignpostInterval
+```
+
+One interval begun by a ``SaveSignposting``, ended once.
+
+Stability: stable since 1.2.
+
+## `SaveSignpostInterval/end()`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+```swift
+func end()
+```
+
+Ends the interval.
+
+## `SaveSignpostInterval/init(ending:)`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+```swift
+init(ending: @escaping @Sendable () -> Void)
+```
+
+Creates an interval.
+
+- Parameter ending: Ends the interval. ``end()`` calls it.
+
+## `SaveSignpostStage`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `RawRepresentable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum SaveSignpostStage
+```
+
+A stage of the save path that is marked as an interval in Instruments' Points of Interest
+(issue #254), beside the capture's own signposts (`docs/TESTING.md`, "Capture timing").
+
+Stability: stable since 1.2.
+
+The names are stable: the timing method in `docs/TESTING.md` reads them, so a renamed stage
+breaks the method. Privacy: a signpost records only the stage's name and its start and end
+times; no photo data, metadata or setting value.
+
+## `SaveSignpostStage/readBack`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+```swift
+case readBack
+```
+
+Reading one finished file back and checking it against its allowlist.
+
+## `SaveSignpostStage/save`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+```swift
+case save
+```
+
+Adding the finished files to Photos (``PhotoLibrary/add(_:)``).
+
+## `SaveSignpostStage/sign`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+```swift
+case sign
+```
+
+Signing one file with Content Credentials (``PhotoSigning/sign(_:)``).
+
+## `SaveSignposting`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+protocol SaveSignposting : Sendable
+```
+
+Marks the stages of ``PhotoSaver``'s save path as intervals (issue #254).
+
+Stability: stable since 1.2.
+
+`NopeCore` imports only Foundation, so the signposts themselves are made by an adapter:
+`NopeCapture`'s `SystemSaveSignposter` marks them with `OSSignposter` in the app's subsystem.
+Give one to a pipeline with ``PhotoSaver/signposted(by:)``. Tests pass a recorder.
+
+## `SaveSignposting/begin(_:)`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+```swift
+func begin(_ stage: SaveSignpostStage) -> SaveSignpostInterval
+```
+
+Begins an interval for a stage.
+
+- Parameter stage: The stage that is starting.
+- Returns: The interval, which the saver ends once the stage is over, whether it
+  succeeded or not.
 
 ## `SaveTimings`
 

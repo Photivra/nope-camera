@@ -44,6 +44,10 @@ public struct PhotoSaver: Sendable {
     /// Reads the monotonic clock, for the timings in the details.
     private let now: @Sendable () -> ContinuousClock.Instant
 
+    /// Marks the Save, Sign and Read back stages in Instruments (issue #254), or `nil` for no
+    /// signposts. Set by ``signposted(by:)``.
+    private var signposter: (any SaveSignposting)?
+
     /// Writes the files a share hands to the share sheet, and removes them (issue #132), or
     /// `nil` when this pipeline can't share: then Share… is not offered.
     public let shareStaging: (any SharedFileStaging)?
@@ -148,6 +152,20 @@ public struct PhotoSaver: Sendable {
         self.thumbnailer = thumbnailer
         self.previewer = previewer
         self.now = now
+    }
+
+    /// The same pipeline, with its Save, Sign and Read back stages marked as intervals by the
+    /// signposter (issue #254; `docs/TESTING.md`, "Capture timing"). Nothing else changes: the
+    /// signposter only sees each stage's start and end.
+    ///
+    /// Stability: stable since 1.2.
+    ///
+    /// - Parameter signposter: Marks the stages, such as `NopeCapture`'s `SystemSaveSignposter`.
+    /// - Returns: The pipeline with the signposter.
+    public func signposted(by signposter: any SaveSignposting) -> PhotoSaver {
+        var saver = self
+        saver.signposter = signposter
+        return saver
     }
 
     /// The metadata plan for a set of choices, with the app's name and version, its metadata
@@ -262,7 +280,7 @@ public struct PhotoSaver: Sendable {
         let start = now()
         // Also Save Unmodified (PS23): each unmodified copy is its own item in Photos, added in
         // the same change as the photo's own files.
-        try await library.add(
+        try await addToLibrary(
             PhotoLibraryAsset.assets(for: finished.map(\.file), pairing: settings.rawPairing, name: name)
                 + finishedUnmodified.map { PhotoLibraryAsset(primary: $0, name: name) })
         timings.save = now() - start
@@ -479,12 +497,28 @@ public struct PhotoSaver: Sendable {
         _ file: PhotoFile, signed: Bool, plan: MetadataPlan, rawImageData: Data?, timings: inout SaveTimings
     ) throws(CaptureError) -> MetadataReadBack {
         let start = now()
-        defer { timings.add(now() - start, to: \.readBack) }
+        let signpost = signposter?.begin(.readBack)
+        defer {
+            signpost?.end()
+            timings.add(now() - start, to: \.readBack)
+        }
         let readBack = try reader.readBack(file)
         let violations = MetadataVerifier.violations(
             in: readBack, allowlist: plan.allowlist(for: file.format, signed: signed), expectedRawImageData: rawImageData)
         guard violations.isEmpty else { throw .metadataNotAllowed }
         return readBack
+    }
+
+    /// Adds the files to Photos inside the Save interval.
+    ///
+    /// Side effects: may show the add-only Photos prompt; adds the photo to Photos.
+    ///
+    /// - Parameter assets: The files, paired as the settings ask.
+    /// - Throws: The library's ``CaptureError/photosAccessDenied`` or ``CaptureError/saveFailed``.
+    private func addToLibrary(_ assets: [PhotoLibraryAsset]) async throws(CaptureError) {
+        let signpost = signposter?.begin(.save)
+        defer { signpost?.end() }
+        try await library.add(assets)
     }
 
     /// Builds the files to save: the DNG and the developed formats for a RAW photo, or the
@@ -591,7 +625,11 @@ public struct PhotoSaver: Sendable {
         guard isOn else { return .notSigned(.turnedOff) }
         guard let signer else { return .notSigned(.unavailable) }
         let start = now()
-        defer { timings.add(now() - start, to: \.sign) }
+        let signpost = signposter?.begin(.sign)
+        defer {
+            signpost?.end()
+            timings.add(now() - start, to: \.sign)
+        }
         do {
             return .signed(try await signer.sign(file))
         } catch {
