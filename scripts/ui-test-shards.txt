@@ -779,6 +779,7 @@
 8 4 NopeAppUITests/testHonestyLimitsAtTheLargestTextSizeRightToLeftAndInNightMode 451 356
 6 7 NopeAppUITests/testSettingsSearchFindsHonestyByItsNewWords 106 99
 4 1 NopeAppUITests/testHonestyLimitsEntriesAreThereInOrder 80 73
+2 7 NopeAppUITests/testHonestyHeadingsGrowWithTheTextSize 63e 79e
 2 - NopeAppUITests/testEverySettingsPageHelpOpensItsTopic 240 -
 8 - NopeAppUITests/testGuideOpenHelpOpensHelpAfterTheGuideCloses 63 -
 5 2 NopeAppUITests/testHelpControlsPassAudits 186 162
