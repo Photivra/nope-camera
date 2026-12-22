@@ -61,7 +61,7 @@ enum FactorySettingsConfig {
             // 2026-12-19): off, so the camera's geometric correction stays off on every lens that
             // lets apps turn it off, as in 1.1.0. It never changes a DNG.
             correctsDistortion: false,
-            // Match Your Meter (issue #391; the maintainer, 2026-12-22): off, so the Light Meter
+            // Calibration (issue #391; the maintainer, 2026-12-22): off, so the Light Meter
             // shows the camera's own reading until the person sets an adjustment.
             meterMatch: .off)
     }

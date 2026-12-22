@@ -22,7 +22,7 @@ extension EnvironmentValues {
 ///   Viewfinder Overlays, Show Processed Marker, Show Steady Hint (issue #178), Night Mode, Keep
 ///   Night Mode After Astro (where the device offers Astro), Red Viewfinder, Keep Screen On and
 ///   Dim After (not in the Lock Screen camera), Live Activity;
-/// - Light Meter: Match Your Meter (issue #391), where the camera reports exposure readings;
+/// - Light Meter: Calibration (issue #391), where the camera reports exposure readings;
 /// - More: Quick Start (issues #117, #237), Help (`docs/design/manual-1.1.md`), Accessibility,
 ///   Honesty, About and Licenses.
 ///
@@ -567,7 +567,7 @@ public struct SettingsScreen: View {
         }
     }
 
-    /// Match Your Meter (issue #391; the maintainer, 2026-12-22): a group of its own after
+    /// Calibration (issue #391; the maintainer, 2026-12-22): a group of its own after
     /// Screen, so people who don't use the Light Meter never meet it on the Light Meter page.
     private var lightMeterSection: some View {
         Section {

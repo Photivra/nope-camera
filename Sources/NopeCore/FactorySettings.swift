@@ -9,7 +9,7 @@ import Foundation
 /// An app turns it into its ``NopeConfiguration/factorySettings`` with
 /// ``NopeSettingsSnapshot/init(factory:)``. A setting added to the package later is a new field
 /// here, which every app then has to write out. Assistant Access, Shutter Sound, When Sharing,
-/// Neutral File Names, the hidden shooting modes, Last Photo Opens and Match Your Meter are part
+/// Neutral File Names, the hidden shooting modes, Last Photo Opens and Calibration are part
 /// of it too, although no preset stores them: they are still settings with a first value.
 ///
 /// Privacy rule (AGENTS.md, "Fail closed"): whatever the app writes here, stored save settings
@@ -96,7 +96,7 @@ public struct FactorySettings: Equatable, Sendable {
     /// It never changes a DNG: RAW captures never have the correction applied
     /// (``DistortionCorrection``).
     public var correctsDistortion: Bool
-    /// Match Your Meter: the stops the Light Meter adds to its reading
+    /// Calibration: the stops the Light Meter adds to its reading
     /// (``NopeSettings/meterMatch``; issue #391).
     public var meterMatch: MeterMatch
 

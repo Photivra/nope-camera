@@ -189,7 +189,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
 
     /// The Light Meter group (issue #391), after Screen: settings of the Light Meter page.
     case lightMeter = "settings.lightMeter"
-    /// The Match Your Meter stepper (issue #391): the stops the Light Meter adds to its reading.
+    /// The Calibration stepper (issue #391): the stops the Light Meter adds to its reading.
     case matchYourMeter = "settings.lightMeter.matchYourMeter"
 
     // More.
@@ -759,8 +759,8 @@ enum SettingsText {
     static let dimAfter = LocalizedStringResource("Dim After", bundle: bundle, comment: "Menu in Settings › Screen, under Keep Screen On, and its Voice Control name: how long the screen waits without a touch or photo before it dims (1, 2 or 5 minutes, or Never). Draft wording for the Honesty review (issue #119).")
     /// "Light Meter", the group header (issue #391): the same string as the page's title.
     static let lightMeter = LocalizedStringResource("Light Meter", bundle: bundle, comment: "Row in Manual Tools, tile in the Quick Menu, and the title of the page they open: a reflected-light meter that uses the camera's own exposure reading.")
-    /// "Match Your Meter" (issue #391).
-    static let matchYourMeter = LocalizedStringResource("Match Your Meter", bundle: bundle, comment: "Settings › Light Meter, stepper and its Voice Control name: the stops the app's Light Meter adds to its reading so it agrees with a light meter the person owns and trusts. Say match, never calibrate.")
+    /// "Calibration" (issue #391).
+    static let matchYourMeter = LocalizedStringResource("Calibration", bundle: bundle, comment: "Settings › Light Meter, stepper and its Voice Control name: the stops the app's Light Meter adds to its reading so it agrees with a light meter the person owns and trusts. Say match, never calibrate.")
     /// "Live Activity".
     static let liveActivity = LocalizedStringResource("Live Activity", bundle: bundle, comment: "Switch and its Voice Control name: shows interval shooting, astro frames, a burst or the self-timer on the Lock Screen and in the Dynamic Island. Live Activity is the name of the iOS feature: use its name in the language's iOS.")
     /// The Live Activity switch's explanation (issue #282, string 539): one wording that is true
@@ -983,7 +983,7 @@ enum SettingsText {
         case .overlaysFalseColor:
             LocalizedStringResource("Search keywords: False Color", defaultValue: "false colour, exposure, brightness, colors, bands, legend, middle gray, highlights, shadows", bundle: bundle, comment: "Settings search keywords for False Color on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the overlay that shows the preview's brightness as colors with a legend (issue #207). Keep both spellings of colour where your language has them.")
         case .matchYourMeter:
-            LocalizedStringResource("Search keywords: Match Your Meter", defaultValue: "light meter, exposure meter, calibrate, calibration, offset, adjust, compare, film", bundle: bundle, comment: "Settings search keywords for Match Your Meter, separated by commas. Not shown on screen: list the words people in your language would type to make the Light Meter agree with a light meter of their own. Calibrate is listed because people search for it, although the app never calls the setting a calibration.")
+            LocalizedStringResource("Search keywords: Calibration", defaultValue: "light meter, exposure meter, calibrate, calibration, match your meter, match, offset, adjust, compare, film", bundle: bundle, comment: "Settings search keywords for Calibration, separated by commas. Not shown on screen: list the words people in your language would type to make the Light Meter agree with a light meter of their own. Calibrate is listed because people search for it, although the app never calls the setting a calibration.")
         case .showProcessedMarker:
             LocalizedStringResource("Search keywords: Show Processed Marker", defaultValue: "no RAW, processing", bundle: bundle, comment: "Settings search keywords for Show Processed Marker: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. RAW is a file format name.")
         default:

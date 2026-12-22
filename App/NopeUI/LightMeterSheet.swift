@@ -25,12 +25,12 @@ import SwiftUI
 ///
 /// | State | What it shows |
 /// | --- | --- |
-/// | Manual Controls off (from Q) | The picture, the reading, Hold, Metering with a footer that says it applies only while the page is open, the group for another camera; no For This Photo |
+/// | Manual Controls off (from Q) | The picture, the reading, Hold, Metering (that it applies only while the page is open is in Help), the group for another camera; no For This Photo |
 /// | Manual Controls on, no manual shutter or ISO | The reading, Metering, the group for another camera |
 /// | A manual shutter or ISO | The same, with For This Photo above the group for another camera |
 /// | Spot | The line "Tap the picture to move the spot." under the picture; a tap moves the square and the reading follows |
 /// | Held | The reading and every value from it stay; "Held" beside it; the button reads Resume; the picture keeps running, takes no taps, and its square stays where the reading was taken |
-/// | Match Your Meter set (issue #391) | The exposure value and the results for another camera include its stops, and "Matched to your meter: +0.3 stops" is under the reading; For This Photo and the scale don't change |
+/// | Calibration set (issue #391) | The exposure value and the results for another camera include its stops, and "Calibration: +1/3 stop" is under the reading; For This Photo and the scale don't change |
 /// | Out of range | "Too dark to meter" or "Too bright to meter" with the warning symbol, and no number; neither section |
 /// | The camera is not running | The camera's own message (``SessionStatusView``), no reading, neither section |
 ///
@@ -66,7 +66,7 @@ struct LightMeterSheet: View {
     /// screen (previews and tests).
     @Environment(\.livePicture) private var livePicture
 
-    /// Match Your Meter (issue #391): the stops added to the exposure value and to the settings
+    /// Calibration (issue #391): the stops added to the exposure value and to the settings
     /// for another camera. Never to For This Photo or the meter scale, which describe the camera's
     /// own exposure.
     @Environment(\.meterMatch) private var meterMatch
@@ -106,8 +106,9 @@ struct LightMeterSheet: View {
 
     /// Whether the Metering setting is shown: where the lens offers more than one, with Manual
     /// Controls on or off (issue #245; design 22, owner decision of 2026-12-09). With them off the
-    /// choice applies only while the page is open (`ManualControlsModel.lightMeterMetering`), and
-    /// the section's footer says so.
+    /// choice applies only while the page is open (`ManualControlsModel.lightMeterMetering`), as
+    /// Help's Light Meter topic says: the note that said so under Metering moved there, so the
+    /// picture can be larger (the maintainer, 2026-12-22).
     private var showsMetering: Bool {
         manual.capabilities.meteringModes.count > 1
     }
@@ -129,6 +130,17 @@ struct LightMeterSheet: View {
                 NopeForm {
                     meterSections
                     calculationSections
+                }
+                // What the page leaves empty under its last card, read only at rest at the top:
+                // scrolled, the large title's collapse changes the insets.
+                .onScrollGeometryChange(for: CGFloat?.self) { scroll in
+                    guard scroll.contentOffset.y + scroll.contentInsets.top <= 0.5 else { return nil }
+                    return LightMeterLayout.spareHeight(
+                        containerHeight: scroll.containerSize.height, contentHeight: scroll.contentSize.height,
+                        insets: scroll.contentInsets.top + scroll.contentInsets.bottom)
+                } action: { _, spare in
+                    pageSpare = spare
+                    fitPicture()
                 }
             case .sideBySide:
                 // The picture alone on the leading side (the maintainer, 2026-12-22).
@@ -167,8 +179,6 @@ struct LightMeterSheet: View {
         if showsMetering, !showsReading {
             Section {
                 meteringPicker
-            } footer: {
-                meteringFooter
             }
         }
     }
@@ -201,10 +211,6 @@ struct LightMeterSheet: View {
                 if showsMetering {
                     meteringPicker
                 }
-            } footer: {
-                if showsMetering {
-                    meteringFooter
-                }
             }
         }
     }
@@ -233,14 +239,6 @@ struct LightMeterSheet: View {
         isRunning && shown != nil
     }
 
-    /// The footer under Metering with Manual Controls off: it applies only while the page is open.
-    @ViewBuilder private var meteringFooter: some View {
-        if !manual.isEnabled {
-            LightMeterText.meteringScope
-                .accessibilityIdentifier("lightMeterMeteringScope")
-        }
-    }
-
     /// The reading with Hold or Resume beside it, so the page fits one iPhone screen at the
     /// default text size (the maintainer, 2026-12-22). At the accessibility sizes the button goes
     /// under the reading at full width, where the page scrolls anyway and the words have room.
@@ -267,8 +265,8 @@ struct LightMeterSheet: View {
     }
 
     /// The live picture with the metered area outlined (36.3). It keeps running while the
-    /// reading is held. The whole frame is shown, upright, in the camera screen's shape, at most
-    /// 24 % of the page high in one column and most of it side by side, where it stands alone (``LightMeterLayout/pictureShareOfPage``); night mode's red reaches it with the rest of the page.
+    /// reading is held. The whole frame is shown, upright, in the camera screen's shape, in one column
+    /// the height the other sections leave, at least 28 % of the page and most of it side by side, where it stands alone (``LightMeterLayout/pictureShareOfPage``); night mode's red reaches it with the rest of the page.
     ///
     /// In Spot a tap moves the spot to the tapped point (``canMoveSpot``), and the picture is one
     /// adjustable element, "Metering Spot", whose value is the nearest of the nine places;
@@ -285,7 +283,10 @@ struct LightMeterSheet: View {
                 .onTapGesture(coordinateSpace: .local) { location in
                     moveSpot(toTapAt: location)
                 }
-                .onGeometryChange(for: CGSize.self) { $0.size } action: { pictureSize = $0 }
+                .onGeometryChange(for: CGSize.self) { $0.size } action: {
+                    pictureSize = $0
+                    fitPicture()
+                }
                 .accessibilityIgnoresInvertColors()
                 // The list reports the element with its row's frame; only the picture takes taps.
                 .accessibilityElement(children: .ignore)
@@ -304,7 +305,7 @@ struct LightMeterSheet: View {
                 .onChange(of: manual.meterReading) { _, reading in
                     announceSettledReading(reading)
                 }
-                .frame(maxWidth: .infinity, maxHeight: max(pageSize.height * layout.pictureShareOfPage, 1))
+                .frame(maxWidth: .infinity, maxHeight: max(pictureMaxHeight, 1))
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(NopeColor.viewfinderPlaceholder)
                 // The picture is laid out left to right in every language, as on the camera.
@@ -314,6 +315,41 @@ struct LightMeterSheet: View {
 
     /// The picture's size, for the tapped point.
     @State private var pictureSize = CGSize.zero
+
+    /// The picture's height in one column at a standard text size, fitted to what the other
+    /// sections leave (``LightMeterLayout/columnPictureHeight(pictureHeight:spareHeight:pageHeight:)``),
+    /// or `nil` before the page has been measured.
+    @State private var fittedPictureHeight: CGFloat?
+
+    /// The page's empty height under its last card, as last read at rest, or `nil` while it is
+    /// scrolled or before it is read.
+    @State private var pageSpare: CGFloat?
+
+    /// Whether the picture takes the height the other sections leave: in one column at a
+    /// standard text size. At the accessibility sizes the page scrolls anyway, and side by side
+    /// the picture stands alone, so both keep their share of the page.
+    private var fitsPictureToPage: Bool {
+        layout == .column && !dynamicTypeSize.isAccessibilitySize
+    }
+
+    /// The most height the picture takes.
+    private var pictureMaxHeight: CGFloat {
+        let share = pageSize.height * layout.pictureShareOfPage
+        guard fitsPictureToPage else { return share }
+        return max(share, fittedPictureHeight ?? share)
+    }
+
+    /// Takes the page's empty height, or its overflow, into the picture (the maintainer,
+    /// 2026-12-22), once the picture has been drawn.
+    ///
+    private func fitPicture() {
+        guard fitsPictureToPage, let spare = pageSpare, pictureSize.height > 0 else { return }
+        let height = LightMeterLayout.columnPictureHeight(
+            pictureHeight: pictureSize.height, spareHeight: spare, pageHeight: pageSize.height)
+        if LightMeterLayout.isNewPictureHeight(height, comparedWith: fittedPictureHeight) {
+            fittedPictureHeight = height
+        }
+    }
 
     /// The metered area drawn: where the held reading was taken while one is held, otherwise
     /// where the camera meters now.
@@ -385,9 +421,9 @@ struct LightMeterSheet: View {
         AccessibilityNotification.Announcement(announcement).post()
     }
 
-    /// "EV 8.9", "at ISO 100 · reflected light", and "Held" while held. With Match Your Meter set,
-    /// the value includes its stops and a line under it says so, "Matched to your meter: +0.3
-    /// stops", so an adjusted value is never taken for the camera's own (issue #391).
+    /// "EV 8.9", "at ISO 100 · reflected light", and "Held" while held. With Calibration set,
+    /// the value includes its stops and a line under it says so, "Calibration: +1/3
+    /// stop", so an adjusted value is never taken for the camera's own (issue #391).
     ///
     /// - Parameter reading: The reading shown.
     private func exposureValueRow(_ reading: MeterReading) -> some View {
@@ -662,7 +698,7 @@ struct LightMeterSheet: View {
 
 /// The Light Meter page's Metering setting. With Manual Controls on it is the menu Manual Tools
 /// has: changing it here changes it there. With them off it is the page's own, used while the page
-/// is open (``LightMeterText/meteringScope``).
+/// is open (Help's Light Meter topic says so).
 ///
 /// A view of its own, reading only the metering mode and the lens's modes: the camera reports a
 /// new exposure about 30 times a second, and while the page's body read it, each report rebuilt
@@ -1026,15 +1062,6 @@ enum LightMeterText {
     /// "Too bright to meter" as words, also spoken after the spot moves into a scene too bright.
     static var tooBrightWords: String {
         String(localized: "Too bright to meter", table: "Honesty", bundle: .module, comment: "Light Meter page, in place of the exposure value: the camera is at its darkest exposure and the scene is brighter still, so there is no reading. Draft wording for the Honesty review (issue #184).")
-    }
-
-    /// Under Metering with Manual Controls off (issue #245; design 22, owner decision of
-    /// 2026-12-09): the choice applies only while the page is open, a photo taken meanwhile is
-    /// exposed for it, and the camera meters at Center again when the page closes. Honesty
-    /// wording, a draft for the Honesty review.
-    static var meteringScope: Text {
-        let center = ControlText.name(.center)
-        return Text("Manual Controls are off, so this is used only while the Light Meter is open. A photo taken while it is open is exposed for the area metered here. When the Light Meter closes, the camera meters at \(center) again.", tableName: "Honesty", bundle: .module, comment: "Light Meter page, footer under Metering, shown only while Manual Controls are off. \"This\" is the Metering choice above it, which the camera uses only while the Light Meter page is open; closing the page returns the camera to the Center metering mode. The placeholder is the name of that mode (Metering: Center), translated with the mode's own string. Never claim more than the English. Draft wording for the Honesty review (issue #245). Honesty wording: a fluent speaker must review every translation before release.")
     }
 
     /// "Tap the picture to move the spot." (string 508), under the picture while the spot can

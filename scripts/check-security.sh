@@ -138,8 +138,11 @@ done < <(find . -name '*.entitlements' 2>/dev/null | scoped)
 
 # 5. Privacy manifest: required once an Xcode project exists (the app's scope, which finds one
 #    anywhere in the repository); no tracking, no tracking domains (each manifest in its scope).
-if find . -name '*.xcodeproj' -maxdepth 3 2>/dev/null | grep -q .; then
-  if [[ "$scope" == app ]] && ! find . -name PrivacyInfo.xcprivacy 2>/dev/null | grep -q .; then
+#    find stops at its first match (-print -quit) and its output is tested in the shell: piped
+#    into `grep -q`, find got a broken pipe once grep stopped reading, and under pipefail a
+#    tree with many manifests (a build folder's copies) failed the check.
+if [[ -n "$(find . -maxdepth 3 -name '*.xcodeproj' -print -quit 2>/dev/null)" ]]; then
+  if [[ "$scope" == app ]] && [[ -z "$(find . -name PrivacyInfo.xcprivacy -print -quit 2>/dev/null)" ]]; then
     report "no PrivacyInfo.xcprivacy found"
   fi
   manifests=$(find . -name PrivacyInfo.xcprivacy 2>/dev/null | scoped)

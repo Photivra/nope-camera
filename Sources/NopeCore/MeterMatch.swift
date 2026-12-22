@@ -1,6 +1,6 @@
 import Foundation
 
-/// Match Your Meter (issue #391): how many stops the person adds to the Light Meter's reading so
+/// Calibration (issue #391): how many stops the person adds to the Light Meter's reading so
 /// that it agrees with a light meter they trust, in thirds of a stop from −2 to +2 stops.
 ///
 /// Stability: stable since 1.2.

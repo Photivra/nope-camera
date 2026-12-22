@@ -76,7 +76,7 @@ struct ShutterSoundTests {
         #expect(NopeSettings.Key.presetExcludedKeys.contains(NopeSettings.Key.shutterSound))
         #expect(NopeSettings.Key.presetExcludedKeys.isSuperset(of: NopeSettings.Key.assistantKeys))
         // Shutter Sound, When Sharing, Neutral File Names, Shooting Modes, Last Photo Opens and
-        // Match Your Meter (issues #128, #132, #133, #172, #263 and #391).
+        // Calibration (issues #128, #132, #133, #172, #263 and #391).
         #expect(NopeSettings.Key.presetExcludedKeys.count == NopeSettings.Key.assistantKeys.count + 6)
     }
 

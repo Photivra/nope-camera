@@ -578,7 +578,7 @@ and zoom 1.0.
   The setting is per device, not per photo type (`geometricDistortionCorrectionEnabled` is an
   `AVCaptureDevice` property), and today describes processed photos only. Which lenses correct their processed photos anyway is a device
   check (`TESTING.md`, "Processing disclosure on a device").
-- **Match Your Meter (issue #391):** Settings › Light Meter › Match Your Meter, Off by default
+- **Calibration (issue #391):** Settings › Light Meter › Calibration, Off by default
   (`FactorySettingsConfig`, `NopeSettings.meterMatch`): a whole number of thirds of a stop, from
   −6 to +6, stored with the other settings on the device only (key `NopeSettings.meterMatch`).
   It is added to the Light Meter's exposure value and to the settings it works out for another

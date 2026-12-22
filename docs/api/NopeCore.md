@@ -17268,7 +17268,7 @@ Stability: stable since 1.2.
 An app turns it into its ``NopeConfiguration/factorySettings`` with
 ``NopeSettingsSnapshot/init(factory:)``. A setting added to the package later is a new field
 here, which every app then has to write out. Assistant Access, Shutter Sound, When Sharing,
-Neutral File Names, the hidden shooting modes, Last Photo Opens and Match Your Meter are part
+Neutral File Names, the hidden shooting modes, Last Photo Opens and Calibration are part
 of it too, although no preset stores them: they are still settings with a first value.
 
 Privacy rule (AGENTS.md, "Fail closed"): whatever the app writes here, stored save settings
@@ -17513,7 +17513,7 @@ public, declared in `Sources/NopeCore/FactorySettings.swift`
 var meterMatch: MeterMatch
 ```
 
-Match Your Meter: the stops the Light Meter adds to its reading
+Calibration: the stops the Light Meter adds to its reading
 (``NopeSettings/meterMatch``; issue #391).
 
 ## `FactorySettings/neutralFileNames`
@@ -36113,7 +36113,7 @@ Conforms to: `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
 struct MeterMatch
 ```
 
-Match Your Meter (issue #391): how many stops the person adds to the Light Meter's reading so
+Calibration (issue #391): how many stops the person adds to the Light Meter's reading so
 that it agrees with a light meter they trust, in thirds of a stop from −2 to +2 stops.
 
 Stability: stable since 1.2.
@@ -38004,7 +38004,7 @@ internal, declared in `Sources/NopeCore/NopeSettings.swift`
 static let meterMatch: String
 ```
 
-Match Your Meter, a whole number of thirds of a stop (issue #391). Inside
+Calibration, a whole number of thirds of a stop (issue #391). Inside
 ``SharedSettingsStore/keyPrefix``; presets leave it out (``presetExcludedKeys``).
 
 ## `NopeSettings/Key/neutralFileNames`
@@ -38051,7 +38051,7 @@ applying a preset should never make the phone start or stop making a sound
 holds (3.9); Neutral File Names (3.10); Shooting Modes, so applying a preset never
 changes which controls exist (docs/design/release-1.1.md, section 27); and Last Photo
 Opens, which is how the camera screen behaves, not how a photo is taken
-(docs/design/release-1.1-final.md, 35.1); and Match Your Meter, which is about the
+(docs/design/release-1.1-final.md, 35.1); and Calibration, which is about the
 device and the person's meter (issue #391).
 
 ## `NopeSettings/Key/removedBurstLimit`
@@ -38772,7 +38772,7 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 @MainActor var meterMatch: MeterMatch { get set }
 ```
 
-Match Your Meter (issue #391): how many stops the Light Meter adds to its reading, so that
+Calibration (issue #391): how many stops the Light Meter adds to its reading, so that
 it agrees with a meter the person trusts. ``MeterMatch/off`` by default; one for the
 device, whichever lens is in use. It changes only the Light Meter's exposure value and the
 settings it works out for another camera: never the camera's exposure, the meter scale,
@@ -38964,7 +38964,7 @@ either (3.9 and 3.10).
     never decides it again (``SharedSettingsStore/prepareAppStore(from:domainName:to:)``).
   - look: The appearance and custom colors to keep, or `nil` to keep the preset's: kept
     when a preset from before 1.1.0, which holds no look, is applied.
-  - meterMatch: The Match Your Meter adjustment to keep, or `nil` to keep the preset's,
+  - meterMatch: The Calibration adjustment to keep, or `nil` to keep the preset's,
     which holds none: Off, for Factory Defaults.
 
 ## `NopeSettings/save`
@@ -39259,7 +39259,7 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 @MainActor func setMeterMatch(_ match: MeterMatch)
 ```
 
-Sets Match Your Meter, and saves the change, on the device only. The Light Meter shows the
+Sets Calibration, and saves the change, on the device only. The Light Meter shows the
 new value at once.
 
 - Parameter match: The adjustment; ``MeterMatch/off`` for none.
@@ -53188,7 +53188,7 @@ Modes (``NopeSettings/hiddenDriveModes``) is never stored either, so a saved pre
 changes which controls exist; Factory Defaults shows every mode again
 (docs/design/release-1.1.md, section 27). Last Photo Opens is never stored either, as it is
 how the camera screen behaves; Factory Defaults sets Photos, the default of a new install
-(docs/design/release-1.1-final.md, 35.1). Match Your Meter is never stored either, as it is
+(docs/design/release-1.1-final.md, 35.1). Calibration is never stored either, as it is
 about the device and the person's meter; Factory Defaults turns it off (issue #391). A
 preset saved by 1.0.0 may hold a burst count,
 which 1.1.0 removed (issue #180): the preset applies, and the limit is ignored.
