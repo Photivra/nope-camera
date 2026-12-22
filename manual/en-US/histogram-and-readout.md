@@ -8,7 +8,7 @@ index: Histogram = settings.overlays.histogram; Highlights clipped > #histogram;
 settings: settings.overlays.histogram, settings.overlays.liveReadout, settings.overlays.keepReadout
 controls: q.liveReadout
 since: 1.0.0
-related: viewfinder-overlays, manual-controls, manual-tools
+related: viewfinder-overlays, manual-controls, manual-tools, move-overlays
 tests: OverlayUITests, OverlayTextTests, LiveViewTests
 ---
 
@@ -46,6 +46,7 @@ readout hides with the controls.
 
 - {ui:Live aids are measured on the preview, a few times a second, only while they show. Nothing is saved.}
 - Neither is ever in the photo.
+- VoiceOver reads the readout as one item, every line.
 - Nothing covers them, and they cover nothing. When an open dial or card needs the room, the
   readout steps aside first, then the histogram, and they come back when it closes. Their
   switches don't change.

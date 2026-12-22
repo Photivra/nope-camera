@@ -3312,6 +3312,16 @@ NopeCore	MeteringSpotPlace/stepped(by:)	func stepped(by steps: Int) -> MeteringS
 NopeCore	MeteringSpotPlace/top	case top
 NopeCore	MeteringSpotPlace/topLeft	case topLeft
 NopeCore	MeteringSpotPlace/topRight	case topRight
+NopeCore	MovableOverlay	: CaseIterable
+NopeCore	MovableOverlay	: Equatable
+NopeCore	MovableOverlay	: Hashable
+NopeCore	MovableOverlay	: RawRepresentable
+NopeCore	MovableOverlay	: Sendable
+NopeCore	MovableOverlay	: SendableMetatype
+NopeCore	MovableOverlay	enum MovableOverlay
+NopeCore	MovableOverlay/falseColorLegend	case falseColorLegend
+NopeCore	MovableOverlay/histogram	case histogram
+NopeCore	MovableOverlay/liveReadout	case liveReadout
 NopeCore	NeutralFileName	enum NeutralFileName
 NopeCore	NeutralFileName/make()	static func make() -> String
 NopeCore	NightStatus	: Equatable
@@ -3473,6 +3483,7 @@ NopeCore	NopeSettings/setMirrorsFrontCamera(_:)	@MainActor func setMirrorsFrontC
 NopeCore	NopeSettings/setNamesPictureStyle(_:)	@MainActor func setNamesPictureStyle(_ isOn: Bool)
 NopeCore	NopeSettings/setNeutralFileNames(_:)	@MainActor func setNeutralFileNames(_ isOn: Bool)
 NopeCore	NopeSettings/setNightMode(_:)	@MainActor func setNightMode(_ isOn: Bool)
+NopeCore	NopeSettings/setOverlayPlace(_:for:in:)	@MainActor func setOverlayPlace(_ place: OverlayPlace?, for overlay: MovableOverlay, in layout: OverlayLayout)
 NopeCore	NopeSettings/setOverlays(_:)	@MainActor func setOverlays(_ options: OverlayOptions)
 NopeCore	NopeSettings/setPhotoSize(_:for:)	@MainActor func setPhotoSize(_ size: PhotoDimensions, for lens: Lens)
 NopeCore	NopeSettings/setPinch(_:)	@MainActor func setPinch(_ action: PinchAction)
@@ -3568,6 +3579,34 @@ NopeCore	OutputSize/full	case full
 NopeCore	OutputSize/half	case half
 NopeCore	OutputSize/quarter	case quarter
 NopeCore	OutputSize/scale	var scale: Double { get }
+NopeCore	OverlayFrame	: Equatable
+NopeCore	OverlayFrame	: Sendable
+NopeCore	OverlayFrame	: SendableMetatype
+NopeCore	OverlayFrame	struct OverlayFrame
+NopeCore	OverlayFrame/grown(by:)	func grown(by distance: Double) -> OverlayFrame
+NopeCore	OverlayFrame/height	var height: Double
+NopeCore	OverlayFrame/init(centerX:centerY:width:height:)	init(centerX: Double, centerY: Double, width: Double, height: Double)
+NopeCore	OverlayFrame/init(x:y:width:height:)	init(x: Double, y: Double, width: Double, height: Double)
+NopeCore	OverlayFrame/isEmpty	var isEmpty: Bool { get }
+NopeCore	OverlayFrame/maxX	var maxX: Double { get }
+NopeCore	OverlayFrame/maxY	var maxY: Double { get }
+NopeCore	OverlayFrame/midX	var midX: Double { get }
+NopeCore	OverlayFrame/midY	var midY: Double { get }
+NopeCore	OverlayFrame/overlaps(_:)	func overlaps(_ other: OverlayFrame) -> Bool
+NopeCore	OverlayFrame/width	var width: Double
+NopeCore	OverlayFrame/x	var x: Double
+NopeCore	OverlayFrame/y	var y: Double
+NopeCore	OverlayLayout	: CaseIterable
+NopeCore	OverlayLayout	: Equatable
+NopeCore	OverlayLayout	: Hashable
+NopeCore	OverlayLayout	: RawRepresentable
+NopeCore	OverlayLayout	: Sendable
+NopeCore	OverlayLayout	: SendableMetatype
+NopeCore	OverlayLayout	enum OverlayLayout
+NopeCore	OverlayLayout/column	case column
+NopeCore	OverlayLayout/current(isColumn:isSideways:)	static func current(isColumn: Bool, isSideways: Bool) -> OverlayLayout
+NopeCore	OverlayLayout/stackedSideways	case stackedSideways
+NopeCore	OverlayLayout/stackedUpright	case stackedUpright
 NopeCore	OverlayOptions	: Equatable
 NopeCore	OverlayOptions	: Sendable
 NopeCore	OverlayOptions	: SendableMetatype
@@ -3576,6 +3615,7 @@ NopeCore	OverlayOptions/gridStyle	var gridStyle: GridStyle
 NopeCore	OverlayOptions/init()	init()
 NopeCore	OverlayOptions/isAnyOn	var isAnyOn: Bool { get }
 NopeCore	OverlayOptions/pinsLiveReadout	var pinsLiveReadout: Bool
+NopeCore	OverlayOptions/places	var places: OverlayPlaces
 NopeCore	OverlayOptions/showsFalseColor	var showsFalseColor: Bool
 NopeCore	OverlayOptions/showsFocusPeaking	var showsFocusPeaking: Bool
 NopeCore	OverlayOptions/showsGrid	var showsGrid: Bool
@@ -3585,6 +3625,53 @@ NopeCore	OverlayOptions/showsLiveReadout	var showsLiveReadout: Bool
 NopeCore	OverlayOptions/showsLiveReadout(inCleanView:)	func showsLiveReadout(inCleanView isCleanView: Bool) -> Bool
 NopeCore	OverlayOptions/showsZebras	var showsZebras: Bool
 NopeCore	OverlayOptions/zebraLevel	var zebraLevel: ZebraLevel
+NopeCore	OverlayPlace	: Equatable
+NopeCore	OverlayPlace	: Sendable
+NopeCore	OverlayPlace	: SendableMetatype
+NopeCore	OverlayPlace	struct OverlayPlace
+NopeCore	OverlayPlace/init(x:y:)	init?(x: Double, y: Double)
+NopeCore	OverlayPlace/region	var region: OverlayRegion { get }
+NopeCore	OverlayPlace/x	let x: Double
+NopeCore	OverlayPlace/y	let y: Double
+NopeCore	OverlayPlacement	enum OverlayPlacement
+NopeCore	OverlayPlacement/clamped(_:in:)	static func clamped(_ frame: OverlayFrame, in area: OverlayFrame) -> OverlayFrame
+NopeCore	OverlayPlacement/frame(width:height:at:in:)	static func frame(width: Double, height: Double, at place: OverlayPlace, in picture: OverlayFrame) -> OverlayFrame
+NopeCore	OverlayPlacement/place(of:in:)	static func place(of frame: OverlayFrame, in picture: OverlayFrame) -> OverlayPlace?
+NopeCore	OverlayPlacement/resolved(_:in:avoiding:gap:)	static func resolved(_ wanted: OverlayFrame, in area: OverlayFrame, avoiding blocked: [OverlayFrame], gap: Double) -> OverlayFrame?
+NopeCore	OverlayPlacement/stepShare	static let stepShare: Double
+NopeCore	OverlayPlacement/stepped(_:_:picture:area:avoiding:gap:)	static func stepped(_ frame: OverlayFrame, _ step: OverlayStep, picture: OverlayFrame, area: OverlayFrame, avoiding blocked: [OverlayFrame], gap: Double) -> OverlayFrame?
+NopeCore	OverlayPlaces	: Equatable
+NopeCore	OverlayPlaces	: Sendable
+NopeCore	OverlayPlaces	: SendableMetatype
+NopeCore	OverlayPlaces	struct OverlayPlaces
+NopeCore	OverlayPlaces/init()	init()
+NopeCore	OverlayPlaces/isEmpty	var isEmpty: Bool { get }
+NopeCore	OverlayPlaces/subscript(_:_:)	subscript(overlay: MovableOverlay, layout: OverlayLayout) -> OverlayPlace? { get set }
+NopeCore	OverlayRegion	: CaseIterable
+NopeCore	OverlayRegion	: Equatable
+NopeCore	OverlayRegion	: Hashable
+NopeCore	OverlayRegion	: Sendable
+NopeCore	OverlayRegion	: SendableMetatype
+NopeCore	OverlayRegion	enum OverlayRegion
+NopeCore	OverlayRegion/bottom	case bottom
+NopeCore	OverlayRegion/bottomLeading	case bottomLeading
+NopeCore	OverlayRegion/bottomTrailing	case bottomTrailing
+NopeCore	OverlayRegion/center	case center
+NopeCore	OverlayRegion/leading	case leading
+NopeCore	OverlayRegion/top	case top
+NopeCore	OverlayRegion/topLeading	case topLeading
+NopeCore	OverlayRegion/topTrailing	case topTrailing
+NopeCore	OverlayRegion/trailing	case trailing
+NopeCore	OverlayStep	: CaseIterable
+NopeCore	OverlayStep	: Equatable
+NopeCore	OverlayStep	: Hashable
+NopeCore	OverlayStep	: Sendable
+NopeCore	OverlayStep	: SendableMetatype
+NopeCore	OverlayStep	enum OverlayStep
+NopeCore	OverlayStep/down	case down
+NopeCore	OverlayStep/leading	case leading
+NopeCore	OverlayStep/trailing	case trailing
+NopeCore	OverlayStep/up	case up
 NopeCore	PendingPhoto	: Equatable
 NopeCore	PendingPhoto	: Sendable
 NopeCore	PendingPhoto	: SendableMetatype

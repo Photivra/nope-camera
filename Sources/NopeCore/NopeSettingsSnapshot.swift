@@ -74,9 +74,13 @@ extension NopeSettings {
     /// - Returns: The snapshot.
     /// - Throws: As ``makeSnapshot()``.
     func makePresetSnapshot() throws -> NopeSettingsSnapshot {
-        let values = storedSettings().filter {
+        var values = storedSettings().filter {
             Self.isCopied($0.key) && !Key.presetExcludedKeys.contains($0.key)
         }
+        // A preset saved in 1.2.0 or later always holds the overlay places, even none moved, so
+        // applying it returns moved overlays to the app's places; one saved before holds none
+        // and leaves them as they are (docs/design/release-1.2.md, section 13).
+        if values[OverlayOptions.placesKey] == nil { values[OverlayOptions.placesKey] = OverlayPlaces().storedValue }
         return NopeSettingsSnapshot(
             values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0))
     }

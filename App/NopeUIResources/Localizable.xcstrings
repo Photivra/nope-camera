@@ -5740,6 +5740,66 @@
           }
         }
       }
+    },
+    "Move Up" : {
+      "comment" : "VoiceOver action that moves a viewfinder overlay (the histogram, the false-color legend, the readout) up by a tenth of the picture.",
+      "extractionState" : "manual"
+    },
+    "Move Down" : {
+      "comment" : "VoiceOver action that moves a viewfinder overlay (the histogram, the false-color legend, the readout) down by a tenth of the picture.",
+      "extractionState" : "manual"
+    },
+    "Move Leading" : {
+      "comment" : "VoiceOver action that moves a viewfinder overlay (the histogram, the false-color legend, the readout) a tenth of the picture toward the leading edge (left in English).",
+      "extractionState" : "manual"
+    },
+    "Move Trailing" : {
+      "comment" : "VoiceOver action that moves a viewfinder overlay (the histogram, the false-color legend, the readout) a tenth of the picture toward the trailing edge (right in English).",
+      "extractionState" : "manual"
+    },
+    "Move to Original Place" : {
+      "comment" : "VoiceOver action that returns a moved viewfinder overlay (the histogram, the false-color legend, the readout) to where the app puts it.",
+      "extractionState" : "manual"
+    },
+    "Moved to %@" : {
+      "comment" : "VoiceOver announcement after a viewfinder overlay moves; the value is a place in the picture such as \"top leading\" or \"center\".",
+      "extractionState" : "manual"
+    },
+    "top leading" : {
+      "comment" : "A place in the picture, the top leading corner (top left in English), read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "top" : {
+      "comment" : "A place in the picture, the middle of the top edge, read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "top trailing" : {
+      "comment" : "A place in the picture, the top trailing corner (top right in English), read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "leading" : {
+      "comment" : "A place in the picture, the middle of the leading edge (left in English), read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "center" : {
+      "comment" : "A place in the picture, its center, read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "trailing" : {
+      "comment" : "A place in the picture, the middle of the trailing edge (right in English), read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "bottom leading" : {
+      "comment" : "A place in the picture, the bottom leading corner (bottom left in English), read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "bottom" : {
+      "comment" : "A place in the picture, the middle of the bottom edge, read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "bottom trailing" : {
+      "comment" : "A place in the picture, the bottom trailing corner (bottom right in English), read in \"Moved to %@\".",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

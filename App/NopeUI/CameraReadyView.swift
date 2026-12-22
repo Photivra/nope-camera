@@ -1197,7 +1197,7 @@ struct CameraReadyView: View {
             }
             .overlay {
                 PictureOverlay(
-                    model: model, settings: settings, insets: pictureInsets(isColumn: isColumn),
+                    model: model, settings: settings, isColumn: isColumn, insets: pictureInsets(isColumn: isColumn),
                     middleFrameChanged: { pictureMiddleFrame = $0 }
                 ) {
                     if isColumn || rotation.isSideways { pictureStatus }
@@ -1222,8 +1222,8 @@ struct CameraReadyView: View {
                     // Q's panel may cover them; they return when it closes.
                     if !isQuickMenuOpen {
                         if isColumn {
-                            // The mode card and the switch share their edges, 12 points apart
-                            // (docs/design/release-1.1-final.md, section 7).
+                            // The switch is centered under the mode card, 12 points apart; its
+                            // capsule fits its words (docs/design/release-1.2.md, section 8).
                             VStack(spacing: NopeSpace.s) {
                                 pictureBottomStack()
                                 // While a series runs the switch can't change the mode, so it is

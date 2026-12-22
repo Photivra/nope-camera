@@ -36532,6 +36532,52 @@ case topRight
 
 The top-right third.
 
+## `MovableOverlay`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `RawRepresentable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum MovableOverlay
+```
+
+A viewfinder overlay the person can move by touch and hold, or with the Move actions of
+VoiceOver, Voice Control and Switch Control (issue #259; docs/design/release-1.2.md,
+section 13).
+
+Stability: stable since 1.2.
+
+## `MovableOverlay/falseColorLegend`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case falseColorLegend
+```
+
+The false-color legend.
+
+## `MovableOverlay/histogram`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case histogram
+```
+
+The live histogram.
+
+## `MovableOverlay/liveReadout`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case liveReadout
+```
+
+The live camera readout.
+
 ## `NeutralFileName`
 
 public, declared in `Sources/NopeCore/NeutralFileName.swift`
@@ -38307,6 +38353,21 @@ does not, and an unreadable one is treated as holding none.
 - Parameter snapshot: A snapshot or a preset's settings.
 - Returns: `true` when it stores ``appearance``.
 
+## `NopeSettings/holdsOverlayPlaces(_:)`
+
+internal, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+@MainActor static func holdsOverlayPlaces(_ snapshot: NopeSettingsSnapshot) -> Bool
+```
+
+Whether a snapshot holds overlay places: a preset saved in 1.2.0 or later does, even with
+none moved (``makePresetSnapshot()``); one saved before does not, and an unreadable one is
+treated as holding none.
+
+- Parameter snapshot: A snapshot or a preset's settings.
+- Returns: `true` when it stores ``OverlayOptions/places``.
+
 ## `NopeSettings/holdsTimerDelay(_:)`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -39062,6 +39123,35 @@ internal, declared in `Sources/NopeCore/NopeSettings.swift`
 Records whether the astro helper turned night mode on, and saves it.
 
 - Parameter isOn: The new ``isNightModeFromAstro``.
+
+## `NopeSettings/setOverlayPlace(_:for:in:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+@MainActor func setOverlayPlace(_ place: OverlayPlace?, for overlay: MovableOverlay, in layout: OverlayLayout)
+```
+
+Moves an overlay to a place in a layout, or returns it to the app's place with `nil`, and
+saves the change.
+
+- Parameters:
+  - place: The place, or `nil` for the app's place.
+  - overlay: The overlay.
+  - layout: The layout the place is for.
+
+## `NopeSettings/setOverlayPlaces(_:)`
+
+internal, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+@MainActor func setOverlayPlaces(_ places: OverlayPlaces)
+```
+
+Replaces every overlay place, and saves the change: a preset from before 1.2.0, which
+holds no places, leaves them as they were.
+
+- Parameter places: The places.
 
 ## `NopeSettings/setOverlays(_:)`
 
@@ -40057,6 +40147,233 @@ var scale: Double { get }
 
 The fraction of the width and height the copy keeps: 1, 0.5 or 0.25.
 
+## `OverlayFrame`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct OverlayFrame
+```
+
+A rectangle in points, for ``OverlayPlacement``: the x axis runs from the leading edge, the
+y axis from the top.
+
+Stability: stable since 1.2.
+
+## `OverlayFrame/grown(by:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+func grown(by distance: Double) -> OverlayFrame
+```
+
+The frame grown by a distance on every side; a negative distance shrinks it.
+
+- Parameter distance: The distance, in points.
+- Returns: The grown frame.
+
+## `OverlayFrame/height`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var height: Double
+```
+
+The height.
+
+## `OverlayFrame/init(centerX:centerY:width:height:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+init(centerX: Double, centerY: Double, width: Double, height: Double)
+```
+
+A frame of a size centered on a point.
+
+- Parameters:
+  - centerX: The center's distance from the leading edge, in points.
+  - centerY: The center's distance from the top edge, in points.
+  - width: The width, in points.
+  - height: The height, in points.
+
+## `OverlayFrame/init(x:y:width:height:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+init(x: Double, y: Double, width: Double, height: Double)
+```
+
+Creates a frame.
+
+- Parameters:
+  - x: The leading edge, in points.
+  - y: The top edge, in points.
+  - width: The width, in points.
+  - height: The height, in points.
+
+## `OverlayFrame/isEmpty`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var isEmpty: Bool { get }
+```
+
+Whether the frame has no area, as an empty row reports.
+
+## `OverlayFrame/maxX`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var maxX: Double { get }
+```
+
+The trailing edge.
+
+## `OverlayFrame/maxY`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var maxY: Double { get }
+```
+
+The bottom edge.
+
+## `OverlayFrame/midX`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var midX: Double { get }
+```
+
+The center's distance from the leading edge.
+
+## `OverlayFrame/midY`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var midY: Double { get }
+```
+
+The center's distance from the top edge.
+
+## `OverlayFrame/overlaps(_:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+func overlaps(_ other: OverlayFrame) -> Bool
+```
+
+Whether two frames overlap with some area. Frames that only touch don't, and an empty
+frame overlaps nothing.
+
+- Parameter other: The other frame.
+- Returns: `true` when they overlap.
+
+## `OverlayFrame/width`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var width: Double
+```
+
+The width.
+
+## `OverlayFrame/x`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var x: Double
+```
+
+The leading edge.
+
+## `OverlayFrame/y`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var y: Double
+```
+
+The top edge.
+
+## `OverlayLayout`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `RawRepresentable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum OverlayLayout
+```
+
+The camera layouts that keep their own overlay places: an overlay moved with the iPhone
+upright keeps that place, and another with it on its side (docs/design/release-1.2.md,
+section 13, "Stored relative to the picture").
+
+Stability: stable since 1.2.
+
+## `OverlayLayout/column`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case column
+```
+
+The picture beside a control column: iPad, and any window wider than tall.
+
+## `OverlayLayout/current(isColumn:isSideways:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static func current(isColumn: Bool, isSideways: Bool) -> OverlayLayout
+```
+
+The layout for a camera screen.
+
+- Parameters:
+  - isColumn: Whether the picture is beside a control column.
+  - isSideways: Whether the stacked layout's contents are turned upright because the
+    iPhone is on its side. Ignored in the column layout, which rotates for real.
+- Returns: The layout.
+
+## `OverlayLayout/stackedSideways`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case stackedSideways
+```
+
+The stacked layout with the iPhone on its side: the overlays turn upright with the rest
+of the picture's contents.
+
+## `OverlayLayout/stackedUpright`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case stackedUpright
+```
+
+The picture between bands above and below it, held upright.
+
 ## `OverlayOptions`
 
 public, declared in `Sources/NopeCore/OverlayOptions.swift`
@@ -40256,6 +40573,28 @@ var pinsLiveReadout: Bool
 Whether the live camera readout stays shown in clean view ("pinned"); otherwise clean
 view hides it with the other controls. Off by default.
 
+## `OverlayOptions/places`
+
+public, declared in `Sources/NopeCore/OverlayOptions.swift`
+
+```swift
+var places: OverlayPlaces
+```
+
+Where the person moved the histogram, the false-color legend and the live camera readout,
+per layout (issue #259). Empty by default: each is where the app puts it. Stored, in
+presets and in the Lock Screen camera's snapshot; Reset All Settings empties it.
+
+## `OverlayOptions/placesKey`
+
+internal, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static let placesKey: String
+```
+
+The store key of ``places``, a string (``OverlayPlaces``).
+
 ## `OverlayOptions/showsFalseColor`
 
 public, declared in `Sources/NopeCore/OverlayOptions.swift`
@@ -40365,6 +40704,422 @@ var zebraLevel: ZebraLevel
 
 The brightness at or above which zebra stripes are drawn: Clipping by default, the same
 cells the histogram counts as clipped (decision 110).
+
+## `OverlayPlace`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct OverlayPlace
+```
+
+Where a moved overlay's center is, as fractions of the picture's width and height, measured
+from its leading and top edges. Fractions, not points, so a change of window size keeps the
+overlay in the same relative place and right-to-left mirrors it.
+
+Stability: stable since 1.2.
+
+## `OverlayPlace/init(x:y:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+init?(x: Double, y: Double)
+```
+
+Creates a place, or returns `nil` when a fraction is not a finite number from 0 to 1.
+
+- Parameters:
+  - x: The center's distance from the leading edge, as a fraction of the width.
+  - y: The center's distance from the top edge, as a fraction of the height.
+
+## `OverlayPlace/region`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var region: OverlayRegion { get }
+```
+
+Which ninth of the picture the place is in, for VoiceOver's "Moved to top leading".
+
+## `OverlayPlace/x`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+let x: Double
+```
+
+The center's distance from the leading edge, as a fraction of the width, 0 to 1.
+
+## `OverlayPlace/y`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+let y: Double
+```
+
+The center's distance from the top edge, as a fraction of the height, 0 to 1.
+
+## `OverlayPlacement`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+enum OverlayPlacement
+```
+
+The rules for where a moved overlay may stay (issue #259; docs/design/release-1.2.md,
+section 13, decision 171 (b)): inside the picture, a margin from its edges, and not over a
+control or another overlay. Dropped over one of those, it goes to the nearest place that is
+free. Any interface can use them; they hold no sizes of their own.
+
+Stability: stable since 1.2.
+
+## `OverlayPlacement/clamped(_:in:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static func clamped(_ frame: OverlayFrame, in area: OverlayFrame) -> OverlayFrame
+```
+
+A frame moved inside an area: as close to where it was as the area allows. A frame larger
+than the area along an axis is centered on that axis.
+
+- Parameters:
+  - frame: The frame.
+  - area: Where it may be.
+- Returns: The frame inside the area.
+
+## `OverlayPlacement/frame(width:height:at:in:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static func frame(width: Double, height: Double, at place: OverlayPlace, in picture: OverlayFrame) -> OverlayFrame
+```
+
+The frame of an overlay of a size at a stored place, before the rules above apply.
+
+- Parameters:
+  - width: The overlay's width, in points.
+  - height: The overlay's height, in points.
+  - place: The stored place.
+  - picture: The picture's frame, in points.
+- Returns: The frame centered on the place.
+
+## `OverlayPlacement/place(of:in:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static func place(of frame: OverlayFrame, in picture: OverlayFrame) -> OverlayPlace?
+```
+
+The place to store for a frame: its center as fractions of the picture.
+
+- Parameters:
+  - frame: The overlay's frame, in points.
+  - picture: The picture's frame, in points.
+- Returns: The place, or `nil` for a picture with no area.
+
+## `OverlayPlacement/resolved(_:in:avoiding:gap:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static func resolved(_ wanted: OverlayFrame, in area: OverlayFrame, avoiding blocked: [OverlayFrame], gap: Double) -> OverlayFrame?
+```
+
+Where an overlay stays: the wanted frame moved inside the area, then, if it lies over a
+blocked frame (a control, a row of the camera or another overlay), the nearest free frame,
+along the shortest path from where it was wanted.
+
+The candidates are the wanted place and the places that touch each blocked frame, a gap
+away, on each side; for rectangles that is where the nearest free place lies.
+
+- Parameters:
+  - wanted: Where the overlay was dropped or stored, in points.
+  - area: Where it may be: the picture less its margin.
+  - blocked: The frames it may not lie over. Empty frames are ignored.
+  - gap: The least distance from a blocked frame, in points.
+- Returns: The frame, or `nil` when the overlay doesn't fit the area or no free place is
+  left; the interface then leaves it out until there is room, as it does for the aids
+  today.
+
+## `OverlayPlacement/stepShare`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static let stepShare: Double
+```
+
+The share of the picture one step moves (docs/design/release-1.2.md, section 13: "each a
+tenth of the picture").
+
+## `OverlayPlacement/stepped(_:_:picture:area:avoiding:gap:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static func stepped(_ frame: OverlayFrame, _ step: OverlayStep, picture: OverlayFrame, area: OverlayFrame, avoiding blocked: [OverlayFrame], gap: Double) -> OverlayFrame?
+```
+
+Where a step moves an overlay: a tenth of the picture in the step's direction, or as many
+tenths as it takes to pass what is in the way, up to the area's edge.
+
+- Parameters:
+  - frame: Where the overlay is now, in points.
+  - step: The direction.
+  - picture: The picture, whose width or height sets the step's length.
+  - area: Where the overlay may be.
+  - blocked: The frames it may not lie over.
+  - gap: The least distance from a blocked frame, in points.
+- Returns: The new frame, or `nil` when it can't move that way (at the edge, or nothing
+  free before it).
+
+## `OverlayPlaces`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct OverlayPlaces
+```
+
+The places the person moved overlays to, per overlay and layout. An overlay with no place
+in a layout is where the app puts it.
+
+Stability: stable since 1.2.
+
+Stored as one string under one settings key, so it is in presets and in the Lock Screen
+camera's snapshot like every other setting. A part of the string this version can't read is
+left out (AGENTS.md, "Fail closed"): that overlay goes back to the app's place.
+
+## `OverlayPlaces/init()`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+init()
+```
+
+Creates the defaults: every overlay where the app puts it.
+
+## `OverlayPlaces/init(storedValue:)`
+
+internal, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+init(storedValue: String)
+```
+
+Reads places from their stored form, leaving out any entry that can't be read.
+
+- Parameter storedValue: The stored form, ``storedValue``.
+
+## `OverlayPlaces/isEmpty`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var isEmpty: Bool { get }
+```
+
+Whether no overlay was moved in any layout.
+
+## `OverlayPlaces/storedValue`
+
+internal, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var storedValue: String { get }
+```
+
+The stored form: `overlay@layout=x,y` entries, sorted, each fraction to three decimals
+(a thousandth of a 1,376-point iPad side is under 1.4 points), separated by semicolons.
+Empty when no overlay was moved.
+
+## `OverlayPlaces/subscript(_:_:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+subscript(overlay: MovableOverlay, layout: OverlayLayout) -> OverlayPlace? { get set }
+```
+
+Where an overlay was moved to in a layout, or `nil` where the app puts it. Setting `nil`
+returns it to the app's place.
+
+- Parameters:
+  - overlay: The overlay.
+  - layout: The layout.
+
+## `OverlayRegion`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum OverlayRegion
+```
+
+A ninth of the picture, named for VoiceOver after a move ("Moved to top leading").
+
+Stability: stable since 1.2.
+
+## `OverlayRegion/bottom`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case bottom
+```
+
+The middle of the bottom edge.
+
+## `OverlayRegion/bottomLeading`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case bottomLeading
+```
+
+The bottom leading corner.
+
+## `OverlayRegion/bottomTrailing`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case bottomTrailing
+```
+
+The bottom trailing corner.
+
+## `OverlayRegion/center`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case center
+```
+
+The center.
+
+## `OverlayRegion/leading`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case leading
+```
+
+The middle of the leading edge.
+
+## `OverlayRegion/top`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case top
+```
+
+The middle of the top edge.
+
+## `OverlayRegion/topLeading`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case topLeading
+```
+
+The top leading corner.
+
+## `OverlayRegion/topTrailing`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case topTrailing
+```
+
+The top trailing corner.
+
+## `OverlayRegion/trailing`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case trailing
+```
+
+The middle of the trailing edge.
+
+## `OverlayStep`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum OverlayStep
+```
+
+One step of a move without dragging: a tenth of the picture in a direction (VoiceOver's
+"Move Up" and the others).
+
+Stability: stable since 1.2.
+
+## `OverlayStep/down`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case down
+```
+
+Toward the bottom edge.
+
+## `OverlayStep/leading`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case leading
+```
+
+Toward the leading edge.
+
+## `OverlayStep/trailing`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case trailing
+```
+
+Toward the trailing edge.
+
+## `OverlayStep/up`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case up
+```
+
+Toward the top edge.
 
 ## `PendingFrame`
 
@@ -51443,6 +52198,10 @@ The look (``NopeSettings/appearance`` and ``NopeSettings/customColors``) is stor
 presets and applied with them, also through an assistant. A preset saved before 1.1.0
 holds no look and leaves it as it is; Factory Defaults returns to Standard and Standard's
 two custom colors (docs/design/release-1.1.md, 13.5 and 13.10).
+
+The places the person moved overlays to (``OverlayOptions/places``) are stored in presets
+and applied with them. A preset saved before 1.2.0 holds none and leaves them as they
+are; Factory Defaults returns every overlay to the app's place (issue #259).
 
 The self-timer's delay, the burst speed and whether Timer is the chosen mode are stored in
 presets and applied with them, after the camera's own setup, also through an assistant

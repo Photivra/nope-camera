@@ -223,8 +223,10 @@ extension NopeAppUITests {
         }
     }
 
-    /// The card has the mode switch's edges: on iPhone the picture's width less 8 points each
-    /// side; on iPad the strip's edges, 12 points above it, in portrait and landscape. While a
+    /// On iPhone the card is the picture's width less 8 points each side. On iPad the switch's
+    /// capsule fits its words and is centered under the card, 12 points below it, never wider
+    /// than the card, in portrait and landscape (docs/design/release-1.2.md, section 8; issue
+    /// #293). While a
     /// series runs on iPad the strip is set aside and the running card sits 8 points above the
     /// picture's lower edge; it returns when the series ends. On iPhone the strip stays, its other
     /// words disabled.
@@ -245,8 +247,11 @@ extension NopeAppUITests {
             let picture = app.otherElements["Viewfinder"].frame
             if isPad {
                 let strip = app.descendants(matching: .any)["driveStrip"].frame
-                XCTAssertEqual(card.minX, strip.minX, accuracy: tolerance, "\(context): leading edges")
-                XCTAssertEqual(card.maxX, strip.maxX, accuracy: tolerance, "\(context): trailing edges")
+                XCTAssertEqual(card.midX, strip.midX, accuracy: tolerance, "\(context): the switch is centered under the card")
+                XCTAssertLessThanOrEqual(strip.width, card.width + tolerance, "\(context): the switch is no wider than the card")
+                // Four short words need far less than the card's width: the capsule no longer
+                // takes the stack's width (1.1.0 left empty space at both ends).
+                XCTAssertLessThan(strip.width, card.width - 2 * 8, "\(context): the capsule fits its words")
                 XCTAssertEqual(strip.minY - card.maxY, 12, accuracy: tolerance, "\(context): 12 points between card and switch")
                 XCTAssertLessThanOrEqual(card.width, 480 + tolerance, "\(context): at most 480 points wide")
             } else {

@@ -856,3 +856,6 @@
 9 3 NopeAppUITests/testClearingSavedInPhotos 90e 90e
 8 7 NopeAppUITests/testClosingTheSteadyHint 60e 60e
 5 5 NopeAppUITests/testShareIsUnavailableOnceTheFilesAreReleased 27 28
+7 2 MoveOverlaysUITests/testStoredPlacesOverlapNothingInEveryLayout 278e 291e
+5 5 MoveOverlaysUITests/testTouchAndHoldThenDragMovesTheHistogram 33e 36e
+6 7 MoveOverlaysUITests/testPlacesMirrorRightToLeft 26e 28e
