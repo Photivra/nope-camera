@@ -76,11 +76,65 @@ struct MovableOverlayFramesTests {
         #expect(frames[.histogram] == CGRect(x: 70, y: 130, width: 60, height: 40))
         #expect(frames[.liveReadout] == slot)
 
-        // Stored on the readout's slot: it moves aside.
+        // Stored on the readout's slot: it stays where it was put, and the readout moves aside.
         let onSlot = Self.inputs(
             shown: [.histogram, .liveReadout], slots: [.liveReadout: slot], places: try Self.places(.histogram, x: 0.5, y: 0.5))
-        let moved = try #require(MovableOverlayFrames.frames(onSlot)[.histogram])
-        #expect(!moved.intersects(slot.insetBy(dx: -8, dy: -8)))
+        let made = MovableOverlayFrames.frames(onSlot)
+        let histogram = CGRect(x: 170, y: 130, width: 60, height: 40)
+        #expect(made[.histogram] == histogram)
+        let readout = try #require(made[.liveReadout])
+        #expect(readout.size == slot.size)
+        #expect(!readout.intersects(histogram.insetBy(dx: -8, dy: -8)))
+    }
+
+    /// The histogram dragged sideways along the top row stays there. Its slot starts at the
+    /// picture's edge, 4 points above where a moved overlay may be, so it comes closer than the
+    /// gap to the readout below it; it used to drop below the readout.
+    @Test func anOverlayDraggedAlongTheTopRowStaysThereAndTheReadoutMakesWay() throws {
+        let histogramSlot = CGRect(x: 330, y: 0, width: 60, height: 40)
+        let readoutBelow = CGRect(x: 0, y: 48, width: 390, height: 150)
+        let shown: Set<MovableOverlay> = [.histogram, .liveReadout]
+        let before = Self.inputs(shown: shown, slots: [.histogram: histogramSlot, .liveReadout: readoutBelow])
+        let frames = MovableOverlayFrames.frames(before)
+        let released = MovableOverlayFrames.dragged(histogramSlot, by: CGSize(width: -200, height: 0), before)
+        let dropped = try #require(MovableOverlayFrames.dropped(.histogram, at: released, frames: frames, before))
+        let stepped = try #require(MovableOverlayFrames.stepped(.histogram, .leading, frames: frames, before))
+        #expect(stepped.y == 24 / 300.0, "a Move action along the row stays in it too")
+
+        // The readout's slot moves up into the row the histogram left.
+        var places = OverlayPlaces()
+        places[.histogram, .column] = dropped
+        let after = MovableOverlayFrames.frames(Self.inputs(
+            shown: shown, slots: [.liveReadout: CGRect(x: 0, y: 0, width: 390, height: 150)], places: places))
+        let histogram = try #require(after[.histogram])
+        #expect(abs(histogram.minX - 130) < 0.001 && abs(histogram.minY - 4) < 0.001)
+        let readout = try #require(after[.liveReadout])
+        #expect(abs(readout.minY - 52) < 0.001 && readout.height == 150)
+    }
+
+    /// With no room for the readout beside the histogram's place, the readout keeps its slot and the
+    /// histogram goes to the nearest free place, so both show.
+    @Test func whenTheReadoutCannotMakeWayTheMovedOverlayDoes() throws {
+        let slot = CGRect(x: 4, y: 4, width: 390, height: 200)
+        let frames = MovableOverlayFrames.frames(Self.inputs(
+            shown: [.histogram, .liveReadout], slots: [.liveReadout: slot], places: try Self.places(.histogram, x: 0.5, y: 0.4)))
+        #expect(frames[.liveReadout] == slot)
+        #expect(try #require(frames[.histogram]).minY == 212)
+    }
+
+    /// Dropped on an overlay the person placed, it still goes to the nearest free place.
+    @Test func aDropOnAMovedOverlayGoesBesideIt() throws {
+        let other = CGRect(x: 160, y: 120, width: 80, height: 60)
+        let inputs = Self.inputs(places: try Self.places(.falseColorLegend, x: 0.5, y: 0.5))
+        let place = try #require(MovableOverlayFrames.dropped(
+            .histogram, at: CGRect(x: 170, y: 90, width: 60, height: 40), frames: [.falseColorLegend: other], inputs))
+        #expect(abs(place.y - (112 - 20) / 300.0) < 0.001)
+        // Nor does a step end within the gap of it.
+        let frames: [MovableOverlay: CGRect] = [
+            .falseColorLegend: other, .histogram: CGRect(x: 170, y: 48, width: 60, height: 40),
+        ]
+        let down = try #require(MovableOverlayFrames.stepped(.histogram, .down, frames: frames, inputs))
+        #expect(abs(down.y - 218 / 300.0) < 0.001)
     }
 
     @Test func aMovedOverlayWithoutASizeOrRoomIsLeftOut() throws {

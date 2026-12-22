@@ -961,7 +961,8 @@ legend and the readout take a touch, to be moved (below); every other touch reac
   Move actions, and stays where it is dropped. Where it may stay is decided in `NopeCore` by
   `OverlayPlacement` (inside the picture, a margin from its edges, off every control and other
   overlay; the nearest free place when dropped on one; steps of a tenth of the picture), with no
-  sizes of its own, so any interface can use it. The places are `OverlayOptions.places`
+  sizes of its own, so any interface can use it. The app's `MovableOverlayFrames` lets an overlay
+  still in its own row make way for a moved one, where there is room. The places are `OverlayOptions.places`
   (`OverlayPlaces`): each overlay's center as fractions of the picture from its leading and top
   edges, per `OverlayLayout` (stacked upright, stacked sideways, column), stored under one key
   and so in presets and the Lock Screen camera's snapshot. A preset saved before 1.2.0 holds no

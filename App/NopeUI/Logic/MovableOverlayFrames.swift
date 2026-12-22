@@ -112,13 +112,16 @@ enum MovableOverlayFrames {
         inputs.places[overlay, inputs.layout] != nil
     }
 
-    /// Where each shown overlay is drawn now. An overlay left where the app puts it is on its
-    /// slot; a moved one at its stored place, made to keep the rules; one with no slot, no size
-    /// yet, or no free place is left out, as the aids are when there is no room.
+    /// Where each shown overlay is drawn now. A moved overlay is at its stored place, made to
+    /// keep the rules, and one left where the app puts it is on its slot, or at the nearest free
+    /// place when a moved one is there: the overlay the person placed stays put, and the others
+    /// make way. One with no slot, no size yet, or no free place is left out, as the aids are
+    /// when there is no room.
     ///
     /// Moved overlays are placed one at a time: an earlier one keeps its place, and a later one
     /// moves aside from it. ``order`` is tried first; when it leaves one out, the other orders
-    /// are tried, and the first that shows the most is used. With the three stored at the
+    /// are tried, then the same orders with the slots kept and the moved overlays making way,
+    /// and the first that shows the most is used. With the three stored at the
     /// middle of the upright iPhone's leading edge, ``order`` put the histogram above the legend
     /// and left the readout no room; legend, readout, histogram fits all three
     /// (`MoveOverlaysUITests`).
@@ -136,14 +139,52 @@ enum MovableOverlayFrames {
             else { return nil }
             return Moved(overlay: overlay, place: place, size: size)
         }
-        var best = placed(moved, onto: slotted, inputs)
-        for candidate in orders(of: moved).dropFirst() where best.count < slotted.count + moved.count {
-            let frames = placed(candidate, onto: slotted, inputs)
-            if frames.count > best.count {
-                best = frames
+        guard !moved.isEmpty else { return slotted }
+        var best: [MovableOverlay: CGRect] = [:]
+        for slotsMakeWay in [true, false] {
+            for candidate in orders(of: moved) where best.count < slotted.count + moved.count {
+                let frames =
+                    slotsMakeWay
+                    ? makingWay(slotted, for: placed(candidate, onto: [:], inputs), inputs)
+                    : placed(candidate, onto: slotted, inputs)
+                if frames.count > best.count {
+                    best = frames
+                }
             }
         }
         return best
+    }
+
+    /// The overlays on their slots added to moved ones already placed: each on its slot where
+    /// that is clear of the moved ones, and otherwise at the free place nearest to it, or left out
+    /// when there is none.
+    ///
+    /// - Parameters:
+    ///   - slotted: The slots of the overlays left where the app puts them.
+    ///   - moved: The frames of the moved overlays.
+    ///   - inputs: The inputs.
+    /// - Returns: The frames, in points, by overlay.
+    private static func makingWay(
+        _ slotted: [MovableOverlay: CGRect], for moved: [MovableOverlay: CGRect], _ inputs: Inputs
+    ) -> [MovableOverlay: CGRect] {
+        let kept = moved.values.map { overlayFrame($0).grown(by: Double(gap)) }
+        var frames = moved
+        var covered: [(overlay: MovableOverlay, slot: CGRect)] = []
+        for overlay in order {
+            guard let slot = slotted[overlay] else { continue }
+            if kept.contains(where: { $0.overlaps(overlayFrame(slot)) }) {
+                covered.append((overlay, slot))
+            } else {
+                frames[overlay] = slot
+            }
+        }
+        for (overlay, slot) in covered {
+            let others = inputs.blocks + order.compactMap { frames[$0] }
+            frames[overlay] = OverlayPlacement.resolved(
+                overlayFrame(slot), in: area(inputs), avoiding: others.map(overlayFrame), gap: Double(gap)
+            ).map(cgRect)
+        }
+        return frames
     }
 
     /// A moved overlay with a size: what placing it needs.
@@ -222,7 +263,8 @@ enum MovableOverlayFrames {
     }
 
     /// The place to store when a dragged overlay is dropped: where it was released, made to keep
-    /// the rules, as fractions of the picture.
+    /// the rules, as fractions of the picture. An overlay still where the app puts it is not in
+    /// the way: it makes way for this one (``frames(_:)``).
     ///
     /// - Parameters:
     ///   - overlay: The overlay.
@@ -233,8 +275,9 @@ enum MovableOverlayFrames {
     static func dropped(
         _ overlay: MovableOverlay, at frame: CGRect, frames: [MovableOverlay: CGRect], _ inputs: Inputs
     ) -> OverlayPlace? {
+        let others = frames.filter { $0.key != overlay && isMoved($0.key, inputs) }.map(\.value)
         let resolved = OverlayPlacement.resolved(
-            overlayFrame(frame), in: area(inputs), avoiding: obstacles(besides: overlay, frames: frames, inputs), gap: Double(gap))
+            overlayFrame(frame), in: area(inputs), avoiding: (inputs.blocks + others).map(overlayFrame), gap: Double(gap))
         return resolved.flatMap { OverlayPlacement.place(of: $0, in: picture(inputs)) }
     }
 
@@ -257,8 +300,11 @@ enum MovableOverlayFrames {
         return moved.flatMap { OverlayPlacement.place(of: $0, in: picture(inputs)) }
     }
 
-    /// What an overlay may not cover: the camera's rows and controls, and every other overlay
-    /// where it is drawn.
+    /// What a step may not end on: the camera's rows and controls, and every other overlay where
+    /// it is drawn. One still where the app puts it makes way (``frames(_:)``), so only its own
+    /// frame counts, without the gap: the top row's slots start at the picture's edge, a few
+    /// points above where a moved overlay may be, and with the gap a step along that row would
+    /// always end on the row below.
     ///
     /// - Parameters:
     ///   - overlay: The overlay being moved.
@@ -268,7 +314,10 @@ enum MovableOverlayFrames {
     private static func obstacles(besides overlay: MovableOverlay, frames: [MovableOverlay: CGRect], _ inputs: Inputs)
         -> [OverlayFrame]
     {
-        (inputs.blocks + frames.filter { $0.key != overlay }.map(\.value)).map(overlayFrame)
+        inputs.blocks.map(overlayFrame)
+            + frames.filter { $0.key != overlay }.map { other, frame in
+                isMoved(other, inputs) ? overlayFrame(frame) : overlayFrame(frame).grown(by: -Double(gap))
+            }
     }
 
     /// A frame measured from the left, in leading space: the same frame in a left-to-right

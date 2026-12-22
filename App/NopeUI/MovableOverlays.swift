@@ -185,8 +185,8 @@ private struct MovableOverlayActionsFromEnvironment: ViewModifier {
 ///
 /// Drag an overlay, with no hold first (the maintainer's decision of 2026-12-22), and it stays
 /// where it is released.
-/// It never leaves the picture while dragged; released over a control or another overlay, it
-/// goes to the nearest free place. A tap on the overlay does nothing, a drag that starts on it
+/// It never leaves the picture while dragged; released over a control or another moved overlay,
+/// it goes to the nearest free place, and an overlay still where the app puts it makes way. A tap on the overlay does nothing, a drag that starts on it
 /// moves only it (no swipe of the picture), and every touch elsewhere reaches
 /// the picture as before. It grows a little while dragged, except with Reduce Motion.
 ///
