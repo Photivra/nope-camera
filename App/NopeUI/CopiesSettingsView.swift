@@ -8,14 +8,14 @@ import SwiftUI
 /// saying the copies have no tone curve (issue #353: the Look setting, Standard or Flat, is
 /// removed, decision 206; the curve is the app's `DevelopmentConfig`, 0); Files
 /// (Color Space and Copy Size, each a ``SettingsChoiceRow`` menu with its explanation, its choices
-/// highest quality first: ``colorSpaceChoices`` and
-/// ``sizeChoices``; issue #241); Restore Defaults, while a file option shown here is changed
+/// widest or largest first: ``colorSpaceChoices`` and ``sizeChoices``; issue #241); Restore
+/// Defaults, while a file option shown here is changed
 /// (``CopiesRestore``), with the footer that the RAW is never changed. There is no compression
 /// choice: the copies are always saved at maximum quality (the maintainer's decision of
 /// 2026-12-19; the app's `FilesConfig.copyQuality`). There is no bit depth choice either: a HEIF
 /// copy is always 10-bit (the maintainer's decision of 2026-12-22; `FilesConfig.heifBitDepth`).
-/// Every control stays enabled with RAW only, so the copies can be set up before one is turned on in Formats. The
-/// Settings row is always shown. The rules and values are in `NopeSettings` and
+/// Every control stays enabled with RAW only, so the copies can be set up before one is turned on
+/// in Formats. The Settings row is always shown. The rules and values are in `NopeSettings` and
 /// `DevelopedFileOptions`; this view only shows them.
 struct CopiesSettingsView: View {
     /// The settings to show and change.

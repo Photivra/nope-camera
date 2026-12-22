@@ -107,8 +107,8 @@ extension NopeAppUITests {
     }
 
     /// The two Files rows of HEIF and JPEG Copies, in one launch, upright; then right to left.
-    /// The compression rows were removed on 2026-12-19: the copies are always at maximum quality. The HEIF bit
-    /// depth row was removed on 2026-12-22: a HEIF copy is always 10-bit.
+    /// The compression rows were removed on 2026-12-19: the copies are always at maximum quality.
+    /// The HEIF bit depth row was removed on 2026-12-22: a HEIF copy is always 10-bit.
     @MainActor
     func testFilesRowsStayDrawnWhileTheirMenusAreOpen() throws {
         for arguments in [[], Self.rightToLeft] {
