@@ -81,6 +81,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `NopeCore` can keep the places of overlays a person moves over the picture: `OverlayPlace`, `OverlayPlaces` (by `MovableOverlay` and `OverlayLayout`, stored in `OverlayOptions.places` and in presets), and the placement rules in `OverlayPlacement` (`OverlayFrame`, `OverlayStep`, `OverlayRegion`), all new in the stable interface (#259).
 - The save path marks its Save, Sign and Read back stages as intervals in Instruments' Points of Interest, beside the capture's signposts: `PhotoSaver.signposted(by:)` with `SystemSaveSignposter`, or any `SaveSignposting`. A signpost records only the stage's name and time (#254).
 - `MeterMatch` holds the stops a person adds to the light meter's reading, from −2 to +2 in thirds of a stop; `NopeSettings.meterMatch` and `setMeterMatch(_:)` store it, and `FactorySettings` takes its factory value (#391).
+- `SaveSettings.showsPictureStyleSwipeHint` and `NopeSettings.setShowsPictureStyleSwipeHint(_:)` store whether the viewfinder shows the hint about swiping between picture styles; it is on by default (#362).
 
 ### Fixed
 - Light Meter: one tap on an item of Metering, or of a menu in the group for another camera, chooses it while the reading changes; on a device the menu was rebuilt with each new reading and Spot could not be chosen.
