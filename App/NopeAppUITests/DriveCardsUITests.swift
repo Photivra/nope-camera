@@ -40,7 +40,11 @@ extension NopeAppUITests {
     /// as the layout's rule has it: the card and the readout row keep their heights in points,
     /// so the share (a quarter, a sixth) holds on a screen at least as wide as the design's
     /// 402-point iPhone, and a narrower iPhone, whose picture is smaller, is held to the same
-    /// height in points: that share of the 402-point screen's 4:3 picture, 536 points high.
+    /// height in points: that share of the 402-point screen's 4:3 picture, 536 points high. Where
+    /// a narrower iPhone's readouts take two rows, their design when even the narrowest forms don't
+    /// fit in one (`ReadoutRowLayout`), the second row is added to that height: on the iPhone 13
+    /// mini Simulator (iOS 27.2) the rows are 52 points apart and the card is as high as on the
+    /// 402-point iPhone, 85.7 points (issue #290).
     ///
     /// - Parameters:
     ///   - app: The app.
@@ -56,8 +60,21 @@ extension NopeAppUITests {
             XCTAssertLessThanOrEqual(covered / picture.height, share, "covered share", file: file, line: line)
         } else {
             let referenceHeight = Self.coverageReferenceWidth * 4 / 3
-            XCTAssertLessThanOrEqual(covered, share * referenceHeight + 1, "covered points on a narrower iPhone", file: file, line: line)
+            XCTAssertLessThanOrEqual(
+                covered, share * referenceHeight + secondReadoutRow(app) + 1, "covered points on a narrower iPhone",
+                file: file, line: line)
         }
+    }
+
+    /// How much higher two rows of readouts are than one, in points: from the first row's top to
+    /// the second's, whose last tile is Manual Tools. Zero with one row, or with no readouts.
+    ///
+    /// - Parameter app: The app.
+    @MainActor
+    private func secondReadoutRow(_ app: XCUIApplication) -> CGFloat {
+        let first = app.buttons["ISO"].firstMatch, last = app.buttons["manualRowManualTools"]
+        guard first.exists, last.exists else { return 0 }
+        return max(last.frame.minY - first.frame.minY, 0)
     }
 
     /// Brightens the screen if a series dimmed it, so the card can be used.
