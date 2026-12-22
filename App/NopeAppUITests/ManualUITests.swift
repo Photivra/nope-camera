@@ -185,7 +185,7 @@ extension NopeAppUITests {
         let app = launchHelp()
         app.buttons["help.group.saving"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Choose what gets saved"].appears(timeout: 5))
-        XCTAssertTrue(element(app, containing: "RAW, HEIF and JPEG copies, size, look").exists, "the group's second line")
+        XCTAssertTrue(element(app, containing: "RAW, HEIF and JPEG copies, size, styles").exists, "the group's second line")
         let shootRAW = app.buttons["help.topic.shoot-raw"].firstMatch
         XCTAssertTrue(shootRAW.exists)
         XCTAssertTrue(shootRAW.label.hasPrefix("Shoot RAW"))
