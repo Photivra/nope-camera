@@ -30,4 +30,4 @@ The design is in issue #1, and the rules every change follows are in [`AGENTS.md
 - **Privacy:** keep the app free of network calls, analytics and third-party SDKs.
 - **Interface:** use native platform interface elements.
 
-Each change is made on a branch and merged through a pull request against `main`, with every commit signed off (`git commit -s`). Every test runs locally before CI: `scripts/run-all-tests.sh` runs what CI runs ([docs/TESTING.md](docs/TESTING.md), "Run every test locally before CI").
+Each change is made on a branch and merged through a pull request against `main`, with every commit signed off (`git commit -s`). A commit already pushed without a sign-off is signed off by a later signed-off commit that names it on a line `Signs-off-commit: <full SHA>`. Every test runs locally before CI: `scripts/run-all-tests.sh` runs what CI runs ([docs/TESTING.md](docs/TESTING.md), "Run every test locally before CI").
