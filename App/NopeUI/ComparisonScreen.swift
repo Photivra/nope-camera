@@ -713,7 +713,7 @@ struct ComparisonSavedStatus: View {
     }
 }
 
-/// What each side of the comparison is, in plain words: the first row of the Details page. Under
+/// What each side of the comparison is, in plain words: the first rows of the Details page. Under
 /// the pictures it was cut by the lower edge of a 402-point and a 375-point iPhone (issue #290).
 /// Which side is saved is said once, in ``ComparisonSavedStatus`` under the pictures.
 struct ComparisonSidesDescription: View {
@@ -727,35 +727,37 @@ struct ComparisonSidesDescription: View {
         self.result = result
     }
 
-    /// One paragraph per side.
+    /// One list row per side, never both in one row: with one tall row the iPad accessibility audit
+    /// reported "Dynamic Type font sizes are partially unsupported" with no element (issue #290;
+    /// docs/TESTING.md, "UI tests and accessibility audits").
     var body: some View {
-        VStack(alignment: .leading, spacing: NopeSpace.s) {
-            VStack(alignment: .leading, spacing: NopeSpace.xxs) {
-                ComparisonText.nopeSide.font(.headline)
-                if let file = result.nopeFile {
-                    Text(verbatim: FormatsSettingsView.name(of: file.format))
-                    PhotoDetailsSections.processing(file.processing)
+        VStack(alignment: .leading, spacing: NopeSpace.xxs) {
+            ComparisonText.nopeSide.font(.headline)
+            if let file = result.nopeFile {
+                Text(verbatim: FormatsSettingsView.name(of: file.format))
+                PhotoDetailsSections.processing(file.processing)
+                    .foregroundStyle(CameraStyle.secondaryText)
+                if file.format == .raw {
+                    Text("Shown in Compare as iOS displays RAW files.", tableName: "Honesty", bundle: .module, comment: "Compare view's Details page, when only the RAW was saved: Compare displays the RAW with the system's own RAW decoding, not developed by the app. Compare is the name of the screen; RAW is a file format name; iOS is a product name. Approved by the maintainer, 2026-12-21.")
                         .foregroundStyle(CameraStyle.secondaryText)
-                    if file.format == .raw {
-                        Text("Shown in Compare as iOS displays RAW files.", tableName: "Honesty", bundle: .module, comment: "Compare view's Details page, when only the RAW was saved: Compare displays the RAW with the system's own RAW decoding, not developed by the app. Compare is the name of the screen; RAW is a file format name; iOS is a product name. Approved by the maintainer, 2026-12-21.")
-                            .foregroundStyle(CameraStyle.secondaryText)
-                    }
                 }
             }
-            .accessibilityElement(children: .combine)
-            VStack(alignment: .leading, spacing: NopeSpace.xxs) {
-                ComparisonText.phoneSide.font(.headline)
-                Text(verbatim: FormatsSettingsView.name(of: result.phoneFormat))
-                Text(
-                    "A second photo, started \(PhotoDetailsSections.milliseconds(result.secondPhotoDelay)) after the photo from Photivra Nope Camera, with the processing iOS applies when an app asks for the highest quality. It may combine several frames, and it may differ from what other camera apps save.",
-                    tableName: "Honesty", bundle: .module,
-                    comment: "Compare view: what the phone-processed side is. The value is a time such as 850 ms. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English.")
-                    .foregroundStyle(CameraStyle.secondaryText)
-            }
-            .accessibilityElement(children: .combine)
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        VStack(alignment: .leading, spacing: NopeSpace.xxs) {
+            ComparisonText.phoneSide.font(.headline)
+            Text(verbatim: FormatsSettingsView.name(of: result.phoneFormat))
+            Text(
+                "A second photo, started \(PhotoDetailsSections.milliseconds(result.secondPhotoDelay)) after the photo from Photivra Nope Camera, with the processing iOS applies when an app asks for the highest quality. It may combine several frames, and it may differ from what other camera apps save.",
+                tableName: "Honesty", bundle: .module,
+                comment: "Compare view: what the phone-processed side is. The value is a time such as 850 ms. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English.")
+                .foregroundStyle(CameraStyle.secondaryText)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }
 

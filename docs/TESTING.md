@@ -1500,7 +1500,9 @@ other finding fails the test:
     Version" of Compare's Details page (`isMeasuredCompareHeadingFinding`; issue #290). The page
     starts with what each photo is, and the audit enlarges that text above the heading. The
     iPad Air 11-inch (M4) Simulator (iOS 27.2) reported it in all three rounds, the iPhone 18
-    Pro not at all. `testCompareDetailsHeadingGrowsWithTheTextSize` measures the heading;
+    Pro not at all. `testCompareDetailsHeadingGrowsWithTheTextSize` measures the heading. With
+    both descriptions in one list row the audit also reported the same finding with no element, in
+    all three rounds of two tests; it isn't set aside. With one row for each photo it is gone;
   - on iPad, the Dynamic Type check of the Photo Format popover after it was scrolled, an open
     finding: at the largest text size the audit reported the Show Processed Marker switch's
     title, scrolled to the popover's top edge, as "Dynamic Type font sizes are unsupported",
