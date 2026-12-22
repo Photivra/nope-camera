@@ -54,10 +54,11 @@ enum ExampleConfiguration {
             metadataPolicy: .documented,
             factorySettings: factorySettings,
             factoryCamera: .factory,
-            itemsOnWhenCustomizing: [.dateAndTime],
+            itemsOnWhenCustomizing: [.dateAndTime], itemsOutsideRemoveAll: [],
             development: DevelopmentOptions(
                 luminanceNoiseReduction: 0, colorNoiseReduction: 0, sharpness: 0, lensCorrection: false,
-                detail: 0, moireReduction: 0, localContrast: 0, localToneMapping: 0, look: .none),
+                detail: 0, moireReduction: 0, localContrast: 0, localToneMapping: 0, toneCurveAmount: 0,
+                look: .none),
             metadataText: MetadataTextOptions(genericCameraModel: "Camera")!,
             dngPreview: .none,
             viewer: ViewerLimits(

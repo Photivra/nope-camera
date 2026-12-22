@@ -527,9 +527,8 @@ and zoom 1.0.
 - **A lens with Bayer RAW:** the DNG holds the sensor data. Apple's documentation says "RAW photo
   captures never have GDC applied, regardless of the value of
   AVCaptureDevice.geometricDistortionCorrectionEnabled" (`AVCaptureDevice.h`). HEIF and JPEG
-  copies are developed by the app from the RAW (`DevelopedLook`): one global tone curve
-  (Standard) or none (Flat), with noise reduction, sharpening, local tone mapping and lens
-  correction turned off. The default is RAW only (issue #80).
+  copies are developed by the app from the RAW with no tone curve (issue #353), and with noise
+  reduction, sharpening, local tone mapping and lens correction turned off. The default is RAW only (issue #80).
 - **A lens without Bayer RAW (the processed fallback):** the phone's camera makes the HEIF (or
   JPEG, on a lens without HEVC). AVFoundation offers apps no switch for how it turns the sensor
   data into that image (its colors, tone and any noise reduction and sharpening). The app saves
@@ -648,33 +647,38 @@ app's statement to document. A statement on this page is true of a file only whe
 every file is read back against it before it is saved.
 
 **Master switch: "Remove all optional details", on by default.**
-- **When on,** every switch below is off, so files carry only the locked items, plus the
-  Content Credentials signature, which has its own switch outside the master.
+- **When on,** every switch below is off, so files carry only the locked items, plus what the
+  switches outside the master add: the Content Credentials signature (off by default), Standard
+  File Tags (on) and, from 1.2, Lens Correction Instructions (on), which Photivra Nope Camera
+  keeps outside the master (`NopeConfiguration.app.itemsOutsideRemoveAll`, the maintainer's
+  decision of 2026-12-21). The Settings row then shows "Fewest Details".
 - **Turning on any single item** turns the master off, and the screen shows "Custom".
 - **Turning the master back on** turns every item off again.
 - **With the master off,** the user sets each item one by one.
 
 The "Default" column below is each item's setting when the user turns the master off: Photivra
-Nope Camera's choice, `NopeConfiguration.app.itemsOnWhenCustomizing`. Because
-turning the master on clears every item, turning it off always starts from these defaults.
+Nope Camera's choice, `NopeConfiguration.app.itemsOnWhenCustomizing`, which is empty from 1.2
+(the maintainer's decision of 2026-12-21: the least metadata by default, and the person turns on
+each item they want; 1.1 turned on seven). Because turning the master on clears every item,
+turning it off always starts from these defaults.
 
 ### Switches (removing these never breaks the photo)
 
 | Item | Default | What turning it off costs (shown in the app) | Device tag check |
 |---|---|---|---|
 | Location (latitude, longitude, altitude) | Off | Nothing. Location is only added if you turn it on | Not written by the system; written by the app from the device's location (see "Location") |
-| Date and time taken | On | Photos sorts by the date you saved it instead | Present (`DateTime*`, XMP dates) |
+| Date and time taken | Off | Photos sorts by the date you saved it instead | Present (`DateTime*`, XMP dates) |
 | Sub-second time | Off | Nothing visible | Present (`SubSecTime*`) |
 | Time zone | Off | The photo's local time can't be converted to other zones | Present (`OffsetTime*`) |
-| Camera make and model | On | Apps can't show which phone took it | Present (`Make`, `Model`, HEIF `HostComputer`) |
-| Lens make and model | On | Apps can't show which lens took it | Present (`LensMake`, `LensModel`) |
-| Exact camera model for RAW editors (`UniqueCameraModel`) | On | Some RAW editors can't choose their camera-specific color profile and use the file's own color data instead. The DNG standard requires this tag, so when it's off, the app writes a generic value rather than none | Present |
-| Lens correction instructions (DNG opcodes) | On | Editors can't automatically correct this lens's distortion and vignetting. The pixels are never corrected either way | Present (`OpcodeList3`) |
-| Exposure settings (shutter, ISO, aperture, focal length) | On | You can't see later how the photo was taken | Present (`ExposureTime`, `ISOSpeedRatings`, `FNumber`, `FocalLength` and related EXIF tags, in RAW and HEIF) |
+| Camera make and model | Off | Apps can't show which phone took it | Present (`Make`, `Model`, HEIF `HostComputer`) |
+| Lens make and model | Off | Apps can't show which lens took it | Present (`LensMake`, `LensModel`) |
+| Exact camera model for RAW editors (`UniqueCameraModel`) | Off | Some RAW editors can't choose their camera-specific color profile and use the file's own color data instead. The DNG standard requires this tag, so when it's off, the app writes a generic value rather than none | Present |
+| Lens correction instructions (DNG opcodes) | On, with a switch of its own outside the master (from 1.2) | Editors can't automatically correct this lens's distortion and vignetting. The pixels are never corrected either way | Present (`OpcodeList3`) |
+| Exposure settings (shutter, ISO, aperture, focal length) | Off | You can't see later how the photo was taken | Present (`ExposureTime`, `ISOSpeedRatings`, `FNumber`, `FocalLength` and related EXIF tags, in RAW and HEIF) |
 | iOS version | Off | Nothing visible | Present (`Software`, XMP `CreatorTool`) |
 | Maker notes (Apple) | Off | Nothing visible; they hold time since restart and per-photo IDs | Present (`0x927C`) |
 | Your name and copyright | Off | Nothing; only written if you enter them | Not written by the system |
-| App name and version ("Photivra Nope Camera" and its version) | On | Apps can't show what made the file | Written by the app |
+| App name and version ("Photivra Nope Camera" and its version) | Off | Apps can't show what made the file | Written by the app |
 | Content Credentials signature (outside the master switch) | Off (issue #80) | The photo can't be checked for changes. The signature never has a timestamp (see "Content Credentials") | Written by the app |
 
 Serial numbers, unique image IDs and raw data IDs are never written, by the system or by the app,
@@ -800,18 +804,18 @@ allow, from the system's metadata. A tag the system adds that isn't listed here 
 - **HEIF and JPEG developed from the RAW:** encoded by ImageIO from a rendered image that has no
   metadata, with the dictionary built from the DNG's (already allowlisted) metadata, orientation
   "up", no embedded thumbnail, maximum quality, and the person's file options (HEIF bit depth,
-  color space; see "Developed file options"). Both looks (`SaveSettings.developedLook`, owner decision
-  2026-11-12) demosaic the sensor data and apply the file's white balance and color matrices,
-  with noise reduction, sharpening, local contrast, local tone mapping and lens correction
-  turned off:
-  - **Standard** (default): one global tone curve, Core Image's default for the camera, so the
-    photo looks like a normal photo.
-  - **Flat:** no tone curve; the image stays linear to the scene, and only Display P3's
-    standard transfer function is applied when it is encoded. It looks flat and low in
-    contrast, for editing afterwards.
+  color space; see "Developed file options"). The development demosaics the sensor data and
+  applies the file's white balance and color matrices, with noise reduction, sharpening, local
+  contrast, local tone mapping and lens correction turned off, and with no tone curve (issue
+  #353; `DevelopmentOptions.toneCurveAmount` 0 in `App/NopeUI/Configs/DevelopmentConfig.swift`):
+  the image stays linear to the scene, and only the output color space's standard transfer
+  function is applied when it is encoded. It looks flat and low in contrast, for editing
+  afterwards. Until 1.2.0 a Look setting also offered Standard, one global tone curve (Core
+  Image's default for the camera); a stored or preset Standard is now read as no curve. A
+  picture style can add that curve before the style, with Tone Curve with Styles.
 
-  The look never changes the RAW. (`CoreImageRAWRenderer`; on-screen appearance is a device
-  check.)
+  The development never changes the RAW. (`CoreImageRAWRenderer`; on-screen appearance is a
+  device check.)
 - **Processed fallback (a lens without RAW):** written by AVFoundation with the replacement
   dictionary, like the DNG.
 

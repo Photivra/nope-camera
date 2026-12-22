@@ -30,7 +30,7 @@ import Observation
 @MainActor
 @Observable
 public final class NopeSettings {
-    /// What each photo saves: formats, the HEIF and JPEG look, metadata and the signature switch.
+    /// What each photo saves: formats, the HEIF and JPEG options, metadata and the signature switch.
     public private(set) var save: SaveSettings
 
     /// Whether the camera screen shows the manual controls. Off by default, so the camera stays
@@ -167,6 +167,16 @@ public final class NopeSettings {
     /// ``timerDelay`` is, and in presets, though a preset's own drive mode
     /// (``CameraSetup/drive``) decides the mode it applies; Factory Defaults turns it off.
     public private(set) var startsOnTimer: Bool
+
+    /// The interval series used last (issue #274; docs/design/release-1.2.md, section 1): its
+    /// interval, its number of photos or time, and its options, so the next launch starts from
+    /// it. `nil` until the camera's series first changes (a new install, an update from 1.1.0) and
+    /// after Factory Defaults; the camera then keeps its own. Stored when it changes
+    /// (``storeRememberedDrive(_:changedFrom:)``) and given to the camera at launch
+    /// (``CameraModel/restoreDrive(from:)``); the camera never reopens on Interval as its mode.
+    /// In presets, though a preset's own series (``CameraSetup/intervalSettings``) is the one it
+    /// applies, and is then stored.
+    public private(set) var interval: IntervalSettings?
 
     /// Whether the camera shows "Hold it steady or use a tripod." when the shutter is slow for
     /// hand-holding (Show Steady Hint, issue #178; docs/design/release-1.1.md, section 29). On by
@@ -333,6 +343,9 @@ public final class NopeSettings {
         timerDelay = SelfTimerDelay(rawValue: reader.integer(forKey: Key.timerDelay)) ?? .threeSeconds
         burstSpeed = reader.string(forKey: Key.burstSpeed).flatMap(BurstSpeed.init(rawValue:)) ?? .fast
         startsOnTimer = reader.bool(forKey: Key.startsOnTimer)
+        // A missing value (a new install, an update from 1.1.0, Factory Defaults) or unreadable
+        // data is none: the camera keeps its own series.
+        interval = reader.data(forKey: Key.interval).flatMap(StoredIntervalSettings.settings(from:))
         // A missing value (a fresh install, the settings of 1.0.0, or a preset from before the
         // setting) is the default, on.
         showsSteadyHint = reader.object(forKey: Key.showsSteadyHint) == nil || reader.bool(forKey: Key.showsSteadyHint)
@@ -387,12 +400,6 @@ public final class NopeSettings {
     /// the metadata master switch (`docs/PRIVACY.md`, "Metadata plan").
     public var signsPhotos: Bool {
         save.metadata.signsPhotos
-    }
-
-    /// How the HEIF and JPEG copies are developed from the RAW. ``DevelopedLook/standard`` by
-    /// default. The RAW is never changed by it.
-    public var developedLook: DevelopedLook {
-        save.developedLook
     }
 
     /// The selected formats in display order: RAW, HEIF, JPEG.
@@ -457,23 +464,31 @@ public final class NopeSettings {
         return changed
     }
 
+    /// The details with a switch of their own, outside the metadata master switch: the
+    /// configuration's ``NopeConfiguration/itemsOutsideRemoveAll``. An interface shows them apart
+    /// from the details the master switch turns off.
+    public var itemsOutsideRemoveAll: Set<MetadataItem> {
+        configuration.itemsOutsideRemoveAll
+    }
+
     /// Turns the metadata master switch on or off, and saves the change.
     ///
     /// Turning it off turns on the configuration's ``NopeConfiguration/itemsOnWhenCustomizing``.
     ///
-    /// - Parameter isOn: See ``MetadataSettings/setRemovesAllOptionalDetails(_:customizing:)``.
+    /// - Parameter isOn: See ``MetadataSettings/setRemovesAllOptionalDetails(_:customizing:keeping:)``.
     public func setRemovesAllOptionalDetails(_ isOn: Bool) {
-        save.metadata.setRemovesAllOptionalDetails(isOn, customizing: configuration.itemsOnWhenCustomizing)
+        save.metadata.setRemovesAllOptionalDetails(
+            isOn, customizing: configuration.itemsOnWhenCustomizing, keeping: configuration.itemsOutsideRemoveAll)
         storeSave()
     }
 
     /// Turns one metadata item on or off, and saves the change.
     ///
     /// - Parameters:
-    ///   - item: The item. See ``MetadataSettings/set(_:isOn:)``.
+    ///   - item: The item. See ``MetadataSettings/set(_:isOn:outsideRemoveAll:)``.
     ///   - isIncluded: Whether files should carry the item.
     public func setMetadataItem(_ item: MetadataItem, isIncluded: Bool) {
-        save.metadata.set(item, isOn: isIncluded)
+        save.metadata.set(item, isOn: isIncluded, outsideRemoveAll: configuration.itemsOutsideRemoveAll)
         storeSave()
     }
 
@@ -490,14 +505,6 @@ public final class NopeSettings {
     /// - Parameter isOn: See ``MetadataSettings/writesStandardFileTags``.
     public func setWritesStandardFileTags(_ isOn: Bool) {
         save.metadata.writesStandardFileTags = isOn
-        storeSave()
-    }
-
-    /// Sets how the HEIF and JPEG copies are developed, and saves the change.
-    ///
-    /// - Parameter look: The look.
-    public func setDevelopedLook(_ look: DevelopedLook) {
-        save.developedLook = look
         storeSave()
     }
 
@@ -764,6 +771,7 @@ public final class NopeSettings {
             update(\.timerDelay, from: stored),
             update(\.burstSpeed, from: stored),
             update(\.startsOnTimer, from: stored),
+            update(\.interval, from: stored),
             update(\.showsSteadyHint, from: stored),
             update(\.appearance, from: stored),
             update(\.customColors, from: stored),
@@ -833,13 +841,13 @@ public final class NopeSettings {
         store.set(hiddenDriveModes.map(\.rawValue).sorted(), forKey: Key.hiddenDriveModes)
     }
 
-    /// The Timer and Burst choices as stored (issue #265).
+    /// The Timer, Burst and Interval choices as stored (issues #265 and #274).
     public var rememberedDrive: RememberedDrive {
-        RememberedDrive(timerDelay: timerDelay, burstSpeed: burstSpeed, startsOnTimer: startsOnTimer)
+        RememberedDrive(timerDelay: timerDelay, burstSpeed: burstSpeed, startsOnTimer: startsOnTimer, interval: interval)
     }
 
-    /// Stores the camera's Timer and Burst choices (``CameraModel/rememberedDrive``) when they
-    /// changed (issue #265). Only a value that changed on the camera, and differs from the stored
+    /// Stores the camera's Timer, Burst and Interval choices (``CameraModel/rememberedDrive``) when
+    /// they changed (issues #265 and #274). Only a value that changed on the camera, and differs from the stored
     /// one, is written: a value that stays at its default is never written, and a value the camera
     /// didn't change keeps what a preset stored.
     ///
@@ -858,6 +866,12 @@ public final class NopeSettings {
         if choices.startsOnTimer != startsOnTimer, old?.startsOnTimer != choices.startsOnTimer {
             startsOnTimer = choices.startsOnTimer
             store.set(startsOnTimer, forKey: Key.startsOnTimer)
+        }
+        // No stored series counts as the default one, so a series left at its default is never
+        // written, as for the other choices.
+        if let series = choices.interval, series != (interval ?? .standard), old?.interval != series {
+            interval = series
+            store.set(StoredIntervalSettings.data(of: series), forKey: Key.interval)
         }
     }
 
@@ -1158,6 +1172,9 @@ public final class NopeSettings {
         static let keepsScreenOn = "NopeSettings.keepsScreenOn"
         /// How long Keep Screen On waits before it dims, a ``DimAfter`` raw value.
         static let dimAfter = "NopeSettings.dimAfter"
+        /// The interval series used last, as JSON (``StoredIntervalSettings``, issue #274).
+        /// Missing until the camera's series first changes, and after Factory Defaults.
+        static let interval = "NopeSettings.interval"
         /// Whether night mode stays on after the astro helper ends, a Boolean.
         static let keepsNightModeAfterAstro = "NopeSettings.keepsNightModeAfterAstro"
         /// Whether the astro helper turned night mode on, a Boolean. Not a setting, so outside

@@ -934,7 +934,7 @@ final class NopeAppUITests: XCTestCase {
     /// Photo" before). `testChooseDetailsTextGrowsAtEveryTextSize` measures both at all nine text
     /// sizes instead.
     static let measuredNightDetailsLabels = [
-        "On: each photo keeps only what it needs to open. Off: choose each item below.", "Location",
+        "On: each photo keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below.", "Location",
     ]
 
     /// The Details in Each Photo texts measured in the light setting instead of audited for
@@ -1472,11 +1472,11 @@ final class NopeAppUITests: XCTestCase {
         let app = launch("denied")
         openSettings(app)
         XCTAssertTrue(element(app, containing: "RAW (DNG)").appears(timeout: 5))
-        XCTAssertTrue(element(app, containing: "Required Only").exists)
+        XCTAssertTrue(element(app, containing: "Fewest Details").exists)
 
         // RAW only by default (issue #80), and at least one format: with only RAW, RAW can't be
         // turned off. HEIF and JPEG Copies says no copy is saved until a developed format is
-        // selected, then shows the look.
+        // selected, then shows no value (there is no look to name, issue #353).
         let copiesRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "HEIF and JPEG Copies")).firstMatch
         XCTAssertTrue(copiesRow.appears(timeout: 5))
         XCTAssertTrue(copiesRow.label.contains("Not Saved"), copiesRow.label)
@@ -1493,15 +1493,12 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(raw.isEnabled)
         goBack(app)
         XCTAssertTrue(copiesRow.appears(timeout: 5))
-        XCTAssertTrue(copiesRow.label.contains("Standard"), copiesRow.label)
+        XCTAssertFalse(copiesRow.label.contains("Not Saved"), copiesRow.label)
 
         open(app, row: "HEIF and JPEG Copies")
-        let flat = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Flat")).firstMatch
-        XCTAssertTrue(flat.appears(timeout: 5))
-        flat.tap()
-        XCTAssertTrue(flat.isSelected)
+        XCTAssertTrue(element(app, containing: "Copies have no tone curve").appears(timeout: 5))
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Flat")).firstMatch.exists)
         goBack(app)
-        XCTAssertTrue(copiesRow.label.contains("Flat"), copiesRow.label)
 
         // The master switch is on and signing off by default (issue #80); turning on one detail
         // makes it "Custom". The master switch is on the Details in Each Photo page.

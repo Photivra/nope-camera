@@ -269,7 +269,7 @@ Root, in order. A row is shown or not by the device only; no row appears or disa
 | | HEIF and JPEG Copies | Page | The look ("Standard", "Flat") while a copy is saved; "Not Saved" otherwise. Always shown |
 | | Photo Size | Page | "Default" or "Custom". When a lens offers sizes |
 | | Mirror Front Camera | Switch | When there is a front camera |
-| Privacy | Details in Each Photo | Page | "Required Only", "Custom", or "Custom, Location On" ("Required Only" replaced "All Optional Removed" in 1.1.0, decision 108) |
+| Privacy | Details in Each Photo | Page | "Fewest Details", "Custom", or "Custom, Location On" ("Required Only" replaced "All Optional Removed" in 1.1.0, decision 108; "Fewest Details" replaced "Required Only" in 1.2.0) |
 | | Sign Each Photo | Switch | |
 | Camera | Fast Shutter | Page | Its value |
 | | Focus on Faces | Switch | |
@@ -340,7 +340,7 @@ AC:
 - Search finds every row of every page by its title and by each of its keywords, in every launch language; "manual" shows the pointer and no result navigates to a missing page; a search with no match shows the system's empty state.
 - No value or title is truncated in any launch language at the default size or the largest size.
 - The popover on iPad follows the system appearance while it is open (a 0.3.0 finding: it follows only when it opens).
-- VoiceOver reads a page row as title, value, "button" ("Details in Each Photo, Required Only, button").
+- VoiceOver reads a page row as title, value, "button" ("Details in Each Photo, Fewest Details, button").
 
 UI tests: update `auditSettingsScreens` for the new order and pages; add `testSettingsRootRowsDoNotChange`, `testDetailsInEachPhotoPage`, `testCopiesPageWithRAWOnly`, `testSettingsSearchFindsLocationByKeyword`, `testSettingsSearchPointsToCamera`, `testSettingsSearchNoResults`, `testShowProcessedMarkerSwitch`, `testRedViewfinderAlwaysShown`; update `CaptureSettingsUITests` for Focus on Faces; remove the Golden Spiral tests.
 

@@ -81,12 +81,20 @@ public struct AppliedPictureStyle: Equatable, Sendable {
     /// The style's name, or `nil` when the person's Picture Style Name switch is off
     /// (``MetadataSettings/namesPictureStyle``, PS8).
     public let name: String?
+    /// Whether the styled copy also got the decoder's global tone curve, because the app's
+    /// Tone Curve with Styles setting was on (``SaveSettings/toneCurveWithStyles``). The photo's
+    /// details say so (``PhotoDetails/Processing/developedWithToneCurve``), so a copy with a
+    /// curve is never described as having none (issue #353).
+    public let hasToneCurve: Bool
 
     /// Creates an applied style.
     ///
-    /// - Parameter name: The style's name, or `nil` to leave it out.
-    public init(name: String?) {
+    /// - Parameters:
+    ///   - name: The style's name, or `nil` to leave it out.
+    ///   - hasToneCurve: Whether the copy also got the global tone curve. Defaults to `false`.
+    public init(name: String?, hasToneCurve: Bool = false) {
         self.name = name
+        self.hasToneCurve = hasToneCurve
     }
 }
 
@@ -142,48 +150,44 @@ public protocol PhotoDeveloping: Sendable {
     /// - Parameters:
     ///   - raw: The DNG, with its metadata already built from the allowlist.
     ///   - format: ``PhotoFormat/heif`` or ``PhotoFormat/jpeg``.
-    ///   - look: The tone of the developed file.
     ///   - metadata: The plan the new file's metadata is built from.
-    /// - Returns: The developed file.
+    /// - Returns: The developed file, with the developer's own development (the package's
+    ///   `RAWDeveloper` uses the app's `DevelopmentOptions`).
     /// - Throws: ``CaptureError/developmentFailed`` if the RAW can't be developed or encoded.
-    func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan)
+    func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan)
         async throws(CaptureError) -> PhotoFile
 
     /// Develops a file from the RAW with the person's encoding options (issue #57).
     ///
     /// ``PhotoSaver`` calls this one. The default implementation ignores `options` and calls
-    /// ``develop(_:to:look:metadata:)``, for developers that have no options, such as test fakes.
+    /// ``develop(_:to:metadata:)``, for developers that have no options, such as test fakes.
     ///
     /// - Parameters:
     ///   - raw: The DNG, with its metadata already built from the allowlist.
     ///   - format: ``PhotoFormat/heif`` or ``PhotoFormat/jpeg``.
-    ///   - look: The tone of the developed file.
     ///   - options: The compression, HEIF bit depth and color space.
     ///   - metadata: The plan the new file's metadata is built from.
     /// - Returns: The developed file.
     /// - Throws: ``CaptureError/developmentFailed`` if the RAW can't be developed or encoded.
     func develop(
-        _ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, options: DevelopedFileOptions,
-        metadata: MetadataPlan
+        _ raw: PhotoFile, to format: PhotoFormat, options: DevelopedFileOptions, metadata: MetadataPlan
     ) async throws(CaptureError) -> PhotoFile
 }
 
 extension PhotoDeveloping {
-    /// Develops a file without encoding options: calls ``develop(_:to:look:metadata:)``.
+    /// Develops a file without encoding options: calls ``develop(_:to:metadata:)``.
     ///
     /// - Parameters:
     ///   - raw: The DNG.
     ///   - format: ``PhotoFormat/heif`` or ``PhotoFormat/jpeg``.
-    ///   - look: The tone of the developed file.
     ///   - options: Ignored.
     ///   - metadata: The plan the new file's metadata is built from.
     /// - Returns: The developed file.
-    /// - Throws: Whatever ``develop(_:to:look:metadata:)`` throws.
+    /// - Throws: Whatever ``develop(_:to:metadata:)`` throws.
     public func develop(
-        _ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, options: DevelopedFileOptions,
-        metadata: MetadataPlan
+        _ raw: PhotoFile, to format: PhotoFormat, options: DevelopedFileOptions, metadata: MetadataPlan
     ) async throws(CaptureError) -> PhotoFile {
-        try await develop(raw, to: format, look: look, metadata: metadata)
+        try await develop(raw, to: format, metadata: metadata)
     }
 }
 

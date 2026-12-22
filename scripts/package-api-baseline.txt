@@ -129,7 +129,8 @@ NopeCore	AppliedPictureStyle	: Equatable
 NopeCore	AppliedPictureStyle	: Sendable
 NopeCore	AppliedPictureStyle	: SendableMetatype
 NopeCore	AppliedPictureStyle	struct AppliedPictureStyle
-NopeCore	AppliedPictureStyle/init(name:)	init(name: String?)
+NopeCore	AppliedPictureStyle/hasToneCurve	let hasToneCurve: Bool
+NopeCore	AppliedPictureStyle/init(name:hasToneCurve:)	init(name: String?, hasToneCurve: Bool = false)
 NopeCore	AppliedPictureStyle/name	let name: String?
 NopeCore	AssistSettings	: Equatable
 NopeCore	AssistSettings	: Sendable
@@ -579,6 +580,7 @@ NopeCore	CameraIntent/setCleanView(_:)	case setCleanView(Bool)
 NopeCore	CameraIntent/setDisplay(_:)	case setDisplay(Lens.Display?)
 NopeCore	CameraIntent/setDistortionCorrection(_:)	case setDistortionCorrection(Bool)
 NopeCore	CameraIntent/setInForeground(_:)	case setInForeground(Bool)
+NopeCore	CameraIntent/setKeepScreenOnHold(_:)	case setKeepScreenOnHold(KeepScreenOnIdleHold)
 NopeCore	CameraIntent/setLightMeterOpen(_:)	case setLightMeterOpen(Bool)
 NopeCore	CameraIntent/setPhotoSizes(_:)	case setPhotoSizes([Lens.ID : PhotoDimensions])
 NopeCore	CameraIntent/setViewerOpen(_:)	case setViewerOpen(Bool)
@@ -644,6 +646,7 @@ NopeCore	CameraModel/isLightMeterOpen	@MainActor var isLightMeterOpen: Bool { ge
 NopeCore	CameraModel/isMagnifying	@MainActor var isMagnifying: Bool { get set }
 NopeCore	CameraModel/isViewerOpen	@MainActor var isViewerOpen: Bool { get set }
 NopeCore	CameraModel/isWatchInUse	@MainActor var isWatchInUse: Bool { get set }
+NopeCore	CameraModel/keepScreenOnHold	@MainActor var keepScreenOnHold: KeepScreenOnIdleHold { get set }
 NopeCore	CameraModel/keepsOneBurstFrameWaiting	@MainActor var keepsOneBurstFrameWaiting: Bool
 NopeCore	CameraModel/keepsScreenForSeries	@MainActor var keepsScreenForSeries: Bool { get }
 NopeCore	CameraModel/lastPressPhotos	@MainActor var lastPressPhotos: [SavedPhoto] { get set }
@@ -1100,7 +1103,7 @@ NopeCore	CopyRendering	: Equatable
 NopeCore	CopyRendering	: Sendable
 NopeCore	CopyRendering	: SendableMetatype
 NopeCore	CopyRendering	struct CopyRendering
-NopeCore	CopyRendering/init(developedLook:look:)	init(developedLook: DevelopedLook, look: CopyLook)
+NopeCore	CopyRendering/init(_:)	init(_ options: DevelopmentOptions)
 NopeCore	CopyRendering/init(toneCurveAmount:look:)	init(toneCurveAmount: Double, look: CopyLook)
 NopeCore	CopyRendering/look	var look: CopyLook
 NopeCore	CopyRendering/neutral	static let neutral: CopyRendering
@@ -1217,24 +1220,13 @@ NopeCore	DevelopedFileOptions/isDefault	var isDefault: Bool { get }
 NopeCore	DevelopedFileOptions/jpegQuality	var jpegQuality: CompressionQuality
 NopeCore	DevelopedFileOptions/quality(for:)	func quality(for format: PhotoFormat) -> CompressionQuality
 NopeCore	DevelopedFileOptions/size	var size: OutputSize { get set }
-NopeCore	DevelopedLook	: CaseIterable
-NopeCore	DevelopedLook	: Decodable
-NopeCore	DevelopedLook	: Encodable
-NopeCore	DevelopedLook	: Equatable
-NopeCore	DevelopedLook	: Hashable
-NopeCore	DevelopedLook	: RawRepresentable
-NopeCore	DevelopedLook	: Sendable
-NopeCore	DevelopedLook	: SendableMetatype
-NopeCore	DevelopedLook	enum DevelopedLook
-NopeCore	DevelopedLook/flat	case flat
-NopeCore	DevelopedLook/standard	case standard
 NopeCore	DevelopmentOptions	: Equatable
 NopeCore	DevelopmentOptions	: Sendable
 NopeCore	DevelopmentOptions	: SendableMetatype
 NopeCore	DevelopmentOptions	struct DevelopmentOptions
 NopeCore	DevelopmentOptions/colorNoiseReduction	var colorNoiseReduction: Double { get set }
 NopeCore	DevelopmentOptions/detail	var detail: Double { get set }
-NopeCore	DevelopmentOptions/init(luminanceNoiseReduction:colorNoiseReduction:sharpness:lensCorrection:detail:moireReduction:localContrast:localToneMapping:look:)	init(luminanceNoiseReduction: Double, colorNoiseReduction: Double, sharpness: Double, lensCorrection: Bool, detail: Double, moireReduction: Double, localContrast: Double, localToneMapping: Double, look: CopyLook)
+NopeCore	DevelopmentOptions/init(luminanceNoiseReduction:colorNoiseReduction:sharpness:lensCorrection:detail:moireReduction:localContrast:localToneMapping:toneCurveAmount:look:)	init(luminanceNoiseReduction: Double, colorNoiseReduction: Double, sharpness: Double, lensCorrection: Bool, detail: Double, moireReduction: Double, localContrast: Double, localToneMapping: Double, toneCurveAmount: Double, look: CopyLook)
 NopeCore	DevelopmentOptions/isNeutral	var isNeutral: Bool { get }
 NopeCore	DevelopmentOptions/lensCorrection	var lensCorrection: Bool
 NopeCore	DevelopmentOptions/localContrast	var localContrast: Double { get set }
@@ -1245,6 +1237,7 @@ NopeCore	DevelopmentOptions/maximumDetail	static let maximumDetail: Double
 NopeCore	DevelopmentOptions/moireReduction	var moireReduction: Double { get set }
 NopeCore	DevelopmentOptions/neutral	static let neutral: DevelopmentOptions
 NopeCore	DevelopmentOptions/sharpness	var sharpness: Double { get set }
+NopeCore	DevelopmentOptions/toneCurveAmount	var toneCurveAmount: Double { get set }
 NopeCore	DeviceCapabilities	: Equatable
 NopeCore	DeviceCapabilities	: Sendable
 NopeCore	DeviceCapabilities	: SendableMetatype
@@ -1340,10 +1333,14 @@ NopeCore	DimAfter	: RawRepresentable
 NopeCore	DimAfter	: Sendable
 NopeCore	DimAfter	: SendableMetatype
 NopeCore	DimAfter	enum DimAfter
+NopeCore	DimAfter/fifteenMinutes	case fifteenMinutes
 NopeCore	DimAfter/fiveMinutes	case fiveMinutes
+NopeCore	DimAfter/fortyFiveMinutes	case fortyFiveMinutes
 NopeCore	DimAfter/never	case never
+NopeCore	DimAfter/oneHour	case oneHour
 NopeCore	DimAfter/oneMinute	case oneMinute
 NopeCore	DimAfter/standard	static let standard: DimAfter
+NopeCore	DimAfter/thirtyMinutes	case thirtyMinutes
 NopeCore	DimAfter/twoMinutes	case twoMinutes
 NopeCore	DistortionCorrection	: CaseIterable
 NopeCore	DistortionCorrection	: Equatable
@@ -1492,7 +1489,8 @@ NopeCore	FactorySettings/flashMode	var flashMode: FlashMode
 NopeCore	FactorySettings/followsFaces	var followsFaces: Bool
 NopeCore	FactorySettings/hiddenDriveModes	var hiddenDriveModes: Set<ShootingMode>
 NopeCore	FactorySettings/init(_:)	@MainActor init(_ settings: NopeSettings)
-NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:photoSizes:assistantAccess:assistantAsk:correctsDistortion:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool)
+NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:photoSizes:assistantAccess:assistantAsk:correctsDistortion:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool)
+NopeCore	FactorySettings/interval	var interval: IntervalSettings?
 NopeCore	FactorySettings/isNightModeOn	var isNightModeOn: Bool
 NopeCore	FactorySettings/keepsNightModeAfterAstro	var keepsNightModeAfterAstro: Bool
 NopeCore	FactorySettings/keepsScreenOn	var keepsScreenOn: Bool
@@ -1858,6 +1856,7 @@ NopeCore	IdlePause/Blockers/assistiveTechnology	static let assistiveTechnology: 
 NopeCore	IdlePause/Blockers/compare	static let compare: IdlePause.Blockers
 NopeCore	IdlePause/Blockers/countdown	static let countdown: IdlePause.Blockers
 NopeCore	IdlePause/Blockers/init(rawValue:)	init(rawValue: Int)
+NopeCore	IdlePause/Blockers/keepScreenOn	static let keepScreenOn: IdlePause.Blockers
 NopeCore	IdlePause/Blockers/lightMeter	static let lightMeter: IdlePause.Blockers
 NopeCore	IdlePause/Blockers/rawValue	let rawValue: Int
 NopeCore	IdlePause/Blockers/saving	static let saving: IdlePause.Blockers
@@ -1885,7 +1884,7 @@ NopeCore	IdlePause/lastActivity	var lastActivity: ContinuousClock.Instant { get 
 NopeCore	IdlePause/noteActivity(at:)	mutating func noteActivity(at instant: ContinuousClock.Instant)
 NopeCore	IdlePause/pauseAfter	let pauseAfter: Duration
 NopeCore	IdlePause/resume(at:by:)	mutating func resume(at instant: ContinuousClock.Instant, by cause: ResumeCause) -> ResumeOutcome
-NopeCore	IdlePause/update(at:blockers:)	mutating func update(at instant: ContinuousClock.Instant, blockers: Blockers) -> Action
+NopeCore	IdlePause/update(at:blockers:pausesNow:)	mutating func update(at instant: ContinuousClock.Instant, blockers: Blockers, pausesNow: Bool = false) -> Action
 NopeCore	ImageIOKey	: CustomStringConvertible
 NopeCore	ImageIOKey	: Equatable
 NopeCore	ImageIOKey	: Hashable
@@ -2044,10 +2043,11 @@ NopeCore	KeepScreenOnConditions/dimAfter	var dimAfter: DimAfter
 NopeCore	KeepScreenOnConditions/dimsSooner	var dimsSooner: Bool { get }
 NopeCore	KeepScreenOnConditions/heatLevel	var heatLevel: HeatLevel
 NopeCore	KeepScreenOnConditions/hotHeatLevel	static let hotHeatLevel: HeatLevel
-NopeCore	KeepScreenOnConditions/init(isSwitchOn:isActive:isCameraInFront:isCameraRunning:isBatteryLow:isLowPowerMode:dimAfter:heatLevel:)	init(isSwitchOn: Bool, isActive: Bool, isCameraInFront: Bool, isCameraRunning: Bool, isBatteryLow: Bool, isLowPowerMode: Bool, dimAfter: DimAfter = .standard, heatLevel: HeatLevel = .nominal)
+NopeCore	KeepScreenOnConditions/init(isSwitchOn:isActive:isCameraInFront:isCameraRunning:isCameraPausedWhileIdle:isBatteryLow:isLowPowerMode:dimAfter:heatLevel:)	init(isSwitchOn: Bool, isActive: Bool, isCameraInFront: Bool, isCameraRunning: Bool, isCameraPausedWhileIdle: Bool = false, isBatteryLow: Bool, isLowPowerMode: Bool, dimAfter: DimAfter = .standard, heatLevel: HeatLevel = .nominal)
 NopeCore	KeepScreenOnConditions/isActive	var isActive: Bool
 NopeCore	KeepScreenOnConditions/isBatteryLow	var isBatteryLow: Bool
 NopeCore	KeepScreenOnConditions/isCameraInFront	var isCameraInFront: Bool
+NopeCore	KeepScreenOnConditions/isCameraPausedWhileIdle	var isCameraPausedWhileIdle: Bool
 NopeCore	KeepScreenOnConditions/isCameraRunning	var isCameraRunning: Bool
 NopeCore	KeepScreenOnConditions/isLowPowerMode	var isLowPowerMode: Bool
 NopeCore	KeepScreenOnConditions/isSwitchOn	var isSwitchOn: Bool
@@ -2058,11 +2058,20 @@ NopeCore	KeepScreenOnDecision	: Sendable
 NopeCore	KeepScreenOnDecision	: SendableMetatype
 NopeCore	KeepScreenOnDecision	struct KeepScreenOnDecision
 NopeCore	KeepScreenOnDecision/dims	let dims: Bool
-NopeCore	KeepScreenOnDecision/init(isUsed:keepsAwake:dims:nextChange:)	init(isUsed: Bool, keepsAwake: Bool, dims: Bool, nextChange: Duration?)
+NopeCore	KeepScreenOnDecision/idleHold	let idleHold: KeepScreenOnIdleHold
+NopeCore	KeepScreenOnDecision/init(isUsed:keepsAwake:dims:nextChange:idleHold:)	init(isUsed: Bool, keepsAwake: Bool, dims: Bool, nextChange: Duration?, idleHold: KeepScreenOnIdleHold = .none)
 NopeCore	KeepScreenOnDecision/isUsed	let isUsed: Bool
 NopeCore	KeepScreenOnDecision/keepsAwake	let keepsAwake: Bool
 NopeCore	KeepScreenOnDecision/nextChange	let nextChange: Duration?
 NopeCore	KeepScreenOnDecision/unused	static let unused: KeepScreenOnDecision
+NopeCore	KeepScreenOnIdleHold	: Equatable
+NopeCore	KeepScreenOnIdleHold	: Hashable
+NopeCore	KeepScreenOnIdleHold	: Sendable
+NopeCore	KeepScreenOnIdleHold	: SendableMetatype
+NopeCore	KeepScreenOnIdleHold	enum KeepScreenOnIdleHold
+NopeCore	KeepScreenOnIdleHold/holdsLive	case holdsLive
+NopeCore	KeepScreenOnIdleHold/none	case none
+NopeCore	KeepScreenOnIdleHold/released	case released
 NopeCore	KeepScreenOnRule	: Equatable
 NopeCore	KeepScreenOnRule	: Sendable
 NopeCore	KeepScreenOnRule	: SendableMetatype
@@ -2072,10 +2081,14 @@ NopeCore	KeepScreenOnRule/DimDelays	: Sendable
 NopeCore	KeepScreenOnRule/DimDelays	: SendableMetatype
 NopeCore	KeepScreenOnRule/DimDelays	struct DimDelays
 NopeCore	KeepScreenOnRule/DimDelays/delay(for:)	func delay(for choice: DimAfter) -> Duration?
+NopeCore	KeepScreenOnRule/DimDelays/fifteenMinutes	var fifteenMinutes: Duration
 NopeCore	KeepScreenOnRule/DimDelays/fiveMinutes	var fiveMinutes: Duration
-NopeCore	KeepScreenOnRule/DimDelays/init(oneMinute:twoMinutes:fiveMinutes:)	init(oneMinute: Duration, twoMinutes: Duration, fiveMinutes: Duration)
+NopeCore	KeepScreenOnRule/DimDelays/fortyFiveMinutes	var fortyFiveMinutes: Duration
+NopeCore	KeepScreenOnRule/DimDelays/init(oneMinute:twoMinutes:fiveMinutes:fifteenMinutes:thirtyMinutes:fortyFiveMinutes:oneHour:)	init(oneMinute: Duration, twoMinutes: Duration, fiveMinutes: Duration, fifteenMinutes: Duration, thirtyMinutes: Duration, fortyFiveMinutes: Duration, oneHour: Duration)
+NopeCore	KeepScreenOnRule/DimDelays/oneHour	var oneHour: Duration
 NopeCore	KeepScreenOnRule/DimDelays/oneMinute	var oneMinute: Duration
 NopeCore	KeepScreenOnRule/DimDelays/standard	static let standard: KeepScreenOnRule.DimDelays
+NopeCore	KeepScreenOnRule/DimDelays/thirtyMinutes	var thirtyMinutes: Duration
 NopeCore	KeepScreenOnRule/DimDelays/twoMinutes	var twoMinutes: Duration
 NopeCore	KeepScreenOnRule/decide(_:lastActivity:now:)	func decide(_ conditions: KeepScreenOnConditions, lastActivity: ContinuousClock.Instant, now: ContinuousClock.Instant) -> KeepScreenOnDecision
 NopeCore	KeepScreenOnRule/dimDelays	var dimDelays: DimDelays
@@ -3210,8 +3223,8 @@ NopeCore	MetadataSettings/isOn(_:)	func isOn(_ item: MetadataItem) -> Bool
 NopeCore	MetadataSettings/namesPictureStyle	var namesPictureStyle: Bool { get set }
 NopeCore	MetadataSettings/ownerName	var ownerName: String
 NopeCore	MetadataSettings/removesAllOptionalDetails	var removesAllOptionalDetails: Bool { get }
-NopeCore	MetadataSettings/set(_:isOn:)	mutating func set(_ item: MetadataItem, isOn: Bool)
-NopeCore	MetadataSettings/setRemovesAllOptionalDetails(_:customizing:)	mutating func setRemovesAllOptionalDetails(_ isOn: Bool, customizing items: Set<MetadataItem>)
+NopeCore	MetadataSettings/set(_:isOn:outsideRemoveAll:)	mutating func set(_ item: MetadataItem, isOn: Bool, outsideRemoveAll: Set<MetadataItem> = [])
+NopeCore	MetadataSettings/setRemovesAllOptionalDetails(_:customizing:keeping:)	mutating func setRemovesAllOptionalDetails(_ isOn: Bool, customizing items: Set<MetadataItem>, keeping outside: Set<MetadataItem> = [])
 NopeCore	MetadataSettings/signsPhotos	var signsPhotos: Bool
 NopeCore	MetadataSettings/writesStandardFileTags	var writesStandardFileTags: Bool { get set }
 NopeCore	MetadataTextOptions	: Equatable
@@ -3347,8 +3360,9 @@ NopeCore	NopeConfiguration/dngPreview	var dngPreview: DNGPreviewOptions
 NopeCore	NopeConfiguration/drive	var drive: DriveOptions
 NopeCore	NopeConfiguration/factoryCamera	var factoryCamera: CameraSetup
 NopeCore	NopeConfiguration/factorySettings	var factorySettings: NopeSettingsSnapshot
-NopeCore	NopeConfiguration/init(metadataPolicy:factorySettings:factoryCamera:itemsOnWhenCustomizing:development:metadataText:dngPreview:viewer:capture:timing:drive:)	init(metadataPolicy: MetadataPolicy, factorySettings: NopeSettingsSnapshot, factoryCamera: CameraSetup, itemsOnWhenCustomizing: Set<MetadataItem>, development: DevelopmentOptions, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits, capture: CaptureOptions, timing: TimingOptions, drive: DriveOptions)
+NopeCore	NopeConfiguration/init(metadataPolicy:factorySettings:factoryCamera:itemsOnWhenCustomizing:itemsOutsideRemoveAll:development:metadataText:dngPreview:viewer:capture:timing:drive:)	init(metadataPolicy: MetadataPolicy, factorySettings: NopeSettingsSnapshot, factoryCamera: CameraSetup, itemsOnWhenCustomizing: Set<MetadataItem>, itemsOutsideRemoveAll: Set<MetadataItem>, development: DevelopmentOptions, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits, capture: CaptureOptions, timing: TimingOptions, drive: DriveOptions)
 NopeCore	NopeConfiguration/itemsOnWhenCustomizing	var itemsOnWhenCustomizing: Set<MetadataItem>
+NopeCore	NopeConfiguration/itemsOutsideRemoveAll	var itemsOutsideRemoveAll: Set<MetadataItem>
 NopeCore	NopeConfiguration/metadataPolicy	var metadataPolicy: MetadataPolicy
 NopeCore	NopeConfiguration/metadataText	var metadataText: MetadataTextOptions
 NopeCore	NopeConfiguration/timing	var timing: TimingOptions
@@ -3390,7 +3404,6 @@ NopeCore	NopeSettings/burstSpeed	@MainActor var burstSpeed: BurstSpeed { get set
 NopeCore	NopeSettings/canTurnOff(_:deviceSupportsBayerRAW:)	@MainActor func canTurnOff(_ format: PhotoFormat, deviceSupportsBayerRAW: Bool) -> Bool
 NopeCore	NopeSettings/correctsDistortion	@MainActor var correctsDistortion: Bool { get set }
 NopeCore	NopeSettings/customColors	@MainActor var customColors: ThemeCustomColors { get set }
-NopeCore	NopeSettings/developedLook	@MainActor var developedLook: DevelopedLook { get }
 NopeCore	NopeSettings/dimAfter	@MainActor var dimAfter: DimAfter { get set }
 NopeCore	NopeSettings/fastShutter	@MainActor var fastShutter: FastShutter { get set }
 NopeCore	NopeSettings/fileOptions	@MainActor var fileOptions: DevelopedFileOptions { get }
@@ -3400,9 +3413,11 @@ NopeCore	NopeSettings/forgetTimerStartIfHidden()	@MainActor func forgetTimerStar
 NopeCore	NopeSettings/formats	@MainActor var formats: Set<PhotoFormat> { get }
 NopeCore	NopeSettings/hiddenDriveModes	@MainActor var hiddenDriveModes: Set<ShootingMode> { get set }
 NopeCore	NopeSettings/init(store:configuration:)	@MainActor init(store: any SettingsStoring, configuration: NopeConfiguration)
+NopeCore	NopeSettings/interval	@MainActor var interval: IntervalSettings? { get set }
 NopeCore	NopeSettings/isAvailable(_:deviceSupportsBayerRAW:)	@MainActor static func isAvailable(_ format: PhotoFormat, deviceSupportsBayerRAW: Bool) -> Bool
 NopeCore	NopeSettings/isNightModeFromAstro	@MainActor var isNightModeFromAstro: Bool { get set }
 NopeCore	NopeSettings/isNightModeOn	@MainActor var isNightModeOn: Bool { get set }
+NopeCore	NopeSettings/itemsOutsideRemoveAll	@MainActor var itemsOutsideRemoveAll: Set<MetadataItem> { get }
 NopeCore	NopeSettings/keepsNightModeAfterAstro	@MainActor var keepsNightModeAfterAstro: Bool { get set }
 NopeCore	NopeSettings/keepsScreenOn	@MainActor var keepsScreenOn: Bool { get set }
 NopeCore	NopeSettings/lastPhotoOpens	@MainActor var lastPhotoOpens: LastPhotoOpens { get set }
@@ -3429,7 +3444,6 @@ NopeCore	NopeSettings/setAssistantAsk(_:)	@MainActor func setAssistantAsk(_ leve
 NopeCore	NopeSettings/setChosenPictureStyle(_:)	@MainActor func setChosenPictureStyle(_ id: PictureStyleID?)
 NopeCore	NopeSettings/setCorrectsDistortion(_:)	@MainActor func setCorrectsDistortion(_ isOn: Bool)
 NopeCore	NopeSettings/setCustomColor(_:for:)	@MainActor func setCustomColor(_ color: NopeRGB, for role: ThemeColorRole)
-NopeCore	NopeSettings/setDevelopedLook(_:)	@MainActor func setDevelopedLook(_ look: DevelopedLook)
 NopeCore	NopeSettings/setDimAfter(_:)	@MainActor func setDimAfter(_ choice: DimAfter)
 NopeCore	NopeSettings/setFastShutter(_:)	@MainActor func setFastShutter(_ choice: FastShutter)
 NopeCore	NopeSettings/setFileOptions(_:)	@MainActor func setFileOptions(_ options: DevelopedFileOptions)
@@ -3756,11 +3770,13 @@ NopeCore	PhotoDetails/Preview/byteCount	let byteCount: Int
 NopeCore	PhotoDetails/Preview/init(longestSide:byteCount:)	init(longestSide: Int, byteCount: Int)
 NopeCore	PhotoDetails/Preview/longestSide	let longestSide: Int
 NopeCore	PhotoDetails/Processing	: Equatable
+NopeCore	PhotoDetails/Processing	: Hashable
 NopeCore	PhotoDetails/Processing	: Sendable
 NopeCore	PhotoDetails/Processing	: SendableMetatype
 NopeCore	PhotoDetails/Processing	enum Processing
 NopeCore	PhotoDetails/Processing/byDevice	case byDevice
-NopeCore	PhotoDetails/Processing/developed(_:)	case developed(DevelopedLook)
+NopeCore	PhotoDetails/Processing/developed	case developed
+NopeCore	PhotoDetails/Processing/developedWithToneCurve	case developedWithToneCurve
 NopeCore	PhotoDetails/Processing/none	case none
 NopeCore	PhotoDetails/RAWCompression	: Equatable
 NopeCore	PhotoDetails/RAWCompression	: Sendable
@@ -3854,8 +3870,8 @@ NopeCore	PhotoDetails/writtenReceipts	var writtenReceipts: [ItemReceipt] { get }
 NopeCore	PhotoDeveloping	: Sendable
 NopeCore	PhotoDeveloping	: SendableMetatype
 NopeCore	PhotoDeveloping	protocol PhotoDeveloping : Sendable
-NopeCore	PhotoDeveloping/develop(_:to:look:metadata:)	func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
-NopeCore	PhotoDeveloping/develop(_:to:look:options:metadata:)	func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, options: DevelopedFileOptions, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
+NopeCore	PhotoDeveloping/develop(_:to:metadata:)	func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
+NopeCore	PhotoDeveloping/develop(_:to:options:metadata:)	func develop(_ raw: PhotoFile, to format: PhotoFormat, options: DevelopedFileOptions, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
 NopeCore	PhotoDimensions	: Decodable
 NopeCore	PhotoDimensions	: Encodable
 NopeCore	PhotoDimensions	: Equatable
@@ -4397,7 +4413,8 @@ NopeCore	RememberedDrive	: Sendable
 NopeCore	RememberedDrive	: SendableMetatype
 NopeCore	RememberedDrive	struct RememberedDrive
 NopeCore	RememberedDrive/burstSpeed	var burstSpeed: BurstSpeed
-NopeCore	RememberedDrive/init(timerDelay:burstSpeed:startsOnTimer:)	init(timerDelay: SelfTimerDelay = .threeSeconds, burstSpeed: BurstSpeed = .fast, startsOnTimer: Bool = false)
+NopeCore	RememberedDrive/init(timerDelay:burstSpeed:startsOnTimer:interval:)	init(timerDelay: SelfTimerDelay = .threeSeconds, burstSpeed: BurstSpeed = .fast, startsOnTimer: Bool = false, interval: IntervalSettings? = nil)
+NopeCore	RememberedDrive/interval	var interval: IntervalSettings?
 NopeCore	RememberedDrive/startsOnTimer	var startsOnTimer: Bool
 NopeCore	RememberedDrive/timerDelay	var timerDelay: SelfTimerDelay
 NopeCore	SaveFailureCount	: Equatable
@@ -4431,7 +4448,6 @@ NopeCore	SaveSettings	: SendableMetatype
 NopeCore	SaveSettings	struct SaveSettings
 NopeCore	SaveSettings/alsoSaveUnmodified	var alsoSaveUnmodified: Bool { get set }
 NopeCore	SaveSettings/chosenPictureStyle	var chosenPictureStyle: PictureStyleID?
-NopeCore	SaveSettings/developedLook	var developedLook: DevelopedLook
 NopeCore	SaveSettings/fileOptions	var fileOptions: DevelopedFileOptions { get set }
 NopeCore	SaveSettings/formats	var formats: Set<PhotoFormat> { get }
 NopeCore	SaveSettings/init()	init()
@@ -4497,6 +4513,7 @@ NopeCore	SeriesScreenKeeper	: Sendable
 NopeCore	SeriesScreenKeeper	@MainActor final class SeriesScreenKeeper
 NopeCore	SeriesScreenKeeper/brighten()	@MainActor func brighten()
 NopeCore	SeriesScreenKeeper/dimmedBrightness	@MainActor let dimmedBrightness: Double
+NopeCore	SeriesScreenKeeper/idleHold	@MainActor var idleHold: KeepScreenOnIdleHold { get set }
 NopeCore	SeriesScreenKeeper/init(screen:dimmedBrightness:rule:now:sleep:)	@MainActor init(screen: any ScreenControlling, dimmedBrightness: Double, rule: KeepScreenOnRule = .standard, now: @escaping @MainActor () -> ContinuousClock.Instant = { ContinuousClock.now }, sleep: @escaping @Sendable (ContinuousClock.Instant) async throws -> Void = { try await Task.sleep(until: $0, clock: .continuous) })
 NopeCore	SeriesScreenKeeper/isDimmed	@MainActor var isDimmed: Bool { get set }
 NopeCore	SeriesScreenKeeper/isKeepingAwake	@MainActor var isKeepingAwake: Bool { get set }
@@ -5424,8 +5441,8 @@ NopeDevelop	RAWDeveloper	: SendableMetatype
 NopeDevelop	RAWDeveloper	struct RAWDeveloper
 NopeDevelop	RAWDeveloper/addingPreview(to:jpeg:)	func addingPreview(to dng: PhotoFile, jpeg: DNGPreviewOptions.JPEG) -> PhotoFile?
 NopeDevelop	RAWDeveloper/detailFreeCopy(of:plan:)	func detailFreeCopy(of file: PhotoFile, plan: MetadataPlan) -> PhotoFile?
-NopeDevelop	RAWDeveloper/develop(_:to:look:metadata:)	func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
-NopeDevelop	RAWDeveloper/develop(_:to:look:options:metadata:)	func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, options: DevelopedFileOptions, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
+NopeDevelop	RAWDeveloper/develop(_:to:metadata:)	func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
+NopeDevelop	RAWDeveloper/develop(_:to:options:metadata:)	func develop(_ raw: PhotoFile, to format: PhotoFormat, options: DevelopedFileOptions, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
 NopeDevelop	RAWDeveloper/develop(_:to:rendering:options:metadata:)	func develop(_ raw: PhotoFile, to format: PhotoFormat, rendering: CopyRendering, options: DevelopedFileOptions, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
 NopeDevelop	RAWDeveloper/init(options:)	init(options: DevelopmentOptions)
 NopeSigning	ClaimGenerator	: Equatable

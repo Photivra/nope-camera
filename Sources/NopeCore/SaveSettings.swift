@@ -1,7 +1,7 @@
 import Foundation
 
-/// What the app saves for each photo: the file formats, the developed look and the metadata
-/// choices.
+/// What the app saves for each photo: the file formats, the metadata choices, and the picture style
+/// and file options of the HEIF and JPEG copies.
 ///
 /// Stability: stable since 1.2.
 ///
@@ -15,17 +15,16 @@ public struct SaveSettings: Equatable, Codable, Sendable {
     /// The metadata choices, including the signature switch.
     public var metadata: MetadataSettings
 
-    /// How HEIF and JPEG are developed from the RAW: ``DevelopedLook/standard`` (the default)
-    /// or ``DevelopedLook/flat``. Never affects the RAW.
-    public var developedLook: DevelopedLook
-
-    /// The settings on first launch and for Factory Defaults: RAW only, ``MetadataSettings/init()``
-    /// (signing off), and the standard look. Stored settings are decoded as saved, so a person's
-    /// own choices are kept.
+    /// The settings on first launch and for Factory Defaults: RAW only and ``MetadataSettings/init()``
+    /// (signing off). Stored settings are decoded as saved, so a person's own choices are kept.
+    ///
+    /// Settings saved before 1.2.0 also hold `developedLook` ("standard" or "flat"), the Look
+    /// setting that issue #353 removed (decisions 206 and 207). Decoding ignores it, so a stored
+    /// or preset Standard is read as the app's own development (`DevelopmentOptions`) and nothing
+    /// else in it resets.
     public init() {
         formats = PhotoFormat.defaultSelection
         metadata = MetadataSettings()
-        developedLook = .standard
     }
 
     /// Which processed copy is paired with the RAW in Photos when RAW, HEIF and JPEG are all
@@ -83,8 +82,6 @@ public struct SaveSettings: Equatable, Codable, Sendable {
         case formats
         /// ``metadata``.
         case metadata
-        /// ``developedLook``.
-        case developedLook
         /// ``rawPairing``'s stored value.
         case storedRAWPairing
         /// ``mirrorsFrontCamera``'s stored value.

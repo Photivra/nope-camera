@@ -16,11 +16,16 @@ struct CopyRenderingTests {
         #expect(rendering.toneCurveAmount == 0.75)
     }
 
-    @Test func aDevelopedLookKeepsItsToneCurve() throws {
+    /// A plain copy's rendering is the app's amount and look (decision 211, question 2 (a)).
+    @Test(arguments: [0.0, 0.5, 1])
+    func theAppsOptionsGiveThePlainRendering(amount: Double) throws {
         let table = try ColorLookupTable(size: 2, entries: (0..<8).map { _ in ColorLookupTable.Color(red: 0, green: 0, blue: 0) })
         let look = CopyLook(toneCurve: nil, colorTable: table, colorTableSpace: .displayP3, profileName: nil, dngLookTableSize: nil)
-        #expect(CopyRendering(developedLook: .standard, look: look) == CopyRendering(toneCurveAmount: 1, look: look))
-        #expect(CopyRendering(developedLook: .flat, look: .none) == .neutral)
+        var options = DevelopmentOptions.neutral
+        options.toneCurveAmount = amount
+        options.look = look
+        #expect(CopyRendering(options) == CopyRendering(toneCurveAmount: amount, look: look))
+        #expect(CopyRendering(DevelopmentOptions.neutral) == .neutral)
     }
 
     @Test func neutralHasNoCurveAndNoLook() {

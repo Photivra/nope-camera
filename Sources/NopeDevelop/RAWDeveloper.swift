@@ -15,71 +15,70 @@ import NopeCore
 ///
 /// Each copy can be rendered with its own tone curve amount and look
 /// (``develop(_:to:rendering:options:metadata:)``, decisions PS23 and PS24), so one RAW can give a
-/// styled and an unmodified copy. The methods that take a `DevelopedLook` render with the Look's
-/// tone curve amount and the app's own look (`DevelopmentOptions/look`), as before.
+/// styled and an unmodified copy. The other methods render with the app's own tone curve amount
+/// and look (`DevelopmentOptions/toneCurveAmount` and `DevelopmentOptions/look`; decision 211,
+/// question 2 (a)).
 public struct RAWDeveloper: PerCopyPhotoDeveloping {
     /// Renders the DNG.
     private let renderer: any RAWRendering
 
-    /// The look the `DevelopedLook` methods apply: the app's (`DevelopmentOptions/look`).
-    let appLook: CopyLook
+    /// The rendering of a copy without its own: the app's tone curve amount and look
+    /// (`CopyRendering(_:)`).
+    let appRendering: CopyRendering
 
     /// Creates the app's developer, with Core Image.
     ///
     /// - Parameter options: The app's development options (`NopeConfiguration/development`).
     ///   Required: the package has no default.
     public init(options: DevelopmentOptions) {
-        self.init(renderer: CoreImageRAWRenderer(options: options), appLook: options.look)
+        self.init(renderer: CoreImageRAWRenderer(options: options), appRendering: CopyRendering(options))
     }
 
     /// Creates a developer with another renderer. Tests pass a fake.
     ///
     /// - Parameters:
     ///   - renderer: Renders the DNG.
-    ///   - appLook: The look the `DevelopedLook` methods apply; none unless given.
-    init(renderer: any RAWRendering, appLook: CopyLook = .none) {
+    ///   - appRendering: The rendering of a copy without its own; `CopyRendering.neutral` unless
+    ///     given.
+    init(renderer: any RAWRendering, appRendering: CopyRendering = .neutral) {
         self.renderer = renderer
-        self.appLook = appLook
+        self.appRendering = appRendering
     }
 
     /// The orientation of a developed file: up, because the renderer applies the DNG's
     /// orientation to the pixels (EXIF `Orientation` value 1).
     static let uprightOrientation = 1
 
-    /// Develops a HEIF or JPEG from a DNG.
+    /// Develops a HEIF or JPEG from a DNG with the app's rendering.
     ///
     /// - Parameters:
     ///   - raw: The DNG.
     ///   - format: `PhotoFormat.heif` or `PhotoFormat.jpeg`.
-    ///   - look: The tone of the developed file.
     ///   - metadata: The plan the file's metadata is built from.
     /// - Returns: The developed file.
     /// - Throws: `CaptureError.developmentFailed` if `format` is RAW, or rendering or encoding
     ///   fails.
     public func develop(
-        _ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan
+        _ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan
     ) async throws(CaptureError) -> PhotoFile {
-        try await develop(raw, to: format, look: look, options: DevelopedFileOptions(), metadata: metadata)
+        try await develop(raw, to: format, options: DevelopedFileOptions(), metadata: metadata)
     }
 
-    /// Develops a HEIF or JPEG from a DNG with the person's encoding options.
+    /// Develops a HEIF or JPEG from a DNG with the app's rendering and the person's encoding
+    /// options.
     ///
     /// - Parameters:
     ///   - raw: The DNG.
     ///   - format: `PhotoFormat.heif` or `PhotoFormat.jpeg`.
-    ///   - look: The tone of the developed file.
     ///   - options: The compression, HEIF bit depth and color space (issue #57).
     ///   - metadata: The plan the file's metadata is built from.
     /// - Returns: The developed file.
     /// - Throws: `CaptureError.developmentFailed` if `format` is RAW, or rendering or encoding
     ///   fails.
     public func develop(
-        _ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, options: DevelopedFileOptions,
-        metadata: MetadataPlan
+        _ raw: PhotoFile, to format: PhotoFormat, options: DevelopedFileOptions, metadata: MetadataPlan
     ) async throws(CaptureError) -> PhotoFile {
-        try await develop(
-            raw, to: format, rendering: CopyRendering(developedLook: look, look: appLook), options: options,
-            metadata: metadata)
+        try await develop(raw, to: format, rendering: appRendering, options: options, metadata: metadata)
     }
 
     /// Develops a HEIF or JPEG from a DNG with this copy's own rendering and the person's

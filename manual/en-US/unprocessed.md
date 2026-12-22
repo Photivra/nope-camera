@@ -7,7 +7,7 @@ keywords: unprocessed, natural, no filter, noise reduction, sharpening, tone map
 index: As little processing; Unprocessed photos; Noise reduction, turned off; Sharpening, turned off; Tone mapping, turned off
 since: 1.0.0
 claims: C1, C2, C3, C10
-related: viewfinder-preview, shoot-raw, look, processed-marker, honesty-screen, compare
+related: viewfinder-preview, shoot-raw, neutral-copies, processed-marker, honesty-screen, compare
 tests: NeutralDevelopmentTests, ProcessedMarkerUITests, CapturePolicyTests
 ---
 
@@ -16,9 +16,9 @@ tests: NeutralDevelopmentTests, ProcessedMarkerUITests, CapturePolicyTests
 With RAW on, as it is from the start, each photo from a lens that can save RAW is one frame
 from the sensor, saved as a RAW file (DNG). It is never ProRAW, and frames are never merged. You can also save HEIF
 or JPEG, or save them in place of the RAW: the app develops each copy from the same single
-frame, with no frames merged, and with noise reduction, sharpening and local tone mapping
-turned off.
-See [Shoot RAW](topic:shoot-raw) and [Choose the look of copies](topic:look).
+frame, with no frames merged and, by default, no tone curve, and with noise reduction, sharpening and local
+tone mapping turned off.
+See [Shoot RAW](topic:shoot-raw) and [How HEIF and JPEG copies are developed](topic:neutral-copies).
 
 Where iOS supports it on a lens with RAW, the photo can be a frame exposed just before your press registered. The app checks that each RAW photo
 is one unprocessed frame, and doesn't save one that isn't.

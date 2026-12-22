@@ -149,10 +149,11 @@ public enum DriveIntent: Equatable, Sendable {
     case setTimerDelay(SelfTimerDelay)
 }
 
-/// The Timer and Burst choices that are remembered between launches and saved in presets (issue
-/// #265; docs/design/release-1.1-final.md, section 37): the self-timer's delay, the burst speed,
-/// and whether Timer is the chosen mode. The camera's are ``CameraModel/rememberedDrive``; the
-/// stored ones are ``NopeSettings/rememberedDrive``.
+/// The Timer, Burst and Interval choices that are remembered between launches and saved in presets
+/// (issue #265; docs/design/release-1.1-final.md, section 37; issue #274, docs/design/release-1.2.md,
+/// section 1): the self-timer's delay, the burst speed, whether Timer is the chosen mode, and the
+/// interval series. The camera's are ``CameraModel/rememberedDrive``; the stored ones are
+/// ``NopeSettings/rememberedDrive``.
 ///
 /// Stability: stable since 1.2.
 public struct RememberedDrive: Equatable, Sendable {
@@ -165,17 +166,28 @@ public struct RememberedDrive: Equatable, Sendable {
     /// Whether Timer is the chosen mode, so the camera opens on it.
     public var startsOnTimer: Bool
 
-    /// Creates the choices. The defaults are those of a new install: 3 seconds, Fast, and not on
-    /// Timer.
+    /// The interval series: its interval, its number of photos or time, and its options (issue
+    /// #274). `nil` in stored choices where none is stored (a new install, an update from 1.1.0,
+    /// Factory Defaults): the camera then keeps the series it has, the app's factory camera's.
+    /// The camera's choices always hold one.
+    public var interval: IntervalSettings?
+
+    /// Creates the choices. The defaults are those of a new install: 3 seconds, Fast, not on
+    /// Timer, and no stored interval series.
     ///
     /// - Parameters:
     ///   - timerDelay: The self-timer's delay.
     ///   - burstSpeed: The burst speed.
     ///   - startsOnTimer: Whether Timer is the chosen mode.
-    public init(timerDelay: SelfTimerDelay = .threeSeconds, burstSpeed: BurstSpeed = .fast, startsOnTimer: Bool = false) {
+    ///   - interval: The interval series, or `nil` for none stored.
+    public init(
+        timerDelay: SelfTimerDelay = .threeSeconds, burstSpeed: BurstSpeed = .fast, startsOnTimer: Bool = false,
+        interval: IntervalSettings? = nil
+    ) {
         self.timerDelay = timerDelay
         self.burstSpeed = burstSpeed
         self.startsOnTimer = startsOnTimer
+        self.interval = interval
     }
 }
 

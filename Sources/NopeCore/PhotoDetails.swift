@@ -137,8 +137,12 @@ public struct PhotoDetails: Equatable, Sendable {
     public enum Processing: Equatable, Sendable {
         /// None by the app: the sensor data as the camera delivered it (the DNG).
         case none
-        /// Developed by the app from the RAW, with this look.
-        case developed(DevelopedLook)
+        /// Developed by the app from the RAW, with the app's development (`DevelopmentOptions`).
+        case developed
+        /// Developed by the app from the RAW with a picture style and the global tone curve,
+        /// because the app's Tone Curve with Styles setting was on
+        /// (``AppliedPictureStyle/hasToneCurve``).
+        case developedWithToneCurve
         /// Processed by the phone's camera, because the lens can't save RAW.
         case byDevice
     }
@@ -525,7 +529,6 @@ extension PhotoDetails {
     /// - Parameters:
     ///   - files: Each saved file with its read-back, in the order they were built.
     ///   - plan: The metadata plan the files were written with.
-    ///   - look: The look HEIF and JPEG were developed with.
     ///   - signature: The photo's signature status.
     ///   - timings: The measured timings.
     ///   - rawClipping: The clipping counted at capture time, or `nil`.
@@ -536,7 +539,7 @@ extension PhotoDetails {
     ///   - capture: What the camera reported, or `nil`.
     /// - Returns: The details.
     static func build(
-        files: [CheckedFile], plan: MetadataPlan, look: DevelopedLook, signature: SignatureStatus,
+        files: [CheckedFile], plan: MetadataPlan, signature: SignatureStatus,
         timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil,
         options: DevelopedFileOptions = DevelopedFileOptions(), pairing: RAWPairing = .heif,
         capture: CaptureReport? = nil
@@ -546,7 +549,7 @@ extension PhotoDetails {
         return PhotoDetails(
             files: files.map {
                 fileDetails(
-                    $0, look: look, options: options, appName: plan.softwareName,
+                    $0, options: options, appName: plan.softwareName,
                     genericCameraModel: plan.metadataText.genericCameraModel, fields: plan.policy.fields)
             },
             exposure: inventories.lazy.compactMap(exposure(in:)).first,
@@ -569,14 +572,13 @@ extension PhotoDetails {
     ///
     /// - Parameters:
     ///   - checked: The file and its read-back.
-    ///   - look: The developed look.
     ///   - options: The options developed copies were made with.
     ///   - appName: The app's ``NopeBrand/softwareName``, which tells the app's part of `Software`.
     ///   - genericCameraModel: The plan's generic camera model, which tells a hidden camera model.
     ///   - fields: The metadata policy's fields (``MetadataPlan/policy``), which name the tags.
     /// - Returns: The details.
     static func fileDetails(
-        _ checked: CheckedFile, look: DevelopedLook, options: DevelopedFileOptions = DevelopedFileOptions(),
+        _ checked: CheckedFile, options: DevelopedFileOptions = DevelopedFileOptions(),
         appName: String, genericCameraModel: String, fields: [MetadataField]
     ) -> File {
         let file = checked.file
@@ -585,7 +587,8 @@ extension PhotoDetails {
         let isRAW = file.format == .raw
         let width = isRAW ? integer(Tag.imageWidth, in: inventory) : image?.pixelWidth ?? integer(Tag.pixelXDimension, in: inventory, directory: .exif)
         let height = isRAW ? integer(Tag.imageLength, in: inventory) : image?.pixelHeight ?? integer(Tag.pixelYDimension, in: inventory, directory: .exif)
-        let processing: Processing = isRAW ? .none : file.isProcessedByDevice ? .byDevice : .developed(look)
+        let processing: Processing = isRAW ? .none : file.isProcessedByDevice ? .byDevice
+            : file.pictureStyle?.hasToneCurve == true ? .developedWithToneCurve : .developed
         let isDeveloped = !isRAW && !file.isProcessedByDevice
         return File(
             format: file.format, byteCount: file.data.count, pixelWidth: width, pixelHeight: height,

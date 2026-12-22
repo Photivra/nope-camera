@@ -8,7 +8,7 @@ index: Picture Styles = settings.pictureStyles; LUT (see); Cube files (see); Sty
 settings: settings.pictureStyles, settings.pictureStyles.inUse, settings.pictureStyles.import, settings.pictureStyles.export
 screens: settings.pictureStyles
 since: 1.2.0
-related: picture-style-copies, get-cube-files, look, siri-and-shortcuts
+related: picture-style-copies, get-cube-files, neutral-copies, siri-and-shortcuts
 tests: PictureStyleImportTests, PictureStyleSwipeTests, PictureStyleLibraryTests, PictureStyleBackupTests
 ---
 

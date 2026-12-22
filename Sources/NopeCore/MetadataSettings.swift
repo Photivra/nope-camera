@@ -69,10 +69,12 @@ public enum MetadataItem: String, CaseIterable, Codable, Hashable, Sendable {
 ///
 /// The type is `Codable`, so an interface can store it; nothing in `NopeCore` writes it to disk.
 public struct MetadataSettings: Equatable, Codable, Sendable {
-    /// Whether "Remove all optional details" is on. When it is, ``enabledItems`` is empty.
+    /// Whether "Remove all optional details" is on. When it is, ``enabledItems`` holds only
+    /// details the app keeps outside the master switch (``NopeConfiguration/itemsOutsideRemoveAll``).
     public private(set) var removesAllOptionalDetails: Bool
 
-    /// The optional items that are on. Always empty while ``removesAllOptionalDetails`` is on.
+    /// The optional items that are on. While ``removesAllOptionalDetails`` is on, only details
+    /// the app keeps outside the master switch.
     public private(set) var enabledItems: Set<MetadataItem>
 
     /// Whether each photo is signed with Content Credentials. Outside the master switch; off by
@@ -147,26 +149,36 @@ public struct MetadataSettings: Equatable, Codable, Sendable {
         enabledItems.contains(item)
     }
 
-    /// Turns "Remove all optional details" on or off.
+    /// Turns "Remove all optional details" on or off. Details outside the master switch keep
+    /// their setting.
     ///
     /// - Parameters:
     ///   - isOn: `true` turns every item off; `false` turns on exactly `items`.
     ///   - items: The items that come on when the master is turned off: the app's choice.
     ///     ``NopeSettings`` passes its configuration's ``NopeConfiguration/itemsOnWhenCustomizing``.
-    public mutating func setRemovesAllOptionalDetails(_ isOn: Bool, customizing items: Set<MetadataItem>) {
+    ///   - outside: The items outside the master switch, which keep their setting.
+    ///     ``NopeSettings`` passes its configuration's ``NopeConfiguration/itemsOutsideRemoveAll``.
+    ///     Defaults to none.
+    public mutating func setRemovesAllOptionalDetails(
+        _ isOn: Bool, customizing items: Set<MetadataItem>, keeping outside: Set<MetadataItem> = []
+    ) {
+        let kept = enabledItems.intersection(outside)
         removesAllOptionalDetails = isOn
-        enabledItems = isOn ? [] : items
+        enabledItems = (isOn ? [] : items).union(kept)
     }
 
-    /// Turns one optional item on or off. Turning an item on turns the master switch off.
+    /// Turns one optional item on or off. Turning an item on turns the master switch off, unless
+    /// the item is outside it.
     ///
     /// - Parameters:
     ///   - item: The item.
     ///   - isOn: Whether it is written.
-    public mutating func set(_ item: MetadataItem, isOn: Bool) {
+    ///   - outsideRemoveAll: The items outside the master switch
+    ///     (``NopeConfiguration/itemsOutsideRemoveAll``). Defaults to none.
+    public mutating func set(_ item: MetadataItem, isOn: Bool, outsideRemoveAll: Set<MetadataItem> = []) {
         if isOn {
             enabledItems.insert(item)
-            removesAllOptionalDetails = false
+            if !outsideRemoveAll.contains(item) { removesAllOptionalDetails = false }
         } else {
             enabledItems.remove(item)
         }

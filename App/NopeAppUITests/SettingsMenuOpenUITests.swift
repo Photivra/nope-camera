@@ -93,7 +93,9 @@ extension NopeAppUITests {
     func testDimAfterRowStaysDrawnWhileItsMenuIsOpen() throws {
         let app = launch("denied", extraArguments: Self.dimAfterRowAtLaunch)
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 20))
-        assertMenuRowStaysDrawnWhileOpen(app, "settings.dimAfter", choices: ["1 Minute", "2 Minutes", "5 Minutes", "Never"])
+        assertMenuRowStaysDrawnWhileOpen(app, "settings.dimAfter", choices: [
+            "1 Minute", "2 Minutes", "5 Minutes", "15 Minutes", "30 Minutes", "45 Minutes", "1 Hour", "Never",
+        ])
     }
 
     @MainActor

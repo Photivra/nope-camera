@@ -650,10 +650,12 @@ TEST_RUNNER_NOPE_TEST_DNG=/path/to/photo.dng xcodebuild test -scheme NopeKit-Pac
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2' -only-testing:NopeDevelopTests
 ```
 
-`DevelopedLookTests.flatIsLinearAndStandardHasACurve` renders the DNG at 0 and +1 EV in linear
-Display P3: with the Flat look every mid-tone value doubles (no tone curve); with the Standard
-look it doesn't. Run on 2026-11-12 in the iOS 27.2 Simulator with a DNG from the device tag
-check: passed (on macOS 27 the median ratio was 2.01 for Flat and 2.51 for Standard).
+`ToneCurveTests.neutralIsLinearAndTheFullCurveBends` renders the DNG at 0 and +1 EV in linear
+Display P3: with a tone curve amount of 0 (Neutral, the app's since issue #353) every mid-tone
+value doubles (no tone curve); with the full curve (1) it doesn't. Run on 2026-11-12, as
+`DevelopedLookTests.flatIsLinearAndStandardHasACurve` with the same two amounts (Flat and
+Standard), in the iOS 27.2 Simulator with a DNG from the device tag check: passed (on macOS 27
+the median ratio was 2.01 for 0 and 2.51 for 1).
 
 The wording that the app turns off noise reduction, sharpening and local tone mapping for the
 HEIF and JPEG copies rests on the RAW decoder settings the renderer sets (`NeutralDevelopment`).
@@ -662,8 +664,9 @@ Two tests cover them:
 - `NeutralDevelopmentTests` (always runs) checks, with a fake decoder, that noise reduction
   (luminance and color), sharpening, detail, moiré reduction, local contrast and local tone
   mapping are set to 0 and lens correction is turned off wherever the decoder offers them, that
-  settings it doesn't offer are left alone, and the tone curve of each look.
-- `DevelopedLookTests.theDecoderKeepsTheNeutralSettings` (opt-in, with the DNG above) reads the
+  settings it doesn't offer are left alone, and that each copy's tone curve amount (0, 1 and a
+  value between) reaches `boostAmount`.
+- `ToneCurveTests.theDecoderKeepsTheNeutralSettings` (opt-in, with the DNG above) reads the
   same values back from Core Image's own `CIRAWFilter` after the renderer has set them. Run it on
   the iOS 26 and iOS 27 Simulators, since the decoder can differ between versions. Not yet run
   (no DNG on this branch's runs).
@@ -2535,8 +2538,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | First run | default | largest | left to right | light | both | all (elements past the window edge left out) | `NopeAppUITests/testFirstRunLargestTextAndRightToLeft` |
 | Formats | opened from the format chip | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testFormatChipExplainsTheFormat` |
 | Formats | opened from the format chip | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testFormatChipExplainsTheFormat` |
-| Formats (format sheet) | lens with RAW, HEIF ticked, Look row | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testFormatSheetOpensSettings` |
-| Formats (format sheet) | lens with RAW, HEIF ticked, Look row | default | left to right | dark | iPhone | all but Dynamic Type (default size); contrast in a second audit | `NopeAppUITests/testFormatSheetOpensSettings` |
+| Formats (format sheet) | lens with RAW, HEIF ticked | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testFormatSheetOpensSettings` |
+| Formats (format sheet) | lens with RAW, HEIF ticked | default | left to right | dark | iPhone | all but Dynamic Type (default size); contrast in a second audit | `NopeAppUITests/testFormatSheetOpensSettings` |
 | Formats (format sheet) | lens without RAW, processing note | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAtTheLargestTextSizeRightToLeftAndNightMode` |
 | Formats (format sheet) | lens without RAW, processing note | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size); contrast in a second audit | `NopeAppUITests/testProcessedMarkerAtTheLargestTextSizeRightToLeftAndNightMode` |
 | Formats (format sheet) | lens without RAW, processing note | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAndNote` |

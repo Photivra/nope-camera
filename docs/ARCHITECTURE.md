@@ -1149,7 +1149,8 @@ The person's `.cube` styles (plan `docs/plans/1.2.0-picture-styles.md`) are pack
   copy with a `CopyRendering` built from the style, Tone Curve with Styles and the app's
   `PictureStyleRenderingOptions`; the RAW is unchanged, and Also Save Unmodified adds the plain
   copy as a separate photo. The styled file carries `AppliedPictureStyle`, which the signer turns
-  into a `c2pa.color_adjustments` action (docs/PRIVACY.md, "Picture styles").
+  into a `c2pa.color_adjustments` action (docs/PRIVACY.md, "Picture styles"); its
+  `hasToneCurve` lets the photo's details say when the copy got the tone curve.
 - **Color space.** The table is applied in the space the app passes (`ColorTableSpace`). The
   developer converts the copy's pixels into it before the lookup and back after it
   (`CIColorCubeWithColorSpace`), so a color the space can't hold is clipped. Photivra Nope Camera
@@ -1233,8 +1234,8 @@ Lock Screen capture extension sets no renderer, so it isn't offered on a locked 
 `NopeSettings` (in `NopeCore`, main actor, Observation) holds the person's choices:
 `SaveSettings` (the formats, at least one, RAW only by default, issue #80; `MetadataSettings`, with the
 master switch "Remove all optional details", on by default, one switch per optional item, as in
-[`PRIVACY.md`](PRIVACY.md), "Metadata plan", and signing, off by default; and the HEIF and JPEG
-look, `DevelopedLook`, standard by default, or flat, which never changes the RAW), manual
+[`PRIVACY.md`](PRIVACY.md), "Metadata plan", and signing, off by default; the HEIF and JPEG
+copies have no look to choose since issue #353), manual
 controls (off), clean view (off) and the "Processed" marker of a lens without Bayer RAW (on,
 `showsProcessedMarker`). Values the person stored are read back as stored, so a change of
 default applies only to a fresh install and Factory Defaults. Interfaces change it only through its methods, which hold the rules (the

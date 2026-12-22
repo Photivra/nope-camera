@@ -39,10 +39,10 @@ struct FactorySettingsTests {
         return NopeConfiguration(
             metadataPolicy: MetadataPolicy(fields: MetadataPolicy.documented.fields.filter { $0 != .software }),
             factorySettings: try factorySettings ?? secondFactorySettings(), factoryCamera: camera,
-            itemsOnWhenCustomizing: [.dateAndTime],
+            itemsOnWhenCustomizing: [.dateAndTime], itemsOutsideRemoveAll: [],
             development: DevelopmentOptions(
                 luminanceNoiseReduction: 0.5, colorNoiseReduction: 0.5, sharpness: 0.5, lensCorrection: true, detail: 0.5,
-                moireReduction: 0.5, localContrast: 0.5, localToneMapping: 0.5, look: .none),
+                moireReduction: 0.5, localContrast: 0.5, localToneMapping: 0.5, toneCurveAmount: 0.5, look: .none),
             metadataText: TestConfiguration.secondMetadataText, dngPreview: .none, viewer: TestConfiguration.secondViewer,
             capture: TestConfiguration.secondCapture, timing: TestConfiguration.secondTiming,
             drive: TestConfiguration.secondDrive)
@@ -50,10 +50,25 @@ struct FactorySettingsTests {
 
     // MARK: - The empty snapshot and the built-in values
 
+    /// The settings give an interface the configuration's outside details, and keep them on when
+    /// the master switch is turned on.
+    @Test func theSettingsKeepTheConfigurationsOutsideDetails() {
+        var configuration = NopeConfiguration.test
+        #expect(NopeSettings(store: InMemorySettingsStore(), configuration: configuration).itemsOutsideRemoveAll.isEmpty)
+        configuration.itemsOutsideRemoveAll = [.lensCorrections]
+        let settings = NopeSettings(store: InMemorySettingsStore(), configuration: configuration)
+        #expect(settings.itemsOutsideRemoveAll == [.lensCorrections])
+        settings.setMetadataItem(.lensCorrections, isIncluded: true)
+        #expect(settings.metadata.removesAllOptionalDetails)
+        settings.setRemovesAllOptionalDetails(false)
+        settings.setRemovesAllOptionalDetails(true)
+        #expect(settings.metadata.enabledItems == [.lensCorrections])
+    }
+
     /// The configuration keeps the values it is given; the package adds none.
     @Test func theConfigurationKeepsTheValuesItIsGiven() {
         let configuration = NopeConfiguration(
-            metadataPolicy: .documented, factorySettings: .empty, factoryCamera: .factory, itemsOnWhenCustomizing: [.location],
+            metadataPolicy: .documented, factorySettings: .empty, factoryCamera: .factory, itemsOnWhenCustomizing: [.location], itemsOutsideRemoveAll: [.lensCorrections],
             development: .neutral, metadataText: TestConfiguration.secondMetadataText, dngPreview: .none,
             viewer: TestConfiguration.secondViewer, capture: TestConfiguration.secondCapture,
             timing: TestConfiguration.secondTiming, drive: TestConfiguration.secondDrive)
@@ -61,6 +76,7 @@ struct FactorySettingsTests {
         #expect(configuration.factorySettings == .empty)
         #expect(configuration.factoryCamera == .factory)
         #expect(configuration.itemsOnWhenCustomizing == [.location])
+        #expect(configuration.itemsOutsideRemoveAll == [.lensCorrections])
         #expect(configuration.development == .neutral)
         #expect(configuration.metadataText == TestConfiguration.secondMetadataText)
         #expect(configuration.dngPreview == .none)

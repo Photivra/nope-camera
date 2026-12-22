@@ -60,6 +60,30 @@
       "comment" : "Focus bracket card while the start delay counts down, second line: the number of frames and the focus positions, on the lens's own scale from 0 to 1.",
       "extractionState" : "manual"
     },
+    "%lld Hours" : {
+      "comment" : "Dim After menu choice: the screen dims after this many hours without a touch or photo (1 Hour, issue #260). The number is a count of hours, with plural variants.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Hour"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Hours"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld Minutes" : {
       "comment" : "Dim After menu choice: the screen dims after this many minutes without a touch or photo. The number is a count of minutes, with plural variants.",
       "extractionState" : "manual",
@@ -812,6 +836,18 @@
         }
       }
     },
+    "Search keywords: Development" : {
+      "comment" : "Settings search keywords for Development on HEIF and JPEG Copies, separated by commas. Not shown on screen: list the words people in your language would type to find how the copies are developed (no tone curve), including the names of the removed Look choices, Standard and Flat.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "look, tone curve, contrast, flat, neutral, standard"
+          }
+        }
+      }
+    },
     "Search keywords: Distortion Correction" : {
       "comment" : "Settings search keywords for the Distortion Correction setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
       "extractionState" : "manual",
@@ -983,6 +1019,18 @@
     "Sends your settings to the Lock Screen camera again." : {
       "comment" : "VoiceOver hint of the Try Again button on the Lock Screen camera notice in Settings (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS.",
       "extractionState" : "manual"
+    },
+    "Settings section: Development" : {
+      "comment" : "Section header on the HEIF and JPEG Copies page, and its Settings search result: how the app develops the HEIF and JPEG copies from the RAW (no tone curve). A heading, not a choice.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Development"
+          }
+        }
+      }
     },
     "Share a Copy" : {
       "comment" : "Title of the share step, where the person chooses what to share (issue #132, string 108).",
@@ -2802,10 +2850,6 @@
         }
       }
     },
-    "Flat" : {
-      "comment" : "Developed look: no contrast curve, closest to the sensor.",
-      "extractionState" : "manual"
-    },
     "Fluorescent" : {
       "comment" : "White balance preset for fluorescent light.",
       "extractionState" : "manual"
@@ -2908,10 +2952,6 @@
     },
     "HEIF and JPEG Copies" : {
       "comment" : "Settings row and page title: the look and file options of the HEIF and JPEG copies the app develops from each RAW. HEIF, JPEG and RAW are file format names. Replaces the Look and File Options rows.",
-      "extractionState" : "manual"
-    },
-    "HEIF and JPEG Look" : {
-      "comment" : "Picker label: how the HEIF and JPEG copies are developed from the RAW. HEIF and JPEG are file format names.",
       "extractionState" : "manual"
     },
     "HEIF Bit Depth" : {
@@ -3064,10 +3104,6 @@
     },
     "Locked" : {
       "comment" : "Live readout value: the control is locked at its current value.",
-      "extractionState" : "manual"
-    },
-    "Look" : {
-      "comment" : "Settings row and screen title: how the HEIF and JPEG copies are developed from the RAW (Standard or Flat).",
       "extractionState" : "manual"
     },
     "Low Power Mode" : {
@@ -4093,10 +4129,6 @@
     },
     "Square" : {
       "comment" : "Grid style: a centered square frame, for photos cropped square later.",
-      "extractionState" : "manual"
-    },
-    "Standard" : {
-      "comment" : "Developed look: normal-looking HEIF and JPEG.",
       "extractionState" : "manual"
     },
     "Start" : {

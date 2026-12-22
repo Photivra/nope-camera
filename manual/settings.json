@@ -67,8 +67,8 @@
     "title": "HEIF Bit Depth",
     "place": "Photos › HEIF and JPEG Copies"
   },
-  "settings.copies.look": {
-    "title": "Look",
+  "settings.copies.development": {
+    "title": "Development",
     "place": "Photos › HEIF and JPEG Copies"
   },
   "settings.copies.restoreDefaults": {

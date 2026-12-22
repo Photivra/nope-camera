@@ -445,15 +445,11 @@ struct FormatDetailsSheet: View {
         }
     }
 
-    /// Look while a HEIF or JPEG copy is saved, and All Photo Settings, for a lens with RAW.
+    /// All Photo Settings, for a lens with RAW. The Look row is gone with the Look setting (issue
+    /// #353, decision 206).
     @ViewBuilder private var rawLensLinks: some View {
         if openSettingsAt != nil {
             Section {
-                if settings.savesDevelopedFormat {
-                    settingsLink(.copies) {
-                        SettingsValueLabel(title: Text(SettingsText.look), value: CopiesSettingsView.title(of: settings.developedLook))
-                    }
-                }
                 settingsLink(.photos) {
                     Text("All Photo Settings", bundle: .module, comment: "Button on the Photo Format sheet: closes the sheet and opens Settings at the Photos group (formats, HEIF and JPEG copies, photo size).")
                 }
@@ -469,8 +465,7 @@ struct FormatDetailsSheet: View {
                 summary
             }
             ProcessingNote(
-                distortionCorrection: distortionCorrection, look: settings.developedLook,
-                appliesPictureStyle: appliesPictureStyle)
+                distortionCorrection: distortionCorrection, appliesPictureStyle: appliesPictureStyle)
             Section {
                 Text(verbatim: FormatChip.names(of: FormatChip.files(for: format, savedFormats: [])))
                     .accessibilityIdentifier("formatSheet.lensFile")

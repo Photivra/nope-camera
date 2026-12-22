@@ -10,7 +10,7 @@ import Synchronization
 /// an image.
 struct SimulatedDeveloper: PhotoDeveloping {
     /// Returns a file of the requested format with the RAW's bytes.
-    func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan)
+    func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan)
         async throws(CaptureError) -> PhotoFile
     {
         PhotoFile(format: format, data: raw.data)

@@ -11,8 +11,8 @@ import SwiftUI
 ///   photo's pipeline). Then the lens's distortion correction as the camera reports it
 ///   (`Lens/distortionCorrection`), with the app's Distortion Correction setting applied. No processing step is named unless it is verified.
 /// - **What the App Does**: nothing more to this lens's file (`PhotoSaver` saves the camera's file
-///   as it is); HEIF and JPEG copies developed from a RAW get the chosen look (`DevelopedLook`),
-///   and, with a picture style in use, that style (issue #362).
+///   as it is); HEIF and JPEG copies developed from a RAW get no tone curve (issue #353; the app's
+///   `DevelopmentConfig`), and, with a picture style in use, that style (issue #362).
 ///
 /// The wording is a processing claim, so it lives in `Honesty.xcstrings` (AGENTS.md, "Honesty
 /// wording is kept apart"); it is a draft for the Honesty review (BUILD-SPEC.md, section 5).
@@ -20,8 +20,6 @@ struct ProcessingNote: View {
     /// Whether the lens lets the app turn off distortion correction.
     let distortionCorrection: DistortionCorrection
 
-    /// The look of the HEIF and JPEG copies developed from a RAW.
-    let look: DevelopedLook
     /// Whether a picture style is in use for the copies developed from a RAW (issue #362).
     let appliesPictureStyle: Bool
 
@@ -29,11 +27,9 @@ struct ProcessingNote: View {
     ///
     /// - Parameters:
     ///   - distortionCorrection: Whether the lens lets the app turn off distortion correction.
-    ///   - look: The look of the HEIF and JPEG copies developed from a RAW.
-    ///   - appliesPictureStyle: Whether a picture style is in use for those copies.
-    init(distortionCorrection: DistortionCorrection, look: DevelopedLook, appliesPictureStyle: Bool = false) {
+    ///   - appliesPictureStyle: Whether a picture style is in use for the copies developed from a RAW.
+    init(distortionCorrection: DistortionCorrection, appliesPictureStyle: Bool = false) {
         self.distortionCorrection = distortionCorrection
-        self.look = look
         self.appliesPictureStyle = appliesPictureStyle
     }
 
@@ -75,18 +71,10 @@ struct ProcessingNote: View {
 
     /// What the app does to this lens's file and to the copies it develops from a RAW.
     private var byTheApp: Text {
-        switch look {
-        case .standard:
-            Text(
-                "Nothing more to this lens's file. HEIF and JPEG copies that Photivra Nope Camera develops from a RAW get the Standard look: one overall tone curve. For them, the app turns off noise reduction, sharpening and local tone mapping.",
-                tableName: "Honesty", bundle: .module,
-                comment: "Processing note of a lens that can't save RAW, while the HEIF and JPEG look is Standard: the app adds no processing to this lens's file, and what it does to copies developed from a RAW. HEIF, JPEG and RAW are file format names; Standard is the name of the look in Settings, use its translation. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.")
-        case .flat:
-            Text(
-                "Nothing more to this lens's file. HEIF and JPEG copies that Photivra Nope Camera develops from a RAW get the Flat look: no contrast curve. For them, the app turns off noise reduction, sharpening and local tone mapping.",
-                tableName: "Honesty", bundle: .module,
-                comment: "Processing note of a lens that can't save RAW, while the HEIF and JPEG look is Flat: the app adds no processing to this lens's file, and what it does to copies developed from a RAW. HEIF, JPEG and RAW are file format names; Flat is the name of the look in Settings, use its translation. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.")
-        }
+        Text(
+            "Nothing more to this lens's file. By default, copies developed from its RAW get no tone curve, noise reduction, sharpening or local tone mapping.",
+            tableName: "Honesty", bundle: .module,
+            comment: "Processing note of a lens that can't save RAW: the app adds no processing to this lens's file, and what it does to copies developed from a RAW (no tone curve, issue #353). \"By default\": the Tone Curve with Styles setting can add a tone curve to styled copies. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-21. Honesty wording: a fluent speaker must review every translation before release.")
     }
 
     /// The sentence shown while a picture style is in use: the lens's own file is never styled.
