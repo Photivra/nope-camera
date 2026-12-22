@@ -177,8 +177,10 @@ struct PictureStylesSettingsView: View {
                 // As tall as with the system's switch, so the swipe buttons are round.
                 .environment(\.switchReachesIntoRowInset, true)
                 .swipeActions {
+                    // The last style: the empty text takes the row's place at once.
                     NopeSwipeButton(
-                        Text("Delete", bundle: .module, comment: "Deletes a picture style."), systemImage: "trash", role: .destructive
+                        Text("Delete", bundle: .module, comment: "Deletes a picture style."), systemImage: "trash", role: .destructive,
+                        keepsRow: styles.library.styles.count == 1
                     ) { styles.delete(style.id) }
                     NopeSwipeButton(Text("Rename", bundle: .module, comment: "Renames a picture style."), systemImage: "pencil") {
                         startRenaming(style)
