@@ -295,7 +295,7 @@ public struct SettingsScreen: View {
     /// The Settings list.
     private var list: some View {
         NopeForm {
-            if let presets {
+            if let presets, rows(in: nil).contains(.presets) {
                 Section {
                     pageRow(.presets, value: PresetText.savedCount(presets.saved.count))
                 }
@@ -307,6 +307,13 @@ public struct SettingsScreen: View {
             moreSection
         }
         .modifier(SettingsScrollTarget(navigation: navigation, page: nil))
+    }
+
+    /// The rows of one group that this device and screen show, in order (``SettingsRootRows``).
+    ///
+    /// - Parameter header: The group's header, or `nil` for the Presets group.
+    private func rows(in header: SettingsID?) -> [SettingsID] {
+        SettingsRootRows.rows(in: header, availability: availability)
     }
 
     /// A row that opens a page (``SettingsPageRow``), with its value beside or under its title,
@@ -388,34 +395,48 @@ public struct SettingsScreen: View {
     /// what each photo is saved as.
     private var photosSection: some View {
         Section {
-            pageRow(
-                .formats,
-                value: Text(verbatim: FormatsSettingsView.summary(of: settings, deviceSupportsBayerRAW: deviceSupportsBayerRAW)))
-            pageRow(.copies, value: CopiesSettingsView.summary(of: settings))
-            if let pictureStyles {
-                pageRow(.pictureStyles, value: PictureStylesSettingsView.summary(of: settings, library: pictureStyles.library))
-            }
-            if availability.offersPhotoSize {
-                pageRow(.photoSize, value: PhotoSizeSettingsView.summary(settings: settings, lenses: lenses))
-            }
-            if deviceHasFrontCamera {
-                ExplainedToggle(
-                    isOn: Binding(get: { settings.mirrorsFrontCamera }, set: { settings.setMirrorsFrontCamera($0) }),
-                    title: Text(SettingsText.mirrorFrontCamera),
-                    explanation: Text(
-                        "Saves front camera photos mirrored, as the viewfinder shows them.", tableName: "Honesty", bundle: .module,
-                        comment: "Explains the Mirror Front Camera switch: when on, front camera photos are saved mirrored, as the viewfinder shows them. Must not claim more than the English."))
-                .settingsRow(.mirrorFrontCamera, learnMore: nil)
-            }
-            if availability.offersDistortionCorrection {
-                ExplainedToggle(
-                    isOn: Binding(get: { settings.correctsDistortion }, set: { settings.setCorrectsDistortion($0) }),
-                    title: Text(SettingsText.distortionCorrection),
-                    explanation: Self.distortionCorrectionExplanation)
-                .settingsRow(.distortionCorrection)
+            ForEach(rows(in: .photos), id: \.self) { id in
+                photosRow(id)
             }
         } header: {
             Text(SettingsText.photos)
+        }
+    }
+
+    /// A row of the Photos group.
+    ///
+    /// - Parameter id: The row, one of the group's in ``SettingsRootRows/all``.
+    @ViewBuilder
+    private func photosRow(_ id: SettingsID) -> some View {
+        switch id {
+        case .formats:
+            pageRow(
+                .formats,
+                value: Text(verbatim: FormatsSettingsView.summary(of: settings, deviceSupportsBayerRAW: deviceSupportsBayerRAW)))
+        case .copies:
+            pageRow(.copies, value: CopiesSettingsView.summary(of: settings))
+        case .pictureStyles:
+            if let pictureStyles {
+                pageRow(.pictureStyles, value: PictureStylesSettingsView.summary(of: settings, library: pictureStyles.library))
+            }
+        case .photoSize:
+            pageRow(.photoSize, value: PhotoSizeSettingsView.summary(settings: settings, lenses: lenses))
+        case .mirrorFrontCamera:
+            ExplainedToggle(
+                isOn: Binding(get: { settings.mirrorsFrontCamera }, set: { settings.setMirrorsFrontCamera($0) }),
+                title: Text(SettingsText.mirrorFrontCamera),
+                explanation: Text(
+                    "Saves front camera photos mirrored, as the viewfinder shows them.", tableName: "Honesty", bundle: .module,
+                    comment: "Explains the Mirror Front Camera switch: when on, front camera photos are saved mirrored, as the viewfinder shows them. Must not claim more than the English."))
+            .settingsRow(.mirrorFrontCamera, learnMore: nil)
+        case .distortionCorrection:
+            ExplainedToggle(
+                isOn: Binding(get: { settings.correctsDistortion }, set: { settings.setCorrectsDistortion($0) }),
+                title: Text(SettingsText.distortionCorrection),
+                explanation: Self.distortionCorrectionExplanation)
+            .settingsRow(.distortionCorrection)
+        default:
+            EmptyView()
         }
     }
 
@@ -430,7 +451,23 @@ public struct SettingsScreen: View {
     /// access on.
     private var privacySection: some View {
         Section {
+            ForEach(rows(in: .privacy), id: \.self) { id in
+                privacyRow(id)
+            }
+        } header: {
+            Text(SettingsText.privacy)
+        }
+    }
+
+    /// A row of the Privacy group.
+    ///
+    /// - Parameter id: The row, one of the group's in ``SettingsRootRows/all``.
+    @ViewBuilder
+    private func privacyRow(_ id: SettingsID) -> some View {
+        switch id {
+        case .details:
             pageRow(.details, value: PrivacySettingsView.summary(of: settings.metadata))
+        case .signEachPhoto:
             ExplainedToggle(
                 isOn: Binding(get: { settings.signsPhotos }, set: { settings.setSignsPhotos($0) }),
                 title: Text(SettingsText.signEachPhoto),
@@ -439,7 +476,9 @@ public struct SettingsScreen: View {
                     tableName: "Honesty", bundle: .module,
                     comment: "Explains the signing switch (issue #139). Photivra Nope Camera is the app's full name; keep it unchanged. \"Cryptographic\" is the first mention of signing on the screen. Must not claim more than the English: the signature shows changes, it doesn't prove who took the photo; it names the app and its version."))
             .settingsRow(.signEachPhoto, learnMore: nil)
+        case .whenSharing:
             pageRow(.whenSharing, value: WhenSharingText.name(settings.whenSharing))
+        case .assistantAccess:
             if assistantSession != nil {
                 pageRow(
                     .assistantAccess, value: AssistantAccessSettingsView.summary(of: settings),
@@ -450,8 +489,8 @@ public struct SettingsScreen: View {
                     note: Text(AssistantAccessText.unlockToChange))
                 .settingsRow(.assistantAccess)
             }
-        } header: {
-            Text(SettingsText.privacy)
+        default:
+            EmptyView()
         }
     }
 
@@ -467,7 +506,23 @@ public struct SettingsScreen: View {
     /// answers a pinch, whether the lens buttons say "No RAW" and whether it asks for silence.
     private var cameraSection: some View {
         Section {
+            ForEach(rows(in: .camera), id: \.self) { id in
+                cameraRow(id)
+            }
+        } header: {
+            Text(SettingsText.camera)
+        }
+    }
+
+    /// A row of the Camera group.
+    ///
+    /// - Parameter id: The row, one of the group's in ``SettingsRootRows/all``.
+    @ViewBuilder
+    private func cameraRow(_ id: SettingsID) -> some View {
+        switch id {
+        case .fastShutter:
             pageRow(.fastShutter, value: FastShutterText.name(settings.fastShutter), note: FastShutterText.scopeNote)
+        case .focusOnFaces:
             ExplainedToggle(
                 isOn: Binding(get: { settings.followsFaces }, set: { settings.setFollowsFaces($0) }),
                 title: Text(SettingsText.focusOnFaces),
@@ -475,26 +530,26 @@ public struct SettingsScreen: View {
                     "Autofocus and auto exposure follow faces the camera finds.", bundle: .module,
                     comment: "Explains the Focus on Faces switch. It decides only whether the app's autofocus and auto exposure follow faces; don't describe it as turning face detection off."))
             .settingsRow(.focusOnFaces, learnMore: nil)
+        case .shootingModes:
             pageRow(
                 .shootingModes,
                 value: ShootingModesText.summary(offered: offeredShootingModes, hidden: settings.hiddenDriveModes),
                 note: ShootingModesText.rowExplanation)
-            if availability.offersPinch {
-                PinchSettingRow(settings: settings)
-            }
-            if availability.offersProcessedMarker {
-                ExplainedToggle(
-                    isOn: Binding(get: { settings.showsNoRAWOnLensButtons }, set: { settings.setShowsNoRAWOnLensButtons($0) }),
-                    title: Text(SettingsText.showNoRAWOnLensButtons),
-                    explanation: Text(
-                        "Lens buttons say No RAW on lenses that can't save a RAW file. With this off, the format on the camera still says when a photo won't be RAW.",
-                        tableName: "Honesty", bundle: .module,
-                        comment: "Explains the Show No RAW on Lens Buttons switch (issue #267, string 530). \"No RAW\" is the words under a lens button; use the same translation. RAW is a file format name. Must not claim more than the English."))
-                .settingsRow(.showNoRAWOnLensButtons)
-            }
+        case .pinch:
+            PinchSettingRow(settings: settings)
+        case .showNoRAWOnLensButtons:
+            ExplainedToggle(
+                isOn: Binding(get: { settings.showsNoRAWOnLensButtons }, set: { settings.setShowsNoRAWOnLensButtons($0) }),
+                title: Text(SettingsText.showNoRAWOnLensButtons),
+                explanation: Text(
+                    "Lens buttons say No RAW on lenses that can't save a RAW file. With this off, the format on the camera still says when a photo won't be RAW.",
+                    tableName: "Honesty", bundle: .module,
+                    comment: "Explains the Show No RAW on Lens Buttons switch (issue #267, string 530). \"No RAW\" is the words under a lens button; use the same translation. RAW is a file format name. Must not claim more than the English."))
+            .settingsRow(.showNoRAWOnLensButtons)
+        case .shutterSound:
             ShutterSoundSettingRow(settings: settings, allowsSilentCapture: allowsSilentCapture)
-        } header: {
-            Text(SettingsText.camera)
+        default:
+            EmptyView()
         }
     }
 
@@ -504,6 +559,21 @@ public struct SettingsScreen: View {
     /// before going out in the dark.
     private var screenSection: some View {
         Section {
+            ForEach(rows(in: .screen), id: \.self) { id in
+                screenRow(id)
+            }
+        } header: {
+            Text(SettingsText.screen)
+        }
+    }
+
+    /// A row of the Screen group.
+    ///
+    /// - Parameter id: The row, one of the group's in ``SettingsRootRows/all``.
+    @ViewBuilder
+    private func screenRow(_ id: SettingsID) -> some View {
+        switch id {
+        case .startInCleanView:
             ExplainedToggle(
                 isOn: Binding(get: { settings.startsInCleanView }, set: { settings.setStartsInCleanView($0) }),
                 title: Text(SettingsText.startInCleanView),
@@ -511,19 +581,19 @@ public struct SettingsScreen: View {
                     "The camera opens with only the viewfinder and the shutter. Warnings about the photo always show.",
                     bundle: .module, comment: "Explains the clean view switch."))
             .settingsRow(.startInCleanView, learnMore: nil)
-            if availability.offersLastPhotoOpens {
-                LastPhotoOpensSettingRow(settings: settings)
-            }
+        case .lastPhotoOpens:
+            LastPhotoOpensSettingRow(settings: settings)
+        case .overlays:
             pageRow(.overlays, value: OverlaySettingsView.summary(of: settings.overlays))
-            if availability.offersProcessedMarker {
-                ExplainedToggle(
-                    isOn: Binding(get: { settings.showsProcessedMarker }, set: { settings.setShowsProcessedMarker($0) }),
-                    title: Text(SettingsText.showProcessedMarker),
-                    explanation: Text(
-                        "Shows Processed on the camera when a lens can't save RAW.", tableName: "Honesty", bundle: .module,
-                        comment: "Explains the Show Processed Marker switch. \"Processed\" is the marker's text on the camera; use the same word as its translation. RAW is a file format name. Must not claim more than the English."))
-                .settingsRow(.showProcessedMarker)
-            }
+        case .showProcessedMarker:
+            ExplainedToggle(
+                isOn: Binding(get: { settings.showsProcessedMarker }, set: { settings.setShowsProcessedMarker($0) }),
+                title: Text(SettingsText.showProcessedMarker),
+                explanation: Text(
+                    "Shows Processed on the camera when a lens can't save RAW.", tableName: "Honesty", bundle: .module,
+                    comment: "Explains the Show Processed Marker switch. \"Processed\" is the marker's text on the camera; use the same word as its translation. RAW is a file format name. Must not claim more than the English."))
+            .settingsRow(.showProcessedMarker)
+        case .showSteadyHint:
             ExplainedToggle(
                 isOn: Binding(get: { settings.showsSteadyHint }, set: { settings.setShowsSteadyHint($0) }),
                 title: Text(SettingsText.showSteadyHint),
@@ -531,6 +601,7 @@ public struct SettingsScreen: View {
                     "Shows “Hold it steady or use a tripod.” when the shutter is slow for hand-holding.", bundle: .module,
                     comment: "Explains the Show Steady Hint switch in Settings › Screen (issue #178). The quoted sentence is the hint the camera shows; use the same translation as that hint."))
             .settingsRow(.showSteadyHint)
+        case .nightMode:
             ExplainedToggle(
                 isOn: Binding(get: { settings.isNightModeOn }, set: { settings.setNightMode($0) }),
                 title: Text(SettingsText.nightMode),
@@ -539,17 +610,17 @@ public struct SettingsScreen: View {
                     tableName: "Honesty", bundle: .module,
                     comment: "Explains the Night Mode switch. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English: Keep Screen On and interval shooting may dim the screen, Night Mode doesn't. Draft wording for the Honesty review."))
             .settingsRow(.nightMode)
-            if availability.offersAstro {
-                ExplainedToggle(
-                    isOn: Binding(
-                        get: { settings.keepsNightModeAfterAstro }, set: { settings.setKeepsNightModeAfterAstro($0) }),
-                    title: Text(SettingsText.keepNightModeAfterAstro),
-                    explanation: Text(
-                        "When Astro turns Night Mode on, it stays on after you leave Astro instead of turning off again.",
-                        bundle: .module,
-                        comment: "Explains the Keep Night Mode After Astro switch. Astro is the night sky drive mode; Night Mode is the name of the app's switch. Use their translations."))
-                .settingsRow(.keepNightModeAfterAstro)
-            }
+        case .keepNightModeAfterAstro:
+            ExplainedToggle(
+                isOn: Binding(
+                    get: { settings.keepsNightModeAfterAstro }, set: { settings.setKeepsNightModeAfterAstro($0) }),
+                title: Text(SettingsText.keepNightModeAfterAstro),
+                explanation: Text(
+                    "When Astro turns Night Mode on, it stays on after you leave Astro instead of turning off again.",
+                    bundle: .module,
+                    comment: "Explains the Keep Night Mode After Astro switch. Astro is the night sky drive mode; Night Mode is the name of the app's switch. Use their translations."))
+            .settingsRow(.keepNightModeAfterAstro)
+        case .redViewfinder:
             ExplainedToggle(
                 isOn: Binding(get: { settings.tintsViewfinderInNightMode }, set: { settings.setTintsViewfinderInNightMode($0) }),
                 title: Text(SettingsText.redViewfinder),
@@ -558,29 +629,28 @@ public struct SettingsScreen: View {
                     tableName: "Honesty", bundle: .module,
                     comment: "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English."))
             .settingsRow(.redViewfinder, learnMore: SettingsID.nightMode.rawValue)
-            if availability.offersKeepScreenOn {
-                ExplainedToggle(
-                    isOn: Binding(get: { settings.keepsScreenOn }, set: { settings.setKeepsScreenOn($0) }),
-                    title: Text(SettingsText.keepScreenOn),
-                    explanation: Text(
-                        "While the camera is showing, the screen stays on, and the camera stays live until the screen dims. After 1 hour without a touch, the phone's Auto-Lock applies again. Uses more battery. Not used while Battery Low shows.",
-                        tableName: "Honesty", bundle: .module,
-                        comment: "Explains the Keep Screen On switch (issue #260; docs/design/release-1.2.md, section 11, string 557). Battery Low is the camera's warning and Auto-Lock is Apple's name: use their translations. Must not claim more than the English: the camera stays live until the screen dims at the Dim After time chosen below, then pauses; after 1 hour the phone's Auto-Lock applies again. No battery amount is stated until it is measured (device check D4). Approved by the maintainer, 2026-12-21."))
-                .settingsRow(.keepScreenOn)
-                DimAfterSettingRow(settings: settings)
-            }
-            if offersLiveActivity {
-                ExplainedToggle(
-                    isOn: Binding(get: { settings.showsLiveActivity }, set: { settings.setShowsLiveActivity($0) }),
-                    title: Text(SettingsText.liveActivity),
-                    explanation: Text(
-                        "Shows a series' progress on the Lock Screen and in the Dynamic Island when you leave Photivra Nope Camera. Counts only; the app sends nothing.",
-                        tableName: "Honesty", bundle: .module,
-                        comment: "Explains the Live Activity switch. Privacy wording: the Live Activity shows only counts and status, and nothing is sent. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Lock Screen and Dynamic Island are names of iOS features: use their names in the language's iOS. Must not claim more than the English."))
-                .settingsRow(.liveActivity)
-            }
-        } header: {
-            Text(SettingsText.screen)
+        case .keepScreenOn:
+            ExplainedToggle(
+                isOn: Binding(get: { settings.keepsScreenOn }, set: { settings.setKeepsScreenOn($0) }),
+                title: Text(SettingsText.keepScreenOn),
+                explanation: Text(
+                    "While the camera is showing, the screen stays on, and the camera stays live until the screen dims. After 1 hour without a touch, the phone's Auto-Lock applies again. Uses more battery. Not used while Battery Low shows.",
+                    tableName: "Honesty", bundle: .module,
+                    comment: "Explains the Keep Screen On switch (issue #260; docs/design/release-1.2.md, section 11, string 557). Battery Low is the camera's warning and Auto-Lock is Apple's name: use their translations. Must not claim more than the English: the camera stays live until the screen dims at the Dim After time chosen below, then pauses; after 1 hour the phone's Auto-Lock applies again. No battery amount is stated until it is measured (device check D4). Approved by the maintainer, 2026-12-21."))
+            .settingsRow(.keepScreenOn)
+        case .dimAfter:
+            DimAfterSettingRow(settings: settings)
+        case .liveActivity:
+            ExplainedToggle(
+                isOn: Binding(get: { settings.showsLiveActivity }, set: { settings.setShowsLiveActivity($0) }),
+                title: Text(SettingsText.liveActivity),
+                explanation: Text(
+                    "Shows a series' progress on the Lock Screen and in the Dynamic Island when you leave Photivra Nope Camera. Counts only; the app sends nothing.",
+                    tableName: "Honesty", bundle: .module,
+                    comment: "Explains the Live Activity switch. Privacy wording: the Live Activity shows only counts and status, and nothing is sent. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Lock Screen and Dynamic Island are names of iOS features: use their names in the language's iOS. Must not claim more than the English."))
+            .settingsRow(.liveActivity)
+        default:
+            EmptyView()
         }
     }
 
@@ -588,13 +658,32 @@ public struct SettingsScreen: View {
     /// Screen camera), Accessibility, Honesty and About.
     private var moreSection: some View {
         Section {
-            GuideRow(id: .howToUse, showsGuide: $showsGuide)
-            HelpRow(id: SettingsID.help.rawValue)
-            pageRow(.accessibility, value: nil)
-            pageRow(.honesty, value: nil)
-            pageRow(.about, value: nil)
+            ForEach(rows(in: .more), id: \.self) { id in
+                moreRow(id)
+            }
         } header: {
             Text(SettingsText.more)
+        }
+    }
+
+    /// A row of the More group.
+    ///
+    /// - Parameter id: The row, one of the group's in ``SettingsRootRows/all``.
+    @ViewBuilder
+    private func moreRow(_ id: SettingsID) -> some View {
+        switch id {
+        case .howToUse:
+            GuideRow(id: .howToUse, showsGuide: $showsGuide)
+        case .help:
+            HelpRow(id: SettingsID.help.rawValue)
+        case .accessibility:
+            pageRow(.accessibility, value: nil)
+        case .honesty:
+            pageRow(.honesty, value: nil)
+        case .about:
+            pageRow(.about, value: nil)
+        default:
+            EmptyView()
         }
     }
 }
