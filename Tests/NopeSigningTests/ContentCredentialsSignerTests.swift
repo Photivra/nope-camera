@@ -203,8 +203,8 @@ struct ContentCredentialsSignerTests {
         #expect(action["description"] as? String == ContentCredentialsManifest.description(of: file, by: TestBrand.signerName))
     }
 
-    /// Plan decision PS9: a signed styled copy records the color adjustment, as the C2PA
-    /// library reads it back, and the signed file keeps its style.
+    /// Plan decisions PS8 and PS9: a signed styled copy records the color adjustment and the
+    /// style's name, as the C2PA library reads them back, and the signed file keeps its style.
     @Test(arguments: [SignableFile.developedHEIF, .developedJPEG])
     func aStyledCopyIsSignedWithAColorAdjustment(file: SignableFile) async throws {
         let style = AppliedPictureStyle(name: "Warm")
@@ -217,7 +217,10 @@ struct ContentCredentialsSignerTests {
         let data = try #require(actionsAssertion?["data"] as? [String: Any])
         let actions = try #require(data["actions"] as? [[String: Any]])
         #expect(actions.map { $0["action"] as? String } == ["c2pa.created", "c2pa.color_adjustments"])
-        #expect(actions.last?["description"] as? String == ContentCredentialsManifest.description(of: style))
+        // The sentence is the same for every style; the name is the action's parameter.
+        #expect(actions.last?["description"] as? String == ContentCredentialsManifest.pictureStyleDescription)
+        let parameters = try #require(actions.last?["parameters"] as? [String: Any])
+        #expect(parameters["name"] as? String == "Warm")
         #expect(actions.last?["digitalSourceType"] == nil)
     }
 

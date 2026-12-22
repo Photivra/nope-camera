@@ -44,7 +44,7 @@ enum PictureStyleFileReader {
         return result
     }
 
-    /// Reads each picked file, in the order picked (``file(at:read:)``).
+    /// Reads each picked file, in the order picked (``file(at:limit:read:)``).
     ///
     /// - Parameters:
     ///   - urls: The picked files.

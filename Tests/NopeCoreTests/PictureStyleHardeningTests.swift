@@ -383,6 +383,10 @@ struct PictureStyleHardeningTests {
         #expect(PictureStyleFileStore.read(file, atMost: 3) == nil)
         #expect(PictureStyleFileStore.read(file, atMost: 3, prefixOnly: true) == Data([1, 2, 3]))
         #expect(PictureStyleFileStore.read(store.folder.appendingPathComponent("missing"), atMost: 3) == nil)
+        // At the end of an empty file there is nothing to read: no bytes, not a missing file.
+        let empty = store.folder.appendingPathComponent("empty")
+        try Data().write(to: empty)
+        #expect(PictureStyleFileStore.read(empty, atMost: 3) == Data())
         // A folder opens but can't be read: it reads as no bytes, or not at all.
         #expect((PictureStyleFileStore.read(store.folder, atMost: 3) ?? Data()).isEmpty)
         #expect(!PictureStyleFileStore.isRegularFile(store.folder))
