@@ -11,9 +11,9 @@ import SwiftUI
 /// viewfinder, ``LivePicture``), and the scene's exposure value from the camera's own exposure
 /// reading (`ManualControlsModel.meterReading`), with Hold; the Metering setting itself; For
 /// This Photo, the manual values that would bring the meter to 0, each with Use; the group for
-/// another camera, a shutter or an aperture worked out for an ISO, with no heading of its own
-/// (issue #244; `docs/design/release-1.1-final.md`, section 21): its first row, Film or Sensor
-/// ISO, says what it is for; and What This Measures, its limits in plain words. It reads the
+/// another camera, the shutter, the aperture or the ISO worked out from the other two (issue
+/// #256), with no heading of its own (issue #244; `docs/design/release-1.1-final.md`, section
+/// 21): its first row, Calculate, says what it is for; and What This Measures, its limits in plain words. It reads the
 /// model's reading and makes no hardware call of its own; it adds no processing, saves nothing
 /// and writes nothing to a photo.
 ///
@@ -467,22 +467,22 @@ struct LightMeterSheet: View {
 
     // MARK: - For another camera
 
-    /// Film or Sensor ISO, Calculate, the values given and the value worked out. No heading
-    /// (issue #244): the first row says what the group is for, and the standard space between
+    /// Calculate, the values given and the value worked out. No heading (issue #244): its rows
+    /// say what the group is for, and the standard space between
     /// groups sets it apart. The Headings rotor stops at For This Photo and What This Measures.
     ///
-    /// The two given values are menus in the fixed order ISO, aperture, shutter, and the worked-out
-    /// one is the large result under them (`docs/plans/1.2.0-developer-base.md`, 5.9). With ISO
-    /// worked out there is no ISO to give, so Film or Sensor ISO is hidden and the group begins
-    /// with Calculate (decision 190 (a)).
+    /// Calculate comes first, in all three choices (the maintainer, 2026-12-22, replacing
+    /// decision 190 (a)): first what is worked out, then the two given values as menus in the
+    /// fixed order ISO, aperture, shutter, then the worked-out one as the large result. With ISO
+    /// worked out there is no ISO to give, so Film or Sensor ISO is hidden.
     ///
     /// - Parameter exposureValue: The scene's exposure value, in EV at ISO 100.
     private func anotherCameraSection(_ exposureValue: Double) -> some View {
         Section {
+            calculatePicker
             if calculator.choices.calculates != .iso {
                 isoMenu
             }
-            calculatePicker
             switch calculator.choices.calculates {
             case .shutter:
                 apertureMenu
