@@ -64,10 +64,11 @@ extension NopeAppUITests {
         XCTAssertTrue((row.value as? String ?? "").isEmpty)
         XCTAssertTrue(app.staticTexts["App Store"].exists)
         XCTAssertTrue(element(app, containing: Self.rateOrReviewFooter).exists)
-        // Last: below the source code link.
-        let source = sourceCodeLink(app)
-        XCTAssertTrue(source.exists, "the source code link is on screen with the row")
-        XCTAssertLessThan(source.frame.minY, row.frame.minY)
+        // Last: below Report a Problem on GitHub, the section before it. The source code link,
+        // further up, may be scrolled off the screen, where the list holds no row for it.
+        let problem = app.descendants(matching: .any).matching(identifier: Self.reportProblemRow).firstMatch
+        XCTAssertTrue(problem.exists, "Report a Problem on GitHub is on screen with the row")
+        XCTAssertLessThan(problem.frame.minY, row.frame.minY)
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
     }
 
