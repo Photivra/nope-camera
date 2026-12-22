@@ -18,6 +18,7 @@
 # or a check that reports one, and no job canceled. Each failed shard's per-test results (its
 # artifact test-results-…) must name the tests that failed. scripts/test_only_fix.py decide then
 # makes the call: only test sources changed, the same app, every failed test in a changed file.
+# A hot release run (scripts/hot-release-probe.sh) isn't a base: it never ran every UI test.
 # A failed unit-test job isn't a base: its failed tests aren't recorded per test, so the full run
 # follows. The unit tests and everything else always run in full; only the UI shards are replaced.
 # Anything that goes wrong prints targeted=false, and the full run follows.
@@ -82,6 +83,8 @@ reporting = {"ui-tests", "ui-tests-ipad", "ui-tests-watch"}
 names = []
 for job in jobs:
     name, conclusion = job.get("name") or "", job.get("conclusion")
+    if name.startswith("ui-tests hot ") and conclusion != "skipped":
+        print("no it was a hot release run, which skips UI tests"); sys.exit()
     if conclusion in ("success", "skipped"):
         continue
     if conclusion != "failure":

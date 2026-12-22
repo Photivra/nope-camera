@@ -574,6 +574,14 @@ Code is written for the next one to read it, whether a person or an agent.
   "Run the tests a change affects"); the whole suite runs once, on the final commit.
   A failure is fixed, not rerun until it passes; a test that passed only on a second try counts
   as a failure.
+- **Hot releases** (issue #384). A small, urgent fix may ship as a hot release: a patch version that
+  changes only paths `scripts/hot-release-rules.txt` allows, on a pull request to `main` with the
+  label `hot-release`. Only the maintainer decides that a pull request is one; an agent never adds
+  the label on its own. CI then runs everything but the UI tests in full, and of the UI tests the
+  smoke tests and those the change can affect (docs/TESTING.md, "Hot release runs"). It is not a
+  full pass and never counts as the Mac proof: the full UI suite runs on `main` after the merge,
+  must pass before the next normal release, and a failure is fixed forward. The maintainer runs
+  locally what CI's hot run runs, not the whole suite.
 - Sign off commits (`git commit -s`).
 - **Versioning:** semantic versioning ([semver.org](https://semver.org)), `MAJOR.MINOR.PATCH`.
   - MAJOR for changes that break what users rely on (formats, metadata defaults, signature
@@ -593,6 +601,11 @@ Code is written for the next one to read it, whether a person or an agent.
   - a metadata dump for every format and switch;
   - signature and tamper tests;
   - checks of local data, permissions, the privacy manifest, the supply chain and secrets.
+
+  A hot release (the maintainer's decision of 2026-12-21) needs every audit check that needs no
+  device, and the manual accessibility pass on the screens it changes only. The device checks'
+  results, the on-device tag check and the energy measurement included, carry over from the last
+  full release (docs/RELEASING.md, "A hot release").
 - **Keep the repository clean:**
   - Never commit secrets, certificates, provisioning profiles or signing keys.
   - CI uses GitHub-hosted runners only, with Actions pinned by commit SHA; no self-hosted

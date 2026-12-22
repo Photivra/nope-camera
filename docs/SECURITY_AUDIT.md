@@ -23,6 +23,10 @@ relies on. Checks that need hardware say **Device**. Free, open-source or Apple 
    re-tested before release. Major and Minor findings get an issue.
 5. Complete the sign-off checklist at the end.
 
+A hot release runs every check that needs no device, and the tests of the checks marked "Device and
+tests" or "Device and Simulator". Its report names the last full release's report for the device
+results it carries over (`docs/RELEASING.md`, "A hot release").
+
 ## Threat model
 
 ### What Photivra Nope Camera protects
