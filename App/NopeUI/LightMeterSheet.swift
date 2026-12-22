@@ -694,8 +694,8 @@ struct LightMeterCalculatorMenu: View {
     /// The group's choices.
     @Bindable var calculator: LightMeterCalculator
 
-    /// Which value the menu gives: ``ManualControl/iso``, ``ManualControl/aperture`` or
-    /// ``ManualControl/shutter``.
+    /// Which value the menu gives: `ManualControl.iso`, `ManualControl.aperture` or
+    /// `ManualControl.shutter`.
     let value: ManualControl
 
     /// The menu row.
