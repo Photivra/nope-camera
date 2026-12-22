@@ -112,16 +112,21 @@ struct LightMeterSheet: View {
     /// The page: one column, or two side by side in a short window (the maintainer, 2026-12-22).
     var body: some View {
         Group {
-            switch layout {
+            // Without a reading there is no picture, so the page stays one column.
+            switch showsReading ? layout : .column {
             case .column:
                 NopeForm {
                     meterSections
                     calculationSections
                 }
             case .sideBySide:
+                // The picture alone on the leading side (the maintainer, 2026-12-22).
                 HStack(spacing: 0) {
-                    NopeForm { meterSections }
-                    NopeForm { calculationSections }
+                    NopeForm { pictureSection }
+                    NopeForm {
+                        readingSection(includesPicture: false)
+                        calculationSections
+                    }
                 }
             }
         }
@@ -137,7 +142,7 @@ struct LightMeterSheet: View {
 
     /// The picture, the reading with Hold, and Metering.
     @ViewBuilder private var meterSections: some View {
-        readingSection
+        readingSection(includesPicture: true)
         // With a reading, Metering is in the reading's card (see `readingSection`).
         if showsMetering, !showsReading {
             Section {
@@ -171,7 +176,10 @@ struct LightMeterSheet: View {
 
     /// The reading with Hold, the out-of-range message, or the camera's own message when it isn't
     /// running.
-    @ViewBuilder private var readingSection: some View {
+    ///
+    /// - Parameter includesPicture: Whether the picture leads the card (one column), or sits on
+    ///   its own side (side by side).
+    @ViewBuilder private func readingSection(includesPicture: Bool) -> some View {
         if !isRunning {
             Section {
                 SessionStatusView(status: model.sessionStatus)
@@ -179,12 +187,8 @@ struct LightMeterSheet: View {
             }
         } else if let shown {
             Section {
-                picture
-                if canMoveSpot {
-                    LightMeterText.spotHint
-                        .font(.footnote)
-                        .foregroundStyle(SecondaryText())
-                        .accessibilityIdentifier("lightMeterSpotHint")
+                if includesPicture {
+                    pictureAndHint
                 }
                 readingAndHold(shown)
                 if showsMetering {
@@ -195,6 +199,24 @@ struct LightMeterSheet: View {
                     meteringFooter
                 }
             }
+        }
+    }
+
+    /// The picture alone, for the leading side of the side-by-side layout.
+    private var pictureSection: some View {
+        Section {
+            pictureAndHint
+        }
+    }
+
+    /// The live picture, with the line under it in Spot.
+    @ViewBuilder private var pictureAndHint: some View {
+        picture
+        if canMoveSpot {
+            LightMeterText.spotHint
+                .font(.footnote)
+                .foregroundStyle(SecondaryText())
+                .accessibilityIdentifier("lightMeterSpotHint")
         }
     }
 
@@ -243,7 +265,7 @@ struct LightMeterSheet: View {
 
     /// The live picture with the metered area outlined (36.3). It keeps running while the
     /// reading is held. The whole frame is shown, upright, in the camera screen's shape, at most
-    /// a fifth of the page high in one column and a third of it side by side (``LightMeterLayout/pictureShareOfPage``); night mode's red reaches it with the rest of the page.
+    /// a fifth of the page high in one column and most of it side by side, where it stands alone (``LightMeterLayout/pictureShareOfPage``); night mode's red reaches it with the rest of the page.
     ///
     /// In Spot a tap moves the spot to the tapped point (``canMoveSpot``), and the picture is one
     /// adjustable element, "Metering Spot", whose value is the nearest of the nine places;
