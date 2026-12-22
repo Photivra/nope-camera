@@ -63,35 +63,35 @@ documentation. Draft strings are numbered VT1 and up (section 9); "H" marks a st
       button and its two letters, and Help's Manual Controls topic and A to Z entry say "A" and
       "M" where they said "Auto" and "Manual" (`manual/`, the `{ui:Manual Controls button: ...}`
       tokens). Not tested with people.
-  - **Spacing is even** (the maintainer, 2026-12-22). The rule, in order:
-    1. The lens buttons are centered, and the Photo and Video button ends at the trailing
-       margin.
+  - **Spacing** (the maintainer, 2026-12-22). The rule, in order:
+    1. The lens buttons are centered. The Manual Controls button starts at the leading margin
+       and the Photo and Video button ends at the trailing margin, each the same distance from
+       its edge of the screen (14 points at 393 points wide), so the row's two ends mirror each
+       other.
     2. The gap from the lens buttons to Switch Camera and the gap from it to the Photo and Video
-       button are equal. The Manual Controls button sits the same gap before the lens buttons,
-       so all three gaps in the row are equal. The space left over is at the leading edge.
-    3. Where that gap would be under 6 points, the Manual Controls button moves to the leading
-       margin and the lens buttons move toward the leading side until the three gaps are equal
-       again. No button is dropped and no target goes under 44 points.
+       button are equal.
+    3. Where those two gaps would be under 6 points, the lens buttons move toward the leading
+       side until the three gaps in the row are equal. No button is dropped and no target goes
+       under 44 points.
   - **The gaps this gives** (measured on a screenshot of the app at 393 points with three lens
     buttons; every other row is computed from those sizes and drawn, not run on a device, and
     assumes the buttons and margins keep those sizes):
 
-    | Width | Rear lens buttons | Each of the three gaps | Lens buttons |
-    | --- | --- | --- | --- |
-    | 393 points | Three | 19 points | Centered |
-    | 393 points | Four (an estimate) | 8 points | Centered |
-    | 375 points | Three (iPhone 11 Pro) | 14 points | Centered |
-    | 375 points | Two (iPhone 12 mini, 13 mini) | 25 points | Centered |
-    | 375 points | One (iPhone SE) | 36 points | Centered |
-    | 320 points (Display Zoom) | Three | 14 points | 27 points toward the leading side (rule 3) |
-    | 320 points | Two | 11 points | Centered |
-    | 320 points | One | 23 points | Centered |
+    | Width | Rear lens buttons | Gap before the lens buttons | The two gaps after them | Lens buttons |
+    | --- | --- | --- | --- | --- |
+    | 393 points | Three | 77 points | 19 points each | Centered |
+    | 393 points | Four (an estimate) | 55 points | 8 points each | Centered |
+    | 375 points | Three (iPhone 11 Pro) | 68 points | 14 points each | Centered |
+    | 375 points | Two (iPhone 12 mini, 13 mini) | 90 points | 25 points each | Centered |
+    | 375 points | One (iPhone SE) | 112 points | 36 points each | Centered |
+    | 320 points (Display Zoom) | Three | 14 points | 14 points each | 27 points toward the leading side (rule 3) |
+    | 320 points | Two | 62 points | 11 points each | Centered |
+    | 320 points | One | 84 points | 23 points each | Centered |
 
     More lens buttons than these, and the larger text sizes, follow the row's existing rules for
     tight widths. **Assumption:** 320 points is the narrowest width, an iPhone with a 375-point
-    screen and Display Zoom on. The other placement drawn, the Manual Controls button at the
-    leading margin where it is in 1.2.0, leaves 77 points before the lens buttons and 19 after
-    at 393 points; it was not chosen because the gaps are uneven.
+    screen and Display Zoom on. The other placement drawn, the Manual Controls button one equal
+    gap before the lens buttons, was not chosen: the maintainer keeps the button at the edge.
   - **Known weak point:** in Video the still camera symbol sits beside Switch Camera, which is
     also a camera shape. The two symbols must be told apart at a glance; this is checked in the
     design comps and in the release's UX review, with people if it can be. Not tested: the row at
