@@ -4,7 +4,7 @@ title: Picture styles
 summary: Add your own .cube looks, choose one for the HEIF and JPEG copies, swipe between them, and back them up.
 kind: task
 keywords: LUT, cube, .cube, look, filter, color grading, preset, style, swipe, backup, import, export
-index: Picture Styles = settings.pictureStyles; LUT (see); Cube files (see); Active Style > #choose = settings.pictureStyles.inUse; Import .cube Files > #import = settings.pictureStyles.import; Export Backup > #backup = settings.pictureStyles.export; Swipe, to change the style > #swipe
+index: Picture Styles = settings.pictureStyles; LUT (see); Cube files (see); Active Style > #choose = settings.pictureStyles.inUse; Show Style Name > #choose = settings.pictureStyles.showStyleName; Import .cube Files > #import = settings.pictureStyles.import; Export Backup > #backup = settings.pictureStyles.export; Swipe, to change the style > #swipe
 settings: settings.pictureStyles, settings.pictureStyles.inUse, settings.pictureStyles.showStyleName, settings.pictureStyles.import, settings.pictureStyles.export
 screens: settings.pictureStyles
 since: 1.2.0
