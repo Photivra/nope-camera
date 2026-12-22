@@ -558,6 +558,19 @@ no thread. `NopeDevelopTests` already runs its ImageIO tests this way (`ImageIOT
 `PhotoEncoder` outside `extension SavePipelineTests {`. The app is not affected the same way: `SaveQueue` runs saves one at a time, in the order the
 photos were taken.
 
+In build run 50976978833 (pull request #392) the watchdog stopped a run that wasn't stuck. xcodebuild
+finished building at 05:12:59 and printed nothing until the first test process started at about
+05:19:55, 7 minutes later; the tests then passed one after another until the watchdog, which had
+already begun its diagnostics, ended the run. In earlier passing runs that gap was 1 to 2.5 minutes. No
+test ran in it. Build run 50978237664 (pull request #388) was stopped the same day in the same gap, and
+its sample shows why it was quiet: `xctest` had been launched in the Simulator 1.5 minutes after the
+build and 5 minutes later was still loading its libraries, waiting in dyld for the process that
+watches it (`RemoteNotificationResponder::blockOnSynchronousEvent`). A Simulator that has just booted
+does much work of its own at that moment on a runner with 3 CPUs; that this causes the wait is an
+assumption. The job now boots the Simulator in a step of its own before the build, with that step's
+own limits, and stops its background tasks (`scripts/prepare-simulator.sh`), so it has the build's
+minutes to settle. The watchdog's 5 minutes are unchanged.
+
 ### Settings in the unit tests
 
 Unit tests keep settings in memory, never in a real `UserDefaults` store: `ScratchDefaults` gives

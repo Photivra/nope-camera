@@ -285,6 +285,12 @@ jobs:
         run: scripts/test-check-coverage.sh
       - name: Test the tag dumper's TIFF walker
         run: scripts/test-dump-tags.sh
+      - name: Boot the Simulator
+        # Before the watchdog's clock runs: in build 50976978833 xcodebuild printed nothing for 7
+        # minutes between the build and the first test, and the watchdog stopped a run whose tests
+        # had just begun to pass (docs/TESTING.md, "The package's
+        # unit tests that stopped printing on GitHub").
+        run: scripts/prepare-simulator.sh "$SIMULATOR"
       - name: Build and test NopeKit
         # The watchdog stops a run that prints nothing for 5 minutes and records what its tests
         # were doing (issue #379); the longest quiet stretch of a passing run is about 2.5 minutes.
