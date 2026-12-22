@@ -24,7 +24,7 @@ documentation. Draft strings are numbered VT1 and up (section 9); "H" marks a st
 
 | Section | Issues | What |
 | --- | --- | --- |
-| 1 | 22 | Switching between Photo and Video (V2, decided) |
+| 1 | 22 | Switching between Photo and Video (V2, decided; its place and shape changed by V27) |
 | 2 | 22 | The record button and recording state |
 | 3 | 22 | The format line and its labels (V1) |
 | 4 | 22 | Tools in Video: what carries over, the audio level meter |
@@ -34,11 +34,68 @@ documentation. Draft strings are numbered VT1 and up (section 9); "H" marks a st
 | 8 | 22, 251 | Warnings and results |
 | 9 | | Draft strings |
 
-## 1. Switching between Photo and Video (V2, decided 2026-12-19)
+## 1. Switching between Photo and Video (V2, decided 2026-12-19; V27, decided 2026-12-22)
 
-- A two-item switch, **Photo** and **Video**, sits above the shooting modes row, centered, as a
-  standard segmented `Picker`. It shows only on devices that can record video (every supported
-  device) and can be hidden in Settings › Shooting Modes for people who never record.
+- **One round button in the lens row** (V27, decided 2026-12-22; it replaces V2's two-item
+  switch on a row of its own above the shooting modes). It sits after Switch Camera, at the end of
+  the row, and has Switch Camera's size and style. It shows only on devices that can record video
+  (every supported device) and can be hidden in Settings › Shooting Modes for people who never
+  record. "The switch" in this design and in part 2 means this button.
+  - **The symbol shows what a tap does,** as Switch Camera's does: a video camera in Photo, a
+    still camera in Video. The mode the camera is in is shown by the rest of the screen: the
+    shooting modes row and the white shutter in Photo; the format line and the `recording` disc in
+    Video.
+  - **Names:** "Switch to Video" in Photo and "Switch to Photo" in Video (VT1, VT2), for
+    VoiceOver, Voice Control and the Large Content Viewer. VoiceOver also announces the new mode
+    after the change.
+  - **No row is added,** so the picture keeps the size it has in 1.2.0.
+  - **The lens buttons stay centered under the picture,** where they are in 1.2.0 (the
+    maintainer, 2026-12-22). Switch Camera and the Photo and Video button share the space after
+    them.
+  - **The Manual Controls button reads "A" or "M" at every size** (V28, the maintainer,
+    2026-12-22; 1.3.0 only, 1.2.0 stays as built). It is a round button of Switch Camera's size:
+    "A" in the row's plain style while the camera sets everything, "M" filled while Manual
+    Controls are on, as the word button is filled in 1.2.0.
+    - Its spoken names stay whole: VoiceOver reads "Manual Controls", with the value "Auto" or
+      "Manual"; Voice Control answers to "Manual Controls"; the Large Content Viewer shows
+      "Auto" or "Manual".
+    - A letter is less clear than a word to someone new. Quick Start's camera page names the
+      button and its two letters, and Help's Manual Controls topic and A to Z entry say "A" and
+      "M" where they said "Auto" and "Manual" (`manual/`, the `{ui:Manual Controls button: ...}`
+      tokens). Not tested with people.
+  - **Spacing** (the maintainer, 2026-12-22). The rule, in order:
+    1. The lens buttons are centered. The Manual Controls button starts at the leading margin
+       and the Photo and Video button ends at the trailing margin, each the same distance from
+       its edge of the screen (14 points at 393 points wide), so the row's two ends mirror each
+       other.
+    2. The gap from the lens buttons to Switch Camera and the gap from it to the Photo and Video
+       button are equal.
+    3. Where those two gaps would be under 6 points, the lens buttons move toward the leading
+       side until the three gaps in the row are equal. No button is dropped and no target goes
+       under 44 points.
+  - **The gaps this gives** (measured on a screenshot of the app at 393 points with three lens
+    buttons; every other row is computed from those sizes and drawn, not run on a device, and
+    assumes the buttons and margins keep those sizes):
+
+    | Width | Rear lens buttons | Gap before the lens buttons | The two gaps after them | Lens buttons |
+    | --- | --- | --- | --- | --- |
+    | 393 points | Three | 77 points | 19 points each | Centered |
+    | 393 points | Four (an estimate) | 55 points | 8 points each | Centered |
+    | 375 points | Three (iPhone 11 Pro) | 68 points | 14 points each | Centered |
+    | 375 points | Two (iPhone 12 mini, 13 mini) | 90 points | 25 points each | Centered |
+    | 375 points | One (iPhone SE) | 112 points | 36 points each | Centered |
+    | 320 points (Display Zoom) | Three | 14 points | 14 points each | 27 points toward the leading side (rule 3) |
+    | 320 points | Two | 62 points | 11 points each | Centered |
+    | 320 points | One | 84 points | 23 points each | Centered |
+
+    More lens buttons than these, and the larger text sizes, follow the row's existing rules for
+    tight widths. **Assumption:** 320 points is the narrowest width, an iPhone with a 375-point
+    screen and Display Zoom on. The other placement drawn, the Manual Controls button one equal
+    gap before the lens buttons, was not chosen: the maintainer keeps the button at the edge.
+  - **Known weak point:** in Video the still camera symbol sits beside Switch Camera, which is
+    also a camera shape. The two symbols must be told apart at a glance; this is checked in the
+    design comps and in the release's UX review, with people if it can be. Not tested: the row at
+    the larger text sizes.
 - **In Video,** the shooting modes row (Single, Timer, Burst, Interval) is replaced by the format
   line (section 3); the shutter becomes the record button (section 2). The self-timer stays
   available in Video (it delays the start of a recording), from the Q menu.
@@ -387,8 +444,8 @@ timing").
 
 | # | Where | Text |
 | --- | --- | --- |
-| VT1 | Switch | Photo |
-| VT2 | Switch | Video |
+| VT1 | Photo and Video button, in Video (V27) | Switch to Photo |
+| VT2 | Photo and Video button, in Photo (V27) | Switch to Video |
 | VT3 | Switch locked | Stop recording to switch to Photo. |
 | VT4 | Lenses while recording | Stop recording to change lenses. |
 | VT5 | Announcement | Recording started. |
