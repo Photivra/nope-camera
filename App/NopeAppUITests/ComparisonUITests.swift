@@ -223,6 +223,11 @@ extension NopeAppUITests {
                 // Nothing is cut by the window's bottom edge: the controls and the row end above
                 // it, and the picture is whole.
                 XCTAssertTrue(window.contains(picture.frame), "the picture isn't whole, \(name): \(picture.frame)")
+                // On the design's 402-point iPhone and wider, the picture is as wide as the screen
+                // (docs/design/screens/sheet-compare.png): nothing in the bar takes its height.
+                if !isPad, window.width >= 402 {
+                    XCTAssertEqual(picture.frame.width, window.width, accuracy: 1, "the picture isn't full width, \(name): \(picture.frame)")
+                }
             }
             app.terminate()
         }
