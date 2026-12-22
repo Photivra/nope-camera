@@ -393,7 +393,13 @@ extension NopeAppUITests {
     func testCalculateTheISOAtTheLargestTextSizeNightModeAndRightToLeft() throws {
         let app = launch(
             "lightMeter", extraArguments: Self.meterManualOn + Self.meterNightMode + Self.largestTextSize + Self.rightToLeft)
-        openLightMeter(app)
+        // At this size Manual Tools' Light Meter row is below the visible part of the list.
+        openManualTools(app)
+        let row = app.buttons["manualTools.lightMeter"]
+        scrollUntilHittable(app, row)
+        XCTAssertTrue(row.appears(timeout: 10), "no Light Meter row in Manual Tools")
+        row.tap()
+        XCTAssertTrue(app.navigationBars["Light Meter"].appears(timeout: 10))
         hold(app, at: Self.readingOver)
         let calculate = app.buttons["lightMeterCalculate"].firstMatch
         scrollUntilHittable(app, calculate)
