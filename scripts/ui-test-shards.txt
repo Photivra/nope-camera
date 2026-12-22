@@ -446,6 +446,7 @@
 8 1 NopeAppUITests/testPresetsInRightToLeftLayout 35 41
 3 2 NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete 103 89
 5 4 NopeAppUITests/testASwipedPresetShowsItsButtonsIcons 200e 200e
+9 5 NopeAppUITests/testDeletingASwipedPresetAsksFirst 86e 90e
 7 - NopeAppUITests/testPressingADisabledLensDuringTheCountdownChangesNothing 32 -
 9 4 NopeAppUITests/testPreviewRowAtTheLargestTextSize 52 44
 2 1 NopeAppUITests/testPreviewRowForARAW 30 31

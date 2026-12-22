@@ -271,6 +271,70 @@ extension NopeAppUITests {
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
     }
 
+    /// Drags a preset's row toward the leading edge, slowly and held at the end, so it stops where
+    /// the drag does. A drag between two points: in the iPad's popover `swipeLeft()` finds the row's
+    /// visible frame empty while the row is on screen (Xcode 27.3, iOS 27.2).
+    ///
+    /// - Parameters:
+    ///   - row: The row's name, on screen.
+    ///   - fully: Whether the drag crosses the whole row, which uses Delete at once. Otherwise it
+    ///     is 150 points long and uncovers Rename and Delete.
+    @MainActor
+    private func swipeOpen(_ row: XCUIElement, fully: Bool = false) {
+        let start = row.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5))
+        let distance = fully ? row.frame.width * 0.96 : 150
+        start.press(
+            forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -distance, dy: 0)), withVelocity: .slow,
+            thenHoldForDuration: 0.3)
+    }
+
+    /// Delete under a swiped preset asks first, by a tap on it and by a full swipe: the preset
+    /// stays in the list and the question stays open until it is answered, a tap outside it keeps
+    /// the preset, and Delete Preset deletes it. A UI test, because the system takes a row away
+    /// and closes the question only in a list in the running app.
+    @MainActor
+    func testDeletingASwipedPresetAsksFirst() throws {
+        let app = launch("allow")
+        continuePastFirstRun(app)
+        openPresetsInSettings(app)
+        let row = app.buttons["Astro"]
+        let confirm = app.buttons["Delete Preset"]
+        for fully in [false, true] {
+            let way = fully ? "a full swipe" : "a tap on Delete"
+            savePreset(app, named: "Astro")
+            for deletes in [false, true] {
+                settle()
+                swipeOpen(row, fully: fully)
+                if !fully {
+                    let delete = app.buttons["Delete"].firstMatch
+                    XCTAssertTrue(delete.appears(timeout: 5), "the drag uncovers Delete")
+                    delete.tap()
+                }
+                XCTAssertTrue(confirm.appears(timeout: 5), "\(way) asks")
+                // Fixed wait: that nothing happens; the question used to close by itself after
+                // about half a second.
+                Thread.sleep(forTimeInterval: 2)
+                XCTAssertTrue(confirm.exists, "after \(way) the question stays until it is answered")
+                XCTAssertTrue(row.exists, "after \(way) the preset stays in the list")
+                if deletes {
+                    confirm.tap()
+                    XCTAssertTrue(element(app, containing: "No saved presets yet").appears(timeout: 5), "\(way), then Delete Preset")
+                    XCTAssertFalse(row.exists, "\(way), then Delete Preset")
+                } else {
+                    // The question has Cancel, or closes with a tap outside it, below the rows.
+                    let cancel = app.buttons["Cancel"].firstMatch
+                    if cancel.exists {
+                        cancel.tap()
+                    } else {
+                        app.collectionViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+                    }
+                    XCTAssertTrue(confirm.waitForNonExistence(timeout: 5), "\(way), then not deleting")
+                    XCTAssertTrue(row.exists, "\(way), then not deleting")
+                }
+            }
+        }
+    }
+
     /// The icons of Rename and Delete under a swiped preset stand out from their buttons: each
     /// button holds more than its fill, and outside Night Mode neither the icon nor the fill is
     /// black. A UI test, because the system draws these buttons only on a row swiped open.
@@ -282,7 +346,7 @@ extension NopeAppUITests {
             continuePastFirstRun(app)
             openPresetsInSettings(app)
             savePreset(app, named: "Astro")
-            app.buttons["Astro"].swipeLeft()
+            swipeOpen(app.buttons["Astro"])
             for name in ["Rename", "Delete"] {
                 let button = app.buttons[name].firstMatch
                 XCTAssertTrue(button.appears(timeout: 5), "\(look), \(name)")

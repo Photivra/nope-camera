@@ -291,8 +291,8 @@ struct PresetRow: View {
         // Settings' does (iPhone 18 Pro Max Simulator, iOS 27.2).
         .padding(.vertical, -Self.targetOverhang(nameHeight: nameHeight))
         .swipeActions(edge: .trailing) {
-            NopeSwipeButton(PresetText.delete, systemImage: "trash", role: .destructive) { confirmsDelete = true }
-            NopeSwipeButton(PresetText.rename, systemImage: "pencil", action: rename)
+            NopeSwipeButton(PresetText.delete, systemImage: "trash", role: .destructive, asksFirst: true) { confirmsDelete = true }
+            NopeSwipeButton(PresetText.rename, systemImage: "pencil") { rename() }
         }
         .accessibilityIdentifier("settings.presets.saved.\(preset.name)")
     }
