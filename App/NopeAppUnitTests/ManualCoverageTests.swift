@@ -78,6 +78,19 @@ struct ManualCoverageTests {
         name.prefix(1).lowercased() + name.dropFirst()
     }
 
+    /// The App Intents the Shortcuts app shows, without the word Intent. One that sets
+    /// `isDiscoverable = false` is hidden there and kept only so shortcuts made with an earlier
+    /// version still run (issue #195), so Help doesn't list it.
+    ///
+    /// - Parameter texts: The Swift files' text.
+    /// - Returns: The names, such as `TakePhoto`.
+    static func shownIntents(in texts: [String]) throws -> Set<String> {
+        let declaration = #"\bstruct ([A-Z][A-Za-z0-9]*)Intent\s*:\s*AppIntent\b"#
+        // From the declaration to the setting, with no other type declared at the margin between.
+        let hidden = declaration + #"(?:(?!^\}|^struct )[\s\S])*?static let isDiscoverable = false"#
+        return try matches(declaration, in: texts).subtracting(matches(hidden, in: texts))
+    }
+
     /// Every identifier a topic must name, by namespace, read from the code.
     static func expectedIdentifiers() throws -> [String: Set<String>] {
         let nopeUI = try swiftSources(in: "App/NopeUI")
@@ -91,7 +104,7 @@ struct ManualCoverageTests {
             "camera": Set(CameraPointer.all.map { "camera.\($0.id)" }),
             "drive": Set(DriveWord.allCases.map { "drive.\($0)" }),
             "q": Set(try matches(#"QuickControlItem\(\s*id:\s*"([A-Za-z0-9]+)""#, in: nopeUI).map { "q.\($0)" }),
-            "intent": Set(try matches(#"\bstruct ([A-Z][A-Za-z0-9]*)Intent\s*:\s*AppIntent\b"#, in: app).map { "intent.\(lowerCamel($0))" }),
+            "intent": Set(try shownIntents(in: app).map { "intent.\(lowerCamel($0))" }),
             "warning": Set(try matches(#"\b(\w+),"#, in: [builders]).map { "warning.\($0)" }),
             // Manual Tools rows are named by their accessibility identifiers, "manualTools.<row>"
             // (docs/design/release-1.1-final.md, section 16).
@@ -112,6 +125,8 @@ struct ManualCoverageTests {
         #expect(expected["warning"]?.count == CameraWarnings.builders.count)
         #expect(expected["drive"]?.contains("drive.interval") == true)
         #expect(expected["intent"]?.contains("intent.takePhoto") == true)
+        #expect(expected["intent"]?.contains("intent.setLight") == true)
+        #expect(expected["intent"]?.contains("intent.turnOnLight") == false, "hidden from the Shortcuts app")
         #expect(expected["q"]?.contains("q.grid") == true)
         #expect(expected["watch"]?.contains("watch.shutter") == true)
         #expect(expected["manualTools"]?.contains("manualTools.setAllAuto") == true)
