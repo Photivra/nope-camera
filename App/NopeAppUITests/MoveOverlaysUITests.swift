@@ -154,6 +154,9 @@ final class MoveOverlaysUITests: XCTestCase {
     /// outside the window. Every other finding fails the test. Over the moving picture the audit
     /// reported such element-less contrast findings with a moved histogram (iPhone 18 Pro
     /// Simulator, iOS 27.2, 2026-12-21).
+    ///
+    /// On iPad a contrast finding on the format status, whose frame takes in strips of the false
+    /// color around its capsule, is measured on the capsule alone, as in `ExposureAidsUITests`.
     @MainActor
     private func audit(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) throws {
         // The animations end.
@@ -167,6 +170,12 @@ final class MoveOverlaysUITests: XCTestCase {
         for issue in issues {
             if issue.element == nil && [.contrast, .textClipped, .dynamicType].contains(issue.auditType) { continue }
             if let element = issue.currentElement, !window.contains(element.frame) { continue }
+            if issue.auditType == .contrast, let element = issue.currentElement, UIDevice.current.userInterfaceIdiom == .pad,
+                isFormatStatus(element.frame, in: app)
+            {
+                assertFormatStatusContrast(app, at: element.frame, file: file, line: line)
+                continue
+            }
             XCTFail(issue.failureDescription, file: file, line: line)
         }
     }

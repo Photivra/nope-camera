@@ -1671,9 +1671,9 @@ takes in strips of the picture above and below the 28-point capsule. Over false 
 reported a contrast finding on its "RAW" (iPad Air 11-inch (M4) Simulator, iOS 27.2), and the frame measured 5.20:1 in
 Night Mode (red on black reaches about 5.25:1) and 5.63:1 right to left, over the red of
 Highlights clipped: neither reaches the 7:1 at which a finding is set aside. In
-`ExposureAidsUITests` such a finding on iPad is measured on the capsule alone instead, cut from a
-screenshot: at least 7:1, or 4.5:1 in Night Mode (measured 19.95:1 right to left and 5.20:1 in
-Night Mode).
+`ExposureAidsUITests` and `MoveOverlaysUITests` (5.35:1 on the whole frame, with false color on)
+such a finding on iPad is measured on the capsule alone instead, cut from a screenshot: at least
+7:1, or 4.5:1 in Night Mode (measured 19.95:1 right to left and 5.20:1 in Night Mode).
 
 The Simulator has no camera, so `NopeAppUITests` launches Debug builds with
 `-NopeSimulatedCamera <scenario>` (`App/NopeApp/DebugTools/SimulatedCameraLaunch.swift`), which
