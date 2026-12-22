@@ -338,8 +338,15 @@ struct LightMeterSheet: View {
 
     /// Hold, or Resume while held. The live reading keeps arriving; only what the page shows is
     /// kept.
-    private var holdButton: some View {
-        Button {
+    ///
+    /// A full-width system button, so it reads as a button and not a line of text (the
+    /// maintainer, 2026-12-22): bordered while the page follows the camera, and filled with the
+    /// app's selected colors (`.borderedProminent`, the "System" type of `NopeButtonStyles.swift`)
+    /// while a reading is held, so the held state is told apart by shape as well as by the word, never by color
+    /// alone. System styles keep Night Mode, Increase Contrast, Button Shapes and Dynamic Type;
+    /// the large control size gives a target of at least 44 points.
+    @ViewBuilder private var holdButton: some View {
+        let button = Button {
             if held == nil {
                 held = manual.meterReading
                 heldArea = manual.meteredArea
@@ -348,13 +355,38 @@ struct LightMeterSheet: View {
                 heldArea = nil
             }
         } label: {
-            if held == nil {
-                Text("Hold", bundle: .module, comment: "Light Meter page: button that keeps the current reading on the page.")
-            } else {
-                Text("Resume", bundle: .module, comment: "Light Meter page: button that returns from a held reading to the live one.")
+            Group {
+                if held == nil {
+                    Label {
+                        Text("Hold", bundle: .module, comment: "Light Meter page: button that keeps the current reading on the page.")
+                    } icon: {
+                        Image(systemName: "pause.fill")
+                    }
+                } else {
+                    Label {
+                        Text("Resume", bundle: .module, comment: "Light Meter page: button that returns from a held reading to the live one.")
+                    } icon: {
+                        Image(systemName: "play.fill")
+                    }
+                }
             }
+            .frame(maxWidth: .infinity)
         }
+        .controlSize(.large)
+        .nopeHitTarget()
         .accessibilityIdentifier("lightMeterHold")
+        if held == nil {
+            button.buttonStyle(.bordered)
+        } else {
+            // The app's selected colors (``NopeColor/primaryActionFill`` with
+            // ``NopeColor/primaryActionLabel``), as `NopePrimaryActionStyle` uses: the system blue
+            // fill fails the contrast audit with white words, and night mode's red multiply drew
+            // the tinted label red on red. These keep black words on the red fill.
+            button
+                .buttonStyle(.borderedProminent)
+                .tint(NopeColor.primaryActionFill)
+                .foregroundStyle(NopeColor.primaryActionLabel)
+        }
     }
 
     /// The Metering setting itself. With Manual Controls on it is the menu Manual Tools has:
@@ -692,7 +724,7 @@ enum LightMeterText {
     /// The texts of a worked-out value for another camera.
     struct Result: Equatable {
         /// The value in large type: the nearest third, or the exact value outside the series, such
-        /// as "1/30 s", "f/16", "ISO 400" or "ISO 12".
+        /// as "1/30 s", "f/16", or for ISO the number alone, "400" or "12".
         let value: String
         /// The exact value shown under the nearest third, such as "1/29.9 s", "f/5.53" or
         /// "ISO 387", or `nil` outside the series, where the value is the exact one.
@@ -735,11 +767,13 @@ enum LightMeterText {
             exactNumber = MeterText.exactISONumber(result.exact)
             exact = MeterText.iso(exactNumber)
         }
+        // The ISO result's large value is the number alone: the "ISO" label above it already
+        // names it (the maintainer, 2026-12-22), as "1/30 s" sits under "Shutter".
         guard let nearest = result.nearestThird else {
-            return Result(value: exact, exact: nil, number: exactNumber)
+            return Result(value: control == .iso ? exactNumber : exact, exact: nil, number: exactNumber)
         }
         let number = ControlText.value(nearest, of: control)
-        let value = control == .iso ? MeterText.iso(number) : MeterText.value(nearest, of: control)
+        let value = control == .iso ? number : MeterText.value(nearest, of: control)
         return Result(value: value, exact: exact, number: number)
     }
 
