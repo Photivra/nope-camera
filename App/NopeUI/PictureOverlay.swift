@@ -119,7 +119,7 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
         GeometryReader { proxy in
             let region = Self.uncoveredSize(of: proxy.size, insets: insets)
             let upright = Self.uprightSize(of: region, rotation: rotation)
-            rows
+            rows(in: upright)
                 .padding(NopeSpace.xs)
                 .frame(width: upright.width, height: upright.height)
                 .coordinateSpace(.named(pictureRowsSpace))
@@ -213,15 +213,35 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
         rotation.isSideways ? CGSize(width: region.height, height: region.width) : region
     }
 
+    /// The measured room of the aids, no larger than the space the rows have now. While Q is open
+    /// and the iPhone is turned, Q's inset goes away for about 30 milliseconds and comes back; the
+    /// room was measured in that moment (520 points wide) and not again after it, so the aids kept
+    /// a live readout that didn't fit the 192 points left, squeezed and past the picture's edge
+    /// (`OverlapUITests.testMatrixPortrait`, iPhone 18 Pro Simulator, iOS 27.2).
+    ///
+    /// - Parameters:
+    ///   - measured: The room measured last, in points, or `nil` before it is measured.
+    ///   - upright: The rows' upright size with their padding, in points.
+    /// - Returns: The room, or `nil` before it is measured.
+    static func currentRoom(measured: CGSize?, in upright: CGSize) -> CGSize? {
+        measured.map {
+            CGSize(
+                width: min($0.width, max(upright.width - 2 * NopeSpace.xs, 0)),
+                height: min($0.height, max(upright.height - 2 * NopeSpace.xs, 0)))
+        }
+    }
+
     /// The five rows, and a clear probe of the room the aids have.
-    private var rows: some View {
+    ///
+    /// - Parameter upright: The rows' upright size with their padding, in points.
+    private func rows(in upright: CGSize) -> some View {
         PictureRowsLayout(gap: NopeSpace.xs) {
             ScrollingWhenTaller(room: rowsHeight) {
                 statusAndNotices
                     .blocksMovedOverlays()
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            aids
+            aids(in: upright)
             // As tall as its content when asked for its natural size, so the layout keeps room
             // for the countdown, a message or Lock; otherwise as tall as it is offered.
             ZStack { middle }
@@ -279,13 +299,15 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
     /// so a removed aid is gone from the accessibility tree too. (`ViewThatFits` left the
     /// children it didn't show in the tree that XCTest reads: iPhone SE (3rd generation)
     /// Simulator, iOS 27.2, `OverlapUITests`.)
-    private var aids: some View {
-        aidsRow(AidsArrangement.firstFitting(aidsOrder, sizes: aidsSizes, room: aidsRoom))
+    ///
+    /// - Parameter upright: The rows' upright size with their padding, in points.
+    private func aids(in upright: CGSize) -> some View {
+        aidsRow(AidsArrangement.firstFitting(aidsOrder, sizes: aidsSizes, room: Self.currentRoom(measured: aidsRoom, in: upright)))
             .allowsHitTesting(false)
     }
 
     /// Every arrangement at its natural size, hidden from sight and from assistive
-    /// technologies, measured for ``aids``.
+    /// technologies, measured for ``aids(in:)``.
     private var aidsMeasurements: some View {
         ZStack {
             ForEach(aidsOrder, id: \.self) { arrangement in

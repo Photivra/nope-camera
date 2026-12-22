@@ -294,7 +294,8 @@ struct NoticeBanner: View {
 /// One line of status type on the backing (``NopeMaterial/backing``, small radius) with the hint's
 /// own symbol: no severity mark and no title, because nothing went wrong. A hint that offers an
 /// action puts the shared action row under its sentence, and one that can be dismissed has the
-/// shared close button. It is announced when it appears (today's `HintLabel`).
+/// shared close button: a hint shorter than the button's target is centered on it, and a taller
+/// one keeps the button at its top corner. It is announced when it appears (today's `HintLabel`).
 struct NoticeHint: View {
     /// The hint's own SF Symbol.
     let systemImage: String
@@ -366,7 +367,11 @@ struct NoticeHint: View {
                     actions.font(NopeFont.status)
                 }
             }
-            .frame(maxWidth: dismiss == nil ? nil : .infinity, alignment: .leading)
+            // At least as tall as the close button's target, so a short hint is centered on the
+            // button; a taller one grows, and the button stays at its top corner.
+            .frame(
+                maxWidth: dismiss == nil ? nil : .infinity, minHeight: dismiss == nil ? nil : NopeSize.minTarget,
+                alignment: .leading)
             if let dismiss {
                 NoticeDismissButton(label: dismissLabel, inputLabels: dismissInputLabels, action: dismiss)
                     .fixedSize()

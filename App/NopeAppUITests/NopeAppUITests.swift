@@ -685,9 +685,12 @@ final class NopeAppUITests: XCTestCase {
     /// - Parameter checksOnlyContrast: Runs only the contrast check on each screen
     ///   (``audit(_:afterScrolling:checksDynamicType:checksContrast:checksOnlyContrast:measuredTexts:alsoIgnoring:file:line:)``),
     ///   for an appearance whose other checks the dark run makes (issue #331, S2).
+    /// - Parameter ignoringOnScrolledHonesty: The findings to set aside in the audit of the
+    ///   scrolled Honesty page only; none by default.
     @MainActor
     func auditSettingsScreens(
-        _ app: XCUIApplication, checksDynamicType: Bool = true, checksContrast: Bool = true, checksOnlyContrast: Bool = false
+        _ app: XCUIApplication, checksDynamicType: Bool = true, checksContrast: Bool = true, checksOnlyContrast: Bool = false,
+        ignoringOnScrolledHonesty: ((XCUIAccessibilityAuditIssue) -> Bool)? = nil
     ) throws {
         openSettings(app)
         try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
@@ -724,7 +727,9 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Honesty"].appears(timeout: 5))
         try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
         app.swipeUp()
-        try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
+        try audit(
+            app, afterScrolling: true, checksDynamicType: checksDynamicType, checksContrast: checksContrast,
+            checksOnlyContrast: checksOnlyContrast, alsoIgnoring: ignoringOnScrolledHonesty ?? { _ in false })
         goBack(app)
 
         open(app, row: "About and Licenses")

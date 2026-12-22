@@ -445,6 +445,8 @@
 5 5 NopeAppUITests/testPresetsFromTheTrayInNightMode 31 32
 8 1 NopeAppUITests/testPresetsInRightToLeftLayout 35 41
 3 2 NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete 103 89
+5 4 NopeAppUITests/testASwipedPresetShowsItsButtonsIcons 200e 200e
+9 5 NopeAppUITests/testDeletingASwipedPresetAsksFirst 86e 90e
 7 - NopeAppUITests/testPressingADisabledLensDuringTheCountdownChangesNothing 32 -
 9 4 NopeAppUITests/testPreviewRowAtTheLargestTextSize 52 44
 2 1 NopeAppUITests/testPreviewRowForARAW 30 31
@@ -778,6 +780,7 @@
 8 4 NopeAppUITests/testHonestyLimitsAtTheLargestTextSizeRightToLeftAndInNightMode 451 356
 6 7 NopeAppUITests/testSettingsSearchFindsHonestyByItsNewWords 106 99
 4 1 NopeAppUITests/testHonestyLimitsEntriesAreThereInOrder 80 73
+2 7 NopeAppUITests/testHonestyHeadingsGrowWithTheTextSize 63e 79e
 2 - NopeAppUITests/testEverySettingsPageHelpOpensItsTopic 240 -
 8 - NopeAppUITests/testGuideOpenHelpOpensHelpAfterTheGuideCloses 63 -
 5 2 NopeAppUITests/testHelpControlsPassAudits 186 162

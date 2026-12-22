@@ -270,4 +270,130 @@ extension NopeAppUITests {
         XCTAssertEqual(problem.label, "Warning. Another preset has this name.")
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
     }
+
+    /// Drags a preset's row toward the leading edge, slowly and held at the end, so it stops where
+    /// the drag does. A drag between two points: in the iPad's popover `swipeLeft()` finds the row's
+    /// visible frame empty while the row is on screen (Xcode 27.3, iOS 27.2).
+    ///
+    /// - Parameters:
+    ///   - row: The row's name, on screen.
+    ///   - fully: Whether the drag crosses the whole row, which uses Delete at once. Otherwise it
+    ///     is 150 points long and uncovers Rename and Delete.
+    @MainActor
+    private func swipeOpen(_ row: XCUIElement, fully: Bool = false) {
+        let start = row.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5))
+        let distance = fully ? row.frame.width * 0.96 : 150
+        start.press(
+            forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -distance, dy: 0)), withVelocity: .slow,
+            thenHoldForDuration: 0.3)
+    }
+
+    /// Delete under a swiped preset asks first, by a tap on it and by a full swipe: the preset
+    /// stays in the list and the question stays open until it is answered, a tap outside it keeps
+    /// the preset, and Delete Preset deletes it. A UI test, because the system takes a row away
+    /// and closes the question only in a list in the running app.
+    @MainActor
+    func testDeletingASwipedPresetAsksFirst() throws {
+        let app = launch("allow")
+        continuePastFirstRun(app)
+        openPresetsInSettings(app)
+        let row = app.buttons["Astro"]
+        let confirm = app.buttons["Delete Preset"]
+        for fully in [false, true] {
+            let way = fully ? "a full swipe" : "a tap on Delete"
+            savePreset(app, named: "Astro")
+            for deletes in [false, true] {
+                settle()
+                swipeOpen(row, fully: fully)
+                if !fully {
+                    let delete = app.buttons["Delete"].firstMatch
+                    XCTAssertTrue(delete.appears(timeout: 5), "the drag uncovers Delete")
+                    delete.tap()
+                }
+                XCTAssertTrue(confirm.appears(timeout: 5), "\(way) asks")
+                // Fixed wait: that nothing happens; the question used to close by itself after
+                // about half a second.
+                Thread.sleep(forTimeInterval: 2)
+                XCTAssertTrue(confirm.exists, "after \(way) the question stays until it is answered")
+                XCTAssertTrue(row.exists, "after \(way) the preset stays in the list")
+                if deletes {
+                    confirm.tap()
+                    XCTAssertTrue(element(app, containing: "No saved presets yet").appears(timeout: 5), "\(way), then Delete Preset")
+                    XCTAssertFalse(row.exists, "\(way), then Delete Preset")
+                } else {
+                    // The question has Cancel, or closes with a tap outside it, below the rows.
+                    let cancel = app.buttons["Cancel"].firstMatch
+                    if cancel.exists {
+                        cancel.tap()
+                    } else {
+                        app.collectionViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+                    }
+                    XCTAssertTrue(confirm.waitForNonExistence(timeout: 5), "\(way), then not deleting")
+                    XCTAssertTrue(row.exists, "\(way), then not deleting")
+                }
+            }
+        }
+    }
+
+    /// The icons of Rename and Delete under a swiped preset stand out from their buttons: each
+    /// button holds more than its fill, and outside Night Mode neither the icon nor the fill is
+    /// black. A UI test, because the system draws these buttons only on a row swiped open.
+    @MainActor
+    func testASwipedPresetShowsItsButtonsIcons() throws {
+        useAppearance(.light)
+        for look in [[], ["-NopeSettings.isNightModeOn", "YES"], Self.theme("white"), Self.theme("darkGreen")] {
+            let app = launch("allow", extraArguments: look)
+            continuePastFirstRun(app)
+            openPresetsInSettings(app)
+            savePreset(app, named: "Astro")
+            swipeOpen(app.buttons["Astro"])
+            for name in ["Rename", "Delete"] {
+                let button = app.buttons[name].firstMatch
+                XCTAssertTrue(button.appears(timeout: 5), "\(look), \(name)")
+                settle()
+                let shades = try XCTUnwrap(middleShades(app, of: button), "\(look), \(name)")
+                // The system's white icon on its light gray button, measured, is 55 brighter than it.
+                XCTAssertGreaterThan(shades.brightest - shades.darkest, 40, "no icon: \(look), \(name), \(shades)")
+                if !look.contains("-NopeSettings.isNightModeOn") {
+                    XCTAssertGreaterThan(shades.darkest, 20, "a black icon or button: \(look), \(name), \(shades)")
+                }
+            }
+        }
+    }
+
+    /// The darkest and the brightest pixel in the middle half of an element, each as the mean of
+    /// its red, green and blue, from 0 to 255; the outer quarters, where the button's round
+    /// corners show the page, are left out. In Night Mode only red is lit, so the red
+    /// channel alone is read there.
+    ///
+    /// - Parameters:
+    ///   - app: The app.
+    ///   - element: The element, on screen.
+    /// - Returns: The two shades, or `nil` when the screen couldn't be read.
+    @MainActor
+    private func middleShades(_ app: XCUIApplication, of element: XCUIElement) -> (darkest: Int, brightest: Int)? {
+        let frame = element.frame.insetBy(dx: element.frame.width / 4, dy: element.frame.height / 4)
+        guard let whole = app.screenshot().image.cgImage, app.frame.width > 0 else { return nil }
+        let scale = CGFloat(whole.width) / app.frame.width
+        let cut = CGRect(
+            x: frame.minX * scale, y: frame.minY * scale, width: frame.width * scale, height: frame.height * scale
+        ).integral
+        guard let image = whole.cropping(to: cut), let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
+        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8,
+                bytesPerRow: image.width * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            return true
+        }
+        guard drawn else { return nil }
+        let shades = stride(from: 0, to: bytes.count, by: 4).map { index -> Int in
+            let (red, green, blue) = (Int(bytes[index]), Int(bytes[index + 1]), Int(bytes[index + 2]))
+            return green + blue == 0 ? red : (red + green + blue) / 3
+        }
+        guard let darkest = shades.min(), let brightest = shades.max() else { return nil }
+        return (darkest, brightest)
+    }
 }

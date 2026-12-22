@@ -24,11 +24,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Help and website: the topic "A .cube file wasn't imported" says why a file is left out; the support page says how to make a picture style that fits, and has an identity chart to download (#362).
 - Picture Styles: the camera names the active style beside the photo format, as before; the new Show Style Name switch hides the name (#362).
 - Last Photo: leaving the app now also clears the photos whose previews it let go, so Last Photo is empty when you come back, and the viewer's "Saved in Photos" screen has Clear, which empties Last Photo until the next photo. Nothing is removed from Photos. The sentence on that screen now ends "The When Sharing setting doesn't apply to photos shared from there." (issue #327).
-- The hint "Hold it steady or use a tripod." has a close button. A closed hint stays away until the shutter is fast enough again, and returns the next time it is too slow to hold; Show Steady Hint in Settings is unchanged (issue #258).
+- The hint "Hold it steady or use a tripod." has a close button. A closed hint stays away until the shutter is fast enough again, and returns the next time it is too slow to hold; Show Steady Hint in Settings is unchanged (issue #258). The words of a one-line hint are centered on its close button.
+- Picture Styles and Presets: the Rename and Delete buttons under a swiped row show their icons in every theme and in Night Mode, and Delete is red in every theme. The icons were black with Standard, and invisible in Night Mode and in the themes checked.
 - HEIF and JPEG copies are always saved at maximum quality, and the HEIF Compression and JPEG Compression choices are removed. The processed photo of a lens without RAW and the DNG's preview for file browsers are also saved at maximum quality, and the preview's size limit is raised from 300,000 bytes to 1,048,576 bytes so it fits, so each DNG can be up to about 0.7 MB larger (#206).
 - HEIF copies are always 10-bit, and the HEIF Bit Depth choice is removed. An 8-bit choice saved in the settings or a preset is no longer used, so those copies become 10-bit and somewhat larger. JPEG copies stay 8-bit (#57).
 - Appearance: every theme name is one word or a dark version of one; Hot Pink is now Pink and Purple and Yellow is now Purple. Only the names change: a chosen theme and saved presets keep working. White now sits beside Standard (#298).
 - Help: the Last Photo and Appearance topics no longer mention version 1.0.
+- Help and website: the Standard File Tags topic ends with the exact tags, their values and the files that get each one.
 - Settings: the Live Activity switch's explanation names the Dynamic Island only for iPhones that have one (#282).
 - Siri and Shortcuts: the light and night mode each have one action with On or Off, Turn the Light On or Off and Set Night Mode, so Help and Quick Start fit Apple's limit of ten Siri shortcuts. The spoken phrases are unchanged, and shortcuts made with Turn On the Light, Turn Off the Light or the earlier Set Night Mode keep working (#195).
 - Siri and Shortcuts: interval shooting has one action, Start or Stop Interval Shooting, so the Light Meter's phrase fits the same limit. The spoken phrases are unchanged, the time between photos, the number of photos and the duration are settings of Start, and shortcuts made with Start Interval Shooting or Stop Interval Shooting keep working (#390).
@@ -84,6 +86,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Live Camera Readout: it now shows on an iPhone whose camera keeps some processing features on, such as zero shutter lag. The list after Processing Off made the readout wider than the screen, so it was left out; long values now wrap.
 - Details in Each Photo: after location access is declined, the note on how to allow it shows every time; a check of the access made as the page opened could finish later and hide it (issue #339).
 - Compare: the text that says what each photo is moved from under the pictures to the top of Details. On iPhones 402 points wide or narrower, the bottom edge of the screen cut it. At the default text size Compare now fits without scrolling (issue #290).
+- Presets: Delete under a swiped preset asks before deleting and waits for your answer. The question closed by itself after about half a second, and the preset left the list although it was still saved.
 
 ## [1.1.0] - 2026-12-14
 
