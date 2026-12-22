@@ -193,9 +193,19 @@ and the site's Content-Security-Policy (`default-src 'none'`) blocks that fetch,
 reports a CSP violation rather than anything about the file. `site_checks.py` checks the file's
 lines instead.
 
+The browser checks also judge the WCAG 2.2 AA rules axe doesn't (#322): every focusable element
+shows its focus outline and isn't hidden while focused, targets are 24 px or spaced as 2.5.8 allows,
+the current page's bar is whole (#215), nothing moves, and nothing scrolls sideways at 640 px or with
+the reader's text spacing at 320 px. The rules are in `site/checks/page-rules.mjs`;
+`scripts/test-check-site.sh` runs their unit tests (`page-rules.test.mjs`) at 100% line and branch
+coverage.
+
 **Manual pass of the site** (design, section 9: VoiceOver in Safari on iPhone and on a Mac,
 keyboard only, 200% and 400% zoom, 320 px wide, both themes, print preview at Letter and A4):
-not yet done. Record the date, devices and result here.
+keyboard, zoom, reflow, text spacing, target size, motion, forced colors and print were checked
+in a browser on 2026-12-21, with a result per criterion and template in
+[`docs/research/site-wcag-pass.md`](research/site-wcag-pass.md). VoiceOver on an iPhone and a Mac
+is not yet done; record its date, devices and result there.
 
 ## The manual
 
@@ -4915,11 +4925,16 @@ the device choices against `build.yml` and these properties of the workflow.
 ### Code scanning (CodeQL)
 
 `.github/workflows/codeql.yml` (`codeql`, issue #309) runs CodeQL code scanning of the app's Swift
-code. It runs weekly on `main` (Mondays, 06:23 UTC; GitHub may start a scheduled run late), by
-hand from the Actions tab (`gh workflow run codeql.yml -R Photivra/nope-camera --ref <branch>`),
-and on a pull request only when the pull request changes `codeql.yml` itself, so a change to the
-scan runs before it merges and no other pull request waits for it (AGENTS.md, "Slower scans stay
-off the pull request path").
+code. It runs by hand from the Actions tab (`gh workflow run codeql.yml -R Photivra/nope-camera
+--ref <branch>`). Its weekly run on `main` and its run on a pull request that changes `codeql.yml`
+are paused (issue #348, the maintainer's decision of 2026-12-21): CodeQL can't trace a build with
+Xcode 27 on macOS 27 ([GitHub changelog, 2026-10-19](https://github.blog/changelog/2026-10-19-codeql-changes-for-macos-27-xcode-27-and-swift-6-4)),
+so every run failed with "Bad CPU type in executable", and the app needs the iOS 27 SDK. When
+CodeQL supports Xcode 27, restore the weekly schedule (Mondays, 06:23 UTC) and the pull request
+run on that file's path in `codeql.yml` and `scripts/test-workflows.sh`, and close #348. The
+workflow is also disabled in the repository's Actions settings, so `main`'s schedule stops before
+this change reaches it; enable it again (Actions, "codeql", "Enable workflow") to run it by hand
+or to restore the schedule.
 
 It builds the app, its extensions and the Apple Watch app with `build.yml`'s Release device
 build (the `release-checks` job's networking check step), traced by CodeQL in its manual build mode, and
@@ -4930,9 +4945,8 @@ Rust build isn't scanned. The package's test targets and `Tools/` aren't built, 
 scanned.
 
 The results are on the repository's **Security** tab, **Code scanning**, tool "CodeQL",
-category `/language:swift`. The results of a pull request's run are also in that pull request's
-checks. Uploading them needs no repository setting on this public repository: the workflow's
-`security-events: write` permission is enough. CodeQL's default setup stays off; GitHub rejects
+category `/language:swift`. Uploading them needs no repository setting on this public
+repository: the workflow's `security-events: write` permission is enough. CodeQL's default setup stays off; GitHub rejects
 the uploads of a CodeQL workflow while default setup is on.
 
 It is not a required check. Its permissions are `actions: read`, `contents: read` and
