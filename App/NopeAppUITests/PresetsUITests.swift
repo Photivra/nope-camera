@@ -271,9 +271,9 @@ extension NopeAppUITests {
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
     }
 
-    /// The icons of Rename and Delete under a swiped preset stand out from their buttons: none is
-    /// black with Standard, and in Night Mode and in another theme each button holds more than
-    /// its fill. A UI test, because the system draws these buttons only on a row swiped open.
+    /// The icons of Rename and Delete under a swiped preset stand out from their buttons: each
+    /// button holds more than its fill, and outside Night Mode neither the icon nor the fill is
+    /// black. A UI test, because the system draws these buttons only on a row swiped open.
     @MainActor
     func testASwipedPresetShowsItsButtonsIcons() throws {
         useAppearance(.light)
@@ -288,8 +288,11 @@ extension NopeAppUITests {
                 XCTAssertTrue(button.appears(timeout: 5), "\(look), \(name)")
                 settle()
                 let shades = try XCTUnwrap(middleShades(app, of: button), "\(look), \(name)")
-                XCTAssertGreaterThan(shades.brightest - shades.darkest, 80, "no icon: \(look), \(name), \(shades)")
-                if look.isEmpty { XCTAssertGreaterThan(shades.darkest, 20, "a black icon: \(name), \(shades)") }
+                // The system's white icon on its light gray button, measured, is 55 brighter than it.
+                XCTAssertGreaterThan(shades.brightest - shades.darkest, 40, "no icon: \(look), \(name), \(shades)")
+                if !look.contains("-NopeSettings.isNightModeOn") {
+                    XCTAssertGreaterThan(shades.darkest, 20, "a black icon or button: \(look), \(name), \(shades)")
+                }
             }
         }
     }
