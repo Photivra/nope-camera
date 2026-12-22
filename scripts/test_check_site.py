@@ -720,7 +720,7 @@ def build_cases(base):
 
     # A removed topic leaves a noindex page that links its replacement.
     tree, out = fresh("removed-topic")
-    edit(tree, "manual/manual.json", '"removed": {}', '"removed": {"old-topic": "shoot-raw"}')
+    edit(tree, "manual/manual.json", '"removed": {', '"removed": {"old-topic": "shoot-raw", ')
     expect("help: a removed topic's stub builds", build(tree, out), True)
     expect("help: a removed topic's stub passes the checks", check(tree, out), True)
     stub = out / "help/old-topic/index.html"
