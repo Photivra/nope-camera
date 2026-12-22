@@ -82,6 +82,7 @@ struct FactorySettingsValuesTests {
         values.assistantAccess = true
         values.assistantAsk = .never
         values.correctsDistortion = true
+        values.meterMatch = MeterMatch(thirds: -4)
         // `save` holds its own copy of these three; the factory writes the outer values
         // (`NopeSettingsSnapshot(factory:)`), and the settings read them back into both places.
         values.save.showsSteadyHint = values.showsSteadyHint

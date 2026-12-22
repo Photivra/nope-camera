@@ -400,7 +400,9 @@ public final class SettingsPresets {
     /// changes which controls exist; Factory Defaults shows every mode again
     /// (docs/design/release-1.1.md, section 27). Last Photo Opens is never stored either, as it is
     /// how the camera screen behaves; Factory Defaults sets Photos, the default of a new install
-    /// (docs/design/release-1.1-final.md, 35.1). A preset saved by 1.0.0 may hold a burst count,
+    /// (docs/design/release-1.1-final.md, 35.1). Match Your Meter is never stored either, as it is
+    /// about the device and the person's meter; Factory Defaults turns it off (issue #391). A
+    /// preset saved by 1.0.0 may hold a burst count,
     /// which 1.1.0 removed (issue #180): the preset applies, and the limit is ignored.
     ///
     /// The look (``NopeSettings/appearance`` and ``NopeSettings/customColors``) is stored in
@@ -566,6 +568,7 @@ public final class SettingsPresets {
         let neutralFileNames = settings.neutralFileNames
         let hiddenDriveModes = settings.hiddenDriveModes
         let lastPhotoOpens = settings.lastPhotoOpens
+        let meterMatch = settings.meterMatch
         let look = (appearance: settings.appearance, colors: settings.customColors)
         let overlayPlaces = settings.overlays.places
         guard settings.apply(preset.settings) else { return nil }
@@ -577,7 +580,8 @@ public final class SettingsPresets {
             metadata: keepsPrivacySettings ? metadata : nil, assistant: keepsAssistantAccess ? assistant : nil,
             shutterSound: keepsShutterSound ? shutterSound : nil, whenSharing: keepsWhenSharing ? whenSharing : nil,
             neutralFileNames: neutralFileNames, hiddenDriveModes: keepsShutterSound ? hiddenDriveModes : nil,
-            lastPhotoOpens: keepsShutterSound ? lastPhotoOpens : nil, look: keepsLook ? look : nil)
+            lastPhotoOpens: keepsShutterSound ? lastPhotoOpens : nil, look: keepsLook ? look : nil,
+            meterMatch: keepsShutterSound ? meterMatch : nil)
         // Factory Defaults in the app also removes the Assistant Access tip's counter, the one
         // counter the app stores (docs/SECURITY_AUDIT.md, "Local data"); an interface tells its
         // ``AssistantSession`` (``AssistantSession/reloadTipCounter()``).

@@ -163,6 +163,7 @@ most private save settings, `SaveSettings()`, whatever the factory snapshot hold
 | "No RAW" on lens buttons (`showsNoRAWOnLensButtons`) | On |
 | Assistant access (`assistantAccess`), ask level (`assistantAsk`) | Off, `.everyAction` |
 | Distortion correction (`correctsDistortion`) | Off |
+| Match Your Meter (`meterMatch`) | `MeterMatch.off` |
 
 The factory camera (`NopeConfiguration.factoryCamera`) is also the app's: `CameraSetup.factory` is
 full auto on the default lens, single shots.

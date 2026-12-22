@@ -58,10 +58,11 @@ struct SettingsPresetsTests {
     /// (issue #128; `ShutterSoundTests`), and When Sharing and Neutral File Names (issues #132
     /// and #133; `ShareSettingsTests`), and the hidden shooting modes, which no preset stores
     /// either (issue #172; `ShootingModesTests`), and Last Photo Opens, which no preset stores
-    /// either (issue #263; `LastPhotoOpensPresetTests`).
+    /// either (issue #263; `LastPhotoOpensPresetTests`), and Match Your Meter, which no preset
+    /// stores either (issue #391; `MeterMatchTests`).
     static let notSettings: Set<String> = [
         "store", "configuration", "$observationRegistrar", "isNightModeFromAstro", "assistantAccess", "assistantAsk",
-        "shutterSound", "whenSharing", "neutralFileNames", "hiddenDriveModes", "lastPhotoOpens",
+        "shutterSound", "whenSharing", "neutralFileNames", "hiddenDriveModes", "lastPhotoOpens", "meterMatch",
     ]
 
     /// The names of the stored properties of a value, without Observation's `_` prefix.

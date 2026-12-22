@@ -30,6 +30,7 @@ import SwiftUI
 /// | A manual shutter or ISO | The same, with For This Photo above the group for another camera |
 /// | Spot | The line "Tap the picture to move the spot." under the picture; a tap moves the square and the reading follows |
 /// | Held | The reading and every value from it stay; "Held" beside it; the button reads Resume; the picture keeps running, takes no taps, and its square stays where the reading was taken |
+/// | Match Your Meter set (issue #391) | The exposure value and the results for another camera include its stops, and "Matched to your meter: +0.3 stops" is under the reading; For This Photo and the scale don't change |
 /// | Out of range | "Too dark to meter" or "Too bright to meter" with the warning symbol, and no number; neither section |
 /// | The camera is not running | The camera's own message (``SessionStatusView``), no reading, neither section |
 ///
@@ -64,6 +65,11 @@ struct LightMeterSheet: View {
     /// Makes the live picture from the camera's preview source, or `nil` outside the camera
     /// screen (previews and tests).
     @Environment(\.livePicture) private var livePicture
+
+    /// Match Your Meter (issue #391): the stops added to the exposure value and to the settings
+    /// for another camera. Never to For This Photo or the meter scale, which describe the camera's
+    /// own exposure.
+    @Environment(\.meterMatch) private var meterMatch
 
     /// The page's size, for the picture's shape and height.
     @State private var pageSize = CGSize.zero
@@ -174,7 +180,7 @@ struct LightMeterSheet: View {
             if hasManualExposure {
                 thisPhotoSection(shown)
             }
-            anotherCameraSection(exposureValue)
+            anotherCameraSection(meterMatch.adjusted(exposureValue))
         }
     }
 
@@ -370,7 +376,7 @@ struct LightMeterSheet: View {
         announcesNextReading = false
         let words: String
         switch reading.range {
-        case .within: words = reading.exposureValue.map(MeterText.exposureValue) ?? ""
+        case .within: words = reading.exposureValue.map { MeterText.exposureValue(meterMatch.adjusted($0)) } ?? ""
         case .tooDark: words = LightMeterText.tooDarkWords
         case .tooBright: words = LightMeterText.tooBrightWords
         }
@@ -379,13 +385,15 @@ struct LightMeterSheet: View {
         AccessibilityNotification.Announcement(announcement).post()
     }
 
-    /// "EV 8.9", "at ISO 100 · reflected light", and "Held" while held.
+    /// "EV 8.9", "at ISO 100 · reflected light", and "Held" while held. With Match Your Meter set,
+    /// the value includes its stops and a line under it says so, "Matched to your meter: +0.3
+    /// stops", so an adjusted value is never taken for the camera's own (issue #391).
     ///
     /// - Parameter reading: The reading shown.
     private func exposureValueRow(_ reading: MeterReading) -> some View {
         VStack(alignment: .leading, spacing: NopeSpace.xxs) {
             HeldLayout(isStacked: dynamicTypeSize.isAccessibilitySize, spacing: NopeSpace.s, lineSpacing: NopeSpace.xxs) {
-                Text(verbatim: reading.exposureValue.map(MeterText.exposureValue) ?? "")
+                Text(verbatim: reading.exposureValue.map { MeterText.exposureValue(meterMatch.adjusted($0)) } ?? "")
                     .font(.largeTitle.weight(.semibold).monospacedDigit())
                     // Its whole width: beside "Held" and Resume the row offered it a little less,
                     // and the audit found the value cut although it was drawn whole (PR 392).
@@ -401,6 +409,13 @@ struct LightMeterSheet: View {
                 // Under the first line at the card's whole width, and wraps rather than being
                 // cut at the larger text sizes (PR 392's audit found it cut to one line).
                 .fixedSize(horizontal: false, vertical: true)
+            if meterMatch.isOn {
+                MeterMatchText.pageLine(meterMatch)
+                    .font(.subheadline)
+                    .foregroundStyle(SecondaryText())
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("lightMeterMatched")
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("lightMeterReading")
@@ -484,12 +499,13 @@ struct LightMeterSheet: View {
         .controlSize(.large)
         .nopeHitTarget()
         .accessibilityIdentifier("lightMeterHold")
-        if held == nil, isNightMode {
+        if isNightMode {
             // In night mode the system's bordered fill is the tint under the red multiply, and
-            // the red word on it measured 3.79:1 (PR 392's audit). The app's own night look for a
-            // control that is off: the full night red on the near-black control fill, outlined
-            // (``NopeControlAppearance``), as the camera's buttons are.
-            button.buttonStyle(NopeCapsuleStyle(size: NopeSize.capsuleLarge))
+            // the red word on it measured 3.79:1 (PR 392's audit). The app's own night look:
+            // Hold, off, is the full night red on the near-black control fill, outlined; Resume,
+            // on, is filled (``NopeControlAppearance``), as the camera's buttons are. One style
+            // gives both the same height, where Resume's system style stood 6 points taller.
+            button.buttonStyle(NopeCapsuleStyle(isSelected: held != nil, size: NopeSize.capsuleLarge))
         } else if held == nil {
             button.buttonStyle(.bordered)
         } else {

@@ -322,5 +322,9 @@
   "settings.details.pictureStyleName": {
     "title": "Picture Style Name",
     "place": "Privacy › Details in Each Photo"
+  },
+  "settings.lightMeter.matchYourMeter": {
+    "title": "Match Your Meter",
+    "place": "Light Meter"
   }
 }

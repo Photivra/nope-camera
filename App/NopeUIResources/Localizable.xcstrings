@@ -5709,6 +5709,68 @@
       "comment" : "Explains the False Color switch. While it is on, zebras are not drawn.",
       "extractionState" : "manual"
     },
+    "Match Your Meter" : {
+      "comment" : "Settings › Light Meter, stepper and its Voice Control name: the stops the app's Light Meter adds to its reading so it agrees with a light meter the person owns and trusts. Say match, never calibrate.",
+      "extractionState" : "manual"
+    },
+    "Match Your Meter: off" : {
+      "comment" : "Settings › Light Meter, the value of Match Your Meter when no adjustment is set: the Light Meter shows the camera's own reading.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "Match Your Meter: amount" : {
+      "comment" : "Settings › Light Meter, the value of Match Your Meter: the adjustment in thirds of a stop with its sign, such as +1/3 stop, +2/3 stops or −1 1/3 stops. The second argument is not shown: it only picks stop or stops (1 for one third and for one whole stop).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %#@stops@"
+          },
+          "substitutions" : {
+            "stops" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "stop"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "stops"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Search keywords: Match Your Meter" : {
+      "comment" : "Settings search keywords for Match Your Meter, separated by commas. Not shown on screen: list the words people in your language would type to make the Light Meter agree with a light meter of their own. Calibrate is listed because people search for it, although the app never calls the setting a calibration.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "light meter, exposure meter, calibrate, calibration, offset, adjust, compare, film"
+          }
+        }
+      }
+    },
     "Show No RAW on Lens Buttons" : {
       "comment" : "Switch in Settings › Camera and its Voice Control name: whether a lens button says \"No RAW\" under a lens that can't save RAW (issue #267). \"No RAW\" is the words under the lens button; use the same translation. RAW is a file format name.",
       "extractionState" : "manual"
