@@ -79,7 +79,8 @@ struct PictureStylesSettingsView: View {
     /// The form.
     var body: some View {
         NopeForm {
-            inUseSection
+            // Nothing to choose until a style is imported (the maintainer's request of 2026-12-22).
+            if !styles.library.styles.isEmpty { inUseSection }
             stylesSection
             filesSection
             optionsSection

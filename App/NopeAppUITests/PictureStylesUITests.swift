@@ -25,6 +25,8 @@ extension NopeAppUITests {
         XCTAssertFalse(app.navigationBars["Picture Styles"].buttons["Edit"].exists, "nothing to edit", file: file, line: line)
         try audit(app, checksDynamicType: checksDynamicType, checksContrast: !isPad, file: file, line: line)
         XCTAssertTrue(settingsElement(app, "settings.pictureStyles.empty").exists, "the empty note", file: file, line: line)
+        XCTAssertFalse(
+            settingsElement(app, "settings.pictureStyles.inUse").exists, "no Active Style without styles", file: file, line: line)
         let importing = settingsElement(app, "settings.pictureStyles.import")
         XCTAssertTrue(importing.exists, file: file, line: line)
         XCTAssertTrue(importing.isEnabled, "Import is available", file: file, line: line)
