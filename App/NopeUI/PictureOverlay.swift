@@ -192,12 +192,14 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
 
     /// The widest the live readout may be, so that alone it always fits across the picture: where
     /// the app puts it, the aids row keeps `NopeSpace.xs` before it inside the rows' padding; where
-    /// a person moved it, it keeps ``MovableOverlayFrames/edgeMargin`` from both edges.
+    /// a person moved it, it keeps ``MovableOverlayFrames/edgeMargin`` from both edges. One point
+    /// less than that: offered 378 points, the readout's grid measured 378.33 at the XXXL text size
+    /// (iPhone 18 Pro Simulator), and an aid wider than its room is left out.
     ///
     /// - Parameter width: The rows' upright width with their padding, in points.
     /// - Returns: The width, never negative.
     static func readoutRoom(inWidth width: CGFloat) -> CGFloat {
-        max(width - max(3 * NopeSpace.xs, 2 * MovableOverlayFrames.edgeMargin), 0)
+        max(width - max(3 * NopeSpace.xs, 2 * MovableOverlayFrames.edgeMargin) - 1, 0)
     }
 
     /// The size the rows are laid out in: the region's own, or its width and height swapped

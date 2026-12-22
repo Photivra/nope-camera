@@ -335,12 +335,12 @@ struct WidthLimitLayout: Layout {
     /// The view's size in the width offered.
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let offer = ProposedViewSize(width: Self.offered(proposal.width, limit: limit), height: proposal.height)
-        return subviews.map { $0.sizeThatFits(offer) }.first ?? .zero
+        return subviews.reduce(CGSize.zero) { _, view in view.sizeThatFits(offer) }
     }
 
     /// Places the view in the whole of the space.
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+        subviews.forEach { $0.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size)) }
     }
 }
 

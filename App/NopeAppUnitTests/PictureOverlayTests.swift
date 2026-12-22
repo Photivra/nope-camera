@@ -32,7 +32,7 @@ struct PictureOverlayTests {
     }
 
     @Test func theReadoutLeavesTheRowsPaddingAndAMovedOverlaysMargins() {
-        #expect(PictureOverlay<EmptyView, EmptyView, EmptyView, EmptyView>.readoutRoom(inWidth: 402) == 378)
+        #expect(PictureOverlay<EmptyView, EmptyView, EmptyView, EmptyView>.readoutRoom(inWidth: 402) == 377)
         #expect(PictureOverlay<EmptyView, EmptyView, EmptyView, EmptyView>.readoutRoom(inWidth: 10) == 0)
     }
 

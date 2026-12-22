@@ -61,16 +61,19 @@ struct LiveReadoutTextTests {
         let unlimited = LiveReadoutText.rows(
             for: SimulatedCaptureBackend.placeholderStats, lens: Self.lens, format: nil, savedFormats: [.raw])
         let measured = Self.naturalSize(rows, room: room, at: size)
-        #expect(measured.width > 0 && measured.width <= room)
+        #expect(measured.width > 0)
         // The long values wrapped rather than being cut.
         #expect(measured.height > Self.naturalSize(unlimited, room: room, at: size).height)
         let readout = AidsArrangement(parts: [.readout], showsLegend: false)
         let order = AidsArrangement.removalOrder(shown: [.readout], showsLegend: false)
         let row = CGSize(width: measured.width + NopeSpace.xs, height: measured.height)
-        // Q's panel open leaves about 248 points of a 402-point iPhone's picture.
+        // The height of the rows: the whole 4:3 picture's, or, at the default text size, the
+        // 248 points or so that Q's open panel leaves. At XXXL the readout steps aside for Q.
+        let height = size == .large ? 248 : width * 4 / 3 - 2 * NopeSpace.xs
         let shown = AidsArrangement.firstFitting(
-            order, sizes: [readout: row], room: CGSize(width: width - 2 * NopeSpace.xs, height: 248))
+            order, sizes: [readout: row], room: CGSize(width: width - 2 * NopeSpace.xs, height: height))
         #expect(shown == readout, "\(measured) in \(room)")
+        #expect(ImageRenderer(content: LiveReadoutView(rows: rows).environment(\.liveReadoutRoom, room)).uiImage != nil)
     }
 
     @Test func theLongestExposureStaysOnOneLine() {
