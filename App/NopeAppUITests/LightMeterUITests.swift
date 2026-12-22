@@ -399,12 +399,16 @@ extension NopeAppUITests {
         XCTAssertLessThan(reading.frame.maxY, calculate.frame.minY, "the reading isn't above Calculate")
         XCTAssertGreaterThan(reading.frame.minX, app.windows.firstMatch.frame.midX, "the reading isn't on the trailing side")
         try pageAudit(app)
-        // The trailing side scrolls on its own; a swipe on it reaches the result.
+        // The trailing side scrolls on its own; a swipe on it reaches the result. The swipe starts
+        // on the reading, which is text: on Calculate it was taken as a drag across the segments
+        // and chose Aperture, and on Film or Sensor ISO as a tap that opened its menu (PR 392's
+        // landscape failure).
         var swipes = 0
-        while !result.isHittable && swipes < 4 {
-            calculate.swipeUp()
+        while !result.isHittable && swipes < 4 && reading.isHittable {
+            reading.swipeUp()
             swipes += 1
         }
+        XCTAssertEqual(calculate.buttons["Shutter"].isSelected, true, "a swipe changed Calculate")
         XCTAssertTrue(result.isHittable, "the trailing side didn't scroll to the result")
         XCTAssertTrue(result.label.hasPrefix("Shutter"), result.label)
         XCTAssertTrue(result.label.contains("Nearest third of a stop."), result.label)
