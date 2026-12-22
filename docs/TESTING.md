@@ -2955,6 +2955,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Q › Light Meter | full auto, scrolled to the footer under Metering | default | right to left | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testFullAutoMeteringAtTheLargestTextSizeNightModeAndRightToLeft` |
 | Q › Light Meter | full auto, scrolled to the footer under Metering | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testFullAutoMeteringAtTheLargestTextSizeNightModeAndRightToLeft` |
 | Q › Light Meter | full auto, Spot, spot moved to the top left | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testSpotInFullAutoFromQuickMenu` |
+| Q › Light Meter | full auto, Match Your Meter at +1/3 stop, "Matched to your meter" under the reading | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testMatchYourMeterIsKeptAndShownOnTheLightMeter` |
 | Notices and Trademarks | top of the text | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testNoticesAndTrademarksOpenScrollAndPassTheAudit` |
 | Notices and Trademarks | top of the text | largest | left to right | dark | both | all | `NopeAppUITests/testNoticesAndTrademarksOpenScrollAndPassTheAudit` |
 | Notices and Trademarks | after ten swipes up | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testNoticesAndTrademarksOpenScrollAndPassTheAudit` |
