@@ -2504,6 +2504,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | no RAW on any lens, HEIF fallback | default | left to right | dark | both | all | `NopeAppUITests/testDeviceWithoutRAWShowsTheFallbackChip` |
 | Camera | no RAW on any lens, HEIF fallback, landscape left | default | left to right | dark | both | all | `NopeAppUITests/testDeviceWithoutRAWShowsTheFallbackChip` |
 | Camera | no RAW, fallback chip | largest | left to right | dark | both | all (elements past the window edge left out) | `NopeAppUITests/testDeviceWithoutRAWAtTheLargestTextSize` |
+| Camera | no picture style turned on, hint shown after a sideways swipe | default | left to right | dark | both | all | `NopeAppUITests/testSidewaysSwipeWithNoStylesShowsTheHint` |
 | Camera | Not Signed chip after a photo (signing failed) | default | left to right | dark | both | all | `NopeAppUITests/testNotSignedOnlyWhenSigningFailed` |
 | Camera | Not Signed warning after a photo, Light on | default | left to right | Night Mode | both | all | `NopeAppUITests/testNightModeCameraWithPhotoWarningAndLight` |
 | Camera | one shooting mode (Single) in the row | default | left to right | dark | both | all | `NopeAppUITests/testShootingModesRowWithOneAndThreeModes` |
@@ -3377,6 +3378,18 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Photo Size | lenses without RAW | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPhotoSizeOfALensWithoutRAW` |
 | Settings › Photo Size | lenses without RAW | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testPhotoSizeAtTheLargestTextSize` |
 | Settings › Photo Size | lenses without RAW | largest | left to right | light | iPhone | all | `NopeAppUITests/testPhotoSizeAtTheLargestTextSize` |
+| Settings › Picture Styles | no styles | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testPictureStylesPageWithNoStyles` |
+| Settings › Picture Styles | no styles | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testPictureStylesPageWithNoStyles` |
+| Settings › Picture Styles | no styles | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testPictureStylesPageWithNoStyles` |
+| Settings › Picture Styles | no styles | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testPictureStylesPageWithNoStyles` |
+| Settings › Picture Styles | no styles | default | right to left | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
+| Settings › Picture Styles | no styles | default | right to left | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
+| Settings › Picture Styles | no styles | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
+| Settings › Picture Styles | no styles | largest | left to right | light | iPhone | all | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
+| Settings › Picture Styles | no styles, scrolled to the switches | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testPictureStylesPageWithNoStyles` |
+| Settings › Picture Styles | no styles, scrolled to the switches | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testPictureStylesPageWithNoStyles` |
+| Settings › Picture Styles | no styles, scrolled to the switches | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
+| Settings › Picture Styles | no styles, scrolled to the switches | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
 | Settings › Presets | Factory Defaults applied with the camera off, a note line with the warning mark | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetNoticesAreNoteLines` |
 | Settings › Presets | Factory Defaults applied with the camera off, a note line with the warning mark | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetNoticesAreNoteLines` |
 | Settings › Presets | Factory Defaults applied, Undo offered, one preset saved | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
