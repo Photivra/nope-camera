@@ -11,9 +11,9 @@ import SwiftUI
 /// viewfinder, ``LivePicture``), and the scene's exposure value from the camera's own exposure
 /// reading (`ManualControlsModel.meterReading`), with Hold; the Metering setting itself; For
 /// This Photo, the manual values that would bring the meter to 0, each with Use; the group for
-/// another camera, a shutter or an aperture worked out for an ISO, with no heading of its own
-/// (issue #244; `docs/design/release-1.1-final.md`, section 21): its first row, Film or Sensor
-/// ISO, says what it is for; and What This Measures, its limits in plain words. It reads the
+/// another camera, the shutter, the aperture or the ISO worked out from the other two (issue
+/// #256), with no heading of its own (issue #244; `docs/design/release-1.1-final.md`, section
+/// 21): its first row, Calculate, says what it is for; and What This Measures, its limits in plain words. It reads the
 /// model's reading and makes no hardware call of its own; it adds no processing, saves nothing
 /// and writes nothing to a photo.
 ///
@@ -338,8 +338,15 @@ struct LightMeterSheet: View {
 
     /// Hold, or Resume while held. The live reading keeps arriving; only what the page shows is
     /// kept.
-    private var holdButton: some View {
-        Button {
+    ///
+    /// A full-width system button, so it reads as a button and not a line of text (the
+    /// maintainer, 2026-12-22): bordered while the page follows the camera, and filled with the
+    /// app's selected colors (`.borderedProminent`, the "System" type of `NopeButtonStyles.swift`)
+    /// while a reading is held, so the held state is told apart by shape as well as by the word, never by color
+    /// alone. System styles keep Night Mode, Increase Contrast, Button Shapes and Dynamic Type;
+    /// the large control size gives a target of at least 44 points.
+    @ViewBuilder private var holdButton: some View {
+        let button = Button {
             if held == nil {
                 held = manual.meterReading
                 heldArea = manual.meteredArea
@@ -348,13 +355,38 @@ struct LightMeterSheet: View {
                 heldArea = nil
             }
         } label: {
-            if held == nil {
-                Text("Hold", bundle: .module, comment: "Light Meter page: button that keeps the current reading on the page.")
-            } else {
-                Text("Resume", bundle: .module, comment: "Light Meter page: button that returns from a held reading to the live one.")
+            Group {
+                if held == nil {
+                    Label {
+                        Text("Hold", bundle: .module, comment: "Light Meter page: button that keeps the current reading on the page.")
+                    } icon: {
+                        Image(systemName: "pause.fill")
+                    }
+                } else {
+                    Label {
+                        Text("Resume", bundle: .module, comment: "Light Meter page: button that returns from a held reading to the live one.")
+                    } icon: {
+                        Image(systemName: "play.fill")
+                    }
+                }
             }
+            .frame(maxWidth: .infinity)
         }
+        .controlSize(.large)
+        .nopeHitTarget()
         .accessibilityIdentifier("lightMeterHold")
+        if held == nil {
+            button.buttonStyle(.bordered)
+        } else {
+            // The app's selected colors (``NopeColor/primaryActionFill`` with
+            // ``NopeColor/primaryActionLabel``), as `NopePrimaryActionStyle` uses: the system blue
+            // fill fails the contrast audit with white words, and night mode's red multiply drew
+            // the tinted label red on red. These keep black words on the red fill.
+            button
+                .buttonStyle(.borderedProminent)
+                .tint(NopeColor.primaryActionFill)
+                .foregroundStyle(NopeColor.primaryActionLabel)
+        }
     }
 
     /// The Metering setting itself. With Manual Controls on it is the menu Manual Tools has:
@@ -435,22 +467,22 @@ struct LightMeterSheet: View {
 
     // MARK: - For another camera
 
-    /// Film or Sensor ISO, Calculate, the values given and the value worked out. No heading
-    /// (issue #244): the first row says what the group is for, and the standard space between
+    /// Calculate, the values given and the value worked out. No heading (issue #244): its rows
+    /// say what the group is for, and the standard space between
     /// groups sets it apart. The Headings rotor stops at For This Photo and What This Measures.
     ///
-    /// The two given values are menus in the fixed order ISO, aperture, shutter, and the worked-out
-    /// one is the large result under them (`docs/plans/1.2.0-developer-base.md`, 5.9). With ISO
-    /// worked out there is no ISO to give, so Film or Sensor ISO is hidden and the group begins
-    /// with Calculate (decision 190 (a)).
+    /// Calculate comes first, in all three choices (the maintainer, 2026-12-22, replacing
+    /// decision 190 (a)): first what is worked out, then the two given values as menus in the
+    /// fixed order ISO, aperture, shutter, then the worked-out one as the large result. With ISO
+    /// worked out there is no ISO to give, so Film or Sensor ISO is hidden.
     ///
     /// - Parameter exposureValue: The scene's exposure value, in EV at ISO 100.
     private func anotherCameraSection(_ exposureValue: Double) -> some View {
         Section {
+            calculatePicker
             if calculator.choices.calculates != .iso {
                 isoMenu
             }
-            calculatePicker
             switch calculator.choices.calculates {
             case .shutter:
                 apertureMenu
@@ -692,7 +724,7 @@ enum LightMeterText {
     /// The texts of a worked-out value for another camera.
     struct Result: Equatable {
         /// The value in large type: the nearest third, or the exact value outside the series, such
-        /// as "1/30 s", "f/16", "ISO 400" or "ISO 12".
+        /// as "1/30 s", "f/16", or for ISO the number alone, "400" or "12".
         let value: String
         /// The exact value shown under the nearest third, such as "1/29.9 s", "f/5.53" or
         /// "ISO 387", or `nil` outside the series, where the value is the exact one.
@@ -735,11 +767,13 @@ enum LightMeterText {
             exactNumber = MeterText.exactISONumber(result.exact)
             exact = MeterText.iso(exactNumber)
         }
+        // The ISO result's large value is the number alone: the "ISO" label above it already
+        // names it (the maintainer, 2026-12-22), as "1/30 s" sits under "Shutter".
         guard let nearest = result.nearestThird else {
-            return Result(value: exact, exact: nil, number: exactNumber)
+            return Result(value: control == .iso ? exactNumber : exact, exact: nil, number: exactNumber)
         }
         let number = ControlText.value(nearest, of: control)
-        let value = control == .iso ? MeterText.iso(number) : MeterText.value(nearest, of: control)
+        let value = control == .iso ? number : MeterText.value(nearest, of: control)
         return Result(value: value, exact: exact, number: number)
     }
 
