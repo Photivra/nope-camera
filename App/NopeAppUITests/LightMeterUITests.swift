@@ -497,14 +497,6 @@ extension NopeAppUITests {
         XCTAssertTrue(result.isHittable, "the result can't be reached")
         try audit(app, afterScrolling: true)
     }
-        XCTAssertLessThanOrEqual(heading.frame.maxY, list.maxY - list.height / 5, "the heading is still in the lower fifth")
-        XCTAssertGreaterThan(heading.frame.minY, list.minY, "the heading is scrolled out at the top")
-        try audit(app, afterScrolling: true)
-        let accuracy = app.descendants(matching: .any)["lightMeterAccuracy"]
-        scrollUntilHittable(app, accuracy)
-        XCTAssertTrue(accuracy.isHittable, "the accuracy sentence can't be reached")
-        try audit(app, afterScrolling: true)
-    }
 
     /// The privacy cover is drawn over the page while the scene isn't active: the live picture
     /// is gone from the screen, a tap on Hold doesn't reach the page, and the page is as it was
