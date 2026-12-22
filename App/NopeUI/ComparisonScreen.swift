@@ -737,7 +737,7 @@ struct ComparisonSidesDescription: View {
                     PhotoDetailsSections.processing(file.processing)
                         .foregroundStyle(CameraStyle.secondaryText)
                     if file.format == .raw {
-                        Text("Shown in Compare as iOS displays RAW files.", tableName: "Honesty", bundle: .module, comment: "Compare view's Details page, when only the RAW was saved: Compare displays the RAW with the system's own RAW decoding, not developed by the app. Compare is the name of the screen; RAW is a file format name; iOS is a product name.")
+                        Text("Shown in Compare as iOS displays RAW files.", tableName: "Honesty", bundle: .module, comment: "Compare view's Details page, when only the RAW was saved: Compare displays the RAW with the system's own RAW decoding, not developed by the app. Compare is the name of the screen; RAW is a file format name; iOS is a product name. Approved by the maintainer, 2026-12-21.")
                             .foregroundStyle(CameraStyle.secondaryText)
                     }
                 }

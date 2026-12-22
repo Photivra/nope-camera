@@ -352,7 +352,7 @@ struct AboutScreen: View {
     static let feedbackHandling = LocalizedStringResource(
         "If you write, we use your message and email address only to answer you. We delete messages after 1 year, or sooner if you ask.",
         table: "Honesty", bundle: SettingsText.bundle,
-        comment: "Second paragraph of the footer under Send Feedback on the About screen: the support page's sentence, word for word, so one review covers both. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.")
+        comment: "Second paragraph of the footer under Send Feedback on the About screen: the support page's sentence, word for word, so one review covers both. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.")
 
     /// The statement that the app was written with the help of an AI model (issue #318, string
     /// 564): the site's Support answer to "Was the app built with AI?" without its first word,
@@ -361,7 +361,7 @@ struct AboutScreen: View {
     static let builtWithAI = LocalizedStringResource(
         "Most of the app's code and documentation was written with Claude, an AI model made by Anthropic, following the maintainer's planning direction and rules. Each change is checked by the project's automated tests before it is merged, and the history on GitHub shows which changes Claude helped write. The app itself adds no AI image processing to your photos.",
         table: "Honesty", bundle: SettingsText.bundle,
-        comment: "Statement on the About screen: who wrote the app's code, and that the app does no AI processing of photos. The site's Support answer, word for word, so one review covers both. Keep Claude, Anthropic and GitHub unchanged. Must not claim more than the English: the code was written with an AI model's help; the app itself contains no AI and adds no AI processing to photos. Honesty wording: a fluent speaker must review every translation before release. Draft for the Honesty review.")
+        comment: "Statement on the About screen: who wrote the app's code, and that the app does no AI processing of photos. The site's Support answer, word for word, so one review covers both. Keep Claude, Anthropic and GitHub unchanged. Must not claim more than the English: the code was written with an AI model's help; the app itself contains no AI and adds no AI processing to photos. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.")
 
     /// The identifier of the statement about how the app was written.
     static let builtWithAIID = "settings.about.builtWithAI"

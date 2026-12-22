@@ -102,7 +102,7 @@ struct ProcessingNote: View {
             Text(
                 "Distortion correction: this lens lets apps turn it off, and Photivra Nope Camera leaves it on because Distortion Correction is on in Settings.",
                 tableName: "Honesty", bundle: .module,
-                comment: "Processing note and photo details: the lens lets the app turn off the camera's geometric distortion correction, which reshapes the picture, and the person turned on the Distortion Correction setting, so the app asked for the correction. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"Distortion Correction\" is the setting's name. Must not claim more than the English: the app asks for the correction, the camera applies it. Draft wording for the maintainer's review (decision 211, item A7). Honesty wording: a fluent speaker must review every translation before release.")
+                comment: "Processing note and photo details: the lens lets the app turn off the camera's geometric distortion correction, which reshapes the picture, and the person turned on the Distortion Correction setting, so the app asked for the correction. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"Distortion Correction\" is the setting's name. Must not claim more than the English: the app asks for the correction, the camera applies it. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.")
         case .notSwitchable:
             Text(
                 "Distortion correction: this lens doesn't let apps turn it off or report whether it's used, so its photos may be corrected for lens distortion.",

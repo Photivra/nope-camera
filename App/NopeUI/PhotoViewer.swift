@@ -567,7 +567,7 @@ enum PhotoViewerText {
             verbatim: String(
                 localized: "Removes the photos Photivra Nope Camera no longer holds from Last Photo. They stay in Photos.",
                 table: "Honesty", bundle: .module,
-                comment: "VoiceOver hint of Clear in the Last Photo viewer and on Last Photo. Keep \"Photivra Nope Camera\" unchanged. \"Photos\" is the system photo library app. Must not claim more than the English. Draft for the Honesty review."))
+                comment: "VoiceOver hint of Clear in the Last Photo viewer and on Last Photo. Keep \"Photivra Nope Camera\" unchanged. \"Photos\" is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-21."))
     }
 
     /// "New Photo".
@@ -658,7 +658,7 @@ enum PhotoViewerText {
         String(
             localized: "Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full or share it, open the Photos app. The When Sharing setting doesn't apply to photos shared from there.",
             table: "Honesty", bundle: .module,
-            comment: "Under \"Saved in Photos\" in the Last Photo viewer when the app holds neither the preview nor the files (string 525, a complete sentence since 1.2, issue #327). Keep \"Photivra Nope Camera\" unchanged. \"When Sharing\" is the setting's name. Says \"open the Photos app\", not \"open it in Photos\": the app can't open Photos at this photo. Must not claim more than the English. Draft for the Honesty review.")
+            comment: "Under \"Saved in Photos\" in the Last Photo viewer when the app holds neither the preview nor the files (string 525, a complete sentence since 1.2, issue #327). Keep \"Photivra Nope Camera\" unchanged. \"When Sharing\" is the setting's name. Says \"open the Photos app\", not \"open it in Photos\": the app can't open Photos at this photo. Must not claim more than the English. Approved by the maintainer, 2026-12-21.")
     }
 
     /// The sentence under ``savedInPhotosTitle`` when the files are still held and Share… works

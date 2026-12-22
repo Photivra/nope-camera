@@ -254,7 +254,7 @@ struct PrivacySettingsView: View {
                     explanation: Text(
                         "With a picture style in use and Sign Each Photo on, the Content Credentials name the style. Off, they say only that a style was applied.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Explains the Picture Style Name switch. Content Credentials is the name of the signature standard; Sign Each Photo is a switch in Settings. Must not claim more than the English."))
+                        comment: "Explains the Picture Style Name switch. Content Credentials is the name of the signature standard; Sign Each Photo is a switch in Settings. Must not claim more than the English. Approved by the maintainer, 2026-12-21."))
             }
             .settingsRow(.detailsPictureStyleName, learnMore: nil)
         }
