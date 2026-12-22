@@ -80,34 +80,24 @@ struct FormatChipStyleNameTests {
     }
 }
 
-/// Which style name the format status shows, and the Lock Screen camera's note (PS22).
+/// Which style name the format status shows (issue #362).
 @MainActor
 struct PictureStyleStatusTests {
-    @Test func theAppliedStyleIsShownWhereverItIsApplied() {
-        let id = PictureStyleID(rawValue: UUID())
-        #expect(PictureStyleStatus.of(applied: "Warm", chosen: id, hasLibrary: true, showsName: true) == .style("Warm"))
+    @Test func theAppliedStyleIsShown() {
+        #expect(PictureStyleStatus.of(applied: "Warm", showsName: true) == .style("Warm"))
         #expect(PictureStyleText.statusName(.style("Warm")) == "Warm")
     }
 
-    @Test func theLockScreenSaysAChosenStyleIsNotApplied() {
-        let id = PictureStyleID(rawValue: UUID())
-        #expect(PictureStyleStatus.of(applied: nil, chosen: id, hasLibrary: false, showsName: true) == .notOnLockScreen)
-        #expect(PictureStyleText.statusName(.notOnLockScreen) == "No Style on the Lock Screen")
-    }
-
-    @Test func nothingIsShownWithoutAStyle() {
-        let id = PictureStyleID(rawValue: UUID())
-        // A chosen style that is turned off or deleted, in the app.
-        #expect(PictureStyleStatus.of(applied: nil, chosen: id, hasLibrary: true, showsName: true) == PictureStyleStatus.none)
-        #expect(PictureStyleStatus.of(applied: nil, chosen: nil, hasLibrary: false, showsName: true) == PictureStyleStatus.none)
+    /// No applied style, as on the Lock Screen camera or with a chosen style turned off,
+    /// shows nothing (the maintainer's decision of 2026-12-22).
+    @Test func nothingIsShownWithoutAnAppliedStyle() {
+        #expect(PictureStyleStatus.of(applied: nil, showsName: true) == PictureStyleStatus.none)
+        #expect(PictureStyleStatus.of(applied: nil, showsName: false) == PictureStyleStatus.none)
         #expect(PictureStyleText.statusName(PictureStyleStatus.none) == nil)
     }
 
-    /// Show Style Name off hides the applied style's name, but not the Lock Screen's notice,
-    /// which says that no style is applied.
-    @Test func showStyleNameOffHidesOnlyTheName() {
-        let id = PictureStyleID(rawValue: UUID())
-        #expect(PictureStyleStatus.of(applied: "Warm", chosen: id, hasLibrary: true, showsName: false) == PictureStyleStatus.none)
-        #expect(PictureStyleStatus.of(applied: nil, chosen: id, hasLibrary: false, showsName: false) == .notOnLockScreen)
+    /// Show Style Name off hides the applied style's name.
+    @Test func showStyleNameOffHidesTheName() {
+        #expect(PictureStyleStatus.of(applied: "Warm", showsName: false) == PictureStyleStatus.none)
     }
 }
