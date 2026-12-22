@@ -1003,7 +1003,7 @@ enum GuideText {
     static let pictureStylesText = LocalizedStringResource(
         "Add your own color looks as .cube files in Settings, then swipe left or right on the camera to change the style. Only the HEIF and JPEG copies are styled; the RAW is never changed.",
         table: "Honesty", bundle: bundle,
-        comment: "Page 8 of the Quick Start guide, under \"Picture Styles\". A color look is a picture style, a .cube file the person adds. Settings is the app's settings screen. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Draft for the Honesty review.")
+        comment: "Page 8 of the Quick Start guide, under \"Picture Styles\". A color look is a picture style, a .cube file the person adds. Settings is the app's settings screen. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Approved by the maintainer, 2026-12-22.")
 
     // Page 9, the last.
 
