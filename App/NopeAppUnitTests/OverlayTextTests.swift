@@ -29,6 +29,62 @@ struct LiveReadoutTextTests {
         #expect(heifOnly.first { $0.id == "lens" }?.value == "Wide · 1.0× · HEIF from one RAW frame")
     }
 
+    /// The readout's natural size, as the picture measures it, in a room.
+    ///
+    /// - Parameters:
+    ///   - rows: The lines.
+    ///   - room: The width the picture leaves, in points.
+    ///   - size: The text size.
+    private static func naturalSize(_ rows: [LiveReadoutText.Row], room: CGFloat, at size: DynamicTypeSize = .large) -> CGSize {
+        let view = LiveReadoutView(rows: rows).environment(\.liveReadoutRoom, room).dynamicTypeSize(size).fixedSize()
+        return UIHostingController(rootView: view)
+            .sizeThatFits(in: CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude))
+    }
+
+    /// The lines on a camera with the switches of the app's Bayer RAW session on
+    /// (`RAWSessionOptions`): six names after Processing Off. The Simulator's placeholder has
+    /// every feature off, which reads "All", so no UI test showed the wide line.
+    private static func rowsOnARealCamera() -> [LiveReadoutText.Row] {
+        var stats = SimulatedCaptureBackend.placeholderStats
+        stats.processingOn = [.zeroShutterLag, .responsiveCapture]
+        return LiveReadoutText.rows(
+            for: stats, lens: lens, format: CaptureFormat(for: lens, preference: .bayerRAWWhereAvailable),
+            savedFormats: [.raw, .heif, .jpeg])
+    }
+
+    /// The readout fits across the picture on 402 and 375-point iPhones, up to the largest text
+    /// size at which it is over the picture, so ``AidsArrangement`` keeps it.
+    @Test(arguments: [402, 375] as [CGFloat], [DynamicTypeSize.large, .xxxLarge])
+    func aRealCamerasReadoutFitsThePicture(width: CGFloat, size: DynamicTypeSize) {
+        let room = PictureOverlay<EmptyView, EmptyView, EmptyView, EmptyView>.readoutRoom(inWidth: width)
+        let rows = Self.rowsOnARealCamera()
+        let unlimited = LiveReadoutText.rows(
+            for: SimulatedCaptureBackend.placeholderStats, lens: Self.lens, format: nil, savedFormats: [.raw])
+        let measured = Self.naturalSize(rows, room: room, at: size)
+        #expect(measured.width > 0 && measured.width <= room)
+        // The long values wrapped rather than being cut.
+        #expect(measured.height > Self.naturalSize(unlimited, room: room, at: size).height)
+        let readout = AidsArrangement(parts: [.readout], showsLegend: false)
+        let order = AidsArrangement.removalOrder(shown: [.readout], showsLegend: false)
+        let row = CGSize(width: measured.width + NopeSpace.xs, height: measured.height)
+        // Q's panel open leaves about 248 points of a 402-point iPhone's picture.
+        let shown = AidsArrangement.firstFitting(
+            order, sizes: [readout: row], room: CGSize(width: width - 2 * NopeSpace.xs, height: 248))
+        #expect(shown == readout, "\(measured) in \(room)")
+    }
+
+    @Test func theLongestExposureStaysOnOneLine() {
+        let short = LiveReadoutText.Row(id: "exposure", name: "White Balance / Tint", value: "1/120")
+        let long = LiveReadoutText.Row(id: "exposure", name: "White Balance / Tint", value: "1/71,429 · ISO 12,096 · f/1.48 · Custom")
+        #expect(Self.naturalSize([long], room: 378).height == Self.naturalSize([short], room: 378).height)
+    }
+
+    @Test func aWidthLimitOffersTheSmallerWidth() {
+        #expect(WidthLimitLayout.offered(nil, limit: 340) == 340)
+        #expect(WidthLimitLayout.offered(200, limit: 340) == 200)
+        #expect(WidthLimitLayout.offered(500, limit: 340) == 340)
+    }
+
     @Test func optionalLinesAndOtherStates() {
         var stats = SimulatedCaptureBackend.placeholderStats
         stats.exposureMode = .custom

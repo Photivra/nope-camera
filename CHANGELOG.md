@@ -73,6 +73,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The save path marks its Save, Sign and Read back stages as intervals in Instruments' Points of Interest, beside the capture's signposts: `PhotoSaver.signposted(by:)` with `SystemSaveSignposter`, or any `SaveSignposting`. A signpost records only the stage's name and time (#254).
 
 ### Fixed
+- Live Camera Readout: it now shows on an iPhone whose camera keeps some processing features on, such as zero shutter lag. The list after Processing Off made the readout wider than the screen, so it was left out; long values now wrap.
 - Details in Each Photo: after location access is declined, the note on how to allow it shows every time; a check of the access made as the page opened could finish later and hide it (issue #339).
 - Compare: the text that says what each photo is moved from under the pictures to the top of Details. On iPhones 402 points wide or narrower, the bottom edge of the screen cut it. At the default text size Compare now fits without scrolling (issue #290).
 
