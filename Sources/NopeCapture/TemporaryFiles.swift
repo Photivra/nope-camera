@@ -36,7 +36,7 @@ public final class TemporaryFiles: Sendable {
         @_spi(NopeInternals) case staging = "NopeStaging"
 
         /// The copies handed to the share sheet (issue #132).
-        @_spi(NopeInternals) case share = "NopeShare"
+        case share = "NopeShare"
 
         /// The file protection the folder is created with, which new files in it take unless
         /// they are written with their own.
@@ -82,7 +82,7 @@ public final class TemporaryFiles: Sendable {
     ///
     /// - Parameter folder: The folder.
     /// - Returns: The folder's location.
-    @_spi(NopeInternals) public func url(of folder: Folder) -> URL {
+    public func url(of folder: Folder) -> URL {
         root.appending(path: folder.rawValue, directoryHint: .isDirectory)
     }
 
