@@ -499,6 +499,22 @@ final class SettingsNavigation {
         scrollTarget = id.scrollTarget
     }
 
+    /// Whether Settings should open Quick Start over the list once it shows: set by
+    /// ``openQuickStart()``, and cleared by the Settings screen as it opens the guide.
+    private(set) var opensGuide = false
+
+    /// Shows the Settings list at the Quick Start row, with the guide open over it, as Open
+    /// Quick Start from Siri and Shortcuts asks (issue #195). Ends a search.
+    func openQuickStart() {
+        open(.howToUse)
+        opensGuide = true
+    }
+
+    /// Records that the Settings screen opened the guide.
+    func guideOpened() {
+        opensGuide = false
+    }
+
     /// Returns to the Settings list, with no search.
     func reset() {
         path = []
@@ -729,6 +745,12 @@ enum SettingsText {
     static let dimAfter = LocalizedStringResource("Dim After", bundle: bundle, comment: "Menu in Settings › Screen, under Keep Screen On, and its Voice Control name: how long the screen waits without a touch or photo before it dims (1, 2 or 5 minutes, or Never). Draft wording for the Honesty review (issue #119).")
     /// "Live Activity".
     static let liveActivity = LocalizedStringResource("Live Activity", bundle: bundle, comment: "Switch and its Voice Control name: shows interval shooting, astro frames, a burst or the self-timer on the Lock Screen and in the Dynamic Island. Live Activity is the name of the iOS feature: use its name in the language's iOS.")
+    /// The Live Activity switch's explanation (issue #282, string 539): one wording that is true
+    /// on every device, since iOS has no API that says whether a device has a Dynamic Island.
+    static let liveActivityExplanation = LocalizedStringResource(
+        "Shows a series' progress on the Lock Screen, and in the Dynamic Island on iPhones that have one, when you leave Photivra Nope Camera. Counts only; the app sends nothing.",
+        table: "Honesty", bundle: bundle,
+        comment: "Explains the Live Activity switch. Privacy wording: the Live Activity shows only counts and status, and nothing is sent. The Dynamic Island is named only for iPhones that have one: iPads and some iPhones don't (issue #282). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Lock Screen and Dynamic Island are names of iOS features: use their names in the language's iOS. \"the app sends nothing\": iOS itself may show the Live Activity on other devices (see Live Activities on Other Devices). Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Draft for the Honesty review.")
     /// "Accessibility".
     static let accessibility = LocalizedStringResource("Accessibility", bundle: bundle, comment: "Settings row and screen title: taking photos without looking at the screen (hardware buttons, haptics, spoken feedback).")
     /// "Honesty".

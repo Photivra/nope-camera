@@ -614,7 +614,8 @@ Take Photo also has a count (1 to 50): more than one takes a burst of exactly th
 with the burst's own loop (`takeBurst(frames:)`, the same `takeFrames` loop as the shutter's
 burst and astro runs), ending with `BurstEnd.countReached`. The other requests follow the same
 path: `SwitchLensIntent` (`.selectLens(_:)`, refused with `.lensBusy` while `canChangeLens` is
-false), `TurnOnLightIntent` and `TurnOffLightIntent`
+false), `SetLightIntent` with On or Off (and, out of the Shortcuts app's list since 1.2 but kept
+for shortcuts made with them, `TurnOnLightIntent` and `TurnOffLightIntent`)
 (`.setLight(isOn:)`, Q's `LightIntent.setTorch(_:)`), and `StartIntervalIntent` and
 `StopIntervalIntent` (`.startInterval(_:)` with an optional interval, count and duration in
 minutes; a duration makes the series stop after that time, `IntervalShortcut`; and

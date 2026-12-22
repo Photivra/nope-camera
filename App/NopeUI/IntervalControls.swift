@@ -642,8 +642,7 @@ struct IntervalSheet: View {
                 }
             }
             .animation(reduceMotion ? .easeInOut : .default, value: model.astro.isOn)
-            .navigationTitle(Text("Interval Shooting", bundle: .module, comment: "Section title: a series of photos taken at a fixed interval."))
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetTitle(Text("Interval Shooting", bundle: .module, comment: "Section title: a series of photos taken at a fixed interval."))
             // Done is in the top bar after the "?", as on every sheet (decision 128 (a)).
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

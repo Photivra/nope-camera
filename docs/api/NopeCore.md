@@ -45826,6 +45826,23 @@ let shareStaging: (any SharedFileStaging)?
 Writes the files a share hands to the share sheet, and removes them (issue #132), or
 `nil` when this pipeline can't share: then Share… is not offered.
 
+## `PhotoSaver/signposted(by:)`
+
+public, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+func signposted(by signposter: any SaveSignposting) -> PhotoSaver
+```
+
+The same pipeline, with its Save, Sign and Read back stages marked as intervals by the
+signposter (issue #254; `docs/TESTING.md`, "Capture timing"). Nothing else changes: the
+signposter only sees each stage's start and end.
+
+Stability: stable since 1.2.
+
+- Parameter signposter: Marks the stages, such as `NopeCapture`'s `SystemSaveSignposter`.
+- Returns: The pipeline with the signposter.
+
 ## `PhotoSaver/softwareName`
 
 public, declared in `Sources/NopeCore/PhotoSaver.swift`
@@ -50552,6 +50569,123 @@ var whenSharing: WhenSharing
 What Share… in the Last Photo viewer shares (When Sharing, issue #132). As Saved unless
 set. Like ``neutralFileNames`` it travels to ``CameraModel/saveSettings`` and is never
 encoded: ``NopeSettings`` stores it under its own key.
+
+## `SaveSignpostInterval`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+struct SaveSignpostInterval
+```
+
+One interval begun by a ``SaveSignposting``, ended once.
+
+Stability: stable since 1.2.
+
+## `SaveSignpostInterval/end()`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+```swift
+func end()
+```
+
+Ends the interval.
+
+## `SaveSignpostInterval/init(ending:)`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+```swift
+init(ending: @escaping @Sendable () -> Void)
+```
+
+Creates an interval.
+
+- Parameter ending: Ends the interval. ``end()`` calls it.
+
+## `SaveSignpostStage`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `RawRepresentable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum SaveSignpostStage
+```
+
+A stage of the save path that is marked as an interval in Instruments' Points of Interest
+(issue #254), beside the capture's own signposts (`docs/TESTING.md`, "Capture timing").
+
+Stability: stable since 1.2.
+
+The names are stable: the timing method in `docs/TESTING.md` reads them, so a renamed stage
+breaks the method. Privacy: a signpost records only the stage's name and its start and end
+times; no photo data, metadata or setting value.
+
+## `SaveSignpostStage/readBack`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+```swift
+case readBack
+```
+
+Reading one finished file back and checking it against its allowlist.
+
+## `SaveSignpostStage/save`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+```swift
+case save
+```
+
+Adding the finished files to Photos (``PhotoLibrary/add(_:)``).
+
+## `SaveSignpostStage/sign`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+```swift
+case sign
+```
+
+Signing one file with Content Credentials (``PhotoSigning/sign(_:)``).
+
+## `SaveSignposting`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+protocol SaveSignposting : Sendable
+```
+
+Marks the stages of ``PhotoSaver``'s save path as intervals (issue #254).
+
+Stability: stable since 1.2.
+
+`NopeCore` imports only Foundation, so the signposts themselves are made by an adapter:
+`NopeCapture`'s `SystemSaveSignposter` marks them with `OSSignposter` in the app's subsystem.
+Give one to a pipeline with ``PhotoSaver/signposted(by:)``. Tests pass a recorder.
+
+## `SaveSignposting/begin(_:)`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+```swift
+func begin(_ stage: SaveSignpostStage) -> SaveSignpostInterval
+```
+
+Begins an interval for a stage.
+
+- Parameter stage: The stage that is starting.
+- Returns: The interval, which the saver ends once the stage is over, whether it
+  succeeded or not.
 
 ## `SaveTimings`
 

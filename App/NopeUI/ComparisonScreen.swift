@@ -141,6 +141,11 @@ struct ComparisonNavigation<Content: View>: View {
     var body: some View {
         NavigationStack {
             content
+                // In the bar, not the sheets' large title (`sheetTitle(_:)`): Compare covers the
+                // whole screen, its design draws the title in the bar over a full-width picture
+                // (docs/design/screens/sheet-compare.png), and the large title's 52 points
+                // narrowed the picture to 368 of 402 points on the iPhone 18 Pro Simulator and
+                // 330 of 375 on the iPhone 13 mini (iOS 27.2; issue #290).
                 .navigationTitle(ComparisonText.title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {

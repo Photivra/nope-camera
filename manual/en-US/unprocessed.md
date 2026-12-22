@@ -14,7 +14,7 @@ tests: NeutralDevelopmentTests, ProcessedMarkerUITests, CapturePolicyTests
 {ui:Photivra Nope Camera saves each photo with as little processing as the camera allows, so it can look flatter or noisier at first.}
 
 With RAW on, as it is from the start, each photo from a lens that can save RAW is one frame
-from the sensor, saved as a RAW file (DNG). It is never ProRAW, and frames are never merged. You can also save HEIF
+from the sensor, saved as a RAW file (DNG). It is one frame, never several frames merged into one. You can also save HEIF
 or JPEG, or save them in place of the RAW: the app develops each copy from the same single
 frame, with no frames merged and, by default, no tone curve, and with noise reduction, sharpening and local
 tone mapping turned off.

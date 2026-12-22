@@ -612,6 +612,9 @@ struct NopeApp: App {
             metadataPolicy: NopeConfiguration.app.metadataPolicy, metadataText: NopeConfiguration.app.metadataText,
             dngPreview: NopeConfiguration.app.dngPreview, viewer: NopeConfiguration.app.viewer,
             pictureStyleOptions: PictureStylesConfig.rendering)
+            // Save, Sign and Read back in Instruments' Points of Interest, beside the capture's
+            // signposts (issue #254; docs/TESTING.md, "Capture timing").
+            .signposted(by: SystemSaveSignposter(brand: .app))
     }
 
     /// The picture style library for this launch, in Application Support's
