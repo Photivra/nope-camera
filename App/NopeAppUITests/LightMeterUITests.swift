@@ -975,4 +975,36 @@ extension NopeAppUITests {
             app.terminate()
         }
     }
+
+    /// Match Your Meter end to end (issue #391): set to +1/3 stop with the stepper in Settings,
+    /// kept after a relaunch, and named under the Light Meter's reading. The words and the
+    /// adjusted values are unit-tested (`MeterMatchTextTests`); this checks the wiring.
+    @MainActor
+    func testMatchYourMeterIsKeptAndShownOnTheLightMeter() throws {
+        let matched = "Matched to your meter: +1/3 stop"
+        var app = launch("lightMeter")
+        openSettings(app)
+        var row = app.descendants(matching: .any)["settings.lightMeter.matchYourMeter"].firstMatch
+        scrollUntilHittable(app, row)
+        XCTAssertEqual(row.value as? String, "Off")
+        let increment = row.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "Increment")).firstMatch
+        XCTAssertTrue(increment.isHittable, "no + on Match Your Meter")
+        increment.tap()
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { row.value as? String == "+1/3 stop" }, "\(row.value ?? "")")
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
+        settle()
+        app.terminate()
+
+        app = launch("lightMeter", extraArguments: ["-NopeSimulatedKeepSettings"])
+        openSettings(app)
+        row = app.descendants(matching: .any)["settings.lightMeter.matchYourMeter"].firstMatch
+        scrollUntilHittable(app, row)
+        XCTAssertEqual(row.value as? String, "+1/3 stop", "not kept after a relaunch")
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
+        openLightMeterFromQ(app, "matched")
+        XCTAssertNotNil(waitForLabel(meterReading(app), containing: [matched]), "no matched line under the reading")
+        try pageAudit(app)
+    }
 }
