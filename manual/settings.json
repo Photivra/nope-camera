@@ -319,6 +319,10 @@
     "title": "Also Save Unmodified",
     "place": "Photos › Picture Styles"
   },
+  "settings.pictureStyles.showStyleName": {
+    "title": "Show Style Name",
+    "place": "Photos › Picture Styles"
+  },
   "settings.details.pictureStyleName": {
     "title": "Picture Style Name",
     "place": "Privacy › Details in Each Photo"

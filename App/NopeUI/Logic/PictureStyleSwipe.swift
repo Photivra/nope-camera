@@ -65,9 +65,11 @@ enum PictureStyleStatus: Equatable {
     ///   - applied: The name of the style the next photo is saved with, or `nil`.
     ///   - chosen: The style chosen in Settings, or `nil` for None.
     ///   - hasLibrary: Whether this camera has the style library: `false` on the Lock Screen.
+    ///   - showsName: Whether Show Style Name is on. Off, the applied style's name is hidden;
+    ///     the Lock Screen's notice still shows, since it says that no style is applied.
     /// - Returns: What the status shows.
-    static func of(applied: String?, chosen: PictureStyleID?, hasLibrary: Bool) -> PictureStyleStatus {
-        if let applied { return .style(applied) }
+    static func of(applied: String?, chosen: PictureStyleID?, hasLibrary: Bool, showsName: Bool) -> PictureStyleStatus {
+        if let applied { return showsName ? .style(applied) : .none }
         return chosen != nil && !hasLibrary ? .notOnLockScreen : .none
     }
 }

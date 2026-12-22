@@ -862,7 +862,8 @@ struct CameraReadyView: View {
             FormatChip(
                 format: format, savedFormats: settings.selectedFormats(deviceSupportsBayerRAW: format.isBayerRAW),
                 showsProcessedMarker: settings.showsProcessedMarker, styleName: PictureStyleText.statusName(
-                    .of(applied: model.saveSettings.pictureStyle?.name, chosen: settings.save.chosenPictureStyle, hasLibrary: pictureStyles != nil))
+                    .of(applied: model.saveSettings.pictureStyle?.name, chosen: settings.save.chosenPictureStyle, hasLibrary: pictureStyles != nil,
+                        showsName: settings.save.showsPictureStyleName))
             ) {
                 showsFormats = true
             }

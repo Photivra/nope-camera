@@ -5,7 +5,7 @@ summary: Add your own .cube looks, choose one for the HEIF and JPEG copies, swip
 kind: task
 keywords: LUT, cube, .cube, look, filter, color grading, preset, style, swipe, backup, import, export
 index: Picture Styles = settings.pictureStyles; LUT (see); Cube files (see); Active Style > #choose = settings.pictureStyles.inUse; Import .cube Files > #import = settings.pictureStyles.import; Export Backup > #backup = settings.pictureStyles.export; Swipe, to change the style > #swipe
-settings: settings.pictureStyles, settings.pictureStyles.inUse, settings.pictureStyles.import, settings.pictureStyles.export
+settings: settings.pictureStyles, settings.pictureStyles.inUse, settings.pictureStyles.showStyleName, settings.pictureStyles.import, settings.pictureStyles.export
 screens: settings.pictureStyles
 since: 1.2.0
 related: picture-style-copies, get-cube-files, neutral-copies, siri-and-shortcuts
@@ -21,23 +21,22 @@ uses none until you choose one.
 1. In [Picture Styles](settings:settings.pictureStyles), tap **{ui:Import .cube Files}**.
 2. Pick one or more .cube files in Files ([get them](topic:get-cube-files)).
 
-Each file is checked before it is kept. The app says how many files it left out and why. The
-library holds up to {fact:pictureStyles.capacity} styles.
+Each file is checked; the app says how many it left out and why. The library holds up to {fact:pictureStyles.capacity} styles.
 
 ## Choose a style {#choose}
 
 - Pick it under **{ui:Active Style}**, or **{ui:None}**.
+- The camera names it by the format; **{ui:Show Style Name}** hides that.
 - A style that is turned off with its switch is kept, but the camera skips it.
 - To rename or delete a style, swipe left on it, or touch and hold it. To change the order, tap
   **Edit** and drag.
 
 ## Swipe on the camera {#swipe}
 
-Swipe left on the picture for the next style, and right for the previous one. None is one of
-the steps, and the swipe goes round. With VoiceOver, use the viewfinder's **{ui:Next Style}**
+Left is the next style, right the previous one. None is one of the steps, and the swipe goes round. With VoiceOver, use the viewfinder's **{ui:Next Style}**
 and **{ui:Previous Style}** actions. With no style turned on, a swipe shows a hint with a
 button to Picture Styles.
-[Siri and Shortcuts](topic:siri-and-shortcuts) can choose a turned-on style, and see their names.
+[Siri and Shortcuts](topic:siri-and-shortcuts) can choose a turned-on style.
 
 ## Back up your styles {#backup}
 

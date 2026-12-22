@@ -48,6 +48,10 @@ public struct SaveSettings: Equatable, Codable, Sendable {
     /// settings saved before it existed still decode; read ``alsoSaveUnmodified``.
     private var storedAlsoSaveUnmodified: Bool?
 
+    /// Whether the camera names the active style. Stored as an optional so settings saved
+    /// before it existed still decode; read ``showsPictureStyleName``.
+    private var storedShowsPictureStyleName: Bool?
+
     /// The chosen picture style itself, with its table: set by the model from the person's
     /// library whenever the library or ``chosenPictureStyle`` changes, and never encoded, so no
     /// preset or stored setting holds a table (plan section 4.6). `nil` when no style is chosen,
@@ -94,6 +98,8 @@ public struct SaveSettings: Equatable, Codable, Sendable {
         case storedToneCurveWithStyles
         /// ``alsoSaveUnmodified``'s stored value.
         case storedAlsoSaveUnmodified
+        /// ``showsPictureStyleName``'s stored value.
+        case storedShowsPictureStyleName
     }
 
     /// Which processed copy Photos keeps with the RAW when RAW, HEIF and JPEG are all saved
@@ -135,6 +141,14 @@ public struct SaveSettings: Equatable, Codable, Sendable {
     public var alsoSaveUnmodified: Bool {
         get { storedAlsoSaveUnmodified ?? false }
         set { storedAlsoSaveUnmodified = newValue ? true : nil }
+    }
+
+    /// Whether the camera shows the active picture style's name beside the photo format (Show
+    /// Style Name, issue #362). On by default. It changes no file: it rides with the picture
+    /// style settings so that presets keep it with them.
+    public var showsPictureStyleName: Bool {
+        get { storedShowsPictureStyleName ?? true }
+        set { storedShowsPictureStyleName = newValue ? nil : false }
     }
 
     /// How the HEIF and JPEG copies are encoded (issue #57). ``DevelopedFileOptions/init()``

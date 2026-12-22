@@ -219,4 +219,21 @@ struct PictureStyleStoreTests {
         #expect(settings.save.toneCurveWithStyles)
         #expect(settings.save.alsoSaveUnmodified)
     }
+
+    /// Show Style Name is on unless turned off, is kept, and goes with the encoded settings, so
+    /// presets keep it (issue #362).
+    @Test func showStyleNameIsOnAndIsKept() throws {
+        let store = InMemorySettingsStore()
+        let settings = NopeSettings(store: store, configuration: .test)
+        #expect(settings.save.showsPictureStyleName)
+        settings.setShowsPictureStyleName(false)
+        #expect(!settings.save.showsPictureStyleName)
+        #expect(!NopeSettings(store: store, configuration: .test).save.showsPictureStyleName)
+        let encoded = try JSONEncoder().encode(settings.save)
+        #expect(try !JSONDecoder().decode(SaveSettings.self, from: encoded).showsPictureStyleName)
+        settings.setShowsPictureStyleName(true)
+        #expect(settings.save.showsPictureStyleName)
+        // On is the default, so it isn't stored: settings saved before it existed read as on.
+        #expect(try !String(decoding: JSONEncoder().encode(settings.save), as: UTF8.self).contains("ShowsPictureStyleName"))
+    }
 }

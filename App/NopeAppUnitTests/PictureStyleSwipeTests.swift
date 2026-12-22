@@ -85,21 +85,29 @@ struct FormatChipStyleNameTests {
 struct PictureStyleStatusTests {
     @Test func theAppliedStyleIsShownWhereverItIsApplied() {
         let id = PictureStyleID(rawValue: UUID())
-        #expect(PictureStyleStatus.of(applied: "Warm", chosen: id, hasLibrary: true) == .style("Warm"))
+        #expect(PictureStyleStatus.of(applied: "Warm", chosen: id, hasLibrary: true, showsName: true) == .style("Warm"))
         #expect(PictureStyleText.statusName(.style("Warm")) == "Warm")
     }
 
     @Test func theLockScreenSaysAChosenStyleIsNotApplied() {
         let id = PictureStyleID(rawValue: UUID())
-        #expect(PictureStyleStatus.of(applied: nil, chosen: id, hasLibrary: false) == .notOnLockScreen)
+        #expect(PictureStyleStatus.of(applied: nil, chosen: id, hasLibrary: false, showsName: true) == .notOnLockScreen)
         #expect(PictureStyleText.statusName(.notOnLockScreen) == "No Style on the Lock Screen")
     }
 
     @Test func nothingIsShownWithoutAStyle() {
         let id = PictureStyleID(rawValue: UUID())
         // A chosen style that is turned off or deleted, in the app.
-        #expect(PictureStyleStatus.of(applied: nil, chosen: id, hasLibrary: true) == PictureStyleStatus.none)
-        #expect(PictureStyleStatus.of(applied: nil, chosen: nil, hasLibrary: false) == PictureStyleStatus.none)
+        #expect(PictureStyleStatus.of(applied: nil, chosen: id, hasLibrary: true, showsName: true) == PictureStyleStatus.none)
+        #expect(PictureStyleStatus.of(applied: nil, chosen: nil, hasLibrary: false, showsName: true) == PictureStyleStatus.none)
         #expect(PictureStyleText.statusName(PictureStyleStatus.none) == nil)
+    }
+
+    /// Show Style Name off hides the applied style's name, but not the Lock Screen's notice,
+    /// which says that no style is applied.
+    @Test func showStyleNameOffHidesOnlyTheName() {
+        let id = PictureStyleID(rawValue: UUID())
+        #expect(PictureStyleStatus.of(applied: "Warm", chosen: id, hasLibrary: true, showsName: false) == PictureStyleStatus.none)
+        #expect(PictureStyleStatus.of(applied: nil, chosen: id, hasLibrary: false, showsName: false) == .notOnLockScreen)
     }
 }

@@ -214,6 +214,14 @@ struct PictureStylesSettingsView: View {
     private var optionsSection: some View {
         Section {
             ExplainedToggle(
+                isOn: Binding(get: { settings.save.showsPictureStyleName }, set: { settings.setShowsPictureStyleName($0) }),
+                title: Text(SettingsText.showStyleName),
+                explanation: Text(
+                    "Shows the active style's name beside the photo format at the top of the camera.",
+                    bundle: .module,
+                    comment: "Explains the Show Style Name switch on Picture Styles: when on, the camera shows the name of the picture style in use next to the photo format, such as RAW + HEIF."))
+            .settingsRow(.showStyleName)
+            ExplainedToggle(
                 isOn: Binding(get: { settings.save.toneCurveWithStyles }, set: { settings.setToneCurveWithStyles($0) }),
                 title: Text(SettingsText.toneCurveWithStyles),
                 explanation: Text(

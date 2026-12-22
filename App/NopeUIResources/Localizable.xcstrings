@@ -1048,6 +1048,14 @@
       "comment" : "Switch in Interval Shooting: shows the line with the series' time and the storage it can need (issue #213).",
       "extractionState" : "manual"
     },
+    "Show Style Name" : {
+      "comment" : "Switch on Picture Styles: whether the camera shows the name of the picture style in use next to the photo format.",
+      "extractionState" : "manual"
+    },
+    "Shows the active style's name beside the photo format at the top of the camera." : {
+      "comment" : "Explains the Show Style Name switch on Picture Styles: when on, the camera shows the name of the picture style in use next to the photo format, such as RAW + HEIF.",
+      "extractionState" : "manual"
+    },
     "Shows what's in this photo." : {
       "comment" : "VoiceOver hint of the facts block in the Last Photo viewer, named Photo Details, which opens the \"What's in This Photo\" sheet (design string 431).",
       "extractionState" : "manual"
