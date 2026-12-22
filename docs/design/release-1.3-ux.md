@@ -290,11 +290,11 @@ Upright iPhone, top to bottom. Nothing here is new behavior; it places part 1's 
    the picture's top edge on the leading side, on a solid backing, level with the elapsed time.
    The frame guide, false color and its legend, the "Preview" label and the tally frame are the
    only new things drawn over or around it.
-3. **Lens row,** unchanged.
-4. **The Photo and Video switch,** centered.
-5. **The format line,** where the shooting modes row is in Photo. The drive indicator is its
+3. **Lens row,** with the Photo and Video button at its end, after Switch Camera (V27, part 1
+   section 1). No row is added for it.
+4. **The format line,** where the shooting modes row is in Photo. The drive indicator is its
    first item when Record To is a drive; "Time-lapse" is its first words when that is on (F3).
-6. **Bottom row:** Last Photo, the record button, Q. While recording, the photo button takes Last
+5. **Bottom row:** Last Photo, the record button, Q. While recording, the photo button takes Last
    Photo's place if Photo While Recording is on (F7).
 
 Reading order for VoiceOver follows the list, and the record button is reachable first with the
@@ -420,9 +420,11 @@ says "Time-lapse, 1 frame every 2 s"; with a high frame rate, "240 fps, recorded
 The rule of `layouts.html` holds: each window gets its layout from its size, and Video adds no
 new layout.
 
-- **Sideways iPhone:** the controls column keeps its order; the switch sits above the format
-  line in the column, and the format line wraps to as many lines as it needs rather than
-  shrinking. The tally frame follows the picture.
+- **Sideways iPhone:** as in 1.2.0, the layout stays as it is upright and only the symbols and
+  words turn (seen on a screenshot of the app held sideways). The Photo and Video button stays in
+  the lens row and its symbol turns with Switch Camera's (V27). The tally frame follows the
+  picture. Where the format line, "REC" and the time, and the audio meter go when the iPhone is
+  held sideways is not decided.
 - **iPad:** the switch and the format line take the place of the shooting mode capsule (issue
   293); the format line can be one line at regular width. Settings › Video is a page of the
   Settings popover. Split View and Stage Manager: recording goes on while the window is resized.
@@ -697,7 +699,7 @@ Figure: [site-store.html](release-1.3/site-store.html).
 
 ## 14. Decisions for the maintainer, and what stays open
 
-Each is asked one at a time. All seven were answered on 2026-12-21.
+Each is asked one at a time. V20 to V26 were answered on 2026-12-21, V27 on 2026-12-22.
 
 | # | Question | Recommended | Other options |
 | --- | --- | --- | --- |
@@ -708,6 +710,7 @@ Each is asked one at a time. All seven were answered on 2026-12-21.
 | V24 | Where does video sit on the store page and the site? | **Decided 2026-12-21, as recommended:** its own group and section after signing; subtitle unchanged; a seventh iPhone image | Video as sentences under RAW and control only, no section and no image; or video in the subtitle |
 | V25 | The names of F12 | **Decided 2026-12-21:** Viewfinder Look (As Recorded, Normal Contrast), Red Frame While Recording and "False Color", as proposed. The one label for HEVC was not part of the question and stays a proposal for the Honesty review | Keep part 1's names |
 | V26 | Are the lens buttons and pills dimmed during a recording (F14)? | **Decided 2026-12-21, as recommended:** yes, and `lens-while-busy.md` says recordings are not covered by the 1.2.0 exception | No: they keep their look, as in 1.2.0 |
+| V27 | Where is the Photo and Video switch, and what shape? (Asked after the merge, on drawings over a screenshot of the app.) | **Decided 2026-12-22:** one round button in the lens row, after Switch Camera, in its size and style; its symbol shows what a tap does. The picture keeps its 1.2.0 size | V2's two-item switch on its own row (44 points taller, picture 8% smaller on a 393-point iPhone); the words Photo and Video as a switch in the lens row (the Manual Controls button shortens to "M") |
 
 **Changes made to part 1 with the answers (2026-12-21):** the names of V25; "color" (also in the
 plan); the Live Aids places of V21; the dimming note of V26; a pointer from its settings table to

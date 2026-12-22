@@ -25,13 +25,10 @@
   .bar b { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #fff; }
   .tag { position: absolute; background: rgba(0,0,0,.78); border-radius: 6px; font-size: 11px; padding: 4px 7px; }
   .guide { position: absolute; left: 0; right: 0; top: 22%; bottom: 22%; border-top: 1px solid #fff; border-bottom: 1px solid #fff; box-shadow: 0 0 0 200px rgba(0,0,0,.45); }
-  .lenses { display: flex; justify-content: center; gap: 4px; }
+  .lenses { display: flex; justify-content: center; gap: 4px; position: relative; }
   .lens { min-width: 36px; height: 36px; border-radius: 18px; background: #262626; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; }
+  .lens.mode { position: absolute; right: 0; top: 0; }
   .lens.sel { background: #fff; color: #000; } .lens.dim { color: #8a8a8a; }
-  .switch { display: flex; margin: 10px auto 0; width: 170px; background: #262626; border-radius: 9px; padding: 2px; font-size: 13px; font-weight: 600; }
-  .switch span { flex: 1; text-align: center; padding: 6px 0; border-radius: 7px; }
-  .switch .on { background: #636366; }
-  .switch.locked { color: #8a8a8a; }
   .format { text-align: center; font-size: 13px; margin: 10px 0 0; min-height: 44px; display: flex; align-items: center; justify-content: center; }
   .bottom { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding: 0 14px; }
   .thumb { width: 48px; height: 48px; border-radius: 8px; background: #333; display: flex; align-items: center; justify-content: center; font-size: 11px; }
@@ -40,9 +37,9 @@
   .record i { width: 50px; height: 50px; border-radius: 50%; background: #ff3b30; display: block; }
   .record.going i { width: 28px; height: 28px; border-radius: 7px; }
   .photo { width: 48px; height: 48px; box-sizing: border-box; flex: none; border-radius: 50%; border: 3px solid #fff; }
-  .night, .night .pill, .night .lens, .night .switch, .night .q, .night .thumb { color: #ff2a1a; }
-  .night .pill, .night .lens, .night .switch, .night .q, .night .thumb { background: #1a0000; }
-  .night .lens.sel, .night .switch .on { background: #ff2a1a; color: #000; }
+  .night, .night .pill, .night .lens, .night .q, .night .thumb { color: #ff2a1a; }
+  .night .pill, .night .lens, .night .q, .night .thumb { background: #1a0000; }
+  .night .lens.sel .on { background: #ff2a1a; color: #000; }
   .night .record { border-color: #ff2a1a; } .night .record i { background: transparent; border: 3px solid #ff2a1a; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font: 700 9px sans-serif; font-style: normal; color: #ff2a1a; width: 40px; height: 40px; border-radius: 8px; }
   .night .pic { background: linear-gradient(160deg,#3a0500,#5a0c00 60%,#200); outline-color: #ff2a1a; }
   .night .dot { background: #ff2a1a; } .night .bar i, .night .bar b { background: #ff2a1a; } .night .tag, .night .meter { color: #ff2a1a; }
@@ -51,7 +48,7 @@
 </head>
 <body>
 <h1>Release 1.3.0: the camera screen in Video</h1>
-<p class="note">Sketches at point sizes of the stacked layout (iPhone, upright), from docs/design/release-1.3-ux.md section 4 and docs/design/release-1.3.md sections 1 to 4b. Colors are Standard's; nothing is measured. The picture is a drawn placeholder. The record button, meter, guides and red frame are the app's own drawing; the switch is the system's segmented control.</p>
+<p class="note">Sketches at point sizes of the stacked layout (iPhone, upright), from docs/design/release-1.3-ux.md section 4 and docs/design/release-1.3.md sections 1 to 4b. Colors are Standard's; nothing is measured. The picture is a drawn placeholder. The record button, meter, guides and red frame are the app's own drawing; the Photo and Video button (V27) is at the end of the lens row, with the lens buttons centered; the Manual Controls and Switch Camera buttons are left out of these sketches.</p>
 
 <h2>A. Ready, Apple Log (the default where the lens has it)</h2>
 <div class="row">
@@ -60,8 +57,7 @@
   <div class="pic log">
     <div class="meter"><div class="bar"><i style="width:48%"></i><b style="left:62%"></b></div><div class="bar"><i style="width:41%"></i><b style="left:58%"></b></div></div>
   </div>
-  <div class="lenses"><div class="lens">0.5×</div><div class="lens sel">1×</div><div class="lens">5×</div></div>
-  <div class="switch"><span>Photo</span><span class="on">Video</span></div>
+  <div class="lenses"><div class="lens">0.5×</div><div class="lens sel">1×</div><div class="lens">5×</div><div class="lens mode" title="Switch to Photo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7l1.2-2.5h3.6L15 7"/><circle cx="12" cy="13.5" r="3.4"/></svg></div></div>
   <div class="format">Apple Log · ProRes · 4K · 30 fps · 40 min left</div>
   <div class="bottom"><div class="thumb">Last</div><div class="record"><i></i></div><div class="q">Q</div></div>
 </div><div class="cap">The format line is where the shooting modes row is in Photo. A tap on it opens Settings › Video at Format. The picture is flat and gray, as recorded (V6). The meter shows before recording.</div></div>
@@ -73,8 +69,7 @@
     <div class="meter"><div class="bar"><i style="width:70%"></i><b style="left:86%"></b></div><div class="bar"><i style="width:64%"></i><b style="left:80%"></b></div></div>
     <div class="tag" style="bottom:8px;left:8px">Preview: normal contrast. Not recorded.</div>
   </div>
-  <div class="lenses"><div class="lens dim">0.5×</div><div class="lens sel">1×</div><div class="lens dim">5×</div></div>
-  <div class="switch locked"><span>Photo</span><span class="on">Video</span></div>
+  <div class="lenses"><div class="lens dim">0.5×</div><div class="lens sel">1×</div><div class="lens dim">5×</div><div class="lens mode dim" title="Switch to Photo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7l1.2-2.5h3.6L15 7"/><circle cx="12" cy="13.5" r="3.4"/></svg></div></div>
   <div class="format">Apple Log · ProRes · 4K · 60 fps · 19 min left</div>
   <div class="bottom"><div class="photo" title="Photo while recording, 48 points"></div><div class="record going"><i></i></div><div class="q">Q</div></div>
 </div><div class="cap"><b>B. Recording.</b> "REC" and the time lead the status line. The red frame is 4 points, drawn at the picture's edge. Pills that can't change now are dimmed; the guide's pill is not (it changes only the screen). The other lenses and the switch are dimmed (finding F14, decision V26). The photo button takes Last Photo's place.</div></div>
@@ -84,8 +79,7 @@
   <div class="pic tally">
     <div class="tag" style="top:8px;left:8px">No sound</div>
   </div>
-  <div class="lenses"><div class="lens dim">0.5×</div><div class="lens sel">1×</div><div class="lens dim">5×</div></div>
-  <div class="switch locked"><span>Photo</span><span class="on">Video</span></div>
+  <div class="lenses"><div class="lens dim">0.5×</div><div class="lens sel">1×</div><div class="lens dim">5×</div><div class="lens mode dim" title="Switch to Photo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7l1.2-2.5h3.6L15 7"/><circle cx="12" cy="13.5" r="3.4"/></svg></div></div>
   <div class="format">Time-lapse, 1 frame every 2 s · Recording to T7 · HEVC · Processed · 4K · 6 h left</div>
   <div class="bottom"><div class="thumb" style="visibility:hidden"></div><div class="record going"><i></i></div><div class="q">Q</div></div>
 </div><div class="cap"><b>C. Time-lapse to a drive.</b> "Time-lapse" leads the format line (finding F3), then the drive. The line wraps; the time left stays whole. A time-lapse has no sound (finding F19, proposed), so the meter's place says so.</div></div>
@@ -98,8 +92,7 @@
   <div class="pic tally">
     <div class="meter"><div class="bar"><i style="width:35%"></i><b style="left:50%"></b></div><div class="bar"><i style="width:30%"></i><b style="left:44%"></b></div></div>
   </div>
-  <div class="lenses"><div class="lens">0.5×</div><div class="lens sel">1×</div><div class="lens">5×</div></div>
-  <div class="switch"><span>Photo</span><span class="on">Video</span></div>
+  <div class="lenses"><div class="lens">0.5×</div><div class="lens sel">1×</div><div class="lens">5×</div><div class="lens mode" title="Switch to Photo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7l1.2-2.5h3.6L15 7"/><circle cx="12" cy="13.5" r="3.4"/></svg></div></div>
   <div class="format">Apple Log · ProRes · 4K · 30 fps · 37 min left</div>
   <div class="bottom"><div class="thumb" style="visibility:hidden"></div><div class="record going"><i>REC</i></div><div class="q">Q</div></div>
 </div><div class="cap">Everything the app draws is red on black, so recording is told by shape and text: the square with "REC", "REC" in the status line, and the frame.</div></div>
@@ -109,7 +102,7 @@
   <div class="pic log tally" style="height:210px"></div>
   <div class="format big" style="text-align:left;justify-content:flex-start">Apple Log · ProRes · 4K · 30 fps · 40 min left</div>
   <div class="bottom"><div class="thumb" style="visibility:hidden"></div><div class="record going"><i></i></div><div class="q">Q</div></div>
-</div><div class="cap">Largest text size: "REC" and the time never clip; the format line and the switch are in the scrolling panel the controls already use; the Large Content Viewer covers the pills.</div></div>
+</div><div class="cap">Largest text size: "REC" and the time never clip; the format line and the Photo and Video button are in the scrolling panel the controls already use; the Large Content Viewer covers the pills.</div></div>
 </div>
 </body>
 </html>
