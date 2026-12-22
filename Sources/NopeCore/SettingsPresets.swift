@@ -290,7 +290,14 @@ public final class SettingsPresets {
     public init(settings: NopeSettings, pictureStyles: PictureStyles? = nil) {
         self.settings = settings
         self.pictureStyles = pictureStyles
-        saved = Self.load(from: settings.store)
+        let longest = settings.configuration.drive.maximumPresetNameLength
+        // Stored names are cleaned as typed ones are, so a damaged or crafted store can't show a
+        // name that reads differently from what it holds, or one too long to show.
+        saved = Self.load(from: settings.store).compactMap { preset in
+            var preset = preset
+            preset.name = String(Self.trimmed(preset.name).prefix(longest))
+            return preset.name.isEmpty ? nil : preset
+        }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
     /// The identifiers of the picture styles turned on now, or `nil` without a style library.
@@ -633,13 +640,27 @@ public final class SettingsPresets {
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
-    /// Removes spaces and line breaks at either end of a name.
+    /// Cleans a name: control characters (line breaks and tabs among them) become spaces,
+    /// bidirectional formatting characters and zero-width spaces are removed, so a name can't
+    /// read differently from what it holds, and spaces at either end are removed.
     ///
-    /// - Parameter name: The name as typed.
-    /// - Returns: The name without them.
+    /// - Parameter name: The name as typed or stored.
+    /// - Returns: The cleaned name.
     static func trimmed(_ name: String) -> String {
-        name.trimmingCharacters(in: .whitespacesAndNewlines)
+        var scalars = String.UnicodeScalarView()
+        for scalar in name.unicodeScalars {
+            if scalar.properties.generalCategory == .control {
+                scalars.append(" ")
+            } else if !scalar.properties.isBidiControl, !Self.zeroWidthSpaces.contains(scalar.value) {
+                scalars.append(scalar)
+            }
+        }
+        return String(scalars).trimmingCharacters(in: .whitespacesAndNewlines)
     }
+
+    /// Characters that take no room and draw nothing, removed from names: zero width space,
+    /// word joiner and zero width no-break space (the byte order mark).
+    static let zeroWidthSpaces: Set<UInt32> = [0x200B, 0x2060, 0xFEFF]
 
     /// The store key of the saved presets. It doesn't start with ``SharedSettingsStore/keyPrefix``,
     /// so the presets aren't part of a settings snapshot (a preset never contains other presets,

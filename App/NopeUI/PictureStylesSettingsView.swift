@@ -90,16 +90,14 @@ struct PictureStylesSettingsView: View {
             isPresented: $isImporting, allowedContentTypes: Self.importTypes, allowsMultipleSelection: true
         ) { result in
             guard case .success(let urls) = result else { return }
-            importSummary = PictureStyleImportSummary(styles.importFiles(PictureStyleFileReader.files(at: urls)))
+            Task { importSummary = PictureStyleImportSummary(await PictureStyleFileReader.importFiles(at: urls, into: styles)) }
         }
         .fileMover(isPresented: $isExporting, file: exportFile) { _ in finishExport() }
         // .cube files another app opened in this one (issue #362): imported as picked files are,
-        // with the same summary, then the copies iOS made are deleted.
-        .onChange(of: ScreenRequest.shared.pictureStylesCount, initial: true) {
-            let urls = ScreenRequest.shared.takePictureStyleFiles()
-            guard !urls.isEmpty else { return }
-            importSummary = PictureStyleImportSummary(styles.importFiles(PictureStyleFileReader.openedFiles(at: urls)))
-        }
+        // with the same summary, then the copies iOS made are deleted. Files that arrive during
+        // an import wait for it to end.
+        .onChange(of: ScreenRequest.shared.pictureStylesCount, initial: true) { importOpenedFiles() }
+        .onChange(of: styles.isImporting) { importOpenedFiles() }
         .alert(
             Text("Import Finished", bundle: .module, comment: "Title of the alert after the person imports picture style files."),
             isPresented: Binding(get: { importSummary != nil }, set: { if !$0 { importSummary = nil } }),
@@ -131,6 +129,18 @@ struct PictureStylesSettingsView: View {
             Button(role: .cancel) {} label: { Text("OK", bundle: .module, comment: "Closes the export alert.") }
         } message: {
             Text("Try again. If there isn't enough free space on this device, free some first.", bundle: .module, comment: "Message of the alert when the picture style backup couldn't be made.")
+        }
+    }
+
+    /// Imports the files another app opened in this one, unless an import is reading files: they
+    /// then wait, and this runs again when it ends.
+    private func importOpenedFiles() {
+        guard !styles.isImporting else { return }
+        let urls = ScreenRequest.shared.takePictureStyleFiles()
+        guard !urls.isEmpty else { return }
+        Task {
+            importSummary = PictureStyleImportSummary(
+                await PictureStyleFileReader.importFiles(at: urls, into: styles, inbox: PictureStyleFileReader.inbox))
         }
     }
 
@@ -200,8 +210,13 @@ struct PictureStylesSettingsView: View {
     private var filesSection: some View {
         Section {
             Button { isImporting = true } label: { Text(SettingsText.importPictureStyles) }
-                .disabled(styles.library.room == 0)
+                .disabled(styles.library.room == 0 || styles.isImporting)
                 .settingsRow(.importPictureStyles)
+            if styles.isImporting {
+                ProgressView {
+                    Text("Importing Styles…", bundle: .module, comment: "Shown under Import in Picture Styles while the picked .cube files are read and checked.")
+                }
+            }
             Button { export() } label: { Text(SettingsText.exportPictureStyles) }
                 .disabled(styles.library.styles.isEmpty || staging == nil)
                 .settingsRow(.exportPictureStyles)

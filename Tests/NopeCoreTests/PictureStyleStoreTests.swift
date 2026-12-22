@@ -187,6 +187,12 @@ struct PictureStyleStoreTests {
 
     // MARK: The chosen style
 
+    @Test func aStyleWhoseStoredTableIsDamagedIsNeverApplied() {
+        let damaged = PictureStyle(
+            id: PictureStyleLibraryTests.id(1), name: "Damaged", isEnabled: true, source: PictureStyleTableSource { nil })
+        #expect(CameraModel.pictureStyle(damaged.id, in: PictureStyleLibrary(styles: [damaged], capacity: 1)) == nil)
+    }
+
     @Test func theChosenStyleReachesTheSaveSettingsOnlyWhileItIsEnabled() async throws {
         let model = await SessionPhotosTests.model()
         let style = Self.style(try Self.table(), name: "A", number: 1)

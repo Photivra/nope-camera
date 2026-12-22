@@ -131,6 +131,10 @@ public struct PictureStyleLibrary: Equatable, Sendable {
     /// line or else its file name. A one-dimensional table is expanded to three dimensions
     /// (PS17). When the selection has more `.cube` files than ``room``, nothing is added.
     ///
+    /// This reads every file on the calling thread; an interface imports with
+    /// ``PictureStyles/importFiles(named:read:newID:)``, which checks the count before reading any
+    /// file and reads them off the main thread.
+    ///
     /// - Parameters:
     ///   - files: The picked files, in the order picked.
     ///   - newID: Makes the identifier of each new style; tests pass a fixed sequence.
@@ -138,36 +142,90 @@ public struct PictureStyleLibrary: Equatable, Sendable {
     public mutating func importFiles(
         _ files: [PictureStyleFile], newID: () -> PictureStyleID = PictureStyleID.random
     ) -> PictureStyleImportResult {
-        let cubeCount = files.filter { PictureStyleName.isCubeFileName($0.fileName) }.count
+        let cubeCount = Self.cubeFileCount(files.map(\.fileName))
+        guard cubeCount <= room else { return .notEnoughRoom(selected: cubeCount, room: room) }
+        return add(files.map(Self.read), newID: newID)
+    }
+
+    /// How many of a selection's files are `.cube` files, each of which takes a place in the
+    /// library.
+    ///
+    /// - Parameter fileNames: The files' names.
+    /// - Returns: The count.
+    public static func cubeFileCount(_ fileNames: [String]) -> Int {
+        fileNames.filter(PictureStyleName.isCubeFileName).count
+    }
+
+    /// One picked file, read and checked, before it is added (``read(_:)``).
+    public struct ReadFile: Sendable {
+        /// What the file holds.
+        enum Content: Sendable {
+            /// A valid table.
+            case table(ColorLookupTable)
+            /// A backup's settings file.
+            case settings(Data)
+            /// A refused file.
+            case refused(PictureStyleRefusal)
+        }
+
+        /// The file's name.
+        let fileName: String
+        /// What it holds.
+        let content: Content
+    }
+
+    /// Reads and checks one picked file: the slow part of an import, which needs no library and
+    /// so can run off the main thread. The file's bytes aren't kept.
+    ///
+    /// - Parameter file: The picked file.
+    /// - Returns: The file's table, its settings or why it was refused.
+    public static func read(_ file: PictureStyleFile) -> ReadFile {
+        if PictureStyleBackup.isSettingsFile(file.fileName) {
+            return ReadFile(fileName: file.fileName, content: .settings(file.data))
+        }
+        guard PictureStyleName.isCubeFileName(file.fileName) else {
+            return ReadFile(fileName: file.fileName, content: .refused(.notCubeFile))
+        }
+        do throws(ColorLookupTableError) {
+            switch try CubeFile(data: file.data) {
+            case .threeDimensional(let table):
+                return ReadFile(fileName: file.fileName, content: .table(table))
+            case .oneDimensional(let table):
+                return ReadFile(fileName: file.fileName, content: .table(ColorLookupTable(expanding: table)))
+            }
+        } catch {
+            return ReadFile(fileName: file.fileName, content: .refused(PictureStyleRefusal(error)))
+        }
+    }
+
+    /// Adds read files to the library, as ``importFiles(_:newID:)`` does once each file is read.
+    /// When the files hold more tables than ``room``, nothing is added: the library may have
+    /// changed while they were read.
+    ///
+    /// - Parameters:
+    ///   - files: The read files, in the order picked.
+    ///   - newID: Makes the identifier of each new style.
+    /// - Returns: What happened to each file, or that the selection didn't fit.
+    public mutating func add(_ files: [ReadFile], newID: () -> PictureStyleID) -> PictureStyleImportResult {
+        let cubeCount = Self.cubeFileCount(files.map(\.fileName))
         guard cubeCount <= room else { return .notEnoughRoom(selected: cubeCount, room: room) }
         var items: [PictureStyleImportItem] = []
         var addedByFileName: [String: PictureStyleID] = [:]
         var settingsFiles: [Data] = []
         for file in files {
-            if PictureStyleBackup.isSettingsFile(file.fileName) {
-                settingsFiles.append(file.data)
-                continue
-            }
             let shownName = PictureStyleName.cleaned(fileName: file.fileName) ?? ""
-            guard PictureStyleName.isCubeFileName(file.fileName) else {
-                items.append(.refused(fileName: shownName, reason: .notCubeFile))
-                continue
+            switch file.content {
+            case .settings(let data):
+                settingsFiles.append(data)
+            case .refused(let reason):
+                items.append(.refused(fileName: shownName, reason: reason))
+            case .table(let table):
+                let name = table.title.flatMap { PictureStyleName.cleaned($0) } ?? shownName
+                let style = PictureStyle(id: newID(), name: name, isEnabled: true, table: table)
+                styles.append(style)
+                items.append(.added(style.id))
+                addedByFileName[file.fileName.lowercased()] = style.id
             }
-            let table: ColorLookupTable
-            do throws(ColorLookupTableError) {
-                switch try CubeFile(data: file.data) {
-                case .threeDimensional(let threeDimensional): table = threeDimensional
-                case .oneDimensional(let oneDimensional): table = ColorLookupTable(expanding: oneDimensional)
-                }
-            } catch {
-                items.append(.refused(fileName: shownName, reason: PictureStyleRefusal(error)))
-                continue
-            }
-            let name = table.title.flatMap { PictureStyleName.cleaned($0) } ?? shownName
-            let style = PictureStyle(id: newID(), name: name, isEnabled: true, table: table)
-            styles.append(style)
-            items.append(.added(style.id))
-            addedByFileName[file.fileName.lowercased()] = style.id
         }
         for (index, data) in settingsFiles.enumerated() {
             let restored = index == 0 && restore(PictureStyleBackup.settings(from: data), to: addedByFileName)

@@ -346,6 +346,12 @@ struct ColorLookupTableTests {
         #expect(error(CubeText.data("TITLE \"a") + Data([0xC3]) + CubeText.data("\"\n" + valid)) == .invalidCharacter(line: 1))
         #expect(error(CubeText.data("TITLE \"a") + Data([0xFF, 0xFE]) + CubeText.data("\"\n" + valid)) == .invalidCharacter(line: 1))
         #expect(error("TITLE \"a\u{1B}\"\n" + valid) == .invalidCharacter(line: 1))
+        // C1 controls and bidirectional formatting characters are refused in a title.
+        for refused in ["\u{85}", "\u{9F}", "\u{61C}", "\u{200E}", "\u{200F}", "\u{202A}", "\u{202E}", "\u{2066}", "\u{2069}"] {
+            #expect(error("TITLE \"a\(refused)b\"\n" + valid) == .invalidCharacter(line: 1))
+        }
+        #expect(!CubeReader.isRefusedInTitle("\u{2065}"))
+        #expect(!CubeReader.isRefusedInTitle("\u{A0}"))
         // Other keywords and table data stay ASCII only.
         #expect(error("DOMAIN_MIN 0 0 0\u{A0}\n" + valid) == .invalidCharacter(line: 1))
         #expect(error("LUT_3D_SIZE 2\n0 0 0\u{E9}\n") == .invalidCharacter(line: 2))

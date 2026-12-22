@@ -62,7 +62,8 @@ public enum PictureStyleBackup {
         }
     }
 
-    /// The files of a backup: each style's `.cube` file, named from its name with characters
+    /// The files of a backup: each style's `.cube` file (a style whose stored table can't be
+    /// read is left out), named from its name with characters
     /// that aren't safe in a file name removed and the name in its `TITLE` line where it can be
     /// written, then the settings file.
     ///
@@ -73,8 +74,10 @@ public enum PictureStyleBackup {
         var files: [PictureStyleFile] = []
         var entries: [Settings.Entry] = []
         for style in library.styles {
+            // A style whose stored table is damaged has nothing to back up.
+            guard let table = style.table else { continue }
             let fileName = uniqueFileName(for: style.name, taken: &taken)
-            files.append(PictureStyleFile(fileName: fileName, data: Data(style.table.cubeText(title: style.name).utf8)))
+            files.append(PictureStyleFile(fileName: fileName, data: Data(table.cubeText(title: style.name).utf8)))
             entries.append(Settings.Entry(name: style.name, file: fileName, enabled: style.isEnabled))
         }
         let encoder = JSONEncoder()
@@ -123,11 +126,12 @@ public enum PictureStyleBackup {
     ///
     /// - Parameter data: The file's bytes.
     /// - Returns: The settings, or `nil` when the file is larger than
-    ///   ``maximumSettingsFileSize``, doesn't decode, or is of a later version.
+    ///   ``maximumSettingsFileSize``, doesn't decode, is of a later version, or of a version
+    ///   below 1, which no build wrote.
     public static func settings(from data: Data) -> Settings? {
         guard data.count <= maximumSettingsFileSize,
             let settings = try? JSONDecoder().decode(Settings.self, from: data),
-            settings.version <= encodingVersion
+            (1...encodingVersion).contains(settings.version)
         else { return nil }
         return settings
     }

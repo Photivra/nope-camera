@@ -1,15 +1,17 @@
 import Foundation
 
 extension CameraModel {
-    /// The chosen picture style when it is in the library and enabled, or `nil`: None, or a
-    /// choice whose style was deleted or disabled, which saves no style (plan section 4.6).
+    /// The chosen picture style when it is in the library, enabled and its table can be read, or
+    /// `nil`: None, or a choice whose style was deleted, disabled or whose stored table is
+    /// damaged, which saves no style (plan section 4.6). This reads the style's table the first
+    /// time (``PictureStyle/table``).
     ///
     /// - Parameters:
     ///   - id: The chosen style's identifier, or `nil`.
     ///   - library: The person's styles.
     /// - Returns: The style to apply, or `nil`.
     static func pictureStyle(_ id: PictureStyleID?, in library: PictureStyleLibrary) -> PictureStyle? {
-        guard let id, let style = library.style(id), style.isEnabled else { return nil }
+        guard let id, let style = library.style(id), style.isEnabled, style.table != nil else { return nil }
         return style
     }
 

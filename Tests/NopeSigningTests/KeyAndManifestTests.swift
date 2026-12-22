@@ -75,9 +75,9 @@ struct ManifestTests {
                 + #",{"action":"c2pa.color_adjustments","description":"A picture style the person chose was applied to this copy."}"#
                 + tail)
         #expect(
-            json(AppliedPictureStyle(name: "Warm Film"))
+            json(AppliedPictureStyle(name: #"Warm "Film""#))
                 == #"{"assertions":[{"data":{"actions":["# + created
-                + #",{"action":"c2pa.color_adjustments","description":"A picture style the person chose, \"Warm Film\", was applied to this copy."}"#
+                + #",{"action":"c2pa.color_adjustments","description":"A picture style the person chose was applied to this copy.","parameters":{"name":"Warm \"Film\""}}"#
                 + tail)
     }
 

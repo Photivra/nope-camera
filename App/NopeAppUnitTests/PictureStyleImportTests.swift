@@ -50,28 +50,56 @@ struct PictureStyleImportTests {
 
     // MARK: - Opened from another app
 
-    @Test func openedFilesAreReadThenTheInboxIsDeleted() throws {
+    /// Counts reads from any thread.
+    final class Reads: @unchecked Sendable {
+        private let lock = NSLock()
+        private var limits: [Int] = []
+        var all: [Int] { lock.withLock { limits } }
+        func add(_ limit: Int) { lock.withLock { limits.append(limit) } }
+    }
+
+    /// A store that keeps nothing.
+    struct NoStore: PictureStyleStoring {
+        func load() -> [PictureStyle] { [] }
+        func save(_ styles: [PictureStyle]) throws(PictureStyleStoreError) {}
+    }
+
+    @MainActor
+    @Test func openedFilesAreImportedThenTheInboxIsDeleted() async throws {
         let inbox = FileManager.default.temporaryDirectory.appending(path: "PictureStyleImportTests-Inbox-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: inbox) }
         let file = inbox.appending(path: "Warm.cube")
-        try Data("LUT_3D_SIZE 2".utf8).write(to: file)
+        try Data("LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n".utf8).write(to: file)
         // A copy left by an earlier opening goes too.
         try Data("old".utf8).write(to: inbox.appending(path: "Old.cube"))
-        let files = PictureStyleFileReader.openedFiles(at: [file], inbox: inbox)
-        #expect(files == [PictureStyleFile(fileName: "Warm.cube", data: Data("LUT_3D_SIZE 2".utf8))])
+        let styles = PictureStyles(store: NoStore(), capacity: 2)
+        let result = await PictureStyleFileReader.importFiles(at: [file], into: styles, inbox: inbox)
+        guard case .finished(let items) = result, case .added = items.first else {
+            Issue.record("The opened file wasn't imported.")
+            return
+        }
+        #expect(styles.library.styles.map(\.name) == ["Warm"])
         #expect(!FileManager.default.fileExists(atPath: inbox.path))
     }
 
-    @Test func openedFilesUseTheReaderAndAMissingInboxIsFine() {
-        let inbox = FileManager.default.temporaryDirectory.appending(path: "PictureStyleImportTests-NoInbox-" + UUID().uuidString)
-        var limits: [Int] = []
-        let files = PictureStyleFileReader.openedFiles(at: [URL(filePath: "/opened/A.cube")], inbox: inbox) { _, limit in
-            limits.append(limit)
-            return Data("A".utf8)
+    @MainActor
+    @Test func pickedFilesUseTheReaderAndASelectionThatDoesntFitReadsNothing() async {
+        let styles = PictureStyles(store: NoStore(), capacity: 1)
+        let reads = Reads()
+        let urls = [URL(filePath: "/picked/A.cube"), URL(filePath: "/picked/B.cube")]
+        let refused = await PictureStyleFileReader.importFiles(at: urls, into: styles) { _, limit in
+            reads.add(limit)
+            return Data()
         }
-        #expect(files == [PictureStyleFile(fileName: "A.cube", data: Data("A".utf8))])
-        #expect(limits == [PictureStyleFileReader.readLimit])
+        #expect(refused == .notEnoughRoom(selected: 2, room: 1))
+        #expect(reads.all.isEmpty)
+        let read = await PictureStyleFileReader.importFiles(at: [urls[0]], into: styles) { _, limit in
+            reads.add(limit)
+            return Data()
+        }
+        #expect(read == .finished([.refused(fileName: "A", reason: .malformed)]))
+        #expect(reads.all == [PictureStyleFileReader.readLimit])
     }
 
     @Test func theInboxIsInTheAppsDocuments() {

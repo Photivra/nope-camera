@@ -83,6 +83,28 @@ public final class ScreenRequest {
         return pictureStyleFiles
     }
 
+    /// Deletes the copies iOS made of files another app opened in this one, when none waits to
+    /// be imported and no import is reading them. The app calls it when it leaves the foreground,
+    /// so a file that was refused (not a `.cube` file) or never imported doesn't stay in its
+    /// container (AGENTS.md, "Photos never linger", applied to every file the app is handed).
+    ///
+    /// - Parameter isImporting: Whether Picture Styles is reading files
+    ///   (`PictureStyles.isImporting`).
+    public func discardOpenedFiles(whileImporting isImporting: Bool) {
+        discardOpenedFiles(whileImporting: isImporting, inbox: PictureStyleFileReader.inbox)
+    }
+
+    /// Deletes the copies of opened files in a folder, as ``discardOpenedFiles(whileImporting:)``
+    /// does in the app's inbox.
+    ///
+    /// - Parameters:
+    ///   - isImporting: Whether Picture Styles is reading files.
+    ///   - inbox: The folder iOS copies opened files into; tests pass a temporary one.
+    func discardOpenedFiles(whileImporting isImporting: Bool, inbox: URL) {
+        guard pictureStyleFiles.isEmpty, !isImporting else { return }
+        try? FileManager.default.removeItem(at: inbox)
+    }
+
     /// Takes the request for the Light Meter, so it opens the page once.
     ///
     /// - Parameter hasReadings: Whether the camera reports exposure readings

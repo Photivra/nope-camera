@@ -10,7 +10,7 @@ import Foundation
 ///
 /// ```swift
 /// let styles = PictureStyles(store: PictureStyleFileStore(folder: folder), capacity: 25)
-/// let result = styles.importFiles(picked)
+/// let result = await styles.importFiles(named: names) { PictureStyleFile(fileName: names[$0], data: read($0)) }
 /// model.pictureStyles = styles.library
 /// ```
 @MainActor
@@ -18,6 +18,10 @@ import Foundation
 public final class PictureStyles {
     /// The person's styles.
     public private(set) var library: PictureStyleLibrary
+
+    /// Whether files are being read for an import (``importFiles(named:read:newID:)``): an
+    /// interface shows that it is busy and offers no second import meanwhile.
+    public private(set) var isImporting = false
 
     /// Whether the last change couldn't be written to the store. The change still applies until
     /// the app quits.
@@ -46,7 +50,44 @@ public final class PictureStyles {
     public func importFiles(
         _ files: [PictureStyleFile], newID: () -> PictureStyleID = PictureStyleID.random
     ) -> PictureStyleImportResult {
-        let result = library.importFiles(files, newID: newID)
+        finish(library.importFiles(files, newID: newID))
+    }
+
+    /// Imports picked files the way an interface should: the count of `.cube` files is checked
+    /// against the room first, before any file is read, and then the files are read and checked
+    /// one at a time off the main thread, each file's bytes let go once its table is read. The
+    /// library is saved when any style was added.
+    ///
+    /// While the files are read, ``isImporting`` is `true`, and a second import is refused as
+    /// not fitting (`room` 0) without reading anything.
+    ///
+    /// - Parameters:
+    ///   - fileNames: The picked files' names, in the order picked.
+    ///   - read: Reads the file at a place in `fileNames`; called once per file, off the main
+    ///     thread, in order.
+    ///   - newID: Makes each new style's identifier; tests pass a fixed sequence.
+    /// - Returns: What happened to each file, or that the selection didn't fit.
+    public func importFiles(
+        named fileNames: [String], read: @escaping @Sendable (Int) -> PictureStyleFile,
+        newID: () -> PictureStyleID = PictureStyleID.random
+    ) async -> PictureStyleImportResult {
+        let cubeCount = PictureStyleLibrary.cubeFileCount(fileNames)
+        let room = isImporting ? 0 : library.room
+        guard cubeCount <= room else { return .notEnoughRoom(selected: cubeCount, room: room) }
+        isImporting = true
+        defer { isImporting = false }
+        let count = fileNames.count
+        let readFiles = await Task.detached(priority: .userInitiated) {
+            (0..<count).map { PictureStyleLibrary.read(read($0)) }
+        }.value
+        return finish(library.add(readFiles, newID: newID))
+    }
+
+    /// Saves the library when an import added a style.
+    ///
+    /// - Parameter result: The import's result.
+    /// - Returns: The result.
+    private func finish(_ result: PictureStyleImportResult) -> PictureStyleImportResult {
         if case .finished(let items) = result, items.contains(where: { if case .added = $0 { true } else { false } }) {
             save()
         }

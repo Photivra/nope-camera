@@ -520,6 +520,10 @@
       "comment" : "Footer under Import and Export Backup in Picture Styles. .cube and ZIP are file name extensions or formats; keep them unchanged.",
       "extractionState" : "manual"
     },
+    "Importing Styles…" : {
+      "comment" : "Shown under Import in Picture Styles while the picked .cube files are read and checked.",
+      "extractionState" : "manual"
+    },
     "In This Sheet" : {
       "comment" : "Section header in Interval Shooting: options that change only what the sheet shows, such as the estimate (issue #213).",
       "extractionState" : "manual"

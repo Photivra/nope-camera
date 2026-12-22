@@ -52,6 +52,8 @@ struct PictureStyleBackupTests {
     @Test func aSettingsFileIsReadOnlyWhenSmallValidAndNotNewer() {
         #expect(PictureStyleBackup.settings(from: Data("{\"version\":1,\"styles\":[],\"extra\":true}".utf8)) != nil)
         #expect(PictureStyleBackup.settings(from: Data("{\"version\":2,\"styles\":[]}".utf8)) == nil)
+        #expect(PictureStyleBackup.settings(from: Data("{\"version\":0,\"styles\":[]}".utf8)) == nil)
+        #expect(PictureStyleBackup.settings(from: Data("{\"version\":-1,\"styles\":[]}".utf8)) == nil)
         #expect(PictureStyleBackup.settings(from: Data("nope".utf8)) == nil)
         #expect(PictureStyleBackup.settings(from: Data(count: PictureStyleBackup.maximumSettingsFileSize + 1)) == nil)
         #expect(PictureStyleBackup.isSettingsFile("picture styles.JSON"))
@@ -73,8 +75,8 @@ struct PictureStyleBackupTests {
         #expect(restored.styles.map(\.name) == ["First", "Second", "Third"])
         #expect(restored.styles.map(\.isEnabled) == [true, false, true])
         // The colors come back exactly; the tables now carry the backup's TITLE lines.
-        #expect(restored.styles.map(\.table.entries) == original.styles.map(\.table.entries))
-        #expect(restored.styles.map(\.table.title) == ["First", "Second", "Third"])
+        #expect(restored.styles.map(\.table?.entries) == original.styles.map(\.table?.entries))
+        #expect(restored.styles.map(\.table?.title) == ["First", "Second", "Third"])
     }
 
     @Test func aRestoreKeepsStylesAlreadyInTheLibraryInPlace() {

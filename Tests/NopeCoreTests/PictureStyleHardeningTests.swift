@@ -1,0 +1,344 @@
+import Foundation
+import Testing
+
+@testable import NopeCore
+
+/// The picture style library's stored form and import under hostile or damaged input (issue
+/// #362): the binary table form, a damaged index, tables read when first used, a library written
+/// by an earlier build, and importing with the count checked before any file is read.
+@MainActor
+struct PictureStyleHardeningTests {
+    typealias Color = ColorLookupTable.Color
+
+    /// A table of a size whose entries all differ.
+    static func table(size: Int = 3) throws -> ColorLookupTable {
+        try PictureStyleStoreTests.table(size: size)
+    }
+
+    /// A style numbered `number` holding `table`.
+    static func style(_ table: ColorLookupTable, name: String = "Style", number: Int) -> PictureStyle {
+        PictureStyleStoreTests.style(table, name: name, number: number)
+    }
+
+    /// A store in a new temporary folder.
+    static func store() -> PictureStyleFileStore {
+        PictureStyleFileStore(folder: PictureStyleStoreTests.folder())
+    }
+
+    /// Writes an index of entries.
+    static func writeIndex(_ entries: [PictureStyleFileStore.Entry], in store: PictureStyleFileStore) throws {
+        try FileManager.default.createDirectory(at: store.folder, withIntermediateDirectories: true)
+        try JSONEncoder().encode(entries).write(to: store.indexURL)
+    }
+
+    // MARK: Stored form
+
+    @Test func theStoredFormReadsBackToTheSameTable() throws {
+        let table = try Self.table(size: 4)
+        let data = table.storedData
+        #expect(data.count == ColorLookupTable.storedLength(size: 4))
+        #expect(Array(data.prefix(4)) == Array("NPLT".utf8))
+        let read = try ColorLookupTable(storedData: data)
+        #expect(read.entries == table.entries)
+        #expect(read.domainMinimum == table.domainMinimum)
+        #expect(read.domainMaximum == table.domainMaximum)
+        #expect(read.title == nil)
+    }
+
+    @Test func aStoredTableWithAWrongHeaderOrLengthIsRefused() throws {
+        let data = try Self.table(size: 2).storedData
+        #expect(ColorLookupTable.storedSize(header: data) == 2)
+        #expect(ColorLookupTable.storedSize(header: data.prefix(10)) == nil)
+        var magic = data
+        magic[0] = 0x58
+        #expect(ColorLookupTable.storedSize(header: magic) == nil)
+        var version = data
+        version[4] = 2
+        #expect(ColorLookupTable.storedSize(header: version) == nil)
+        var size = data
+        size[8] = 1
+        #expect(ColorLookupTable.storedSize(header: size) == nil)
+        size[8] = 0xFF
+        #expect(ColorLookupTable.storedSize(header: size) == nil)
+        #expect(throws: ColorLookupTableError.malformedLine(line: 0)) { try ColorLookupTable(storedData: data.dropLast()) }
+        #expect(throws: ColorLookupTableError.malformedLine(line: 0)) { try ColorLookupTable(storedData: data + Data([0])) }
+        #expect(throws: ColorLookupTableError.malformedLine(line: 0)) { try ColorLookupTable(storedData: magic) }
+        // A value that isn't a finite number fails the table's own checks.
+        var notANumber = data
+        let nan = Float.nan.bitPattern
+        let offset = ColorLookupTable.storageHeaderLength
+        for (index, byte) in [UInt8(nan & 0xFF), UInt8(nan >> 8 & 0xFF), UInt8(nan >> 16 & 0xFF), UInt8(nan >> 24)].enumerated() {
+            notANumber[offset + index] = byte
+        }
+        #expect(throws: ColorLookupTableError.self) { try ColorLookupTable(storedData: notANumber) }
+    }
+
+    // MARK: Reading tables when first used
+
+    @Test func aSourceReadsItsTableOnceAndRemembersAFailure() throws {
+        let table = try Self.table()
+        let reads = Counter()
+        let source = PictureStyleTableSource {
+            reads.increment()
+            return table
+        }
+        #expect(!source.isLoaded)
+        #expect(source.table == table)
+        #expect(source.table == table)
+        #expect(source.isLoaded)
+        #expect(reads.value == 1)
+        let failing = PictureStyleTableSource {
+            reads.increment()
+            return nil
+        }
+        #expect(failing.table == nil)
+        #expect(failing.table == nil)
+        #expect(!failing.isLoaded)
+        #expect(reads.value == 2)
+    }
+
+    @Test func stylesCompareTheirTablesOnlyWhenTheirSourcesDiffer() throws {
+        let table = try Self.table()
+        let source = PictureStyleTableSource { nil }
+        let first = PictureStyle(id: PictureStyleLibraryTests.id(1), name: "A", isEnabled: true, source: source)
+        #expect(first == first)
+        #expect(!source.isLoaded)
+        let second = PictureStyle(id: PictureStyleLibraryTests.id(1), name: "A", isEnabled: true, table: table)
+        let third = PictureStyle(id: PictureStyleLibraryTests.id(1), name: "A", isEnabled: true, table: table)
+        #expect(second == third)
+        #expect(first != second)
+        #expect(second != Self.style(table, name: "B", number: 1))
+    }
+
+    @Test func theStoreReadsNoTableUntilItIsUsed() throws {
+        let store = Self.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        let table = try Self.table()
+        try store.save([Self.style(table, number: 1)])
+        let loaded = store.load()
+        #expect(loaded.count == 1)
+        #expect(loaded.first?.source.isLoaded == false)
+        #expect(loaded.first?.table == table)
+        // A stored table whose values are damaged leaves its style without a table.
+        var data = table.storedData
+        data[ColorLookupTable.storageHeaderLength + 3] = 0x7F
+        data[ColorLookupTable.storageHeaderLength + 2] = 0xC0
+        try data.write(to: store.tableURL(PictureStyleLibraryTests.id(1)))
+        let damaged = store.load()
+        #expect(damaged.count == 1)
+        #expect(damaged.first?.table == nil)
+        // Its library backs up nothing of it.
+        let files = PictureStyleBackup.files(of: PictureStyleLibrary(styles: damaged, capacity: 2))
+        #expect(files.map(\.fileName) == [PictureStyleBackup.settingsFileName])
+        // A table file removed after the library was read leaves its style without a table.
+        let removed = store.load()
+        try FileManager.default.removeItem(at: store.tableURL(PictureStyleLibraryTests.id(1)))
+        #expect(removed.first?.table == nil)
+        // A table file of the wrong length is left out without being read.
+        try data.dropLast().write(to: store.tableURL(PictureStyleLibraryTests.id(1)))
+        #expect(store.load().isEmpty)
+    }
+
+    // MARK: A library written by an earlier build
+
+    @Test func anEarlierBuildsCubeTableIsReadOnceAndKeptInTheStoredForm() throws {
+        let store = Self.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        let table = try Self.table()
+        let id = PictureStyleLibraryTests.id(1)
+        try Self.writeIndex([.init(id: id, name: "Old", isEnabled: true)], in: store)
+        try Data(table.cubeText(title: nil).utf8).write(to: store.legacyTableURL(id))
+        let loaded = store.load()
+        #expect(loaded.map(\.name) == ["Old"])
+        #expect(!FileManager.default.fileExists(atPath: store.tableURL(id).path))
+        // Saving doesn't read or rewrite it.
+        try store.save(loaded)
+        #expect(!loaded[0].source.isLoaded)
+        #expect(loaded[0].table == table)
+        #expect(FileManager.default.fileExists(atPath: store.tableURL(id).path))
+        #expect(!FileManager.default.fileExists(atPath: store.legacyTableURL(id).path))
+        #expect(store.load().first?.table == table)
+    }
+
+    @Test func anEarlierBuildsTableStaysWhenTheStoredFormCantBeWritten() throws {
+        let store = Self.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        let table = try Self.table()
+        let id = PictureStyleLibraryTests.id(1)
+        try Self.writeIndex([.init(id: id, name: "Old", isEnabled: true)], in: store)
+        try Data(table.cubeText(title: nil).utf8).write(to: store.legacyTableURL(id))
+        // A folder where the stored form would go: it can't be read as a table or written over.
+        try FileManager.default.createDirectory(at: store.tableURL(id), withIntermediateDirectories: true)
+        try Data([1]).write(to: store.tableURL(id).appendingPathComponent("x"))
+        #expect(store.load().first?.table == table)
+        #expect(FileManager.default.fileExists(atPath: store.legacyTableURL(id).path))
+    }
+
+    @Test func anEarlierBuildsTableThatIsTooLargeOrDamagedIsLeftOut() throws {
+        let store = Self.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        let large = PictureStyleLibraryTests.id(1)
+        let damaged = PictureStyleLibraryTests.id(2)
+        try Self.writeIndex(
+            [.init(id: large, name: "Large", isEnabled: true), .init(id: damaged, name: "Damaged", isEnabled: true)],
+            in: store)
+        try Data(count: CubeFile.maximumFileSize + 1).write(to: store.legacyTableURL(large))
+        try Data("LUT_3D_SIZE 2\n".utf8).write(to: store.legacyTableURL(damaged))
+        let loaded = store.load()
+        #expect(loaded.map(\.name) == ["Damaged"])
+        #expect(loaded.first?.table == nil)
+    }
+
+    // MARK: A damaged index
+
+    @Test func aDamagedEntryLeavesTheOthersAndARepeatedIdentifierIsReadOnce() throws {
+        let store = Self.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        let first = Self.style(try Self.table(), name: "First", number: 1)
+        let second = Self.style(try Self.table(), name: "Second", number: 2)
+        try store.save([first, second])
+        let entries = try JSONEncoder().encode([
+            PictureStyleFileStore.Entry(id: first.id, name: "First", isEnabled: true),
+            PictureStyleFileStore.Entry(id: first.id, name: "Again", isEnabled: true),
+            PictureStyleFileStore.Entry(id: second.id, name: "Second", isEnabled: false),
+        ])
+        let index = "[{\"id\":7}," + String(decoding: entries.dropFirst(), as: UTF8.self)
+        try Data(index.utf8).write(to: store.indexURL)
+        #expect(store.load().map(\.name) == ["First", "Second"])
+        #expect(store.load().last?.isEnabled == false)
+    }
+
+    @Test func aDamagedIndexNeverLeadsToRemovingTables() throws {
+        let store = Self.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        let kept = Self.style(try Self.table(), name: "Kept", number: 1)
+        try store.save([kept])
+        let table = store.tableURL(kept.id)
+        // Too large to read: the library opens empty, and the next save keeps the old table.
+        try Data(count: PictureStyleFileStore.maximumIndexSize + 1).write(to: store.indexURL)
+        #expect(store.load().isEmpty)
+        try store.save([])
+        #expect(FileManager.default.fileExists(atPath: table.path))
+        // Not a JSON list: the same.
+        try Data("{}".utf8).write(to: store.indexURL)
+        try store.save([])
+        #expect(FileManager.default.fileExists(atPath: table.path))
+        // A readable index lets a deleted style's table go, in either form.
+        try store.save([kept])
+        try Data("x".utf8).write(to: store.legacyTableURL(kept.id))
+        try store.save([])
+        #expect(!FileManager.default.fileExists(atPath: table.path))
+        #expect(!FileManager.default.fileExists(atPath: store.legacyTableURL(kept.id).path))
+    }
+
+    @Test func aStyleWithoutATableOrAFileIsLeftOutOfTheIndex() throws {
+        let store = Self.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        let lost = PictureStyle(
+            id: PictureStyleLibraryTests.id(1), name: "Lost", isEnabled: true, source: PictureStyleTableSource { nil })
+        let kept = Self.style(try Self.table(), name: "Kept", number: 2)
+        try store.save([lost, kept])
+        #expect(store.load().map(\.name) == ["Kept"])
+    }
+
+    @Test func aFileIsReadOnlyUpToItsLimit() throws {
+        let store = Self.store()
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        try FileManager.default.createDirectory(at: store.folder, withIntermediateDirectories: true)
+        let file = store.folder.appendingPathComponent("f")
+        try Data([1, 2, 3, 4]).write(to: file)
+        #expect(PictureStyleFileStore.read(file, atMost: 4) == Data([1, 2, 3, 4]))
+        #expect(PictureStyleFileStore.read(file, atMost: 3) == nil)
+        #expect(PictureStyleFileStore.read(file, atMost: 3, prefixOnly: true) == Data([1, 2, 3]))
+        #expect(PictureStyleFileStore.read(store.folder.appendingPathComponent("missing"), atMost: 3) == nil)
+        #expect(PictureStyleFileStore.fileSize(file) == 4)
+        #expect(PictureStyleFileStore.fileSize(store.folder.appendingPathComponent("missing")) == nil)
+    }
+
+    // MARK: Importing
+
+    /// Counts calls from any thread.
+    final class Counter: @unchecked Sendable {
+        private let lock = NSLock()
+        private var count = 0
+        var value: Int { lock.withLock { count } }
+        func increment() { lock.withLock { count += 1 } }
+    }
+
+    /// A picked file holding an identity table of size 2.
+    nonisolated static func cubeFile(_ name: String) -> PictureStyleFile {
+        PictureStyleFile(fileName: name, data: CubeText.data(CubeText.threeDimensional(size: 2)))
+    }
+
+    @Test func aSelectionThatDoesntFitIsRefusedBeforeAnyFileIsRead() async {
+        let styles = PictureStyles(store: PictureStyleStoreTests.FakeStore(), capacity: 2)
+        let reads = Counter()
+        let names = ["A.cube", "B.cube", "C.cube", "Picture Styles.json"]
+        let result = await styles.importFiles(named: names) { index in
+            reads.increment()
+            return Self.cubeFile(names[index])
+        }
+        #expect(result == .notEnoughRoom(selected: 3, room: 2))
+        #expect(reads.value == 0)
+        #expect(!styles.isImporting)
+    }
+
+    @Test func filesAreReadOneAtATimeAndAddedInOrder() async {
+        let store = PictureStyleStoreTests.FakeStore()
+        let styles = PictureStyles(store: store, capacity: 3)
+        let reads = Counter()
+        let ids = PictureStyleLibraryTests.IDSequence()
+        let names = ["A.cube", "notes.txt", "B.cube"]
+        let result = await styles.importFiles(named: names, read: { index in
+            reads.increment()
+            return Self.cubeFile(names[index])
+        }, newID: ids.make)
+        #expect(
+            result
+                == .finished([
+                    .added(PictureStyleLibraryTests.id(1)), .refused(fileName: "notes.txt", reason: .notCubeFile),
+                    .added(PictureStyleLibraryTests.id(2)),
+                ]))
+        #expect(reads.value == 3)
+        #expect(store.saves == 1)
+        #expect(styles.library.styles.map(\.name) == ["A", "B"])
+        // Nothing added: nothing saved.
+        _ = await styles.importFiles(named: ["x.txt"]) { _ in PictureStyleFile(fileName: "x.txt", data: Data()) }
+        #expect(store.saves == 1)
+    }
+
+    @Test func aSecondImportWhileTheFirstIsReadingIsRefused() async {
+        let styles = PictureStyles(store: PictureStyleStoreTests.FakeStore(), capacity: 3)
+        let gate = DispatchSemaphore(value: 0)
+        let first = Task {
+            await styles.importFiles(named: ["A.cube"]) { _ in
+                gate.wait()
+                return Self.cubeFile("A.cube")
+            }
+        }
+        while !styles.isImporting { await Task.yield() }
+        let reads = Counter()
+        let second = await styles.importFiles(named: ["B.cube"]) { _ in
+            reads.increment()
+            return Self.cubeFile("B.cube")
+        }
+        #expect(second == .notEnoughRoom(selected: 1, room: 0))
+        #expect(reads.value == 0)
+        gate.signal()
+        if case .finished(let items) = await first.value {
+            #expect(items.count == 1)
+        } else {
+            Issue.record("The first import didn't finish.")
+        }
+        #expect(!styles.isImporting)
+        #expect(styles.library.styles.count == 1)
+    }
+
+    @Test func readFilesThatNoLongerFitAreNotAdded() {
+        var library = PictureStyleLibrary(capacity: 1)
+        let read = [Self.cubeFile("A.cube"), Self.cubeFile("B.cube")].map(PictureStyleLibrary.read)
+        #expect(library.add(read, newID: PictureStyleID.random) == .notEnoughRoom(selected: 2, room: 1))
+        #expect(library.styles.isEmpty)
+        #expect(PictureStyleLibrary.cubeFileCount(["a.CUBE", "b.json", "c.cube"]) == 2)
+    }
+}

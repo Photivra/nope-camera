@@ -295,6 +295,9 @@ struct NopeApp: App {
             // Without a change, the copy is handed over again: a retry while Settings shows the
             // notice, and the confirmation of a control's own hand-off (issue #134).
             .onChange(of: scenePhase) { _, phase in
+                if phase == .background {
+                    ScreenRequest.shared.discardOpenedFiles(whileImporting: Self.sharedPictureStyles.isImporting)
+                }
                 if phase == .active, Self.settingsSync != nil {
                     if settings.reload() { Self.settingsDidChange() } else { Self.lockScreenCopy.returnedToForeground() }
                 }

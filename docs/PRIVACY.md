@@ -361,11 +361,13 @@ color tables the person imports. They change only the HEIF and JPEG copies, neve
   size caps, an exact table size, a strict number grammar with no NaN, infinity or hexadecimal,
   and values in range. A file that fails is refused, and the import summary counts it; no text from
   a file is shown except a cleaned style name. A style's name is cleaned of control, bidirectional and
-  zero-width characters and capped in length.
+  zero-width characters, and capped in length and in combining marks.
 - **What is stored.** In the app's own container (Application Support › Picture Styles), with
   complete file protection: each style's table, re-written by the app from the checked values (so
   no imported byte is kept), and an index (`styles.json`) of each style's random identifier,
-  name and switch. At most 25 styles. Read back through the same checks at every launch. No
+  name and switch. At most 25 styles. The index and every table are size-checked before they
+  are read, and a table is read, through the same value checks, only when its style is first
+  used; a damaged index never leads to deleting the tables. No
   photo, location, date or device identifier. Device backups include the folder as they include
   the app's other data; the app never syncs or sends it. The app bundles no style.
 - **The Lock Screen camera** never reads the folder and applies no style.
@@ -378,8 +380,9 @@ color tables the person imports. They change only the HEIF and JPEG copies, neve
   action after `c2pa.created` (wording approved by the maintainer, 2026-12-21): "A picture
   style the person chose was applied to this copy." With
   Settings › Privacy › Details in Each Photo › Picture Style Name on (off by default), the
-  sentence names the style: "A picture style the person chose, "<name>", was applied to this
-  copy." The name is the person's own text, so it is off by default. The RAW and an unmodified
+  action also carries the style's name, in its own `name` parameter; the sentence stays the
+  same, so text from an imported file never becomes part of a signed sentence. The name is the
+  person's own text, so it is off by default. The RAW and an unmodified
   copy (Also Save Unmodified) carry no style action.
 - **Siri and Shortcuts.** Choose Picture Style offers the names of turned-on styles only while
   Assistant Access is on, like preset names, and is a gated action.

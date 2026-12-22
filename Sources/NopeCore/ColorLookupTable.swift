@@ -677,7 +677,8 @@ struct CubeReader {
     ///   - number: The line's number.
     /// - Returns: The text between the quotes.
     /// - Throws: ``ColorLookupTableError/malformedLine(line:)`` for a title that isn't quoted,
-    ///   ``ColorLookupTableError/invalidCharacter(line:)`` for text that isn't well-formed UTF-8.
+    ///   ``ColorLookupTableError/invalidCharacter(line:)`` for text that isn't well-formed UTF-8,
+    ///   or holds a character ``isRefusedInTitle(_:)`` refuses.
     private static func title(_ line: [UInt8], keywordLength: Int, number: Int) throws(ColorLookupTableError) -> String {
         let quote = UInt8(ascii: "\"")
         let afterKeyword = line.drop(while: isSpace).dropFirst(keywordLength)
@@ -687,8 +688,24 @@ struct CubeReader {
         let inner = text.dropFirst().dropLast()
         guard !inner.contains(quote) else { throw .malformedLine(line: number) }
         // Text beyond ASCII must be well-formed UTF-8; nothing is guessed or replaced.
-        guard let text = String(validating: inner, as: UTF8.self) else { throw .invalidCharacter(line: number) }
+        guard let text = String(validating: inner, as: UTF8.self),
+            !text.unicodeScalars.contains(where: isRefusedInTitle)
+        else { throw .invalidCharacter(line: number) }
         return text
+    }
+
+    /// Whether a character is refused in a title: a C1 control character (C0 controls other
+    /// than tab are refused for the whole line), or a bidirectional formatting character, which
+    /// could make a name read differently from what it holds (Unicode Standard Annex #9,
+    /// "Explicit Directional Formatting Characters", and U+061C).
+    ///
+    /// - Parameter scalar: The character.
+    /// - Returns: Whether it is refused.
+    static func isRefusedInTitle(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0x80...0x9F, 0x061C, 0x200E, 0x200F, 0x202A...0x202E, 0x2066...0x2069: true
+        default: false
+        }
     }
 
     /// Numbers of a keyword line, each checked as in ``color(_:number:)``.

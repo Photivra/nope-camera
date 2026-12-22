@@ -64,6 +64,29 @@ struct ScreenRequestTests {
         #expect(request.takePictureStyleFiles().isEmpty)
     }
 
+    /// Opened files' copies are deleted when the app leaves the foreground, but not while a file
+    /// waits to be imported or an import is reading them.
+    @Test func openedFilesAreDiscardedOnlyWhenNothingWaitsOrIsRead() throws {
+        let request = ScreenRequest()
+        let inbox = FileManager.default.temporaryDirectory.appending(path: "ScreenRequestInbox-" + UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: inbox) }
+        func makeInbox() throws {
+            try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+            try Data("x".utf8).write(to: inbox.appending(path: "Refused.zip"))
+        }
+        try makeInbox()
+        request.requestPictureStyleImport(inbox.appending(path: "Warm.cube"))
+        request.discardOpenedFiles(whileImporting: false, inbox: inbox)
+        #expect(FileManager.default.fileExists(atPath: inbox.path))
+        _ = request.takePictureStyleFiles()
+        request.discardOpenedFiles(whileImporting: true, inbox: inbox)
+        #expect(FileManager.default.fileExists(atPath: inbox.path))
+        request.discardOpenedFiles(whileImporting: false, inbox: inbox)
+        #expect(!FileManager.default.fileExists(atPath: inbox.path))
+        // The app's own inbox: nothing there to delete in the tests.
+        request.discardOpenedFiles(whileImporting: true)
+    }
+
     @Test func eachRequestCountsOnItsOwn() {
         let request = ScreenRequest()
         request.requestHelp()

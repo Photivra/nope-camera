@@ -21,12 +21,13 @@ public struct PictureStyleID: Hashable, Codable, Sendable, RawRepresentable {
     }
 }
 
-/// A picture style the person imported: a named color table that changes the copies, the
-/// viewfinder and the DNG's embedded look (plan decision PS2), never the RAW data.
+/// A picture style the person imported: a named color table that changes the copies and the
+/// viewfinder (plan decision PS2), never the RAW data.
 ///
 /// The app adds no style of its own (PS4, PS11). A style is made only by
-/// ``PictureStyleLibrary/importFiles(_:newID:)`` from a checked `.cube` file, or restored from a
-/// backup.
+/// ``PictureStyleLibrary/importFiles(_:newID:)`` from a checked `.cube` file, restored from a
+/// backup, or read back from the app's own store, which reads a table only when it is first
+/// needed (``table``).
 public struct PictureStyle: Identifiable, Equatable, Sendable {
     /// The style's identifier.
     public let id: PictureStyleID
@@ -35,11 +36,20 @@ public struct PictureStyle: Identifiable, Equatable, Sendable {
     /// Whether the style is one of the steps of the viewfinder's swipe and the format menu
     /// (PS5).
     public internal(set) var isEnabled: Bool
-    /// The style's three-dimensional table. A one-dimensional file is stored expanded
-    /// (``ColorLookupTable/init(expanding:)``, PS17).
-    public let table: ColorLookupTable
+    /// Where the table comes from.
+    let source: PictureStyleTableSource
 
-    /// Creates a style. Only the library and a restore make one, from a name it has cleaned.
+    /// The style's three-dimensional table, or `nil` when its stored file can no longer be read
+    /// or fails the table's checks. A one-dimensional file is stored expanded
+    /// (``ColorLookupTable/init(expanding:)``, PS17).
+    ///
+    /// A style read from the store reads its table here the first time, once, and keeps it; a
+    /// style that is never chosen never reads its table. A style without a table is never
+    /// applied (``CameraModel``).
+    public var table: ColorLookupTable? { source.table }
+
+    /// Creates a style with its table. Only the library and a restore make one, from a name it
+    /// has cleaned.
     ///
     /// - Parameters:
     ///   - id: The identifier.
@@ -47,9 +57,96 @@ public struct PictureStyle: Identifiable, Equatable, Sendable {
     ///   - isEnabled: Whether the style is enabled.
     ///   - table: The table.
     init(id: PictureStyleID, name: String, isEnabled: Bool, table: ColorLookupTable) {
+        self.init(id: id, name: name, isEnabled: isEnabled, source: PictureStyleTableSource(table: table))
+    }
+
+    /// Creates a style whose table comes from a source.
+    ///
+    /// - Parameters:
+    ///   - id: The identifier.
+    ///   - name: The cleaned name.
+    ///   - isEnabled: Whether the style is enabled.
+    ///   - source: Where the table comes from.
+    init(id: PictureStyleID, name: String, isEnabled: Bool, source: PictureStyleTableSource) {
         self.id = id
         self.name = name
         self.isEnabled = isEnabled
-        self.table = table
+        self.source = source
+    }
+
+    /// Whether two styles are the same: identifier, name, switch and table. Two styles with the
+    /// same source are equal without reading it.
+    ///
+    /// - Parameters:
+    ///   - lhs: A style.
+    ///   - rhs: Another style.
+    /// - Returns: Whether they are equal.
+    public static func == (lhs: PictureStyle, rhs: PictureStyle) -> Bool {
+        lhs.id == rhs.id && lhs.name == rhs.name && lhs.isEnabled == rhs.isEnabled
+            && (lhs.source === rhs.source || lhs.table == rhs.table)
+    }
+}
+
+/// Where a picture style's table comes from: a table in memory, or a stored file read the first
+/// time the table is asked for (issue #362, so a launch reads no table it doesn't use).
+///
+/// It is shared by the copies of a style, so a table is read at most once. A lock makes it safe
+/// to ask from any thread.
+final class PictureStyleTableSource: @unchecked Sendable {
+    /// What the source holds.
+    private enum State {
+        /// The table.
+        case loaded(ColorLookupTable)
+        /// A file not read yet, and how to read it.
+        case stored(@Sendable () -> ColorLookupTable?)
+        /// A file that couldn't be read.
+        case failed
+    }
+
+    /// Guards ``state``.
+    private let lock = NSLock()
+
+    /// What the source holds; read and written under ``lock``.
+    private var state: State
+
+    /// A source that holds a table.
+    ///
+    /// - Parameter table: The table.
+    init(table: ColorLookupTable) {
+        state = .loaded(table)
+    }
+
+    /// A source that reads its table the first time it is asked for.
+    ///
+    /// - Parameter read: Reads and checks the table, or returns `nil`; called at most once.
+    init(read: @escaping @Sendable () -> ColorLookupTable?) {
+        state = .stored(read)
+    }
+
+    /// The table, read now if it wasn't yet, or `nil` when it couldn't be read.
+    var table: ColorLookupTable? {
+        lock.withLock {
+            switch state {
+            case .loaded(let table):
+                return table
+            case .failed:
+                return nil
+            case .stored(let read):
+                guard let table = read() else {
+                    state = .failed
+                    return nil
+                }
+                state = .loaded(table)
+                return table
+            }
+        }
+    }
+
+    /// Whether the table has been read: for tests.
+    var isLoaded: Bool {
+        lock.withLock {
+            if case .loaded = state { return true }
+            return false
+        }
     }
 }
