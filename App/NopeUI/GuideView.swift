@@ -24,11 +24,11 @@ extension EnvironmentValues {
 /// and Burst, which every device offers. Q is described as it is: a button that opens the
 /// Quick Menu (its tiles are fixed; nothing here changes them).
 ///
-/// Release 1.1.0 adds a ninth page, More in Help, whose one button opens Help's home (issue #237;
-/// `docs/design/release-1.1-final.md`, section 15; decisions 121 and 122). It is shown only where
-/// Help is offered and its file can be read (``pages(offersHelp:)``); elsewhere the guide has
-/// eight pages, so no page ever shows a button that does nothing.
-enum GuidePage: Int, CaseIterable, Identifiable {
+/// Release 1.2.0 adds Picture Styles after the drive modes, shown only where styles are offered
+/// (``pages(offersPictureStyles:)``), and takes out release 1.1.0's last page, More in Help
+/// (issue #237): the last page, Q and Settings, ends with a link to Help's home instead, where
+/// Help is offered (the maintainer's decision of 2026-12-22).
+enum GuidePage: CaseIterable, Identifiable {
     /// How to take a photo.
     case takePhoto
     /// The first key idea: as little processing as the camera allows.
@@ -43,26 +43,30 @@ enum GuidePage: Int, CaseIterable, Identifiable {
     case autoAndManual
     /// The drive modes.
     case driveModes
-    /// Q and Settings.
+    /// Picture Styles: the person's own color looks (issue #362), shown only where they are
+    /// offered.
+    case pictureStyles
+    /// Q and Settings. The last page, which ends with the link to Help where Help is offered.
     case quickMenu
-    /// More in Help: the way from the guide to Help's home (issue #237). The last page, shown
-    /// only where Help is offered.
-    case moreInHelp
 
     /// The page itself, so the pages can be listed with `ForEach`.
     var id: Self { self }
 
-    /// The page's number, from 1. More in Help is the last page, so leaving it out changes no
-    /// other page's number.
-    var number: Int { rawValue + 1 }
-
-    /// The pages the guide shows: all nine where Help is offered and its file can be read,
-    /// otherwise the first eight, without More in Help.
+    /// The pages the guide shows: all nine where picture styles are offered, otherwise eight,
+    /// without Picture Styles (the Lock Screen camera applies no style).
     ///
-    /// - Parameter offersHelp: Whether Help is offered and can be read.
+    /// - Parameter offersPictureStyles: Whether picture styles are offered.
     /// - Returns: The pages, in order.
-    static func pages(offersHelp: Bool) -> [GuidePage] {
-        offersHelp ? allCases : allCases.filter { $0 != .moreInHelp }
+    static func pages(offersPictureStyles: Bool) -> [GuidePage] {
+        offersPictureStyles ? allCases : allCases.filter { $0 != .pictureStyles }
+    }
+
+    /// The page's number among the pages shown.
+    ///
+    /// - Parameter pages: The pages shown, in order.
+    /// - Returns: The number, from 1; 1 for a page that isn't shown.
+    func number(in pages: [GuidePage]) -> Int {
+        (pages.firstIndex(of: self) ?? 0) + 1
     }
 
     /// The page's title.
@@ -75,8 +79,8 @@ enum GuidePage: Int, CaseIterable, Identifiable {
         case .hideControls: GuideText.hideControlsTitle
         case .autoAndManual: GuideText.autoAndManualTitle
         case .driveModes: GuideText.driveModesTitle
+        case .pictureStyles: SettingsText.pictureStyles
         case .quickMenu: GuideText.quickMenuTitle
-        case .moreInHelp: HelpText.moreInHelp
         }
     }
 
@@ -93,41 +97,68 @@ enum GuidePage: Int, CaseIterable, Identifiable {
         case .hideControls: GuideText.hideControlsText
         case .autoAndManual: GuideText.autoAndManualText
         case .driveModes: GuideText.driveModesText
+        case .pictureStyles: GuideText.pictureStylesText
         case .quickMenu: GuideText.quickMenuText
-        case .moreInHelp: GuideText.moreInHelpText
         }
     }
 
-    /// The page's link into Settings: its words and the page it opens, or `nil`. Page 8 has no
-    /// link: the way to Help is the ninth page's Open Help (issue #237), not a link on a page
-    /// about something else.
-    var link: (title: LocalizedStringResource, destination: SettingsID)? {
+    /// The page's link: its words, its VoiceOver hint and the page of Settings it opens, or `nil`.
+    /// The last page's link opens Help's home.
+    ///
+    /// - Parameter offersHelp: Whether Help is offered and can be read; without it the last page
+    ///   has no link, so no link does nothing.
+    /// - Returns: The link, or `nil` on a page without one.
+    func link(offersHelp: Bool) -> GuideLink? {
         switch self {
-        case .unprocessed: (GuideText.aboutProcessing, .honesty)
-        case .privacy: (SettingsText.details, .details)
-        case .hideControls: (SettingsText.startInCleanView, .startInCleanView)
-        case .driveModes: (SettingsText.shootingModes, .shootingModes)
-        case .takePhoto, .lenses, .autoAndManual, .quickMenu, .moreInHelp: nil
+        case .unprocessed: GuideLink(title: GuideText.aboutProcessing, destination: .honesty)
+        case .privacy: GuideLink(title: SettingsText.details, destination: .details)
+        case .hideControls: GuideLink(title: SettingsText.startInCleanView, destination: .startInCleanView)
+        case .driveModes: GuideLink(title: SettingsText.shootingModes, destination: .shootingModes)
+        case .pictureStyles: GuideLink(title: SettingsText.pictureStyles, destination: .pictureStyles)
+        case .quickMenu: offersHelp ? GuideLink(title: GuideText.openHelp, hint: GuideText.openHelpHint, destination: .help) : nil
+        case .takePhoto, .lenses, .autoAndManual: nil
         }
     }
-
-    /// Whether the page's one primary action is Open Help, so Done is drawn as an outline
-    /// (decision 121).
-    var opensHelp: Bool { self == .moreInHelp }
 
     /// The page after this one among the pages shown, or `nil` on the last.
     ///
-    /// - Parameter offersHelp: Whether Help is offered and can be read: without it, page 8 is
-    ///   the last.
+    /// - Parameter pages: The pages shown, in order.
     /// - Returns: The next page, or `nil`.
-    func next(offersHelp: Bool) -> GuidePage? {
-        let pages = Self.pages(offersHelp: offersHelp)
-        guard let index = pages.firstIndex(of: self), index + 1 < pages.count else { return nil }
-        return pages[index + 1]
+    func next(in pages: [GuidePage]) -> GuidePage? {
+        pages.drop(while: { $0 != self }).dropFirst().first
     }
 
-    /// The page before this one, or `nil` on the first.
-    var previous: GuidePage? { GuidePage(rawValue: rawValue - 1) }
+    /// The page before this one among the pages shown, or `nil` on the first.
+    ///
+    /// - Parameter pages: The pages shown, in order.
+    /// - Returns: The page before, or `nil`.
+    func previous(in pages: [GuidePage]) -> GuidePage? {
+        pages.prefix(while: { $0 != self }).last
+    }
+}
+
+/// The link at the end of a guide page: it closes the guide and opens a page of Settings, or Help.
+struct GuideLink {
+    /// The link's words.
+    let title: LocalizedStringResource
+
+    /// What VoiceOver says the link does.
+    let hint: LocalizedStringResource
+
+    /// The page of Settings it opens; ``SettingsID/help`` opens Help's home.
+    let destination: SettingsID
+
+    /// Creates a link.
+    ///
+    /// - Parameters:
+    ///   - title: The link's words.
+    ///   - hint: What VoiceOver says the link does: that it opens Settings, unless given.
+    ///   - destination: The page of Settings it opens.
+    init(title: LocalizedStringResource, hint: LocalizedStringResource = GuideText.linkHint, destination: SettingsID) {
+        self.title = title
+        self.hint = hint
+        self.destination = destination
+    }
 }
 
 /// What the device's cameras are, for the lens page's sentence and picture: nothing a device
@@ -171,15 +202,14 @@ struct GuideLenses: Equatable {
 }
 
 /// Quick Start, the short guide (issue #117; `docs/design/finish-1.0.md`, section 2.2; renamed by
-/// issue #237): nine short pages in a sheet (eight where Help is not offered), one idea each,
-/// opened from the camera's invitation card, from the Quick Start row in Settings › More and from
-/// the row at the foot of Help's home.
+/// issue #237): nine short pages in a sheet (eight where picture styles are not offered), one idea
+/// each, opened from the camera's invitation card, from the Quick Start row in Settings › More and
+/// from the row at the foot of Help's home.
 ///
 /// Each page has a picture, a title (a heading), its text and, for the two key ideas, Hide the
-/// Controls and the drive modes, a link that closes the guide and opens Settings at the full
-/// explanation or the row. The last page, More in Help, has one filled button, Open Help, above
-/// the controls; on that page Done is an outline, so the page has one primary action (decision
-/// 121).
+/// Controls, the drive modes and Picture Styles, a link that closes the guide and opens Settings
+/// at the full explanation or the row. The last page ends with such a link to Help's home, where
+/// Help is offered.
 /// The pictures are the camera's own controls (the shutter, the lens buttons, Auto, the drive
 /// words, Q) or a symbol, drawn by
 /// the same views the camera uses, so no picture carries baked-in text and each follows text size,
@@ -195,8 +225,8 @@ struct GuideView: View {
     /// What the device's cameras are.
     let lenses: GuideLenses
 
-    /// Called with a page of Settings when a link or Open Help is chosen: the presenter closes the
-    /// guide and opens Settings there (``SettingsID/help`` for Open Help, decision 122).
+    /// Called with a page of Settings when a link is chosen: the presenter closes the guide and
+    /// opens Settings there (``SettingsID/help`` for Open Help, decision 122).
     let openLink: (SettingsID) -> Void
 
     /// The page shown.
@@ -208,8 +238,11 @@ struct GuideView: View {
     /// Closes the sheet.
     @Environment(\.dismiss) private var dismiss
 
-    /// Whether Help is offered, for the last page: not in the Lock Screen camera.
+    /// Whether Help is offered, for the last page's link: not in the Lock Screen camera.
     @Environment(\.offersHelp) private var offersHelp
+
+    /// The person's picture styles, or `nil` where they aren't offered and their page is left out.
+    @Environment(\.pictureStyles) private var pictureStyles
 
     /// Whether Reduce Motion is on: pages cross-fade.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -284,14 +317,14 @@ struct GuideView: View {
         .accessibilityIdentifier("guide")
     }
 
-    /// The pages shown: More in Help only where Help is offered and its file can be read.
+    /// The pages shown: Picture Styles only where styles are offered.
     private var pages: [GuidePage] {
-        GuidePage.pages(offersHelp: offersHelp && ManualLibrary.bundled != nil)
+        GuidePage.pages(offersPictureStyles: pictureStyles != nil)
     }
 
     /// The page after the one shown, or `nil` on the last.
     private var nextPage: GuidePage? {
-        page.next(offersHelp: pages.last == .moreInHelp)
+        page.next(in: pages)
     }
 
     /// How a page comes in: a cross-fade with Reduce Motion, otherwise a slide from the side the
@@ -316,7 +349,7 @@ struct GuideView: View {
                 .font(.body)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            if let link = page.link {
+            if let link = page.link(offersHelp: offersHelp && ManualLibrary.bundled != nil) {
                 Button {
                     openLink(link.destination)
                 } label: {
@@ -334,42 +367,21 @@ struct GuideView: View {
                     .contentShape(.rect)
                 }
                 .foregroundStyle(.primary)
-                .accessibilityHint(Text(GuideText.linkHint))
+                .accessibilityHint(Text(link.hint))
                 .accessibilityIdentifier("guide.link")
             }
         }
         .frame(maxWidth: .infinity)
     }
 
-    /// What is pinned under the page: on More in Help, Open Help above the controls; the
-    /// controls on every page.
+    /// What is pinned under the page: the controls.
     private var foot: some View {
-        VStack(spacing: NopeSpace.s) {
-            if page.opensHelp {
-                openHelpButton
-            }
-            controls
-        }
-        .padding(.horizontal, NopeSpace.l)
-        .padding(.vertical, NopeSpace.s)
-        .frame(maxWidth: NopeSize.pictureStackMaxWidth + 2 * NopeSpace.l)
-        .frame(maxWidth: .infinity)
-        .background(NopeColor.pageStyle)
-    }
-
-    /// Open Help: the last page's one filled button, full width (decisions 121 and 122). It
-    /// closes the guide and opens Help's home: from the camera through Settings, from Settings in
-    /// place, as ``GuideSheet`` opens any link. The words wrap rather than truncate.
-    private var openHelpButton: some View {
-        Button {
-            openLink(.help)
-        } label: {
-            Text(GuideText.openHelp)
-                .multilineTextAlignment(.center)
-        }
-        .buttonStyle(NopePrimaryActionStyle())
-        .accessibilityHint(Text(GuideText.openHelpHint))
-        .accessibilityIdentifier("guide.openHelp")
+        controls
+            .padding(.horizontal, NopeSpace.l)
+            .padding(.vertical, NopeSpace.s)
+            .frame(maxWidth: NopeSize.pictureStackMaxWidth + 2 * NopeSpace.l)
+            .frame(maxWidth: .infinity)
+            .background(NopeColor.pageStyle)
     }
 
     /// Back, the page number and Next or Done: side by side; at large text sizes the page number
@@ -402,19 +414,19 @@ struct GuideView: View {
     }
 
     /// "2 of 9", read as "Page, 2 of 9": the label "Page" and the number as its value. The total
-    /// is the pages shown: 8 where Help is not offered.
+    /// is the pages shown: 8 where picture styles are not offered.
     private var pageNumber: some View {
-        Text(GuideText.pageNumber(page.number, of: pages.count))
+        Text(GuideText.pageNumber(page.number(in: pages), of: pages.count))
             .font(.subheadline)
             .foregroundStyle(CameraStyle.secondaryText)
             .accessibilityLabel(Text(GuideText.page))
-            .accessibilityValue(Text(GuideText.pageNumber(page.number, of: pages.count)))
+            .accessibilityValue(Text(GuideText.pageNumber(page.number(in: pages), of: pages.count)))
             .accessibilityIdentifier("guide.pageNumber")
     }
 
     /// Back, or an empty space of the same size on the first page.
     @ViewBuilder private var backButton: some View {
-        if page.previous != nil {
+        if page.previous(in: pages) != nil {
             Button(action: goBack) {
                 Text(GuideText.back)
                     .fixedSize(horizontal: false, vertical: true)
@@ -431,18 +443,8 @@ struct GuideView: View {
         }
     }
 
-    /// Next, or Done on the last page, which closes the guide. On More in Help, Done is an
-    /// outline, since Open Help is that page's one primary action (decision 121).
-    @ViewBuilder private var nextButton: some View {
-        if page.opensHelp {
-            forwardButton.buttonStyle(NopeGuideOutlineStyle())
-        } else {
-            forwardButton.buttonStyle(NopeGuideNextStyle())
-        }
-    }
-
-    /// Next or Done, before its style.
-    private var forwardButton: some View {
+    /// Next, or Done on the last page, which closes the guide.
+    private var nextButton: some View {
         Button(action: goForward) {
             // On one line (issue #220, finding 3.5): a label that could wrap to any width let the
             // side-by-side layout always "fit", and at the largest size Next read one letter a
@@ -450,6 +452,7 @@ struct GuideView: View {
             Text(nextPage == nil ? GuideText.done : GuideText.next)
                 .fixedSize()
         }
+        .buttonStyle(NopeGuideNextStyle())
         .keyboardShortcut(layoutDirection == .rightToLeft ? .leftArrow : .rightArrow, modifiers: [])
         .accessibilityIdentifier(nextPage == nil ? "guide.done" : "guide.next")
     }
@@ -483,7 +486,7 @@ struct GuideView: View {
 
     /// Shows the page before, if any.
     private func goBack() {
-        guard let previous = page.previous else { return }
+        guard let previous = page.previous(in: pages) else { return }
         move(to: previous, forward: false)
     }
 
@@ -495,7 +498,7 @@ struct GuideView: View {
     private func move(to target: GuidePage, forward: Bool) {
         movedForward = forward
         withAnimation(reduceMotion ? NopeMotion.fade : .snappy) { page = target }
-        AccessibilityNotification.Announcement(GuideText.announcement(for: target, of: pages.count)).post()
+        AccessibilityNotification.Announcement(GuideText.announcement(for: target, in: pages)).post()
     }
 }
 
@@ -517,35 +520,6 @@ struct NopeGuideNextStyle: PrimitiveButtonStyle {
         .buttonBorderShape(.capsule)
         .controlSize(.large)
         .tint(NopeColor.primaryActionFill)
-    }
-}
-
-/// Done on More in Help: the outline capsule of a secondary action, at its natural width, so the
-/// page's one filled button is Open Help (decision 121). The outline and the words are the page's
-/// primary text color, as Back's words and the page's text are, so both meet the text contrast
-/// the page is audited for (more than the 3:1 an outline needs); night mode's red multiply makes
-/// both red. The capsule is ``NopeSize/capsuleLarge`` (44 points) high,
-/// so the target is 44 points or more.
-struct NopeGuideOutlineStyle: ButtonStyle {
-    /// Creates the style. It holds no state.
-    init() {}
-
-    /// The label in an outlined capsule, faded while pressed.
-    ///
-    /// - Parameter configuration: The button's label and press state.
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.body.weight(.semibold))
-            .foregroundStyle(.primary)
-            .padding(.horizontal, NopeSpace.m)
-            .frame(minHeight: NopeSize.capsuleLarge)
-            .overlay {
-                Capsule().strokeBorder(.primary, lineWidth: NopeSize.warningOutline)
-            }
-            .contentShape(.capsule)
-            .contentShape(.hoverEffect, .capsule)
-            .hoverEffect(.highlight)
-            .opacity(NopeMotion.opacity(isPressed: configuration.isPressed))
     }
 }
 
@@ -616,44 +590,34 @@ struct GuideFigure: View {
                         .buttonStyle(NopeCapsuleStyle(isSelected: word == .single, size: NopeSize.driveWord, idleFill: .none))
                 }
             }
+        case .pictureStyles:
+            pictureStylesFigure
         case .quickMenu:
             QuickButton(isOpen: false) {}
-        case .moreInHelp:
-            helpHomeFigure
         }
     }
 
-    /// More in Help's picture: a small Help home, its search field over three rows. The rows are
-    /// drawn as bars rather than words, so the picture never names a task Help may not have; the
-    /// field says "Search Help", Help's own prompt.
-    private var helpHomeFigure: some View {
-        VStack(spacing: NopeSpace.xs) {
-            HStack(spacing: NopeSpace.xs) {
-                Image(systemName: "magnifyingglass")
-                Text(ManualText.searchHelp)
-                Spacer(minLength: 0)
-            }
-            .font(.subheadline)
-            .foregroundStyle(CameraStyle.secondaryText)
-            .padding(.horizontal, NopeSpace.s)
-            .frame(minHeight: NopeSize.minTarget * 0.7)
-            .background(NopeColor.controlFill, in: RoundedRectangle(cornerRadius: NopeRadius.small))
-            ForEach([0.7, 0.85, 0.45], id: \.self) { length in
-                HStack(spacing: NopeSpace.xs) {
-                    Capsule()
-                        .fill(CameraStyle.secondaryText)
-                        .frame(width: NopeSize.shutter * length * 1.6, height: NopeSpace.xs)
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.forward")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(CameraStyle.secondaryText)
+    /// Picture Styles' picture: the picture with a color filter mark, between the arrows of the
+    /// swipe that changes the style.
+    private var pictureStylesFigure: some View {
+        HStack(spacing: NopeSpace.s) {
+            Image(systemName: "arrow.left")
+                .font(.title2.weight(.semibold))
+            Image(systemName: "camera.filters")
+                .font(.largeTitle)
+                // The upright shape of Hide the Controls' picture; it grows with the mark.
+                .frame(minWidth: NopeSize.shutter * 1.2, minHeight: NopeSize.shutter * 1.6)
+                .padding(NopeSpace.xs)
+                .overlay {
+                    RoundedRectangle(cornerRadius: NopeRadius.small)
+                        .strokeBorder(CameraStyle.secondaryText, lineWidth: 1)
                 }
-                .padding(.horizontal, NopeSpace.s)
-                .frame(minHeight: NopeSize.minTarget * 0.75)
-                .background(NopeColor.controlFill, in: RoundedRectangle(cornerRadius: NopeRadius.small))
-            }
+            Image(systemName: "arrow.right")
+                .font(.title2.weight(.semibold))
         }
-        .frame(maxWidth: NopeSize.shutter * 3.5)
+        // Left and right are the hand's in every language, and the arrows don't mirror: in a
+        // mirrored row they pointed at the picture instead of away from it.
+        .environment(\.layoutDirection, .leftToRight)
     }
 
     /// Hide the Controls' picture: the picture with a downward arrow on it, and the shutter below
@@ -701,8 +665,7 @@ struct GuideFigure: View {
     }
 }
 
-/// Presents Quick Start as a sheet, and opens Settings at a link's page, or Help's home after
-/// Open Help, once the guide has closed.
+/// Presents Quick Start as a sheet, and opens Settings at a link's page, or Help's home, once the guide has closed.
 struct GuideSheet: ViewModifier {
     /// Whether the guide is shown.
     @Binding var isPresented: Bool
@@ -876,15 +839,15 @@ enum GuideText {
         "Closes the guide and opens Settings.", bundle: bundle,
         comment: "VoiceOver hint of a link in the Quick Start guide: the guide closes and the app's Settings open at the page the link names.")
 
-    /// "Open Help" (string 503): the one filled button on the last page.
+    /// "Open Help" (string 503): the link at the end of the last page.
     static let openHelp = LocalizedStringResource(
         "Open Help", bundle: bundle,
-        comment: "The one filled button on the Quick Start guide's last page: closes the guide and opens Help's home page. Help is the name of the app's user manual.")
+        comment: "Link at the end of the Quick Start guide's last page: closes the guide and opens Help's home page. Help is the name of the app's user manual.")
 
     /// "Closes the guide and opens Help." (string 505): Open Help's VoiceOver hint.
     static let openHelpHint = LocalizedStringResource(
         "Closes the guide and opens Help.", bundle: bundle,
-        comment: "VoiceOver hint of the Open Help button on the Quick Start guide's last page. Help is the name of the app's user manual.")
+        comment: "VoiceOver hint of the Open Help link on the Quick Start guide's last page. Help is the name of the app's user manual.")
 
     /// "2 of 9".
     ///
@@ -910,11 +873,11 @@ enum GuideText {
     ///
     /// - Parameters:
     ///   - page: The page.
-    ///   - total: The number of pages shown: 9, or 8 where Help is not offered.
+    ///   - pages: The pages shown, in order.
     /// - Returns: The announcement.
-    static func announcement(for page: GuidePage, of total: Int) -> String {
+    static func announcement(for page: GuidePage, in pages: [GuidePage]) -> String {
         String(
-            localized: "Page \(page.number) of \(total): \(String(localized: page.title))", bundle: .module,
+            localized: "Page \(page.number(in: pages)) of \(pages.count): \(String(localized: page.title))", bundle: .module,
             comment: "What VoiceOver says when a page of the Quick Start guide shows: the page's number, of how many, then the page's title, such as \"Page 2 of 9: Photos as the camera took them\".")
     }
 
@@ -1016,13 +979,13 @@ enum GuideText {
         "Guide: Hide the Controls", defaultValue: "Hide the Controls", bundle: bundle,
         comment: "Title of page 5 of the Quick Start guide: hiding the camera's controls so only the picture and the shutter show. A heading. Use the same word for the controls as in Hide Controls and Show Controls.")
 
-    /// Page 5's text (string 174 of docs/design/release-1.1.md, 39.2): the release has both the
-    /// swipe in the empty area (issue #166) and the hidden status bar (issue #175), so the whole
-    /// string names both; strings 213 and 214 are its forms for a release without one of them.
+    /// Page 5's text: the swipe and the button, no more (the maintainer's decision of 2026-12-22).
+    /// What else clean view does (the status bar, warnings, VoiceOver and Switch Control) is in
+    /// Help's "Hide the controls".
     static let hideControlsText = LocalizedStringResource(
-        "Swipe down on the picture, or on the empty space below it, to hide everything except the shutter. Swipe up to bring the controls back. While the controls are hidden, the status bar is hidden too. Hide Controls in the Quick Menu and the Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons.",
+        "Swipe down to hide the controls. Swipe up or tap the Controls button to show them again.",
         bundle: bundle,
-        comment: "Page 5 of the Quick Start guide. Hide Controls is the Quick Menu's tile and Controls the word on the button that replaces Last Photo while the controls are hidden; Show Controls is that button's VoiceOver name: use the same translations. The status bar is the system's time and battery at the top of the screen. VoiceOver and Switch Control are Apple's names: use their names in the language's iOS.")
+        comment: "Page 5 of the Quick Start guide. Controls is the word on the button that replaces Last Photo while the controls are hidden: use the same translation.")
 
     // Page 6.
 
@@ -1048,26 +1011,27 @@ enum GuideText {
         "Single, Timer, Burst and the other modes choose what a press does: one photo, a timer or a series.", bundle: bundle,
         comment: "Page 7 of the Quick Start guide. Single, Timer and Burst are drive mode words on the camera; use the same translations.")
 
-    // Page 8.
+    // Page 8 (issue #362): its title is ``SettingsText/pictureStyles``.
+
+    /// Page 8's text: how to add and change a style, and what a style never touches. A processing
+    /// claim, so it is in the `Honesty` table; its last sentence is the Picture Styles page's.
+    static let pictureStylesText = LocalizedStringResource(
+        "Add your own color looks as .cube files in Settings, then swipe left or right on the camera to change the style. Only the HEIF and JPEG copies are styled; the RAW is never changed.",
+        table: "Honesty", bundle: bundle,
+        comment: "Page 8 of the Quick Start guide, under \"Picture Styles\". A color look is a picture style, a .cube file the person adds. Settings is the app's settings screen. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Approved by the maintainer, 2026-12-22.")
+
+    // Page 9, the last.
 
     /// "Q and Settings".
     static let quickMenuTitle = LocalizedStringResource(
         "Q and Settings", bundle: bundle,
-        comment: "Title of page 8 of the Quick Start guide. Q is the letter on the Quick Menu button, the same in every language; Settings is the app's settings screen.")
+        comment: "Title of page 9 of the Quick Start guide. Q is the letter on the Quick Menu button, the same in every language; Settings is the app's settings screen.")
 
-    /// Page 8's text (string 211 of docs/design/release-1.1.md, 39.2), with no link under it
-    /// since issue #237: it names the one tile
-    /// release 1.1.0 adds, Appearance (issue #138), and ships only with that tile.
+    /// Page 9's text (string 211 of docs/design/release-1.1.md, 39.2), with the link to Help
+    /// under it: it names the one tile release 1.1.0 adds, Appearance (issue #138), and ships only with that tile.
     static let quickMenuText = LocalizedStringResource(
         "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors. Everything else is in Settings.", bundle: bundle,
-        comment: "Page 8 of the Quick Start guide. Q is the letter on the button, the same in every language; Quick Menu is the button's name; Appearance is the name of the Quick Menu's last tile, which opens the color themes: use the same translation; Settings is the app's settings screen. Describe Q only as a button that opens the menu.")
-
-    // Page 9 (issue #237): its title is ``HelpText/moreInHelp`` (string 501).
-
-    /// Page 9's text (string 502): what Help holds, and no more.
-    static let moreInHelpText = LocalizedStringResource(
-        "Help explains every control and setting. Search it, browse by task, or look up a word in the A to Z.", bundle: bundle,
-        comment: "Page 9, the last page, of the Quick Start guide, under \"More in Help\". Help is the name of the app's user manual; \"A to Z\" is the name of Help's index: use the same translation. Must not promise more than Help holds.")
+        comment: "Page 9, the last page, of the Quick Start guide. Q is the letter on the button, the same in every language; Quick Menu is the button's name; Appearance is the name of the Quick Menu's last tile, which opens the color themes: use the same translation; Settings is the app's settings screen. Describe Q only as a button that opens the menu.")
 
     /// "Processed", the camera's marker on a device without Bayer RAW, for page 2's picture.
     static let processed = LocalizedStringResource(

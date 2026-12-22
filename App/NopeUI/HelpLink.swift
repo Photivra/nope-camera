@@ -278,16 +278,11 @@ struct PushHelpTopicAction {
 }
 
 /// The words of the "?" and Learn More (`docs/design/manual-1.1.md`, 20.2, strings R23 to R26).
-/// R27 and R28 are the guide's link and Settings search's last Help row. R3 (the row in place of
+/// R28 is Settings search's last Help row; R27, More in Help, was the title of Quick Start's
+/// last page in release 1.1.0 and is gone with it. R3 (the row in place of
 /// a "?" that doesn't fit) and R30 (the iPad menu command) aren't built: see
 /// `docs/plans/notes-1.1/ML.md`.
 enum HelpText {
-    /// R27, "More in Help" (string 501 of `docs/design/release-1.1-final.md`): the title of the
-    /// Quick Start guide's last page, whose Open Help button opens Help's home (issue #237).
-    static let moreInHelp = LocalizedStringResource(
-        "More in Help", bundle: SettingsText.bundle,
-        comment: "Title of the Quick Start guide's last page, which leads to the app's Help. Help is the name of the app's user manual. A heading.")
-
     /// R28, "Search Help for “%@”": the last row of the Help section in Settings search.
     ///
     /// - Parameter search: The search text.

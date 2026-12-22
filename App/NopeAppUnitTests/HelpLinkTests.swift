@@ -62,7 +62,6 @@ struct HelpLinkTests {
         #expect(String(localized: HelpText.learnMoreAbout("Share a copy")) == "Learn more about Share a copy")
         #expect(String(localized: HelpText.helpWithTopic("Warnings")) == "Help: Warnings")
         #expect(String(localized: HelpText.opensTopic) == "Opens Help at this topic.")
-        #expect(String(localized: HelpText.moreInHelp) == "More in Help")
         #expect(String(localized: HelpText.searchHelpFor("raw")) == "Search Help for “raw”")
     }
 

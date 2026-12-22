@@ -3,7 +3,7 @@ import XCTest
 /// UI tests for Quick Start, the short guide (issue #117; `docs/design/finish-1.0.md`, section 2;
 /// issue #237, `docs/design/release-1.1-final.md`, section 15): the invitation card on the camera
 /// and its two buttons, a photo taken while it shows, every page of the guide (Hide the Controls,
-/// issue #174, is page 5 of 9), its links, the last page's Open Help, the Quick Start row in
+/// issue #174, is page 5 of 9), its links, the last page's link to Help, the Quick Start row in
 /// Settings and none in About, search, and the card and guide at the largest text size, right to
 /// left and in night mode. Each state is audited.
 ///
@@ -19,15 +19,19 @@ extension NopeAppUITests {
     /// The guide's page titles, in order.
     static let guideTitles = [
         "Take a photo", "Photos as the camera took them", "Private by design", "Lenses", "Hide the Controls",
-        "Auto and manual", "One photo or a series", "Q and Settings", "More in Help",
+        "Auto and manual", "One photo or a series", "Picture Styles", "Q and Settings",
     ]
 
-    /// The index of More in Help in ``guideTitles`` (issue #237): page 9, the last, where Help is
+    /// The index of Picture Styles in ``guideTitles`` (issue #362): page 8, where styles are
     /// offered.
-    static let moreInHelpPage = 8
+    static let pictureStylesPage = 7
 
-    /// The last page's text (string 502).
-    static let moreInHelpText = "Help explains every control and setting. Search it, browse by task, or look up a word in the A to Z."
+    /// The index of the last page, Q and Settings, in ``guideTitles``: page 9, which ends with the
+    /// link to Help.
+    static let lastPage = 8
+
+    /// The last page's text (string 211).
+    static let lastPageText = "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors. Everything else is in Settings."
 
     /// The index of Hide the Controls in ``guideTitles`` (issue #174): page 5.
     static let hideControlsPage = 4
@@ -191,10 +195,8 @@ extension NopeAppUITests {
             XCTAssertEqual(number.value as? String, "\(index + 1) of 9")
             XCTAssertEqual(
                 app.buttons["guide.link"].exists,
-                // Page 8 has no link: the way to Help is the last page's Open Help (issue #237).
-                [1, 2, Self.hideControlsPage, Self.driveModesPage].contains(index),
+                [1, 2, Self.hideControlsPage, Self.driveModesPage, Self.pictureStylesPage, Self.lastPage].contains(index),
                 "page \(index + 1)'s link")
-            XCTAssertEqual(app.buttons["guide.openHelp"].exists, index == Self.moreInHelpPage, "page \(index + 1)'s Open Help")
             keepGuideScreenshot(app, "guide-page-\(index + 1)")
             try audit(app)
             if index < Self.guideTitles.count - 1 {
@@ -270,6 +272,18 @@ extension NopeAppUITests {
         modes.tap()
         XCTAssertTrue(guideIsClosed(app), "the link didn't close the guide")
         XCTAssertTrue(app.navigationBars["Shooting Modes"].appears(timeout: 10), "the link didn't open Shooting Modes")
+        // The Picture Styles page, 8 of 9, links to Settings › Picture Styles (issue #362).
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
+        settingsElement(app, "settings.howToUse").tap()
+        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]))
+        moveToGuidePage(app, Self.pictureStylesPage)
+        let styles = app.buttons["guide.link"]
+        XCTAssertTrue(styles.label.hasPrefix("Picture Styles"), styles.label)
+        scrollUntilHittable(app, styles)
+        styles.tap()
+        XCTAssertTrue(guideIsClosed(app), "the link didn't close the guide")
+        XCTAssertTrue(app.navigationBars["Picture Styles"].appears(timeout: 10), "the link didn't open Picture Styles")
     }
 
     @MainActor
@@ -319,11 +333,12 @@ extension NopeAppUITests {
             let forward = app.buttons[index == Self.guideTitles.count - 1 ? "guide.done" : "guide.next"]
             XCTAssertTrue(forward.isHittable, "page \(index + 1)'s Next is out of reach")
             if index == 1 { keepGuideScreenshot(app, "guide-page-largest") }
-            if index == Self.moreInHelpPage {
-                // Open Help wraps and is never truncated; it stays in reach with the controls.
-                let openHelp = app.buttons["guide.openHelp"]
+            if index == Self.lastPage {
+                // The link to Help can be scrolled to, above the pinned controls.
+                let openHelp = app.buttons["guide.link"]
+                scrollUntilHittable(app, openHelp)
                 XCTAssertTrue(openHelp.isHittable, "Open Help is out of reach")
-                XCTAssertEqual(openHelp.label, "Open Help")
+                XCTAssertTrue(openHelp.label.hasPrefix("Open Help"), openHelp.label)
                 keepGuideScreenshot(app, "guide-page-9-largest")
             }
             try audit(app, afterScrolling: true)
@@ -388,60 +403,53 @@ extension NopeAppUITests {
         XCTAssertTrue(guideTitle(app, is: Self.guideTitles[index]), "page \(index + 1) isn't \(Self.guideTitles[index])")
     }
 
-    /// The last page, More in Help (issue #237; decisions 121 and 122), from the camera: its title,
-    /// text and one filled Open Help over Back, "9 of 9" and Done, in VoiceOver's order, audited;
-    /// Open Help closes the guide and opens Help's home through Settings.
+    /// The last page, Q and Settings, from the camera: its title, its text and, at its end, the
+    /// link to Help, above "9 of 9" and Done, in VoiceOver's order; the link closes the guide and
+    /// opens Help's home through Settings (decision 122).
     @MainActor
     func testQuickStartOpenHelpFromTheCameraOpensHelpsHome() throws {
         let app = launchWithGuideCard()
         openGuideFromCard(app)
         XCTAssertTrue(app.navigationBars["Quick Start"].exists, "the guide's title isn't Quick Start")
-        moveToGuidePage(app, Self.moreInHelpPage)
+        moveToGuidePage(app, Self.lastPage)
         let title = app.staticTexts.matching(identifier: "guide.title").firstMatch
-        let text = app.staticTexts[Self.moreInHelpText]
-        XCTAssertTrue(text.exists, "the last page's text isn't string 502")
-        XCTAssertFalse(app.buttons["guide.link"].exists, "a link on the last page")
-        let openHelp = app.buttons["guide.openHelp"]
-        XCTAssertEqual(openHelp.label, "Open Help")
+        let text = app.staticTexts[Self.lastPageText]
+        XCTAssertTrue(text.exists, "the last page's text isn't string 211")
+        let openHelp = app.buttons["guide.link"]
+        XCTAssertTrue(openHelp.label.hasPrefix("Open Help"), openHelp.label)
         XCTAssertGreaterThanOrEqual(openHelp.frame.height, 44)
         let number = app.staticTexts["guide.pageNumber"]
         XCTAssertEqual(number.value as? String, "9 of 9")
-        let done = app.buttons["guide.done"]
-        XCTAssertEqual(done.label, "Done")
-        XCTAssertGreaterThanOrEqual(done.frame.height, 44)
+        XCTAssertEqual(app.buttons["guide.done"].label, "Done")
         XCTAssertFalse(app.buttons["guide.next"].exists)
-        // Open Help is full width, above the controls: title, text, Open Help, then the controls.
         XCTAssertLessThan(title.frame.maxY, text.frame.minY + 1)
         XCTAssertLessThan(text.frame.maxY, openHelp.frame.minY + 1)
         XCTAssertLessThan(openHelp.frame.maxY, number.frame.minY + 1)
-        XCTAssertGreaterThan(openHelp.frame.width, done.frame.width * 2, "Open Help isn't full width")
-        keepGuideScreenshot(app, "guide-page-9")
-        try audit(app)
-        // Page 8 has no link any more (issue #237).
-        app.buttons["guide.back"].tap()
-        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[7]))
-        XCTAssertFalse(app.buttons["guide.link"].exists, "page 8 still has its link")
-        app.buttons["guide.next"].tap()
-        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[Self.moreInHelpPage]))
-        app.buttons["guide.openHelp"].tap()
+        openHelp.tap()
         XCTAssertTrue(guideIsClosed(app), "Open Help didn't close the guide")
         XCTAssertTrue(app.navigationBars["Help"].appears(timeout: 10), "Open Help didn't open Help")
         XCTAssertTrue(app.searchFields["Search Help"].appears(timeout: 5), "Open Help didn't open Help's home")
         XCTAssertFalse(guideCard(app).exists, "opening the guide didn't answer the card")
     }
 
-    /// The last page in Night Mode and right to left (issue #237): red on black, Open Help filled
-    /// and Done an outline; Back and Done swap sides; Done closes the guide. Audited.
+    /// Picture Styles and the last page in Night Mode and right to left: red on black, with the
+    /// link to Help; Back and Done swap sides; Done closes the guide. Audited.
     @MainActor
     func testQuickStartLastPageInNightModeRightToLeft() throws {
         let app = launchWithGuideCard(Self.nightModeOn + Self.rightToLeft)
         openGuideFromCard(app)
-        moveToGuidePage(app, Self.moreInHelpPage)
+        moveToGuidePage(app, Self.pictureStylesPage)
         settle()
         let close = app.buttons["guide.close"].frame.insetBy(dx: -6, dy: -6)
+        XCTAssertEqual(nonRedPixels(app, outside: close), 0, "the Picture Styles page isn't all red")
+        keepGuideScreenshot(app, "guide-page-8-night")
+        try audit(app)
+        app.buttons["guide.next"].tap()
+        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[Self.lastPage]))
+        settle()
         XCTAssertEqual(nonRedPixels(app, outside: close), 0, "the last page isn't all red")
         XCTAssertGreaterThan(app.buttons["guide.back"].frame.minX, app.buttons["guide.done"].frame.maxX, "Back isn't on the right")
-        XCTAssertTrue(app.buttons["guide.openHelp"].isHittable)
+        XCTAssertTrue(app.buttons["guide.link"].isHittable)
         keepGuideScreenshot(app, "guide-page-9-night")
         try audit(app)
         app.buttons["guide.done"].tap()
@@ -461,19 +469,16 @@ extension NopeAppUITests {
     }
 
     /// Hide the Controls (issue #174; release-1.1.md, 30.3): page 5 of 9, after Lenses; its title
-    /// is a heading, its text is the whole string for this release (string 174: the swipe below
-    /// the picture and the status bar), then the link, then the page number, in VoiceOver's
-    /// order; the link opens Start in Clean View in Settings.
+    /// is a heading, then its text, the link and the page number, in VoiceOver's order; the link opens Start in Clean View in Settings.
     @MainActor
     func testHideTheControlsPageReadsInOrderAndOpensStartInCleanView() throws {
         let app = launchWithGuideCard()
         openHideControlsPage(app)
         // The heading trait isn't visible to XCUITest; the manual VoiceOver pass checks it.
         let title = app.staticTexts.matching(identifier: "guide.title").firstMatch
-        // A query by label: the text is longer than XCUITest's 128-character identifier limit.
         let text = app.staticTexts.matching(NSPredicate(format: "label == %@",
-            "Swipe down on the picture, or on the empty space below it, to hide everything except the shutter. Swipe up to bring the controls back. While the controls are hidden, the status bar is hidden too. Hide Controls in the Quick Menu and the Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons.")).firstMatch
-        XCTAssertTrue(text.exists, "the page's text isn't string 174")
+            "Swipe down to hide the controls. Swipe up or tap the Controls button to show them again.")).firstMatch
+        XCTAssertTrue(text.exists, "the page's text isn't as written")
         let link = app.buttons["guide.link"]
         XCTAssertTrue(link.label.hasPrefix("Start in Clean View"), link.label)
         let number = app.staticTexts["guide.pageNumber"]

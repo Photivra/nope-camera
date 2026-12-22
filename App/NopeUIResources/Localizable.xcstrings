@@ -405,7 +405,7 @@
       "extractionState" : "manual"
     },
     "Closes the guide and opens Help." : {
-      "comment" : "VoiceOver hint of the Open Help button on the Quick Start guide's last page. Help is the name of the app's user manual.",
+      "comment" : "VoiceOver hint of the Open Help link on the Quick Start guide's last page. Help is the name of the app's user manual.",
       "extractionState" : "manual"
     },
     "Closes the guide and opens Settings." : {
@@ -499,10 +499,6 @@
           }
         }
       }
-    },
-    "Help explains every control and setting. Search it, browse by task, or look up a word in the A to Z." : {
-      "comment" : "Page 9, the last page, of the Quick Start guide, under \"More in Help\". Help is the name of the app's user manual; \"A to Z\" is the name of Help's index: use the same translation. Must not promise more than Help holds.",
-      "extractionState" : "manual"
     },
     "Help: %@" : {
       "comment" : "VoiceOver label of the Help button (a question mark) on a page or sheet: the word Help, then the title of the Help topic it opens. Help is the name of the app's user manual.",
@@ -689,7 +685,7 @@
       "extractionState" : "manual"
     },
     "Open Help" : {
-      "comment" : "The one filled button on the Quick Start guide's last page: closes the guide and opens Help's home page. Help is the name of the app's user manual.",
+      "comment" : "Link at the end of the Quick Start guide's last page: closes the guide and opens Help's home page. Help is the name of the app's user manual.",
       "extractionState" : "manual"
     },
     "Open Viewer" : {
@@ -834,10 +830,6 @@
     },
     "Resumes the camera. Doesn't take a photo." : {
       "comment" : "VoiceOver hint of the message shown when the camera paused after a while without use (design string 190). Must not claim more than the English: the touch only resumes the camera.",
-      "extractionState" : "manual"
-    },
-    "More in Help" : {
-      "comment" : "Title of the Quick Start guide's last page, which leads to the app's Help. Help is the name of the app's user manual. A heading.",
       "extractionState" : "manual"
     },
     "Search Help for “%@”" : {
@@ -1132,8 +1124,8 @@
       "comment" : "Import alert: how many picture styles were added.",
       "extractionState" : "manual"
     },
-    "Swipe down on the picture, or on the empty space below it, to hide everything except the shutter. Swipe up to bring the controls back. While the controls are hidden, the status bar is hidden too. Hide Controls in the Quick Menu and the Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons." : {
-      "comment" : "Page 5 of the Quick Start guide. Hide Controls is the Quick Menu's tile and Controls the word on the button that replaces Last Photo while the controls are hidden; Show Controls is that button's VoiceOver name: use the same translations. The status bar is the system's time and battery at the top of the screen. VoiceOver and Switch Control are Apple's names: use their names in the language's iOS.",
+    "Swipe down to hide the controls. Swipe up or tap the Controls button to show them again." : {
+      "comment" : "Page 5 of the Quick Start guide. Controls is the word on the button that replaces Last Photo while the controls are hidden: use the same translation.",
       "extractionState" : "manual"
     },
     "Switch Camera turns to the front cameras and back. On the front, tap a lens to choose between them." : {
@@ -1153,7 +1145,7 @@
       "extractionState" : "manual"
     },
     "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors. Everything else is in Settings." : {
-      "comment" : "Page 8 of the Quick Start guide. Q is the letter on the button, the same in every language; Quick Menu is the button's name; Appearance is the name of the Quick Menu's last tile, which opens the color themes: use the same translation; Settings is the app's settings screen. Describe Q only as a button that opens the menu.",
+      "comment" : "Page 9, the last page, of the Quick Start guide. Q is the letter on the button, the same in every language; Quick Menu is the button's name; Appearance is the name of the Quick Menu's last tile, which opens the color themes: use the same translation; Settings is the app's settings screen. Describe Q only as a button that opens the menu.",
       "extractionState" : "manual"
     },
     "Text and Buttons" : {
@@ -2043,7 +2035,7 @@
       "extractionState" : "manual"
     },
     "Q and Settings" : {
-      "comment" : "Title of page 8 of the Quick Start guide. Q is the letter on the Quick Menu button, the same in every language; Settings is the app's settings screen.",
+      "comment" : "Title of page 9 of the Quick Start guide. Q is the letter on the Quick Menu button, the same in every language; Settings is the app's settings screen.",
       "extractionState" : "manual"
     },
     "Rate or Review" : {
