@@ -26,6 +26,7 @@ struct GuideTests {
                 .takePhoto, .unprocessed, .privacy, .lenses, .hideControls, .autoAndManual, .driveModes, .pictureStyles, .quickMenu,
             ])
         #expect(Self.allPages == GuidePage.allCases)
+        #expect(Self.allPages.map(\.id) == Self.allPages)
         #expect(Self.allPages.map { $0.number(in: Self.allPages) } == Array(1...9))
         let titles = Self.allPages.map { String(localized: $0.title) }
         #expect(titles == [
@@ -139,6 +140,23 @@ struct GuideTests {
             String(localized: GuidePage.lenses.text(lenses: GuideLenses([Self.wide, Self.front])))
                 == "Switch Camera turns to the front camera and back.")
         #expect(String(localized: GuidePage.lenses.text(lenses: GuideLenses([Self.wide]))) == "Photivra Nope Camera uses this device's one camera.")
+    }
+
+    /// With two front cameras the page says how to choose between them, with and without a choice
+    /// of rear lens.
+    @Test func theLensPageSaysHowToChooseBetweenTwoFrontCameras() {
+        let fronts = [
+            Lens(id: "front-ultra-wide", kind: .front, bayerRAWFormat: nil, magnification: 0.5),
+            Lens(id: "front-wide", kind: .front, bayerRAWFormat: nil, magnification: 1),
+        ]
+        let twoRear = GuideLenses([Self.ultraWide, Self.wide] + fronts)
+        #expect(twoRear.offersFrontChoice)
+        #expect(
+            String(localized: GuidePage.lenses.text(lenses: twoRear))
+                == "Tap a lens to switch to it. Switch Camera turns to the front cameras and back; on the front, the lens buttons choose between them.")
+        #expect(
+            String(localized: GuidePage.lenses.text(lenses: GuideLenses([Self.wide] + fronts)))
+                == "Switch Camera turns to the front cameras and back. On the front, tap a lens to choose between them.")
     }
 
     @Test func unknownLensesDescribeTheCommonDevice() {
