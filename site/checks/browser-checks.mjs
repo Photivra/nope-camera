@@ -7,8 +7,9 @@
 // focusable element shows its focus outline and isn't hidden while focused, targets are big enough
 // or far enough apart, the current page's bar is unbroken (#215), nothing moves, and no sideways
 // scrolling at 640 px (200% zoom of a 1280 px window) or with the reader's text spacing at 320 px.
-// The pages are every index.html of the build, so each help page is checked as it is added.
-//   node site/checks/browser-checks.mjs _site
+// The pages are every index.html of the build, so each help page is checked as it is added, but a
+// sample of the API reference's declarations (api-sample.mjs); --all loads every one of those too.
+//   node site/checks/browser-checks.mjs _site [--all]
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -18,12 +19,14 @@ import {
   currentPageFailures, focusFailures, motionFailures, overflowFailures, readerParagraphSpacing,
   readerTextSpacing, targetSizeFailures,
 } from "./page-rules.mjs";
-import { builtPages, serve } from "./serve.mjs";
+import { pagesToCheck } from "./api-sample.mjs";
+import { builtPages, pageSizes, serve } from "./serve.mjs";
 
 const require = createRequire(import.meta.url);
 const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 const root = path.resolve(process.argv[2] || "_site");
-const pages = builtPages(root);
+const built = builtPages(root);
+const pages = process.argv.includes("--all") ? built : pagesToCheck(built, pageSizes(root, built));
 const server = await serve(root);
 const executablePath = process.env.CHROME_PATH || Launcher.getInstallations()[0];
 if (!executablePath) { console.error("browser checks: no Chrome found (set CHROME_PATH)"); process.exit(1); }
@@ -150,4 +153,4 @@ if (failures.length) {
   console.error(`browser checks failed: ${failures.length} problem(s)`);
   process.exit(1);
 }
-console.log(`browser checks passed: ${pages.length} pages x ${views.length} views, no outside requests, cookies, storage, console errors or axe violations (WCAG 2.2 A and AA); focus, target size, current-page bar, motion, 640 px and text spacing rules hold`);
+console.log(`browser checks passed: ${pages.length} of ${built.length} pages x ${views.length} views, no outside requests, cookies, storage, console errors or axe violations (WCAG 2.2 A and AA); focus, target size, current-page bar, motion, 640 px and text spacing rules hold`);

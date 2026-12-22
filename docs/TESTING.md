@@ -163,7 +163,7 @@ scripts/check-site.sh --preview        # build, then every check; --static-only 
 
 `check-site.sh` builds `_site/`, then runs `scripts/site_checks.py` (the site's promises, links,
 search tags, truth rules and size budgets), the Nu HTML Checker (needs Java 11 or later; set `JAVA`
-to use another one), a page load with axe-core in headless Chrome for every page in both themes at
+to use another one), a page load with axe-core in headless Chrome for every page (a sample of the API reference's) in both themes at
 1280 and 320 pixels (`site/checks/browser-checks.mjs`), and Lighthouse on the mobile profile with
 the floors of the design, section 14.3 (`site/checks/lighthouse.mjs`). Everything runs against
 `127.0.0.1`. Without `--preview` the build also refuses an unfinished policy; `--preview` skips only
@@ -183,10 +183,32 @@ as the app's Help, so a topic gets its page, its Markdown copy, its line in `/he
 Markdown copy are its topic's, the help pages' landmarks, headings, titles, descriptions, links and
 budgets, and that nothing stray is under `help/`; `check-site.sh` then runs
 `scripts/check-manual.sh --site _site`, which compares each page's hash with the app's file. The
-browser checks run every page of the build; Lighthouse runs `/help/`, one task topic and
-`/help/a-z/`. A picture is on a page once group MP has captured it and
+browser checks run every help page; Lighthouse runs `/help/`, one task topic and `/help/a-z/`. A picture is on a page once group MP has captured it and
 `node site/tools/render-images.mjs --manual` (run in `site/`) has written its site images to
 `site/assets/help/`; until then a step has no picture, on the site as in the app.
+
+**The package's reference and guides, `/developers/api/`** (release 1.2.0, decision 197) are built by
+`scripts/site_api.py` from the committed `docs/api/*.md`, `docs/BUILDING-YOUR-OWN-CAMERA.md` and
+`docs/BUILDING-AN-INTERFACE.md`: a page per module, a page per stable top-level declaration with its
+members, and a page per guide. The not-promised tier and internal symbols have no page.
+`site_checks.py`'s `developers` group works out each page's text from its committed file a second way
+and compares them, and fails on a stray or missing page, a declaration its module doesn't list, or an
+id used twice; the sitemap and `/llms.txt` checks cover the new pages too. A comment or guide with
+Markdown the builder doesn't know stops the build, naming the declaration. The browser checks load a
+sample of the declarations, the two largest and the longest-named of each module
+(`site/checks/api-sample.mjs`), since those pages share one template; to load every one:
+
+```sh
+node site/checks/browser-checks.mjs _site --all
+```
+
+`scripts/test-check-site.sh` runs the builder's unit tests, `scripts/test_site_api.py`. Measure their
+coverage with [coverage.py](https://coverage.readthedocs.io/) (100%, lines and branches):
+
+```sh
+python3 -m coverage run --branch --include=scripts/site_api.py scripts/test_site_api.py
+python3 -m coverage report --show-missing --fail-under=100
+```
 
 Lighthouse's `robots-txt` audit is skipped: Lighthouse fetches `robots.txt` from inside the page,
 and the site's Content-Security-Policy (`default-src 'none'`) blocks that fetch, so the audit
@@ -3602,7 +3624,7 @@ code block, at most 200) and the reason for the result.
 | ci | `.github/`, `scripts/` (except the site and store scripts below) | full |
 | docs | the rest of `docs/`, any other `*.md`, `llms.txt` | light |
 | store | `store/`, `scripts/check-store.sh` and `scripts/test-check-store.sh` (the repository checks run them on every pull request) | light |
-| site | `site/` (the `site` workflow has its own checks), `scripts/preview-site.sh` (it serves the built site locally and changes no build), and the scripts that only the website uses: `build-site.py`, `check-site.sh`, `site_checks.py`, `site_manual.py`, `site_release_guard.py`, `test-check-site.sh`, `test_check_site.py` (issue #280; the pages workflow runs them) | light |
+| site | `site/` (the `site` workflow has its own checks), `scripts/preview-site.sh` (it serves the built site locally and changes no build), and the scripts that only the website uses: `build-site.py`, `check-site.sh`, `site_checks.py`, `site_manual.py`, `site_api.py`, `site_release_guard.py`, `test-check-site.sh`, `test_check_site.py`, `test_site_api.py` (issue #280; the pages workflow runs them) | light |
 | none | anything else | full |
 
 The run is light only when every changed path is in a light group. It is always full:
