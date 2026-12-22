@@ -240,30 +240,23 @@ struct LightMeterSheet: View {
     /// under the reading at full width, where the page scrolls anyway and the words have room.
     ///
     /// - Parameter shown: The reading shown.
-    @ViewBuilder private func readingAndHold(_ shown: MeterReading) -> some View {
-        let reading = Group {
-            switch shown.range {
-            case .within:
-                exposureValueRow(shown)
-            case .tooDark, .tooBright:
-                outOfRange(shown.range == .tooDark)
-            }
-        }
-        if dynamicTypeSize.isAccessibilitySize {
-            reading
-            holdButton(fullWidth: true)
-        } else {
-            // Hold or Resume beside the first line only, centered on it; the first line keeps
-            // clear of the button, and what is under it wraps at the card's whole width.
-            reading
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: Alignment(horizontal: .trailing, vertical: .readingFirstLine)) {
-                    holdButton(fullWidth: false)
-                        // Its own width and height: without this the button took the row's height.
-                        .fixedSize()
-                        .onGeometryChange(for: CGSize.self) { $0.size } action: { holdSize = $0 }
-                        .alignmentGuide(.readingFirstLine) { $0[VerticalAlignment.center] }
+    private func readingAndHold(_ shown: MeterReading) -> some View {
+        // One arrangement for every text size, so the reading and the button stay the same views
+        // when the size crosses into the accessibility sizes: with a branch for those sizes, the
+        // audit, which changes the text size and measures again, reported a different text of the
+        // card as partially unsupported from run to run, although each grew (PR 392).
+        ReadingAndHoldLayout(isStacked: dynamicTypeSize.isAccessibilitySize) {
+            Group {
+                switch shown.range {
+                case .within:
+                    exposureValueRow(shown)
+                case .tooDark, .tooBright:
+                    outOfRange(shown.range == .tooDark)
                 }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            holdButton(fullWidth: dynamicTypeSize.isAccessibilitySize)
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { holdSize = $0 }
         }
     }
 
@@ -391,9 +384,7 @@ struct LightMeterSheet: View {
     /// - Parameter reading: The reading shown.
     private func exposureValueRow(_ reading: MeterReading) -> some View {
         VStack(alignment: .leading, spacing: NopeSpace.xxs) {
-            // "Held" under the value at the accessibility sizes, where beside it the word was
-            // squeezed and the audit found its size partially unsupported (PR 392, iPad).
-            firstLineLayout {
+            HeldLayout(isStacked: dynamicTypeSize.isAccessibilitySize, spacing: NopeSpace.s, lineSpacing: NopeSpace.xxs) {
                 Text(verbatim: reading.exposureValue.map(MeterText.exposureValue) ?? "")
                     .font(.largeTitle.weight(.semibold).monospacedDigit())
                     // Its whole width: beside "Held" and Resume the row offered it a little less,
@@ -421,15 +412,7 @@ struct LightMeterSheet: View {
         dynamicTypeSize.isAccessibilitySize ? .zero : holdSize
     }
 
-    /// The reading's first line: the value with "Held" beside it, or under it at the
-    /// accessibility sizes.
-    private var firstLineLayout: AnyLayout {
-        dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: NopeSpace.xxs))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: NopeSpace.s))
-    }
-
-    /// "Held", beside a held reading.
+    /// "Held", beside a held reading or under it (``HeldLayout``).
     private var heldLabel: some View {
         Text("Held", bundle: .module, comment: "Light Meter page: beside the exposure value while Hold keeps it.")
             .font(.subheadline.weight(.semibold))
@@ -443,7 +426,7 @@ struct LightMeterSheet: View {
     /// - Parameter isDark: Whether the scene is too dark, rather than too bright.
     private func outOfRange(_ isDark: Bool) -> some View {
         VStack(alignment: .leading, spacing: NopeSpace.xxs) {
-            HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
+            HeldLayout(isStacked: dynamicTypeSize.isAccessibilitySize, spacing: NopeSpace.xs, lineSpacing: NopeSpace.xxs) {
                 (isDark ? LightMeterText.tooDark : LightMeterText.tooBright)
                     .font(.title3.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
@@ -822,6 +805,143 @@ private struct ReadingFirstLine: ViewModifier {
             .frame(minHeight: holdSize.height, alignment: .leading)
             .padding(.trailing, holdSize.width > 0 ? holdSize.width + NopeSpace.s : 0)
             .alignmentGuide(.readingFirstLine) { $0[VerticalAlignment.center] }
+    }
+}
+
+/// The Light Meter's reading and Hold or Resume: the button at the trailing edge, centered on the
+/// reading's first line, or under the reading at the full width at the accessibility sizes.
+private struct ReadingAndHoldLayout: Layout {
+    /// Whether the button is under the reading.
+    let isStacked: Bool
+
+    /// The button's size: its own beside the reading, the full width under it.
+    ///
+    /// - Parameters:
+    ///   - button: Hold or Resume.
+    ///   - width: The width offered, or `nil` for any.
+    /// - Returns: The size.
+    private func buttonSize(_ button: LayoutSubview, width: CGFloat?) -> CGSize {
+        button.sizeThatFits(isStacked ? ProposedViewSize(width: width, height: nil) : .unspecified)
+    }
+
+    /// The button's top edge, down from the reading's.
+    ///
+    /// - Parameters:
+    ///   - reading: The reading's dimensions.
+    ///   - button: The button's size.
+    /// - Returns: The distance, in points.
+    private func buttonTop(_ reading: ViewDimensions, button: CGSize) -> CGFloat {
+        isStacked ? reading.height + NopeSpace.s : max(reading[.readingFirstLine] - button.height / 2, 0)
+    }
+
+    /// The width offered, and the height of the reading and the button.
+    ///
+    /// - Parameters:
+    ///   - proposal: The proposed size.
+    ///   - subviews: The reading, then the button.
+    ///   - cache: Unused.
+    /// - Returns: The size.
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard subviews.count == 2 else { return .zero }
+        let reading = subviews[0].dimensions(in: ProposedViewSize(width: proposal.width, height: nil))
+        let button = buttonSize(subviews[1], width: proposal.width)
+        return CGSize(
+            width: max(reading.width, button.width), height: max(reading.height, buttonTop(reading, button: button) + button.height))
+    }
+
+    /// Places the reading at the top and the button beside its first line, or under it.
+    ///
+    /// - Parameters:
+    ///   - bounds: Where to place them.
+    ///   - proposal: The proposed size.
+    ///   - subviews: The reading, then the button.
+    ///   - cache: Unused.
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 2 else { return }
+        let offered = ProposedViewSize(width: bounds.width, height: nil)
+        let reading = subviews[0].dimensions(in: offered)
+        let button = buttonSize(subviews[1], width: bounds.width)
+        subviews[0].place(at: bounds.origin, proposal: offered)
+        subviews[1].place(
+            at: CGPoint(x: bounds.maxX, y: bounds.minY + buttonTop(reading, button: button)), anchor: .topTrailing,
+            proposal: ProposedViewSize(button))
+    }
+}
+
+/// The reading's value and "Held": on one baseline when both fit the width at their natural
+/// sizes; otherwise "Held" under the value, so the word never breaks (it read "Hel" and "d"
+/// between "EV 8.4" and Resume at the largest standard text size, PR 392).
+private struct HeldLayout: Layout {
+    /// Whether "Held" is under the value even where both fit: at the accessibility sizes.
+    let isStacked: Bool
+    /// The space between the two on one line.
+    let spacing: CGFloat
+    /// The space between the two lines.
+    let lineSpacing: CGFloat
+
+    /// Whether the views go on one line at a width.
+    ///
+    /// - Parameters:
+    ///   - subviews: The value, and "Held" while held.
+    ///   - width: The width offered, or `nil` for any.
+    /// - Returns: `true` when they fit.
+    private func isOneLine(_ subviews: Subviews, width: CGFloat?) -> Bool {
+        guard subviews.count > 1, !isStacked else { return false }
+        guard let width else { return true }
+        let widths = subviews.map { $0.sizeThatFits(.unspecified).width }
+        return widths.reduce(0, +) + spacing * CGFloat(widths.count - 1) <= width
+    }
+
+    /// The origin and size of each view, from the leading edge.
+    ///
+    /// - Parameters:
+    ///   - subviews: The value, and "Held" while held.
+    ///   - width: The width offered, or `nil` for any.
+    /// - Returns: The frames.
+    private func viewFrames(_ subviews: Subviews, width: CGFloat?) -> [CGRect] {
+        var frames: [CGRect] = []
+        if isOneLine(subviews, width: width) {
+            let views = subviews.map { $0.dimensions(in: .unspecified) }
+            let baseline = views.map { $0[.firstTextBaseline] }.max() ?? 0
+            var x: CGFloat = 0
+            for view in views {
+                frames.append(CGRect(x: x, y: baseline - view[.firstTextBaseline], width: view.width, height: view.height))
+                x += view.width + spacing
+            }
+            return frames
+        }
+        var y: CGFloat = 0
+        for subview in subviews {
+            let size = subview.sizeThatFits(ProposedViewSize(width: width, height: nil))
+            frames.append(CGRect(origin: CGPoint(x: 0, y: y), size: size))
+            y += size.height + lineSpacing
+        }
+        return frames
+    }
+
+    /// The size of the line, or of the two lines.
+    ///
+    /// - Parameters:
+    ///   - proposal: The proposed size.
+    ///   - subviews: The value, and "Held" while held.
+    ///   - cache: Unused.
+    /// - Returns: The size.
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let frames = viewFrames(subviews, width: proposal.width)
+        return CGSize(width: frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
+    }
+
+    /// Places the value and "Held" from the leading edge.
+    ///
+    /// - Parameters:
+    ///   - bounds: Where to place them.
+    ///   - proposal: The proposed size.
+    ///   - subviews: The value, and "Held" while held.
+    ///   - cache: Unused.
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (subview, frame) in zip(subviews, viewFrames(subviews, width: proposal.width)) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
     }
 }
 
