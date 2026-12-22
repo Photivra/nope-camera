@@ -3126,14 +3126,6 @@
       "comment" : "Switch and its Voice Control name: night mode stays on after leaving Astro, the night sky drive mode, instead of going back off. Night Mode and Astro are names of the app's features; use their translations.",
       "extractionState" : "manual"
     },
-    "Keep Readout in Clean View" : {
-      "comment" : "Switch, and choice in the quick-controls tray: the live camera readout stays on screen when clean view hides the other controls.",
-      "extractionState" : "manual"
-    },
-    "Keeps the readout on screen when the other controls are hidden." : {
-      "comment" : "Explains the Keep Readout in Clean View switch. Clean view hides every control but the shutter.",
-      "extractionState" : "manual"
-    },
     "Last Photo" : {
       "comment" : "VoiceOver name of the small picture beside the shutter: the last photo taken in this session.",
       "extractionState" : "manual"
@@ -3577,10 +3569,6 @@
     },
     "Picture unavailable" : {
       "comment" : "Shown in the compare view where a photo couldn't be decoded for display.",
-      "extractionState" : "manual"
-    },
-    "Pinned" : {
-      "comment" : "Value of the Readout tile in the Quick Menu: the live camera readout is on and stays on screen in clean view. Short: it sits in a small tile.",
       "extractionState" : "manual"
     },
     "Pointing down, not level" : {

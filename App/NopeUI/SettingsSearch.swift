@@ -160,8 +160,6 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case overlaysHistogram = "settings.overlays.histogram"
     /// Live Camera Readout, on Viewfinder Overlays.
     case overlaysLiveReadout = "settings.overlays.liveReadout"
-    /// Keep Readout in Clean View, on Viewfinder Overlays (shown while the readout is on).
-    case overlaysKeepReadout = "settings.overlays.keepReadout"
     /// Zebras, on Viewfinder Overlays (issue #207; design 12.4).
     case overlaysZebras = "settings.overlays.zebras"
     /// Zebra Level, on Viewfinder Overlays (shown while zebras are on).
@@ -267,7 +265,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved, .detailsPictureStyleName:
             .details
         case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysHistogram,
-            .overlaysLiveReadout, .overlaysKeepReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
+            .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
         }
@@ -293,7 +291,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .privacy
         case .camera, .fastShutter, .focusOnFaces, .shootingModes, .pinch, .showNoRAWOnLensButtons, .shutterSound: .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
-            .overlaysFocusPeaking, .overlaysHistogram, .overlaysLiveReadout, .overlaysKeepReadout, .overlaysZebras,
+            .overlaysFocusPeaking, .overlaysHistogram, .overlaysLiveReadout, .overlaysZebras,
             .overlaysZebraLevel, .overlaysFalseColor,
             .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn,
             .dimAfter, .liveActivity:
@@ -725,8 +723,6 @@ enum SettingsText {
     static let histogram = LocalizedStringResource("Histogram", bundle: bundle, comment: "Name of the live brightness histogram over the picture, and of its switch.")
     /// "Live Camera Readout".
     static let liveReadout = LocalizedStringResource("Live Camera Readout", bundle: bundle, comment: "Name of the optional overlay that lists the camera's live technical values (shutter, ISO, focus, white balance, and so on), and of its switch.")
-    /// "Keep Readout in Clean View".
-    static let keepReadout = LocalizedStringResource("Keep Readout in Clean View", bundle: bundle, comment: "Switch, and choice in the quick-controls tray: the live camera readout stays on screen when clean view hides the other controls.")
     /// "Show Processed Marker".
     static let showProcessedMarker = LocalizedStringResource("Show Processed Marker", bundle: bundle, comment: "Switch and its Voice Control name: whether the camera shows the Processed marker before a photo on a lens that can't save RAW. \"Processed\" is the marker's word; use the same translation. RAW is a file format name.")
     /// "Show No RAW on Lens Buttons" (issue #267, string 529).
@@ -843,7 +839,6 @@ enum SettingsText {
         case .overlaysFocusPeaking: focusPeaking
         case .overlaysHistogram: histogram
         case .overlaysLiveReadout: liveReadout
-        case .overlaysKeepReadout: keepReadout
         case .overlaysZebras: FalseColorText.zebrasTitle
         case .overlaysZebraLevel: FalseColorText.zebraLevelTitle
         case .overlaysFalseColor: FalseColorText.falseColorTitle

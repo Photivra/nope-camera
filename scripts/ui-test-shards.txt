@@ -621,11 +621,9 @@
 9 1 OverlayUITests/testGridStyleTextGrowsAtEveryTextSize 116 90
 3 4 OverlayUITests/testHistogramAndReadoutShowWithTheManualControls 21 17
 4 3 OverlayUITests/testHistogramShowsInFullAuto 10 9
-5 4 OverlayUITests/testKeepReadoutTextGrowsAtEveryTextSize 115 121
 7 4 OverlayUITests/testLiveAidsAtTheLargestTextSizeAndRightToLeft 38 29
 7 6 OverlayUITests/testOverlaySettingsAndManualTools 78 65
 3 1 OverlayUITests/testOverlaySettingsAtTheLargestTextSize 120 94
-2 2 OverlayUITests/testPinnedReadoutStaysInCleanView 40 40
 2 2 OverlapUITests/testADialAndACardKeepTheShutterOnScreen 14 11
 8 - NopeAppUITests/testSwitchCameraTakesTheFrontCameraBesideTheDisplay 25 -
 6 - NopeAppUITests/testOnTheDuoSimulatorTheClosedHingeTakesTheOuterFrontCamera 1 -

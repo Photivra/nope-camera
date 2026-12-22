@@ -142,7 +142,7 @@ most private save settings, `SaveSettings()`, whatever the factory snapshot hold
 | Manual controls shown (`showsManualControls`) | Off |
 | Start in clean view (`startsInCleanView`) | Off |
 | Last photo opens (`lastPhotoOpens`) | `.photos` |
-| Grid, level, focus peaking, histogram, live readout, zebras, false color (`overlays`) | All off; grid style thirds, zebra level clipping, readout not pinned |
+| Grid, level, focus peaking, histogram, live readout, zebras, false color (`overlays`) | All off; grid style thirds, zebra level clipping |
 | Fast shutter (`fastShutter`) | `.handheld` |
 | Flash (`flashMode`) | Off |
 | Torch level (`torchLevel`) | 0.25 |

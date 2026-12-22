@@ -37970,6 +37970,17 @@ static let removedBurstLimit: String
 The key of the burst count setting, which 1.0.0 stored (issue #121) and 1.1.0 removed (issue
 #180). A 1.0.0 value is deleted at launch (``retiredKeys``) and ignored in a preset.
 
+## `NopeSettings/Key/removedReadoutPin`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let removedReadoutPin: String
+```
+
+The key of Keep Readout in Clean View, which 1.0.0 and 1.1.0 stored (issue #52) and
+1.2.0 removed. A stored value is deleted at launch (``retiredKeys``) and ignored in a preset.
+
 ## `NopeSettings/Key/retiredKeys`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -39260,19 +39271,6 @@ Sets what a pinch on the viewfinder does, and saves the change.
 
 - Parameter action: Switch Lenses or Off.
 
-## `NopeSettings/setPinsLiveReadout(_:)`
-
-public, declared in `Sources/NopeCore/OverlayOptions.swift`
-
-```swift
-@MainActor func setPinsLiveReadout(_ isOn: Bool)
-```
-
-Pins the live camera readout so it stays in clean view, or unpins it, and saves the
-change.
-
-- Parameter isOn: Whether the readout stays in clean view.
-
 ## `NopeSettings/setRAWPairing(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -40483,16 +40481,6 @@ static let gridStyle: String
 
 The grid style, a ``GridStyle`` raw value.
 
-## `OverlayOptions/Key/pinsLiveReadout`
-
-internal, declared in `Sources/NopeCore/OverlayOptions.swift`
-
-```swift
-static let pinsLiveReadout: String
-```
-
-Whether the live camera readout stays in clean view, a Boolean.
-
 ## `OverlayOptions/Key/removedSpiralPlacement`
 
 internal, declared in `Sources/NopeCore/OverlayOptions.swift`
@@ -40630,17 +40618,6 @@ var isAnyOn: Bool { get }
 
 Whether any overlay is on, for the settings row's summary.
 
-## `OverlayOptions/pinsLiveReadout`
-
-public, declared in `Sources/NopeCore/OverlayOptions.swift`
-
-```swift
-var pinsLiveReadout: Bool
-```
-
-Whether the live camera readout stays shown in clean view ("pinned"); otherwise clean
-view hides it with the other controls. Off by default.
-
 ## `OverlayOptions/places`
 
 public, declared in `Sources/NopeCore/OverlayOptions.swift`
@@ -40733,8 +40710,8 @@ public, declared in `Sources/NopeCore/OverlayOptions.swift`
 func showsLiveReadout(inCleanView isCleanView: Bool) -> Bool
 ```
 
-Whether the live camera readout is shown on a camera screen: when it is on, and in clean
-view only when it is pinned (issue #52).
+Whether the live camera readout is shown on a camera screen: when it is on, and not
+in clean view, which hides it with the other controls (issue #52).
 
 - Parameter isCleanView: Whether clean view is on.
 - Returns: `true` if the readout is shown.

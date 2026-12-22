@@ -3497,7 +3497,6 @@ NopeCore	NopeSettings/setOverlayPlace(_:for:in:)	@MainActor func setOverlayPlace
 NopeCore	NopeSettings/setOverlays(_:)	@MainActor func setOverlays(_ options: OverlayOptions)
 NopeCore	NopeSettings/setPhotoSize(_:for:)	@MainActor func setPhotoSize(_ size: PhotoDimensions, for lens: Lens)
 NopeCore	NopeSettings/setPinch(_:)	@MainActor func setPinch(_ action: PinchAction)
-NopeCore	NopeSettings/setPinsLiveReadout(_:)	@MainActor func setPinsLiveReadout(_ isOn: Bool)
 NopeCore	NopeSettings/setRAWPairing(_:)	@MainActor func setRAWPairing(_ pairing: RAWPairing)
 NopeCore	NopeSettings/setRemovesAllOptionalDetails(_:)	@MainActor func setRemovesAllOptionalDetails(_ isOn: Bool)
 NopeCore	NopeSettings/setShootingMode(_:isShown:)	@MainActor func setShootingMode(_ mode: ShootingMode, isShown: Bool)
@@ -3624,7 +3623,6 @@ NopeCore	OverlayOptions	struct OverlayOptions
 NopeCore	OverlayOptions/gridStyle	var gridStyle: GridStyle
 NopeCore	OverlayOptions/init()	init()
 NopeCore	OverlayOptions/isAnyOn	var isAnyOn: Bool { get }
-NopeCore	OverlayOptions/pinsLiveReadout	var pinsLiveReadout: Bool
 NopeCore	OverlayOptions/places	var places: OverlayPlaces
 NopeCore	OverlayOptions/showsFalseColor	var showsFalseColor: Bool
 NopeCore	OverlayOptions/showsFocusPeaking	var showsFocusPeaking: Bool

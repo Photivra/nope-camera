@@ -4,8 +4,8 @@ title: Histogram and Live Camera Readout
 summary: A brightness graph of the preview, and a list of the camera's live values over the picture.
 kind: reference
 keywords: histogram, clipping, blown highlights, overexposed, underexposed, stats, readout, exif, values, technical, nerd
-index: Histogram = settings.overlays.histogram; Highlights clipped > #histogram; Shadows clipped > #histogram; Clipping, in the preview > #histogram; Live Camera Readout = settings.overlays.liveReadout; Readout, in Q > #readout = q.liveReadout; Keep Readout in Clean View = settings.overlays.keepReadout
-settings: settings.overlays.histogram, settings.overlays.liveReadout, settings.overlays.keepReadout
+index: Histogram = settings.overlays.histogram; Highlights clipped > #histogram; Shadows clipped > #histogram; Clipping, in the preview > #histogram; Live Camera Readout = settings.overlays.liveReadout; Readout, in Q > #readout = q.liveReadout
+settings: settings.overlays.histogram, settings.overlays.liveReadout
 controls: q.liveReadout
 since: 1.0.0
 related: viewfinder-overlays, manual-controls, manual-tools, move-overlays
@@ -33,14 +33,11 @@ the other controls.
 {ui:The camera's live values, such as shutter, ISO, focus and white balance.} It also
 names the lens and the format of the next photo.
 
-- In Q: tap **Q**, then **{ui:Readout}**, and choose **{ui:Off}**, **{ui:On}** or
-  **{ui:Keep Readout in Clean View}**.
-- In [Viewfinder Overlays](settings:settings.overlays.liveReadout). While it is on,
-  [Keep Readout in Clean View](settings:settings.overlays.keepReadout) shows below it.
+- In Q: tap **Q**, then **{ui:Readout}**.
+- In [Viewfinder Overlays](settings:settings.overlays.liveReadout).
 - In **{ui:Manual Tools}**, under **{ui:Live Aids}**.
 
-{ui:Keeps the readout on screen when the other controls are hidden.} Without it, the
-readout hides with the controls.
+The readout hides with the other controls.
 
 ## Good to know {#notes}
 

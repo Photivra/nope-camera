@@ -955,10 +955,9 @@ legend and the readout take a touch, to be moved (below); every other touch reac
 - **Live camera readout** ("stats for nerds"): the values AVFoundation reports
   (`CameraStatsReading`), built from the camera readings' own key-value observations (at most
   four a second) while the readout is shown; no second set of observations and no video. Hidden
-  in clean view unless pinned (`OverlayOptions.pinsLiveReadout`, "Keep Readout in Clean View",
-  `OverlayOptions.showsLiveReadout(inCleanView:)`).
+  in clean view (`OverlayOptions.showsLiveReadout(inCleanView:)`).
 - **Moving the histogram, legend and readout** (issue #259; `docs/design/release-1.2.md`,
-  section 13, decision 171 (b)): each can be dragged after a touch and hold, or moved with the
+  section 13, decision 171 (b)): each can be dragged, or moved with the
   Move actions, and stays where it is dropped. Where it may stay is decided in `NopeCore` by
   `OverlayPlacement` (inside the picture, a margin from its edges, off every control and other
   overlay; the nearest free place when dropped on one; steps of a tenth of the picture), with no
