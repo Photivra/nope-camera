@@ -365,7 +365,10 @@ unless its row says so. Questions V15 to V18 were decided on 2026-12-21 (plan, s
   (0.5, 1, 2, 5, 10, 30, 60 seconds), off by default. Frames are taken at the interval and the file
   plays at 30 fps; the format line says "Time-lapse, 1 frame every 2 s" (VT60). Each frame is taken as is at the chosen interval and written to the file in the chosen format, Log allowed; nothing is merged (V17, decided 2026-12-21).
   Exposure follows the person's manual settings, so a fixed exposure gives no flicker; auto
-  exposure is allowed and the Help topic explains the flicker it can cause.
+  exposure is allowed and the Help topic explains the flicker it can cause. **A time-lapse
+  records no sound** (V36, decided 2026-12-22): the meter's place reads "No sound", the Sound row
+  is dimmed with "Time-lapse records no sound." (VT90), and the microphone is not used or asked
+  for.
 - **Timecode** (group VN): every recording carries a timecode track, generated with
   `AVCaptureTimecodeGenerator` (iOS 26). The source is the time of day by default (V15, decided 2026-12-21); Settings › Video › Timecode offers Time of Day or From Zero (each clip starts at 00:00:00:00), and MIDI timecode where the device offers it. The elapsed time on screen can show
   timecode instead (Settings › Video › Show Timecode, off). **Assumption:** the movie output writes
@@ -418,7 +421,7 @@ values, defaults and decisions:
 
 | Row | Values | Default | Decision |
 | --- | --- | --- | --- |
-| Format | Every format the lens in use offers, least processed first, each with its one-line label; on a lens with Log or RAW, one non-log profile, the most unprocessed the device has, is offered beside them (V12), labelled "Standard · least processed" | Apple Log where the lens has it (ProRes if the storage can take it, else HEVC); else the non-log profile | V1, V5, V12, V13 |
+| Format | Every format the lens in use offers, least processed first, each with its one-line label; on a lens with Log or RAW, one non-log profile, the most unprocessed the device has, is offered beside them (V12), labelled "HEVC · Processed", the same words as the format line, with the line under the row "The least processed standard video this device records." (V39, decided 2026-12-22). A format that needs an external drive while none is connected stays in the list, dimmed, with "Connect an external drive to record ProRes RAW." (VT95; V35, decided 2026-12-22); the camera records the next format until a drive is connected | Apple Log where the lens has it (ProRes if the storage can take it, else HEVC); else the non-log profile | V1, V5, V12, V13 |
 | Resolution | The device's sizes for that format (Open Gate, 4K, 1080p) | Largest | V5 |
 | Frame Rate | The format's rates (24, 25, 30, 60, ...) | 30 | V5 |
 | Sound | On / Off; when on, Stereo / Mono where both exist | On, stereo where offered | V3 |
@@ -509,13 +512,14 @@ processes (H strings VT11 to VT14), then:
 | Case | What the person sees (strings) | Recording |
 | --- | --- | --- |
 | Storage low (under 2 minutes left) | Banner "Space for about 1 minute" (VT18) | Continues |
-| Storage full | "Recording stopped: storage is full. What was recorded is saved." (VT19) | Stopped, saved |
+| Storage full | "Recording stopped: storage is full. What was recorded is saved. Free up space to record again." (VT19; V40) | Stopped, saved |
 | Too hot (thermal serious) | "Phone is getting hot. Recording may stop." (VT20) | Continues |
-| Too hot (critical) | "Recording stopped because the phone is too hot. What was recorded is saved." (VT21) | Stopped, saved |
+| Too hot (critical) | "Recording stopped because the phone is too hot. What was recorded is saved. Let it cool before you record again." (VT21; V40) | Stopped, saved |
 | Interrupted (call, app left) | On return: "Recording stopped when you left the camera. What was recorded is saved." (VT22) | Stopped, saved |
-| Drive removed | "Recording stopped: the drive was removed. What was recorded is on the drive." (VT23) | Stopped, kept on the drive (VS4) |
+| Drive removed | "Recording stopped: the drive was removed. What was recorded is on the drive. Connect it again, or choose This iPhone in Record To." (VT23; V40) | Stopped, kept on the drive (VS4) |
 | Saved | "Video saved" / "Video saved, signed" (VT24, VT25) | |
-| Not signed | "Video saved, not signed" with the reason (VT26), as for photos | |
+| Not signed | "Video saved, not signed" with the reason (VT26), as for photos; the reason ends with what to do where there is something to do (V40) | |
+| Battery low | At 10% and not charging, a banner: "Battery is low. Stop soon so the recording is saved." (VT64; V37, decided 2026-12-22). It stays until the recording stops or the phone is charging. The app does not stop the recording by itself. No battery level is saved | Recording goes on |
 | Metadata could not be removed | "Video not saved: it held details Photivra Nope Camera could not remove." (VT27) | Deleted |
 
 None disappears on a timer; each stays until announced and dismissed (AGENTS.md, "Motion and
@@ -546,7 +550,7 @@ timing").
 | VT18 to VT27 | Warnings and results | As section 8 |
 | VT28 | Drive indicator | Drive |
 | VT29 | Drive indicator, recording | Recording to %@ |
-| VT30 | Drive indicator, missing | Drive not connected |
+| VT30 | Drive indicator, missing | Drive not connected. Connect it, or choose This iPhone in Record To. (V40) |
 | VT31 | Result | Video saved to %@ |
 | VT32 | Video settings | Red Frame While Recording |
 | VT33 | Red Frame While Recording explanation | Shows a red frame around the picture while recording, so you can see it from a distance. |

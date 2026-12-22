@@ -437,7 +437,7 @@ new layout.
   bar that is on top as the iPhone is held; the audio meter sits in the other bar. Nothing
   covers the picture, and the shooting modes row's place stays empty in Video. With open gate
   (4:3), which leaves no bars, they stay in their upright places and turn, as the RAW label
-  does. Drawn over a screenshot of the app held sideways, not run on a device.
+  does (V41, decided 2026-12-22). Drawn over a screenshot of the app held sideways, not run on a device.
 - **iPad:** the switch and the format line take the place of the shooting mode capsule (issue
   293); the format line can be one line at regular width. Settings › Video is a page of the
   Settings popover. Split View and Stage Manager: recording goes on while the window is resized.
@@ -712,7 +712,7 @@ Figure: [site-store.html](release-1.3/site-store.html).
 
 ## 14. Decisions for the maintainer, and what stays open
 
-Each is asked one at a time. V20 to V26 were answered on 2026-12-21, V27 to V33 on 2026-12-22.
+Each is asked one at a time. V20 to V26 were answered on 2026-12-21, V27 to V41 on 2026-12-22.
 
 | # | Question | Recommended | Other options |
 | --- | --- | --- | --- |
@@ -730,11 +730,20 @@ Each is asked one at a time. V20 to V26 were answered on 2026-12-21, V27 to V33 
 | V31 | Can manual values be changed while recording? | **Decided 2026-12-22, as recommended:** yes, all of them; white balance stays locked for ProRes RAW (part 1 section 4) | Only focus and exposure compensation; nothing, with the readouts dimmed |
 | V32 | Where do "REC", the format line and the audio meter go when the iPhone is held sideways? | **Decided 2026-12-22, as recommended:** in the bars beside the picture (section 8) | In their upright places, turned, with the format line wrapping along the short edge |
 | V33 | Where can a DaVinci Resolve log table be used (#393)? | **Decided 2026-12-22, as recommended:** as the Viewfinder Look for Log video only; the recording is never changed (part 1 section 5) | Also as a picture style for photos and HEVC video; also recorded into Log video (against V9) |
+| V34 | What if iOS writes details into a video that the app can't switch off (VS1)? | **Decided 2026-12-22, in the maintainer's words:** they are documented as details that can't be switched off, as the photo ones are in `docs/PRIVACY.md`; the file is not rewritten and the format is not dropped (plan 3.2) | Rewriting each recording to remove them; not offering the format |
+| V35 | How does ProRes RAW appear when it needs a drive and none is connected? | **Decided 2026-12-22, as recommended:** in the Format list, dimmed, with the reason (VT95) | Hidden until a drive is connected; selectable, with the record button asking for the drive |
+| V36 | Does a time-lapse record sound (F19)? | **Decided 2026-12-22, as recommended:** no | Sound as a choice, at normal speed |
+| V37 | Does the app warn about a low battery while recording (F10)? | **Decided 2026-12-22, as recommended:** a banner at 10% and not charging; the app does not stop the recording itself | Also stopping and saving at 3%; no warning |
+| V38 | Is there a control that opens the camera in Video (section 10)? | **Decided 2026-12-22, as recommended:** yes, "Open nope. in Video" (VT83); it never starts recording | One that also starts recording; no new control |
+| V39 | One label for HEVC (F12)? | **Decided 2026-12-22, as recommended:** "HEVC · Processed" in Format and in the format line, with "The least processed standard video this device records." under the row | Keeping "Standard · least processed" in Format |
+| V40 | Do the stop messages say what to do next (F4)? | **Decided 2026-12-22, as recommended:** yes, the texts of F4 | Keeping them short |
+| V41 | Where do "REC" and the format line go for open gate held sideways? | **Decided 2026-12-22, as recommended:** in their upright places, turned | On a solid strip over the picture's edge |
 
 **Changes made to part 1 with the answers (2026-12-21):** the names of V25; "color" (also in the
 plan); the Live Aids places of V21; the dimming note of V26; a pointer from its settings table to
-the groups of section 6. **Still proposals of this page,** not yet in part 1: the messages of F4,
-the battery banner of F10, the single HEVC label of F12 and the time-lapse sound rule of F19.
+the groups of section 6. The proposals this page still held were decided on 2026-12-22 (V34 to V41) and are in part 1:
+the messages of F4 (V40), the battery banner of F10 (V37), the single HEVC label of F12 (V39),
+the time-lapse sound rule of F19 (V36) and the control of section 10 (V38).
 
 **Added to the plan's groups if accepted** (sizes as the plan's): VU gains the saving state and
 the layout rules (S); a new group **VV**, the viewer page and What's in This Video (M); VW gains
@@ -783,3 +792,4 @@ the watch states, the control and the actions (S); VH gains the topic list, stor
 | VT92 | Recording action, Photo Only (V29) | The camera is set to Photo Only. Change Camera in Settings, Shooting Modes. |
 | VT93 | Photo While Recording row, Video Only (V29) | The camera is set to Video Only. |
 | VT94 | Setting and its values (V29) | Camera: Photo and Video; Photo Only; Video Only |
+| VT95 | Format row, drive needed and not connected (V35) | Connect an external drive to record ProRes RAW. |
