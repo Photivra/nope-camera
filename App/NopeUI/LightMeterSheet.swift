@@ -493,7 +493,10 @@ struct LightMeterSheet: View {
                     Text("Resume", bundle: .module, comment: "Light Meter page: button that returns from a held reading to the live one.")
                 }
             }
-            .lineLimit(1)
+            // One line beside the reading; under it, at the accessibility sizes, the word may
+            // wrap: held to one line there, the audit found its size partially unsupported
+            // (PR 392, iPad).
+            .lineLimit(fullWidth ? nil : 1)
             .frame(maxWidth: fullWidth ? .infinity : nil)
         }
         .controlSize(.large)
