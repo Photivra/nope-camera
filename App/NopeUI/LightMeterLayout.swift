@@ -4,11 +4,11 @@ import SwiftUI
 /// maintainer, 2026-12-22: on an iPhone held sideways the single column showed only the reading,
 /// and the calculation needed scrolling).
 enum LightMeterLayout: Equatable {
-    /// One scrolling column: the picture and reading, then Calculate, then What This Measures.
+    /// One scrolling column: the picture and reading, then Calculate.
     case column
 
     /// Two columns: the live picture alone on the leading side; the reading with Hold, Metering,
-    /// For This Photo, Calculate and What This Measures on the trailing side, each column
+    /// For This Photo and Calculate on the trailing side, each column
     /// scrolling on its own.
     case sideBySide
 

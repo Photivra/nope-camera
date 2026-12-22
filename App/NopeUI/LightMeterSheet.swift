@@ -13,7 +13,7 @@ import SwiftUI
 /// This Photo, the manual values that would bring the meter to 0, each with Use; the group for
 /// another camera, the shutter, the aperture or the ISO worked out from the other two (issue
 /// #256), with no heading of its own (issue #244; `docs/design/release-1.1-final.md`, section
-/// 21): its first row, Calculate, says what it is for; and What This Measures, its limits in plain words. It reads the
+/// 21): its first row, Calculate, says what it is for. What the meter measures and its limits are in Help, behind the page's "?" (the maintainer, 2026-12-22). It reads the
 /// model's reading and makes no hardware call of its own; it adds no processing, saves nothing
 /// and writes nothing to a photo.
 ///
@@ -25,8 +25,8 @@ import SwiftUI
 ///
 /// | State | What it shows |
 /// | --- | --- |
-/// | Manual Controls off (from Q) | The picture, the reading, Hold, Metering with a footer that says it applies only while the page is open, the group for another camera, What This Measures; no For This Photo |
-/// | Manual Controls on, no manual shutter or ISO | The reading, Metering, the group for another camera, What This Measures |
+/// | Manual Controls off (from Q) | The picture, the reading, Hold, Metering with a footer that says it applies only while the page is open, the group for another camera; no For This Photo |
+/// | Manual Controls on, no manual shutter or ISO | The reading, Metering, the group for another camera |
 /// | A manual shutter or ISO | The same, with For This Photo above the group for another camera |
 /// | Spot | The line "Tap the picture to move the spot." under the picture; a tap moves the square and the reading follows |
 /// | Held | The reading and every value from it stay; "Held" beside it; the button reads Resume; the picture keeps running, takes no taps, and its square stays where the reading was taken |
@@ -124,7 +124,7 @@ struct LightMeterSheet: View {
                 HStack(spacing: 0) {
                     NopeForm { pictureSection }
                     NopeForm {
-                        readingSection(includesPicture: false)
+                        readingSection
                         calculationSections
                     }
                 }
@@ -142,7 +142,12 @@ struct LightMeterSheet: View {
 
     /// The picture, the reading with Hold, and Metering.
     @ViewBuilder private var meterSections: some View {
-        readingSection(includesPicture: true)
+        // The picture in a section of its own, so the reading's card has whole rounded corners and
+        // no line runs part way under the picture (the maintainer, 2026-12-22).
+        if showsReading {
+            pictureSection
+        }
+        readingSection
         // With a reading, Metering is in the reading's card (see `readingSection`).
         if showsMetering, !showsReading {
             Section {
@@ -153,7 +158,8 @@ struct LightMeterSheet: View {
         }
     }
 
-    /// For This Photo, the group for another camera, and What This Measures.
+    /// For This Photo and the group for another camera. What the meter measures and its limits are
+    /// in Help, behind the page's "?" (the maintainer, 2026-12-22), and on the Honesty screen.
     @ViewBuilder private var calculationSections: some View {
         if isRunning, let shown, let exposureValue = shown.exposureValue {
             if hasManualExposure {
@@ -161,25 +167,14 @@ struct LightMeterSheet: View {
             }
             anotherCameraSection(exposureValue)
         }
-        Section {
-            LightMeterText.whatThisMeasures
-                .accessibilityIdentifier("lightMeterLimits")
-            LightMeterText.accuracy
-                .accessibilityIdentifier("lightMeterAccuracy")
-        } header: {
-            Text("What This Measures", bundle: .module, comment: "Light Meter page: heading over what the meter measures and its limits.")
-                .accessibilityIdentifier("lightMeterWhatThisMeasures")
-        }
     }
 
     // MARK: - The reading
 
     /// The reading with Hold, the out-of-range message, or the camera's own message when it isn't
     /// running.
-    ///
-    /// - Parameter includesPicture: Whether the picture leads the card (one column), or sits on
-    ///   its own side (side by side).
-    @ViewBuilder private func readingSection(includesPicture: Bool) -> some View {
+
+    @ViewBuilder private var readingSection: some View {
         if !isRunning {
             Section {
                 SessionStatusView(status: model.sessionStatus)
@@ -187,9 +182,6 @@ struct LightMeterSheet: View {
             }
         } else if let shown {
             Section {
-                if includesPicture {
-                    pictureAndHint
-                }
                 readingAndHold(shown)
                 if showsMetering {
                     meteringPicker
@@ -202,7 +194,8 @@ struct LightMeterSheet: View {
         }
     }
 
-    /// The picture alone, for the leading side of the side-by-side layout.
+    /// The live picture in a section of its own: above the reading in one column, alone on the
+    /// leading side side by side.
     private var pictureSection: some View {
         Section {
             pictureAndHint
@@ -221,7 +214,7 @@ struct LightMeterSheet: View {
     }
 
     /// Whether the page shows a reading, so Metering joins its card (the maintainer,
-    /// 2026-12-22: everything but What This Measures on one iPhone screen).
+    /// 2026-12-22: the whole page on one iPhone screen).
     private var showsReading: Bool {
         isRunning && shown != nil
     }
@@ -563,7 +556,7 @@ struct LightMeterSheet: View {
 
     /// Calculate, the values given and the value worked out. No heading (issue #244): its rows
     /// say what the group is for, and the standard space between
-    /// groups sets it apart. The Headings rotor stops at For This Photo and What This Measures.
+    /// groups sets it apart. The Headings rotor stops at For This Photo.
     ///
     /// Calculate comes first, in all three choices (the maintainer, 2026-12-22, replacing
     /// decision 190 (a)): first what is worked out, then the two given values as menus in the
@@ -715,13 +708,13 @@ enum LightMeterText {
 
     /// What the meter measures and its limits (string 180). Honesty wording.
     static var whatThisMeasures: Text {
-        Text("The light reflected from the scene, as the camera's own exposure meter reads it through the selected lens. It assumes an average scene: snow, backlight or a dark stage can mislead it. It is not an incident meter and is not calibrated against a reference. Flash isn't measured.", tableName: "Honesty", bundle: .module, comment: "Light Meter page, What This Measures, and the Honesty screen's Light Meter entry. A reflected-light meter measures light coming from the subject; an incident meter measures light falling on it. Never claim more accuracy than this. Draft wording for the Honesty review (issue #184).")
+        Text("The light reflected from the scene, as the camera's own exposure meter reads it through the selected lens. It assumes an average scene: snow, backlight or a dark stage can mislead it. It is not an incident meter and is not calibrated against a reference. Flash isn't measured.", tableName: "Honesty", bundle: .module, comment: "Help's Light Meter topic and the Honesty screen's Light Meter entry. A reflected-light meter measures light coming from the subject; an incident meter measures light falling on it. Never claim more accuracy than this. Draft wording for the Honesty review (issue #184).")
     }
 
     /// The accuracy sentence (string 293) until device check 33 gives a measured number; then
     /// string 247 by the thresholds of the plan's 4.4.
     static var accuracy: Text {
-        Text("Readings are approximate.", tableName: "Honesty", bundle: .module, comment: "Light Meter page and the Honesty screen's Light Meter entry: the accuracy sentence. No number until the readings are checked against a reference meter. Draft wording for the Honesty review (issue #184).")
+        Text("Readings are approximate.", tableName: "Honesty", bundle: .module, comment: "Help's Light Meter topic and the Honesty screen's Light Meter entry: the accuracy sentence. No number until the readings are checked against a reference meter. Draft wording for the Honesty review (issue #184).")
     }
 
     /// "Too dark to meter" (string 182). Honesty wording.
