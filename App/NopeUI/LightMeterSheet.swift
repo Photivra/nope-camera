@@ -68,6 +68,11 @@ struct LightMeterSheet: View {
     /// The page's size, for the picture's shape and height.
     @State private var pageSize = CGSize.zero
 
+    /// The size of Hold or Resume beside the reading's first line: the first line keeps clear of
+    /// it, and the lines under it take the card's whole width (PR 392's audit found the reading's
+    /// texts cut when the whole reading shared the row with the button).
+    @State private var holdSize = CGSize.zero
+
     /// Creates the page.
     ///
     /// - Parameters:
@@ -248,14 +253,17 @@ struct LightMeterSheet: View {
             reading
             holdButton(fullWidth: true)
         } else {
-            HStack(alignment: .center, spacing: NopeSpace.s) {
-                reading
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                holdButton(fullWidth: false)
-                    // Its own width and height: without this the button took the row's height.
-                    .fixedSize()
-                    .layoutPriority(1)
-            }
+            // Hold or Resume beside the first line only, centered on it; the first line keeps
+            // clear of the button, and what is under it wraps at the card's whole width.
+            reading
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: Alignment(horizontal: .trailing, vertical: .readingFirstLine)) {
+                    holdButton(fullWidth: false)
+                        // Its own width and height: without this the button took the row's height.
+                        .fixedSize()
+                        .onGeometryChange(for: CGSize.self) { $0.size } action: { holdSize = $0 }
+                        .alignmentGuide(.readingFirstLine) { $0[VerticalAlignment.center] }
+                }
         }
     }
 
@@ -383,19 +391,42 @@ struct LightMeterSheet: View {
     /// - Parameter reading: The reading shown.
     private func exposureValueRow(_ reading: MeterReading) -> some View {
         VStack(alignment: .leading, spacing: NopeSpace.xxs) {
-            HStack(alignment: .firstTextBaseline, spacing: NopeSpace.s) {
+            // "Held" under the value at the accessibility sizes, where beside it the word was
+            // squeezed and the audit found its size partially unsupported (PR 392, iPad).
+            firstLineLayout {
                 Text(verbatim: reading.exposureValue.map(MeterText.exposureValue) ?? "")
                     .font(.largeTitle.weight(.semibold).monospacedDigit())
+                    // Its whole width: beside "Held" and Resume the row offered it a little less,
+                    // and the audit found the value cut although it was drawn whole (PR 392).
+                    .fixedSize()
                 if held != nil {
                     heldLabel
                 }
             }
+            .modifier(ReadingFirstLine(holdSize: besideHold))
             Text("at ISO 100 · reflected light", bundle: .module, comment: "Light Meter page, under the exposure value: the value is given for ISO 100 and measures the light reflected from the scene.")
                 .font(.subheadline)
                 .foregroundStyle(SecondaryText())
+                // Under the first line at the card's whole width, and wraps rather than being
+                // cut at the larger text sizes (PR 392's audit found it cut to one line).
+                .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("lightMeterReading")
+    }
+
+    /// The size of Hold beside the first line, or zero at the accessibility sizes, where the
+    /// button is under the reading.
+    private var besideHold: CGSize {
+        dynamicTypeSize.isAccessibilitySize ? .zero : holdSize
+    }
+
+    /// The reading's first line: the value with "Held" beside it, or under it at the
+    /// accessibility sizes.
+    private var firstLineLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: NopeSpace.xxs))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: NopeSpace.s))
     }
 
     /// "Held", beside a held reading.
@@ -415,10 +446,12 @@ struct LightMeterSheet: View {
             HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
                 (isDark ? LightMeterText.tooDark : LightMeterText.tooBright)
                     .font(.title3.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
                 if held != nil {
                     heldLabel
                 }
             }
+            .modifier(ReadingFirstLine(holdSize: besideHold))
             NoticeLine(severity: .warning, sentence: LightMeterText.endOfRange)
         }
         .accessibilityElement(children: .combine)
@@ -459,13 +492,22 @@ struct LightMeterSheet: View {
                     Text("Resume", bundle: .module, comment: "Light Meter page: button that returns from a held reading to the live one.")
                 }
             }
-            .lineLimit(1)
+            // One line beside the reading; under it, at the accessibility sizes, the word may
+            // wrap: held to one line there, the audit found its size partially unsupported
+            // (PR 392, iPad).
+            .lineLimit(fullWidth ? nil : 1)
             .frame(maxWidth: fullWidth ? .infinity : nil)
         }
         .controlSize(.large)
         .nopeHitTarget()
         .accessibilityIdentifier("lightMeterHold")
-        if held == nil {
+        if held == nil, isNightMode {
+            // In night mode the system's bordered fill is the tint under the red multiply, and
+            // the red word on it measured 3.79:1 (PR 392's audit). The app's own night look for a
+            // control that is off: the full night red on the near-black control fill, outlined
+            // (``NopeControlAppearance``), as the camera's buttons are.
+            button.buttonStyle(NopeCapsuleStyle(size: NopeSize.capsuleLarge))
+        } else if held == nil {
             button.buttonStyle(.bordered)
         } else {
             // The app's selected colors (``NopeColor/primaryActionFill`` with
@@ -753,6 +795,33 @@ struct LightMeterCalculatorMenu: View {
             }
             .accessibilityIdentifier("lightMeterShutter")
         }
+    }
+}
+
+extension VerticalAlignment {
+    /// The middle of the reading's first line, where Hold or Resume is centered.
+    private enum ReadingFirstLineID: AlignmentID {
+        /// Without the first line, the middle of the view.
+        static func defaultValue(in context: ViewDimensions) -> CGFloat { context[VerticalAlignment.center] }
+    }
+
+    /// The middle of the Light Meter reading's first line.
+    static let readingFirstLine = VerticalAlignment(ReadingFirstLineID.self)
+}
+
+/// The Light Meter reading's first line ("EV 8.4", or "Too dark to meter"): clear of Hold or
+/// Resume on its trailing side, at least as tall as the button, and the line the button is
+/// centered on (``VerticalAlignment/readingFirstLine``).
+private struct ReadingFirstLine: ViewModifier {
+    /// The button's size, or zero where it isn't beside the line.
+    let holdSize: CGSize
+
+    /// The line, kept clear of the button.
+    func body(content: Content) -> some View {
+        content
+            .frame(minHeight: holdSize.height, alignment: .leading)
+            .padding(.trailing, holdSize.width > 0 ? holdSize.width + NopeSpace.s : 0)
+            .alignmentGuide(.readingFirstLine) { $0[VerticalAlignment.center] }
     }
 }
 
