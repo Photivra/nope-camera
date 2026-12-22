@@ -27,7 +27,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - CI: the unit test steps stop a run that prints nothing for 5 minutes and record what its tests were doing, instead of waiting for the job's limit (issue #379).
 - Tests: the signing tests that run the real save pipeline run one at a time; several HEIF encodes at once could leave the system's HEVC encoder with no thread to run on, and the tests hung on GitHub's runner (issue #379).
 - Tests: the watch's last-result chip is measured from the words it draws, and sets its Debug-only value itself; a first narrow layout of the bottom bar could leave it reading "cut" for words drawn whole. The chip test keeps a screenshot when it fails (issue #316).
-- Red Viewfinder: in Night Mode, the live picture now shows brightness in red, so lights of every color stay visible; before, it was the picture's red light only. The screen only: photos keep their colors. Not checked on a device yet (device check 8).
+- Red Viewfinder: in Night Mode, the live picture now shows brightness in red, so lights of every color stay visible; before, it was the picture's red light only. The screen only: photos keep their colors.
 
 ### For developers
 - The code behind the app is a Swift package, NopeKit, with a documented stable interface (`docs/PACKAGE.md`), a guide (`docs/BUILDING-YOUR-OWN-CAMERA.md`) and an example app (`Examples/ExampleCamera/`). `scripts/check-package-api.sh` fails when the stable interface changes without a recorded baseline.

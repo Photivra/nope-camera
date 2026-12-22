@@ -46,6 +46,10 @@ none scripts/build-*
 none scripts/set-copyright-year.sh
 none scripts/source-commit.sh
 none App/NopeAppIntentsUITests/*
+# The example app and the outside consumer build on the package only; no UI test of the app runs
+# them (the example-app and package-consumer steps always run with --affected; issues #202, #206).
+none Examples/*
+none Tools/PackageConsumer/*
 
 # --- Shared by every screen: the whole suite -------------------------------------------------------
 full App/NopeAppUITests/UITestSupport.swift

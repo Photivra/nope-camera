@@ -103,6 +103,19 @@ change docs/Media.xcassets/Contents.json; scope "an asset catalog outside App/" 
 change Package.resolved; scope "Package.resolved" true "$start" "$tip"
 change docs/Sources/notes.md docs/about-Sources.md docs/App/x.md; scope "documents whose paths contain Sources and App" false "$start" "$tip"
 change Sources/NopeKit/README.md; scope "a Markdown file in Sources/" true "$start" "$tip"
+# What the package-consumer and example-app jobs read (issues #202, #206): each is a full run,
+# so the jobs run for it.
+change Package.swift; scope "Package.swift" true "$start" "$tip"
+change Tools/PackageConsumer/Sources/PackageConsumer/ConsumerCamera.swift; scope "the outside consumer's source" true "$start" "$tip"
+change Tools/PackageConsumer/Package.swift; scope "the outside consumer's manifest" true "$start" "$tip"
+change Examples/ExampleCamera/ExampleCamera/ExampleApp.swift; scope "the example app's source" true "$start" "$tip"
+summary_has "the example app is in the app group" "app   Examples/ExampleCamera/ExampleCamera/ExampleApp.swift"
+change Examples/ExampleCamera/README.md; scope "a Markdown file in Examples/" true "$start" "$tip"
+summary_has "a Markdown file in Examples/ is in the app group" "app   Examples/ExampleCamera/README.md"
+change Examples/ExampleCamera/ExampleCamera.xcodeproj/project.pbxproj; scope "the example's project" true "$start" "$tip"
+change scripts/check-brand.sh; scope "the brand check" true "$start" "$tip"
+change scripts/third_party_notices.py; scope "the notices script the example's build runs" true "$start" "$tip"
+change docs/Examples/notes.md; scope "a document whose path contains Examples" false "$start" "$tip"
 
 # A moved file counts at its old and new path.
 g checkout -q --detach "$start"; mkdir -p "$repo/Sources/Moved"; g mv docs/guide.md Sources/Moved/guide.md
@@ -308,6 +321,10 @@ check_workflow() {
   for name in unit-tests docs ui-tests ui-tests-ipad ui-tests-watch; do
     grep -q "^$name"$'\037'".*"$'\037'"yes\$" "$work/jobs" || problems+=("$name must be a reporting job (scripts/ci-required.sh)")
   done
+  # The builds with no Simulator (issues #202, #206) are work jobs: they run on every full run.
+  for name in package-consumer example-app; do
+    grep -q "^$name"$'\037'".*"$'\037'"no\$" "$work/jobs" || problems+=("$name must be a work job of build.yml")
+  done
   if ((${#problems[@]} > 0)); then printf '%s\n' "${problems[@]}"; return 1; fi
 }
 
@@ -335,6 +352,8 @@ sed 's#scripts/ci-required.sh unit-tests #scripts/check-something.sh unit-tests 
 expect_workflow_fails "a required check that stops reporting" "$work/no-report.yml"
 sed "s#if: always()#if: success()#" "$workflow" >"$work/not-always.yml"
 expect_workflow_fails "a reporting job that doesn't always run" "$work/not-always.yml"
+awk '/^  example-app:$/ { skip = 1 } /^  # The UI tests are built once/ { skip = 0 } !skip' "$workflow" >"$work/no-example.yml"
+expect_workflow_fails "a missing example-app job" "$work/no-example.yml"
 
 if ((failures > 0)); then echo "$failures failed"; exit 1; fi
 echo "all passed"

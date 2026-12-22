@@ -5,7 +5,7 @@ import ImageIO
 import Testing
 import UniformTypeIdentifiers
 
-@testable import NopeDevelop
+@_spi(NopeInternals) @testable import NopeDevelop
 
 /// Every file option (issue #57) and the location fields (issue #43), encoded with ImageIO and
 /// opened again: a setting that makes a file that doesn't open isn't offered.

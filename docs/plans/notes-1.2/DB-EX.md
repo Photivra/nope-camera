@@ -127,3 +127,7 @@ reads only the script and the two notice files.
 - The guide (group DG) takes its samples from these sources and its figures from the three
   screens.
 - The example has no UI test (decision 185 (a)) and is outside the coverage gate.
+
+## The maintainer's approval of the text (2026-12-21)
+
+The example's on-screen text is approved as written: the 47 strings of `Localizable.xcstrings`, the Home Screen name and the two permission prompts of `InfoPlist.xcstrings`. The license line stays a placeholder until the legal review (decision 186).

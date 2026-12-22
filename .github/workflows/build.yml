@@ -328,6 +328,64 @@ jobs:
           RELEASE: ${{ needs.release-checks.result }}
         run: scripts/ci-required.sh unit-tests "$SCOPE_RESULT" "$SCOPE_APP" "$WORK" "$RELEASE"
 
+  # The outside-consumer check (issue #202; docs/PACKAGE.md): Tools/PackageConsumer depends on
+  # the package by its path and imports the six products with plain imports only, so it fails to
+  # build when the stable tier loses something a consumer uses. No Simulator. Not a required
+  # check yet: the release pull request adds it (docs/TESTING.md, "Continuous integration").
+  package-consumer:
+    name: package-consumer
+    needs: [scope, c2pa-lib]
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.c2pa-lib.result == 'success' }}
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Get the C2PA library built from source
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: C2PAC.xcframework
+      - name: Unpack the C2PA library
+        run: mkdir -p build/c2pa-lib && (cd build/c2pa-lib && unzip -q ../../C2PAC.xcframework.zip)
+      - name: Tools/PackageConsumer builds for a generic iOS device with plain imports
+        working-directory: Tools/PackageConsumer
+        run: >
+          xcodebuild build -quiet -scheme PackageConsumer -destination 'generic/platform=iOS'
+          -derivedDataPath "$RUNNER_TEMP/package-consumer" CODE_SIGNING_ALLOWED=NO
+
+  # The example app (issue #206, part 5; docs/BUILDING-YOUR-OWN-CAMERA.md): Examples/ExampleCamera
+  # builds for a generic iOS device on the stable tier, and scripts/check-brand.sh reads its built
+  # products for Photivra's name and addresses. No Simulator. Not a required check yet: the
+  # release pull request adds it (docs/TESTING.md, "Continuous integration").
+  example-app:
+    name: example-app
+    needs: [scope, c2pa-lib]
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.c2pa-lib.result == 'success' }}
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Get the C2PA library built from source
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: C2PAC.xcframework
+      - name: Unpack the C2PA library
+        run: mkdir -p build/c2pa-lib && (cd build/c2pa-lib && unzip -q ../../C2PAC.xcframework.zip)
+      - name: Examples/ExampleCamera builds for a generic iOS device
+        run: >
+          xcodebuild build -quiet -project Examples/ExampleCamera/ExampleCamera.xcodeproj
+          -scheme ExampleCamera -destination 'generic/platform=iOS'
+          -derivedDataPath "$RUNNER_TEMP/example-app" CODE_SIGNING_ALLOWED=NO
+      # Known failure until #380: C2PAC.framework's Info.plist has the bundle identifier
+      # com.photivra.nope.C2PAC, set by scripts/build-c2pa-lib.sh and part of the published
+      # library, so every app built on the package ships it. The check makes no exception for it:
+      # it lists every file that names Photivra, so a second hit shows beside the known one.
+      - name: The example app's built products name no Photivra value (check-brand.sh --products)
+        run: scripts/check-brand.sh --products "$RUNNER_TEMP/example-app/Build/Products/Debug-iphoneos/ExampleCamera.app"
+
   # The UI tests are built once, then run in shards: nine on the iPhone Simulator and seven on
   # the iPad Simulator, each its own job. scripts/ui-test-shards.txt assigns every test to one
   # shard per device, balanced by test time measured on the runner; repo checks fail when a
