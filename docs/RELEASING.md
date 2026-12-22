@@ -413,7 +413,6 @@ Held back, with the check that lets each one in:
 
 - "Red Viewfinder shows lights of every color": device check 8, which also sets the red table's values.
 - A line for Whole Frame metering (#307): its fix, after device check D5.
-- A line that a RAW holds a style's look: it isn't built, and waits for the device test of spike S6.
 
 **For 1.1.0:**
 

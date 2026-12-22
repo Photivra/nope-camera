@@ -39,14 +39,15 @@ public struct CopyLook: Equatable, Sendable {
 
     /// The name of the DNG camera profile the look would be written as, or `nil`.
     ///
-    /// Not used yet: writing the look into the DNG as a camera profile waits for a device check
-    /// (spike S6, `docs/plans/notes-1.2/LT-S6.md`), so no file carries this name today.
+    /// Not written into any file. Spike S6 measured on an iPhone that the system drops a DNG
+    /// look table, so a DNG can't carry a color table's look, and the maintainer dropped the DNG
+    /// look from 1.2.0 (2026-12-22, `docs/plans/notes-1.2/LT-S6.md`, section 6).
     public var profileName: ProfileName?
 
     /// The size of the DNG look table the color table would be converted to, or `nil`.
     ///
-    /// Not used yet, for the same reason as ``profileName``: no file carries a DNG look table
-    /// today.
+    /// Not written into any file, for the same reason as ``profileName``: the system drops a
+    /// DNG look table.
     public var dngLookTableSize: DNGLookTableSize?
 
     /// Creates a look. Every argument is required: the package chooses none.
@@ -55,8 +56,8 @@ public struct CopyLook: Equatable, Sendable {
     ///   - toneCurve: The tone curve, or `nil`.
     ///   - colorTable: The color table, or `nil`.
     ///   - colorTableSpace: The color space the table is applied in.
-    ///   - profileName: The DNG camera profile's name, or `nil`; not written yet.
-    ///   - dngLookTableSize: The DNG look table's size, or `nil`; not written yet.
+    ///   - profileName: The DNG camera profile's name, or `nil`; not written into any file.
+    ///   - dngLookTableSize: The DNG look table's size, or `nil`; not written into any file.
     public init(
         toneCurve: ToneCurve?, colorTable: ColorLookupTable?, colorTableSpace: ColorTableSpace,
         profileName: ProfileName?, dngLookTableSize: DNGLookTableSize?
