@@ -19,7 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Website: the header and footer of every page link to the app's App Store page.
 - Website and Help: shorter wording on how email to the project is handled and where the site is hosted.
 - Light Meter: VoiceOver reads the Metering mode in use as the Metering row's value (issue #306).
-- Light Meter: on an iPhone the picture, the reading, Metering and Calculate with its result fit on one screen. Hold and Resume sit beside the reading, and Calculate's choice comes first. Held sideways, the picture sits on its own beside the reading and Calculate.
+- Light Meter: on an iPhone the picture, the reading, Metering and Calculate with its result fit on one screen. Hold and Resume sit beside the reading, and Calculate's choice comes first. Held sideways, the reading and Calculate sit side by side.
 - Red Viewfinder: in Night Mode, the live picture now shows brightness in red, so lights of every color stay visible; before, it was the picture's red light only. The screen only: photos keep their colors. Not checked on a device yet (device check 8).
 
 ### For developers

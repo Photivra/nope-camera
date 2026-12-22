@@ -387,9 +387,9 @@ extension NopeAppUITests {
         XCTAssertTrue(isoRow.appears(timeout: 5), "Film or Sensor ISO didn't come back")
     }
 
-    /// Sideways on an iPhone the page is two columns (the maintainer, 2026-12-22): the picture
-    /// alone on the leading side, and the reading with Resume above Calculate and its result on
-    /// the trailing side, all on screen without scrolling, and the page passes the audit there. A UI test, because the
+    /// Sideways on an iPhone the page is two columns (the maintainer, 2026-12-22): the reading
+    /// with Resume on the leading side and Calculate with its result on the trailing side, all
+    /// on screen without scrolling, and the page passes the audit there. A UI test, because the
     /// layout follows the window's height class, which only a turned device gives; the choice
     /// itself is unit-tested in LightMeterLayoutTests.
     @MainActor
@@ -411,7 +411,7 @@ extension NopeAppUITests {
         XCTAssertTrue(reading.isHittable, "the reading needs scrolling")
         XCTAssertTrue(resume.isHittable, "Resume needs scrolling")
         XCTAssertTrue(calculate.isHittable, "Calculate needs scrolling")
-        XCTAssertLessThan(reading.frame.maxY, calculate.frame.minY, "the reading isn't above Calculate")
+        XCTAssertLessThan(reading.frame.maxX, calculate.frame.minX, "the reading isn't beside Calculate")
         try pageAudit(app)
     }
 

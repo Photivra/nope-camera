@@ -7,9 +7,8 @@ enum LightMeterLayout: Equatable {
     /// One scrolling column: the picture and reading, then Calculate, then What This Measures.
     case column
 
-    /// Two columns: the live picture alone on the leading side; the reading with Hold, Metering,
-    /// For This Photo, Calculate and What This Measures on the trailing side, each column
-    /// scrolling on its own.
+    /// Two columns: the picture, reading and Metering on the leading side; For This Photo,
+    /// Calculate and What This Measures on the trailing side, each column scrolling on its own.
     case sideBySide
 
     /// The layout for a window.
@@ -32,12 +31,13 @@ enum LightMeterLayout: Equatable {
     ///
     /// In one column a fifth, so the reading, Metering and the calculation fit one iPhone screen
     /// at the default text size (the maintainer, 2026-12-22; it was a third in 1.1). Side by side
-    /// the picture stands alone on its side, so it takes up to four fifths of the height, the
-    /// rest being the form's own margins.
+    /// the leading column holds only the picture, the reading and Metering, so the picture takes
+    /// up to a third of the height: at a half, Metering fell below an iPhone 18 Pro's landscape
+    /// screen when the held reading's line wrapped (Simulator, 2026-12-22).
     var pictureShareOfPage: CGFloat {
         switch self {
         case .column: 1.0 / 5
-        case .sideBySide: 4.0 / 5
+        case .sideBySide: 1.0 / 3
         }
     }
 }
