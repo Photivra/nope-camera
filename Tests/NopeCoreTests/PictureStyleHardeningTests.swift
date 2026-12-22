@@ -253,6 +253,79 @@ struct PictureStyleHardeningTests {
         #expect(store.load().map(\.name) == ["Style 1", "Style 2"])
     }
 
+    /// An index that can't be opened, as while the device is locked, reads as nothing and is
+    /// never written over. File permissions stand in for data protection; a process that ignores
+    /// them (root) can't run this check.
+    @Test func anIndexThatCantBeOpenedIsNeitherReadNorWrittenOver() throws {
+        let store = Self.store()
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: store.indexURL.path)
+            try? FileManager.default.removeItem(at: store.folder)
+        }
+        #expect(store.isReadable)
+        let kept = Self.style(try Self.table(), name: "Kept", number: 1)
+        try store.save([kept])
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: store.indexURL.path)
+        guard (try? FileHandle(forReadingFrom: store.indexURL)) == nil else { return }
+        #expect(!store.isReadable)
+        #expect(store.load().isEmpty)
+        #expect(throws: PictureStyleStoreError.writeFailed) { try store.save([]) }
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: store.indexURL.path)
+        #expect(store.load().map(\.name) == ["Kept"])
+    }
+
+    /// A store that can't be read until it is told it can.
+    final class LockedStore: PictureStyleStoring, @unchecked Sendable {
+        var isReadable = false
+        var stored: [PictureStyle]
+        var saves = 0
+        init(_ stored: [PictureStyle]) { self.stored = stored }
+        func load() -> [PictureStyle] { isReadable ? stored : [] }
+        func save(_ styles: [PictureStyle]) throws(PictureStyleStoreError) {
+            guard isReadable else { throw .writeFailed }
+            saves += 1
+            stored = styles
+        }
+    }
+
+    @Test func aLibraryReadWhileLockedIsReadOnceUnlockedBeforeAnyChange() async throws {
+        let kept = Self.style(try Self.table(), name: "Kept", number: 1)
+        for change in 0..<7 {
+            let store = LockedStore([kept])
+            let styles = PictureStyles(store: store, capacity: 3)
+            #expect(styles.library.styles.isEmpty)
+            styles.reloadIfNeeded()
+            #expect(styles.library.styles.isEmpty)
+            store.isReadable = true
+            switch change {
+            case 0: styles.reloadIfNeeded()
+            case 1: _ = await styles.importFiles(named: ["A.cube"]) { _, _ in Self.cubeFile("A.cube") }
+            case 2: _ = styles.importFiles([Self.cubeFile("A.cube")])
+            case 3: styles.rename(kept.id, to: "Renamed")
+            case 4: styles.setEnabled(kept.id, false)
+            case 5: styles.setEnabledStyles([])
+            default: styles.move(kept.id, to: 0)
+            }
+            #expect(styles.library.style(kept.id) != nil, "change \(change)")
+            #expect(store.stored.contains { $0.id == kept.id }, "change \(change)")
+            styles.delete(kept.id)
+            #expect(store.stored.isEmpty || store.stored.allSatisfy { $0.id != kept.id })
+        }
+    }
+
+    @Test func aRecoveredNameIsTheAppsWord() throws {
+        let store = PictureStyleFileStore(folder: PictureStyleStoreTests.folder(), recoveredName: "Stil")
+        defer { try? FileManager.default.removeItem(at: store.folder) }
+        #expect(store.recoveredName == "Stil")
+        #expect(PictureStyleFileStore(folder: store.folder, recoveredName: "\u{200B}").recoveredName == "Style")
+        try FileManager.default.createDirectory(at: store.folder, withIntermediateDirectories: true)
+        try Self.table().storedData.write(to: store.tableURL(PictureStyleLibraryTests.id(1)))
+        // A link named like a table is never read.
+        try FileManager.default.createSymbolicLink(
+            at: store.legacyTableURL(PictureStyleLibraryTests.id(2)), withDestinationURL: store.tableURL(PictureStyleLibraryTests.id(1)))
+        #expect(store.load().map(\.name) == ["Stil 1"])
+    }
+
     @Test func aStyleWithoutATableOrAFileIsLeftOutOfTheIndex() throws {
         let store = Self.store()
         defer { try? FileManager.default.removeItem(at: store.folder) }
@@ -273,6 +346,10 @@ struct PictureStyleHardeningTests {
         #expect(PictureStyleFileStore.read(file, atMost: 3) == nil)
         #expect(PictureStyleFileStore.read(file, atMost: 3, prefixOnly: true) == Data([1, 2, 3]))
         #expect(PictureStyleFileStore.read(store.folder.appendingPathComponent("missing"), atMost: 3) == nil)
+        // A folder opens but can't be read: it reads as no bytes, or not at all.
+        #expect((PictureStyleFileStore.read(store.folder, atMost: 3) ?? Data()).isEmpty)
+        #expect(!PictureStyleFileStore.isRegularFile(store.folder))
+        #expect(PictureStyleFileStore.isRegularFile(file))
         #expect(PictureStyleFileStore.fileSize(file) == 4)
         #expect(PictureStyleFileStore.fileSize(store.folder.appendingPathComponent("missing")) == nil)
     }

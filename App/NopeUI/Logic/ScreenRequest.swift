@@ -38,8 +38,20 @@ public final class ScreenRequest {
     /// yet, in the order they arrived.
     private(set) var pictureStyleFiles: [URL] = []
 
+    /// The folder iOS copies opened files into; only files in it are taken.
+    let inbox: URL
+
     /// Creates a request; the app uses ``shared``.
-    public init() {}
+    public convenience init() {
+        self.init(inbox: PictureStyleFileReader.inbox)
+    }
+
+    /// Creates a request that takes opened files from a folder.
+    ///
+    /// - Parameter inbox: The folder iOS copies opened files into; tests pass another.
+    init(inbox: URL) {
+        self.inbox = inbox
+    }
 
     /// Asks the camera screen to open Help's home page.
     public func requestHelp() {
@@ -58,8 +70,10 @@ public final class ScreenRequest {
 
     /// Asks the camera screen to open Picture Styles and import a file another app opened in this
     /// one, through the share sheet or "Open in" (issue #362; the maintainer's decision of
-    /// 2026-12-22). Only a local `.cube` file is taken: anything else, such as a web address, is
-    /// ignored, as the app declares no URL scheme and opens no other document type.
+    /// 2026-12-22). Only a `.cube` file in the folder iOS copies opened files into
+    /// (``PictureStyleFileReader/inbox``) is taken: anything else, such as a web address or a
+    /// file elsewhere, is ignored, as the app declares no URL scheme, opens no other document
+    /// type and opens nothing in place. The copies taken are deleted after their import.
     ///
     /// Privacy and safety (AGENTS.md, "Prevention first"): the file is only remembered here; it is
     /// read as data, with the same size limit and checks as a file picked in Settings, when
@@ -69,7 +83,10 @@ public final class ScreenRequest {
     /// - Returns: Whether the file was taken.
     @discardableResult
     public func requestPictureStyleImport(_ url: URL) -> Bool {
-        guard url.isFileURL, url.pathExtension.lowercased() == PictureStyleName.cubeExtension else { return false }
+        let folder = inbox.standardizedFileURL.resolvingSymlinksInPath().path + "/"
+        guard url.isFileURL, url.pathExtension.lowercased() == PictureStyleName.cubeExtension,
+            url.standardizedFileURL.resolvingSymlinksInPath().path.hasPrefix(folder)
+        else { return false }
         pictureStyleFiles.append(url)
         pictureStylesCount += 1
         return true

@@ -1100,6 +1100,10 @@
       "comment" : "Switch in Interval Shooting: the series stops before the next photo when the battery is nearly empty and not charging (issue #213).",
       "extractionState" : "manual"
     },
+    "Style" : {
+      "comment" : "Start of the name given to a picture style recovered after the list of styles was damaged; the app adds a number, as in \"Style 2\". The person can rename it.",
+      "extractionState" : "manual"
+    },
     "Styles" : {
       "comment" : "Section header above the person's picture styles.",
       "extractionState" : "manual"

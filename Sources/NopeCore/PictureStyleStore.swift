@@ -23,6 +23,16 @@ public protocol PictureStyleStoring: Sendable {
     /// - Parameter styles: The styles, in order.
     /// - Throws: ``PictureStyleStoreError/writeFailed`` when a file couldn't be written.
     func save(_ styles: [PictureStyle]) throws(PictureStyleStoreError)
+
+    /// Whether the stored styles can be read now. `false` while the device is locked and the
+    /// files' data protection keeps them closed: ``load()`` then reads nothing, and that must not
+    /// be taken for an empty library (``PictureStyles/reloadIfNeeded()``).
+    var isReadable: Bool { get }
+}
+
+extension PictureStyleStoring {
+    /// A store that is always readable, such as one in memory.
+    public var isReadable: Bool { true }
 }
 
 /// Stores picture styles in a folder: one table file per style, named by its identifier, and an
@@ -89,11 +99,19 @@ public struct PictureStyleFileStore: PictureStyleStoring {
         }
     }
 
+    /// The start of a recovered style's name (``recovered()``), followed by a space and a
+    /// number: the app's own word, in the person's language.
+    public let recoveredName: String
+
     /// Creates a store.
     ///
-    /// - Parameter folder: The folder, in the app's own container.
-    public init(folder: URL) {
+    /// - Parameters:
+    ///   - folder: The folder, in the app's own container.
+    ///   - recoveredName: The start of a recovered style's name, such as "Style", localized by
+    ///     the app. It is cleaned as any style name is; when nothing is left, "Style" is used.
+    public init(folder: URL, recoveredName: String = "Style") {
         self.folder = folder
+        self.recoveredName = PictureStyleName.cleaned(recoveredName) ?? PictureStyleBackup.fallbackFileName
     }
 
     /// The file a style's table is kept in, in the binary form.
@@ -115,6 +133,16 @@ public struct PictureStyleFileStore: PictureStyleStoring {
     /// The index's URL.
     var indexURL: URL { folder.appendingPathComponent(Self.indexName) }
 
+    /// Whether the index can be opened, or there is none yet. A stored index that can't be
+    /// opened, as while the device is locked (complete file protection), means the library
+    /// can't be read now, not that it is empty.
+    public var isReadable: Bool {
+        guard FileManager.default.fileExists(atPath: indexURL.path) else { return true }
+        guard let handle = try? FileHandle(forReadingFrom: indexURL) else { return false }
+        try? handle.close()
+        return true
+    }
+
     /// Reads the index, and checks that each style's table is there, without reading the tables.
     ///
     /// An index that is missing, larger than ``maximumIndexSize`` or that isn't a JSON list
@@ -126,6 +154,7 @@ public struct PictureStyleFileStore: PictureStyleStoring {
     ///
     /// - Returns: The styles, in order.
     public func load() -> [PictureStyle] {
+        guard isReadable else { return [] }
         guard let entries = readIndex() else { return recovered() }
         var seen: Set<PictureStyleID> = []
         return entries.compactMap { entry in
@@ -138,7 +167,7 @@ public struct PictureStyleFileStore: PictureStyleStoring {
 
     /// The styles whose table files are in the folder when the index is missing or can't be
     /// read, so a damaged index loses the names, order and switches but not the tables. Each is
-    /// named "Style" and a number, in the order of its identifier, and is turned off, so nothing
+    /// named ``recoveredName`` and a number, in the order of its identifier, and is turned off, so nothing
     /// changes on the camera until the person looks at them; the next save writes a new index.
     /// At most ``maximumRecoveredStyles`` are read.
     ///
@@ -156,7 +185,7 @@ public struct PictureStyleFileStore: PictureStyleStoring {
         let found = sorted.compactMap { id in tableSource(id).map { (id: id, source: $0) } }
         return found.enumerated().map { number, style in
             PictureStyle(
-                id: style.id, name: "\(PictureStyleBackup.fallbackFileName) \(number + 1)", isEnabled: false,
+                id: style.id, name: "\(recoveredName) \(number + 1)", isEnabled: false,
                 source: style.source)
         }
     }
@@ -174,14 +203,15 @@ public struct PictureStyleFileStore: PictureStyleStoring {
         return entries.compactMap(\.entry)
     }
 
-    /// Where a style's table comes from: its binary file, when its header and length are right,
-    /// or else an earlier build's `.cube` file, when it isn't too large.
+    /// Where a style's table comes from: its binary file, when it is a regular file whose header
+    /// and length are right, or else an earlier build's `.cube` file, when it is a regular file
+    /// that isn't too large. A link or folder is never read.
     ///
     /// - Parameter id: The style's identifier.
     /// - Returns: The source, or `nil` when neither file is usable.
     func tableSource(_ id: PictureStyleID) -> PictureStyleTableSource? {
         let url = tableURL(id)
-        if let header = Self.read(url, atMost: ColorLookupTable.storageHeaderLength, prefixOnly: true),
+        if Self.isRegularFile(url), let header = Self.read(url, atMost: ColorLookupTable.storageHeaderLength, prefixOnly: true),
             let size = ColorLookupTable.storedSize(header: header),
             Self.fileSize(url) == ColorLookupTable.storedLength(size: size)
         {
@@ -192,7 +222,8 @@ public struct PictureStyleFileStore: PictureStyleStoring {
             }
         }
         let legacy = legacyTableURL(id)
-        guard let size = Self.fileSize(legacy), size <= CubeFile.maximumFileSize else { return nil }
+        guard Self.isRegularFile(legacy), let size = Self.fileSize(legacy), size <= CubeFile.maximumFileSize
+        else { return nil }
         return PictureStyleTableSource {
             guard let data = Self.read(legacy, atMost: CubeFile.maximumFileSize),
                 let table = try? ColorLookupTable(cubeFile: data)
@@ -214,9 +245,12 @@ public struct PictureStyleFileStore: PictureStyleStoring {
     /// A style whose table can't be read and has no file is left out of the index.
     ///
     /// - Parameter styles: The styles, in order.
-    /// - Throws: ``PictureStyleStoreError/writeFailed`` when the folder, a table or the index
-    ///   couldn't be written, or an old table couldn't be removed.
+    /// - Throws: ``PictureStyleStoreError/writeFailed`` when the stored library can't be read
+    ///   now (``isReadable``), or the folder, a table or the index couldn't be written, or an old
+    ///   table couldn't be removed.
     public func save(_ styles: [PictureStyle]) throws(PictureStyleStoreError) {
+        // A library that can't be read now is never written over.
+        guard isReadable else { throw .writeFailed }
         let files = FileManager.default
         let previous = files.fileExists(atPath: indexURL.path) ? readIndex() : []
         do {
@@ -242,6 +276,14 @@ public struct PictureStyleFileStore: PictureStyleStoring {
         } catch {
             throw .writeFailed
         }
+    }
+
+    /// Whether a path is a regular file, not a link or a folder.
+    ///
+    /// - Parameter url: The path.
+    /// - Returns: Whether it is a regular file.
+    static func isRegularFile(_ url: URL) -> Bool {
+        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.type] as? FileAttributeType == .typeRegular
     }
 
     /// A file's size in bytes.

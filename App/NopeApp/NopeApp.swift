@@ -298,6 +298,8 @@ struct NopeApp: App {
                 if phase == .background {
                     ScreenRequest.shared.discardOpenedFiles(whileImporting: Self.sharedPictureStyles.isImporting)
                 }
+                // Picture styles that couldn't be read while the device was locked are read now.
+                if phase == .active { Self.sharedPictureStyles.reloadIfNeeded() }
                 if phase == .active, Self.settingsSync != nil {
                     if settings.reload() { Self.settingsDidChange() } else { Self.lockScreenCopy.returnedToForeground() }
                 }
@@ -656,7 +658,9 @@ struct NopeApp: App {
                 path: "NopeUITestStyles-" + UUID().uuidString, directoryHint: .isDirectory)
         }
         #endif
-        return PictureStyles(store: PictureStyleFileStore(folder: folder), capacity: PictureStylesConfig.capacity)
+        return PictureStyles(
+            store: PictureStyleFileStore(folder: folder, recoveredName: PictureStyleRecovery.name),
+            capacity: PictureStylesConfig.capacity)
     }
 
     /// The Last Photo viewer's previewer, at the app's preview size and quality

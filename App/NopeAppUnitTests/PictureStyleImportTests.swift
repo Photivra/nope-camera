@@ -213,3 +213,10 @@ struct PictureStylesTextTests {
         #expect(PictureStylesSettingsView.summary(of: settings, library: library) == none)
     }
 }
+
+/// The name a recovered picture style starts with (issue #362).
+struct PictureStyleRecoveryTests {
+    @Test func aRecoveredStyleIsCalledStyleInEnglish() {
+        #expect(PictureStyleRecovery.name == "Style")
+    }
+}

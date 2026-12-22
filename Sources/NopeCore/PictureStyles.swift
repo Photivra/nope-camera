@@ -39,7 +39,23 @@ public final class PictureStyles {
     ///   - capacity: The most styles the library holds: the app's configuration (decision 211).
     public init(store: any PictureStyleStoring, capacity: Int) {
         self.store = store
-        library = PictureStyleLibrary(styles: store.load(), capacity: capacity)
+        let isReadable = store.isReadable
+        isLoaded = isReadable
+        library = PictureStyleLibrary(styles: isReadable ? store.load() : [], capacity: capacity)
+    }
+
+    /// Whether ``library`` was read from the store. `false` when the store couldn't be read at
+    /// launch, as while the device is locked: the library then shows no styles until
+    /// ``reloadIfNeeded()`` reads it, and nothing is written over the stored one meanwhile.
+    private var isLoaded: Bool
+
+    /// Reads the stored styles when they couldn't be read before and can be now, as after the
+    /// device is unlocked. The app calls it when it becomes active, and every intent calls it
+    /// first, so a change is never made to, or saved from, a library that wasn't read.
+    public func reloadIfNeeded() {
+        guard !isLoaded, store.isReadable else { return }
+        isLoaded = true
+        library = PictureStyleLibrary(styles: store.load(), capacity: library.capacity)
     }
 
     /// Imports picked files (``PictureStyleLibrary/importFiles(_:newID:)``) and saves the
@@ -52,7 +68,8 @@ public final class PictureStyles {
     public func importFiles(
         _ files: [PictureStyleFile], newID: () -> PictureStyleID = PictureStyleID.random
     ) -> PictureStyleImportResult {
-        finish(library.importFiles(files, newID: newID))
+        reloadIfNeeded()
+        return finish(library.importFiles(files, newID: newID))
     }
 
     /// Imports picked files the way an interface should: the count of `.cube` files is checked
@@ -76,6 +93,7 @@ public final class PictureStyles {
         named fileNames: [String], read: @escaping @Sendable (_ index: Int, _ limit: Int) -> PictureStyleFile,
         newID: () -> PictureStyleID = PictureStyleID.random
     ) async -> PictureStyleImportResult {
+        reloadIfNeeded()
         let cubeCount = PictureStyleLibrary.cubeFileCount(fileNames)
         let room = isImporting ? 0 : library.room
         guard cubeCount <= room else { return .notEnoughRoom(selected: cubeCount, room: room) }
@@ -154,6 +172,7 @@ public final class PictureStyles {
     /// - Returns: Whether the style was renamed.
     @discardableResult
     public func rename(_ id: PictureStyleID, to name: String) -> Bool {
+        reloadIfNeeded()
         guard library.rename(id, to: name) else { return false }
         save()
         return true
@@ -165,6 +184,7 @@ public final class PictureStyles {
     ///   - id: The style's identifier.
     ///   - isEnabled: Whether it is enabled.
     public func setEnabled(_ id: PictureStyleID, _ isEnabled: Bool) {
+        reloadIfNeeded()
         library.setEnabled(id, isEnabled)
         save()
     }
@@ -174,6 +194,7 @@ public final class PictureStyles {
     ///
     /// - Parameter ids: The styles to turn on.
     public func setEnabledStyles(_ ids: Set<PictureStyleID>) {
+        reloadIfNeeded()
         if library.setEnabledStyles(ids) { save() }
     }
 
@@ -182,6 +203,7 @@ public final class PictureStyles {
     ///
     /// - Parameter id: The style's identifier.
     public func delete(_ id: PictureStyleID) {
+        reloadIfNeeded()
         library.delete(id)
         save()
     }
@@ -192,6 +214,7 @@ public final class PictureStyles {
     ///   - id: The style's identifier.
     ///   - index: Its new place, counted from 0.
     public func move(_ id: PictureStyleID, to index: Int) {
+        reloadIfNeeded()
         library.move(id, to: index)
         save()
     }

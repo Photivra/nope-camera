@@ -40,7 +40,7 @@ struct ScreenRequestTests {
 
     /// A .cube file another app opened waits for Picture Styles, which takes it once (issue #362).
     @Test func anOpenedCubeFileWaitsAndIsTakenOnce() {
-        let request = ScreenRequest()
+        let request = ScreenRequest(inbox: URL(filePath: "/Inbox"))
         #expect(request.takePictureStyleFiles().isEmpty)
         let warm = URL(filePath: "/Inbox/Warm.cube")
         let cool = URL(filePath: "/Inbox/Cool.CUBE")
@@ -55,7 +55,12 @@ struct ScreenRequestTests {
 
     /// Only a local .cube file is taken: no web address, scheme or other document.
     @Test func anythingButALocalCubeFileIsIgnored() throws {
-        let request = ScreenRequest()
+        let request = ScreenRequest(inbox: URL(filePath: "/Inbox"))
+        // Only a file in the inbox: not elsewhere, not reached through "..", not the folder itself.
+        #expect(!request.requestPictureStyleImport(URL(filePath: "/Other/Warm.cube")))
+        #expect(!request.requestPictureStyleImport(URL(filePath: "/Inbox/../Other/Warm.cube")))
+        #expect(!request.requestPictureStyleImport(URL(filePath: "/InboxOther/Warm.cube")))
+        #expect(ScreenRequest().inbox == PictureStyleFileReader.inbox)
         #expect(!request.requestPictureStyleImport(try #require(URL(string: "https://example.com/Warm.cube"))))
         #expect(!request.requestPictureStyleImport(try #require(URL(string: "nope://open"))))
         #expect(!request.requestPictureStyleImport(URL(filePath: "/Inbox/Styles.zip")))
@@ -67,7 +72,7 @@ struct ScreenRequestTests {
     /// Opened files' copies are deleted when the app leaves the foreground, but not while a file
     /// waits to be imported or an import is reading them.
     @Test func openedFilesAreDiscardedOnlyWhenNothingWaitsOrIsRead() throws {
-        let request = ScreenRequest()
+        let request = ScreenRequest(inbox: URL(filePath: "/Inbox"))
         let inbox = FileManager.default.temporaryDirectory.appending(path: "ScreenRequestInbox-" + UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: inbox) }
         func makeInbox() throws {
@@ -75,7 +80,8 @@ struct ScreenRequestTests {
             try Data("x".utf8).write(to: inbox.appending(path: "Refused.zip"))
         }
         try makeInbox()
-        request.requestPictureStyleImport(inbox.appending(path: "Warm.cube"))
+        #expect(ScreenRequest(inbox: inbox).requestPictureStyleImport(inbox.appending(path: "Warm.cube")))
+        request.requestPictureStyleImport(URL(filePath: "/Inbox/Warm.cube"))
         request.discardOpenedFiles(whileImporting: false, inbox: inbox)
         #expect(FileManager.default.fileExists(atPath: inbox.path))
         _ = request.takePictureStyleFiles()
