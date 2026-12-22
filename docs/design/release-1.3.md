@@ -1,7 +1,9 @@
 # Designs for 1.3.0: video
 
 Status: proposed 2026-12-19 for release 1.3.0, with [docs/plans/1.3.0.md](../plans/1.3.0.md). Not
-built, and not in the screen counts of [README.md](README.md). Sections follow the maintainer's
+built, and not in the screen counts of [README.md](README.md). Part 2,
+[release-1.3-ux.md](release-1.3-ux.md), reviews this design against issue 74's checklist and
+designs what this page leaves open; its decisions V20 to V26 (2026-12-21) are applied here. Sections follow the maintainer's
 answers to decisions V1 to V8 (plan, section 4) as they come; a section that rests on a decision
 not yet answered is written to the recommended option and says so. All wording is a draft until
 the Honesty review.
@@ -53,10 +55,12 @@ documentation. Draft strings are numbered VT1 and up (section 9); "H" marks a st
 
 ## 2. The record button and recording state
 
-- The shutter's ring, with a red disc inside (the system's convention for record). While
+- The shutter's ring, with a red disc inside (the system's convention for record). The disc and
+  the square are red by default; a theme may match them to its own colors (the maintainer,
+  2026-12-21; [release-1.3-ux.md](release-1.3-ux.md), F5). While
   recording, the disc becomes a rounded square; with Reduce Motion it changes without animating.
-  Differentiate Without Color: the shape changes, not only the colour. Night Mode draws it red on
-  black like the rest (the disc becomes a filled red ring with a "REC" glyph, so it is not colour
+  Differentiate Without Color: the shape changes, not only the color. Night Mode draws it red on
+  black like the rest (the disc becomes a filled red ring with a "REC" glyph, so it is not color
   alone).
 - **Starting and stopping:** a tap, the volume buttons, Camera Control, the Watch, Siri and
   Shortcuts. Each start and stop gives a haptic and a VoiceOver announcement (VT5, VT6). Holding
@@ -69,9 +73,10 @@ documentation. Draft strings are numbered VT1 and up (section 9); "H" marks a st
   light the scene), so the tally is shown on screens:
   - **On screen:** while recording, a solid red frame around the picture's edge, drawn by the app
     (custom drawing is allowed for viewfinder overlays), thick enough to see from a distance, plus
-    the red dot and "REC" text (so it is not colour alone). It is never part of the recording. It
+    the red dot and "REC" text (so it is not color alone). It is never part of the recording. It
     does not blink (Reduce Motion, and nothing important on a timer). In Night Mode it stays red
-    on black. Settings › Video has a Tally Frame switch, on by default, for people who find it in
+    on black. Settings › Video has a Red Frame While Recording switch (V25, decided 2026-12-21;
+    first drafted as Tally Frame), on by default, for people who find it in
     the way; the dot and "REC" always show.
   - **Apple Watch:** while the phone records, the watch app shows a red recording screen with
     "REC" and the elapsed time, readable at a glance by someone off camera, and its stop button.
@@ -118,7 +123,8 @@ documentation. Draft strings are numbered VT1 and up (section 9); "H" marks a st
     without a haptic. Whether the `sensoryFeedback` haptics play with the wrist down and the
     always-on display showing the app is an **Assumption** (no, per the documentation) until device
     check VD5. The watch's help text says this in plain words (VT37).
-- **Lenses** can be switched before recording; while recording, the lens buttons are dimmed and
+- **Lenses** can be switched before recording; while recording, the lens buttons are dimmed (V26,
+  decided 2026-12-21: issue 303's rule of no dimming covers captures and series, not recordings) and
   say why (VT4). **Assumption:** switching lenses mid-recording on a single-lens device input is
   not seamless; the plan does not offer it.
 
@@ -156,7 +162,7 @@ New:
 
 - **Audio level meter:** two thin bars (one when mono) beside the elapsed time, drawn by the app
   (custom drawing is allowed for viewfinder overlays). Peak marks at -12 and 0 dBFS; clipping turns
-  the bar's end into a filled block with a "!" mark (not colour alone). VoiceOver value: "Sound
+  the bar's end into a filled block with a "!" mark (not color alone). VoiceOver value: "Sound
   level, normal / loud / clipping". With Sound off, the meter is replaced by "No sound" with a
   struck-through microphone symbol.
   Monitoring (the maintainer, 2026-12-21: "Add audio monitoring suggestions to 1.3"): the meter
@@ -194,7 +200,7 @@ New:
 - **Recording to a drive** (the maintainer, 2026-12-21: "when video is being saved to external
   drive, display an indicator to the user confirming that is happening"): while Record To is set
   to a drive and the camera is in Video, a drive indicator sits beside the time left: an external
-  drive symbol with the text "Drive" (VT28), so it is not a symbol or colour alone. While
+  drive symbol with the text "Drive" (VT28), so it is not a symbol or color alone. While
   recording, the indicator reads "Recording to <drive name>" (VT29) and the time left is the
   drive's. If the drive is missing or not writable, it reads "Drive not connected" (VT30), the
   record button explains why it cannot start, and nothing records to the iPhone instead. VoiceOver
@@ -214,11 +220,11 @@ unless its row says so. Questions V15 to V18 were decided on 2026-12-21 (plan, s
   16:9, 9:16, 4:5, 1:1. Thin lines with shaded outside on the viewfinder, drawn by the app (an
   overlay, like the grid), never recorded; the format line names the ratio ("Guide 2.39:1",
   VT57). VoiceOver reads the guide in the format line.
-- **False colour** (group VG): a viewfinder tool beside zebras, off by default. It colours the
+- **False color** (group VG): a viewfinder tool beside zebras, off by default. It colors the
   picture by brightness in bands, with a legend of the bands and their levels on a solid backing,
-  so it is not colour alone. It is a viewfinder lookup table through 1.2.0's live LUT path (#350,
+  so it is not color alone. It is a viewfinder lookup table through 1.2.0's live LUT path (#350,
   group LT), never recorded. On Log and ProRes RAW the levels are read through the curve's
-  published conversion; the legend says "Approximate" there (VT58). The band colours are the
+  published conversion; the legend says "Approximate" there (VT58). The band colors are the
   app's own scale, documented in Help; no other product's scale is copied.
 - **Microphone and input gain** (group VI): Settings › Video › Microphone lists the inputs iOS
   offers (built-in, USB-C, Bluetooth, each by its name), with Automatic as the default (the input
@@ -269,7 +275,7 @@ The maintainer asked whether these work with video, and said yes to adding them.
   Frame Guide 2.39:1, Monitoring, a chosen microphone), tap to change or reset, as photo pills.
   Photo-only pills hide in Video. While recording, the pills can't change what is recording: they
   are dimmed and say "Stop recording to change this" (VT63), except those that change only the
-  screen (frame guides, false colour, the viewfinder look). Elapsed time or timecode and "REC"
+  screen (frame guides, false color, the viewfinder look). Elapsed time or timecode and "REC"
   show on the line while recording (section 2).
 - **Live camera readout:** in Video it shows the shutter as speed and angle ("1/50 · 180°"),
   ISO, white balance, focus, the lens, frame rate and the format, plus the timecode while
@@ -281,7 +287,9 @@ The maintainer asked whether these work with video, and said yes to adding them.
 
 ## 5. Video settings
 
-A new page, Settings › Video, after Shooting Modes:
+A new page, Settings › Video, after Shooting Modes. The rows are laid out in six groups, each
+setting in one place, in [release-1.3-ux.md](release-1.3-ux.md), section 6; this table keeps the
+values, defaults and decisions:
 
 | Row | Values | Default | Decision |
 | --- | --- | --- | --- |
@@ -303,13 +311,13 @@ A new page, Settings › Video, after Shooting Modes:
 | Time-lapse Interval | 0.5, 1, 2, 5, 10, 30, 60 s, or Automatic (the app spaces frames by the recording length) | 2 s | V17 |
 | Time-lapse Playback | 24 / 25 / 30 fps | 30 fps | V17 |
 | Photo While Recording | Least Processed / HEIF / Off | Least Processed | V18 |
-| Frame Guides | Off / 2.39:1 / 1.85:1 / 16:9 / 9:16 / 4:5 / 1:1 | Off | Section 4a |
-| False Colour | On / Off (also a viewfinder tool) | Off | Section 4a |
+| Frame Guides | Off / 2.39:1 / 1.85:1 / 16:9 / 9:16 / 4:5 / 1:1; also in Pro Tools › Live Aids (V21) | Off | Section 4a |
+| False Color | On / Off (also a viewfinder tool) | Off | Section 4a |
 | Clip Names | Off / On, with Scene and Take (drive recordings only) | Off | Section 4a |
-| Tally Frame | On / Off | On | Section 2 |
+| Red Frame While Recording | On / Off | On | Section 2, V25 |
 | Watch Haptics | Main switch, per-event switch and pattern, Try, Reset | On; Start, Stop, Error | Section 2 |
 | Lens Correction Instructions | On / Off (ProRes RAW correction data), in Details in Each File | On, also while "Remove all optional details" is on (the maintainer, 2026-12-21; plan 3.2) | V14 |
-| Viewfinder Look | Unmodified / real-time LUT | Unmodified | V6 |
+| Viewfinder Look | As Recorded / Normal Contrast (the real-time LUT); also in Pro Tools › Live Aids (V21) | As Recorded | V6, V25 |
 
 Every choice the maintainer decided for video is a default the person can change here, not fixed
 behaviour (the maintainer, 2026-12-21: "Make video settings configurable"). Where a choice
@@ -325,9 +333,11 @@ device does not offer (progressive enhancement). Full auto needs none of them.
 
 - **By default the viewfinder shows the unmodified video:** Log and RAW look flat and grey, as
   recorded. Nothing is converted unless the person turns it on.
-- **Viewfinder LUT** (Settings › Video, a switch, off by default; V5 keeps video settings out
+- **Viewfinder Look** (V25, decided 2026-12-21: As Recorded or Normal Contrast; first drafted as
+  the Viewfinder LUT switch. Settings › Video and, by V21, Pro Tools › Live Aids; As Recorded by
+  default; V5 keeps other video settings out
   of the Q menu): when on, Log video is converted in real time to normal contrast (Apple Log or
-  Log 2 to Rec. 709) through the viewfinder lookup table of #350. A "LUT: Log to Rec. 709" label
+  Log 2 to Rec. 709) through the viewfinder lookup table of #350. A "Preview: normal contrast. Not recorded." label (V25)
   on the picture's backing says so. The recording is never changed.
 - **No picture styles with Log** (V9, the maintainer, 2026-12-19): in a Log format the style
   swipe and the chosen style do not apply; the preview LUT is the only conversion. ProRes RAW is
@@ -340,7 +350,7 @@ device does not offer (progressive enhancement). Full auto needs none of them.
   as a second file.") saves the unmodified recording at the same time, so there is an unmodified
   start to edit from; the time left then counts both files. The format line adds the
   style's name ("HEVC · Processed · Style: Warm · 4K · 30 fps"), and the Honesty row for HEVC adds
-  "A picture style you choose is applied to the recording. Turn on Also Save Unmodified to keep a version without it." (VT14a, H). The Viewfinder LUT switch
+  "A picture style you choose is applied to the recording. Turn on Also Save Unmodified to keep a version without it." (VT14a, H). The Viewfinder Look row
   is hidden for HEVC: there is nothing to convert. If VS8 shows a format cannot keep up with a
   style, that format's row in Settings says "No picture styles at this frame rate." (VT14b)
 - Night Mode's red table wins over both, as in Photo (PS18).
@@ -385,8 +395,8 @@ timing").
 | VT6 | Announcement | Recording stopped. |
 | VT7 to VT10 | Format line | As section 3 |
 | VT11 H | Honesty, ProRes RAW | ProRes RAW keeps the sensor's data, one frame at a time, for an editor to develop. As little processing as the camera allows. |
-| VT12 H | Honesty, Apple Log 2 | Apple Log 2 keeps more light and colour than standard video. The camera still reduces noise and develops each frame. |
-| VT13 H | Honesty, Apple Log | Apple Log keeps more light and colour than standard video. The camera still reduces noise and develops each frame. |
+| VT12 H | Honesty, Apple Log 2 | Apple Log 2 keeps more light and color than standard video. The camera still reduces noise and develops each frame. |
+| VT13 H | Honesty, Apple Log | Apple Log keeps more light and color than standard video. The camera still reduces noise and develops each frame. |
 | VT14 H | Honesty, HEVC | Standard video is processed by the camera: noise reduction, sharpening and tone. Photivra Nope Camera turns off HDR, and stabilization unless you turn it on. |
 | VT14a H | Honesty, HEVC with a style | A picture style you choose is applied to the recording. Turn on Also Save Unmodified to keep a version without it. |
 | VT14c | Video settings, Also Save Unmodified | Also save the recording without the style, as a second file. |
@@ -400,8 +410,8 @@ timing").
 | VT29 | Drive indicator, recording | Recording to %@ |
 | VT30 | Drive indicator, missing | Drive not connected |
 | VT31 | Result | Video saved to %@ |
-| VT32 | Video settings | Tally Frame |
-| VT33 | Tally Frame explanation | Shows a red frame around the picture while recording, so you can see it from a distance. |
+| VT32 | Video settings | Red Frame While Recording |
+| VT33 | Red Frame While Recording explanation | Shows a red frame around the picture while recording, so you can see it from a distance. |
 | VT34 | Watch, recording | REC |
 | VT35 | Video settings | Watch Haptics |
 | VT36 | Watch, recording failed | Recording stopped. Check your iPhone. |
@@ -420,7 +430,7 @@ timing").
 | VT55 | Headphone Monitoring explanation | Plays the sound being recorded to your headphones. Wired or USB-C headphones play it right away; wireless headphones play it late. |
 | VT56 | Headphone Monitoring, Bluetooth | Wireless headphones play the sound late. |
 | VT57 | Format line | Guide %@ |
-| VT58 | False colour legend | Approximate |
+| VT58 | False color legend | Approximate |
 | VT59 | Input Gain, not settable | This microphone sets its own level. |
 | VT60 | Format line | Time-lapse, 1 frame every %@ |
 | VT61 | Histogram caption, Log or ProRes RAW | Log signal |

@@ -8,6 +8,8 @@ Sources: issue 96, the code as of release branch 1.0.0 (`Sources/NopeUI/CameraRe
 
 Evidence note: everything below about the code was read from the code. Nothing here was tried on a device; section 7 lists the device checks.
 
+**Recordings (release 1.3.0, decision V26, 2026-12-21).** The rule of release 1.2.0 that these controls keep their look while the camera is busy (issue 303) covers a capture and a series. While a video is recording, which lasts minutes, the other lens buttons, the Photo and Video switch and the pills that can't change are dimmed for the whole recording ([release-1.3-ux.md](release-1.3-ux.md), finding F14).
+
 ## 1. The controls
 
 | Control | Where | Layouts |
