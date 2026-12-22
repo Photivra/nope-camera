@@ -384,8 +384,12 @@ extension NopeAppUITests {
         XCTAssertTrue(element(rightToLeft, containing: "Astro frames").appears(timeout: 10))
         try audit(rightToLeft)
         rightToLeft.buttons["Astro Settings"].tap()
-        XCTAssertTrue(element(rightToLeft, containing: "Exposure Time in All").appears(timeout: 10))
+        XCTAssertTrue(rightToLeft.descendants(matching: .any)["AstroStartsFromShutter"].appears(timeout: 10))
         try auditVisibleElements(rightToLeft, skipDynamicType: true)
+        // The estimate starts below the window under the sheet's large title (issue #285).
+        let mirroredTotal = element(rightToLeft, containing: "Exposure Time in All")
+        scrollUntilHittable(rightToLeft, mirroredTotal)
+        XCTAssertTrue(mirroredTotal.exists)
     }
 
     // MARK: - Magnifier in night mode
