@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The histogram, the false-color legend and the live camera readout can each be moved: touch and hold one until it lifts, drag it, and it stays where you let go, inside the picture and off every control and the other overlays. VoiceOver, Voice Control and Switch Control have Move Up, Move Down, Move Leading, Move Trailing and Move to Original Place. The iPhone upright, the iPhone on its side and iPad each keep their own places; presets save them, and Factory Defaults puts them back. A preset saved before 1.2.0 leaves them as they are (#259).
 - Light Meter: for another camera, Calculate can now work out the ISO from an aperture and a shutter speed, to the nearest third of a stop with the exact value under it; outside ISO 25 to 6400 it shows the exact value alone (#256).
 - Package: a signed processed photo that an app asks for at balanced or quality prioritization names the IPTC digital source type `computationalCapture`; every other file keeps `digitalCapture`, including every file Photivra Nope Camera saves (#206).
+- Light Meter: open it by saying “Open the Light Meter in nope.”, with the Open Light Meter action in Shortcuts, or with the new Light Meter control for Control Center, the Lock Screen and the Action button. A locked device asks to unlock first. It changes no setting, so it works while Assistant Access is off (#390).
 
 ### Changed
 - Help and website: the topic "A .cube file wasn't imported" says why a file is left out; the support page says how to make a picture style that fits, and has an identity chart to download (#362).
@@ -25,6 +26,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Help: the Last Photo and Appearance topics no longer mention version 1.0.
 - Settings: the Live Activity switch's explanation names the Dynamic Island only for iPhones that have one (#282).
 - Siri and Shortcuts: the light and night mode each have one action with On or Off, Turn the Light On or Off and Set Night Mode, so Help and Quick Start fit Apple's limit of ten Siri shortcuts. The spoken phrases are unchanged, and shortcuts made with Turn On the Light, Turn Off the Light or the earlier Set Night Mode keep working (#195).
+- Siri and Shortcuts: interval shooting has one action, Start or Stop Interval Shooting, so the Light Meter's phrase fits the same limit. The spoken phrases are unchanged, the time between photos, the number of photos and the duration are settings of Start, and shortcuts made with Start Interval Shooting or Stop Interval Shooting keep working (#390).
 - Help: Shoot RAW and the processing topic say the RAW is one frame, never several frames merged into one, instead of naming ProRAW (#283).
 - Sheets with Help and Done, such as What's in This Photo, show their title as a large title under the top bar, in the same place on every iPhone, growing with the text size (#285).
 - About and Licenses says that most of the app's code and documentation was written with Claude, an AI model made by Anthropic, and that the app adds no AI image processing to photos, in the website's words (#318).

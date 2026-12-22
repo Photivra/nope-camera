@@ -10,10 +10,11 @@ import WidgetKit
 /// no camera or photo code, and makes no network request (AGENTS.md, "No network").
 @main
 struct NopeControls: WidgetBundle {
-    /// The controls, "Open nope." and the Night Mode switch, and the Live Activity.
+    /// The controls, "Open nope.", the Night Mode switch and the Light Meter, and the Live Activity.
     var body: some Widget {
         OpenCameraControl()
         NightModeControl()
+        LightMeterControl()
         SeriesLiveActivity()
     }
 }

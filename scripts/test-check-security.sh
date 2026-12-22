@@ -234,6 +234,9 @@ expect pass "a listed gated intent that runs the check and requires an unlock" "
 d=$(new_tree); mkdir -p "$d/App"; printf 'struct SneakyIntent: AppIntent {\n    func perform() async throws -> some IntentResult { .result() }\n}\n' >"$d/App/I.swift"
 expect fail "an intent not listed in assistant-entry-points.txt" "$d"
 
+d=$(new_tree); mkdir -p "$d/App"; printf 'struct SneakyControlIntent: OpenIntent {\n    func perform() async throws -> some IntentResult { .result() }\n}\n' >"$d/App/I.swift"
+expect fail "an intent that opens the app from a control and is not listed" "$d"
+
 d=$(new_tree); mkdir -p "$d/App"; printf 'struct TakePhotoIntent: AppIntent {\n    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication\n    func perform() async throws -> some IntentResult { await inbox.submit(.x) }\n}\n' >"$d/App/I.swift"
 expect fail "a gated intent that skips the check" "$d"
 

@@ -616,8 +616,9 @@ burst and astro runs), ending with `BurstEnd.countReached`. The other requests f
 path: `SwitchLensIntent` (`.selectLens(_:)`, refused with `.lensBusy` while `canChangeLens` is
 false), `SetLightIntent` with On or Off (and, out of the Shortcuts app's list since 1.2 but kept
 for shortcuts made with them, `TurnOnLightIntent` and `TurnOffLightIntent`)
-(`.setLight(isOn:)`, Q's `LightIntent.setTorch(_:)`), and `StartIntervalIntent` and
-`StopIntervalIntent` (`.startInterval(_:)` with an optional interval, count and duration in
+(`.setLight(isOn:)`, Q's `LightIntent.setTorch(_:)`), and `IntervalShootingIntent`
+with Start or Stop (and, kept the same way, `StartIntervalIntent` and `StopIntervalIntent`; issue
+#390) (`.startInterval(_:)` with an optional interval, count and duration in
 minutes; a duration makes the series stop after that time, `IntervalShortcut`; and
 `.stopInterval`, the `ManualControlIntent` values the Interval drive mode sends; Manual Tools, called Pro Tools
 in 1.0.0, no longer starts a series).
@@ -642,7 +643,7 @@ from Settings. `SetFastShutterIntent` and `SetFaceDetectionIntent` change only s
 (`NopeSettings.setFastShutter(_:)`, `setFollowsFaces(_:)`), as `SetNightModeIntent` does, so they
 run without opening the app. None of them changes a manual value. App Shortcuts allows ten per
 app, all used by capture and eyes-free actions (photo, bracket, open, lens, light, interval and
-night mode), so these settings, which are set rather than used while shooting, are Shortcuts
+night mode), Help, Quick Start and the Light Meter, so these settings, which are set rather than used while shooting, are Shortcuts
 actions that a person can still run by voice through a shortcut they name. Requests that need the
 camera open the app, because the camera, the light and a series run only in the foreground
 (AGENTS.md, "Battery"). Turning the light off and stopping a series don't open the app: without
@@ -651,6 +652,18 @@ once with `ShortcutRequest.outcomeWithoutCameraScreen`. A series started by Siri
 the Interval drive mode's: full auto, or the manual settings while manual controls are on; it
 never turns them on. A request never starts while a photo, countdown, burst, series or astro run is
 in progress (`ShortcutOutcome.busy`).
+
+Opening a screen: `OpenHelpIntent`, `OpenQuickStartIntent` and `OpenLightMeterIntent` ask the camera
+screen through `ScreenRequest` and aren't gated. The Light Meter's request (issue #390) waits until
+the ready camera takes it, so it also works when it starts the app. The camera first closes what is
+open over it (Settings, Q, a sheet, Compare or the Last Photo viewer) and brightens a dimmed screen;
+a countdown, series or burst goes on, as when Q's tile opens the page. A camera without exposure
+readings stays as it is, as Q has no tile there. The `LightMeterControl` in Control Center, on the
+Lock Screen and on the Action button runs `OpenLightMeterControlIntent`, an `OpenIntent` compiled into the
+app and the control extension (`App/Shared`), as Apple requires for a control that opens the app; it
+runs in the app and makes the same request through `LightMeterControlActions`. On a locked device it
+asks to unlock (`authenticationPolicy`): the Lock Screen camera can't be opened at the meter, for the
+reason below.
 
 Siri on a locked device: the app's intents can't take a photo without unlocking. A request that
 opens the app needs the device unlocked (iOS asks first), and the camera only runs in the

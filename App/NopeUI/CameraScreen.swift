@@ -403,7 +403,7 @@ public struct CameraScreen<Viewfinder: View>: View {
             // it (see body).
             CameraReadyView(
                 model: model, settings: settings, lenses: capabilities.lenses, openSettings: { showsSettings = true },
-                presets: presets)
+                closeSettings: { showsSettings = false }, presets: presets)
             // A warning chip's Learn More opens its topic from here (docs/design/manual-1.1.md, 20.4).
             .helpTopicHost(as: \.cameraHelpTopicHost)
             // Settings over the camera holds the level's tap back.

@@ -5698,6 +5698,12 @@ the device is locked (if it can't, photos are saved unsigned and the "Not Signed
   privacy cover (black with the launch mark) over the camera, the Last Photo viewer, Photo
   Details or the Light Meter, and the level's tap plays; after closing it and unlocking, the app
   switcher shows no picture from it (issue #136).
+- Light Meter (issue #390): the Light Meter control in Control Center, on the Lock Screen and on
+  the Action button, the Open Light Meter action in Shortcuts, and "Open the Light Meter in nope."
+  each open the meter over the camera, with the app closed, open on the camera, and open in
+  Settings. A locked iPhone asks to unlock first. During an interval series the series goes on.
+- Interval phrases (issue #390): "Start interval shooting in nope." and "Stop interval shooting in
+  nope." work as before, and a shortcut made in 1.1.0 with each of the two earlier actions still runs.
 - Siri on the iPhone: "Take a photo with nope." takes a photo and Siri says "Photo saved and
   signed."; "Take a photo in 10 seconds with nope." shows and speaks the countdown; with camera
   access off, Siri says how to turn it on. From an Apple Watch through Siri, the same phrases.

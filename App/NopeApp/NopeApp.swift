@@ -117,6 +117,8 @@ struct NopeApp: App {
         AppDependencyManager.shared.add(dependency: pictureStyles)
         let assistantGate = Self.assistantGate
         AppDependencyManager.shared.add(dependency: assistantGate)
+        // The Light Meter control opens the page in this app (issue #390).
+        LightMeterControlActions.open = { ScreenRequest.shared.requestLightMeter() }
         _ = Self.settingsSync
         Self.watchSession.activate()
         // Leave less behind (issue #135): delete what an earlier run left in the temporary
