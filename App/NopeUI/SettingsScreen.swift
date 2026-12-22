@@ -242,6 +242,8 @@ public struct SettingsScreen: View {
             }
             .navigationDestination(for: SettingsPage.self) { page in
                 destination(page)
+                    // Pushed pages keep the inline title (issue #285).
+                    .environment(\.isPushedPage, true)
                     .nightBarBack()
                     .toolbar { HelpToolbarItem(screen: page.rawValue, isNightMode: settings.isNightModeOn) }
                     .lockScreenCopyNotice()
