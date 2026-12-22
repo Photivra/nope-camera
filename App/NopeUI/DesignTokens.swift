@@ -703,6 +703,10 @@ enum NopeColor {
     /// ``controlFillNight`` is hardly seen. The night red is 4.6:1 on it. Not in tokens.md.
     static var swipeFillNight: Color { Color(white: 0.2) }
 
+    /// The system red: the fill of a Delete under a swiped row that asks first
+    /// (``NopeSwipeButton``), the same color as the system gives a destructive one. Not in tokens.md.
+    static var swipeFillDelete: Color { Color.red }
+
     /// Black (`#000000`): night mode's background, behind and inside the Night Mode search field
     /// (docs/design/night-search-field.md), which stays black under the red multiply. Not in
     /// tokens.md.
@@ -803,7 +807,7 @@ enum NopeColor {
     static var additional: [(name: String, color: Color)] {
         [
             ("nightOutlineUnderMultiply", nightOutlineUnderMultiply), ("controlFillNight", controlFillNight),
-            ("swipeFillNight", swipeFillNight),
+            ("swipeFillNight", swipeFillNight), ("swipeFillDelete", swipeFillDelete),
             ("selectedLabel", selectedLabel), ("selectedLabelSecondary", selectedLabelSecondary),
             ("nightBackground", nightBackground), ("hairline", hairline), ("nightInk", nightInk),
             ("nightInkDark", nightInkDark), ("nightTrackUnderMultiply", nightTrackUnderMultiply),

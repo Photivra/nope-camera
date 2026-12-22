@@ -74,12 +74,12 @@ struct NopeSwipeButton: View {
     ///   - role: The button's role.
     ///   - asksFirst: Whether the button only opens a question.
     /// - Returns: In night mode ``NopeColor/swipeFillNight``, on which the night red is 4.6:1;
-    ///   otherwise red for a destructive button that asks first, whose role the system isn't
-    ///   told, and `nil`, the system's own, for the others: red for a destructive button and gray
-    ///   for one with no role, in every theme.
+    ///   otherwise ``NopeColor/swipeFillDelete`` for a destructive button that asks first, whose
+    ///   role the system isn't told, and `nil`, the system's own, for the others: red for a
+    ///   destructive button and gray for one with no role, in every theme.
     static func tint(isNightMode: Bool, role: ButtonRole?, asksFirst: Bool) -> Color? {
         if isNightMode { return NopeColor.swipeFillNight }
-        return asksFirst && role == .destructive ? .red : nil
+        return asksFirst && role == .destructive ? NopeColor.swipeFillDelete : nil
     }
 
     /// The button.

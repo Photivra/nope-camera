@@ -20,7 +20,7 @@ struct NopeSwipeButtonTests {
         #expect(NopeSwipeButton.systemRole(.destructive, asksFirst: true) == nil)
         #expect(NopeSwipeButton.systemRole(.destructive, asksFirst: false) == .destructive)
         #expect(NopeSwipeButton.systemRole(nil, asksFirst: false) == nil)
-        #expect(NopeSwipeButton.tint(isNightMode: false, role: .destructive, asksFirst: true) == .red)
+        #expect(NopeSwipeButton.tint(isNightMode: false, role: .destructive, asksFirst: true) == NopeColor.swipeFillDelete)
     }
 
     @Test func nightModeFillsTheButtonsWithADarkRed() throws {
