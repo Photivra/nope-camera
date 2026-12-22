@@ -217,6 +217,10 @@
         }
       }
     },
+    "Add your own color looks as .cube files in Settings, then swipe left or right on the camera to change the style. Only the HEIF and JPEG copies are styled; the RAW is never changed." : {
+      "comment" : "Page 8 of the Quick Start guide, under \"Picture Styles\". A color look is a picture style, a .cube file the person adds. Settings is the app's settings screen. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "After 3 minutes without a touch, or with Keep Screen On when the screen dims, the app pauses the camera to save battery. It never pauses during a series or a save, and a touch resumes it without taking a photo." : {
       "comment" : "Issues #179 and #260; docs/design/release-1.1.md, 37.3 and string 291. The period is the one the app uses (IdlePause.period). Must not claim more than the English: don't say a button resumes it. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"

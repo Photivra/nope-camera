@@ -449,7 +449,7 @@ nothing (`docs/design/manual-1.1.md`, sections 9 and 20). Its tests:
   camera's sheets (5.2, 20.2 to 20.4, 20.8 and 20.10): the "?" on every Settings page opens its
   topic, the list's "?" opens Help's home page, Learn More rows (at most three in each group of
   the list, and Back keeps the scroll), the Help rows in Settings and About, Settings search's
-  Help section, the guide's More in Help, the "?" on the camera's sheets (Done returns to the
+  Help section, the guide's link to Help, the "?" on the camera's sheets (Done returns to the
   sheet; Photo Format, Manual Tools, Bracket, Interval and Astro), no Help in the Lock Screen
   camera's Settings, and audits of the controls.
 
@@ -2668,12 +2668,12 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Guide | page 6 of 9, Auto and manual | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
 | Guide | page 7 of 9, One photo or a series | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
 | Guide | page 7 of 9, One photo or a series | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
-| Guide | page 8 of 9, Q and Settings | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
-| Guide | page 8 of 9, Q and Settings | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
-| Guide | page 9 of 9, More in Help | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
-| Guide | page 9 of 9, More in Help | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
-| Guide | page 9 of 9, More in Help | default | right to left | Night Mode | both | all | `NopeAppUITests/testQuickStartLastPageInNightModeRightToLeft` |
-| Guide | page 9 of 9, More in Help, before Open Help is tapped | default | left to right | dark | both | all | `NopeAppUITests/testQuickStartOpenHelpFromTheCameraOpensHelpsHome` |
+| Guide | page 8 of 9, Picture Styles | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
+| Guide | page 8 of 9, Picture Styles | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
+| Guide | page 8 of 9, Picture Styles | default | right to left | Night Mode | both | all | `NopeAppUITests/testQuickStartLastPageInNightModeRightToLeft` |
+| Guide | page 9 of 9, Q and Settings | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
+| Guide | page 9 of 9, Q and Settings | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
+| Guide | page 9 of 9, Q and Settings | default | right to left | Night Mode | both | all | `NopeAppUITests/testQuickStartLastPageInNightModeRightToLeft` |
 | Help | default | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpInTheDarkAppearance` |
 | Help | default | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpHomeShowsSearchTheGroupsAndTheAToZ` |
 | Help | default | default | right to left | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpRightToLeft` |
@@ -6981,11 +6981,12 @@ own controls drawn as decoration and hidden from VoiceOver by design. On a phone
 5. VoiceOver: the card is read after the picture's elements and doesn't take focus when it
    appears; Open's and Dismiss's hints are read. In the guide each title is a heading, a page
    reads title, text, link, then Back, "Page, 2 of 9", Next, and moving to a page announces
-   "Page 2 of 9: Photos as the camera took them" (in the Lock Screen camera, which has no Help,
-   the guide has eight pages: "Page, 2 of 8"). Page 9 reads title, text, Open Help (hint "Closes
-   the guide and opens Help."), Back, "Page, 9 of 9", Done. The pictures are not read.
+   "Page 2 of 9: Photos as the camera took them" (in the Lock Screen camera, which has no picture
+   styles, the guide has eight pages: "Page, 2 of 8"). Page 9 reads title, text, Open Help (hint
+   "Closes the guide and opens Help."; not in the Lock Screen camera, which has no Help), Back,
+   "Page, 9 of 9", Done. The pictures are not read.
 6. Voice Control: "Tap Open", "Tap Dismiss", "Tap Next", "Tap Back", "Tap Done", "Tap Close",
-   "Tap Open Help", "Tap About processing", "Tap Details in Each Photo" and "Tap Start in Clean View" work.
+   "Tap Open Help", "Tap About processing", "Tap Details in Each Photo", "Tap Start in Clean View" and "Tap Picture Styles" work.
 7. Switch Control and a hardware keyboard reach every button; the left and right arrows move
    between pages (swapped right to left) and Escape closes the guide.
 8. The largest text size: the card's name wraps and its buttons move under it; each page
@@ -7337,8 +7338,7 @@ countdown makes them unavailable; a swipe from the bottom margin doesn't either 
 takes it as the Home gesture, the test brings the app back first); the swipe is off while Q is
 open; a swipe from a drive word's target doesn't toggle, and a sideways drag on the drive strip is
 the strip's; and the scrolling layout still scrolls. The guide's page is covered by `GuideTests`
-(the order, nine pages and eight where Help can't be offered, the page's text as the whole string
-for this release, the link's destination, "Page 9 of 9" and "Page 8 of 8") and `GuideUITests.swift`
+(the order, nine pages and eight where picture styles aren't offered, the page's text, the link's destination, "Page 9 of 9" and "Page 8 of 8") and `GuideUITests.swift`
 (page 5 of 9 after Lenses, the reading order,
 the link opening Settings at Start in Clean View, the largest text size and Night Mode, with
 audits).

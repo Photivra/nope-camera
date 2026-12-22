@@ -440,8 +440,8 @@ Guide | page 6 of 9, Auto and manual | default | left to right | dark | both | a
 Guide | page 6 of 9, Auto and manual | largest | left to right | dark | both | all but contrast (after a scroll)
 Guide | page 7 of 9, One photo or a series | default | left to right | dark | both | all
 Guide | page 7 of 9, One photo or a series | largest | left to right | dark | both | all but contrast (after a scroll)
-Guide | page 8 of 9, Q and Settings | default | left to right | dark | both | all
-Guide | page 8 of 9, Q and Settings | largest | left to right | dark | both | all but contrast (after a scroll)
+Guide | page 9 of 9, Q and Settings | default | left to right | dark | both | all
+Guide | page 9 of 9, Q and Settings | largest | left to right | dark | both | all but contrast (after a scroll)
 Help | Help file can't be read | default | left to right | light | both | all but Dynamic Type (default size)
 Help | default | default | left to right | dark | both | all but Dynamic Type (default size)
 Help | default | default | left to right | light | both | all but Dynamic Type (default size)

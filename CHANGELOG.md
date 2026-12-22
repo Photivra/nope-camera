@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Light Meter: open it by saying “Open the Light Meter in nope.”, with the Open Light Meter action in Shortcuts, or with the new Light Meter control for Control Center, the Lock Screen and the Action button. A locked device asks to unlock first. It changes no setting, so it works while Assistant Access is off (#390).
 
 ### Changed
+- Quick Start: a new page, Picture Styles, says how to add a style and change it by swiping, and links to its settings. The last page, More in Help, is removed; Q and Settings is last and ends with a link that opens Help. Hide the Controls says only how to hide and show them; Help has the rest (#362).
 - Live Camera Readout: Keep Readout in Clean View is removed, and Hide Controls always hides the readout. A stored choice is dropped at launch and ignored in saved presets. Readout in Q is now a switch, On or Off. For developers, `OverlayOptions.pinsLiveReadout` and `NopeSettings.setPinsLiveReadout(_:)` are removed (#52).
 - Histogram: with its switch on, it now shows in full auto as well as with Manual Controls; before, it showed only with Manual Controls on. Hide Controls still hides it. For developers, `LiveAnalysisNeeds.needed(for:isCleanView:)` no longer takes `manualControlsShown`.
 - Help and website: the topic "A .cube file wasn't imported" says why a file is left out; the support page says how to make a picture style that fits, and has an identity chart to download (#362).
