@@ -9,7 +9,9 @@ import SwiftUI
 ///   white label, so the icon has its own color here, ``ink``;
 /// - the fill took the screen's tint. In Night Mode and in a theme other than Standard the tint
 ///   was also the icon's color, so the icon was invisible, and Delete lost its red. The fill is
-///   set here, by ``tint(isNightMode:role:asksFirst:)``.
+///   set here, by ``tint(isNightMode:isLight:role:asksFirst:)``;
+/// - the system's gray in the light appearance is too light for its white label (1.68:1), so a
+///   button with no role has a darker gray there (the maintainer's decision of 2026-12-22).
 ///
 /// A button with the destructive role also makes the system take the row out of the list at once,
 /// before anything is deleted. A Delete that asks first passes `asksFirst`, so its row stays.
@@ -31,6 +33,9 @@ struct NopeSwipeButton: View {
 
     /// Whether night mode is on.
     @Environment(\.isNightMode) private var isNightMode
+
+    /// The appearance the row is drawn in, for the gray of a button with no role.
+    @Environment(\.colorScheme) private var colorScheme
 
     /// Creates the button.
     ///
@@ -71,15 +76,18 @@ struct NopeSwipeButton: View {
     ///
     /// - Parameters:
     ///   - isNightMode: Whether night mode is on.
+    ///   - isLight: Whether the row is drawn in the light appearance.
     ///   - role: The button's role.
     ///   - asksFirst: Whether the button only opens a question.
     /// - Returns: In night mode ``NopeColor/swipeFillNight``, on which the night red is 4.6:1;
     ///   otherwise ``NopeColor/swipeFillDelete`` for a destructive button that asks first, whose
-    ///   role the system isn't told, and `nil`, the system's own, for the others: red for a
-    ///   destructive button and gray for one with no role, in every theme.
-    static func tint(isNightMode: Bool, role: ButtonRole?, asksFirst: Bool) -> Color? {
+    ///   role the system isn't told; ``NopeColor/swipeFillLight`` for a button with no role in the
+    ///   light appearance; and `nil`, the system's own, for the others: red for a destructive
+    ///   button, and a dark gray for one with no role in the dark appearance, in every theme.
+    static func tint(isNightMode: Bool, isLight: Bool, role: ButtonRole?, asksFirst: Bool) -> Color? {
         if isNightMode { return NopeColor.swipeFillNight }
-        return asksFirst && role == .destructive ? NopeColor.swipeFillDelete : nil
+        if role == .destructive { return asksFirst ? NopeColor.swipeFillDelete : nil }
+        return isLight ? NopeColor.swipeFillLight : nil
     }
 
     /// The button.
@@ -92,6 +100,6 @@ struct NopeSwipeButton: View {
                     .foregroundStyle(Self.ink)
             }
         }
-        .tint(Self.tint(isNightMode: isNightMode, role: role, asksFirst: asksFirst))
+        .tint(Self.tint(isNightMode: isNightMode, isLight: colorScheme == .light, role: role, asksFirst: asksFirst))
     }
 }
