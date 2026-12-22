@@ -201,6 +201,9 @@ struct PictureStylesTextTests {
     @Test func theRowShowsTheEnabledStyleInUseOrNone() {
         var library = PictureStyleLibrary(capacity: 25)
         let id = PictureStyleID(rawValue: UUID())
+        // With no style imported yet, the row offers to add one.
+        let empty = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
+        #expect(PictureStylesSettingsView.summary(of: empty, library: library) == Text(SettingsText.addPictureStyles))
         _ = library.importFiles([PictureStyleFile(fileName: "Warm.cube", data: Self.identityCube)]) { id }
         let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
         let none = Text(SettingsText.noPictureStyle)

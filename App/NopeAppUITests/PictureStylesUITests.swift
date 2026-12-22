@@ -49,7 +49,7 @@ extension NopeAppUITests {
         swipe(app, from: CGPoint(x: picture.midX - dx / 2, y: picture.midY), dy: 0, dx: dx)
     }
 
-    /// The row in Settings shows None and opens the page, which is audited with no style in it, in
+    /// The row in Settings shows Add and opens the page, which is audited with no style in it, in
     /// light and dark.
     @MainActor
     func testPictureStylesPageWithNoStyles() throws {
@@ -60,7 +60,7 @@ extension NopeAppUITests {
             let row = settingsElement(app, "settings.pictureStyles")
             XCTAssertTrue(row.exists, "Picture Styles is in Settings")
             XCTAssertTrue(self.row(row, shows: "Picture Styles"), row.debugDescription)
-            XCTAssertTrue(self.row(row, shows: "None"), row.debugDescription)
+            XCTAssertTrue(self.row(row, shows: "Add"), row.debugDescription)
             row.tap()
             try checkEmptyPictureStyles(app)
         }

@@ -331,13 +331,15 @@ struct PictureStylesSettingsView: View {
         return sentences.joined(separator: " ")
     }
 
-    /// The Settings row's value: the style in use, or None.
+    /// The Settings row's value: the style in use, None, or Add when no style has been imported
+    /// yet (the maintainer's request of 2026-12-22).
     ///
     /// - Parameters:
     ///   - settings: The settings.
     ///   - library: The person's styles.
     /// - Returns: The value.
     static func summary(of settings: NopeSettings, library: PictureStyleLibrary) -> Text {
+        if library.styles.isEmpty { return Text(SettingsText.addPictureStyles) }
         if let id = settings.save.chosenPictureStyle, let style = library.style(id), style.isEnabled {
             return Text(verbatim: style.name)
         }

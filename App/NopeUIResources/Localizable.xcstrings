@@ -752,6 +752,18 @@
       "comment" : "Settings row and screen title: the person's own color styles (.cube files) that can be applied to the HEIF and JPEG copies.",
       "extractionState" : "manual"
     },
+    "Picture styles: add" : {
+      "comment" : "The Picture Styles row's value on the main Settings screen when no style has been imported yet: it leads to the page where the person adds styles.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        }
+      }
+    },
     "Presets tile, spoken: %lld saved" : {
       "comment" : "VoiceOver value of the Presets tile in the Quick Menu: how many presets the person has saved, at least 1, read after the name Presets. Use plural rules.",
       "extractionState" : "manual",

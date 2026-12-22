@@ -660,6 +660,7 @@ enum SettingsText {
     static let pictureStyleInUse = LocalizedStringResource("Active Style", bundle: bundle, comment: "Picker on Picture Styles: which of the person's picture styles the HEIF and JPEG copies use now, or None.")
     /// "None", the choice of no picture style.
     static let noPictureStyle = LocalizedStringResource("Picture style: none", defaultValue: "None", bundle: bundle, comment: "The choice of no picture style: copies are saved without a style. Also the Picture Styles row's value then.")
+    static let addPictureStyles = LocalizedStringResource("Picture styles: add", defaultValue: "Add", bundle: bundle, comment: "The Picture Styles row's value on the main Settings screen when no style has been imported yet: it leads to the page where the person adds styles.")
     /// "Import .cube Files".
     static let importPictureStyles = LocalizedStringResource("Import .cube Files", bundle: bundle, comment: "Button on Picture Styles that opens the Files picker to add picture styles. .cube is a file name extension; keep it unchanged.")
     /// "Export Backup".
