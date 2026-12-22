@@ -24,8 +24,8 @@ let c2paLibrary: Target =
     ? .binaryTarget(name: "C2PAC", path: "build/c2pa-lib/C2PAC.xcframework")
     : .binaryTarget(
         name: "C2PAC",
-        url: "https://github.com/Photivra/nope-camera/releases/download/c2pa-lib-v0.92.0-3/C2PAC.xcframework.zip",
-        checksum: "f983c6edc5078ed31c6014b383510015415e8f94b3dab6ecf0cd20c32d94fb6d")
+        url: "https://github.com/Photivra/nope-camera/releases/download/c2pa-lib-v0.92.9/C2PAC.xcframework.zip",
+        checksum: "8a407fa92948e9e5061f7f1f8e0d9f03d436b4a048763a824ca9869389e457f7")
 
 let package = Package(
     name: "NopeKit",

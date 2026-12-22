@@ -85,6 +85,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 - Light Meter: one tap on an item of Metering, or of a menu in the group for another camera, chooses it while the reading changes; on a device the menu was rebuilt with each new reading and Spot could not be chosen.
 - Live Camera Readout: it now shows on an iPhone whose camera keeps some processing features on, such as zero shutter lag. The list after Processing Off made the readout wider than the screen, so it was left out; long values now wrap.
+- The C2PA library is rebuilt from c2pa-rs 0.92.9, which clears the advisory in curve25519-dalek 4 (RUSTSEC-2026-0620); the three other accepted exceptions (rsa, chrono, proc-macro-error) still need changes in c2pa-rs and stay recorded in `c2pa-lib/README.md` (issue #315).
+- Package: the C2PA library's framework no longer carries a Photivra bundle identifier; it uses `org.contentauth.C2PAC`, the identifier of the c2pa-rs maintainers' own build (issue #380).
 - Details in Each Photo: after location access is declined, the note on how to allow it shows every time; a check of the access made as the page opened could finish later and hide it (issue #339).
 - Compare: the text that says what each photo is moved from under the pictures to the top of Details. On iPhones 402 points wide or narrower, the bottom edge of the screen cut it. At the default text size Compare now fits without scrolling (issue #290).
 - Presets: Delete under a swiped preset asks before deleting and waits for your answer. The question closed by itself after about half a second, and the preset left the list although it was still saved.
