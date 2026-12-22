@@ -130,6 +130,8 @@ struct LightMeterSheet: View {
                 }
             }
         }
+        // Compact gaps between the cards give the picture room (the maintainer, 2026-12-22).
+        .listSectionSpacing(.compact)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { pageSize = $0 }
         .navigationTitle(LightMeterText.title)
         .navigationBarTitleDisplayMode(.inline)
