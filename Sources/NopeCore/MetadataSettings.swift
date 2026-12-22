@@ -124,6 +124,21 @@ public struct MetadataSettings: Equatable, Codable, Sendable {
         set { storedNamesPictureStyle = newValue ? true : nil }
     }
 
+    /// The details outside the master switch whose setting has been chosen. Stored as an optional
+    /// so settings saved before it existed still decode; read ``chosenOutsideItems``.
+    private var storedChosenOutsideItems: Set<MetadataItem>?
+
+    /// The details outside the master switch whose switch has a chosen setting: one the app's
+    /// factory settings or the person set through ``set(_:isOn:outsideRemoveAll:)``, or one
+    /// ``adoptFactoryChoices(of:outside:)`` took over. Settings saved before a detail moved
+    /// outside the master switch don't list it, which is how an update tells "never chosen" from
+    /// "turned off" (the maintainer's decision of 2026-12-21: Lens Correction Instructions is on
+    /// for everyone who updates from 1.1.0).
+    var chosenOutsideItems: Set<MetadataItem> {
+        get { storedChosenOutsideItems ?? [] }
+        set { storedChosenOutsideItems = newValue }
+    }
+
     /// The settings on first launch: every optional detail removed, photos not signed, and no
     /// name or copyright entered.
     public init() {
@@ -134,6 +149,7 @@ public struct MetadataSettings: Equatable, Codable, Sendable {
         copyrightNotice = ""
         storedWritesStandardFileTags = nil
         storedNamesPictureStyle = nil
+        storedChosenOutsideItems = nil
     }
 
     /// Whether the interface should show "Custom": the master switch is off.
@@ -176,11 +192,30 @@ public struct MetadataSettings: Equatable, Codable, Sendable {
     ///   - outsideRemoveAll: The items outside the master switch
     ///     (``NopeConfiguration/itemsOutsideRemoveAll``). Defaults to none.
     public mutating func set(_ item: MetadataItem, isOn: Bool, outsideRemoveAll: Set<MetadataItem> = []) {
+        if outsideRemoveAll.contains(item) { chosenOutsideItems.insert(item) }
         if isOn {
             enabledItems.insert(item)
             if !outsideRemoveAll.contains(item) { removesAllOptionalDetails = false }
         } else {
             enabledItems.remove(item)
+        }
+    }
+
+    /// Gives each detail outside the master switch that has no chosen setting yet the factory
+    /// settings' value, and marks it chosen. ``NopeSettings`` calls it on stored settings, so
+    /// settings saved before a detail got its own switch (1.1.0's, or a preset's) take the app's
+    /// factory value for it once, and a switch the person has set is never changed.
+    ///
+    /// Privacy: this can turn a detail on, but only one the app's own factory settings turn on
+    /// for a new install, and never one inside the master switch.
+    ///
+    /// - Parameters:
+    ///   - factory: The app's factory metadata settings.
+    ///   - outside: The details outside the master switch
+    ///     (``NopeConfiguration/itemsOutsideRemoveAll``).
+    mutating func adoptFactoryChoices(of factory: MetadataSettings, outside: Set<MetadataItem>) {
+        for item in outside.subtracting(chosenOutsideItems) {
+            set(item, isOn: factory.isOn(item), outsideRemoveAll: outside)
         }
     }
 }
