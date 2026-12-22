@@ -55,9 +55,26 @@ documentation. Draft strings are numbered VT1 and up (section 9); "H" marks a st
     after the lens buttons; the Manual Controls button keeps its word reading Auto and reading
     Manual, where it ends 7 points before the lens buttons. With four lens buttons (drawn, an
     estimate) they stay centered with 8-point gaps after them, Auto keeps its word and Manual
-    shortens to "M", as that button already does where the row is tight. Where the row can't hold
-    the lens buttons centered (more lens buttons, larger text), they move toward the leading side
-    before any button is dropped; the row's existing rules for tight widths apply after that.
+    shortens to "M", as that button already does where the row is tight.
+  - **Smaller iPhones** (computed from the sizes measured at 393 points; drawn, not run on a
+    device, and assuming the buttons and the row's margins keep those sizes):
+
+    | Width | Rear lens buttons | Auto | Manual | Lens buttons |
+    | --- | --- | --- | --- | --- |
+    | 375 points | Three (iPhone 11 Pro) | Word | "M" (the word would overlap by 2 points) | Centered, 14-point gaps after them |
+    | 375 points | Two (iPhone 12 mini, 13 mini) | Word | Word | Centered |
+    | 375 points | One (iPhone SE) | Word | Word | Centered |
+    | 320 points (Display Zoom) | Three | "A" | "M" | 27 points toward the leading side, 14-point gaps |
+    | 320 points | Two | Word | "M" | Centered, 11-point gaps after them |
+    | 320 points | One | Word | Word | Centered |
+
+  - **What gives way, in order,** where the row is too narrow: first the Manual Controls button
+    shortens to "A" or "M"; then the lens buttons move toward the leading side, only as far as
+    the two round buttons after them need; no button is dropped and no target goes under 44
+    points. In the widths above that second step happens only at 320 points with three lens
+    buttons. More lens buttons than that, and the larger text sizes, follow the row's existing
+    rules for tight widths. **Assumption:** 320 points is the narrowest width, an iPhone with a
+    375-point screen and Display Zoom on.
   - **Known weak point:** in Video the still camera symbol sits beside Switch Camera, which is
     also a camera shape. The two symbols must be told apart at a glance; this is checked in the
     design comps and in the release's UX review, with people if it can be. Not tested: the row at
