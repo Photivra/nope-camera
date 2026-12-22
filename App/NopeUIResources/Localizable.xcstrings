@@ -5717,12 +5717,12 @@
       "comment" : "Explains the False Color switch. While it is on, zebras are not drawn.",
       "extractionState" : "manual"
     },
-    "Match Your Meter" : {
+    "Calibration" : {
       "comment" : "Settings › Light Meter, stepper and its Voice Control name: the stops the app's Light Meter adds to its reading so it agrees with a light meter the person owns and trusts. Say match, never calibrate.",
       "extractionState" : "manual"
     },
-    "Match Your Meter: off" : {
-      "comment" : "Settings › Light Meter, the value of Match Your Meter when no adjustment is set: the Light Meter shows the camera's own reading.",
+    "Calibration: off" : {
+      "comment" : "Settings › Light Meter, the value of Calibration when no adjustment is set: the Light Meter shows the camera's own reading.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -5733,8 +5733,8 @@
         }
       }
     },
-    "Match Your Meter: amount" : {
-      "comment" : "Settings › Light Meter, the value of Match Your Meter: the adjustment in thirds of a stop with its sign, such as +1/3 stop, +2/3 stops or −1 1/3 stops. The second argument is not shown: it only picks stop or stops (1 for one third and for one whole stop).",
+    "Calibration: amount" : {
+      "comment" : "Settings › Light Meter, the value of Calibration: the adjustment in thirds of a stop with its sign, such as +1/3 stop, +2/3 stops or −1 1/3 stops. The second argument is not shown: it only picks stop or stops (1 for one third and for one whole stop).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -5767,14 +5767,14 @@
         }
       }
     },
-    "Search keywords: Match Your Meter" : {
-      "comment" : "Settings search keywords for Match Your Meter, separated by commas. Not shown on screen: list the words people in your language would type to make the Light Meter agree with a light meter of their own. Calibrate is listed because people search for it, although the app never calls the setting a calibration.",
+    "Search keywords: Calibration" : {
+      "comment" : "Settings search keywords for Calibration, separated by commas. Not shown on screen: list the words people in your language would type to make the Light Meter agree with a light meter of their own. Calibrate is listed because people search for it, although the app never calls the setting a calibration.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "light meter, exposure meter, calibrate, calibration, offset, adjust, compare, film"
+            "value" : "light meter, exposure meter, calibrate, calibration, match your meter, match, offset, adjust, compare, film"
           }
         }
       }

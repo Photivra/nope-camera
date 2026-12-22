@@ -5,7 +5,7 @@ import Testing
 
 @testable import NopeUI
 
-/// Match Your Meter's words, its Settings row and where search finds it (issue #391), in the
+/// Calibration's words, its Settings row and where search finds it (issue #391), in the
 /// English the tests run in.
 @MainActor
 struct MeterMatchTextTests {
@@ -23,10 +23,10 @@ struct MeterMatchTextTests {
 
     @Test func thePageLineSaysStopOrStops() {
         let line = { (thirds: Int) in MeterMatchText.pageLineWords(MeterMatch(thirds: thirds)) }
-        #expect(line(1) == "Matched to your meter: +1/3 stop")
-        #expect(line(2) == "Matched to your meter: +2/3 stops")
-        #expect(line(3) == "Matched to your meter: +1 stop")
-        #expect(line(-6) == "Matched to your meter: \u{2212}2 stops")
+        #expect(line(1) == "Calibration: +1/3 stop")
+        #expect(line(2) == "Calibration: +2/3 stops")
+        #expect(line(3) == "Calibration: +1 stop")
+        #expect(line(-6) == "Calibration: \u{2212}2 stops")
     }
 
     @Test func theTextsRender() {
@@ -43,12 +43,12 @@ struct MeterMatchTextTests {
         #expect(SettingsID.lightMeter.group == .lightMeter)
         #expect(SettingsID.lightMeter.scrollTarget == .matchYourMeter)
         #expect(SettingsID.matchYourMeter.navigationPath.isEmpty)
-        #expect(String(localized: SettingsText.title(of: .matchYourMeter)) == "Match Your Meter")
+        #expect(String(localized: SettingsText.title(of: .matchYourMeter)) == "Calibration")
         #expect(String(localized: SettingsText.title(of: .lightMeter)) == "Light Meter")
         #expect(SettingsSearch.place(of: .matchYourMeter) == "Light Meter")
         #expect(!SettingsSearch.searchable.contains(.lightMeter))
         let all = SettingsSearch.Availability()
-        for query in ["Match Your Meter", "calibrate", "offset"] {
+        for query in ["Calibration", "calibrate", "match", "meter", "offset"] {
             #expect(SettingsSearch.settings(matching: query, availability: all).contains(.matchYourMeter), "\(query)")
         }
     }
@@ -57,7 +57,7 @@ struct MeterMatchTextTests {
         let none = SettingsSearch.Availability(offersLightMeter: false)
         #expect(!none.offers(.matchYourMeter))
         #expect(!none.offers(.lightMeter))
-        #expect(!SettingsSearch.settings(matching: "Match Your Meter", availability: none).contains(.matchYourMeter))
+        #expect(!SettingsSearch.settings(matching: "Calibration", availability: none).contains(.matchYourMeter))
         #expect(SettingsSearch.Availability().offers(.matchYourMeter))
     }
 }

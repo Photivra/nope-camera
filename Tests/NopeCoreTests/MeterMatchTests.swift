@@ -3,7 +3,7 @@ import Testing
 
 @_spi(NopeInternals) @testable import NopeCore
 
-/// Match Your Meter (issue #391): the adjustment's range and arithmetic, the stored setting, and
+/// Calibration (issue #391): the adjustment's range and arithmetic, the stored setting, and
 /// how presets and Factory Defaults treat it (the maintainer, 2026-12-22).
 @MainActor
 struct MeterMatchTests {

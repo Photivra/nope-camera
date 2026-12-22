@@ -4,7 +4,7 @@ title: Light Meter
 summary: Read the light with the camera's own exposure meter, see how far a manual exposure is from it, and work out settings for another camera.
 kind: task
 keywords: light meter, exposure meter, ev, exposure value, meter, film camera, reflected light, incident meter, spot, spot meter
-index: Light Meter > #open; Light Meter, in Q > #open = q.lightMeter; Meter scale > #scale; For This Photo > #this; Another camera, settings for > #another; Hold, on the Light Meter > #open; Match Your Meter > #notes = settings.lightMeter.matchYourMeter; Spot, moving it > #spot; Metering, with Manual Controls off > #spot; Exposure value (see); Incident meter (see)
+index: Light Meter > #open; Light Meter, in Q > #open = q.lightMeter; Meter scale > #scale; For This Photo > #this; Another camera, settings for > #another; Hold, on the Light Meter > #open; Calibration > #notes = settings.lightMeter.matchYourMeter; Spot, moving it > #spot; Metering, with Manual Controls off > #spot; Exposure value (see); Incident meter (see)
 settings: settings.lightMeter.matchYourMeter
 screens: sheet.lightMeter, sheet.lightMeterTile
 controls: q.lightMeter

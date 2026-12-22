@@ -400,7 +400,7 @@ public final class SettingsPresets {
     /// changes which controls exist; Factory Defaults shows every mode again
     /// (docs/design/release-1.1.md, section 27). Last Photo Opens is never stored either, as it is
     /// how the camera screen behaves; Factory Defaults sets Photos, the default of a new install
-    /// (docs/design/release-1.1-final.md, 35.1). Match Your Meter is never stored either, as it is
+    /// (docs/design/release-1.1-final.md, 35.1). Calibration is never stored either, as it is
     /// about the device and the person's meter; Factory Defaults turns it off (issue #391). A
     /// preset saved by 1.0.0 may hold a burst count,
     /// which 1.1.0 removed (issue #180): the preset applies, and the limit is ignored.

@@ -281,7 +281,7 @@ public final class NopeSettings {
     /// taken.
     public private(set) var correctsDistortion: Bool
 
-    /// Match Your Meter (issue #391): how many stops the Light Meter adds to its reading, so that
+    /// Calibration (issue #391): how many stops the Light Meter adds to its reading, so that
     /// it agrees with a meter the person trusts. ``MeterMatch/off`` by default; one for the
     /// device, whichever lens is in use. It changes only the Light Meter's exposure value and the
     /// settings it works out for another camera: never the camera's exposure, the meter scale,
@@ -1066,7 +1066,7 @@ public final class NopeSettings {
         store.set(isOn, forKey: Key.correctsDistortion)
     }
 
-    /// Sets Match Your Meter, and saves the change, on the device only. The Light Meter shows the
+    /// Sets Calibration, and saves the change, on the device only. The Light Meter shows the
     /// new value at once.
     ///
     /// - Parameter match: The adjustment; ``MeterMatch/off`` for none.
@@ -1138,7 +1138,7 @@ public final class NopeSettings {
     ///     never decides it again (``SharedSettingsStore/prepareAppStore(from:domainName:to:)``).
     ///   - look: The appearance and custom colors to keep, or `nil` to keep the preset's: kept
     ///     when a preset from before 1.1.0, which holds no look, is applied.
-    ///   - meterMatch: The Match Your Meter adjustment to keep, or `nil` to keep the preset's,
+    ///   - meterMatch: The Calibration adjustment to keep, or `nil` to keep the preset's,
     ///     which holds none: Off, for Factory Defaults.
     func restore(
         metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?,
@@ -1308,7 +1308,7 @@ public final class NopeSettings {
         /// Whether Distortion Correction is on, a Boolean (decision 211, item A7). In the
         /// snapshot and in presets.
         static let correctsDistortion = "NopeSettings.correctsDistortion"
-        /// Match Your Meter, a whole number of thirds of a stop (issue #391). Inside
+        /// Calibration, a whole number of thirds of a stop (issue #391). Inside
         /// ``SharedSettingsStore/keyPrefix``; presets leave it out (``presetExcludedKeys``).
         static let meterMatch = "NopeSettings.meterMatch"
         /// The Assistant Access keys, which no preset stores or applies.
@@ -1319,7 +1319,7 @@ public final class NopeSettings {
         /// holds (3.9); Neutral File Names (3.10); Shooting Modes, so applying a preset never
         /// changes which controls exist (docs/design/release-1.1.md, section 27); and Last Photo
         /// Opens, which is how the camera screen behaves, not how a photo is taken
-        /// (docs/design/release-1.1-final.md, 35.1); and Match Your Meter, which is about the
+        /// (docs/design/release-1.1-final.md, 35.1); and Calibration, which is about the
         /// device and the person's meter (issue #391).
         static let presetExcludedKeys: Set<String> = assistantKeys.union([
             shutterSound, whenSharing, neutralFileNames, hiddenDriveModes, lastPhotoOpens, meterMatch,

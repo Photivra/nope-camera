@@ -53,7 +53,7 @@ enum SettingsRootRows {
                 .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode,
                 .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity,
             ]),
-        // Match Your Meter, in a group of its own after Screen, where the camera reports
+        // Calibration, in a group of its own after Screen, where the camera reports
         // exposure readings (issue #391).
         Group(header: .lightMeter, rows: [.matchYourMeter]),
         Group(header: .more, rows: [.howToUse, .help, .accessibility, .honesty, .about]),

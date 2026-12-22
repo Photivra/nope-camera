@@ -30,7 +30,7 @@ import SwiftUI
 /// | A manual shutter or ISO | The same, with For This Photo above the group for another camera |
 /// | Spot | The line "Tap the picture to move the spot." under the picture; a tap moves the square and the reading follows |
 /// | Held | The reading and every value from it stay; "Held" beside it; the button reads Resume; the picture keeps running, takes no taps, and its square stays where the reading was taken |
-/// | Match Your Meter set (issue #391) | The exposure value and the results for another camera include its stops, and "Matched to your meter: +0.3 stops" is under the reading; For This Photo and the scale don't change |
+/// | Calibration set (issue #391) | The exposure value and the results for another camera include its stops, and "Calibration: +1/3 stop" is under the reading; For This Photo and the scale don't change |
 /// | Out of range | "Too dark to meter" or "Too bright to meter" with the warning symbol, and no number; neither section |
 /// | The camera is not running | The camera's own message (``SessionStatusView``), no reading, neither section |
 ///
@@ -66,7 +66,7 @@ struct LightMeterSheet: View {
     /// screen (previews and tests).
     @Environment(\.livePicture) private var livePicture
 
-    /// Match Your Meter (issue #391): the stops added to the exposure value and to the settings
+    /// Calibration (issue #391): the stops added to the exposure value and to the settings
     /// for another camera. Never to For This Photo or the meter scale, which describe the camera's
     /// own exposure.
     @Environment(\.meterMatch) private var meterMatch
@@ -129,6 +129,17 @@ struct LightMeterSheet: View {
                 NopeForm {
                     meterSections
                     calculationSections
+                }
+                // What the page leaves empty under its last card, read only at rest at the top:
+                // scrolled, the large title's collapse changes the insets.
+                .onScrollGeometryChange(for: CGFloat?.self) { scroll in
+                    guard scroll.contentOffset.y + scroll.contentInsets.top <= 0.5 else { return nil }
+                    return LightMeterLayout.spareHeight(
+                        containerHeight: scroll.containerSize.height, contentHeight: scroll.contentSize.height,
+                        insets: scroll.contentInsets.top + scroll.contentInsets.bottom)
+                } action: { _, spare in
+                    pageSpare = spare
+                    fitPicture()
                 }
             case .sideBySide:
                 // The picture alone on the leading side (the maintainer, 2026-12-22).
@@ -267,8 +278,8 @@ struct LightMeterSheet: View {
     }
 
     /// The live picture with the metered area outlined (36.3). It keeps running while the
-    /// reading is held. The whole frame is shown, upright, in the camera screen's shape, at most
-    /// 24 % of the page high in one column and most of it side by side, where it stands alone (``LightMeterLayout/pictureShareOfPage``); night mode's red reaches it with the rest of the page.
+    /// reading is held. The whole frame is shown, upright, in the camera screen's shape, in one column
+    /// the height the other sections leave, at least 28 % of the page and most of it side by side, where it stands alone (``LightMeterLayout/pictureShareOfPage``); night mode's red reaches it with the rest of the page.
     ///
     /// In Spot a tap moves the spot to the tapped point (``canMoveSpot``), and the picture is one
     /// adjustable element, "Metering Spot", whose value is the nearest of the nine places;
@@ -285,7 +296,10 @@ struct LightMeterSheet: View {
                 .onTapGesture(coordinateSpace: .local) { location in
                     moveSpot(toTapAt: location)
                 }
-                .onGeometryChange(for: CGSize.self) { $0.size } action: { pictureSize = $0 }
+                .onGeometryChange(for: CGSize.self) { $0.size } action: {
+                    pictureSize = $0
+                    fitPicture()
+                }
                 .accessibilityIgnoresInvertColors()
                 // The list reports the element with its row's frame; only the picture takes taps.
                 .accessibilityElement(children: .ignore)
@@ -304,7 +318,7 @@ struct LightMeterSheet: View {
                 .onChange(of: manual.meterReading) { _, reading in
                     announceSettledReading(reading)
                 }
-                .frame(maxWidth: .infinity, maxHeight: max(pageSize.height * layout.pictureShareOfPage, 1))
+                .frame(maxWidth: .infinity, maxHeight: max(pictureMaxHeight, 1))
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(NopeColor.viewfinderPlaceholder)
                 // The picture is laid out left to right in every language, as on the camera.
@@ -314,6 +328,41 @@ struct LightMeterSheet: View {
 
     /// The picture's size, for the tapped point.
     @State private var pictureSize = CGSize.zero
+
+    /// The picture's height in one column at a standard text size, fitted to what the other
+    /// sections leave (``LightMeterLayout/columnPictureHeight(pictureHeight:spareHeight:pageHeight:)``),
+    /// or `nil` before the page has been measured.
+    @State private var fittedPictureHeight: CGFloat?
+
+    /// The page's empty height under its last card, as last read at rest, or `nil` while it is
+    /// scrolled or before it is read.
+    @State private var pageSpare: CGFloat?
+
+    /// Whether the picture takes the height the other sections leave: in one column at a
+    /// standard text size. At the accessibility sizes the page scrolls anyway, and side by side
+    /// the picture stands alone, so both keep their share of the page.
+    private var fitsPictureToPage: Bool {
+        layout == .column && !dynamicTypeSize.isAccessibilitySize
+    }
+
+    /// The most height the picture takes.
+    private var pictureMaxHeight: CGFloat {
+        let share = pageSize.height * layout.pictureShareOfPage
+        guard fitsPictureToPage else { return share }
+        return max(share, fittedPictureHeight ?? share)
+    }
+
+    /// Takes the page's empty height, or its overflow, into the picture (the maintainer,
+    /// 2026-12-22), once the picture has been drawn.
+    ///
+    private func fitPicture() {
+        guard fitsPictureToPage, let spare = pageSpare, pictureSize.height > 0 else { return }
+        let height = LightMeterLayout.columnPictureHeight(
+            pictureHeight: pictureSize.height, spareHeight: spare, pageHeight: pageSize.height)
+        if LightMeterLayout.isNewPictureHeight(height, comparedWith: fittedPictureHeight) {
+            fittedPictureHeight = height
+        }
+    }
 
     /// The metered area drawn: where the held reading was taken while one is held, otherwise
     /// where the camera meters now.
@@ -385,9 +434,9 @@ struct LightMeterSheet: View {
         AccessibilityNotification.Announcement(announcement).post()
     }
 
-    /// "EV 8.9", "at ISO 100 · reflected light", and "Held" while held. With Match Your Meter set,
-    /// the value includes its stops and a line under it says so, "Matched to your meter: +0.3
-    /// stops", so an adjusted value is never taken for the camera's own (issue #391).
+    /// "EV 8.9", "at ISO 100 · reflected light", and "Held" while held. With Calibration set,
+    /// the value includes its stops and a line under it says so, "Calibration: +1/3
+    /// stop", so an adjusted value is never taken for the camera's own (issue #391).
     ///
     /// - Parameter reading: The reading shown.
     private func exposureValueRow(_ reading: MeterReading) -> some View {

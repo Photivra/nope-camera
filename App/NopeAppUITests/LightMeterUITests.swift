@@ -976,19 +976,19 @@ extension NopeAppUITests {
         }
     }
 
-    /// Match Your Meter end to end (issue #391): set to +1/3 stop with the stepper in Settings,
+    /// Calibration end to end (issue #391): set to +1/3 stop with the stepper in Settings,
     /// kept after a relaunch, and named under the Light Meter's reading. The words and the
     /// adjusted values are unit-tested (`MeterMatchTextTests`); this checks the wiring.
     @MainActor
     func testMatchYourMeterIsKeptAndShownOnTheLightMeter() throws {
-        let matched = "Matched to your meter: +1/3 stop"
+        let matched = "Calibration: +1/3 stop"
         var app = launch("lightMeter")
         openSettings(app)
         var row = app.descendants(matching: .any)["settings.lightMeter.matchYourMeter"].firstMatch
         scrollUntilHittable(app, row)
         XCTAssertEqual(row.value as? String, "Off")
         let increment = row.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "Increment")).firstMatch
-        XCTAssertTrue(increment.isHittable, "no + on Match Your Meter")
+        XCTAssertTrue(increment.isHittable, "no + on Calibration")
         increment.tap()
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { row.value as? String == "+1/3 stop" }, "\(row.value ?? "")")
         app.buttons["Done"].firstMatch.tap()
