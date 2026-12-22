@@ -1483,11 +1483,12 @@ NopeCore	FactorySettings/flashMode	var flashMode: FlashMode
 NopeCore	FactorySettings/followsFaces	var followsFaces: Bool
 NopeCore	FactorySettings/hiddenDriveModes	var hiddenDriveModes: Set<ShootingMode>
 NopeCore	FactorySettings/init(_:)	@MainActor init(_ settings: NopeSettings)
-NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:photoSizes:assistantAccess:assistantAsk:correctsDistortion:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool)
+NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch)
 NopeCore	FactorySettings/isNightModeOn	var isNightModeOn: Bool
 NopeCore	FactorySettings/keepsNightModeAfterAstro	var keepsNightModeAfterAstro: Bool
 NopeCore	FactorySettings/keepsScreenOn	var keepsScreenOn: Bool
 NopeCore	FactorySettings/lastPhotoOpens	var lastPhotoOpens: LastPhotoOpens
+NopeCore	FactorySettings/meterMatch	var meterMatch: MeterMatch
 NopeCore	FactorySettings/neutralFileNames	var neutralFileNames: Bool
 NopeCore	FactorySettings/overlays	var overlays: OverlayOptions
 NopeCore	FactorySettings/photoSizes	var photoSizes: [Lens.ID : PhotoDimensions]
@@ -3212,6 +3213,19 @@ NopeCore	MetadataTextOptions	: SendableMetatype
 NopeCore	MetadataTextOptions	struct MetadataTextOptions
 NopeCore	MetadataTextOptions/genericCameraModel	let genericCameraModel: String
 NopeCore	MetadataTextOptions/init(genericCameraModel:)	init?(genericCameraModel: String)
+NopeCore	MeterMatch	: Equatable
+NopeCore	MeterMatch	: Hashable
+NopeCore	MeterMatch	: Sendable
+NopeCore	MeterMatch	: SendableMetatype
+NopeCore	MeterMatch	struct MeterMatch
+NopeCore	MeterMatch/adjusted(_:)	func adjusted(_ exposureValue: Double) -> Double
+NopeCore	MeterMatch/init(thirds:)	init(thirds: Int)
+NopeCore	MeterMatch/isOn	var isOn: Bool { get }
+NopeCore	MeterMatch/off	static let off: MeterMatch
+NopeCore	MeterMatch/stops	var stops: Double { get }
+NopeCore	MeterMatch/thirds	let thirds: Int
+NopeCore	MeterMatch/thirdsPerStop	static let thirdsPerStop: Int
+NopeCore	MeterMatch/thirdsRange	static let thirdsRange: ClosedRange<Int>
 NopeCore	MeterReading	: Equatable
 NopeCore	MeterReading	: Sendable
 NopeCore	MeterReading	: SendableMetatype
@@ -3400,6 +3414,7 @@ NopeCore	NopeSettings/keepsScreenOn	@MainActor var keepsScreenOn: Bool { get set
 NopeCore	NopeSettings/lastPhotoOpens	@MainActor var lastPhotoOpens: LastPhotoOpens { get set }
 NopeCore	NopeSettings/makeSnapshot()	@MainActor func makeSnapshot() throws -> NopeSettingsSnapshot
 NopeCore	NopeSettings/metadata	@MainActor var metadata: MetadataSettings { get }
+NopeCore	NopeSettings/meterMatch	@MainActor var meterMatch: MeterMatch { get set }
 NopeCore	NopeSettings/mirrorsFrontCamera	@MainActor var mirrorsFrontCamera: Bool { get }
 NopeCore	NopeSettings/neutralFileNames	@MainActor var neutralFileNames: Bool { get set }
 NopeCore	NopeSettings/offersRAWPairingChoice(deviceSupportsBayerRAW:)	@MainActor func offersRAWPairingChoice(deviceSupportsBayerRAW: Bool) -> Bool
@@ -3431,6 +3446,7 @@ NopeCore	NopeSettings/setKeepsNightModeAfterAstro(_:)	@MainActor func setKeepsNi
 NopeCore	NopeSettings/setKeepsScreenOn(_:)	@MainActor func setKeepsScreenOn(_ isOn: Bool)
 NopeCore	NopeSettings/setLastPhotoOpens(_:)	@MainActor func setLastPhotoOpens(_ choice: LastPhotoOpens)
 NopeCore	NopeSettings/setMetadataItem(_:isIncluded:)	@MainActor func setMetadataItem(_ item: MetadataItem, isIncluded: Bool)
+NopeCore	NopeSettings/setMeterMatch(_:)	@MainActor func setMeterMatch(_ match: MeterMatch)
 NopeCore	NopeSettings/setMirrorsFrontCamera(_:)	@MainActor func setMirrorsFrontCamera(_ isOn: Bool)
 NopeCore	NopeSettings/setNeutralFileNames(_:)	@MainActor func setNeutralFileNames(_ isOn: Bool)
 NopeCore	NopeSettings/setNightMode(_:)	@MainActor func setNightMode(_ isOn: Bool)

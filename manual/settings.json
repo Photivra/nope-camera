@@ -294,5 +294,9 @@
   "settings.help": {
     "title": "Help",
     "place": "More"
+  },
+  "settings.lightMeter.matchYourMeter": {
+    "title": "Match Your Meter",
+    "place": "Light Meter"
   }
 }

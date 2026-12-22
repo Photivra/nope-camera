@@ -526,6 +526,13 @@ and zoom 1.0.
   The setting is per device, not per photo type (`geometricDistortionCorrectionEnabled` is an
   `AVCaptureDevice` property), and today describes processed photos only. Which lenses correct their processed photos anyway is a device
   check (`TESTING.md`, "Processing disclosure on a device").
+- **Match Your Meter (issue #391):** Settings › Light Meter › Match Your Meter, Off by default
+  (`FactorySettingsConfig`, `NopeSettings.meterMatch`): a whole number of thirds of a stop, from
+  −6 to +6, stored with the other settings on the device only (key `NopeSettings.meterMatch`).
+  It is added to the Light Meter's exposure value and to the settings it works out for another
+  camera, and to nothing else: not the camera's exposure, the meter scale, For This Photo, a
+  photo or any file, so no photo or manifest records it (`MeterMatch`, `MeterMatchTests`).
+  Presets don't store it, and Factory Defaults turns it off.
 - **Focus on Faces (issue #80; Face Detection before 1.0.0):** Settings › Camera › Focus on
   Faces, off by default. Off sets
   `automaticallyAdjustsFaceDrivenAutoFocusEnabled` and `isFaceDrivenAutoFocusEnabled` (and the

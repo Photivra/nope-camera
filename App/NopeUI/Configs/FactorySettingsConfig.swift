@@ -47,7 +47,10 @@ enum FactorySettingsConfig {
             // Distortion Correction (decision 211, item A7, as changed by the maintainer on
             // 2026-12-19): off, so the camera's geometric correction stays off on every lens that
             // lets apps turn it off, as in 1.1.0. It never changes a DNG.
-            correctsDistortion: false)
+            correctsDistortion: false,
+            // Match Your Meter (issue #391; the maintainer, 2026-12-22): off, so the Light Meter
+            // shows the camera's own reading until the person sets an adjustment.
+            meterMatch: .off)
     }
 
     /// Every viewfinder overlay off, with the thirds grid and the clipping zebras as the styles

@@ -9,8 +9,8 @@ import Foundation
 /// An app turns it into its ``NopeConfiguration/factorySettings`` with
 /// ``NopeSettingsSnapshot/init(factory:)``. A setting added to the package later is a new field
 /// here, which every app then has to write out. Assistant Access, Shutter Sound, When Sharing,
-/// Neutral File Names, the hidden shooting modes and Last Photo Opens are part of it too, although
-/// no preset stores them: they are still settings with a first value.
+/// Neutral File Names, the hidden shooting modes, Last Photo Opens and Match Your Meter are part
+/// of it too, although no preset stores them: they are still settings with a first value.
 ///
 /// Privacy rule (AGENTS.md, "Fail closed"): whatever the app writes here, stored save settings
 /// that can't be read fall back to ``SaveSettings/init()``, the most private choice.
@@ -91,6 +91,9 @@ public struct FactorySettings: Equatable, Sendable {
     /// It never changes a DNG: RAW captures never have the correction applied
     /// (``DistortionCorrection``).
     public var correctsDistortion: Bool
+    /// Match Your Meter: the stops the Light Meter adds to its reading
+    /// (``NopeSettings/meterMatch``; issue #391).
+    public var meterMatch: MeterMatch
 
     /// Creates the values. Every argument is required: the package chooses none.
     ///
@@ -126,6 +129,7 @@ public struct FactorySettings: Equatable, Sendable {
     ///   - assistantAccess: See ``assistantAccess``.
     ///   - assistantAsk: See ``assistantAsk``.
     ///   - correctsDistortion: See ``correctsDistortion``.
+    ///   - meterMatch: See ``meterMatch``.
     public init(
         save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens,
         overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool,
@@ -134,7 +138,7 @@ public struct FactorySettings: Equatable, Sendable {
         timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, showsSteadyHint: Bool,
         appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing,
         neutralFileNames: Bool, showsProcessedMarker: Bool, photoSizes: [Lens.ID: PhotoDimensions], assistantAccess: Bool,
-        assistantAsk: AssistantAskLevel, correctsDistortion: Bool
+        assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch
     ) {
         self.save = save
         self.showsManualControls = showsManualControls
@@ -167,6 +171,7 @@ public struct FactorySettings: Equatable, Sendable {
         self.assistantAccess = assistantAccess
         self.assistantAsk = assistantAsk
         self.correctsDistortion = correctsDistortion
+        self.meterMatch = meterMatch
     }
 }
 
@@ -193,7 +198,7 @@ extension FactorySettings {
             whenSharing: settings.whenSharing, neutralFileNames: settings.neutralFileNames,
             showsProcessedMarker: settings.showsProcessedMarker, photoSizes: settings.photoSizes,
             assistantAccess: settings.assistantAccess, assistantAsk: settings.assistantAsk,
-            correctsDistortion: settings.correctsDistortion)
+            correctsDistortion: settings.correctsDistortion, meterMatch: settings.meterMatch)
     }
 }
 
@@ -250,6 +255,7 @@ extension NopeSettingsSnapshot {
         store.set(factory.assistantAccess, forKey: Key.assistantAccess)
         store.set(factory.assistantAsk.rawValue, forKey: Key.assistantAsk)
         store.set(factory.correctsDistortion, forKey: Key.correctsDistortion)
+        store.set(factory.meterMatch.thirds, forKey: Key.meterMatch)
         // Every value above is a property-list value (a Boolean, number, string, array of strings
         // or data), so a binary property list of them can always be written.
         self.init(values: try! PropertyListSerialization.data(fromPropertyList: store.allValues, format: .binary, options: 0))

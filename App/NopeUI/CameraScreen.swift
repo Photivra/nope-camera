@@ -167,6 +167,8 @@ public struct CameraScreen<Viewfinder: View>: View {
         // The Light Meter page shows the same live picture (issue #184); the app's viewfinder
         // shares its one preview layer, so the page adds nothing to the capture session.
         .environment(\.livePicture, LivePicture { AnyView(viewfinder($0)) })
+        // Match Your Meter (issue #391), which the Light Meter page adds to its reading.
+        .environment(\.meterMatch, settings.meterMatch)
         // The live viewfinder is always drawn here, behind the interface, in the frame the ready
         // camera reserves for it (``ViewfinderFrame``), so night mode's red multiply reaches only
         // nope.'s own interface. It is the same view in every mode: on a device a new viewfinder

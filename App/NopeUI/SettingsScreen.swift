@@ -8,7 +8,7 @@ extension EnvironmentValues {
     @Entry public var offersLiveActivity = false
 }
 
-/// The settings: a search field, then Presets and five groups in an inset grouped list in a
+/// The settings: a search field, then Presets and six groups in an inset grouped list in a
 /// navigation stack, opened from the camera (`docs/design/BUILD-SPEC.md`, 3.10;
 /// `docs/design/SETTINGS-PLAN.md`):
 ///
@@ -22,6 +22,7 @@ extension EnvironmentValues {
 ///   Viewfinder Overlays, Show Processed Marker, Show Steady Hint (issue #178), Night Mode, Keep
 ///   Night Mode After Astro (where the device offers Astro), Red Viewfinder, Keep Screen On and
 ///   Dim After (not in the Lock Screen camera), Live Activity;
+/// - Light Meter: Match Your Meter (issue #391), where the camera reports exposure readings;
 /// - More: Quick Start (issues #117, #237), Help (`docs/design/manual-1.1.md`), Accessibility,
 ///   Honesty, About and Licenses.
 ///
@@ -199,7 +200,8 @@ public struct SettingsScreen: View {
             offersRateOrReview: AboutScreen.rateURL(appStoreID: appStoreID) != nil,
             offersHelp: offersHelp && manual != nil,
             offersShutterSoundRow: allowsSilentCapture,
-            offersLastPhotoOpens: openPhotosApp != nil)
+            offersLastPhotoOpens: openPhotosApp != nil,
+            offersLightMeter: camera?.manual.isSupported ?? true)
     }
 
     /// The list or the search results, in the navigation stack.
@@ -296,6 +298,9 @@ public struct SettingsScreen: View {
             privacySection
             cameraSection
             screenSection
+            if availability.offersLightMeter {
+                lightMeterSection
+            }
             moreSection
         }
         .modifier(SettingsScrollTarget(navigation: navigation, page: nil))
@@ -470,6 +475,16 @@ public struct SettingsScreen: View {
             ShutterSoundSettingRow(settings: settings, allowsSilentCapture: allowsSilentCapture)
         } header: {
             Text(SettingsText.camera)
+        }
+    }
+
+    /// Match Your Meter (issue #391; the maintainer, 2026-12-22): a group of its own after
+    /// Screen, so people who don't use the Light Meter never meet it on the Light Meter page.
+    private var lightMeterSection: some View {
+        Section {
+            MeterMatchSettingRow(settings: settings)
+        } header: {
+            Text(SettingsText.lightMeter)
         }
     }
 

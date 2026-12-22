@@ -2553,6 +2553,14 @@
     "Live aids measure the preview on the screen, not the RAW file. They change nothing in a saved photo." : {
       "comment" : "Note under the live aids switches (focus peaking, histogram, readout, zebras, false color): they measure the on-screen preview, not the RAW file, and change nothing in a saved photo. RAW is a file format name. Must not claim more than the English.",
       "extractionState" : "manual"
+    },
+    "Matched to your meter: %@ stops" : {
+      "comment" : "Light Meter page, under the exposure value, shown only while Match Your Meter in Settings is set: the value and the settings for another camera include this many stops, with its sign and one decimal, such as +0.3. Say matched, never calibrated. Draft wording for the Honesty review (issue #391).",
+      "extractionState" : "manual"
+    },
+    "Adds the difference between your own meter's reading and this one's to the Light Meter's reading and results. The camera's exposure and your photos don't change." : {
+      "comment" : "Settings › Light Meter, explains Match Your Meter: the person compares the app's Light Meter with a light meter of their own on the same scene, and enters the difference in stops; the app adds it to its Light Meter's exposure value and to the settings it works out for another camera. The camera's own exposure and the photos are not changed. Say matched, never calibrated; must not claim more than the English. Draft wording for the Honesty review (issue #391).",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

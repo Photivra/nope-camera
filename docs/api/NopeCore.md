@@ -16859,8 +16859,8 @@ Stability: stable since 1.2.
 An app turns it into its ``NopeConfiguration/factorySettings`` with
 ``NopeSettingsSnapshot/init(factory:)``. A setting added to the package later is a new field
 here, which every app then has to write out. Assistant Access, Shutter Sound, When Sharing,
-Neutral File Names, the hidden shooting modes and Last Photo Opens are part of it too, although
-no preset stores them: they are still settings with a first value.
+Neutral File Names, the hidden shooting modes, Last Photo Opens and Match Your Meter are part
+of it too, although no preset stores them: they are still settings with a first value.
 
 Privacy rule (AGENTS.md, "Fail closed"): whatever the app writes here, stored save settings
 that can't be read fall back to ``SaveSettings/init()``, the most private choice.
@@ -16999,12 +16999,12 @@ built-in values this way).
 
 - Parameter settings: The settings to read.
 
-## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:photoSizes:assistantAccess:assistantAsk:correctsDistortion:)`
+## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:)`
 
 public, declared in `Sources/NopeCore/FactorySettings.swift`
 
 ```swift
-init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool)
+init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch)
 ```
 
 Creates the values. Every argument is required: the package chooses none.
@@ -17041,6 +17041,7 @@ Creates the values. Every argument is required: the package chooses none.
   - assistantAccess: See ``assistantAccess``.
   - assistantAsk: See ``assistantAsk``.
   - correctsDistortion: See ``correctsDistortion``.
+  - meterMatch: See ``meterMatch``.
 
 ## `FactorySettings/isNightModeOn`
 
@@ -17081,6 +17082,17 @@ var lastPhotoOpens: LastPhotoOpens
 ```
 
 What tapping the last photo opens (``NopeSettings/lastPhotoOpens``).
+
+## `FactorySettings/meterMatch`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var meterMatch: MeterMatch
+```
+
+Match Your Meter: the stops the Light Meter adds to its reading
+(``NopeSettings/meterMatch``; issue #391).
 
 ## `FactorySettings/neutralFileNames`
 
@@ -35418,6 +35430,129 @@ case unreadable(String)
 
 Part of the file couldn't be read, so it can't be shown to be clean.
 
+## `MeterMatch`
+
+public, declared in `Sources/NopeCore/MeterMatch.swift`
+
+Conforms to: `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct MeterMatch
+```
+
+Match Your Meter (issue #391): how many stops the person adds to the Light Meter's reading so
+that it agrees with a light meter they trust, in thirds of a stop from −2 to +2 stops.
+
+Stability: stable since 1.2.
+
+The person compares the two meters on the same scene and enters the difference: their meter's
+exposure value less the Light Meter's. A meter that reads EV 12 where the Light Meter reads
+EV 11 2/3 gives +1/3. The adjustment is one for the device, whichever lens is in use (the
+maintainer, 2026-12-22): no difference between lenses has been measured.
+
+It is added to the exposure value the page shows and to the exposure value the settings for
+another camera are worked out from (``LightMeter/otherCamera(exposureValue:calculator:)``). It
+never changes the camera's exposure, the meter scale, For This Photo, or any photo or file:
+``MeterReading/exposureValue`` stays the camera's own value.
+
+Honesty: it is not a calibration. One fixed adjustment can be right in the light it was set in
+and less right in much brighter or dimmer light, so an interface names it "matched to your
+meter" and claims no accuracy.
+
+```swift
+let match = MeterMatch(thirds: 1)           // +1/3 stop
+match.adjusted(11.0)                         // 11.333…
+```
+
+## `MeterMatch/adjusted(_:)`
+
+public, declared in `Sources/NopeCore/MeterMatch.swift`
+
+```swift
+func adjusted(_ exposureValue: Double) -> Double
+```
+
+An exposure value with the adjustment added.
+
+- Parameter exposureValue: The Light Meter's exposure value, in EV at ISO 100.
+- Returns: The exposure value matched to the person's meter, in EV at ISO 100.
+
+## `MeterMatch/init(thirds:)`
+
+public, declared in `Sources/NopeCore/MeterMatch.swift`
+
+```swift
+init(thirds: Int)
+```
+
+Creates an adjustment, moved inside ``thirdsRange`` when it lies outside it, as a value
+stored by another version could.
+
+- Parameter thirds: The adjustment in thirds of a stop; positive makes the reading
+  brighter (a higher exposure value).
+
+## `MeterMatch/isOn`
+
+public, declared in `Sources/NopeCore/MeterMatch.swift`
+
+```swift
+var isOn: Bool { get }
+```
+
+Whether an adjustment is set, so the page says so beside the reading.
+
+## `MeterMatch/off`
+
+public, declared in `Sources/NopeCore/MeterMatch.swift`
+
+```swift
+static let off: MeterMatch
+```
+
+No adjustment: the default, shown as "Off".
+
+## `MeterMatch/stops`
+
+public, declared in `Sources/NopeCore/MeterMatch.swift`
+
+```swift
+var stops: Double { get }
+```
+
+The adjustment in stops (EV): −2 to +2.
+
+## `MeterMatch/thirds`
+
+public, declared in `Sources/NopeCore/MeterMatch.swift`
+
+```swift
+let thirds: Int
+```
+
+The adjustment in thirds of a stop, within ``thirdsRange``.
+
+## `MeterMatch/thirdsPerStop`
+
+public, declared in `Sources/NopeCore/MeterMatch.swift`
+
+```swift
+static let thirdsPerStop: Int
+```
+
+Thirds of a stop in one stop.
+
+## `MeterMatch/thirdsRange`
+
+public, declared in `Sources/NopeCore/MeterMatch.swift`
+
+```swift
+static let thirdsRange: ClosedRange<Int>
+```
+
+The adjustment's range, in thirds of a stop: −2 to +2 stops (the maintainer, 2026-12-22).
+Two stops is the widest difference the evidence in issue #391 reports between two meters
+("up to a stop") with a margin, and thirds are the steps the page's results are given in.
+
 ## `MeterReading`
 
 public, declared in `Sources/NopeCore/LightMeter.swift`
@@ -37116,6 +37251,17 @@ static let legacyManualControls: String
 
 The key the "Manual controls" option used before `NopeSettings`, migrated once.
 
+## `NopeSettings/Key/meterMatch`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let meterMatch: String
+```
+
+Match Your Meter, a whole number of thirds of a stop (issue #391). Inside
+``SharedSettingsStore/keyPrefix``; presets leave it out (``presetExcludedKeys``).
+
 ## `NopeSettings/Key/neutralFileNames`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -37160,7 +37306,8 @@ applying a preset should never make the phone start or stop making a sound
 holds (3.9); Neutral File Names (3.10); Shooting Modes, so applying a preset never
 changes which controls exist (docs/design/release-1.1.md, section 27); and Last Photo
 Opens, which is how the camera screen behaves, not how a photo is taken
-(docs/design/release-1.1-final.md, 35.1).
+(docs/design/release-1.1-final.md, 35.1); and Match Your Meter, which is about the
+device and the person's meter (issue #391).
 
 ## `NopeSettings/Key/removedBurstLimit`
 
@@ -37352,7 +37499,7 @@ Night mode then is the snapshot's, a choice the person made by applying it (a pr
 the astro helper no longer turns it off when it ends (``isNightModeFromAstro``).
 
 A snapshot without Last Photo Opens removes it, as a preset's does; the caller writes it
-back with ``restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:hiddenDriveModes:lastPhotoOpens:look:)``,
+back with ``restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:hiddenDriveModes:lastPhotoOpens:look:meterMatch:)``,
 which always stores it. Left removed, the next launch would decide it again from 1.0.0's
 marker (``SharedSettingsStore/decideLastPhotoOpens(in:)``), which every store holds after
 its first 1.1.0 launch, and give Viewer.
@@ -37813,6 +37960,24 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 
 Which optional metadata items each file carries. The default removes them all.
 
+## `NopeSettings/meterMatch`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var meterMatch: MeterMatch { get set }
+```
+
+Match Your Meter (issue #391): how many stops the Light Meter adds to its reading, so that
+it agrees with a meter the person trusts. ``MeterMatch/off`` by default; one for the
+device, whichever lens is in use. It changes only the Light Meter's exposure value and the
+settings it works out for another camera: never the camera's exposure, the meter scale,
+For This Photo, or any photo or file.
+
+It is about the device and the person's meter, not a shooting setup, so no saved preset
+stores or changes it (``Key/presetExcludedKeys``); Factory Defaults turns it off (the
+maintainer, 2026-12-22). A stored value outside the range is moved inside it.
+
 ## `NopeSettings/mirrorsFrontCamera`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -37964,12 +38129,12 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 
 The Timer and Burst choices as stored (issue #265).
 
-## `NopeSettings/restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:hiddenDriveModes:lastPhotoOpens:look:)`
+## `NopeSettings/restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:hiddenDriveModes:lastPhotoOpens:look:meterMatch:)`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
 
 ```swift
-@MainActor func restore(metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?, whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil, lastPhotoOpens: LastPhotoOpens? = nil, look: (appearance: AppearanceIdentifier?, colors: ThemeCustomColors)? = nil)
+@MainActor func restore(metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?, whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil, lastPhotoOpens: LastPhotoOpens? = nil, look: (appearance: AppearanceIdentifier?, colors: ThemeCustomColors)? = nil, meterMatch: MeterMatch? = nil)
 ```
 
 Puts back the Privacy group's photo settings (Details in Each Photo, Location and Sign
@@ -37995,6 +38160,8 @@ either (3.9 and 3.10).
     never decides it again (``SharedSettingsStore/prepareAppStore(from:domainName:to:)``).
   - look: The appearance and custom colors to keep, or `nil` to keep the preset's: kept
     when a preset from before 1.1.0, which holds no look, is applied.
+  - meterMatch: The Match Your Meter adjustment to keep, or `nil` to keep the preset's,
+    which holds none: Off, for Factory Defaults.
 
 ## `NopeSettings/save`
 
@@ -38265,6 +38432,19 @@ Turns one metadata item on or off, and saves the change.
 - Parameters:
   - item: The item. See ``MetadataSettings/set(_:isOn:)``.
   - isIncluded: Whether files should carry the item.
+
+## `NopeSettings/setMeterMatch(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setMeterMatch(_ match: MeterMatch)
+```
+
+Sets Match Your Meter, and saves the change, on the device only. The Light Meter shows the
+new value at once.
+
+- Parameter match: The adjustment; ``MeterMatch/off`` for none.
 
 ## `NopeSettings/setMirrorsFrontCamera(_:)`
 
@@ -49019,7 +49199,9 @@ Modes (``NopeSettings/hiddenDriveModes``) is never stored either, so a saved pre
 changes which controls exist; Factory Defaults shows every mode again
 (docs/design/release-1.1.md, section 27). Last Photo Opens is never stored either, as it is
 how the camera screen behaves; Factory Defaults sets Photos, the default of a new install
-(docs/design/release-1.1-final.md, 35.1). A preset saved by 1.0.0 may hold a burst count,
+(docs/design/release-1.1-final.md, 35.1). Match Your Meter is never stored either, as it is
+about the device and the person's meter; Factory Defaults turns it off (issue #391). A
+preset saved by 1.0.0 may hold a burst count,
 which 1.1.0 removed (issue #180): the preset applies, and the limit is ignored.
 
 The look (``NopeSettings/appearance`` and ``NopeSettings/customColors``) is stored in

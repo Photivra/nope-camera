@@ -5428,6 +5428,46 @@
     "Shows the preview's brightness as colors, with a legend." : {
       "comment" : "Explains the False Color switch. While it is on, zebras are not drawn.",
       "extractionState" : "manual"
+    },
+    "Match Your Meter" : {
+      "comment" : "Settings › Light Meter, stepper and its Voice Control name: the stops the app's Light Meter adds to its reading so it agrees with a light meter the person owns and trusts. Say match, never calibrate.",
+      "extractionState" : "manual"
+    },
+    "Match Your Meter: off" : {
+      "comment" : "Settings › Light Meter, the value of Match Your Meter when no adjustment is set: the Light Meter shows the camera's own reading.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "Match Your Meter: amount" : {
+      "comment" : "Settings › Light Meter, the value of Match Your Meter: the adjustment in stops, with its sign and one decimal, such as +0.3 stops or −1.7 stops. A third of a stop is written 0.3.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ stops"
+          }
+        }
+      }
+    },
+    "Search keywords: Match Your Meter" : {
+      "comment" : "Settings search keywords for Match Your Meter, separated by commas. Not shown on screen: list the words people in your language would type to make the Light Meter agree with a light meter of their own. Calibrate is listed because people search for it, although the app never calls the setting a calibration.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "light meter, exposure meter, calibrate, calibration, offset, adjust, compare, film"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

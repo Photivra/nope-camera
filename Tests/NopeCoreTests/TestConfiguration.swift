@@ -128,7 +128,8 @@ enum TestConfiguration {
             appearance: "standard",
             customColors: ThemeCustomColors(background: NopeRGB(hex: 0x000000), foreground: NopeRGB(hex: 0xFFFFFF)),
             shutterSound: true, whenSharing: .asSaved, neutralFileNames: false, showsProcessedMarker: true, photoSizes: [:],
-            assistantAccess: false, assistantAsk: .everyAction, correctsDistortion: false)
+            assistantAccess: false, assistantAsk: .everyAction, correctsDistortion: false,
+            meterMatch: .off)
     }
 }
 

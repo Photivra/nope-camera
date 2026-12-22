@@ -30,6 +30,7 @@ import SwiftUI
 /// | A manual shutter or ISO | The same, with For This Photo above the group for another camera |
 /// | Spot | The line "Tap the picture to move the spot." under the picture; a tap moves the square and the reading follows |
 /// | Held | The reading and every value from it stay; "Held" beside it; the button reads Resume; the picture keeps running, takes no taps, and its square stays where the reading was taken |
+/// | Match Your Meter set (issue #391) | The exposure value and the results for another camera include its stops, and "Matched to your meter: +0.3 stops" is under the reading; For This Photo and the scale don't change |
 /// | Out of range | "Too dark to meter" or "Too bright to meter" with the warning symbol, and no number; neither section |
 /// | The camera is not running | The camera's own message (``SessionStatusView``), no reading, neither section |
 ///
@@ -64,6 +65,11 @@ struct LightMeterSheet: View {
     /// Makes the live picture from the camera's preview source, or `nil` outside the camera
     /// screen (previews and tests).
     @Environment(\.livePicture) private var livePicture
+
+    /// Match Your Meter (issue #391): the stops added to the exposure value and to the settings
+    /// for another camera. Never to For This Photo or the meter scale, which describe the camera's
+    /// own exposure.
+    @Environment(\.meterMatch) private var meterMatch
 
     /// The page's size, for the picture's shape and height.
     @State private var pageSize = CGSize.zero
@@ -170,7 +176,7 @@ struct LightMeterSheet: View {
             if hasManualExposure {
                 thisPhotoSection(shown)
             }
-            anotherCameraSection(exposureValue)
+            anotherCameraSection(meterMatch.adjusted(exposureValue))
         }
     }
 
@@ -370,7 +376,7 @@ struct LightMeterSheet: View {
         announcesNextReading = false
         let words: String
         switch reading.range {
-        case .within: words = reading.exposureValue.map(MeterText.exposureValue) ?? ""
+        case .within: words = reading.exposureValue.map { MeterText.exposureValue(meterMatch.adjusted($0)) } ?? ""
         case .tooDark: words = LightMeterText.tooDarkWords
         case .tooBright: words = LightMeterText.tooBrightWords
         }
@@ -379,13 +385,15 @@ struct LightMeterSheet: View {
         AccessibilityNotification.Announcement(announcement).post()
     }
 
-    /// "EV 8.9", "at ISO 100 · reflected light", and "Held" while held.
+    /// "EV 8.9", "at ISO 100 · reflected light", and "Held" while held. With Match Your Meter set,
+    /// the value includes its stops and a line under it says so, "Matched to your meter: +0.3
+    /// stops", so an adjusted value is never taken for the camera's own (issue #391).
     ///
     /// - Parameter reading: The reading shown.
     private func exposureValueRow(_ reading: MeterReading) -> some View {
         VStack(alignment: .leading, spacing: NopeSpace.xxs) {
             HStack(alignment: .firstTextBaseline, spacing: NopeSpace.s) {
-                Text(verbatim: reading.exposureValue.map(MeterText.exposureValue) ?? "")
+                Text(verbatim: reading.exposureValue.map { MeterText.exposureValue(meterMatch.adjusted($0)) } ?? "")
                     .font(.largeTitle.weight(.semibold).monospacedDigit())
                 if held != nil {
                     heldLabel
@@ -394,6 +402,12 @@ struct LightMeterSheet: View {
             Text("at ISO 100 · reflected light", bundle: .module, comment: "Light Meter page, under the exposure value: the value is given for ISO 100 and measures the light reflected from the scene.")
                 .font(.subheadline)
                 .foregroundStyle(SecondaryText())
+            if meterMatch.isOn {
+                MeterMatchText.pageLine(meterMatch)
+                    .font(.subheadline)
+                    .foregroundStyle(SecondaryText())
+                    .accessibilityIdentifier("lightMeterMatched")
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("lightMeterReading")

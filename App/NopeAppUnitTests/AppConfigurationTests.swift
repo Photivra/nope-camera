@@ -87,6 +87,7 @@ struct AppConfigurationTests {
         // Distortion Correction is off (decision 211, item A7, as decided by the maintainer on
         // 2026-12-19): processed photos are asked for as before the setting existed.
         #expect(!values.correctsDistortion)
+        #expect(values.meterMatch == .off)
         #expect(values.photoSizes.isEmpty)
         #expect(!values.assistantAccess)
         #expect(values.assistantAsk == .everyAction)
