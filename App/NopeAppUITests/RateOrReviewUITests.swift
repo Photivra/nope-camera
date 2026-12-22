@@ -31,6 +31,12 @@ extension NopeAppUITests {
         return app
     }
 
+    /// The source code link, by its VoiceOver name, whatever element type it is reported as.
+    @MainActor
+    func sourceCodeLink(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Source code address")).firstMatch
+    }
+
     /// Report a Problem on GitHub, the last row before the App Store section, whatever element
     /// type it is reported as.
     @MainActor
