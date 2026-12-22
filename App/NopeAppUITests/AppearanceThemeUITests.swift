@@ -100,6 +100,14 @@ extension NopeAppUITests {
         try auditThemedScreens(app, "Hot Pink")
     }
 
+    /// Dark Orange, the dark theme with the least room (1.2.0, issue #257): its secondary text
+    /// keeps 4.51:1 at the least by calculation (`NopeThemeTests`).
+    @MainActor
+    func testDarkOrangeThemePassesTheAudits() throws {
+        let app = launch("aids", extraArguments: Self.theme("darkOrange"))
+        try auditThemedScreens(app, "Dark Orange")
+    }
+
     @MainActor
     func testCustomThemeWithEqualColorsKeepsTheThemeTilesReadable() throws {
         // Equal colors aren't refused (13.1): the camera is unreadable by the person's choice,

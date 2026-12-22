@@ -850,3 +850,7 @@
 9 2 NopeAppUITests/testQuickStartOffersNoFrontChoiceOnTwoFront 32e 18e
 2 2 NopeAppUITests/testShortcutsReachTheOneFrontViewOnTwoFront 24e 24e
 3 3 NopeAppUITests/testTwoFrontDeviceListsOneFrontLensAtTheLargestTextSize 22e 20e
+1 1 NopeAppUITests/testDarkThemesAreMeasuredOnEveryScreenFirstFour 206e 206e
+3 4 NopeAppUITests/testDarkThemesAreMeasuredOnEveryScreenLastThree 159e 159e
+2 5 NopeAppUITests/testDarkOrangeThemePassesTheAudits 58e 58e
+6 2 NopeAppUITests/testATapOnAColorRowsNameOpensTheSystemPicker 40e 40e

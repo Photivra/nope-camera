@@ -883,6 +883,8 @@ enum NopeMaterial: CaseIterable, Sendable {
 
     /// The opacity of the panel over the live picture for a theme (issue #250; decision 138):
     /// 80% with Standard, 88% with Blue and White, 90% with the other provided themes and Custom.
+    /// The dark themes of 1.2.0 (issue #257) follow the same rule: 84% with Dark Pink, Dark Red
+    /// and Dark Blue, 86% with Dark Green, Dark Orange and Dark Gray, 90% with Dark Purple.
     ///
     /// Chosen from the secondary text color of each theme, drawn on the panel at this opacity over
     /// a white and over a black scene: the lowest value in steps of 2 at which it keeps 4.5:1
@@ -898,8 +900,10 @@ enum NopeMaterial: CaseIterable, Sendable {
     static func backingDimming(for theme: NopeTheme.Identifier) -> Double {
         switch theme {
         case .standard: 0.8
+        case .darkHotPink, .darkRed, .darkBlue: 0.84
+        case .darkGreen, .darkOrange, .darkGray: 0.86
         case .blue, .white: 0.88
-        case .hotPink, .green, .red, .orange, .purpleAndYellow, .gray, .custom: 0.9
+        case .hotPink, .green, .red, .orange, .purpleAndYellow, .darkPurpleAndYellow, .gray, .custom: 0.9
         }
     }
 

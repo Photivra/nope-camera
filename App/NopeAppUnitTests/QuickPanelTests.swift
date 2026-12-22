@@ -320,8 +320,8 @@ struct QuickPanelTests {
         #expect(placement.top + placement.height == 400 - QuickPanelMetrics.columnInset)
     }
 
-    @Test func themeTilesAreTheNineProvidedThenCustom() {
-        #expect(ThemeTileMetrics.order.count == 10)
+    @Test func themeTilesAreTheSixteenProvidedThenCustom() {
+        #expect(ThemeTileMetrics.order.count == 17)
         #expect(ThemeTileMetrics.order.first == .standard)
         #expect(ThemeTileMetrics.order.last == .custom)
         #expect(Set(ThemeTileMetrics.order) == Set(NopeTheme.Identifier.allCases))
@@ -330,7 +330,18 @@ struct QuickPanelTests {
         #expect(ThemeColorRole.allCases.map(\.identifier) == ["background", "foreground"])
         let names = NopeTheme.Identifier.allCases.map { String(localized: AppearanceText.name(of: $0)) }
         #expect(Set(names).count == names.count)
-        #expect(names.contains("Purple and Yellow"))
+        // One-word names for 1.1.0's Hot Pink and Purple and Yellow (issue #298), and the seven
+        // dark themes (issue #257, decision 167).
+        #expect(String(localized: AppearanceText.name(of: .hotPink)) == "Pink")
+        #expect(String(localized: AppearanceText.name(of: .purpleAndYellow)) == "Purple")
+        #expect(!names.contains("Hot Pink") && !names.contains("Purple and Yellow"))
+        let dark: [NopeTheme.Identifier: String] = [
+            .darkHotPink: "Dark Pink", .darkGreen: "Dark Green", .darkRed: "Dark Red", .darkBlue: "Dark Blue",
+            .darkOrange: "Dark Orange", .darkPurpleAndYellow: "Dark Purple", .darkGray: "Dark Gray",
+        ]
+        for (identifier, name) in dark {
+            #expect(String(localized: AppearanceText.name(of: identifier)) == name)
+        }
     }
 
     @Test func withValueReplacesTheValue() {

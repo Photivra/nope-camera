@@ -245,6 +245,9 @@ struct NopeApp: App {
         .modifier(ProvidesSystemAppearance())
         .environment(\.cameraGravitySource, Self.gravitySource)
         .environment(\.cameraPresentsSheet, SheetPresentationAction { AppDelegate.setSheetPresented($0) })
+        // A tap anywhere on a Custom Colors row opens UIKit's color picker (release-1.2.md, 9.2).
+        // The Lock Screen camera has no Appearance sheet.
+        .environment(\.colorPickerPresenter, Self.simulatesLockScreenCamera ? nil : SystemColorPicker.presenter)
         // Open Settings goes to nope.'s own page in the Settings app (UIKit,
         // `openSettingsURLString`), opened only when the person taps the button.
         .environment(

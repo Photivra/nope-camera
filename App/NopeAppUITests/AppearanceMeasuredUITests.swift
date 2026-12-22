@@ -7,8 +7,13 @@ import XCTest
 /// The palette's ratios are held by calculation in the unit tests (`NopeThemeTests`); these hold
 /// what is drawn. A theme is set with a launch argument, as a stored value is read at launch.
 extension NopeAppUITests {
-    /// The provided themes other than Standard, by identifier.
+    /// The provided themes of 1.1.0 other than Standard, by identifier.
     static let themesOtherThanStandard = ["hotPink", "green", "red", "blue", "orange", "purpleAndYellow", "white", "gray"]
+
+    /// The seven dark themes of 1.2.0 (issue #257), by identifier.
+    static let darkThemes = [
+        "darkHotPink", "darkGreen", "darkRed", "darkBlue", "darkOrange", "darkPurpleAndYellow", "darkGray",
+    ]
 
     /// A screenshot's pixels cut to a frame, as 8-bit sRGB (red, green, blue, alpha), with the
     /// cut's width in pixels.
@@ -16,10 +21,9 @@ extension NopeAppUITests {
     func themePixels(_ app: XCUIApplication, in frame: CGRect) -> (bytes: [UInt8], width: Int, height: Int)? {
         let appFrame = app.frame
         guard !frame.isEmpty, appFrame.width > 0, let whole = XCUIScreen.main.screenshot().image.cgImage else { return nil }
-        let scale = CGFloat(whole.width) / appFrame.width
-        let cut = CGRect(
-            x: frame.minX * scale, y: frame.minY * scale, width: frame.width * scale, height: frame.height * scale
-        ).integral
+        let cut = Self.screenshotCut(
+            of: frame, in: appFrame, screenshotWidth: CGFloat(whole.width), screenshotHeight: CGFloat(whole.height),
+            orientation: XCUIDevice.shared.orientation)
         guard let image = whole.cropping(to: cut), let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
         let width = image.width, height = image.height
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
@@ -32,6 +36,41 @@ extension NopeAppUITests {
             return true
         }
         return drawn ? (bytes, width, height) : nil
+    }
+
+    /// Where a frame in the app's coordinates is in the screen's screenshot, in its pixels.
+    ///
+    /// The screenshot stays in the device's upright (portrait) pixels when the iPad is turned on
+    /// its side, while the app's frames turn with it: on iPad turned to `landscapeLeft`, the
+    /// frame beside the Appearance sheet was cut from the portrait image at the landscape scale
+    /// and fell on a theme tile (1.2.0, seventeen tiles). The landscape frame is turned to the
+    /// portrait pixels: for `landscapeLeft`, the app's top is the image's right edge and its
+    /// leading side the image's top, as the screenshot of that test shows; `landscapeRight` is
+    /// taken as the opposite turn, not yet measured. The pixels' order within the cut stays the
+    /// image's.
+    ///
+    /// - Parameters:
+    ///   - frame: The frame, in the app's points.
+    ///   - appFrame: The app's frame, in points, as the app is turned.
+    ///   - screenshotWidth: The screenshot's width in pixels.
+    ///   - screenshotHeight: The screenshot's height in pixels.
+    ///   - orientation: How the device is turned.
+    /// - Returns: The cut, in the screenshot's pixels.
+    static func screenshotCut(
+        of frame: CGRect, in appFrame: CGRect, screenshotWidth: CGFloat, screenshotHeight: CGFloat,
+        orientation: UIDeviceOrientation
+    ) -> CGRect {
+        let appIsWide = appFrame.width > appFrame.height, imageIsWide = screenshotWidth > screenshotHeight
+        guard appIsWide != imageIsWide else {
+            let scale = screenshotWidth / appFrame.width
+            return CGRect(
+                x: frame.minX * scale, y: frame.minY * scale, width: frame.width * scale, height: frame.height * scale
+            ).integral
+        }
+        let scale = screenshotHeight / appFrame.width
+        let x = orientation == .landscapeRight ? frame.minY : appFrame.height - frame.maxY
+        let y = orientation == .landscapeRight ? appFrame.width - frame.maxX : frame.minX
+        return CGRect(x: x * scale, y: y * scale, width: frame.height * scale, height: frame.width * scale).integral
     }
 
     /// The measured contrast of an element's text against what is behind it, from the screen.
@@ -123,6 +162,18 @@ extension NopeAppUITests {
     @MainActor
     func testThemesAreMeasuredOnEveryScreenLastFour() throws {
         try measureThemes(Array(Self.themesOtherThanStandard.suffix(4)))
+    }
+
+    /// The dark themes (issue #257) by the same rule, in two tests so that each takes about as
+    /// long as one of the four above.
+    @MainActor
+    func testDarkThemesAreMeasuredOnEveryScreenFirstFour() throws {
+        try measureThemes(Array(Self.darkThemes.prefix(4)))
+    }
+
+    @MainActor
+    func testDarkThemesAreMeasuredOnEveryScreenLastThree() throws {
+        try measureThemes(Array(Self.darkThemes.suffix(3)))
     }
 
     /// The fixed colors of the filled marks (docs/design/release-1.1.md, 13.11).
