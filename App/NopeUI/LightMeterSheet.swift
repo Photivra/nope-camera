@@ -209,6 +209,9 @@ struct LightMeterSheet: View {
             // own, so no seam joins it to the picture (the maintainer, 2026-12-22).
             if canMoveSpot {
                 LightMeterText.spotHint
+                    // Centered under the picture, which is centered too (the maintainer, 2026-12-22).
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("lightMeterSpotHint")
             }
         }
