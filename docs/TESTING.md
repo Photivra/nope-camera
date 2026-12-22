@@ -5184,6 +5184,206 @@ still recommended before release; it is optional for the owner. `store/accessibi
 keeps `manualPass` at `null`: that field records a pass by hand on a device, and the site prints
 it as "By hand on an iPhone".
 
+## Accessibility pass by hand (1.2.0, issue #320)
+
+The script for the pass the maintainer does on an iPhone, an iPad and an Apple Watch (decision
+174). It needs no experience with these features: each row says what to do and what should
+happen. **Not run yet.** Run it once every 1.2.0 change is in `int-1.2.0`, on the build that will
+ship.
+
+It covers the common tasks of [`accessibility-label.md`](store/accessibility-label.md) and what is
+new in 1.2.0. The words to expect were read on 2026-12-21 from the code and Help of
+`int-1.2.0` and of the 1.2.0 branches not merged yet; none of them has been heard on a device. If
+a row's words differ from the app's but the app's make sense, write down what you heard and carry
+on: the script may be what is wrong. Rows marked **1.2** are new or changed in 1.2.0.
+
+### Before you start
+
+1. **Install the build** on the iPhone (the watch app comes with it) and the iPad. Task 1 needs the
+   first-run screen, so delete the app first. **Deleting it removes its settings, presets and
+   picture styles.** Photos already saved to Photos stay.
+2. **Set the shortcut.** In the Settings app, open Accessibility, then Accessibility Shortcut, and
+   choose VoiceOver, Voice Control, Switch Control and Full Keyboard Access. Three presses of the
+   side button (the top button on iPad) then turn each one on or off. **This is also the way out if
+   you get stuck.** Check it before the first part.
+3. **Have at hand** a keyboard that connects to the iPhone and the iPad, and one `.cube` file saved
+   in Files (for picture styles).
+4. **Turn on one feature at a time.** Turn it off again before the next part.
+5. **Mark each row** in its device's column: `P` it worked; `F` it didn't; `–` it isn't on this
+   device. Beside an `F`, write what you did and what you heard or saw. Keep going after an `F`,
+   unless it stops the task.
+
+A row also fails when any of these happens, whatever else it says:
+
+- a button or value is skipped, or is read as "button" with no name;
+- a name doesn't say what the control does;
+- the reading jumps to another part of the screen by itself, or starts again from the top;
+- you can't leave a screen without turning the feature off;
+- you needed to look at the screen to finish (VoiceOver), or to touch it (Voice Control, Switch
+  Control and the keyboard).
+
+### Part 1: VoiceOver on the iPhone and the iPad
+
+The gestures you need. To try them first, open Accessibility, VoiceOver, VoiceOver Practice in
+the Settings app. Apple's guide:
+[Use VoiceOver gestures on iPhone](https://support.apple.com/guide/iphone/use-voiceover-gestures-iph3e2e2281/ios).
+
+| To | Do this |
+| --- | --- |
+| Hear what is under your finger | Touch it |
+| Go to the next or previous item | Swipe right or left with one finger |
+| Use the item you heard last | Double-tap anywhere |
+| Change a value, or choose one of an item's actions | Swipe up or down with one finger. Double-tap to run an action |
+| Scroll | Swipe with three fingers |
+| Go back, or close what is open | Move two fingers quickly in a Z shape |
+
+Close your eyes, or turn the screen away, for VO-2 to VO-6: these are the app's main task.
+
+| # | Do this | What should happen | iPhone | iPad |
+| --- | --- | --- | --- | --- |
+| VO-1 | Open the app for the first time. Swipe right through the screen, then double-tap Continue and allow the camera | You hear "nope", heading, then three statements, the note about camera and Photos access, Learn More and "Continue, button". iOS's question is read. The camera follows | | |
+| VO-2 | On the camera, swipe right from the top to the end | Each control has a name. In order on iPhone: Photo Format, Viewfinder, Manual Controls, the lenses, Switch Camera, the modes, Take Photo, Open Photos, Quick Menu. Settings is read too, on iPad outside Q. "Viewfinder" is followed by the lens and the format, such as "Lens: Wide" | | |
+| VO-3 | Go to Take Photo and double-tap. Allow Photos when iOS asks | You hear the result without looking for it: "Saved. Not signed: signing is off in Settings." | | |
+| VO-4 | Press a volume button | One photo, and its result is spoken | | |
+| VO-5 | Go to Viewfinder. Swipe up or down until you hear Focus on Center, and double-tap. Do the same with Lock Focus and Exposure, then Unlock Focus and Exposure | "Focus and exposure locked", then "Focus and exposure unlocked" | | |
+| VO-6 | Choose the mode Timer, at 3 seconds. Take a photo. Then choose Single | The mode's name is spoken. Each second of the countdown is spoken, then the result | | |
+| VO-7 | Go to each lens. Double-tap one that isn't in use | Its name and magnification, such as "Ultra Wide, 0.5×", and "selected" on the one in use. The change is spoken. On a lens with No RAW, you hear "This lens can't save unprocessed RAW. Its photos have some device processing." | | |
+| VO-8 (**1.2**) | On the iPad, find the rear lens, then use Switch Camera | With the rear lens in use, the lens is read as text, not as a button. With the front camera in use, it is a button again, and a double-tap on it returns to the rear lens. There is no choice between two front views | | |
+| VO-9 | Turn on Manual Controls. Go to ISO and swipe up and down. Then choose the action Set All Controls to Auto | "ISO", then its value, which changes with each swipe. After the action, each control is automatic again | | |
+| VO-10 | Open Quick Menu. Go through every tile, turn Grid on or off, then close it with the two-finger Z | Focus goes to the first tile and stays inside the panel. Each tile is read with its value. After closing, focus is back on Quick Menu | | |
+| VO-11 | Open Last Photo's viewer: swipe up or down on Last Photo to Open Viewer and double-tap. Open Photo Details. Close both with the two-finger Z | The photo is read with its formats, whether it was signed, its lens and its time. Each detail is read with its value. Focus returns to Last Photo | | |
+| VO-12 (**1.2**) | Take a photo, go to the Home Screen, and return to the app | Last Photo is empty; you hear Open Photos in its place. The photo is still in Photos | | |
+| VO-13 | Open Settings, then Details in Each Photo. Turn off Remove All Optional Details, turn on one detail that isn't Location, then turn the master switch on again | Each switch is read with its name, its explanation and on or off. Focus stays on the switch you used. **1.2:** turning the master off turns no detail on by itself, and the Settings row then reads Custom; with the master on it reads Fewest Details | | |
+| VO-14 | In Settings, turn on Sign Each Photo. Take a photo | "Saved and signed." Leave signing on for the next rows | | |
+| VO-15 | In Settings, open the search field, type "location" and open the result | Each result is read with its page. The page opens at Location | | |
+| VO-16 | Open Honesty and read the page. Move between headings: turn two fingers on the screen like a dial until you hear Headings, then swipe down | Every entry is read in order, with no part skipped | | |
+| VO-17 | Open Help, open one topic, and return to the camera | The topic is read in order; pictures are described | | |
+| VO-18 | Decline Photos access in the Settings app (Privacy & Security, Photos), take a photo, then allow it again | "Photo Not Saved" and the reason are spoken at once. The message stays until you close it, and Open Settings can be reached | | |
+| VO-19 (**1.2**) | Turn on Histogram in Settings, Viewfinder Overlays. On the camera, go to it and choose Move Down, then Move to Original Place | After each move you hear where it is, such as "Moved to top leading". Focus stays on the histogram. The same actions work on the live readout, which is read as one item | | |
+| VO-20 (**1.2**) | Import the `.cube` file in Settings, Picture Styles. On the camera, choose Next Style and Previous Style on Viewfinder | The import's result is read. The style's name is spoken with each change, and "Picture style: none" when none is in use | | |
+| VO-21 (**1.2**) | In a dim room, in full auto, wait for "Hold it steady or use a tripod." Then double-tap Close Hint | The hint is spoken when it appears. After closing, focus goes somewhere sensible, and the hint stays away while the room is as dark | | |
+| VO-22 (**1.2**) | Open Light Meter from Quick Menu. For another camera, set Calculate to ISO | The result is read once, such as "ISO, 400. Nearest third of a stop. Exact: ISO 387." | | |
+| VO-23 (**1.2**) | Open Appearance from Quick Menu and choose Dark Blue, then Standard | Each theme is read by its name, and "selected" on the one in use | | |
+| VO-24 (**1.2**) | Turn on Keep Screen On in Settings, Screen, and choose 1 Minute for Dim After. On the camera, touch nothing until the screen dims, then wake it | Dimming doesn't stop the reading of an item under way. The way to brighten the screen is read and works. The camera runs again | | |
+
+### Part 2: Voice Control on the iPhone and the iPad
+
+Set it up in the Settings app: Accessibility, Voice Control. The first time, it downloads a file.
+Speak at a normal pace. "Show names" puts a label on each control, "Show numbers" a number, and
+"Show me what to say" lists the commands. Apple's guide:
+[Use Voice Control](https://support.apple.com/en-us/111778).
+
+| # | Say this | What should happen | iPhone | iPad |
+| --- | --- | --- | --- | --- |
+| VC-1 | On the camera, "Show names" | Every control has a name, and it matches the word on the control where there is one. "Hide names" removes them | | |
+| VC-2 | "Tap Take Photo" | One photo is saved | | |
+| VC-3 | "Tap" and the name of another lens; "Tap Switch Camera", twice | The lens changes. The front camera comes on, then the rear one | | |
+| VC-4 | "Tap Manual Controls", then "Tap ISO", and change the value | The dial opens, and its value can be changed by voice | | |
+| VC-5 | "Tap Quick Menu", "Tap Grid", "Tap Quick Menu" | The panel opens, Grid changes, the panel closes. "Tap Q" works too | | |
+| VC-6 | Open Settings by voice: "Tap Settings". Open Details in Each Photo, and turn a switch on and off by its name | Each row opens or changes when you say the title you see. "Scroll down" scrolls | | |
+| VC-7 | Open Honesty and read to its end; return with "Go back" | The page scrolls to its end and closes | | |
+| VC-8 | Take a photo, open the viewer and Photo Details, and close both | Each step works by a name you can see. If "Tap Last Photo" opens Photos, first set Last Photo Opens to Viewer in Settings, Screen | | |
+| VC-9 (**1.2**) | With the histogram on, move it with its Move actions | It moves. How to reach an item's actions by voice hasn't been checked: write down the command that worked, or `F` if none did | | |
+| VC-10 (**1.2**) | On a lens with No RAW, "Tap" and the name shown for it, with the iPhone upright and then on its side | It answers to its name in both positions. Not on a device where every lens saves RAW | | |
+| VC-11 (**1.2**) | When "Hold it steady or use a tripod." shows, "Tap Close" | The hint closes | | |
+
+### Part 3: Switch Control on the iPhone and the iPad
+
+The screen itself can be the switch. In the Settings app open Accessibility, Switch Control,
+Switches, Add New Switch, Screen, Full Screen, Select Item. Then turn Switch Control on. A frame
+moves from item to item; tap anywhere to select. Apple's guide:
+[Use Switch Control](https://support.apple.com/119835). To stop, press the side button three times
+(the top button on iPad).
+
+| # | Do this | What should happen | iPhone | iPad |
+| --- | --- | --- | --- | --- |
+| SC-1 | On the camera, watch the frame go round once | It visits every control, in groups that make sense, and the frame can be seen over the picture | | |
+| SC-2 | Select Take Photo | One photo is saved. The result can be read | | |
+| SC-3 | Change the lens. Open Quick Menu, change one tile, and close it | Each works. While the panel is open, the frame stays on it and the row with the shutter | | |
+| SC-4 | Open Settings, change one switch and return to the camera | Every row is reached and can be selected | | |
+| SC-5 | Select the picture and focus there | The focus square and Lock stay long enough to select Lock | | |
+| SC-6 (**1.2**) | With the histogram on, select it and look through its menu | The Move actions are in the menu and work | | |
+
+### Part 4: a keyboard, with Full Keyboard Access
+
+Connect the keyboard. In the Settings app open Accessibility, Keyboards & Typing, Full Keyboard
+Access, and turn it on. Tab moves forward, Shift and Tab back, the arrow keys inside a group,
+Space uses the item, and Tab with H lists the commands. Apple's guide:
+[Control iPhone with an external keyboard](https://support.apple.com/guide/iphone/ipha4375873f/ios).
+
+| # | Do this | What should happen | iPhone | iPad |
+| --- | --- | --- | --- | --- |
+| KB-1 | On the camera, press Tab until you return to the start; use the arrow keys inside the lenses and the modes | Every control is reached. The outline shows which one, also over a bright picture | | |
+| KB-2 | Go to Take Photo and press Space | One photo is saved | | |
+| KB-3 | Open Quick Menu, change a tile, press Escape | The panel closes and the outline is back on Quick Menu | | |
+| KB-4 | Open Settings, change a switch, open a menu row such as Dim After and choose a value | Each works with the keyboard alone | | |
+| KB-5 | Open the viewer. Press the left and right arrow keys, then Escape | The photo changes; Escape closes the viewer | | |
+| KB-6 | Turn Full Keyboard Access off. On the camera press Space once | One photo is saved. On iPad this is also the check of issue #145 | | |
+
+### Part 5: text size and the display settings
+
+Each setting is in the Settings app under Accessibility. Turn one on, look at the screens named, and
+turn it off again. The screens for DS-1 to DS-8 are: the camera, Quick Menu, Settings, Details in
+Each Photo, Honesty, the viewer and Photo Details, and, new in 1.2.0, Picture Styles, Appearance
+and Light Meter.
+
+| # | Turn on | What should happen | iPhone | iPad |
+| --- | --- | --- | --- | --- |
+| DS-1 | Display & Text Size, Larger Text: Larger Accessibility Sizes on, slider at its largest. Take a photo, change the lens and one privacy switch | No text is cut off or drawn over other text, and what doesn't fit scrolls. Every control can be reached | | |
+| DS-2 | The same size. Touch and hold a lens button and Quick Menu | A large label shows the control's name in the middle of the screen, unless it has already grown | | |
+| DS-3 | Bold Text | Text is bolder and still whole | | |
+| DS-4 | Button Shapes | Anything you can tap looks like a button or a link | | |
+| DS-5 | Increase Contrast. Point the camera at a white wall, then at something dark | All text and symbols over the picture can be read on both | | |
+| DS-6 | Reduce Transparency. Point the camera at a white wall | The backing behind text over the picture is solid | | |
+| DS-7 | Differentiate Without Color, with False Color and Zebras on. Then Color Filters, Grayscale | False color bands differ by pattern. In gray, you can still tell what is on, what is selected and what is a warning | | |
+| DS-8 | Motion, Reduce Motion. Open and close Quick Menu, the viewer and a sheet. **1.2:** drag the histogram | Things fade in place of sliding or zooming. The histogram doesn't grow when it lifts | | |
+| DS-9 | Smart Invert | The picture on the camera and photos in the viewer keep their real colors | | |
+| DS-10 | Appearance in the system's Display & Brightness: Light, then Dark | Settings follows it and can be read in both. The camera stays dark | | |
+| DS-11 | Night Mode in the app, with the largest text size | Everything the app draws is red on black and can be read | | |
+| DS-12 (**1.2**) | Each of the seven dark themes in Appearance, on the camera and in Settings | Text, symbols and switches can be read in each one | | |
+| DS-13 | Reduce the text size to the default and hold the iPhone on its side. Repeat VO-2 | Names are the same as upright, and nothing is covered | | – |
+
+### Part 6: the Apple Watch
+
+Open the camera on the iPhone and keep it unlocked beside the watch. On the watch, open Settings,
+Accessibility. VoiceOver's gestures are the same, and the Digital Crown scrolls. Apple's guide:
+[Use VoiceOver on Apple Watch](https://support.apple.com/guide/watch/voiceover-apdaabc79d3b/watchos).
+Apple offers no Voice Control label for the Apple Watch
+([Overview of Accessibility Nutrition Labels](https://developer.apple.com/help/app-store-connect/manage-app-accessibility/overview-of-accessibility-nutrition-labels/)),
+so it has no row here.
+
+| # | Do this | What should happen | Watch |
+| --- | --- | --- | --- |
+| AW-1 | VoiceOver on. Open the app and swipe through the screen | "Camera ready", "Take Photo, button", "Delay" with its value | |
+| AW-2 | Double-tap Take Photo | The result is spoken: "Saved and signed", or "Saved, not signed" with signing off | |
+| AW-3 | Set Delay to 3 seconds. Take a photo; then start another and use Cancel Timer | Each second is spoken. After canceling, "Timer canceled. No photo taken." | |
+| AW-4 | Go to the last result and double-tap it | The result, its age and, for a photo that wasn't signed, the reason | |
+| AW-5 | Lock the iPhone, then swipe through the watch's screen | "Can't reach your phone", and what to do about it. Take Photo is read as dimmed | |
+| AW-6 | VoiceOver off. Largest text size | Every control is reached by scrolling, and no text is cut off | |
+| AW-7 | Reduce Motion on, then Bold Text on | Nothing slides; text is bolder and whole | |
+| AW-8 | Look at the screen in Grayscale (Accessibility, on the watch) | A warning, a signed result and an unsigned one can be told apart without their colors | |
+
+### Record the result
+
+1. Fill in this table. A part passes when each of its rows is `P` or `–`.
+
+   | Device and model | System | Commit | Date | Parts passed | Rows that failed |
+   | --- | --- | --- | --- | --- | --- |
+   | iPhone | | | | | |
+   | iPad | | | | | |
+   | Apple Watch | | | | | |
+
+2. Each `F` becomes an issue in the 1.2.0 milestone, with the row's number, what was done and what
+   happened. An accessibility failure blocks the release (AGENTS.md, "Accessibility"). After its
+   fix, repeat that row and any row that uses the same control, not the whole pass.
+3. When the parts a device needs have passed, set its `manualPass` in
+   [`store/accessibility-status.json`](../store/accessibility-status.json) to the date and model. Parts
+   1, 2, 3 and 5 are needed on the iPhone and the iPad, and part 6 on the watch. The site's
+   accessibility page prints this value.
+4. Update the answers in [`accessibility-label.md`](store/accessibility-label.md). `declared` stays empty
+   until the maintainer has declared the features in App Store Connect, which is a separate
+   approval.
+
 ## What was tested on real hardware
 
 The real hardware for the 1.0.0 checks is an iPhone 16 Pro Max (iOS 27.2.1), an iPad Air
@@ -5276,7 +5476,7 @@ and one on 27, the oldest and newest supported versions (issue #78):
   and Increase Contrast; the haptic on a good save is light;
 - viewfinder overlays: see "Viewfinder overlays on a device" below;
 - the manual accessibility pass in AGENTS.md (VoiceOver, Voice Control, Switch Control, the
-  largest text size), including the turned icons and text on an iPhone held sideways, the failure
+  largest text size; step by step in "Accessibility pass by hand (1.2.0, issue #320)" above), including the turned icons and text on an iPhone held sideways, the failure
   banner taking VoiceOver focus, and the low-priority "Saved and signed" announcement;
 - hardware shutter (issue #37), on an iPhone 16 Pro Max: volume up, volume down and a Camera
   Control press each take one photo on release; while the camera is paused (another app using
