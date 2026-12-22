@@ -57,7 +57,7 @@ final class MoveOverlaysUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 30))
         XCTAssertTrue(overlay(app, "histogram").appears(timeout: 10), "the histogram shows")
         // The live analysis's first frames, and the turn.
-        Thread.sleep(forTimeInterval: 2.5)
+        waitForStillLayout(app, timeout: .seconds(2.5))
         return app
     }
 
@@ -77,6 +77,7 @@ final class MoveOverlaysUITests: XCTestCase {
         let before = histogram.frame
 
         histogram.tap()
+        // Fixed wait: the test checks that nothing moves after the tap, so time has to pass.
         Thread.sleep(forTimeInterval: 1)
         XCTAssertEqual(histogram.frame.midX, before.midX, accuracy: 1, "a tap doesn't move it")
         XCTAssertEqual(histogram.frame.midY, before.midY, accuracy: 1, "a tap doesn't move it")
@@ -86,7 +87,7 @@ final class MoveOverlaysUITests: XCTestCase {
         let target = app.coordinate(withNormalizedOffset: .zero).withOffset(
             CGVector(dx: picture.minX + picture.width * 0.3, dy: picture.minY + picture.height * 0.5))
         start.press(forDuration: 0.6, thenDragTo: target)
-        Thread.sleep(forTimeInterval: 1)
+        waitUntilUnchanged(timeout: .seconds(1)) { histogram.frame }
         let after = histogram.frame
         XCTAssertEqual(after.midX, picture.minX + picture.width * 0.3, accuracy: 12, "it stays where it is released")
         XCTAssertEqual(after.midY, picture.minY + picture.height * 0.5, accuracy: 12, "it stays where it is released")
@@ -96,6 +97,7 @@ final class MoveOverlaysUITests: XCTestCase {
         // A drag with no hold is not a move.
         let quick = histogram.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         quick.press(forDuration: 0.05, thenDragTo: quick.withOffset(CGVector(dx: 60, dy: 60)))
+        // Fixed wait: the test checks that nothing moves after the drag, so time has to pass.
         Thread.sleep(forTimeInterval: 1)
         XCTAssertEqual(histogram.frame.midX, after.midX, accuracy: 1, "a quick drag doesn't move it")
     }
@@ -159,7 +161,8 @@ final class MoveOverlaysUITests: XCTestCase {
     /// Simulator, iOS 27.2, 2026-12-21).
     @MainActor
     private func audit(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) throws {
-        _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Animations finish")], timeout: 2)
+        // The animations end.
+        waitForStillLayout(app, timeout: .seconds(2))
         var issues: [XCUIAccessibilityAuditIssue] = []
         try app.performCompleteAccessibilityAudit { issue in
             issues.append(issue)
