@@ -214,14 +214,18 @@ extension NopeAppUITests {
         try auditSettingsScreens(app, checksDynamicType: false, checksContrast: !isPad)
     }
 
-    /// Every Settings screen passes the full accessibility audit at the largest text size in the
-    /// light setting.
+    /// The camera's Camera Access Is Off screen passes the full accessibility audit at the largest
+    /// text size in the light setting, and every Settings screen passes the contrast check there.
+    /// The other checks of the Settings screens at the largest size run in the dark setting
+    /// (`testSettingsAtTheLargestTextSize`): the setting changes colors, not layout or text
+    /// (issue #331, docs/plans/notes-1.2/ui-sweeps.md, S2). On iPad, where the Settings popover
+    /// isn't contrast-checked, and after a scroll, the Settings screens are opened but not audited.
     @MainActor
     func testSettingsAtTheLargestTextSizeInTheLightSetting() throws {
         useAppearance(.light)
         let app = launch("denied", extraArguments: Self.largestTextSize)
         XCTAssertTrue(app.staticTexts["Camera Access Is Off"].appears(timeout: 10))
         try audit(app)
-        try auditSettingsScreens(app, checksContrast: !isPad)
+        try auditSettingsScreens(app, checksContrast: !isPad, checksOnlyContrast: true)
     }
 }

@@ -109,7 +109,7 @@
       }
     },
     "%lld of %lld" : {
-      "comment" : "Caption in the Last Photo viewer: the position of the photo shown among the photos taken since the app opened, such as 3 of 5. Shown only when there is more than one photo. Also the page number under the Quick Start guide, between Back and Next, such as 2 of 9 (issue #117).",
+      "comment" : "Caption in the Last Photo viewer: the position of the photo shown among the photos taken since the app opened, such as 3 of 5. Shown only when there is more than one photo.\nPage number under the Quick Start guide, between Back and Next, such as \"2 of 9\": the page shown, of how many.\nValue of This Frame in the photo details: the frame's number, of how many frames.",
       "extractionState" : "manual"
     },
     "%lld of %lld styles. Turned-off styles are skipped when you swipe." : {
@@ -117,7 +117,7 @@
       "extractionState" : "manual"
     },
     "%lld photos saved" : {
-      "comment" : "Card on the camera after an exposure bracket or a burst: how many separate photos were saved to the photo library.",
+      "comment" : "Burst card on the camera after a burst: how many photos it saved, at least 2.\nCard on the camera after an exposure bracket or a burst: how many separate photos were saved to the photo library.",
       "extractionState" : "manual"
     },
     "A preset holds every setting: photos, privacy, camera, the app's colors, and the lens, exposure and drive mode. A preset that includes Location still asks for location access." : {
@@ -381,7 +381,7 @@
       "extractionState" : "manual"
     },
     "Cancel" : {
-      "comment" : "Button beside the Night Mode search field: ends the search and closes the keyboard. Use the word iOS shows beside its own search fields (issue #88).",
+      "comment" : "Button beside the Night Mode search field: ends the search and closes the keyboard. Use the word iOS shows beside its own search fields (issue #88).\nButton that closes the share step or the location confirmation without sharing (issue #132).\nCloses the rename alert without renaming.",
       "extractionState" : "manual"
     },
     "Check Storage Before Each Photo" : {
@@ -397,7 +397,7 @@
       "extractionState" : "manual"
     },
     "Close" : {
-      "comment" : "Button in the Last Photo viewer that closes the viewer and returns to the camera. Drawn as an X where Last Photo is.",
+      "comment" : "Button in the Last Photo viewer that closes the viewer and returns to the camera. Drawn as an X where Last Photo is.\nCloses the picture style hint on the camera.",
       "extractionState" : "manual"
     },
     "Closes the guide and opens Help." : {
@@ -673,7 +673,7 @@
       "extractionState" : "manual"
     },
     "OK" : {
-      "comment" : "Closes the import alert.",
+      "comment" : "Closes the export alert.\nCloses the import alert.",
       "extractionState" : "manual"
     },
     "On the camera, in Interval Shooting above the shutter" : {
@@ -849,7 +849,7 @@
       }
     },
     "Search keywords: Distortion Correction" : {
-      "comment" : "Settings search keywords for the Distortion Correction setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Distortion Correction, the lens distortion setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1164,6 +1164,90 @@
         }
       }
     },
+    "Theme: Dark Blue" : {
+      "comment" : "Name of a color theme in the Appearance sheet: Dark Blue, a near-black blue background with white text; a very dark version of the Blue theme.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Blue"
+          }
+        }
+      }
+    },
+    "Theme: Dark Gray" : {
+      "comment" : "Name of a color theme in the Appearance sheet: Dark Gray, a near-black neutral background with white text; a very dark version of the Gray theme.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Gray"
+          }
+        }
+      }
+    },
+    "Theme: Dark Green" : {
+      "comment" : "Name of a color theme in the Appearance sheet: Dark Green, a near-black green background with white text; a very dark version of the Green theme.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Green"
+          }
+        }
+      }
+    },
+    "Theme: Dark Orange" : {
+      "comment" : "Name of a color theme in the Appearance sheet: Dark Orange, a near-black orange background with white text; a very dark version of the Orange theme.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Orange"
+          }
+        }
+      }
+    },
+    "Theme: Dark Pink" : {
+      "comment" : "Name of a color theme in the Appearance sheet: Dark Pink, a near-black pink background with white text; a very dark version of the Pink theme.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Pink"
+          }
+        }
+      }
+    },
+    "Theme: Dark Purple" : {
+      "comment" : "Name of a color theme in the Appearance sheet: Dark Purple, a near-black violet background with yellow text and buttons; a very dark version of the Purple theme.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Purple"
+          }
+        }
+      }
+    },
+    "Theme: Dark Red" : {
+      "comment" : "Name of a color theme in the Appearance sheet: Dark Red, a near-black red background with white text; a very dark version of the Red theme.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Red"
+          }
+        }
+      }
+    },
     "Theme: Gray" : {
       "comment" : "Name of a color theme in the Appearance sheet: a dark gray background with white text.",
       "extractionState" : "manual",
@@ -1188,18 +1272,6 @@
         }
       }
     },
-    "Theme: Hot Pink" : {
-      "comment" : "Name of a color theme in the Appearance sheet: a hot pink background with black text.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hot Pink"
-          }
-        }
-      }
-    },
     "Theme: Orange" : {
       "comment" : "Name of a color theme in the Appearance sheet: an orange background with black text.",
       "extractionState" : "manual",
@@ -1212,14 +1284,26 @@
         }
       }
     },
-    "Theme: Purple and Yellow" : {
-      "comment" : "Name of a color theme in the Appearance sheet: a purple background with yellow text and buttons. One theme.",
+    "Theme: Pink" : {
+      "comment" : "Name of a color theme in the Appearance sheet: a hot pink background with black text. One word.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Purple and Yellow"
+            "value" : "Pink"
+          }
+        }
+      }
+    },
+    "Theme: Purple" : {
+      "comment" : "Name of a color theme in the Appearance sheet: a purple background with yellow text and buttons. One word.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purple"
           }
         }
       }
@@ -1623,7 +1707,7 @@
       "extractionState" : "manual"
     },
     "%@ · %@" : {
-      "comment" : "Every Tag page of the photo details: a tag's number, then the setting that controls it, such as 0x829A · Exposure Settings. Keep the separator.",
+      "comment" : "Burst card on the camera: two details joined, such as a duration (\"4.2 seconds\") and a measured rate (\"2.6 a second\"), or a rate and \"Release to stop\" or \"Press to stop\".\nEvery Tag page of the photo details: a tag's number, then the setting that controls it, such as 0x829A · Exposure Settings. Keep the separator.\nSummary in the photo details: the photo's size in pixels, then the total size of its files, such as 4032 × 3024 pixels · 26.9 MB. Keep the separator.",
       "extractionState" : "manual"
     },
     "%@ · %lld-bit" : {
@@ -1947,7 +2031,7 @@
       "extractionState" : "manual"
     },
     "Saving: %lld of %lld photos saved" : {
-      "comment" : "Bracket card on the camera while the frames of an exposure bracket are saved to the photo library: how many are saved so far, of how many.",
+      "comment" : "Bracket card on the camera while the frames of an exposure bracket are saved to the photo library: how many are saved so far, of how many.\nBurst card on the camera after the shutter is let go: the photos still waiting are being saved. Both numbers are counts of photos. The Live Activity has the same sentence.",
       "extractionState" : "manual"
     },
     "Scene Brightness" : {
@@ -2303,7 +2387,7 @@
       "extractionState" : "manual"
     },
     "%@, %@" : {
-      "comment" : "Two names joined, as a list of two: the two overlays that are on (the Viewfinder Overlays row's value, such as Grid, Level), and where a Settings search result is (a group, then a page) as VoiceOver reads it.\nValue of the Viewfinder Overlays row in Settings: the names of the two overlays that are on, such as Grid, Level.\nVoiceOver value of a tag on the Every Tag page: the tag's value, then the setting that controls it.",
+      "comment" : "Two names joined, as a list of two: the two overlays that are on (the Viewfinder Overlays row's value, such as Grid, Level), and where a Settings search result is (a group, then a page) as VoiceOver reads it.\nValue of the Viewfinder Overlays row in Settings: the names of the two overlays that are on, such as Grid, Level.\nVoiceOver value of a tag on the Every Tag page: the tag's value, then the setting that controls it.\nVoiceOver value of a lens without RAW: its magnification, then No RAW, such as 2×, No RAW.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2341,7 +2425,7 @@
       "extractionState" : "manual"
     },
     "%lld Saved" : {
-      "comment" : "Value of the Presets tile in the Quick Menu and of the Presets row in Settings: how many presets the person has saved, at least 1. Keep it short: it sits in a small tile under the name Presets, so a counter word alone is enough where that reads naturally.",
+      "comment" : "Value of the Presets row in Settings and of the Presets tile in Q: how many presets are saved. Use plural rules.\nValue of the Presets tile in the Quick Menu and of the Presets row in Settings: how many presets the person has saved, at least 1. Keep it short: it sits in a small tile under the name Presets, so a counter word alone is enough where that reads naturally.",
       "extractionState" : "manual"
     },
     "4 × 4" : {
@@ -2516,7 +2600,7 @@
       "extractionState" : "manual"
     },
     "Camera" : {
-      "comment" : "Settings section header for how the camera screen looks and works. Also the name of the menu with camera commands in the iPad menu bar.",
+      "comment" : "Name of the menu with camera commands, in the iPad menu bar and keyboard shortcuts overlay.\nSettings section header for how the camera screen looks and works. Also the name of the menu with camera commands in the iPad menu bar.",
       "extractionState" : "manual"
     },
     "Camera Access Is Off" : {
@@ -2576,7 +2660,7 @@
       "extractionState" : "manual"
     },
     "Continue" : {
-      "comment" : "Button on the first-run screen: goes on to the system camera access prompt.",
+      "comment" : "Button in the share step and the summary that goes on to the system's share sheet (issue #132, string 108).\nButton on the first-run screen: goes on to the system camera access prompt.",
       "extractionState" : "manual"
     },
     "Continuous" : {
@@ -2615,7 +2699,7 @@
       "extractionState" : "manual"
     },
     "Decrease" : {
-      "comment" : "Button on a manual control's dial: one step lower.",
+      "comment" : "Button on a manual control's dial: one step lower.\nButton on the focus dial: moves the focus position 0.01 nearer.",
       "extractionState" : "manual"
     },
     "Deferred processing" : {
@@ -2623,7 +2707,7 @@
       "extractionState" : "manual"
     },
     "Delete" : {
-      "comment" : "Menu item, swipe action and VoiceOver action on a saved preset: asks first, then deletes it.",
+      "comment" : "Action in a saved preset's More menu, swipe actions and VoiceOver actions: deletes the preset after asking.\nDeletes a picture style.",
       "extractionState" : "manual"
     },
     "Delete “%@”?" : {
@@ -2748,7 +2832,7 @@
       "extractionState" : "manual"
     },
     "Exposure Mode" : {
-      "comment" : "Name of the picker for the exposure mode: P, S, I or M.",
+      "comment" : "Name of the picker for the exposure mode: P, S, I or M.\nRow in the photo details: the EXIF exposure mode, such as Auto or Manual.",
       "extractionState" : "manual"
     },
     "Exposure Time in All" : {
@@ -2768,7 +2852,7 @@
       "extractionState" : "manual"
     },
     "Far" : {
-      "comment" : "Focus position in the farthest third of the lens's relative range, toward infinity. Not a distance.",
+      "comment" : "Focus position in the farthest third of the lens's relative range, toward infinity. Not a distance.\nLabel under the trailing end of the focus bracket's track: the farthest the lens focuses (position 1).",
       "extractionState" : "manual"
     },
     "Far Focus" : {
@@ -2796,7 +2880,7 @@
       "extractionState" : "manual"
     },
     "Files" : {
-      "comment" : "Heading in the photo details: the files saved for this photo.",
+      "comment" : "Heading in the photo details: the files saved for this photo.\nSection header on the HEIF and JPEG Copies page, above the bit depth, color space and size of the copies.",
       "extractionState" : "manual"
     },
     "Fired" : {
@@ -2895,7 +2979,7 @@
       "extractionState" : "manual"
     },
     "Frame %lld of %lld" : {
-      "comment" : "Progress of the night sky helper on the camera: which frame is being taken, of how many. Both numbers are counts of frames.",
+      "comment" : "Focus bracket card while it runs, and announced to VoiceOver: the frame being taken, of how many.\nProgress of the night sky helper on the camera: which frame is being taken, of how many. Both numbers are counts of frames.",
       "extractionState" : "manual"
     },
     "Frames" : {
@@ -2951,7 +3035,7 @@
       "extractionState" : "manual"
     },
     "HEIF and JPEG Copies" : {
-      "comment" : "Settings row and page title: the look and file options of the HEIF and JPEG copies the app develops from each RAW. HEIF, JPEG and RAW are file format names. Replaces the Look and File Options rows.",
+      "comment" : "Settings row and screen title: how the HEIF and JPEG copies are developed from the RAW, and their file options. HEIF, JPEG and RAW are file format names.",
       "extractionState" : "manual"
     },
     "HEIF Bit Depth" : {
@@ -3007,7 +3091,7 @@
       "extractionState" : "manual"
     },
     "Increase" : {
-      "comment" : "Button on a manual control's dial: one step higher.",
+      "comment" : "Button on a manual control's dial: one step higher.\nButton on the focus dial: moves the focus position 0.01 farther.",
       "extractionState" : "manual"
     },
     "Interval" : {
@@ -3123,7 +3207,7 @@
       "extractionState" : "manual"
     },
     "Manual Controls button: Auto" : {
-      "comment" : "Word on the Manual Controls button in the lens row while the camera is in full auto; one tap turns manual controls on. Keep it short: the button sits beside the lenses. Not the Auto state of a single control, which has its own key.",
+      "comment" : "Word on the Manual Controls button on the camera while the camera sets everything automatically (manual controls off); one tap turns manual controls on. Keep it short: it shares a row with the lens buttons. Not the Auto state of a single control, which has its own key.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3135,7 +3219,7 @@
       }
     },
     "Manual Controls button: Manual" : {
-      "comment" : "Word on the Manual Controls button in the lens row while manual controls are on; one tap returns to full auto. Keep it short: the button sits beside the lenses. Not the Manual state of a single control, which has its own key.",
+      "comment" : "Word on the Manual Controls button on the camera while manual controls are on; one tap turns them off. Keep it short: it shares a row with the lens buttons. Not the Manual state of a single control, which has its own key.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3175,7 +3259,7 @@
       "extractionState" : "manual"
     },
     "More for %@" : {
-      "comment" : "VoiceOver and Voice Control name of the More menu on a saved preset's row (Rename, Delete). The placeholder is the preset's name.",
+      "comment" : "VoiceOver and Voice Control name of the menu button beside a saved preset, which holds Rename and Delete. The placeholder is the preset's name.",
       "extractionState" : "manual"
     },
     "Moving" : {
@@ -3187,7 +3271,7 @@
       "extractionState" : "manual"
     },
     "Name" : {
-      "comment" : "Label of the field for a settings preset's name.",
+      "comment" : "Label of the field for a settings preset's name.\nPlaceholder of the text field that renames a picture style.",
       "extractionState" : "manual"
     },
     "Near" : {
@@ -3218,7 +3302,7 @@
       "extractionState" : "manual"
     },
     "No HEIF or JPEG copy is saved now. Turn one on in Formats." : {
-      "comment" : "First row of the HEIF and JPEG Copies page while only the RAW is saved. Formats is the name of the Settings row and the Photo Format sheet where formats are chosen; use its translation.",
+      "comment" : "First row of the HEIF and JPEG Copies page while only RAW is saved. Formats is the name of the Settings page where the formats are chosen; use its translation. HEIF, JPEG and RAW are file format names.",
       "extractionState" : "manual"
     },
     "No saved presets yet. Save your current settings to come back to them with one tap." : {
@@ -3270,7 +3354,7 @@
       "extractionState" : "manual"
     },
     "Not Saved" : {
-      "comment" : "Value of the HEIF and JPEG Copies row in Settings: only the RAW is saved, so no HEIF or JPEG copy is made.",
+      "comment" : "Value of the HEIF and JPEG Copies row in Settings: only RAW is saved, so no copy is made.",
       "extractionState" : "manual"
     },
     "Nothing changed." : {
@@ -3330,7 +3414,7 @@
       "extractionState" : "manual"
     },
     "Paused: %lld of %lld frames" : {
-      "comment" : "Shown on the camera while the night sky helper's frames are paused because the camera is paused (for example by a call): they continue, after the start delay, when the camera is back. Both numbers are counts of frames.",
+      "comment" : "Focus bracket card while the series is paused: the frames taken, of how many.\nShown on the camera while the night sky helper's frames are paused because the camera is paused (for example by a call): they continue, after the start delay, when the camera is back. Both numbers are counts of frames.",
       "extractionState" : "manual"
     },
     "Paused: %lld of %lld photos taken" : {
@@ -3571,12 +3655,16 @@
       "comment" : "In the photo details: the red photosites of the RAW sensor's color filter.",
       "extractionState" : "manual"
     },
+    "Red %lld, green %lld, blue %lld" : {
+      "comment" : "VoiceOver value of a custom color row in the Appearance sheet: the color's red, green and blue components, each 0 to 255.",
+      "extractionState" : "manual"
+    },
     "Red Viewfinder" : {
       "comment" : "Switch: in night mode, the live camera picture on screen is shown in red too.",
       "extractionState" : "manual"
     },
     "Rename" : {
-      "comment" : "Menu item and VoiceOver action on a saved preset: opens the page to rename it.",
+      "comment" : "Action in a saved preset's More menu, swipe actions and VoiceOver actions: opens the page that renames the preset.\nRenames a picture style.\nRenames the picture style to the typed name.",
       "extractionState" : "manual"
     },
     "Rename Preset" : {
@@ -3675,7 +3763,7 @@
       }
     },
     "Search keywords: Details in Each Photo" : {
-      "comment" : "Settings search keywords for the Details in Each Photo setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Details in Each Photo: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. EXIF and GPS are standard names.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3709,7 +3797,7 @@
       }
     },
     "Search keywords: Fast Shutter" : {
-      "comment" : "Settings search keywords for the Fast Shutter setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Fast Shutter: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3721,7 +3809,7 @@
       }
     },
     "Search keywords: Focus on Faces" : {
-      "comment" : "Settings search keywords for the Focus on Faces setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Focus on Faces: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3733,7 +3821,7 @@
       }
     },
     "Search keywords: Formats" : {
-      "comment" : "Settings search keywords for the Formats setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Formats: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. RAW, DNG, HEIF, HEIC and JPEG are file format names.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3745,7 +3833,7 @@
       }
     },
     "Search keywords: HEIF and JPEG Copies" : {
-      "comment" : "Settings search keywords for the HEIF and JPEG Copies setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for HEIF and JPEG Copies: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3802,7 +3890,7 @@
       }
     },
     "Search keywords: Live Activity" : {
-      "comment" : "Settings search keywords for the Live Activity setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Live Activity: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. Lock Screen and Dynamic Island are iOS names: use the names iOS shows in this language.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3814,7 +3902,7 @@
       }
     },
     "Search keywords: Location" : {
-      "comment" : "Settings search keywords for the Location setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for the Location switch: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. GPS is a standard name.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3848,7 +3936,7 @@
       }
     },
     "Search keywords: Mirror Front Camera" : {
-      "comment" : "Settings search keywords for the Mirror Front Camera setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Mirror Front Camera: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3860,7 +3948,7 @@
       }
     },
     "Search keywords: Night Mode" : {
-      "comment" : "Settings search keywords for the Night Mode setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Night Mode and Red Viewfinder: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3872,7 +3960,7 @@
       }
     },
     "Search keywords: Photo Size" : {
-      "comment" : "Settings search keywords for the Photo Size setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Photo Size: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3884,7 +3972,7 @@
       }
     },
     "Search keywords: Presets" : {
-      "comment" : "Settings search keywords for the Presets setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Presets and Factory Defaults: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. They also find where every setting is reset.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3907,7 +3995,7 @@
       }
     },
     "Search keywords: Restore Defaults" : {
-      "comment" : "Settings search keywords for the Restore Defaults setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Restore Defaults on HEIF and JPEG Copies: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3930,7 +4018,7 @@
       }
     },
     "Search keywords: Show Processed Marker" : {
-      "comment" : "Settings search keywords for the Show Processed Marker setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Show Processed Marker: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. RAW is a file format name.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3942,7 +4030,7 @@
       }
     },
     "Search keywords: Sign Each Photo" : {
-      "comment" : "Settings search keywords for the Sign Each Photo setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Sign Each Photo: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. Content Credentials and C2PA are names; keep them unchanged.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3954,7 +4042,7 @@
       }
     },
     "Search keywords: Start in Clean View" : {
-      "comment" : "Settings search keywords for the Start in Clean View setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Start in Clean View: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4034,7 +4122,7 @@
       "extractionState" : "manual"
     },
     "Show Processed Marker" : {
-      "comment" : "Switch in Settings and on the processing note: whether the camera shows \"Processed\" before a photo on a lens that can't save RAW. \"Processed\" is the marker's word; use the same translation. RAW is a file format name.",
+      "comment" : "Switch and its Voice Control name: whether the camera shows the Processed marker before a photo on a lens that can't save RAW. \"Processed\" is the marker's word; use the same translation. RAW is a file format name.",
       "extractionState" : "manual"
     },
     "Show Value" : {
@@ -4232,7 +4320,7 @@
       "extractionState" : "manual"
     },
     "The battery is low." : {
-      "comment" : "Announced to VoiceOver when the battery is low and the device isn't charging.",
+      "comment" : "Announced to VoiceOver when the battery is low and the device isn't charging.\nFocus bracket card: the series stopped because the battery is nearly empty and not charging.",
       "extractionState" : "manual"
     },
     "The camera couldn't start. Try another lens." : {
@@ -4886,11 +4974,11 @@
       "extractionState" : "manual"
     },
     "Calculate" : {
-      "comment" : "Light Meter page, the group for another camera: the choice of which value is worked out, Shutter or Aperture.",
+      "comment" : "Light Meter page, the group for another camera: the choice of which value is worked out, Shutter, Aperture or ISO.",
       "extractionState" : "manual"
     },
     "Nearest third of a stop. Exact: %@." : {
-      "comment" : "Light Meter page, the group for another camera: under the worked-out value, which is rounded to the nearest third of a stop; then the exact value, such as 1/29.9 s or f/5.53.",
+      "comment" : "Light Meter page, the group for another camera: under the worked-out value, which is rounded to the nearest third of a stop; then the exact value, such as 1/29.9 s, f/5.53 or ISO 387.",
       "extractionState" : "manual"
     },
     "Light Meter" : {
@@ -4907,6 +4995,14 @@
     },
     "ISO %@ at %@" : {
       "comment" : "Light Meter page, For This Photo: a suggested ISO, with the shutter time kept, such as ISO 160 at 1/250 s.",
+      "extractionState" : "manual"
+    },
+    "ISO, %@." : {
+      "comment" : "VoiceOver, Light Meter page, the group for another camera: the ISO worked out, outside the marked ISO 25 to 6400, so the exact value alone, such as ISO, 12. Keep ISO as it is.",
+      "extractionState" : "manual"
+    },
+    "ISO, %@. Nearest third of a stop. Exact: %@." : {
+      "comment" : "VoiceOver, Light Meter page, the group for another camera: the ISO worked out, rounded to the nearest third of a stop, then the exact value, such as ISO, 400. Nearest third of a stop. Exact: ISO 387. Keep ISO as it is.",
       "extractionState" : "manual"
     },
     "%@ at %@ · ISO %@" : {
@@ -5535,6 +5631,34 @@
         }
       }
     },
+    "Close Hint" : {
+      "comment" : "VoiceOver label of the close button on a camera hint, such as \"Hold it steady or use a tripod.\". Closing hides the hint until it applies again.",
+      "extractionState" : "manual"
+    },
+    "Hint: Close" : {
+      "comment" : "Voice Control name of the close button on a camera hint (say \"Tap Close\"). Keep it one short word.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
+    },
+    "Viewer: Clear" : {
+      "comment" : "Button in the Last Photo viewer on a photo shown as \"Saved in Photos\", and an action of Last Photo: removes the photos the app no longer holds from Last Photo, so it is empty until the next photo. Nothing is deleted from Photos. Its spoken and Voice Control name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        }
+      }
+    },
     "Notice: Dismiss" : {
       "comment" : "Button at the top corner of a notice that closes it (issue #221). Its spoken and Voice Control name.",
       "extractionState" : "manual",
@@ -5607,6 +5731,82 @@
     },
     "Shows the preview's brightness as colors, with a legend." : {
       "comment" : "Explains the False Color switch. While it is on, zebras are not drawn.",
+      "extractionState" : "manual"
+    },
+    "Show No RAW on Lens Buttons" : {
+      "comment" : "Switch in Settings › Camera and its Voice Control name: whether a lens button says \"No RAW\" under a lens that can't save RAW (issue #267). \"No RAW\" is the words under the lens button; use the same translation. RAW is a file format name.",
+      "extractionState" : "manual"
+    },
+    "Search keywords: Show No RAW on Lens Buttons" : {
+      "comment" : "Settings search keywords for Show No RAW on Lens Buttons, separated by commas. Not shown on screen: list the words people in your language would type to find the switch that hides \"No RAW\" under the lens buttons (issue #267). RAW is a file format name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no RAW, lens labels, lens buttons, processed"
+          }
+        }
+      }
+    },
+    "Move Up" : {
+      "comment" : "VoiceOver action that moves a viewfinder overlay (the histogram, the false-color legend, the readout) up by a tenth of the picture.",
+      "extractionState" : "manual"
+    },
+    "Move Down" : {
+      "comment" : "VoiceOver action that moves a viewfinder overlay (the histogram, the false-color legend, the readout) down by a tenth of the picture.",
+      "extractionState" : "manual"
+    },
+    "Move Leading" : {
+      "comment" : "VoiceOver action that moves a viewfinder overlay (the histogram, the false-color legend, the readout) a tenth of the picture toward the leading edge (left in English).",
+      "extractionState" : "manual"
+    },
+    "Move Trailing" : {
+      "comment" : "VoiceOver action that moves a viewfinder overlay (the histogram, the false-color legend, the readout) a tenth of the picture toward the trailing edge (right in English).",
+      "extractionState" : "manual"
+    },
+    "Move to Original Place" : {
+      "comment" : "VoiceOver action that returns a moved viewfinder overlay (the histogram, the false-color legend, the readout) to where the app puts it.",
+      "extractionState" : "manual"
+    },
+    "Moved to %@" : {
+      "comment" : "VoiceOver announcement after a viewfinder overlay moves; the value is a place in the picture such as \"top leading\" or \"center\".",
+      "extractionState" : "manual"
+    },
+    "top leading" : {
+      "comment" : "A place in the picture, the top leading corner (top left in English), read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "top" : {
+      "comment" : "A place in the picture, the middle of the top edge, read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "top trailing" : {
+      "comment" : "A place in the picture, the top trailing corner (top right in English), read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "leading" : {
+      "comment" : "A place in the picture, the middle of the leading edge (left in English), read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "center" : {
+      "comment" : "A place in the picture, its center, read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "trailing" : {
+      "comment" : "A place in the picture, the middle of the trailing edge (right in English), read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "bottom leading" : {
+      "comment" : "A place in the picture, the bottom leading corner (bottom left in English), read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "bottom" : {
+      "comment" : "A place in the picture, the middle of the bottom edge, read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "bottom trailing" : {
+      "comment" : "A place in the picture, the bottom trailing corner (bottom right in English), read in \"Moved to %@\".",
       "extractionState" : "manual"
     }
   },

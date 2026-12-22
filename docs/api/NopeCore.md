@@ -1906,6 +1906,19 @@ case dismissCloseUpSuggestion
 
 Hide the suggestion to switch to the ultra wide lens until the lens changes.
 
+## `AutoControlIntent/dismissSteadyHint`
+
+public, declared in `Sources/NopeCore/AutoControls.swift`
+
+```swift
+case dismissSteadyHint
+```
+
+Hide "Hold it steady or use a tripod." (``CameraModel/showsSteadyHint``) until the shutter
+is fast enough again (issue #258, decision 170 (a) of docs/plans/1.2.0.md): it returns the
+next time the shutter is too slow to hold. It doesn't change the person's Show Steady Hint
+setting. Ignored while the hint isn't wanted, so it never hides a later one in advance.
+
 ## `AutoControlIntent/focusAndExpose(at:)`
 
 public, declared in `Sources/NopeCore/AutoControls.swift`
@@ -4348,6 +4361,21 @@ running or a photo is already being taken.
 The ``DriveModel/mode`` applies: a timer mode starts the countdown and burst mode starts
 a burst. While a countdown or burst runs, it stops it instead.
 
+## `CameraIntent/clearReleasedPhotos`
+
+public, declared in `Sources/NopeCore/CameraIntent.swift`
+
+```swift
+case clearReleasedPhotos
+```
+
+Drop the records of the photos the app no longer holds, those the Last Photo viewer shows
+as "Saved in Photos" (no preview and no files to share), so Last Photo is empty until the
+next photo (issue #327, decision 214). Send it from the viewer's Clear action and Last
+Photo's accessibility action. The photos of a press still being taken or saved keep their
+records, and so do photos whose preview or files the app still holds. Photos is not
+touched: the app has add-only access. Leaving the foreground does the same.
+
 ## `CameraIntent/comparison(_:)`
 
 public, declared in `Sources/NopeCore/CameraIntent.swift`
@@ -4541,8 +4569,9 @@ case setInForeground(Bool)
 The app came back to the foreground (`true`) or went to the background (`false`). Send it
 whenever the scene phase changes to or from the background (issue #64).
 
-Leaving closes the Last Photo viewer and releases the previews in
-``CameraModel/sessionPhotos`` (docs/PRIVACY.md), ends every shutter press that is down
+Leaving closes the Last Photo viewer, releases the previews in
+``CameraModel/sessionPhotos`` and drops the records of the photos released, as
+``clearReleasedPhotos`` does (docs/PRIVACY.md; issue #327), ends every shutter press that is down
 (``CameraModel/cancelShutterHolds()``), and cancels the self-timer, because the camera stops and can't take its photo. With
 the astro helper on, leaving pauses its frames instead (``AstroModel/isPaused``), or, during
 its start delay, starts the run paused; coming back with the camera running counts the
@@ -5056,6 +5085,18 @@ public (SPI, not promised), declared in `Sources/NopeCore/CameraModel+PhotoSize.
 Whether a photo size change may restart the camera now: no photo is being taken or saved,
 and no series is in progress.
 
+## `CameraModel/canClearReleasedPhotos`
+
+public, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var canClearReleasedPhotos: Bool { get }
+```
+
+Whether ``CameraIntent/clearReleasedPhotos`` would drop a record now: a photo the app no
+longer holds (``SessionPhoto/isReleased``) that isn't part of a press still being taken or
+saved. An interface offers its Clear action only then (issue #327).
+
 ## `CameraModel/canExposureBracket`
 
 public, declared in `Sources/NopeCore/CameraModel+FocusBracket.swift`
@@ -5268,6 +5309,21 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 ```
 
 The state of the most recent capture.
+
+## `CameraModel/clearReleasedPhotos()`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor func clearReleasedPhotos()
+```
+
+Drops the records of photos the app no longer holds (``CameraIntent/clearReleasedPhotos``;
+issue #327, decision 214), and those photos from ``lastPressPhotos``, so Last Photo is
+empty until the next photo. While a photo or a series is being taken or saved
+(``photoSizeChangeBlocker``), the press's photos keep their records and
+``lastPressPhotos`` is left as it is: the press's result (Last Photo, Shortcuts, the Apple
+Watch) is read from it when the press ends.
 
 ## `CameraModel/clock`
 
@@ -7571,7 +7627,8 @@ while the person's Show Steady Hint is on (``SaveSettings/showsSteadyHint``, iss
 Astro's long exposures are meant for a tripod, and its own guidance already says "Use a
 tripod.", so the hint would only repeat it (the Astro screens in docs/design draw no hint).
 The setting hides only this hint; when a shutter is slow is decided as before. Interfaces
-show the hint from this property.
+show the hint from this property. Closing it (``AutoControlIntent/dismissSteadyHint``)
+hides it until the shutter is fast enough again (issue #258).
 
 ## `CameraModel/shutter(_:from:press:)`
 
@@ -9999,7 +10056,8 @@ struct CaptureOptions
 
 How the package's capture backend takes photos: the switches it asks the camera for on a
 Bayer RAW session and on the processed path, which RAW and processed formats a lens uses, and
-whether a lens that has Bayer RAW uses it (decision 211, items A1 to A6 and A8 to A11).
+whether a lens that has Bayer RAW uses it (decision 211, items A1 to A6 and A8 to A11), and
+which front lenses the camera offers (issue #297).
 
 Stability: stable since 1.2.
 
@@ -10037,12 +10095,24 @@ requires ("Responsive capture is only supported when zero shutter lag is enabled
   - zeroShutterLag: Whether zero shutter lag is asked for.
 - Returns: `false` only for responsive capture without zero shutter lag.
 
-## `CaptureOptions/init(raw:processed:stabilizesBrackets:preferredBayerFormats:processedContainer:preference:)`
+## `CaptureOptions/frontLenses`
 
 public, declared in `Sources/NopeCore/CaptureOptions.swift`
 
 ```swift
-init(raw: RAWSessionOptions, processed: ProcessedCaptureOptions, stabilizesBrackets: Bool, preferredBayerFormats: [String], processedContainer: ProcessedContainerPreference, preference: CapturePreference)
+var frontLenses: FrontLensOffer
+```
+
+Which front lenses the backend reports where the front camera offers more than one view,
+such as 0.5× and 1× on the iPad Air (5th generation) (issue #297;
+``Lens/offered(_:front:)``).
+
+## `CaptureOptions/init(raw:processed:stabilizesBrackets:preferredBayerFormats:processedContainer:preference:frontLenses:)`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+init(raw: RAWSessionOptions, processed: ProcessedCaptureOptions, stabilizesBrackets: Bool, preferredBayerFormats: [String], processedContainer: ProcessedContainerPreference, preference: CapturePreference, frontLenses: FrontLensOffer)
 ```
 
 Creates the options. Every argument is required: the package chooses none.
@@ -10055,6 +10125,8 @@ Creates the options. Every argument is required: the package chooses none.
     or none for each lens's first Bayer format.
   - processedContainer: The processed photo's file.
   - preference: Whether a lens with Bayer RAW captures it.
+  - frontLenses: Which front lenses are offered where the front camera offers more than
+    one view.
 
 ## `CaptureOptions/leastProcessing`
 
@@ -10074,6 +10146,8 @@ As little processing as the camera allows: the capture the package has always ma
   the camera's own compression (``CompressionQuality/systemDefault``).
 - Brackets keep lens stabilization at the system's default, off.
 - Each lens uses its first Bayer format, and HEIF where it offers HEVC, otherwise JPEG.
+- Every front lens the system reports is offered (``FrontLensOffer/everyChoice``), as the
+  package always did.
 
 ## `CaptureOptions/preference`
 
@@ -17334,12 +17408,12 @@ built-in values this way).
 
 - Parameter settings: The settings to read.
 
-## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:photoSizes:assistantAccess:assistantAsk:correctsDistortion:)`
+## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:)`
 
 public, declared in `Sources/NopeCore/FactorySettings.swift`
 
 ```swift
-init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool)
+init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool)
 ```
 
 Creates the values. Every argument is required: the package chooses none.
@@ -17373,6 +17447,7 @@ Creates the values. Every argument is required: the package chooses none.
   - whenSharing: See ``whenSharing``.
   - neutralFileNames: See ``neutralFileNames``.
   - showsProcessedMarker: See ``showsProcessedMarker``.
+  - showsNoRAWOnLensButtons: See ``showsNoRAWOnLensButtons``.
   - photoSizes: See ``photoSizes``.
   - assistantAccess: See ``assistantAccess``.
   - assistantAsk: See ``assistantAsk``.
@@ -17502,6 +17577,16 @@ var showsManualControls: Bool
 ```
 
 Whether the manual controls are shown (``NopeSettings/showsManualControls``).
+
+## `FactorySettings/showsNoRAWOnLensButtons`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var showsNoRAWOnLensButtons: Bool
+```
+
+Whether the lens buttons say "No RAW" (``NopeSettings/showsNoRAWOnLensButtons``).
 
 ## `FactorySettings/showsProcessedMarker`
 
@@ -19767,6 +19852,44 @@ typealias FrameSaveResult = Result<(saved: SavedPhoto, preview: PhotoPreview?, f
 ```
 
 A frame's save: the saved photo, its preview and its saved files, or the error.
+
+## `FrontLensOffer`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum FrontLensOffer
+```
+
+Which front lenses the camera offers where the front camera offers more than one view, such as
+0.5× and 1× on the iPad Air (5th generation) (issue #297).
+
+Stability: stable since 1.2.
+
+## `FrontLensOffer/everyChoice`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+case everyChoice
+```
+
+Every front lens the system reports.
+
+## `FrontLensOffer/uncroppedOnly`
+
+public, declared in `Sources/NopeCore/CaptureOptions.swift`
+
+```swift
+case uncroppedOnly
+```
+
+One front lens where the front lenses are views of one front camera
+(``Lens/frontChoices(in:)``): the widest, which is not a crop of another
+(``Lens/offered(_:front:)``), offered as the device's only front camera. Front cameras beside different displays, such as the iPhone
+Duo's, are separate cameras, and each is kept.
 
 ## `GravitySource`
 
@@ -24870,6 +24993,34 @@ The closest distance the lens can focus at, in millimeters, as the camera report
 is never shown: no device check has confirmed a value yet (docs/design/BRACKETING.md,
 check D5).
 
+## `Lens/offered(_:front:)`
+
+public, declared in `Sources/NopeCore/Lens.swift`
+
+```swift
+static func offered(_ lenses: [Lens], front offer: FrontLensOffer) -> [Lens]
+```
+
+The lenses a device offers under a front lens choice (issue #297): all of them, or, with
+``FrontLensOffer/uncroppedOnly`` on a device whose front camera offers more than one view
+(``frontChoices(in:)`` of the front lenses not beside a display), only the view that is not
+a crop of another: the widest, the one with the lowest ``magnification``. It keeps its
+magnification, so it is still the front ultra wide lens (``isFrontUltraWide``) where it is
+one, and it is the device's only front lens, so Switch Camera goes to it. Rear lenses and
+front lenses beside a display are always kept.
+
+Why the widest: a crop of a camera's picture always sees less of the scene than the
+picture it is cut from. On the iPad Air (5th generation) both front views report a 1.65 mm
+focal length, and 1× is 28 mm and 0.5× 19 mm in 35 mm terms, with 1× at most 3088 and
+0.5× 4032 pixels wide, so 1× is a crop of the 0.5× view (measured on the device on
+2026-12-11; docs/TESTING.md, "Two front cameras on a device"). That both are one camera
+rests on Apple's technical specifications, which list one front camera.
+
+- Parameters:
+  - lenses: The device's lenses, in display order.
+  - offer: Which front lenses are offered.
+- Returns: The lenses offered, in display order.
+
 ## `Lens/photoDimensions`
 
 public, declared in `Sources/NopeCore/Lens.swift`
@@ -25882,6 +26033,23 @@ keeps counting.
 
 - Parameter offset: The offset, in EV.
 
+## `LightMeter/iso(forExposureValue:aperture:shutter:)`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+static func iso(forExposureValue exposureValue: Double, aperture: Double, shutter: Double) -> Double
+```
+
+The ISO that gives an exposure value at an f-number and exposure time (issue #256): the
+exposure equation solved for ISO, ISO = 100 × N² ÷ (t × 2^EV).
+
+- Parameters:
+  - exposureValue: The scene's exposure value, in EV at ISO 100.
+  - aperture: The f-number.
+  - shutter: The exposure time, in seconds.
+- Returns: The ISO.
+
 ## `LightMeter/matchTolerance`
 
 public, declared in `Sources/NopeCore/LightMeter.swift`
@@ -25929,11 +26097,13 @@ public, declared in `Sources/NopeCore/LightMeter.swift`
 static func otherCamera(exposureValue: Double, calculator: LightMeterCalculator.Choices) -> OtherCameraResult
 ```
 
-The value For Another Camera works out from the reading and the person's other two values.
+The value For Another Camera works out from the reading and the person's other two values:
+the shutter from the ISO and the aperture, the aperture from the ISO and the shutter, or
+the ISO from the aperture and the shutter (issue #256).
 
 - Parameters:
   - exposureValue: The scene's exposure value, in EV at ISO 100.
-  - calculator: The ISO, the value given, and which value is worked out.
+  - calculator: The values given, and which value is worked out.
 - Returns: The worked-out value.
 
 ## `LightMeter/otherCameraApertureValues`
@@ -26099,8 +26269,8 @@ Conforms to: `Copyable`, `Escapable`, `Observable`, `Sendable`.
 @MainActor final class LightMeterCalculator
 ```
 
-The choices of For Another Camera (section 36.5): the film or sensor ISO, the value given and
-which value is worked out. Kept for the session only, as the design asks: never stored, so a
+The choices of For Another Camera (section 36.5): the film or sensor ISO, the aperture and the
+shutter, of which two are given, and which value is worked out (issue #256). Kept for the session only, as the design asks: never stored, so a
 new launch starts again at ISO 100, f/8 and Shutter worked out.
 
 Stability: stable since 1.2.
@@ -26126,6 +26296,16 @@ case aperture
 ```
 
 The aperture, from the ISO and the shutter.
+
+## `LightMeterCalculator/Calculated/iso`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+case iso
+```
+
+The ISO, from the aperture and the shutter (issue #256).
 
 ## `LightMeterCalculator/Calculated/shutter`
 
@@ -26157,7 +26337,7 @@ public, declared in `Sources/NopeCore/LightMeter.swift`
 var aperture: Double
 ```
 
-The f-number given, used when the shutter is worked out.
+The f-number given, used when the shutter or the ISO is worked out.
 
 ## `LightMeterCalculator/Choices/calculates`
 
@@ -26193,7 +26373,7 @@ public, declared in `Sources/NopeCore/LightMeter.swift`
 var iso: Double
 ```
 
-The film or sensor ISO.
+The film or sensor ISO given, used when the shutter or the aperture is worked out.
 
 ## `LightMeterCalculator/Choices/shutter`
 
@@ -26203,7 +26383,7 @@ public, declared in `Sources/NopeCore/LightMeter.swift`
 var shutter: Double
 ```
 
-The exposure time given, in seconds, used when the aperture is worked out.
+The exposure time given, in seconds, used when the aperture or the ISO is worked out.
 
 ## `LightMeterCalculator/Choices/start`
 
@@ -31206,6 +31386,17 @@ internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
 
 Hides the close-up suggestion until the lens changes.
 
+## `ManualControlsModel/dismissSteadyHint()`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
+
+```swift
+@MainActor func dismissSteadyHint()
+```
+
+Hides the steady hint until the shutter is fast enough again (issue #258, decision 170
+(a)). Only while the hint is wanted: closing it can't hide a hint that hasn't come yet.
+
 ## `ManualControlsModel/driveOptions`
 
 public, declared in `Sources/NopeCore/ManualControlsModel.swift`
@@ -31973,6 +32164,21 @@ internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
 ```
 
 Turns the camera's readings on, once.
+
+## `ManualControlsModel/steadyHintDismissed`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var steadyHintDismissed: Bool { get set }
+```
+
+Whether the person closed "Hold it steady or use a tripod." while it was wanted
+(``AutoControlIntent/dismissSteadyHint``). Cleared once ``showsSteadyHint`` turns `false`,
+that is, once the shutter is fast enough again or the readings start over (issue #258,
+decision 170 (a)), so the hint returns the next time the shutter is too slow to hold.
+``CameraModel/showsSteadyHint`` reads it; ``showsSteadyHint`` itself still says what the
+camera finds.
 
 ## `ManualControlsModel/stepExposureCompensation(by:)`
 
@@ -36355,6 +36561,52 @@ case topRight
 
 The top-right third.
 
+## `MovableOverlay`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `RawRepresentable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum MovableOverlay
+```
+
+A viewfinder overlay the person can move by touch and hold, or with the Move actions of
+VoiceOver, Voice Control and Switch Control (issue #259; docs/design/release-1.2.md,
+section 13).
+
+Stability: stable since 1.2.
+
+## `MovableOverlay/falseColorLegend`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case falseColorLegend
+```
+
+The false-color legend.
+
+## `MovableOverlay/histogram`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case histogram
+```
+
+The live histogram.
+
+## `MovableOverlay/liveReadout`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case liveReadout
+```
+
+The live camera readout.
+
 ## `NeutralFileName`
 
 public, declared in `Sources/NopeCore/NeutralFileName.swift`
@@ -37725,6 +37977,16 @@ static let showsManualControls: String
 
 Whether the manual controls are shown, a Boolean.
 
+## `NopeSettings/Key/showsNoRAWOnLensButtons`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let showsNoRAWOnLensButtons: String
+```
+
+Whether the lens buttons say "No RAW", a Boolean (issue #267).
+
 ## `NopeSettings/Key/showsProcessedMarker`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -38119,6 +38381,21 @@ does not, and an unreadable one is treated as holding none.
 
 - Parameter snapshot: A snapshot or a preset's settings.
 - Returns: `true` when it stores ``appearance``.
+
+## `NopeSettings/holdsOverlayPlaces(_:)`
+
+internal, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+@MainActor static func holdsOverlayPlaces(_ snapshot: NopeSettingsSnapshot) -> Bool
+```
+
+Whether a snapshot holds overlay places: a preset saved in 1.2.0 or later does, even with
+none moved (``makePresetSnapshot()``); one saved before does not, and an unreadable one is
+treated as holding none.
+
+- Parameter snapshot: A snapshot or a preset's settings.
+- Returns: `true` when it stores ``OverlayOptions/places``.
 
 ## `NopeSettings/holdsTimerDelay(_:)`
 
@@ -38876,6 +39153,35 @@ Records whether the astro helper turned night mode on, and saves it.
 
 - Parameter isOn: The new ``isNightModeFromAstro``.
 
+## `NopeSettings/setOverlayPlace(_:for:in:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+@MainActor func setOverlayPlace(_ place: OverlayPlace?, for overlay: MovableOverlay, in layout: OverlayLayout)
+```
+
+Moves an overlay to a place in a layout, or returns it to the app's place with `nil`, and
+saves the change.
+
+- Parameters:
+  - place: The place, or `nil` for the app's place.
+  - overlay: The overlay.
+  - layout: The layout the place is for.
+
+## `NopeSettings/setOverlayPlaces(_:)`
+
+internal, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+@MainActor func setOverlayPlaces(_ places: OverlayPlaces)
+```
+
+Replaces every overlay place, and saves the change: a preset from before 1.2.0, which
+holds no places, leaves them as they were.
+
+- Parameter places: The places.
+
 ## `NopeSettings/setOverlays(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -39068,6 +39374,18 @@ Shows or hides the manual controls on the camera screen, and saves the change.
 
 - Parameter isOn: Whether the manual controls are shown.
 
+## `NopeSettings/setShowsNoRAWOnLensButtons(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setShowsNoRAWOnLensButtons(_ isOn: Bool)
+```
+
+Shows or hides "No RAW" on the lens buttons, and saves the change (issue #267).
+
+- Parameter isOn: Whether a lens button says "No RAW" on a lens without Bayer RAW.
+
 ## `NopeSettings/setShowsProcessedMarker(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -39236,6 +39554,19 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 
 Whether the camera screen shows the manual controls. Off by default, so the camera stays
 simple unless the person asks (AGENTS.md, "Cognitive").
+
+## `NopeSettings/showsNoRAWOnLensButtons`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var showsNoRAWOnLensButtons: Bool { get set }
+```
+
+Whether the lens buttons say "No RAW" (or show the struck "RAW") on a lens without Bayer
+RAW (issue #267). On by default. Off draws such a lens like the others, and changes only
+what is drawn: the format status still says the photo won't be RAW, and VoiceOver still
+reads "No RAW" with the lens.
 
 ## `NopeSettings/showsProcessedMarker`
 
@@ -39708,7 +40039,7 @@ public, declared in `Sources/NopeCore/LightMeter.swift`
 let exact: Double
 ```
 
-The exact value: seconds or an f-number.
+The exact value: seconds, an f-number or an ISO.
 
 ## `OtherCameraResult/init(exact:series:stopsPerRatio:)`
 
@@ -39723,7 +40054,7 @@ Works out the nearest third.
 - Parameters:
   - exact: The exact value.
   - series: The marked values, smallest first.
-  - stopsPerRatio: How many stops a doubling of the value is: 1 for time, 2 for an
+  - stopsPerRatio: How many stops a doubling of the value is: 1 for time and ISO, 2 for an
     f-number.
 
 ## `OtherCameraResult/nearestThird`
@@ -39735,7 +40066,7 @@ let nearestThird: Double?
 ```
 
 The nearest marked third of a stop, or `nil` when the exact value is outside the series
-(30 s to 1/8000 s, or f/1 to f/32), where only the exact value is shown.
+(30 s to 1/8000 s, f/1 to f/32, or ISO 25 to 6400), where only the exact value is shown.
 
 ## `OutputColorSpace`
 
@@ -39844,6 +40175,233 @@ var scale: Double { get }
 ```
 
 The fraction of the width and height the copy keeps: 1, 0.5 or 0.25.
+
+## `OverlayFrame`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct OverlayFrame
+```
+
+A rectangle in points, for ``OverlayPlacement``: the x axis runs from the leading edge, the
+y axis from the top.
+
+Stability: stable since 1.2.
+
+## `OverlayFrame/grown(by:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+func grown(by distance: Double) -> OverlayFrame
+```
+
+The frame grown by a distance on every side; a negative distance shrinks it.
+
+- Parameter distance: The distance, in points.
+- Returns: The grown frame.
+
+## `OverlayFrame/height`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var height: Double
+```
+
+The height.
+
+## `OverlayFrame/init(centerX:centerY:width:height:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+init(centerX: Double, centerY: Double, width: Double, height: Double)
+```
+
+A frame of a size centered on a point.
+
+- Parameters:
+  - centerX: The center's distance from the leading edge, in points.
+  - centerY: The center's distance from the top edge, in points.
+  - width: The width, in points.
+  - height: The height, in points.
+
+## `OverlayFrame/init(x:y:width:height:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+init(x: Double, y: Double, width: Double, height: Double)
+```
+
+Creates a frame.
+
+- Parameters:
+  - x: The leading edge, in points.
+  - y: The top edge, in points.
+  - width: The width, in points.
+  - height: The height, in points.
+
+## `OverlayFrame/isEmpty`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var isEmpty: Bool { get }
+```
+
+Whether the frame has no area, as an empty row reports.
+
+## `OverlayFrame/maxX`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var maxX: Double { get }
+```
+
+The trailing edge.
+
+## `OverlayFrame/maxY`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var maxY: Double { get }
+```
+
+The bottom edge.
+
+## `OverlayFrame/midX`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var midX: Double { get }
+```
+
+The center's distance from the leading edge.
+
+## `OverlayFrame/midY`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var midY: Double { get }
+```
+
+The center's distance from the top edge.
+
+## `OverlayFrame/overlaps(_:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+func overlaps(_ other: OverlayFrame) -> Bool
+```
+
+Whether two frames overlap with some area. Frames that only touch don't, and an empty
+frame overlaps nothing.
+
+- Parameter other: The other frame.
+- Returns: `true` when they overlap.
+
+## `OverlayFrame/width`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var width: Double
+```
+
+The width.
+
+## `OverlayFrame/x`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var x: Double
+```
+
+The leading edge.
+
+## `OverlayFrame/y`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var y: Double
+```
+
+The top edge.
+
+## `OverlayLayout`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `RawRepresentable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum OverlayLayout
+```
+
+The camera layouts that keep their own overlay places: an overlay moved with the iPhone
+upright keeps that place, and another with it on its side (docs/design/release-1.2.md,
+section 13, "Stored relative to the picture").
+
+Stability: stable since 1.2.
+
+## `OverlayLayout/column`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case column
+```
+
+The picture beside a control column: iPad, and any window wider than tall.
+
+## `OverlayLayout/current(isColumn:isSideways:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static func current(isColumn: Bool, isSideways: Bool) -> OverlayLayout
+```
+
+The layout for a camera screen.
+
+- Parameters:
+  - isColumn: Whether the picture is beside a control column.
+  - isSideways: Whether the stacked layout's contents are turned upright because the
+    iPhone is on its side. Ignored in the column layout, which rotates for real.
+- Returns: The layout.
+
+## `OverlayLayout/stackedSideways`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case stackedSideways
+```
+
+The stacked layout with the iPhone on its side: the overlays turn upright with the rest
+of the picture's contents.
+
+## `OverlayLayout/stackedUpright`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case stackedUpright
+```
+
+The picture between bands above and below it, held upright.
 
 ## `OverlayOptions`
 
@@ -40044,6 +40602,28 @@ var pinsLiveReadout: Bool
 Whether the live camera readout stays shown in clean view ("pinned"); otherwise clean
 view hides it with the other controls. Off by default.
 
+## `OverlayOptions/places`
+
+public, declared in `Sources/NopeCore/OverlayOptions.swift`
+
+```swift
+var places: OverlayPlaces
+```
+
+Where the person moved the histogram, the false-color legend and the live camera readout,
+per layout (issue #259). Empty by default: each is where the app puts it. Stored, in
+presets and in the Lock Screen camera's snapshot; Reset All Settings empties it.
+
+## `OverlayOptions/placesKey`
+
+internal, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static let placesKey: String
+```
+
+The store key of ``places``, a string (``OverlayPlaces``).
+
 ## `OverlayOptions/showsFalseColor`
 
 public, declared in `Sources/NopeCore/OverlayOptions.swift`
@@ -40153,6 +40733,422 @@ var zebraLevel: ZebraLevel
 
 The brightness at or above which zebra stripes are drawn: Clipping by default, the same
 cells the histogram counts as clipped (decision 110).
+
+## `OverlayPlace`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct OverlayPlace
+```
+
+Where a moved overlay's center is, as fractions of the picture's width and height, measured
+from its leading and top edges. Fractions, not points, so a change of window size keeps the
+overlay in the same relative place and right-to-left mirrors it.
+
+Stability: stable since 1.2.
+
+## `OverlayPlace/init(x:y:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+init?(x: Double, y: Double)
+```
+
+Creates a place, or returns `nil` when a fraction is not a finite number from 0 to 1.
+
+- Parameters:
+  - x: The center's distance from the leading edge, as a fraction of the width.
+  - y: The center's distance from the top edge, as a fraction of the height.
+
+## `OverlayPlace/region`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var region: OverlayRegion { get }
+```
+
+Which ninth of the picture the place is in, for VoiceOver's "Moved to top leading".
+
+## `OverlayPlace/x`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+let x: Double
+```
+
+The center's distance from the leading edge, as a fraction of the width, 0 to 1.
+
+## `OverlayPlace/y`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+let y: Double
+```
+
+The center's distance from the top edge, as a fraction of the height, 0 to 1.
+
+## `OverlayPlacement`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+enum OverlayPlacement
+```
+
+The rules for where a moved overlay may stay (issue #259; docs/design/release-1.2.md,
+section 13, decision 171 (b)): inside the picture, a margin from its edges, and not over a
+control or another overlay. Dropped over one of those, it goes to the nearest place that is
+free. Any interface can use them; they hold no sizes of their own.
+
+Stability: stable since 1.2.
+
+## `OverlayPlacement/clamped(_:in:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static func clamped(_ frame: OverlayFrame, in area: OverlayFrame) -> OverlayFrame
+```
+
+A frame moved inside an area: as close to where it was as the area allows. A frame larger
+than the area along an axis is centered on that axis.
+
+- Parameters:
+  - frame: The frame.
+  - area: Where it may be.
+- Returns: The frame inside the area.
+
+## `OverlayPlacement/frame(width:height:at:in:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static func frame(width: Double, height: Double, at place: OverlayPlace, in picture: OverlayFrame) -> OverlayFrame
+```
+
+The frame of an overlay of a size at a stored place, before the rules above apply.
+
+- Parameters:
+  - width: The overlay's width, in points.
+  - height: The overlay's height, in points.
+  - place: The stored place.
+  - picture: The picture's frame, in points.
+- Returns: The frame centered on the place.
+
+## `OverlayPlacement/place(of:in:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static func place(of frame: OverlayFrame, in picture: OverlayFrame) -> OverlayPlace?
+```
+
+The place to store for a frame: its center as fractions of the picture.
+
+- Parameters:
+  - frame: The overlay's frame, in points.
+  - picture: The picture's frame, in points.
+- Returns: The place, or `nil` for a picture with no area.
+
+## `OverlayPlacement/resolved(_:in:avoiding:gap:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static func resolved(_ wanted: OverlayFrame, in area: OverlayFrame, avoiding blocked: [OverlayFrame], gap: Double) -> OverlayFrame?
+```
+
+Where an overlay stays: the wanted frame moved inside the area, then, if it lies over a
+blocked frame (a control, a row of the camera or another overlay), the nearest free frame,
+along the shortest path from where it was wanted.
+
+The candidates are the wanted place and the places that touch each blocked frame, a gap
+away, on each side; for rectangles that is where the nearest free place lies.
+
+- Parameters:
+  - wanted: Where the overlay was dropped or stored, in points.
+  - area: Where it may be: the picture less its margin.
+  - blocked: The frames it may not lie over. Empty frames are ignored.
+  - gap: The least distance from a blocked frame, in points.
+- Returns: The frame, or `nil` when the overlay doesn't fit the area or no free place is
+  left; the interface then leaves it out until there is room, as it does for the aids
+  today.
+
+## `OverlayPlacement/stepShare`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static let stepShare: Double
+```
+
+The share of the picture one step moves (docs/design/release-1.2.md, section 13: "each a
+tenth of the picture").
+
+## `OverlayPlacement/stepped(_:_:picture:area:avoiding:gap:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static func stepped(_ frame: OverlayFrame, _ step: OverlayStep, picture: OverlayFrame, area: OverlayFrame, avoiding blocked: [OverlayFrame], gap: Double) -> OverlayFrame?
+```
+
+Where a step moves an overlay: a tenth of the picture in the step's direction, or as many
+tenths as it takes to pass what is in the way, up to the area's edge.
+
+- Parameters:
+  - frame: Where the overlay is now, in points.
+  - step: The direction.
+  - picture: The picture, whose width or height sets the step's length.
+  - area: Where the overlay may be.
+  - blocked: The frames it may not lie over.
+  - gap: The least distance from a blocked frame, in points.
+- Returns: The new frame, or `nil` when it can't move that way (at the edge, or nothing
+  free before it).
+
+## `OverlayPlaces`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct OverlayPlaces
+```
+
+The places the person moved overlays to, per overlay and layout. An overlay with no place
+in a layout is where the app puts it.
+
+Stability: stable since 1.2.
+
+Stored as one string under one settings key, so it is in presets and in the Lock Screen
+camera's snapshot like every other setting. A part of the string this version can't read is
+left out (AGENTS.md, "Fail closed"): that overlay goes back to the app's place.
+
+## `OverlayPlaces/init()`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+init()
+```
+
+Creates the defaults: every overlay where the app puts it.
+
+## `OverlayPlaces/init(storedValue:)`
+
+internal, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+init(storedValue: String)
+```
+
+Reads places from their stored form, leaving out any entry that can't be read.
+
+- Parameter storedValue: The stored form, ``storedValue``.
+
+## `OverlayPlaces/isEmpty`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var isEmpty: Bool { get }
+```
+
+Whether no overlay was moved in any layout.
+
+## `OverlayPlaces/storedValue`
+
+internal, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+var storedValue: String { get }
+```
+
+The stored form: `overlay@layout=x,y` entries, sorted, each fraction to three decimals
+(a thousandth of a 1,376-point iPad side is under 1.4 points), separated by semicolons.
+Empty when no overlay was moved.
+
+## `OverlayPlaces/subscript(_:_:)`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+subscript(overlay: MovableOverlay, layout: OverlayLayout) -> OverlayPlace? { get set }
+```
+
+Where an overlay was moved to in a layout, or `nil` where the app puts it. Setting `nil`
+returns it to the app's place.
+
+- Parameters:
+  - overlay: The overlay.
+  - layout: The layout.
+
+## `OverlayRegion`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum OverlayRegion
+```
+
+A ninth of the picture, named for VoiceOver after a move ("Moved to top leading").
+
+Stability: stable since 1.2.
+
+## `OverlayRegion/bottom`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case bottom
+```
+
+The middle of the bottom edge.
+
+## `OverlayRegion/bottomLeading`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case bottomLeading
+```
+
+The bottom leading corner.
+
+## `OverlayRegion/bottomTrailing`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case bottomTrailing
+```
+
+The bottom trailing corner.
+
+## `OverlayRegion/center`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case center
+```
+
+The center.
+
+## `OverlayRegion/leading`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case leading
+```
+
+The middle of the leading edge.
+
+## `OverlayRegion/top`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case top
+```
+
+The middle of the top edge.
+
+## `OverlayRegion/topLeading`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case topLeading
+```
+
+The top leading corner.
+
+## `OverlayRegion/topTrailing`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case topTrailing
+```
+
+The top trailing corner.
+
+## `OverlayRegion/trailing`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case trailing
+```
+
+The middle of the trailing edge.
+
+## `OverlayStep`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum OverlayStep
+```
+
+One step of a move without dragging: a tenth of the picture in a direction (VoiceOver's
+"Move Up" and the others).
+
+Stability: stable since 1.2.
+
+## `OverlayStep/down`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case down
+```
+
+Toward the bottom edge.
+
+## `OverlayStep/leading`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case leading
+```
+
+Toward the leading edge.
+
+## `OverlayStep/trailing`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case trailing
+```
+
+Toward the trailing edge.
+
+## `OverlayStep/up`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case up
+```
+
+Toward the top edge.
 
 ## `PendingFrame`
 
@@ -44829,6 +45825,23 @@ let shareStaging: (any SharedFileStaging)?
 
 Writes the files a share hands to the share sheet, and removes them (issue #132), or
 `nil` when this pipeline can't share: then Share… is not offered.
+
+## `PhotoSaver/signposted(by:)`
+
+public, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+func signposted(by signposter: any SaveSignposting) -> PhotoSaver
+```
+
+The same pipeline, with its Save, Sign and Read back stages marked as intervals by the
+signposter (issue #254; `docs/TESTING.md`, "Capture timing"). Nothing else changes: the
+signposter only sees each stage's start and end.
+
+Stability: stable since 1.2.
+
+- Parameter signposter: Marks the stages, such as `NopeCapture`'s `SystemSaveSignposter`.
+- Returns: The pipeline with the signposter.
 
 ## `PhotoSaver/softwareName`
 
@@ -49557,6 +50570,123 @@ What Share… in the Last Photo viewer shares (When Sharing, issue #132). As Sav
 set. Like ``neutralFileNames`` it travels to ``CameraModel/saveSettings`` and is never
 encoded: ``NopeSettings`` stores it under its own key.
 
+## `SaveSignpostInterval`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+struct SaveSignpostInterval
+```
+
+One interval begun by a ``SaveSignposting``, ended once.
+
+Stability: stable since 1.2.
+
+## `SaveSignpostInterval/end()`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+```swift
+func end()
+```
+
+Ends the interval.
+
+## `SaveSignpostInterval/init(ending:)`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+```swift
+init(ending: @escaping @Sendable () -> Void)
+```
+
+Creates an interval.
+
+- Parameter ending: Ends the interval. ``end()`` calls it.
+
+## `SaveSignpostStage`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `RawRepresentable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum SaveSignpostStage
+```
+
+A stage of the save path that is marked as an interval in Instruments' Points of Interest
+(issue #254), beside the capture's own signposts (`docs/TESTING.md`, "Capture timing").
+
+Stability: stable since 1.2.
+
+The names are stable: the timing method in `docs/TESTING.md` reads them, so a renamed stage
+breaks the method. Privacy: a signpost records only the stage's name and its start and end
+times; no photo data, metadata or setting value.
+
+## `SaveSignpostStage/readBack`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+```swift
+case readBack
+```
+
+Reading one finished file back and checking it against its allowlist.
+
+## `SaveSignpostStage/save`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+```swift
+case save
+```
+
+Adding the finished files to Photos (``PhotoLibrary/add(_:)``).
+
+## `SaveSignpostStage/sign`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+```swift
+case sign
+```
+
+Signing one file with Content Credentials (``PhotoSigning/sign(_:)``).
+
+## `SaveSignposting`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+protocol SaveSignposting : Sendable
+```
+
+Marks the stages of ``PhotoSaver``'s save path as intervals (issue #254).
+
+Stability: stable since 1.2.
+
+`NopeCore` imports only Foundation, so the signposts themselves are made by an adapter:
+`NopeCapture`'s `SystemSaveSignposter` marks them with `OSSignposter` in the app's subsystem.
+Give one to a pipeline with ``PhotoSaver/signposted(by:)``. Tests pass a recorder.
+
+## `SaveSignposting/begin(_:)`
+
+public, declared in `Sources/NopeCore/SaveSignposting.swift`
+
+```swift
+func begin(_ stage: SaveSignpostStage) -> SaveSignpostInterval
+```
+
+Begins an interval for a stage.
+
+- Parameter stage: The stage that is starting.
+- Returns: The interval, which the saver ends once the stage is over, whether it
+  succeeded or not.
+
 ## `SaveTimings`
 
 public, declared in `Sources/NopeCore/PhotoThumbnail.swift`
@@ -50252,6 +51382,18 @@ Creates a record.
   - preview: The compressed preview, or `nil`.
   - previewWasReleased: Whether a preview was made and released, so `preview` is `nil`.
 
+## `SessionPhoto/isReleased`
+
+public, declared in `Sources/NopeCore/SessionPhotos.swift`
+
+```swift
+var isReleased: Bool { get }
+```
+
+Whether the app no longer holds the photo: no preview and no saved files. A viewer shows
+it as "Saved in Photos", and clearing drops its record (``CameraIntent/clearReleasedPhotos``;
+issue #327).
+
 ## `SessionPhoto/lens`
 
 public, declared in `Sources/NopeCore/SessionPhotos.swift`
@@ -50364,7 +51506,9 @@ the model is given. The rules, which no limit changes (AGENTS.md, "Photos never 
 - Decoded pixels are not kept here: ``picture(of:maximumPixelSize:)`` decodes on request, and
   a viewer keeps decoded pictures only for the page shown and its two neighbors.
 - The records (``SessionPhoto/photo`` with the thumbnail and the details, the lens and the
-  time) stay in memory until the app quits, as the thumbnail and Photo Details always have.
+  time) of photos whose preview and files the app no longer holds are dropped when the app
+  leaves the foreground and when the person clears them (``CameraIntent/clearReleasedPhotos``;
+  issue #327, decision 214). Before 1.2 they stayed until the app quit.
 - The saved files of the newest photos are held so they can be shared (issue #132; decision
   36 (a) of docs/plans/1.1.0.md): in memory only, never on disk, at most
   ``ViewerLimits/maximumHeldFileBytes`` in all; holding a newer photo's files releases the
@@ -50409,6 +51553,22 @@ internal, declared in `Sources/NopeCore/SessionPhotos.swift`
 ```
 
 Decodes previews, or `nil` when this model makes none.
+
+## `SessionPhotos/dropReleasedRecords(keeping:)`
+
+internal, declared in `Sources/NopeCore/SessionPhotos.swift`
+
+```swift
+@discardableResult @MainActor func dropReleasedRecords(keeping kept: [SavedPhoto]) -> [SavedPhoto]
+```
+
+Drops the records of photos the app no longer holds: no preview and no saved files
+(issue #327, decision 214). Privacy: what the app no longer needs to show or share leaves
+memory (AGENTS.md, "Photos never linger"; docs/PRIVACY.md).
+
+- Parameter kept: Photos whose records stay whatever they hold: those of a press whose
+  photos are still being taken or saved.
+- Returns: The photos whose records were dropped, oldest first.
 
 ## `SessionPhotos/heldFileBytes`
 
@@ -51201,6 +52361,10 @@ The look (``NopeSettings/appearance`` and ``NopeSettings/customColors``) is stor
 presets and applied with them, also through an assistant. A preset saved before 1.1.0
 holds no look and leaves it as it is; Factory Defaults returns to Standard and Standard's
 two custom colors (docs/design/release-1.1.md, 13.5 and 13.10).
+
+The places the person moved overlays to (``OverlayOptions/places``) are stored in presets
+and applied with them. A preset saved before 1.2.0 holds none and leaves them as they
+are; Factory Defaults returns every overlay to the app's place (issue #259).
 
 The self-timer's delay, the burst speed and whether Timer is the chosen mode are stored in
 presets and applied with them, after the camera's own setup, also through an assistant

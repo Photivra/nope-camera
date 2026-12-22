@@ -387,7 +387,7 @@ enum AssistantAccessText {
     static let sessionHeader = LocalizedStringResource("This Session", table: "Honesty", bundle: bundle, comment: "Section header on the app's Assistant Access page: the assistant requests since the app opened.")
 
     /// The This Session list while it is empty (text 13).
-    static let noRequests = LocalizedStringResource("No requests since Photivra Nope Camera opened.", table: "Honesty", bundle: bundle, comment: "On the app's Assistant Access page when no assistant asked for anything since Photivra Nope Camera opened. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
+    static let noRequests = LocalizedStringResource("No requests since Photivra Nope Camera opened.", table: "Honesty", bundle: bundle, comment: "On the app's Assistant Access page when no assistant asked for anything since the app opened. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
 
     /// The This Session footer (text 13).
     static let sessionFooter = LocalizedStringResource("Kept in memory only. Cleared when Photivra Nope Camera closes.", table: "Honesty", bundle: bundle, comment: "Under the This Session list on the app's Assistant Access page. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English.")

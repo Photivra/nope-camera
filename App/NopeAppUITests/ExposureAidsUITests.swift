@@ -57,7 +57,8 @@ final class ExposureAidsUITests: XCTestCase {
         file: StaticString = #filePath, line: UInt = #line
     ) throws {
         XCUIDevice.shared.restore(.portrait)
-        _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Animations finish")], timeout: 2)
+        // Animations finish: until the layout holds still, at most two seconds (issue #334).
+        waitForStillLayout(app, timeout: .seconds(2))
         var belowTheFold: Set<String> = []
         var issues: [XCUIAccessibilityAuditIssue] = []
         // A real iPhone turned by hand during the audit: its findings are of the sideways layout,

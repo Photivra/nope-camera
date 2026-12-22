@@ -1,0 +1,60 @@
+import Foundation
+import NopeCore
+import SwiftUI
+import Testing
+
+@testable import NopeUI
+
+/// Whether the lens views say "No RAW", and the Show No RAW on Lens Buttons switch in Settings and
+/// its search entry (issue #267; docs/design/release-1.2.md, section 2.3).
+@MainActor
+struct LensNoRAWLabelTests {
+    static let withoutRAW = Lens(id: "wide", kind: .wide, bayerRAWFormat: nil, magnification: 1)
+    static let withRAW = Lens(id: "ultra", kind: .ultraWide, bayerRAWFormat: "bgg4", magnification: 0.5)
+
+    /// What a device with a lens without Bayer RAW offers.
+    static let withALensWithoutRAW = SettingsSearch.Availability(offersProcessedMarker: true)
+
+    @Test func aLensWithoutRAWSaysNoRAWWhileTheSwitchIsOn() {
+        #expect(LensNoRAWLabel.isShown(for: Self.withoutRAW, isOn: true))
+    }
+
+    @Test func withTheSwitchOffNoLensSaysNoRAW() {
+        #expect(!LensNoRAWLabel.isShown(for: Self.withoutRAW, isOn: false))
+        #expect(!LensNoRAWLabel.isShown(for: Self.withRAW, isOn: false))
+    }
+
+    @Test func aLensWithRAWNeverSaysNoRAW() {
+        #expect(!LensNoRAWLabel.isShown(for: Self.withRAW, isOn: true))
+    }
+
+    @Test func theLensViewsSayNoRAWWhereNoCameraSetsTheSwitch() {
+        #expect(EnvironmentValues().showsNoRAWOnLensButtons)
+    }
+
+    @Test func theRowIsInTheCameraGroupAfterPinchWithAStableIdentifier() throws {
+        let id = SettingsID.showNoRAWOnLensButtons
+        #expect(id.rawValue == "settings.showNoRAWOnLensButtons")
+        #expect(id.group == .camera)
+        #expect(id.page == nil)
+        #expect(id.navigationPath.isEmpty)
+        #expect(String(localized: SettingsText.title(of: id)) == "Show No RAW on Lens Buttons")
+        #expect(SettingsSearch.place(of: id) == String(localized: SettingsText.camera))
+        let order = SettingsID.allCases
+        let row = try #require(order.firstIndex(of: id))
+        #expect(order[row - 1] == .pinch)
+        #expect(order[row + 1] == .shutterSound)
+    }
+
+    @Test(arguments: ["no raw", "lens labels", "lens buttons", "Show No RAW"])
+    func searchFindsTheRow(_ word: String) {
+        #expect(
+            SettingsSearch.settings(matching: word, availability: Self.withALensWithoutRAW).contains(.showNoRAWOnLensButtons), "\(word)")
+    }
+
+    @Test func theEntryExistsOnlyWhereALensCantSaveRAW() {
+        #expect(!SettingsSearch.settings(matching: "lens labels", availability: .init()).contains(.showNoRAWOnLensButtons))
+        #expect(Self.withALensWithoutRAW.offers(.showNoRAWOnLensButtons))
+        #expect(!SettingsSearch.Availability().offers(.showNoRAWOnLensButtons))
+    }
+}

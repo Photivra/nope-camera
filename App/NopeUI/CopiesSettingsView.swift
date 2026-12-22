@@ -39,7 +39,7 @@ struct CopiesSettingsView: View {
                     // though it showed in full.
                     Text(
                         "No HEIF or JPEG copy is saved now. Turn one on in Formats.", bundle: .module,
-                        comment: "First row of the HEIF and JPEG Copies page while only RAW is saved. Formats is the name of the Settings page where the formats are chosen. HEIF, JPEG and RAW are file format names.")
+                        comment: "First row of the HEIF and JPEG Copies page while only RAW is saved. Formats is the name of the Settings page where the formats are chosen; use its translation. HEIF, JPEG and RAW are file format names.")
                         .accessibilityIdentifier("settings.copies.notSaved")
                 }
             }
@@ -141,7 +141,7 @@ struct CopiesSettingsView: View {
             // not following Dynamic Type.
             Text(
                 "This changes only the HEIF and JPEG copies. The RAW is never changed.", tableName: "Honesty", bundle: .module,
-                comment: "Footer of the HEIF and JPEG Copies page. RAW, HEIF and JPEG are file format names. Must not claim more than the English.")
+                comment: "Footer of the HEIF and JPEG Copies page. RAW, HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.")
                 .font(.footnote)
                 .foregroundStyle(CameraStyle.secondaryText)
         }

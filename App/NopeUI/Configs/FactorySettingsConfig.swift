@@ -53,6 +53,7 @@ enum FactorySettingsConfig {
             whenSharing: .asSaved,
             neutralFileNames: false,
             showsProcessedMarker: true,
+            showsNoRAWOnLensButtons: true,
             photoSizes: [:],
             assistantAccess: false,
             assistantAsk: .everyAction,

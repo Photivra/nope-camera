@@ -23,11 +23,11 @@ public struct ImageIOPreviewer: PhotoPreviewing {
 
     /// The longest side of a preview, in pixels: the app's
     /// `ViewerLimits.previewMaximumPixelSize`.
-    public let maximumPixelSize: Int
+    @_spi(NopeInternals) public let maximumPixelSize: Int
 
     /// The JPEG quality, from 0 to 1 (`kCGImageDestinationLossyCompressionQuality`): the app's
     /// `ViewerLimits.previewQuality`.
-    public let quality: Double
+    @_spi(NopeInternals) public let quality: Double
 
     /// Creates a previewer. Every argument is required: the package has no default.
     ///

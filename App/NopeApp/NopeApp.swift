@@ -245,6 +245,9 @@ struct NopeApp: App {
         .modifier(ProvidesSystemAppearance())
         .environment(\.cameraGravitySource, Self.gravitySource)
         .environment(\.cameraPresentsSheet, SheetPresentationAction { AppDelegate.setSheetPresented($0) })
+        // A tap anywhere on a Custom Colors row opens UIKit's color picker (release-1.2.md, 9.2).
+        // The Lock Screen camera has no Appearance sheet.
+        .environment(\.colorPickerPresenter, Self.simulatesLockScreenCamera ? nil : SystemColorPicker.presenter)
         // Open Settings goes to nope.'s own page in the Settings app (UIKit,
         // `openSettingsURLString`), opened only when the person taps the button.
         .environment(
@@ -365,6 +368,8 @@ struct NopeApp: App {
         // UI tests only: `-NopeSimulatedHardwareButton` takes a hardware shutter press from the
         // test, which the Simulator can't make (issue #109).
         .task { await SimulatedHardwareButton.run(model: model) }
+        // UI tests only: a simulated low-memory warning (issue #327).
+        .task { await SimulatedMemoryWarning.run() }
         // UI tests only: `-NopeSimulatedWatchBurst <seconds>` sends the watch's Start Burst.
         .task { await SimulatedWatchBurst.run(model: model, inbox: Self.shortcuts, burstGuard: Self.watchSession.burstGuard) }
         // UI tests only: `-NopeSimulatedDriveChange` sets Single from outside the camera screen.
@@ -607,6 +612,9 @@ struct NopeApp: App {
             metadataPolicy: NopeConfiguration.app.metadataPolicy, metadataText: NopeConfiguration.app.metadataText,
             dngPreview: NopeConfiguration.app.dngPreview, viewer: NopeConfiguration.app.viewer,
             pictureStyleOptions: PictureStylesConfig.rendering)
+            // Save, Sign and Read back in Instruments' Points of Interest, beside the capture's
+            // signposts (issue #254; docs/TESTING.md, "Capture timing").
+            .signposted(by: SystemSaveSignposter(brand: .app))
     }
 
     /// The picture style library for this launch, in Application Support's

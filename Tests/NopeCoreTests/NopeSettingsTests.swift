@@ -342,4 +342,21 @@ struct NopeSettingsTests {
         scratch.defaults.set("NO", forKey: NopeSettings.Key.showsProcessedMarker)
         #expect(!NopeSettings(defaults: scratch.defaults).showsProcessedMarker)
     }
+
+    /// Show No RAW on Lens Buttons (issue #267): on by default, saved, reloaded and read from a
+    /// launch argument.
+    @Test func theNoRAWOnLensButtonsSwitchIsSavedAndReloaded() {
+        let scratch = ScratchDefaults()
+        let settings = NopeSettings(defaults: scratch.defaults)
+        #expect(settings.showsNoRAWOnLensButtons)
+        settings.setShowsNoRAWOnLensButtons(false)
+        #expect(!settings.showsNoRAWOnLensButtons)
+        #expect(!NopeSettings(defaults: scratch.defaults).showsNoRAWOnLensButtons)
+        let other = NopeSettings(defaults: scratch.defaults)
+        settings.setShowsNoRAWOnLensButtons(true)
+        #expect(other.reload())
+        #expect(other.showsNoRAWOnLensButtons)
+        scratch.defaults.set("NO", forKey: NopeSettings.Key.showsNoRAWOnLensButtons)
+        #expect(!NopeSettings(defaults: scratch.defaults).showsNoRAWOnLensButtons)
+    }
 }

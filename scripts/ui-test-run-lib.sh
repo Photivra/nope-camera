@@ -1,20 +1,14 @@
 #!/usr/bin/env bash
 # Shared by scripts/run-ui-test-shard.sh and scripts/run-watch-ui-tests.sh: runs xcodebuild
-# test-without-building, retries a failed UI test once in the same run, says whether a failed run
-# is a test failure or an infrastructure failure, runs an infrastructure failure's unfinished
-# tests once more, and writes the job summary and the per-test result file (docs/TESTING.md,
-# "Infrastructure and test failures" and "Flaky tests").
+# test-without-building, says whether a failed run is a test failure or an infrastructure
+# failure, runs an infrastructure failure's unfinished tests once more, and writes the job
+# summary and the per-test result file (docs/TESTING.md, "Infrastructure and test failures" and
+# "Flaky tests").
 #
 # How often a test runs, by the environment:
-#   (default on GitHub Actions, or NOPE_UI_TEST_RETRY=1)
-#                             -retry-tests-on-failure -test-iterations 2: a test that fails runs
-#                             once more in the same xcodebuild run. A pass on that retry passes
-#                             the job and is recorded as "flaky". UI tests only; unit tests never
-#                             retry (they don't use this file).
-#   (default elsewhere, or NOPE_UI_TEST_RETRY=0)
-#                             no retry: each test runs once (a run on a Mac, and always
-#                             scripts/run-all-tests.sh and the owner's Mac proof, where a test
-#                             that passes only on a second try counts as a failure)
+#   (default)                 each test runs once, on CI and on a Mac alike: a test that fails
+#                             fails its job. There is no retry of a failed test (issue #333): a
+#                             retry hid flaky tests and added time.
 #   NOPE_UI_TEST_REPEAT=<n>   each test runs n times (1 to 20), with no retry and no second run
 #                             (the on-demand workflow, .github/workflows/ui-tests-on-demand.yml);
 #                             the job passes only when every run of every test passed
@@ -22,8 +16,8 @@
 #
 # A run is classified from its xcodebuild log, by each test's result in it (below):
 #   passed          no test failed, and xcodebuild succeeded
-#   test            a test's result is failed (with NOPE_UI_TEST_REPEAT, also flaky), or a test
-#                   was cut short with no sign that the Simulator died
+#   test            a test's result is failed or flaky, or a test was cut short with no sign that
+#                   the Simulator died
 #   infrastructure  no test failed, and no test started, or the Simulator's host process
 #                   (SimLaunchHost) left a new crash report, or the log has "simulator runtime is
 #                   not available" or "(ipc/mig) server died"; preparing the Simulator failing
@@ -32,11 +26,11 @@
 # A test's result in one xcodebuild run, from its runs in the log in order (each "started"
 # without a result is "interrupted"): passed or skipped when every run was; failed when none
 # passed and one failed; interrupted when every run was cut short; flaky when it both passed and
-# failed or was cut short (with the retry: failed, then passed on the retry).
+# failed or was cut short (only with NOPE_UI_TEST_REPEAT, where it fails the run).
 #
-# One retry in all: a test cut short in the first run of a job runs again in the second run,
-# and that is its retry, so a later run of it there isn't counted (retry_not_counted). A test
-# that already ran twice in the first run isn't run a third time.
+# A test cut short by an infrastructure failure in the first run of a job runs again in the
+# second run, once: a later run of it there isn't counted (retry_not_counted). A test that was
+# already cut short twice in the first run isn't run a third time.
 #
 # The caller sets: xcodebuild_args (array, without -resultBundlePath and the tests), tests
 # (array of -only-testing arguments, may be empty for a whole scheme), result (the result
@@ -72,18 +66,10 @@ set -euo pipefail
 
 lib_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
-# The retry is on by default only on GitHub Actions (GITHUB_ACTIONS is set there); a run on a Mac
-# runs each test once unless NOPE_UI_TEST_RETRY=1 asks for the retry. NOPE_UI_TEST_RETRY, when
-# set, decides either way.
-if [[ -z ${NOPE_UI_TEST_RETRY:-} ]]; then
-  if [[ -n ${GITHUB_ACTIONS:-} ]]; then NOPE_UI_TEST_RETRY=1; else NOPE_UI_TEST_RETRY=0; fi
-fi
-export NOPE_UI_TEST_RETRY
-
 # Reads xcodebuild logs. Modes: results <log> <attempt> [no-credit file]; finals <log> [no-credit
 # file] (Target/Class/test and result, one per line); classify-failed <log> [no-credit file] (the
 # tests whose result fails the run). The no-credit file lists, as Class/test, the tests whose
-# first run in this log is their retry, so a later run of them isn't counted. NOPE_UI_TEST_REPEAT and NOPE_UI_TEST_RETRY say how the run was made.
+# first run in this log is their second run, so a later run of them isn't counted. NOPE_UI_TEST_REPEAT says how the run was made.
 log_py() {
   python3 - "$@" <<'PY'
 import json, os, re, sys
@@ -127,7 +113,7 @@ if len(sys.argv) > 3 + (mode == "results") and sys.argv[-1]:
         no_credit = {line.strip() for line in open(path) if line.strip()}
 
 repeat = os.environ.get("NOPE_UI_TEST_REPEAT", "")
-run_mode = "repeat" if repeat else ("once" if os.environ.get("NOPE_UI_TEST_RETRY", "0") == "0" else "retry")
+run_mode = "repeat" if repeat else "once"
 
 def verdict(name):
     outcomes = [o for o, _ in runs[name]]
@@ -143,8 +129,10 @@ def verdict(name):
         result = "flaky"
     return result, truncated
 
+# A test that both passed and failed in one log fails the run in every mode: there is no retry
+# that a pass could make up for (issue #333).
 def fails_run(result):
-    return result == "failed" or (result == "flaky" and run_mode == "repeat")
+    return result in ("failed", "flaky")
 
 if mode == "finals":
     for name in order:
@@ -205,13 +193,13 @@ classify() {
 }
 
 # The -skip-testing arguments that keep a second run from repeating finished tests: those that
-# passed, were skipped or were flaky (they passed on their retry).
+# passed or were skipped (and, with NOPE_UI_TEST_REPEAT, which has no second run, were flaky).
 passed_tests() { # passed_tests <log>
   log_py finals "$1" | awk '$2 == "passed" || $2 == "skipped" || $2 == "flaky" { print "-skip-testing:" $1 }'
 }
 
 # Target/Class/test of the tests that were cut short in a log, split by how often they ran:
-# "once" (the second run is their retry) or "twice" (they already had their retry).
+# "once" (the second run runs them again) or "twice" (they were already run again).
 cut_short_tests() { # cut_short_tests <log> once|twice
   python3 - "$1" "$2" <<'PY'
 import re, sys
@@ -246,8 +234,6 @@ iteration_args() {
       return 2
     fi
     (( 10#$repeat == 1 )) || printf '%s\n' -test-iterations "$((10#$repeat))"
-  elif [[ $NOPE_UI_TEST_RETRY != 0 ]]; then
-    printf '%s\n' -retry-tests-on-failure -test-iterations 2
   fi
 }
 
@@ -409,11 +395,11 @@ last = {}
 for line in open(sys.argv[1]):
     if line.strip():
         row = json.loads(line); last[row["test"]] = row
-print(sum(1 for row in last.values() if row["result"] == "flaky" and row.get("mode") == "retry"))
+print(sum(1 for row in last.values() if row["result"] == "flaky"))
 ' "$results_file")
   fi
   case $1 in
-    passed) heading="Passed"; [[ $flaky -eq 0 ]] || heading="Passed with $flaky flaky test(s)" ;;
+    passed) heading="Passed" ;;
     test) heading="Test failure" ;;
     *) heading="Infrastructure failure" ;;
   esac
@@ -447,7 +433,7 @@ if flaky and any(r.get("mode") == "repeat" for r in flaky):
         print("- `" + r["test"] + "`: " + str(runs.count("passed")) + " of " + str(len(runs)) + " passed; first failure: " + why(r))
 elif flaky:
     print()
-    print("Flaky: failed, then passed when run once more (docs/TESTING.md, \"Flaky tests\"):")
+    print("Failed and passed in the same run, which fails it: there is no retry (docs/TESTING.md, \"Flaky tests\"):")
     print()
     for r in flaky:
         print("- `" + r["test"] + "`: " + why(r))
@@ -460,8 +446,7 @@ elif flaky:
 }
 
 # Runs the tests, classifies the result, and runs an infrastructure failure's unfinished tests
-# once more. Exits 0 when every test passed (with the retry: on its first run or its retry), 1
-# otherwise, 2 for a bad NOPE_UI_TEST_REPEAT.
+# once more. Exits 0 when every test passed, 1 otherwise, 2 for a bad NOPE_UI_TEST_REPEAT.
 run_classified() {
   export NOPE_JOB_LABEL=$job_label NOPE_DEVICE_LABEL=$device_label NOPE_SHARD_LABEL=$shard_label
   local reports=${NOPE_CRASH_REPORTS:-$HOME/Library/Logs/DiagnosticReports}
@@ -502,7 +487,7 @@ run_classified() {
       exit 0
     fi
     local finished=${#skip[@]}
-    # A test cut short once runs again, and that is its retry; one that already ran twice doesn't.
+    # A test cut short once runs again, once; one that was already cut short twice doesn't.
     cut_short_tests "$log" once | sed 's|^[^/]*/||' >"$no_credit"
     while IFS= read -r arg; do [[ -n $arg ]] && exhausted+=("$arg"); done < <(cut_short_tests "$log" twice)
     for arg in ${exhausted[@]+"${exhausted[@]}"}; do skip+=("-skip-testing:$arg"); done
@@ -525,29 +510,10 @@ run_classified() {
     fi
     if [[ ${#exhausted[@]} -gt 0 && $class == passed ]]; then
       class=infrastructure
-      note="${note}$(printf '`%s` ' "${exhausted[@]}")was cut short in its run and in its retry, and isn't run a third time. "
+      note="${note}$(printf '`%s` ' "${exhausted[@]}")was cut short twice, and isn't run a third time. "
     fi
   elif [[ $class == infrastructure ]]; then
     note="${note}The run then ended with an infrastructure failure. "
-  fi
-
-  # A run with the retry whose tests all passed, at least one of them on its retry, while
-  # xcodebuild ended with a failure status (it does after a retried failure): it passes when every
-  # test of the shard has a result. Without the retry, or with no flaky test, a failure status is
-  # a failure.
-  if [[ $class == test && ${#tests[@]} -gt 0 && -z ${NOPE_UI_TEST_REPEAT:-} && $NOPE_UI_TEST_RETRY != 0 ]] \
-      && [[ -z $(log_py classify-failed "$log" "$no_credit") ]] \
-      && python3 -c '
-import json, sys
-last = {}
-for line in open(sys.argv[1]):
-    if line.strip():
-        row = json.loads(line); last[row["test"]] = row["result"]
-results = last.values()
-sys.exit(0 if "flaky" in results and "interrupted" not in results else 1)' "$results_file" \
-      && [[ -z $(unfinished_tests "$results_file" "${tests[@]}" "${xcodebuild_args[@]}") ]]; then
-    class=passed
-    note="${note}xcodebuild ended with status $run_status after every test had a result. "
   fi
 
   case $class in

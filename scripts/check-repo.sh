@@ -166,5 +166,56 @@ if hits=$(git grep -n -I -E 'UserDefaults\(suiteName|UserDefaults\.standard' -- 
   echo "a unit test uses a real UserDefaults store; use ScratchDefaults or MemoryDefaults:"; echo "$hits"; fail=1
 fi
 
+# UI test targets hold only tests that launch the app (issue #336): a file in App/*UITests that
+# declares an XCTestCase class names XCUIApplication. A test that needs no app is a unit test
+# under Tests/, where it doesn't launch on both Simulators. The one exception is a test of code
+# only the UI test target can hold (an XCUIAccessibilityAuditType rule of the audit helper): its
+# file says why in a comment with "Launches no app:".
+while IFS= read -r file; do
+  [[ -n $file ]] || continue
+  if ! grep -q 'XCUIApplication' "$file" && ! grep -qE '^ *(//|///) .*Launches no app: [^ ]' "$file"; then
+    echo "$file: a UI test class that never uses XCUIApplication; move it to a unit test target under Tests/, or say why it can't move with a \"Launches no app:\" comment (issue #336)"; fail=1
+  fi
+done < <(git grep -l -E '^(final )?class [A-Za-z0-9_]+ *: *XCTestCase' -- 'App/*UITests/*.swift' 2>/dev/null || true)
+
+# Fixed waits in UI tests (issue #334): a sleep, a wait on an expectation nobody fulfills, or a
+# run of the run loop waits its whole time on every run and is too short on a slow runner. A UI
+# test waits for a condition instead (waitUntil, appears, waitUntilStill, waitForStillLayout).
+# The fixed waits that remain are each explained where they are: the comment just above says
+# "Fixed wait:" and why (time that has to pass, or the pause inside a wait for a condition).
+if ! hits=$(python3 - <<'PY'
+import glob, re
+wait = re.compile(r"Thread\.sleep\(|Task\.sleep\(|\busleep\(|(?<![\w.])sleep\(|XCTWaiter\(\)\.wait\(for: \[XCTestExpectation\(|RunLoop\.(current|main)\.run\(until")
+found = []
+for path in sorted(glob.glob("App/*UITests/*.swift")):
+    lines = open(path, encoding="utf-8").read().split("\n")
+    for number, line in enumerate(lines):
+        if line.lstrip().startswith("//") or not wait.search(line):
+            continue
+        above, explained = number - 1, False
+        while above >= 0 and lines[above].lstrip().startswith("//"):
+            explained = explained or "Fixed wait:" in lines[above]
+            above -= 1
+        if not explained:
+            found.append(f"{path}:{number + 1}: {line.strip()}")
+print("\n".join(found))
+PY
+); then echo "the fixed-wait check failed to run"; fail=1; fi
+if [[ -n $hits ]]; then
+  echo "a fixed wait in a UI test with no \"Fixed wait:\" comment above it saying why; wait for a condition instead (issue #334):"; echo "$hits"; fail=1
+fi
+
+# The signing tests that run the real save pipeline run one at a time (issue #379): a test that
+# encodes HEIF blocks its thread of the cooperative pool, and when every thread of it is blocked
+# the system's HEVC encoder never gets one for its own work, so every encode waits forever. A file
+# in Tests/NopeSigningTests with tests that use the save pipeline (PhotoSaver, RAWDeveloper or
+# PhotoEncoder) declares them inside `extension SavePipelineTests {`, the serialized suite.
+while IFS= read -r file; do
+  [[ -n $file ]] || continue
+  if grep -q '@Test' "$file" && ! grep -q '^extension SavePipelineTests {' "$file"; then
+    echo "$file: tests that run the save pipeline go inside \`extension SavePipelineTests {\`, so they run one at a time (issue #379)"; fail=1
+  fi
+done < <(git grep -l -w -E '(PhotoSaver|RAWDeveloper|PhotoEncoder)' -- 'Tests/NopeSigningTests/*.swift' 2>/dev/null || true)
+
 if [[ $fail -ne 0 ]]; then exit 1; fi
 echo "repository checks passed"

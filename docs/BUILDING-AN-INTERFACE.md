@@ -108,7 +108,8 @@ settings are read (after `settings.forgetTimerStartIfHidden()`) and store each c
 modes the person shows (`DriveModeVisibility.shown(offered:hidden:current:)` with
 `NopeSettings.hiddenDriveModes` and `CameraModel.currentShootingMode`), and show "Hold it steady
 or use a tripod." while `showsSteadyHint` is `true`; it is `false` when the person turned the hint
-off (`NopeSettings.showsSteadyHint`, carried in `saveSettings`). Show
+off (`NopeSettings.showsSteadyHint`, carried in `saveSettings`) or closed it: a close button
+sends `.auto(.dismissSteadyHint)`, which hides it until the shutter is fast enough again. Show
 `burstProgress.rate` only when it isn't `nil`, and dim the shutter while
 `burstProgress.isSaving` (`canPressShutter` does). Pass a `DeviceStatusReading` to `CameraModel` and show
 `storageWarning` and `deviceStatus.batteryWarning`. During an interval series, call

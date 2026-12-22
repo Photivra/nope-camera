@@ -10,10 +10,10 @@ import Foundation
 /// operating system or user detail is added.
 public struct ClaimGenerator: Equatable, Sendable {
     /// The generator's name, the app's `NopeBrand.signerName`.
-    public let name: String
+    @_spi(NopeInternals) public let name: String
 
     /// The app's marketing version, for example `0.1.0`.
-    public let version: String
+    @_spi(NopeInternals) public let version: String
 
     /// Creates the claim generator for a version of an app.
     ///

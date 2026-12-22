@@ -30,6 +30,7 @@
 		C80000000000000000000104 /* NopeTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80000000000000000000502 /* NopeTheme.swift */; };
 		C80000000000000000000105 /* NopeTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80000000000000000000502 /* NopeTheme.swift */; };
 		C80000000000000000000106 /* NopeTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80000000000000000000502 /* NopeTheme.swift */; };
+		C80000000000000000000110 /* ChipFit.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80000000000000000000507 /* ChipFit.swift */; };
 		E10000000000000000000101 /* NopeUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E10000000000000000000501 /* NopeUI.framework */; };
 		E10000000000000000000103 /* NopeUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E10000000000000000000501 /* NopeUI.framework */; };
 		E10000000000000000000104 /* NopeCore in Frameworks */ = {isa = PBXBuildFile; productRef = E10000000000000000000201 /* NopeCore */; };
@@ -38,6 +39,7 @@
 		E10000000000000000000110 /* NopeUIResources.bundle in Resources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000503 /* NopeUIResources.bundle */; };
 		E10000000000000000000111 /* NopeUIResources.bundle in Resources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000503 /* NopeUIResources.bundle */; };
 		E10000000000000000000112 /* NopeUIResources.bundle in Resources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000503 /* NopeUIResources.bundle */; };
+		C90000000000000000000101 /* MeasuredContrast.swift in Sources */ = {isa = PBXBuildFile; fileRef = C90000000000000000000501 /* MeasuredContrast.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -178,9 +180,11 @@
 		B70000000000000000000502 /* NopeWatchUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NopeWatchUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C80000000000000000000501 /* DesignTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DesignTokens.swift; path = NopeUI/DesignTokens.swift; sourceTree = "<group>"; };
 		C80000000000000000000502 /* NopeTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NopeTheme.swift; path = NopeUI/Logic/NopeTheme.swift; sourceTree = "<group>"; };
+		C80000000000000000000507 /* ChipFit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ChipFit.swift; path = NopeUI/Logic/ChipFit.swift; sourceTree = "<group>"; };
 		E10000000000000000000501 /* NopeUI.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = NopeUI.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		E10000000000000000000502 /* NopeAppUnitTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NopeAppUnitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		E10000000000000000000503 /* NopeUIResources.bundle */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NopeUIResources.bundle; sourceTree = BUILT_PRODUCTS_DIR; };
+		C90000000000000000000501 /* MeasuredContrast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MeasuredContrast.swift; path = ../Tests/ContrastMeasurementTests/MeasuredContrast.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -375,6 +379,8 @@
 				A10000000000000000000504 /* Base.xcconfig */,
 				C80000000000000000000501 /* DesignTokens.swift */,
 				C80000000000000000000502 /* NopeTheme.swift */,
+				C80000000000000000000507 /* ChipFit.swift */,
+				C90000000000000000000501 /* MeasuredContrast.swift */,
 				A10000000000000000000503 /* NopeApp.entitlements */,
 				A10000000000000000000508 /* NopeApp-Info.plist */,
 				A10000000000000000000507 /* NopeControls.entitlements */,
@@ -838,6 +844,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C90000000000000000000101 /* MeasuredContrast.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -870,6 +877,7 @@
 			files = (
 				C80000000000000000000103 /* DesignTokens.swift in Sources */,
 				C80000000000000000000106 /* NopeTheme.swift in Sources */,
+				C80000000000000000000110 /* ChipFit.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

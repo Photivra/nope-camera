@@ -38,7 +38,7 @@ Creates the claim generator for a version of an app.
 
 ## `ClaimGenerator/name`
 
-public, declared in `Sources/NopeSigning/ClaimGenerator.swift`
+public (SPI, not promised), declared in `Sources/NopeSigning/ClaimGenerator.swift`
 
 ```swift
 let name: String
@@ -48,7 +48,7 @@ The generator's name, the app's `NopeBrand.signerName`.
 
 ## `ClaimGenerator/version`
 
-public, declared in `Sources/NopeSigning/ClaimGenerator.swift`
+public (SPI, not promised), declared in `Sources/NopeSigning/ClaimGenerator.swift`
 
 ```swift
 let version: String
@@ -1547,7 +1547,7 @@ Stability: stable since 1.2.
 
 ## `PhotoSigningError/keyCreationFailed`
 
-public, declared in `Sources/NopeSigning/SignableFile.swift`
+public (SPI, not promised), declared in `Sources/NopeSigning/SignableFile.swift`
 
 ```swift
 case keyCreationFailed
@@ -1557,7 +1557,7 @@ A new key couldn't be created, for example because the Secure Enclave is unavail
 
 ## `PhotoSigningError/signingFailed`
 
-public, declared in `Sources/NopeSigning/SignableFile.swift`
+public (SPI, not promised), declared in `Sources/NopeSigning/SignableFile.swift`
 
 ```swift
 case signingFailed

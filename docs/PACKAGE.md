@@ -36,6 +36,12 @@ Every declaration of the package is in one of three tiers (decisions 175 and 177
 everything Photivra Nope Camera's own targets use (the app, the Lock Screen camera, the controls,
 the watch app and the `NopeUI` framework), the declarations their signatures need, and what an app
 passes in (the brand, the configuration, the options, the capability protocols, the color tables).
+In NopeCapture, NopeDevelop, NopeSigning, NopeViewfinder and NopeWatchLink the stable tier is
+narrower (the maintainer's decision of 2026-12-21): each public type, its initializers, its
+conformances and the members they require, and the members Photivra Nope Camera, the example app
+(`Examples/ExampleCamera/`) or `Tools/PackageConsumer/` call, or that a stable declaration's
+default value needs. Their other public members are in the next tier.
+
 Photivra Nope Camera uses only this tier: `scripts/check-architecture.sh` fails on `@_spi(` or
 `@testable import` in any of its non-test targets. The exceptions are its test bundles and
 `App/NopeApp/DebugTools/`, which is compiled only in Debug builds and drives the simulated backend.
@@ -54,13 +60,22 @@ The member-level list, with each declaration and each type's conformances, is
 
 ### The not-promised tier
 
-Measured on 2026-12-20: these are public only for the
-package's own modules and its tests, and are `@_spi(NopeInternals)`.
+Measured on 2026-12-20, and for the five smaller modules on 2026-12-21: these are public only
+for the package's own modules, its tests and the app's `DebugTools/`, and are
+`@_spi(NopeInternals)`.
 
 - **NopeCore, top-level** (20): `BurstPreviewSize`, `CaptureDimming`, `CopyImageAccount`, `CopyImageData`, `DNGPreviewRules`, `HardwareButtonPhase`, `HEIFLayout`, `LevelTracker`, `LiveUpdateRate`, `MetadataVerifier`, `MetadataViolation`, `PhotoSizeEstimate`, `PreviewRateRule`, `RateLimiter`, `SaveBufferPolicy`, `SeriesGuard`, `SeriesStop`, `SimulatedPreviewSource`, `WatchCommandServer`, `WatchRetrySchedule`.
-- **Members of stable types** (22): `CameraModel/applyCameraSetup(_:manualControlsOn:)`, `CameraModel/bracketDriveMode`, `CameraModel/bracketReadingWaitSeconds`, `CameraModel/bracketToTurnOn`, `CameraModel/cameraSetup`, `CameraModel/canChangeLens`, `CameraModel/canChangePhotoSize`, `CameraModel/canTakeNextPhoto`, `CameraModel/deviceOffersBracket`, `CameraModel/dropNotSavedPhoto()`, `CameraModel/focusSettleSeconds`, `CameraModel/isBusyForPresets`, `CameraModel/isFinishingPhotos`, `CameraModel/isOnTimer`, `CameraModel/liveActivityChangeSeconds`, `CameraModel/liveActivityContent(continuing:isInForeground:now:isCountdownToBurst:)`, `CameraModel/liveActivityNextChange(at:)`, `CameraModel/liveActivityOutcome(after:)`, `CameraModel/makesShareName`, `CameraModel/pauseAfterErrorSeconds`, `CameraModel/watchStatus`, `PhotoSaver/detailFreeCopies(of:metadata:)`.
+- **Members of NopeCore's stable types** (22): `CameraModel/applyCameraSetup(_:manualControlsOn:)`, `CameraModel/bracketDriveMode`, `CameraModel/bracketReadingWaitSeconds`, `CameraModel/bracketToTurnOn`, `CameraModel/cameraSetup`, `CameraModel/canChangeLens`, `CameraModel/canChangePhotoSize`, `CameraModel/canTakeNextPhoto`, `CameraModel/deviceOffersBracket`, `CameraModel/dropNotSavedPhoto()`, `CameraModel/focusSettleSeconds`, `CameraModel/isBusyForPresets`, `CameraModel/isFinishingPhotos`, `CameraModel/isOnTimer`, `CameraModel/liveActivityChangeSeconds`, `CameraModel/liveActivityContent(continuing:isInForeground:now:isCountdownToBurst:)`, `CameraModel/liveActivityNextChange(at:)`, `CameraModel/liveActivityOutcome(after:)`, `CameraModel/makesShareName`, `CameraModel/pauseAfterErrorSeconds`, `CameraModel/watchStatus`, `PhotoSaver/detailFreeCopies(of:metadata:)`.
+- **NopeCapture, members of stable types** (16): `CaptureSessionPreviewSource/connect(_:)`, `CaptureSessionPreviewSource/session`, `CaptureSessionPreviewSource/setPreviewFrameHandler(_:)`, `MotionGravitySource/updateInterval`, `PreviewFrame/isMirrored`, `PreviewFrame/pixelBuffer`, `PreviewFrame/rotationAngle`, `TemporaryFiles/empty(_:)`, `TemporaryFiles/Folder/protection`, `TemporaryFiles/Folder/share`, `TemporaryFiles/Folder/staging`, `TemporaryFiles/leftovers()`, `TemporaryFiles/release(_:)`, `TemporaryFiles/reserve(in:pathExtension:)`, `TemporaryFiles/root`, `TemporaryFiles/url(of:)`.
+- **NopeDevelop, members of stable types** (11): `EncodingSettings/bitsPerChannel`, `EncodingSettings/colorSpace`, `EncodingSettings/format`, `EncodingSettings/imageDestinationOptions()`, `EncodingSettings/lossyCompressionQuality`, `EncodingSettings/maximumJPEGQuality`, `EncodingSettings/size`, `EncodingSettings/typeIdentifier`, `ImageIOPreviewer/maximumPixelSize`, `ImageIOPreviewer/quality`, `ImageIOThumbnailer/maximumPixelSize`.
+- **NopeSigning, members of stable types** (4): `ClaimGenerator/name`, `ClaimGenerator/version`, `PhotoSigningError/keyCreationFailed`, `PhotoSigningError/signingFailed`.
 
-The other five modules have no declaration in this tier.
+No top-level declaration of the five smaller modules is in this tier, and no member of
+NopeViewfinder or NopeWatchLink. NopeViewfinder's members are its views' initializers, `body` and
+`viewfinderColorTable(_:)`, which all three apps use. NopeWatchLink's are the members the app
+calls (`activate()`, `burstGuard`, `serve(model:inbox:)`, `connect(to:)`), the members its
+conformances require, and each end's `appMessages`, the way to `WatchAppMessages`, which plan 5.1
+names.
 
 ## Versions and breaking changes
 
@@ -145,6 +160,7 @@ most private save settings, `SaveSettings()`, whatever the factory snapshot hold
 | Custom colors (`customColors`) | Black background, white foreground (`ThemeCustomColors.standard`) |
 | Shutter sound (`shutterSound`) | On |
 | Processed marker (`showsProcessedMarker`) | On |
+| "No RAW" on lens buttons (`showsNoRAWOnLensButtons`) | On |
 | Assistant access (`assistantAccess`), ask level (`assistantAsk`) | Off, `.everyAction` |
 | Distortion correction (`correctsDistortion`) | Off |
 

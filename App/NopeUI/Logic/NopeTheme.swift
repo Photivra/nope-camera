@@ -42,22 +42,38 @@ public struct NopeTheme: Hashable, Sendable, Codable {
     public enum Identifier: String, CaseIterable, Hashable, Sendable, Codable {
         /// Today's look: black, white and aqua.
         case standard
-        /// A hot pink background with black text.
+        /// Pink: a hot pink background with black text. The identifier keeps 1.1.0's name, Hot
+        /// Pink, so stored settings, presets and Shortcuts read it with no migration (#298).
         case hotPink
+        /// Dark Pink: a near-black pink background with white text (#257).
+        case darkHotPink
         /// An earth-tone green background with white text.
         case green
+        /// Dark Green: a near-black green background with white text (#257).
+        case darkGreen
         /// A deep red background with white text.
         case red
+        /// Dark Red: a near-black red background with white text (#257).
+        case darkRed
         /// A deep blue background with white text.
         case blue
+        /// Dark Blue: a near-black blue background with white text (#257).
+        case darkBlue
         /// An orange background with black text.
         case orange
-        /// A purple background with yellow text and buttons.
+        /// Dark Orange: a near-black orange background with white text (#257).
+        case darkOrange
+        /// Purple: a purple background with yellow text and buttons. The identifier keeps 1.1.0's
+        /// name, Purple and Yellow, so stored settings, presets and Shortcuts read it (#298).
         case purpleAndYellow
+        /// Dark Purple: a near-black violet background with yellow text and buttons (#257).
+        case darkPurpleAndYellow
         /// A white background with dark gray text.
         case white
         /// A dark neutral gray background with white text.
         case gray
+        /// Dark Gray: a near-black neutral background with white text (#257).
+        case darkGray
         /// The person's own two colors, not checked for contrast (decided).
         case custom
     }
@@ -136,7 +152,7 @@ public struct NopeTheme: Hashable, Sendable, Codable {
     public static let standard = NopeTheme(
         .standard, background: .black, foreground: .white, accent: NopeRGB(hex: 0x40C8E0))
 
-    /// Hot Pink: `#FF69B4` with black text.
+    /// Pink (1.1.0's Hot Pink): `#FF69B4` with black text.
     public static let hotPink = NopeTheme(.hotPink, background: NopeRGB(hex: 0xFF69B4), foreground: .black)
 
     /// Green: earth-tone `#46552C` with white text.
@@ -151,7 +167,7 @@ public struct NopeTheme: Hashable, Sendable, Codable {
     /// Orange: `#FF8A1F` with black text.
     public static let orange = NopeTheme(.orange, background: NopeRGB(hex: 0xFF8A1F), foreground: .black)
 
-    /// Purple and Yellow: purple `#3F2378` with yellow `#FFD60A` text and buttons.
+    /// Purple (1.1.0's Purple and Yellow): purple `#3F2378` with yellow `#FFD60A` text and buttons.
     public static let purpleAndYellow = NopeTheme(
         .purpleAndYellow, background: NopeRGB(hex: 0x3F2378), foreground: NopeRGB(hex: 0xFFD60A))
 
@@ -161,9 +177,39 @@ public struct NopeTheme: Hashable, Sendable, Codable {
     /// Gray: dark neutral `#4A4A4A` with white text.
     public static let gray = NopeTheme(.gray, background: NopeRGB(hex: 0x4A4A4A), foreground: .white)
 
-    /// The provided themes, in the order the Appearance sheet lists them; Standard first.
+    // The seven dark themes (issue #257; docs/design/release-1.2.md, 9.1; plan 1.2.0-developer-base.md,
+    // 5.10): each the hue of its original, between 1.11:1 and 1.29:1 against black (decision 195),
+    // with white text (decision 192), or yellow for Dark Purple. A background this dark has no room
+    // to step away from its text, so rows, fills and panels step toward it, as Standard's do.
+
+    /// Dark Pink: `#33051E` with white text.
+    public static let darkHotPink = NopeTheme(.darkHotPink, background: NopeRGB(hex: 0x33051E), foreground: .white)
+
+    /// Dark Green: `#141A0A` with white text.
+    public static let darkGreen = NopeTheme(.darkGreen, background: NopeRGB(hex: 0x141A0A), foreground: .white)
+
+    /// Dark Red: `#2E0504` with white text.
+    public static let darkRed = NopeTheme(.darkRed, background: NopeRGB(hex: 0x2E0504), foreground: .white)
+
+    /// Dark Blue: `#031330` with white text.
+    public static let darkBlue = NopeTheme(.darkBlue, background: NopeRGB(hex: 0x031330), foreground: .white)
+
+    /// Dark Orange: `#331A02` with white text.
+    public static let darkOrange = NopeTheme(.darkOrange, background: NopeRGB(hex: 0x331A02), foreground: .white)
+
+    /// Dark Purple: `#150A2B` with yellow `#FFD60A` text and buttons.
+    public static let darkPurpleAndYellow = NopeTheme(
+        .darkPurpleAndYellow, background: NopeRGB(hex: 0x150A2B), foreground: NopeRGB(hex: 0xFFD60A))
+
+    /// Dark Gray: `#1A1A1A` with white text.
+    public static let darkGray = NopeTheme(.darkGray, background: NopeRGB(hex: 0x1A1A1A), foreground: .white)
+
+    /// The provided themes, in the order the Appearance sheet lists them: Standard and White,
+    /// then each theme with its dark version beside it, so the two columns read as pairs
+    /// (decision 193).
     public static let provided: [NopeTheme] = [
-        .standard, .hotPink, .green, .red, .blue, .orange, .purpleAndYellow, .white, .gray,
+        .standard, .white, .hotPink, .darkHotPink, .green, .darkGreen, .red, .darkRed, .blue, .darkBlue, .orange,
+        .darkOrange, .purpleAndYellow, .darkPurpleAndYellow, .gray, .darkGray,
     ]
 
     /// The provided theme with an identifier, or `nil` for ``Identifier/custom``.

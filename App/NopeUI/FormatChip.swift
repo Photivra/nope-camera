@@ -188,7 +188,7 @@ struct FormatChip: View {
 
     /// "Photo Format", the name VoiceOver and Voice Control use.
     static var accessibilityName: Text {
-        Text("Photo Format", tableName: "Honesty", bundle: .module, comment: "VoiceOver and Voice Control name of the chip at the top of the camera that says what the next photo will be. Tapping it explains the format and lists the formats.")
+        Text("Photo Format", tableName: "Honesty", bundle: .module, comment: "VoiceOver and Voice Control name of the chip at the top of the camera that says what the next photo will be. Tapping it explains the format and lists the formats. Honesty wording: a fluent speaker must review every translation before release.")
     }
 
     /// The files a photo with this format is saved as: the selected formats for a single-frame
@@ -486,7 +486,7 @@ struct FormatDetailsSheet: View {
                     title: Text(SettingsText.showProcessedMarker),
                     explanation: Text(
                         "Shows Processed on the camera when a lens can't save RAW.", tableName: "Honesty", bundle: .module,
-                        comment: "Explains the Show Processed Marker switch. \"Processed\" is the marker's text on the camera; use the same word as its translation. RAW is a file format name. Must not claim more than the English."))
+                        comment: "Explains the Show Processed Marker switch. \"Processed\" is the marker's text on the camera; use the same word as its translation. RAW is a file format name. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release."))
             }
             if openSettingsAt != nil {
                 Section {
@@ -499,7 +499,7 @@ struct FormatDetailsSheet: View {
                 }
             }
         }
-        .navigationTitle(Text("Formats", bundle: .module, comment: "Settings row and screen title: the file formats each photo is saved in."))
+        .sheetTitle(Text("Formats", bundle: .module, comment: "Settings row and screen title: the file formats each photo is saved in."))
     }
 
     /// A row that closes the sheet and then opens Settings at a page, drawn like a navigation

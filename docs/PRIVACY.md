@@ -106,8 +106,12 @@ for any user-facing claim comes from
     background gets none;
   - pixels are decoded from a preview only on request (`SessionPhotos.picture(of:maximumPixelSize:)`),
     and `SessionPhotos` keeps no decoded pixels;
-  - the records (formats, signature, thumbnail, details, lens and time) follow the rule above
-    for the thumbnail and details: in memory until the app quits.
+  - the records (formats, signature, thumbnail, details, lens and time) of photos whose preview
+    and files the app no longer holds are dropped when the app goes to the background and when
+    the person taps Clear in the viewer (`CameraIntent.clearReleasedPhotos`; issue #327, decision
+    214), so Last Photo is empty until the next photo; a photo of a series or press still being
+    taken or saved keeps its record until then. Before 1.2 the records stayed until the app quit.
+    A record still held is in memory only, as above, and gone when the app quits.
   The viewer decodes pictures only for the page shown and its two neighbors, and lets them go
   when the page changes or a preview is released. Its contents are hidden while the app isn't
   the active app, so the app switcher's snapshot shows no photo, and it closes when the app goes

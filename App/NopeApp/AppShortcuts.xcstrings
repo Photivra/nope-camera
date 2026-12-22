@@ -1,6 +1,22 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Open ${applicationName} Help" : {
+      "comment" : "A Siri phrase that opens nope.'s Help. ${applicationName} is the app's name, nope. Keep ${applicationName} unchanged.",
+      "extractionState" : "manual"
+    },
+    "Open ${applicationName} Quick Start" : {
+      "comment" : "A Siri phrase that opens Quick Start, nope.'s short introduction. ${applicationName} is the app's name, nope. Keep ${applicationName} unchanged.",
+      "extractionState" : "manual"
+    },
+    "Open Help in ${applicationName}" : {
+      "comment" : "A Siri phrase that opens nope.'s Help. ${applicationName} is the app's name, nope. Keep ${applicationName} unchanged.",
+      "extractionState" : "manual"
+    },
+    "Open Quick Start in ${applicationName}" : {
+      "comment" : "A Siri phrase that opens Quick Start, nope.'s short introduction. ${applicationName} is the app's name, nope. Keep ${applicationName} unchanged.",
+      "extractionState" : "manual"
+    },
     "Open the camera in ${applicationName}" : {
       "comment" : "A Siri phrase that opens nope.'s camera. ${applicationName} is the app's name, nope. Keep ${applicationName} unchanged.",
       "extractionState" : "manual"
@@ -49,20 +65,12 @@
       "comment" : "A Siri phrase that takes a photo with nope. ${applicationName} is the app's name, nope. Keep ${applicationName} unchanged.",
       "extractionState" : "manual"
     },
-    "Turn off night mode in ${applicationName}" : {
-      "comment" : "A Siri phrase that turns nope.'s night mode off. ${applicationName} is the app's name, nope. Keep ${applicationName} unchanged.",
+    "Turn ${state} night mode in ${applicationName}" : {
+      "comment" : "A Siri phrase that turns nope.'s night mode on or off. ${state} is \"on\" or \"off\"; ${applicationName} is the app's name, nope. Keep both placeholders unchanged. In English it is said \"Turn on night mode in nope.\" and \"Turn off night mode in nope.\", the phrases of 1.1.",
       "extractionState" : "manual"
     },
-    "Turn off the light in ${applicationName}" : {
-      "comment" : "A Siri phrase that turns off nope.'s steady light (the torch). ${applicationName} is the app's name, nope. Keep ${applicationName} unchanged.",
-      "extractionState" : "manual"
-    },
-    "Turn on night mode in ${applicationName}" : {
-      "comment" : "A Siri phrase that turns nope.'s night mode on. ${applicationName} is the app's name, nope. Keep ${applicationName} unchanged.",
-      "extractionState" : "manual"
-    },
-    "Turn on the light in ${applicationName}" : {
-      "comment" : "A Siri phrase that turns on nope.'s steady light (the torch). ${applicationName} is the app's name, nope. Keep ${applicationName} unchanged.",
+    "Turn ${state} the light in ${applicationName}" : {
+      "comment" : "A Siri phrase that turns nope.'s steady light (the torch) on or off. ${state} is \"on\" or \"off\"; ${applicationName} is the app's name, nope. Keep both placeholders unchanged. In English it is said \"Turn on the light in nope.\" and \"Turn off the light in nope.\", the phrases of 1.1.",
       "extractionState" : "manual"
     }
   },

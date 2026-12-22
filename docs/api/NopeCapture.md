@@ -1595,7 +1595,7 @@ happens on ``SystemCaptureHardware``'s serial queue. ``rotation`` is main-actor 
 
 ## `CaptureSessionPreviewSource/connect(_:)`
 
-public, declared in `Sources/NopeCapture/CaptureSessionPreviewSource.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/CaptureSessionPreviewSource.swift`
 
 ```swift
 @MainActor func connect(_ previewLayer: AVCaptureVideoPreviewLayer)
@@ -1661,7 +1661,7 @@ tells it which camera that is.
 
 ## `CaptureSessionPreviewSource/session`
 
-public, declared in `Sources/NopeCapture/CaptureSessionPreviewSource.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/CaptureSessionPreviewSource.swift`
 
 ```swift
 let session: AVCaptureSession
@@ -1671,7 +1671,7 @@ The session to show in an `AVCaptureVideoPreviewLayer`.
 
 ## `CaptureSessionPreviewSource/setPreviewFrameHandler(_:)`
 
-public, declared in `Sources/NopeCapture/CaptureSessionPreviewSource.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/CaptureSessionPreviewSource.swift`
 
 ```swift
 func setPreviewFrameHandler(_ handler: PreviewFrameHandler?) async
@@ -2444,7 +2444,10 @@ Rules (capability survey, item 1, and AGENTS.md, "Honesty"):
   (by magnification);
 - the iPhone Duo's outer and inner ultra wide cameras are front lenses, each marked with the
   display it sits beside;
-- the front camera gets no flash modes: the app uses no screen flash (issue #38).
+- the front camera gets no flash modes: the app uses no screen flash (issue #38);
+- where the front camera offers more than one view, the app's `CaptureOptions/frontLenses`
+  decides whether all are offered or only the uncropped one (`Lens/offered(_:front:)`,
+  issue #297).
 
 ## `LensCatalog/bayerFormat(of:preferred:)`
 
@@ -2544,7 +2547,7 @@ Builds the lens list.
   - virtualCameras: The system's rear virtual cameras, read only for their zoom factors.
     Defaults to none.
   - options: The app's capture options: its preferred Bayer formats and processed file
-    (decision 211, items A9 and A10).
+    (decision 211, items A9 and A10), and which front lenses it offers (issue #297).
 - Returns: The usable lenses, in display order.
 
 ## `LensCatalog/magnification(fieldOfView:reference:)`
@@ -3385,7 +3388,7 @@ Creates the source over a device motion; tests pass a fake.
 
 ## `MotionGravitySource/updateInterval`
 
-public, declared in `Sources/NopeCapture/MotionGravitySource.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/MotionGravitySource.swift`
 
 ```swift
 let updateInterval: Double
@@ -4381,7 +4384,7 @@ Creates a frame.
 
 ## `PreviewFrame/isMirrored`
 
-public, declared in `Sources/NopeCapture/PreviewFrames.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/PreviewFrames.swift`
 
 ```swift
 let isMirrored: Bool
@@ -4392,7 +4395,7 @@ camera.
 
 ## `PreviewFrame/pixelBuffer`
 
-public, declared in `Sources/NopeCapture/PreviewFrames.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/PreviewFrames.swift`
 
 ```swift
 let pixelBuffer: CVPixelBuffer
@@ -4403,7 +4406,7 @@ device offers it).
 
 ## `PreviewFrame/rotationAngle`
 
-public, declared in `Sources/NopeCapture/PreviewFrames.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/PreviewFrames.swift`
 
 ```swift
 let rotationAngle: Double
@@ -6644,6 +6647,54 @@ internal, declared in `Sources/NopeCapture/SystemLocation.swift`
 
 The manager's current status.
 
+## `SystemSaveSignposter`
+
+public, declared in `Sources/NopeCapture/SystemSaveSignposter.swift`
+
+Conforms to: `SaveSignposting`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct SystemSaveSignposter
+```
+
+Marks the save path's stages (`SaveSignpostStage` in `NopeCore`) as intervals in
+Instruments' Points of Interest (issue #254), in the app's subsystem beside
+`SystemCaptureHardware`'s capture signposts (`docs/TESTING.md`, "Capture timing").
+
+Stability: stable since 1.2.
+
+Every build has them, Release included, as the capture's signposts. Privacy: a signpost
+records only the stage's name and time; nothing leaves the device unless the person records it
+with Instruments.
+
+## `SystemSaveSignposter/begin(_:)`
+
+public, declared in `Sources/NopeCapture/SystemSaveSignposter.swift`
+
+```swift
+func begin(_ stage: SaveSignpostStage) -> SaveSignpostInterval
+```
+
+Begins an interval named after the stage.
+
+`OSSignposter` takes a static name, so each stage has its own call.
+
+- Parameter stage: The stage that is starting.
+- Returns: The interval, which ends the signpost of the same name.
+
+## `SystemSaveSignposter/init(brand:)`
+
+public, declared in `Sources/NopeCapture/SystemSaveSignposter.swift`
+
+```swift
+init(brand: NopeBrand)
+```
+
+Creates the signposter.
+
+- Parameter brand: The app's brand, whose `logSubsystem` is the signposts'
+  subsystem.
+
 ## `TemporaryFiles`
 
 public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
@@ -6697,7 +6748,7 @@ One of the app's temporary folders.
 
 ## `TemporaryFiles/Folder/protection`
 
-public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/TemporaryFiles.swift`
 
 ```swift
 var protection: FileProtectionType { get }
@@ -6713,7 +6764,7 @@ staged while the device is locked. The share folder uses complete protection
 
 ## `TemporaryFiles/Folder/share`
 
-public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/TemporaryFiles.swift`
 
 ```swift
 case share
@@ -6723,7 +6774,7 @@ The copies handed to the share sheet (issue #132).
 
 ## `TemporaryFiles/Folder/staging`
 
-public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/TemporaryFiles.swift`
 
 ```swift
 case staging
@@ -6743,7 +6794,7 @@ The temporary folders of this process, in the system's temporary directory.
 
 ## `TemporaryFiles/empty(_:)`
 
-public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/TemporaryFiles.swift`
 
 ```swift
 func empty(_ folder: Folder)
@@ -6810,7 +6861,7 @@ the path to the temporary directory is spelled.
 
 ## `TemporaryFiles/leftovers()`
 
-public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/TemporaryFiles.swift`
 
 ```swift
 func leftovers() -> [URL]
@@ -6834,7 +6885,7 @@ temporary directory itself (`PhotoKitMapping.fileExtension(for:)`).
 
 ## `TemporaryFiles/release(_:)`
 
-public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/TemporaryFiles.swift`
 
 ```swift
 func release(_ url: URL)
@@ -6848,7 +6899,7 @@ of the folders; anything else is left alone.
 
 ## `TemporaryFiles/reserve(in:pathExtension:)`
 
-public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/TemporaryFiles.swift`
 
 ```swift
 func reserve(in folder: Folder, pathExtension: String) throws -> URL
@@ -6877,7 +6928,7 @@ How many files are reserved now, for the tests.
 
 ## `TemporaryFiles/root`
 
-public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/TemporaryFiles.swift`
 
 ```swift
 let root: URL
@@ -6900,7 +6951,7 @@ extension). Run once at launch, before the camera starts.
 
 ## `TemporaryFiles/url(of:)`
 
-public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
+public (SPI, not promised), declared in `Sources/NopeCapture/TemporaryFiles.swift`
 
 ```swift
 func url(of folder: Folder) -> URL

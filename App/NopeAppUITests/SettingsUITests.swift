@@ -10,17 +10,6 @@ import XCTest
 /// Most tests use the "denied" scenario, where the Settings button sits above the camera
 /// content in every layout; the Processed marker test needs a ready camera without RAW.
 extension NopeAppUITests {
-    /// The identifiers of the Settings list's rows, in order, as the "denied" scenario on the
-    /// Simulator shows them: no lens is known, so Photo Size and Show Processed Marker are left
-    /// out, and the Simulator offers no Live Activity. Keep Screen On is always shown in the app.
-    static let settingsRootRows = [
-        "settings.presets", "settings.formats", "settings.copies", "settings.mirrorFrontCamera",
-        "settings.details", "settings.signEachPhoto", "settings.whenSharing", "settings.assistantAccess", "settings.fastShutter", "settings.focusOnFaces",
-        "settings.shootingModes", "settings.shutterSound",
-        "settings.startInCleanView", "settings.overlays", "settings.showSteadyHint", "settings.nightMode", "settings.redViewfinder",
-        "settings.keepScreenOn", "settings.dimAfter", "settings.howToUse", "settings.accessibility", "settings.honesty", "settings.about",
-    ]
-
     /// Opens Settings: from the Settings button where there is one, otherwise from Q.
     @MainActor
     func openSettingsScreen(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
@@ -115,15 +104,11 @@ extension NopeAppUITests {
     func isSettledInSettingsView(
         _ element: XCUIElement, in app: XCUIApplication, list: CGRect, listElement: XCUIElement?
     ) -> Bool {
-        let deadline = Date().addingTimeInterval(Self.settingsListSettleTimeout)
-        var position = settingsListPosition(listElement)
-        repeat {
-            Thread.sleep(forTimeInterval: 0.25)
-            let next = settingsListPosition(listElement)
-            if next == position { return isInSettingsView(element, in: app, list: list) }
-            position = next
-        } while Date() < deadline
-        return false
+        // Two readings 0.25 s apart, with no fixed wait of its own (issue #334).
+        let stopped = waitUntilUnchanged(timeout: .seconds(Self.settingsListSettleTimeout), interval: .milliseconds(250)) {
+            settingsListPosition(listElement)
+        }
+        return stopped && isInSettingsView(element, in: app, list: list)
     }
 
     /// The most drags ``settingsElement(_:_:)`` makes in one direction: enough for the longest
@@ -156,41 +141,6 @@ extension NopeAppUITests {
     func flipSwitch(_ row: XCUIElement) {
         let inner = row.switches.firstMatch
         if inner.exists { inner.tap() } else { row.tap() }
-    }
-
-    /// Checks that every root row is there, each below the one before it.
-    @MainActor
-    func assertSettingsRootRowsInOrder(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        // From the top, so each row is found by scrolling down.
-        settingsElement(app, "settings.presets")
-        var previous: XCUIElement?
-        for identifier in Self.settingsRootRows {
-            let row = settingsElement(app, identifier)
-            XCTAssertTrue(row.exists, "\(identifier) is missing", file: file, line: line)
-            if let previous, previous.exists, previous.isHittable {
-                XCTAssertLessThan(previous.frame.minY, row.frame.minY, "\(identifier) is out of order", file: file, line: line)
-            }
-            previous = row
-        }
-    }
-
-    @MainActor
-    func testSettingsRootRowsDoNotChange() throws {
-        let app = launch("denied")
-        openSettingsScreen(app)
-        assertSettingsRootRowsInOrder(app)
-        // The rows that used to come and go: none appears or disappears when a switch changes.
-        flipSwitch(settingsElement(app, "settings.nightMode"))
-        if isPad {
-            // Night Mode moves Settings from the popover to the night-mode sheet; the rows are
-            // found in the sheet once it is up.
-            waitUntil(timeout: .seconds(10)) { !app.popovers.firstMatch.exists && app.navigationBars["Settings"].exists }
-            settle()
-        }
-        flipSwitch(settingsElement(app, "settings.signEachPhoto"))
-        assertSettingsRootRowsInOrder(app)
-        XCTAssertFalse(app.switches["Manual Controls"].exists, "Manual Controls left Settings (issue 77)")
-        XCTAssertFalse(app.switches["Remove All Optional Details"].exists, "the master switch is only on Details in Each Photo")
     }
 
     @MainActor

@@ -326,6 +326,16 @@ struct FrontLensCatalogTests {
         #expect(lenses.filter { $0.kind == .front }.allSatisfy { $0.flashModes.isEmpty && !$0.supportsBayerRAW })
     }
 
+    /// Issue #297: with the uncropped front view only, the catalog keeps the 0.5× front camera,
+    /// of which 1× is a crop, as the device's only front camera.
+    @Test func theCatalogOffersOnlyTheUncroppedFrontViewWhenAsked() {
+        var options = TestConfiguration.capture
+        options.frontLenses = .uncroppedOnly
+        let lenses = LensCatalog.lenses(from: Self.iPadAir, options: options)
+        #expect(lenses.map(\.id) == ["back", "front-ultra"])
+        #expect(lenses.last?.magnification == 0.5)
+    }
+
     @Test func oneFrontCameraHasNoName() {
         let lenses = LensCatalog.lenses(from: [camera("back", .wideAngle), Self.front("front", multiplier: 1.0)], options: TestConfiguration.capture)
         #expect(lenses.map(\.magnification) == [1, nil])
@@ -401,7 +411,7 @@ struct FrontLensCatalogTests {
         CaptureOptions(
             raw: TestConfiguration.capture.raw, processed: TestConfiguration.capture.processed,
             stabilizesBrackets: false, preferredBayerFormats: preferred, processedContainer: container,
-            preference: .bayerRAWWhereAvailable)
+            preference: .bayerRAWWhereAvailable, frontLenses: .everyChoice)
     }
 
     static let twoBayerFormats: [CameraDeviceDescription.RAWPixelFormat] = [

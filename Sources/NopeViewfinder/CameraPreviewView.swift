@@ -1,5 +1,5 @@
 import AVFoundation
-import NopeCapture
+@_spi(NopeInternals) import NopeCapture
 import NopeCore
 import SwiftUI
 import UIKit

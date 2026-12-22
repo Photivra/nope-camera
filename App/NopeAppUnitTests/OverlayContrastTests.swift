@@ -52,11 +52,13 @@ struct OverlayContrastTests {
     }
 
     /// The token's value in each theme (decision 138): 80% with Standard, 88% with Blue and
-    /// White, 90% with the others and Custom. The rows over the picture take the same value.
+    /// White, 90% with the others and Custom; the dark themes of 1.2.0 (issue #257) by the same
+    /// rule, 84% to 90%. The rows over the picture take the same value.
     @Test func theSharedTokenHasOneValuePerTheme() {
         let expected: [NopeTheme.Identifier: Double] = [
             .standard: 0.8, .custom: 0.9, .blue: 0.88, .orange: 0.9, .white: 0.88, .hotPink: 0.9, .green: 0.9, .red: 0.9,
-            .purpleAndYellow: 0.9, .gray: 0.9,
+            .purpleAndYellow: 0.9, .gray: 0.9, .darkHotPink: 0.84, .darkGreen: 0.86, .darkRed: 0.84, .darkBlue: 0.84,
+            .darkOrange: 0.86, .darkPurpleAndYellow: 0.9, .darkGray: 0.86,
         ]
         for identifier in NopeTheme.Identifier.allCases {
             #expect(NopeMaterial.backingDimming(for: identifier) == expected[identifier], "\(identifier)")

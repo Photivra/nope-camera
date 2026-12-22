@@ -196,10 +196,10 @@ mkdir -p results
 
 step() { echo; echo "==> $*"; "$@"; }
 
-# The proof is a local run: each UI test runs once, with no retry and no second run after an
-# infrastructure failure. A test that passes only on a second try counts as a failure here
-# (docs/TESTING.md, "Run every test locally before CI").
-export NOPE_UI_TEST_RETRY=0 NOPE_UI_TEST_SECOND_RUN=0
+# The proof is a local run: each UI test runs once (there is no retry anywhere, issue #333), and
+# there is no second run after an infrastructure failure. A test that passes only on a second try
+# counts as a failure here (docs/TESTING.md, "Run every test locally before CI").
+export NOPE_UI_TEST_SECOND_RUN=0
 
 # Posts the status, after the content key is checked again; then removes the worktree.
 post() {

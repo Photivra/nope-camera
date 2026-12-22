@@ -204,7 +204,8 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["manualRowManualTools"].appears(timeout: 20))
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
             XCUIDevice.shared.orientation = orientation
-            Thread.sleep(forTimeInterval: 1.5)
+            // The turn: until the layout holds still, at most 1.5 seconds (issue #334).
+            waitForStillLayout(app, timeout: .milliseconds(1500))
             settle()
             let context = "iPad \(orientation.rawValue)"
             let picture = app.otherElements["Viewfinder"].frame
@@ -337,6 +338,7 @@ extension NopeAppUITests {
             let frame = shutter.exists ? shutter.frame : .null
             if frame.width >= 76 - Self.rounding, frame == last { return }
             last = frame
+            // Fixed wait: the pause between two checks of a condition (the shutter in place).
             _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Camera in place")], timeout: 0.5)
         }
     }
@@ -473,7 +475,8 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 30))
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
             XCUIDevice.shared.orientation = orientation
-            Thread.sleep(forTimeInterval: 1.5)
+            // The turn: until the layout holds still, at most 1.5 seconds (issue #334).
+            waitForStillLayout(app, timeout: .milliseconds(1500))
             settle()
             waitUntilCameraIsInPlace(app)
             let context = "iPad \(name) \(orientation.rawValue)"

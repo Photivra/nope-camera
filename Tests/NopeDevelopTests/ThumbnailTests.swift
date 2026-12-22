@@ -4,7 +4,7 @@ import ImageIO
 import NopeCore
 import Testing
 
-@testable import NopeDevelop
+@_spi(NopeInternals) @testable import NopeDevelop
 
 /// The last-photo thumbnail (issue #36) and the size and depth the read-back reports for the
 /// details (issue #53).

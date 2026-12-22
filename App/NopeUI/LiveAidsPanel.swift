@@ -17,6 +17,11 @@ struct LiveAidsPanel: View {
     /// the camera leaves out the ones that don't fit (``PictureOverlay``).
     let parts: Parts
 
+    /// Whether the histogram and the readout are only slots that keep their room, drawn by
+    /// ``MovableOverlaysLayer`` so they can be moved: over the picture. The zebra line is drawn
+    /// here, and moved overlays keep clear of it.
+    let holdsSlots: Bool
+
     /// The panel's parts that can be left out one by one.
     struct Parts: OptionSet, Hashable {
         /// The raw bits.
@@ -49,10 +54,13 @@ struct LiveAidsPanel: View {
     ///   - model: The camera model.
     ///   - settings: The person's settings.
     ///   - parts: The parts to show when they are on; all of them by default.
-    init(model: CameraModel, settings: NopeSettings, parts: Parts = .all) {
+    ///   - holdsSlots: Whether the histogram and the readout are slots for
+    ///     ``MovableOverlaysLayer``: over the picture.
+    init(model: CameraModel, settings: NopeSettings, parts: Parts = .all, holdsSlots: Bool = false) {
         self.model = model
         self.settings = settings
         self.parts = parts
+        self.holdsSlots = holdsSlots
     }
 
     /// The parts that are on and have something to show now.
@@ -93,20 +101,37 @@ struct LiveAidsPanel: View {
     /// The histogram, the readout, the zebra line and, at accessibility sizes, the legend.
     var body: some View {
         VStack(alignment: .trailing, spacing: NopeSpace.xs) {
-            if parts.contains(.histogram), model.live.needs.contains(.histogram), let histogram = model.live.analysis?.histogram {
-                HistogramView(histogram: histogram)
+            if parts.contains(.histogram) {
+                movable(.histogram)
             }
-            if parts.contains(.readout), model.live.showsStats, let stats = model.live.stats {
-                LiveReadoutView(rows: LiveReadoutText.rows(
-                    for: stats, lens: model.selectedLens, format: model.captureFormat,
-                    savedFormats: settings.selectedFormats(deviceSupportsBayerRAW: model.captureFormat?.isBayerRAW ?? false)))
+            if parts.contains(.readout) {
+                movable(.liveReadout)
             }
             if parts.contains(.zebraLine), Self.showsZebraLine(model) {
-                ZebraLine(level: model.live.zebraLevel, map: model.live.analysis?.zebras)
+                if holdsSlots {
+                    ZebraLine(level: model.live.zebraLevel, map: model.live.analysis?.zebras)
+                        .blocksMovedOverlays()
+                } else {
+                    ZebraLine(level: model.live.zebraLevel, map: model.live.analysis?.zebras)
+                }
             }
             if dynamicTypeSize.isAccessibilitySize, Self.showsLegend(model) {
                 FalseColorLegend(map: model.live.analysis?.falseColor, isFullWidth: true)
             }
+        }
+    }
+}
+
+extension LiveAidsPanel {
+    /// The histogram or the readout, or its slot for ``MovableOverlaysLayer``.
+    ///
+    /// - Parameter overlay: The histogram or the readout.
+    @ViewBuilder private func movable(_ overlay: MovableOverlay) -> some View {
+        if holdsSlots {
+            MovableOverlayContent(overlay, model: model, settings: settings)
+                .movableOverlaySlot(overlay)
+        } else {
+            MovableOverlayContent(overlay, model: model, settings: settings)
         }
     }
 }
@@ -217,8 +242,11 @@ enum HistogramText {
 /// The live camera readout ("stats for nerds", issue #52): one name and value per line, in small
 /// type with tabular digits, on a dark backing.
 ///
-/// VoiceOver reads it as a list on request (each line is one element, name then value); changes
-/// aren't announced.
+/// VoiceOver reads it as one element, as the histogram and the legend: its name, then every line,
+/// name then value (``LiveReadoutText/spokenValue(of:)``); changes aren't announced. That element
+/// carries the Move actions (``MovableOverlaysLayer``), so it is one touch target the size of the
+/// readout; with the actions on each line, each small line counted as a control too small to
+/// touch (owner's decision of 2026-12-21, issue #259). 1.1.0 read it line by line.
 struct LiveReadoutView: View {
     /// The lines.
     let rows: [LiveReadoutText.Row]
@@ -245,21 +273,33 @@ struct LiveReadoutView: View {
                         .foregroundStyle(NopeColor.label)
                         .monospacedDigit()
                 }
-                .accessibilityElement(children: .combine)
             }
         }
         .font(.caption2)
         .padding(NopeSpace.xs)
         .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
-        .accessibilityElement(children: .contain)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(LiveReadoutText.title)
+        .accessibilityValue(LiveReadoutText.spokenValue(of: rows))
         .accessibilityIdentifier("liveReadout")
+        // The readout's Move actions, on the one element (``MovableOverlaysLayer``).
+        .movableOverlayActionsFromEnvironment()
     }
 }
 
 /// The live readout's lines: names and values in words, from what the hardware reports.
 @MainActor
 enum LiveReadoutText {
+    /// What VoiceOver reads as the readout's value: every line, name then value, in order, as a
+    /// list in the person's language, such as "Exposure, 1/120 · ISO 100, Focus, 0.50".
+    ///
+    /// - Parameter rows: The lines.
+    /// - Returns: The words.
+    static func spokenValue(of rows: [Row]) -> String {
+        rows.map { [$0.name, $0.value].formatted(.list(type: .and, width: .narrow)) }
+            .formatted(.list(type: .and, width: .narrow))
+    }
+
     /// One line of the readout.
     struct Row: Identifiable, Equatable {
         /// A stable identifier, such as "iso".

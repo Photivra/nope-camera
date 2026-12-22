@@ -184,8 +184,8 @@ struct DriveStrip: View {
         /// Words on the black row above the shutter (stacked layout).
         case words
 
-        /// Words in a capsule with the backing, as wide as the mode card above it, on the lower
-        /// edge of the picture (column layout).
+        /// Words in a capsule with the backing that fits them, centered under the mode card on
+        /// the lower edge of the picture (column layout; issue #293).
         case backedWords
 
         /// Symbols only, each turned upright: the stacked layout with the iPhone held sideways,
@@ -304,11 +304,12 @@ struct DriveStrip: View {
         case .words:
             fittedWords
         case .backedWords:
-            // The full width it is given, the words centered: a mode card above it has the same
-            // leading and trailing edges (docs/design/release-1.1-final.md, section 7).
+            // The capsule fits its words: it ends its padding past the first and last words'
+            // own shapes, and the stack it is in centers it under the mode card, never wider
+            // than the stack (docs/design/release-1.2.md, section 8; decision 173 (a), issue
+            // #293). Where the words don't fit, the scrolling row takes the width it is given.
             fittedWords
                 .padding(.horizontal, NopeSpace.xxs)
-                .frame(maxWidth: .infinity)
                 .nopeBackground(.backing, in: Capsule())
         case .symbols:
             // 8 points between the symbols' shapes, as between the words (design, 25.2); a

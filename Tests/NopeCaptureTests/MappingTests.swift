@@ -3,7 +3,7 @@ import Foundation
 import NopeCore
 import Testing
 
-@testable import NopeCapture
+@_spi(NopeInternals) @testable import NopeCapture
 
 struct FourCharacterCodeTests {
     @Test func roundTripsPrintableCodes() throws {

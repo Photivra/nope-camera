@@ -173,3 +173,95 @@ lines. The UI test bundles were built (`build-for-testing`) and not run.
 The first run was one region short in `DNGDetailFreeWriter.swift:496`, code this group did not change. That run left out the flag `docs/TESTING.md` gives for coverage runs, `-Xllvm -instrprof-atomic-counter-update-all`, without which parallel tests can lose counter updates. With the documented commands on the same commit and Simulator: the package's tests (2,117 in the main bundle, the 2 known issues the helpers record on purpose) and the app's unit tests passed, and `scripts/check-coverage.sh` passed at 100% of lines and regions in every module, `App/NopeUI/Logic` and `App/NopeUI/Configs`.
 
 No UI test was run: the group changes access attributes, comments, scripts and documents, and no code that runs. The UI test bundles compile. The whole UI suite runs on the release's final commit.
+
+## The five smaller modules, narrowed to the plan (2026-12-21)
+
+Built on branch `db-PK2`, from `db-MN` at `f3154815`.
+
+**The decision.** The maintainer's decision of 2026-12-21, "Narrow to the plan", settles the
+question left open under "Granularity" above. In NopeCapture, NopeDevelop, NopeSigning,
+NopeViewfinder and NopeWatchLink the stable tier keeps only each public type (and
+`platformKeyProvider()`, which the app calls), its initializers, its protocol conformances and the
+members those conformances require, the members that Photivra Nope Camera's non-test targets,
+`Examples/ExampleCamera` or `Tools/PackageConsumer` call (decision 196), and the items plan 5.1
+names (`ClaimGenerator.init(name:version:)`, `CoreLocationProvider`, `MotionGravitySource`,
+NopeViewfinder's views, NopeWatchLink's two ends and `WatchAppMessages`). Every other public
+member is marked `@_spi(NopeInternals)`; top-level declarations keep their "Stability: stable
+since 1.2." line, and members never had one. NopeCore is unchanged. No behavior changed.
+
+**Method.** Every public member that is neither an initializer nor a protocol witness was marked,
+then the package with its tests (`build-for-testing` of `NopeKit-Package`), the `NopeApp` scheme
+(`build-for-testing`, Debug, with the extensions, the watch app and `NopeUI`; and a Release build
+for `generic/platform=iOS`), `Examples/ExampleCamera` and `Tools/PackageConsumer` (both for
+`generic/platform=iOS`) were built, and what they needed went back to the stable tier.
+NopeViewfinder (`CameraPreviewView.swift`, `ColorTableMode.swift`), 11 package test files and
+`App/NopeApp/DebugTools/ContainerScan.swift` got `@_spi(NopeInternals) import NopeCapture`,
+`NopeDevelop` or `NopeSigning` where they use the moved members.
+
+**Counts** (from `scripts/package-api-baseline.txt`: types are top-level declarations and the
+outside types a module extends; members are every other entry; conformances are "Conforms to"
+items):
+
+| Module | Before: types / members / conformances | After |
+| --- | --- | --- |
+| NopeCapture | 14 / 64 / 41 | 14 / 48 / 41 |
+| NopeDevelop | 7 / 30 / 26 | 7 / 19 / 26 |
+| NopeSigning | 9 / 16 / 21 | 9 / 12 / 21 |
+| NopeViewfinder | 5 / 12 / 6 | 5 / 12 / 6 |
+| NopeWatchLink | 5 / 37 / 21 | 5 / 37 / 21 |
+
+31 members moved (16, 11, 4, 0, 0; listed in `docs/PACKAGE.md`), and the baseline went from 5,386
+to 5,355 items. `docs/api/` has 232 not-promised entries (201 before).
+
+**Stayed stable because the apps use them** (each confirmed by a build failure when marked):
+
+- `TemporaryFiles.sweep()`: the app and the Lock Screen camera at launch.
+- `WatchSessionLink.connect(to:)`: the watch app.
+- `PhoneWatchSession.activate()`, `burstGuard` and `serve(model:inbox:)`: the app. The build
+  stopped at `activate()`; `burstGuard` and `serve(model:inbox:)` are named on the lines after it
+  in `App/NopeApp/NopeApp.swift` (322, 338, 340) and were put back without a separate failing
+  build, then the build passed.
+- `View.viewfinderColorTable(_:)`, `MotionGravitySource.init(updateInterval:)`,
+  `ImageIOThumbnailer.init(maximumPixelSize:)` and the other initializers the three apps call are
+  initializers or views, stable by the rule.
+
+**Stayed stable for another reason:**
+
+- `TemporaryFiles.app`: the default value of the stable `ShareStaging.init(files:)` ("static
+  property 'app' cannot be used in a default argument value because it is SPI").
+- `PhoneWatchSession.appMessages` and `WatchSessionLink.appMessages`: no app target uses them, but
+  they are the only way to reach `WatchAppMessages`, which plan 5.1 names with the two ends, and
+  the NopeWatchLink article tells an app to register its messages there. **A call for the
+  maintainer:** if 5.1's `WatchAppMessages` was not meant to reach outside apps, both can move.
+- The members `WCSessionDelegate` declares optional (`session(_:didReceiveMessageData:replyHandler:)`,
+  `sessionReachabilityDidChange(_:)`) are kept with the required ones, as members the conformance
+  declares.
+
+**Couldn't move:** none. No member of these modules is a stored property of an `@Observable`
+type, so the limit PK hit with `CameraModel` didn't apply. `@_spi` on enum cases compiles; the
+cases of `TemporaryFiles.Folder` and `PhotoSigningError` moved, while both types, their
+conformances (`CaseIterable`, `RawRepresentable`, `Error`, `Equatable`, `Hashable`) and the
+synthesized members stay stable. **A call for the maintainer:** an outside app that switches over
+`PhotoSigningError` now needs a `default` arm or the SPI import.
+
+**Docs.** `docs/PACKAGE.md` describes the narrower rule and lists the 31 members. The NopeCapture
+DocC article named `CaptureSessionPreviewSource/connect(_:)`; it now names the preview source.
+`docs/BUILDING-YOUR-OWN-CAMERA.md`, `docs/BUILDING-AN-INTERFACE.md` and the other articles name
+none of the moved members (`ClaimGenerator(name:version:)` is an initializer).
+
+**Checks run**, on this branch's final code, on this Mac (Xcode 27.3):
+
+- `scripts/check-repo.sh`, `check-architecture.sh` and its test (96 cases), `check-security.sh`,
+  `check-no-ai.sh`, `check-brand.sh` and its test, `check-package-api.sh` and its test (15 cases),
+  `check-manual.sh`: pass.
+- `scripts/check-docs.sh <dd> --write`, then `check-docs.sh <dd>`: pass, 100% documentation
+  coverage, `docs/api/` matches the code.
+- Builds: `NopeApp` (`build-for-testing`, Debug; and Release for `generic/platform=iOS`),
+  `Examples/ExampleCamera` and `Tools/PackageConsumer` for `generic/platform=iOS`, plain imports
+  only.
+- Unit tests with coverage and `-Xllvm -instrprof-atomic-counter-update-all`, on the Simulator
+  "b9 iPhone 18 Pro": the package's 2,584 tests (2,117 + 260 + 97 + 69 + 21 + 20) passed, with the
+  two known issues the helpers record on purpose; the app's 691 unit tests passed.
+  `scripts/check-coverage.sh` passed at 100% of lines and regions in every module,
+  `App/NopeUI/Logic` and `App/NopeUI/Configs`.
+- No UI test was run: the change is access attributes, import attributes and documents.

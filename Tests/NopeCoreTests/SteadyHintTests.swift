@@ -120,6 +120,54 @@ struct SteadyHintTests {
         #expect(model.showsSteadyHint)
     }
 
+    /// Closing the hint (issue #258, decision 170 (a)) hides it until the shutter is fast enough
+    /// again, half a stop past the limit; it returns the next time the shutter is too slow. The
+    /// camera's own finding and the Show Steady Hint setting don't change.
+    @Test func closingTheHintLastsUntilTheShutterIsFastEnoughAgain() async {
+        let (model, _) = await makeModel()
+        await record(Self.dim, Self.dimSlow, in: model)
+        #expect(model.showsSteadyHint)
+        await model.send(.auto(.dismissSteadyHint))
+        #expect(!model.showsSteadyHint)
+        #expect(model.manual.showsSteadyHint, "the camera still finds the shutter slow")
+        #expect(model.saveSettings.showsSteadyHint, "Show Steady Hint is unchanged")
+        // Still slow, and within the half-stop margin: it stays closed.
+        await record(Self.dark(Self.handheldLimit * 3), Self.dark(Self.handheldLimit * 0.8), in: model)
+        #expect(!model.showsSteadyHint)
+        // Fast enough again, then too slow: it returns.
+        await record(Self.dark(Self.handheldLimit * 0.7), in: model)
+        #expect(!model.showsSteadyHint)
+        await record(Self.dark(Self.handheldLimit * 1.01), in: model)
+        #expect(model.showsSteadyHint)
+    }
+
+    /// Closing does nothing while the hint isn't wanted, so it never hides a later one in advance.
+    @Test func closingWithNoHintHidesNothingLater() async {
+        let (model, _) = await makeModel()
+        await record(Self.dim, in: model)
+        #expect(!model.showsSteadyHint)
+        await model.send(.auto(.dismissSteadyHint))
+        await record(Self.dimSlow, in: model)
+        #expect(model.showsSteadyHint)
+    }
+
+    /// A closing ends when the readings start over (Manual, Astro or a lens change), as the hint
+    /// does; and a hint that the camera stops finding, such as when the limit holds again, takes
+    /// the closing with it.
+    @Test func aClosingEndsWhenTheReadingsStartOver() async {
+        let (model, _) = await makeModel(lenses: [Fixtures.handheld, Fixtures.ultraWide])
+        await record(Self.dim, Self.dimSlow, in: model)
+        await model.send(.auto(.dismissSteadyHint))
+        #expect(!model.showsSteadyHint)
+        await model.send(.manual(.setEnabled(true)))
+        await model.send(.manual(.setEnabled(false)))
+        await record(Self.dim, Self.dimSlow, in: model)
+        #expect(model.showsSteadyHint)
+        await model.send(.auto(.dismissSteadyHint))
+        await model.send(.manual(.setEnabled(true)))
+        #expect(!model.manual.steadyHintDismissed, "Manual Controls end the closing")
+    }
+
     @Test func manualControlsNeverShowIt() async {
         let (model, _) = await makeModel()
         await record(Self.dim, Self.dimSlow, in: model)

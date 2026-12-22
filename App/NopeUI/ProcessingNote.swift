@@ -45,7 +45,7 @@ struct ProcessingNote: View {
         } header: {
             Text(
                 "What the Phone Does on This Lens", tableName: "Honesty", bundle: .module,
-                comment: "Heading in the processing note of a lens that can't save RAW: what the phone's camera does to the file. Honesty wording: a fluent speaker must review every translation before release.")
+                comment: "Heading in the processing note of a lens that can't save RAW: what the phone's camera does to the file. Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
         }
         Section {
             Group {
@@ -66,7 +66,7 @@ struct ProcessingNote: View {
         Text(
             "The phone's camera processes this file before Photivra Nope Camera receives it. The app can't turn that processing off.",
             tableName: "Honesty", bundle: .module,
-            comment: "Processing note of a lens that can't save RAW. Must not name any processing step: it says only that the phone processes the file and that the app can't turn it off. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.")
+            comment: "Processing note of a lens that can't save RAW. Must not name any processing step: it says only that the phone processes the file and that the app can't turn it off. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
     }
 
     /// What the app does to this lens's file and to the copies it develops from a RAW.
@@ -97,17 +97,17 @@ struct ProcessingNote: View {
             Text(
                 "Distortion correction: this lens lets apps turn it off, and Photivra Nope Camera does.",
                 tableName: "Honesty", bundle: .module,
-                comment: "Processing note and photo details: the lens lets the app turn off the camera's geometric distortion correction, which reshapes the picture. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English.")
+                comment: "Processing note and photo details: the lens lets the app turn off the camera's geometric distortion correction, which reshapes the picture. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.")
         case .leftOn:
             Text(
                 "Distortion correction: this lens lets apps turn it off, and Photivra Nope Camera leaves it on because Distortion Correction is on in Settings.",
                 tableName: "Honesty", bundle: .module,
-                comment: "Processing note and photo details: the lens lets the app turn off the camera's geometric distortion correction, which reshapes the picture, and the person turned on the Distortion Correction setting, so the app asked for the correction. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"Distortion Correction\" is the setting's name. Must not claim more than the English: the app asks for the correction, the camera applies it.")
+                comment: "Processing note and photo details: the lens lets the app turn off the camera's geometric distortion correction, which reshapes the picture, and the person turned on the Distortion Correction setting, so the app asked for the correction. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"Distortion Correction\" is the setting's name. Must not claim more than the English: the app asks for the correction, the camera applies it. Draft wording for the maintainer's review (decision 211, item A7). Honesty wording: a fluent speaker must review every translation before release.")
         case .notSwitchable:
             Text(
                 "Distortion correction: this lens doesn't let apps turn it off or report whether it's used, so its photos may be corrected for lens distortion.",
                 tableName: "Honesty", bundle: .module,
-                comment: "Processing note and photo details: the lens offers no switch for the camera's geometric distortion correction, which reshapes the picture. Keep \"may\": it isn't known whether the correction is applied.")
+                comment: "Processing note and photo details: the lens offers no switch for the camera's geometric distortion correction, which reshapes the picture. Keep \"may\": it isn't known whether the correction is applied. Honesty wording: a fluent speaker must review every translation before release.")
         }
     }
 }

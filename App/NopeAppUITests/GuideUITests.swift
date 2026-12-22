@@ -160,6 +160,25 @@ extension NopeAppUITests {
         XCTAssertTrue(guideCard(app).appears(timeout: 5))
     }
 
+    /// The page number grows at every text size, measured instead of judged by the audit's
+    /// Dynamic Type check (``NopeAppUITests/measuredDynamicTypeIdentifiers``, issue #375).
+    @MainActor
+    func testGuidePageNumberGrowsAtEveryTextSize() throws {
+        var areas: [CGFloat] = []
+        for category in Self.textSizeCategories {
+            let app = launchWithGuideCard(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
+            openGuideFromCard(app)
+            let number = app.staticTexts["guide.pageNumber"]
+            XCTAssertTrue(number.exists, "no page number at \(category)")
+            areas.append(number.frame.width * number.frame.height)
+            app.terminate()
+        }
+        XCTAssertEqual(areas.count, Self.textSizeCategories.count)
+        if let index = Self.firstSizeNotLarger(areas) {
+            XCTFail("the page number isn't larger at \(Self.textSizeCategories[index]) than at the size before (\(areas))")
+        }
+    }
+
     @MainActor
     func testGuideHasNinePagesAndOpenAnswersTheCard() throws {
         let app = launchWithGuideCard()

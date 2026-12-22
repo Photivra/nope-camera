@@ -19,6 +19,11 @@ import SwiftUI
 /// finger from lens to lens, and the lens changes once, on lift, with the haptic and the
 /// announcement a tap gives. Only the lens items take part; while the lens can't be changed
 /// (``LensBusyState``) no slide runs. A tap works as before.
+///
+/// A group of one lens that is in use, a device's only rear lens, is shown as the lens label
+/// (``LensInfoLabel``) in the group's place instead of a button: there is nothing to choose
+/// (issue #302; docs/design/release-1.2.md, section 3.3). While the front camera is in use, that
+/// one rear lens stays a button, not selected, so a tap returns to it.
 struct LensButtons: View {
     /// The lenses, in display order.
     let lenses: [Lens]
@@ -46,8 +51,18 @@ struct LensButtons: View {
         self.select = select
     }
 
-    /// The buttons.
+    /// The buttons, or the lens label for a one-lens group in use (``LensGroupContent``).
     var body: some View {
+        switch LensGroupContent.resolve(lenses, selectedID: selectedID) {
+        case .label(let lens):
+            LensInfoLabel(lens: lens)
+        case .buttons:
+            group
+        }
+    }
+
+    /// The buttons in their capsule group.
+    private var group: some View {
         Group {
             if isVertical {
                 VStack(spacing: 0) { buttons }
@@ -143,6 +158,10 @@ struct LensButton: View {
     /// turned upright, it keeps the lens group 44 points thick.
     @Environment(\.cameraUprightRotation) private var rotation
 
+    /// Whether Show No RAW on Lens Buttons is on (issue #267): with it off, a lens without RAW is
+    /// the one-line capsule too.
+    @Environment(\.showsNoRAWOnLensButtons) private var showsNoRAW
+
     /// Creates a lens button.
     ///
     /// - Parameters:
@@ -167,9 +186,10 @@ struct LensButton: View {
             .accessibilityShowsLargeContentViewer()
     }
 
-    /// The capsule for a lens with Bayer RAW, or the two-line lens item for one without.
+    /// The capsule for a lens with Bayer RAW, or the two-line lens item for one without while
+    /// Show No RAW on Lens Buttons is on (issue #267).
     @ViewBuilder private var styledButton: some View {
-        if lens.supportsBayerRAW {
+        if !LensNoRAWLabel.isShown(for: lens, isOn: showsNoRAW) {
             Button(action: action) {
                 title
                     .font(NopeFont.lens)
@@ -226,22 +246,98 @@ struct LensButton: View {
     }
 }
 
+/// A device's only rear lens while it is in use (issue #302; docs/design/release-1.2.md, section
+/// 3.3, decision 172): the lens's magnification, or its name, and "No RAW" under it where the
+/// lens can't save RAW, as text in the secondary label color on the backing used over the
+/// picture, with no capsule, in the frame the lens group takes. It is information, not a control:
+/// nothing to press, no selected state, no haptic and no slide, and the busy rule doesn't apply.
+///
+/// VoiceOver reads it as one static text, the lens's name with its magnification and "No RAW",
+/// and the reason as its hint; Voice Control has nothing to tap. The Large Content Viewer shows
+/// it.
+struct LensInfoLabel: View {
+    /// The lens.
+    let lens: Lens
+
+    /// Which way up the person holds the device: sideways the label is turned upright, as the
+    /// lens items are.
+    @Environment(\.cameraUprightRotation) private var rotation
+
+    /// Whether Show No RAW on Lens Buttons is on (issue #267).
+    @Environment(\.showsNoRAWOnLensButtons) private var showsNoRAW
+
+    /// Creates the label.
+    ///
+    /// - Parameter lens: The lens in use.
+    init(lens: Lens) {
+        self.lens = lens
+    }
+
+    /// The label.
+    var body: some View {
+        content
+            .foregroundStyle(NopeColor.labelSecondary)
+            .padding(.horizontal, NopeSpace.xs)
+            .frame(minHeight: NopeSize.lensItem)
+            .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.lensItemTwoLine, style: .continuous))
+            .frame(minHeight: NopeSize.minTarget)
+            .uprightUnit()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: LensName.string(for: lens)))
+            .accessibilityValue(spokenValue)
+            .accessibilityHint(lens.supportsBayerRAW ? Text(verbatim: "") : LensButton.noRAWHint)
+            .accessibilityAddTraits(.isStaticText)
+            .accessibilityShowsLargeContentViewer()
+            .accessibilityIdentifier("lensLabel")
+    }
+
+    /// The magnification, or the name, over "No RAW" for a lens without RAW while Show No RAW on
+    /// Lens Buttons is on (issue #267).
+    @ViewBuilder private var content: some View {
+        if !LensNoRAWLabel.isShown(for: lens, isOn: showsNoRAW) {
+            title.font(NopeFont.lens)
+        } else {
+            LensTwoLineLabel(title: title, isSideways: rotation.isSideways)
+        }
+    }
+
+    /// "1×", or the lens's name when it has no magnification.
+    private var title: Text {
+        Text(verbatim: LensName.magnificationLabel(for: lens) ?? LensName.string(for: lens))
+    }
+
+    /// What VoiceOver reads after the name: the magnification, and "No RAW" for a lens without
+    /// RAW.
+    private var spokenValue: Text {
+        let magnification = LensName.magnificationLabel(for: lens).map { Text(verbatim: $0) }
+        guard !lens.supportsBayerRAW else { return magnification ?? Text(verbatim: "") }
+        let noRAW = Text("No RAW", tableName: "Honesty", bundle: .module, comment: "Under a lens button: this lens can't save RAW. RAW is a file format name.")
+        guard let magnification else { return noRAW }
+        return Text("\(magnification), \(noRAW)", bundle: .module, comment: "VoiceOver value of a lens without RAW: its magnification, then No RAW, such as 2×, No RAW.")
+    }
+}
+
 /// The label of the two-line lens item: the magnification (or name) over "No RAW", with
 /// ``NopeSpace/lensLines`` (2 points) between the lines (docs/design/release-1.1-final.md,
-/// section 2; issue #219).
+/// section 2; issue #219), and at least ``NopeSpace/noRAWInset`` (4 points) between the text and
+/// the item's outline on each side (issue #266; docs/design/release-1.2.md, section 2.1).
 ///
 /// Upright, the item is at least 40 points wide with ``NopeSpace/xs`` each side, set by
-/// ``LensTwoLineStyle``. Sideways, the button is turned upright, so its width becomes the lens
-/// group's thickness: the label is 36 points wide (``NopeSize/lensItem``) and "No RAW" wraps at
-/// its space into "No" over "RAW", one string that the width wraps. The item grows along the row
-/// instead.
+/// ``LensTwoLineStyle``, and the label keeps 4 points above and below, so the item grows from 36
+/// to about 39 points, inside the 44-point row. Sideways, the button is turned upright, so its
+/// width becomes the lens group's thickness: the label is 36 points wide (``NopeSize/lensItem``)
+/// with 4 points each side, where "No RAW" would wrap to "No" over "RAW", so it says "RAW" struck
+/// through instead (``NoRAWForm``, ``NoRAWStruckText``). The item grows along the row instead.
 ///
-/// The label is drawn at most at the extra extra large text size, where the item measured 40
-/// points high (LensNoRAWUITests). At the extra extra extra large size the two fonts are 19 and
-/// 17 points (Apple Human Interface Guidelines, "Typography", the Dynamic Type sizes for iOS), so
-/// the two lines with the space between them would be about 45 points high, past the 44-point
-/// row. At the accessibility text sizes the scrolling layout's lens rows (``LensRows``) are used,
-/// at full size, and the Large Content Viewer shows both lines at every size.
+/// The label is drawn at most at the extra large text size. Its lines are a footnote and a
+/// caption 2 line: 15 and 13 points at that size, 17 and 15 at the next (Apple Human Interface
+/// Guidelines, "Typography", the Dynamic Type sizes for iOS). With the space between them and
+/// 4 points above and below, the item is about 43 points high at the extra large size and about
+/// 48 at the next, past the 44-point row (an estimate from SF's line height of about 1.19 times
+/// the size; LensNoRAWUITests measures it). Before 1.2.0 it was drawn up to the extra extra large
+/// size, with no space above and below. At the accessibility text sizes the scrolling layout's
+/// lens rows (``LensRows``) are used, at full size, and the Large Content Viewer shows both lines
+/// at every size.
 struct LensTwoLineLabel: View {
     /// The magnification, or the lens's name.
     let title: Text
@@ -265,17 +361,83 @@ struct LensTwoLineLabel: View {
 
     /// The label.
     var body: some View {
-        VStack(spacing: NopeSpace.lensLines) {
+        let form = NoRAWForm.resolve(isSideways: isSideways)
+        // The struck line runs a point past the word's frame, so the lines are a point further
+        // apart there and keep 2 points between the title and the line's end.
+        VStack(spacing: form == .struck ? NopeSpace.lensLines + NoRAWStrike.overshoot : NopeSpace.lensLines) {
             title
                 .font(NopeFont.lens)
-            Text("No RAW", tableName: "Honesty", bundle: .module, comment: "Under a lens button: this lens can't save RAW. RAW is a file format name.")
-                .font(NopeFont.readoutMode)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+            switch form {
+            case .words:
+                Text("No RAW", tableName: "Honesty", bundle: .module, comment: "Under a lens button: this lens can't save RAW. RAW is a file format name.")
+                    .font(NopeFont.readoutMode)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            case .struck:
+                NoRAWStruckText()
+                    .font(NopeFont.readoutMode)
+            }
         }
+        .padding(.vertical, NopeSpace.noRAWInset)
+        .padding(.horizontal, isSideways ? NopeSpace.noRAWInset : 0)
         .frame(width: isSideways ? min(sidewaysWidth, NopeSize.minTarget) : nil)
         .frame(minWidth: isSideways ? nil : NopeSize.lensItemMinWidth - 2 * NopeSpace.xs)
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+}
+
+/// "RAW" struck through, the short form of "No RAW" (issue #266; docs/design/release-1.2.md,
+/// section 2.2): the word in the label's font and color with one line from the text frame's lower
+/// leading corner to its upper trailing corner, a point past each end (``NoRAWStrike``), 1.5
+/// points thick or 2 with Bold Text. Drawn by the app, not a symbol or a glyph of the font. The
+/// line mirrors in a right-to-left layout.
+///
+/// Its name is unchanged: VoiceOver and Voice Control say "No RAW", and the Large Content Viewer
+/// shows the words.
+struct NoRAWStruckText: View {
+    /// Whether Bold Text is on: the line is thicker.
+    @Environment(\.legibilityWeight) private var legibilityWeight
+
+    /// Creates the struck "RAW".
+    init() {}
+
+    /// "No RAW", the name read and shown in place of the struck word.
+    static var name: Text {
+        Text("No RAW", tableName: "Honesty", bundle: .module, comment: "Under a lens button: this lens can't save RAW. RAW is a file format name.")
+    }
+
+    /// The struck word.
+    var body: some View {
+        // "RAW" is the file format's name, the same in every language the app ships
+        // (Honesty.xcstrings: "RAW is a file format name").
+        Text(verbatim: "RAW")
+            .lineLimit(1)
+            .fixedSize()
+            .overlay {
+                NoRAWStrikeShape()
+                    .stroke(.foreground, style: StrokeStyle(lineWidth: NoRAWStrike.lineWidth(isBoldText: legibilityWeight == .bold), lineCap: .butt))
+                    .flipsForRightToLeftLayoutDirection(true)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Self.name)
+            .accessibilityShowsLargeContentViewer { Self.name }
+    }
+}
+
+/// The line of ``NoRAWStruckText``, in the text's frame (``NoRAWStrike/ends(in:)``).
+struct NoRAWStrikeShape: Shape {
+    /// Creates the shape. It holds nothing: the line follows the frame it is drawn in.
+    init() {}
+
+    /// The line.
+    ///
+    /// - Parameter rect: The text's frame.
+    func path(in rect: CGRect) -> Path {
+        let ends = NoRAWStrike.ends(in: rect)
+        var path = Path()
+        path.move(to: ends.start)
+        path.addLine(to: ends.end)
+        return path
     }
 }
 
@@ -453,6 +615,9 @@ struct LensRows: View {
     /// Called with a lens's identifier when it is pressed.
     let select: (Lens.ID) -> Void
 
+    /// Whether Show No RAW on Lens Buttons is on (issue #267).
+    @Environment(\.showsNoRAWOnLensButtons) private var showsNoRAW
+
     /// Creates the rows.
     ///
     /// - Parameters:
@@ -482,7 +647,7 @@ struct LensRows: View {
                 // changed, unless it is the lens in use; no row is added or removed (issue #96).
                 .accessibilityLabel(Text(verbatim: LensName.string(for: lens)))
                 .accessibilityValue(value(of: lens) ?? Text(verbatim: ""))
-                .lensBusyControl(isSelected: isSelected, hint: detail(of: lens) == nil ? nil : LensButton.noRAWHint)
+                .lensBusyControl(isSelected: isSelected, hint: lens.supportsBayerRAW ? nil : LensButton.noRAWHint)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
                 .accessibilityInputLabels([Text(verbatim: LensName.string(for: lens))])
             }
@@ -497,11 +662,12 @@ struct LensRows: View {
         lens.magnification.map { Text(verbatim: $0.formatted(.number.precision(.fractionLength(0...1))) + "×") }
     }
 
-    /// "No RAW" under a lens that can't save RAW, or nothing.
+    /// "No RAW" under a lens that can't save RAW while Show No RAW on Lens Buttons is on (issue
+    /// #267), or nothing.
     ///
     /// - Parameter lens: The lens.
     private func detail(of lens: Lens) -> Text? {
-        lens.supportsBayerRAW
+        !LensNoRAWLabel.isShown(for: lens, isOn: showsNoRAW)
             ? nil
             : Text("No RAW", tableName: "Honesty", bundle: .module, comment: "Under a lens button: this lens can't save RAW. RAW is a file format name.")
     }
@@ -546,4 +712,11 @@ enum LensName {
     static func magnificationLabel(for lens: Lens) -> String? {
         lens.magnification.map { $0.formatted(.number.precision(.fractionLength(0...1))) + "×" }
     }
+}
+
+extension EnvironmentValues {
+    /// Whether Show No RAW on Lens Buttons is on (issue #267; docs/design/release-1.2.md, section
+    /// 2.3): the camera sets it from `NopeSettings.showsNoRAWOnLensButtons`, and the lens buttons,
+    /// the lens label, the lens rows and the pinch label read it. On where no camera sets it.
+    @Entry var showsNoRAWOnLensButtons = true
 }

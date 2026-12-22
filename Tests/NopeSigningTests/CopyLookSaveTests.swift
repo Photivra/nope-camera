@@ -23,12 +23,13 @@ struct LookFixtureRenderer: RAWRendering {
     }
 }
 
+extension SavePipelineTests {
 /// The metadata test of issue #358: with the largest look an app may give (a 64-point curve, a
 /// 65 × 65 × 65 table, a 255-byte profile name and the largest DNG look table size), the real save
 /// pipeline writes exactly the tags it writes with no look, in every format and with every
 /// optional item on, the RAW image data is the camera's byte for byte, and no file carries the
 /// profile name.
-@Suite(.serialized, .timeLimit(.minutes(2)))
+@Suite(.timeLimit(.minutes(2)))
 struct CopyLookSaveTests {
     /// The largest look the package accepts.
     static func largestLook() throws -> CopyLook {
@@ -115,6 +116,7 @@ struct CopyLookSaveTests {
         #expect(looked.files[.heif]?.data != plain.files[.heif]?.data)
         #expect(looked.files[.jpeg]?.data != plain.files[.jpeg]?.data)
     }
+}
 }
 
 extension CompatibilityCase {

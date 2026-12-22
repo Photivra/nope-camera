@@ -40,8 +40,8 @@ With a manual shutter or ISO, each line changes one value so the meter reads 0;
 
 ## Settings for another camera {#another}
 
-Choose the **{ui:Film or Sensor ISO}** and whether to **{ui:Calculate}** the shutter or
-aperture. The result, to a third of a stop, sits above the exact value.
+**{ui:Calculate}** the shutter, aperture or ISO from the other two. The result, to a third of
+a stop, sits above the exact value.
 
 ## The meter scale {#scale}
 

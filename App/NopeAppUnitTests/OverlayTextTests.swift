@@ -71,6 +71,23 @@ struct LiveReadoutTextTests {
         #expect(Set(pressures.map(LiveReadoutText.name(of:))).count == 5)
         #expect(LiveReadoutText.name(of: ExposureModeReading.locked) == "Locked")
     }
+
+    /// The readout is one VoiceOver item (owner's decision of 2026-12-21): its value speaks
+    /// every line, name then value, in the order the lines are drawn.
+    @Test func spokenValueReadsEveryLineInOrder() throws {
+        let rows = LiveReadoutText.rows(
+            for: SimulatedCaptureBackend.placeholderStats, lens: Self.lens, format: CaptureFormat(for: Self.lens, preference: .bayerRAWWhereAvailable),
+            savedFormats: [.raw])
+        let spoken = LiveReadoutText.spokenValue(of: rows)
+        var searchStart = spoken.startIndex
+        for row in rows {
+            let name = try #require(spoken.range(of: row.name, range: searchStart..<spoken.endIndex))
+            let value = try #require(spoken.range(of: row.value, range: name.upperBound..<spoken.endIndex))
+            searchStart = value.upperBound
+        }
+        #expect(spoken.contains("1/120 · ISO 100 · f/1.8 · Auto"))
+        #expect(LiveReadoutText.spokenValue(of: []).isEmpty)
+    }
 }
 
 @MainActor

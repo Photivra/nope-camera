@@ -101,6 +101,7 @@ struct AppConfigurationTests {
         #expect(values.whenSharing == .asSaved)
         #expect(!values.neutralFileNames)
         #expect(values.showsProcessedMarker)
+        #expect(values.showsNoRAWOnLensButtons)
         // Distortion Correction is off (decision 211, item A7, as decided by the maintainer on
         // 2026-12-19): processed photos are asked for as before the setting existed.
         #expect(!values.correctsDistortion)
@@ -234,6 +235,7 @@ struct AppConfigurationTests {
         #expect(capture.preferredBayerFormats == [])
         #expect(capture.processedContainer == .heifWhereAvailable)
         #expect(capture.preference == .bayerRAWWhereAvailable)
+        #expect(capture.frontLenses == .uncroppedOnly)
     }
 
     /// With the app's preference a lens with Bayer RAW always captures it, so no photo is ever

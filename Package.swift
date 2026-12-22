@@ -96,6 +96,10 @@ let package = Package(
                 .product(name: "SwiftASN1", package: "swift-asn1"),
             ],
             swiftSettings: strictSettings),
+        // The contrast measurement the UI tests' accessibility audits use, unit-tested without
+        // the app (issue #336); App/NopeCamera.xcodeproj builds its MeasuredContrast.swift into
+        // the UI test target too.
+        .testTarget(name: "ContrastMeasurementTests", swiftSettings: strictSettings),
         .testTarget(
             name: "NopeViewfinderTests", dependencies: ["NopeViewfinder", "NopeCapture", "NopeCore"],
             swiftSettings: strictSettings),

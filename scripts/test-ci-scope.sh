@@ -103,6 +103,19 @@ change docs/Media.xcassets/Contents.json; scope "an asset catalog outside App/" 
 change Package.resolved; scope "Package.resolved" true "$start" "$tip"
 change docs/Sources/notes.md docs/about-Sources.md docs/App/x.md; scope "documents whose paths contain Sources and App" false "$start" "$tip"
 change Sources/NopeKit/README.md; scope "a Markdown file in Sources/" true "$start" "$tip"
+# What the package-consumer and example-app jobs read (issues #202, #206): each is a full run,
+# so the jobs run for it.
+change Package.swift; scope "Package.swift" true "$start" "$tip"
+change Tools/PackageConsumer/Sources/PackageConsumer/ConsumerCamera.swift; scope "the outside consumer's source" true "$start" "$tip"
+change Tools/PackageConsumer/Package.swift; scope "the outside consumer's manifest" true "$start" "$tip"
+change Examples/ExampleCamera/ExampleCamera/ExampleApp.swift; scope "the example app's source" true "$start" "$tip"
+summary_has "the example app is in the app group" "app   Examples/ExampleCamera/ExampleCamera/ExampleApp.swift"
+change Examples/ExampleCamera/README.md; scope "a Markdown file in Examples/" true "$start" "$tip"
+summary_has "a Markdown file in Examples/ is in the app group" "app   Examples/ExampleCamera/README.md"
+change Examples/ExampleCamera/ExampleCamera.xcodeproj/project.pbxproj; scope "the example's project" true "$start" "$tip"
+change scripts/check-brand.sh; scope "the brand check" true "$start" "$tip"
+change scripts/third_party_notices.py; scope "the notices script the example's build runs" true "$start" "$tip"
+change docs/Examples/notes.md; scope "a document whose path contains Examples" false "$start" "$tip"
 
 # A moved file counts at its old and new path.
 g checkout -q --detach "$start"; mkdir -p "$repo/Sources/Moved"; g mv docs/guide.md Sources/Moved/guide.md
@@ -269,6 +282,16 @@ required "UI: canceled with app=false goes to the proof check" fail "proof check
 required "UI: an unknown result goes as failure" fail "proof check: ui-tests failure" "${proof[@]}" ui-tests success true neutral
 required "UI: the scope failed and the shards passed" pass "proof check: ui-tests success" "${proof[@]}" ui-tests failure "" success
 
+# A hot release run: a pass says that it was reduced and what it skipped; nothing else changes.
+hot() { NOPE_HOT_NOTE="16 of 836 UI tests ran." required "$@"; }
+hot "UI: a hot run that passed says it was reduced" pass "passed, reduced for a hot release" "${proof[@]}" ui-tests success true success
+for text in "16 of 836 UI tests ran." "This is not a full pass"; do
+  if grep -qF "$text" "$work/summary" && ! grep -qF "proof check" "$work/out"; then ok "UI: the hot run's summary says: $text"; else bad "UI: the hot run's summary says: $text"; fi
+done
+hot "UI: a hot run that failed goes to the proof check" fail "proof check: ui-tests failure" "${proof[@]}" ui-tests success true failure
+hot "UI: hot tests that didn't run go to the proof check" fail "proof check: ui-tests-ipad skipped" "${proof[@]}" ui-tests-ipad success true skipped
+hot "a check other than the UI's ignores the note" pass "Ran and passed." docs success true success
+
 # --- build.yml: every job follows the scope rule --------------------------------------------------
 # check_workflow <file>: every job but `scope` needs `scope`. A job that does work runs only when
 # `!cancelled()` and the scope didn't say app=false; a reporting job runs `if: always()` and
@@ -308,6 +331,10 @@ check_workflow() {
   for name in unit-tests docs ui-tests ui-tests-ipad ui-tests-watch; do
     grep -q "^$name"$'\037'".*"$'\037'"yes\$" "$work/jobs" || problems+=("$name must be a reporting job (scripts/ci-required.sh)")
   done
+  # The builds with no Simulator (issues #202, #206) are work jobs: they run on every full run.
+  for name in package-consumer example-app; do
+    grep -q "^$name"$'\037'".*"$'\037'"no\$" "$work/jobs" || problems+=("$name must be a work job of build.yml")
+  done
   if ((${#problems[@]} > 0)); then printf '%s\n' "${problems[@]}"; return 1; fi
 }
 
@@ -335,6 +362,8 @@ sed 's#scripts/ci-required.sh unit-tests #scripts/check-something.sh unit-tests 
 expect_workflow_fails "a required check that stops reporting" "$work/no-report.yml"
 sed "s#if: always()#if: success()#" "$workflow" >"$work/not-always.yml"
 expect_workflow_fails "a reporting job that doesn't always run" "$work/not-always.yml"
+awk '/^  example-app:$/ { skip = 1 } /^  # The UI tests are built once/ { skip = 0 } !skip' "$workflow" >"$work/no-example.yml"
+expect_workflow_fails "a missing example-app job" "$work/no-example.yml"
 
 if ((failures > 0)); then echo "$failures failed"; exit 1; fi
 echo "all passed"

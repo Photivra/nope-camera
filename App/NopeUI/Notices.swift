@@ -431,11 +431,24 @@ struct NoticeDismissButton: View {
     /// Hides the notice.
     let action: @MainActor () -> Void
 
+    /// The spoken name: ``title`` unless the notice names its own (the steady hint's "Close
+    /// Hint", issue #258).
+    let label: String
+
+    /// The names Voice Control answers to, the spoken name last.
+    let inputLabels: [String]
+
     /// Creates the button.
     ///
-    /// - Parameter action: Hides the notice.
-    init(action: @escaping @MainActor () -> Void) {
+    /// - Parameters:
+    ///   - label: The spoken name, or `nil` for ``title``.
+    ///   - inputLabels: Shorter names Voice Control also answers to, such as "Close"; the spoken
+    ///     name is always one.
+    ///   - action: Hides the notice.
+    init(label: String? = nil, inputLabels: [String] = [], action: @escaping @MainActor () -> Void) {
         self.action = action
+        self.label = label ?? Self.title
+        self.inputLabels = inputLabels + [self.label]
     }
 
     /// "Dismiss".
@@ -454,10 +467,11 @@ struct NoticeDismissButton: View {
                 .font(.body.weight(.semibold))
         }
         .buttonStyle(NopeIconButtonStyle(size: NopeSize.capsule))
-        .accessibilityLabel(Text(verbatim: Self.title))
+        .accessibilityLabel(Text(verbatim: label))
+        .accessibilityInputLabels(inputLabels.map { Text(verbatim: $0) })
         .accessibilityShowsLargeContentViewer {
             Label {
-                Text(verbatim: Self.title)
+                Text(verbatim: label)
             } icon: {
                 Image(systemName: "xmark")
             }

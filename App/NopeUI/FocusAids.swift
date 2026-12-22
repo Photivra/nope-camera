@@ -670,22 +670,30 @@ struct CameraHints: View {
     /// The camera model.
     let model: CameraModel
 
-    /// Whether "Hold it steady or use a tripod." shows (``SteadyHintPresence``).
-    let showsSteadyHint: Bool
+    /// Whether "Hold it steady or use a tripod." shows (``SteadyHintPresence``); its close
+    /// button sets it to `false`.
+    @Binding var showsSteadyHint: Bool
 
     /// Creates the hints.
     ///
     /// - Parameters:
     ///   - model: The camera model.
     ///   - showsSteadyHint: Whether "Hold it steady or use a tripod." shows.
-    init(model: CameraModel, showsSteadyHint: Bool) {
+    init(model: CameraModel, showsSteadyHint: Binding<Bool>) {
         self.model = model
-        self.showsSteadyHint = showsSteadyHint
+        _showsSteadyHint = showsSteadyHint
     }
 
     /// The hints that apply, or nothing.
     var body: some View {
-        SteadyHint(isShown: showsSteadyHint)
+        SteadyHint(isShown: showsSteadyHint) {
+            // Hidden at once, without the minimum time shown, which is for a hint that leaves on
+            // its own; the model then keeps it away until the shutter is fast enough again
+            // (issue #258, decision 170 (a)).
+            showsSteadyHint = false
+            let model = model
+            Task { await model.send(.auto(.dismissSteadyHint)) }
+        }
         if let lens = model.closeUpLens {
             CloseUpSuggestion(model: model, lens: lens)
         }
@@ -744,16 +752,38 @@ struct SteadyHintTiming: Equatable {
 }
 
 /// "Hold it steady or use a tripod.", while ``SteadyHintPresence`` says it shows; it comes and
-/// leaves with ``NopeMotion/fade``.
+/// leaves with ``NopeMotion/fade``. Its close button, "Close Hint" (Voice Control: "Close"),
+/// hides it until the shutter is fast enough again (issue #258; docs/design/release-1.2.md,
+/// section 4). It doesn't change Show Steady Hint in Settings.
 struct SteadyHint: View {
     /// Whether the hint shows (``SteadyHintPresence``).
     let isShown: Bool
 
+    /// Closes the hint.
+    let close: @MainActor () -> Void
+
     /// Creates the hint.
     ///
-    /// - Parameter isShown: Whether the hint shows.
-    init(isShown: Bool) {
+    /// - Parameters:
+    ///   - isShown: Whether the hint shows.
+    ///   - close: Closes the hint.
+    init(isShown: Bool, close: @escaping @MainActor () -> Void) {
         self.isShown = isShown
+        self.close = close
+    }
+
+    /// "Close Hint", the close button's spoken name (string 534).
+    static var closeLabel: String {
+        String(
+            localized: "Close Hint", bundle: .module,
+            comment: "VoiceOver label of the close button on a camera hint, such as \"Hold it steady or use a tripod.\". Closing hides the hint until it applies again.")
+    }
+
+    /// "Close", the close button's shorter Voice Control name.
+    static var closeVoiceControlName: String {
+        String(
+            localized: "Hint: Close", defaultValue: "Close", bundle: .module,
+            comment: "Voice Control name of the close button on a camera hint (say \"Tap Close\"). Keep it one short word.")
     }
 
     /// The sentence.
@@ -767,8 +797,11 @@ struct SteadyHint: View {
     var body: some View {
         Group {
             if isShown {
-                NoticeHint(systemImage: "hand.raised", sentence: Self.text, announces: false)
-                    .transition(.opacity)
+                NoticeHint(
+                    systemImage: "hand.raised", sentence: Self.text, announces: false, dismissLabel: Self.closeLabel,
+                    dismissInputLabels: [Self.closeVoiceControlName], dismiss: close
+                )
+                .transition(.opacity)
             }
         }
         .animation(NopeMotion.fade, value: isShown)
@@ -876,9 +909,9 @@ struct CloseUpSuggestion: View {
                 let model = model
                 Task { await model.send(.auto(.dismissCloseUpSuggestion)) }
             }
-            // Switch is dimmed with the lens controls while they can't be used (issue #96).
+            // Switch is disabled with the lens controls while they can't be used (issue #96), and
+            // keeps its look as they do (issue #303).
             .environment(\.drawsDisabledDimmed, busy.isDrawnDimmed)
-            .animation(NopeMotion.fade, value: busy)
             aboutButton
         }
     }
@@ -957,7 +990,7 @@ enum FastShutterText {
     static var scopeNote: Text {
         Text(
             "Used only while Manual Controls are off.", tableName: "Honesty", bundle: .module,
-            comment: "Note under the Fast Shutter row in Settings: the choice is used only while the app's Manual Controls are off. Manual Controls is the name of the app's button; use its translation. Must not claim more than the English.")
+            comment: "Note under the Fast Shutter row in Settings: the choice is used only while the app's Manual Controls are off. Manual Controls is the name of the app's button; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/SETTING-SCOPE.md). Honesty wording: a fluent speaker must review every translation before release.")
     }
 }
 
@@ -1020,7 +1053,7 @@ struct FastShutterSettingsView: View {
                     // showed in full (iPhone 18 Pro Simulator, iOS 27.2).
                     Text(
                         "Manual Controls are on, so this choice is not used now.", tableName: "Honesty", bundle: .module,
-                        comment: "First row of the Fast Shutter page in Settings while the app's Manual Controls are on: the choice is kept, but not used until Manual Controls are off. Manual Controls is the name of the app's button; use its translation. Must not claim more than the English.")
+                        comment: "First row of the Fast Shutter page in Settings while the app's Manual Controls are on: the choice is kept, but not used until Manual Controls are off. Manual Controls is the name of the app's button; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/SETTING-SCOPE.md). Honesty wording: a fluent speaker must review every translation before release.")
                         .accessibilityIdentifier("settings.fastShutter.notUsedNow")
                 }
             }
@@ -1039,12 +1072,12 @@ struct FastShutterSettingsView: View {
                 Text(
                     "Used only while Manual Controls are off. The camera keeps the shutter at least as fast as your choice while there is enough light, and uses a higher ISO to do it. In low light the shutter can be slower. Standard aims for a speed you can hold by hand.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "First paragraph of the Fast Shutter page in Settings. Manual Controls is the name of the app's button; use its translation. Standard is the name of the first choice. ISO is a standard name. Must not claim more than the English: the app sets a limit for the camera's auto exposure, which is lifted when there isn't enough light.")
+                    comment: "First paragraph of the Fast Shutter page in Settings. Manual Controls is the name of the app's button; use its translation. Standard is the name of the first choice. ISO is a standard name. Must not claim more than the English: the app sets a limit for the camera's auto exposure, which is lifted when there isn't enough light. Draft wording for the Honesty review (docs/design/SETTING-SCOPE.md). Honesty wording: a fluent speaker must review every translation before release.")
                     .font(.footnote)
                 Text(
                     "With Manual Controls on, this choice is not used. A shutter you set is used as set. A shutter on Auto is chosen by the camera.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Second paragraph of the Fast Shutter page in Settings. Manual Controls is the name of the app's button; use its translation. \"Auto\" is the word on a manual readout; use its translation. Must not claim more than the English.")
+                    comment: "Second paragraph of the Fast Shutter page in Settings. Manual Controls is the name of the app's button; use its translation. \"Auto\" is the word on a manual readout; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/SETTING-SCOPE.md). Honesty wording: a fluent speaker must review every translation before release.")
                     .font(.footnote)
             }
         }

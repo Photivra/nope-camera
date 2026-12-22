@@ -113,6 +113,45 @@ d=$(new_tree package-standard-store 2026-12-20 2026); mkdir -p "$d/Tests/NopeCor
 printf 'UserDefaults.standard.set(1, forKey: "x")\n' >"$d/Tests/NopeCoreTests/SomeTests.swift"; git -C "$d" add -A
 expect fail "a package unit test with the standard store" "$d" "a unit test uses a real UserDefaults store"
 
+# UI test targets hold only tests that launch the app (issue #336).
+d=$(new_tree ui-launch 2026-12-20 2026); mkdir -p "$d/App/NopeAppUITests"
+printf 'import XCTest\nfinal class LaunchUITests: XCTestCase {\n    func testIt() { XCUIApplication().launch() }\n}\n' >"$d/App/NopeAppUITests/LaunchUITests.swift"
+printf 'extension LaunchUITests {\n    func testMore() {}\n}\n' >"$d/App/NopeAppUITests/MoreUITests.swift"; git -C "$d" add -A
+expect pass "a UI test class that launches the app" "$d"
+d=$(new_tree ui-no-launch 2026-12-20 2026); mkdir -p "$d/App/NopeWatchUITests"
+printf 'import XCTest\nclass MathTests: XCTestCase {\n    func testSum() { XCTAssertEqual(1 + 1, 2) }\n}\n' >"$d/App/NopeWatchUITests/MathTests.swift"; git -C "$d" add -A
+expect fail "a UI test class that never launches the app" "$d" "MathTests.swift: a UI test class that never uses XCUIApplication"
+d=$(new_tree ui-no-launch-why 2026-12-20 2026); mkdir -p "$d/App/NopeAppUITests"
+printf 'import XCTest\n/// Launches no app: the rule takes an audit type only this target has.\nfinal class RuleTests: XCTestCase {\n    func testRule() {}\n}\n' >"$d/App/NopeAppUITests/RuleTests.swift"; git -C "$d" add -A
+expect pass "a UI test class that launches no app and says why" "$d"
+d=$(new_tree ui-no-launch-empty-why 2026-12-20 2026); mkdir -p "$d/App/NopeAppUITests"
+printf 'import XCTest\n/// Launches no app:\nfinal class RuleTests: XCTestCase {\n    func testRule() {}\n}\n' >"$d/App/NopeAppUITests/RuleTests.swift"; git -C "$d" add -A
+expect fail "a Launches no app comment with no reason" "$d" "RuleTests.swift: a UI test class that never uses XCUIApplication"
+
+# Fixed waits in UI tests are each explained (issue #334).
+d=$(new_tree sleep-explained 2026-12-20 2026); mkdir -p "$d/App/NopeAppUITests"
+printf '    // The message must stay.\n    // Fixed wait: nothing leaves on a timer, so time has to pass.\n    Thread.sleep(forTimeInterval: 5)\n    /// A doc line naming `Thread.sleep(forTimeInterval:)`.\n' >"$d/App/NopeAppUITests/AUITests.swift"; git -C "$d" add -A
+expect pass "an explained fixed wait, and one named in a comment" "$d"
+d=$(new_tree sleep-bare 2026-12-20 2026); mkdir -p "$d/App/NopeWatchUITests"
+printf '    // The animation ends.\n    _ = XCTWaiter().wait(for: [XCTestExpectation(description: "x")], timeout: 2)\n' >"$d/App/NopeWatchUITests/BUITests.swift"; git -C "$d" add -A
+expect fail "a fixed wait with no reason" "$d" "BUITests.swift:2:"
+d=$(new_tree sleep-reason-below 2026-12-20 2026); mkdir -p "$d/App/NopeAppIntentsUITests"
+printf '    try? await Task.sleep(for: .seconds(2))\n    // Fixed wait: a reason below the line doesn\x27t count.\n' >"$d/App/NopeAppIntentsUITests/CUITests.swift"; git -C "$d" add -A
+expect fail "a reason below the wait doesn't count" "$d" "CUITests.swift:1:"
+d=$(new_tree sleep-unit-test 2026-12-20 2026); mkdir -p "$d/App/NopeAppUnitTests"
+printf '    try await Task.sleep(for: .milliseconds(300))\n' >"$d/App/NopeAppUnitTests/DTests.swift"; git -C "$d" add -A
+expect pass "a unit test target's sleep is not a UI test's fixed wait" "$d"
+
+# The signing tests that run the save pipeline run one at a time (issue #379).
+d=$(new_tree save-serialized 2026-12-21 2026); mkdir -p "$d/Tests/NopeSigningTests"
+printf 'import Testing\nextension SavePipelineTests {\nstruct STests {\n    @Test func save() { _ = PhotoSaver.self }\n}\n}\n' >"$d/Tests/NopeSigningTests/STests.swift"
+printf 'import Testing\nstruct OtherTests {\n    @Test func sign() {}\n}\n' >"$d/Tests/NopeSigningTests/OtherTests.swift"
+printf 'struct Helper { let developer = RAWDeveloper.self }\n' >"$d/Tests/NopeSigningTests/Helper.swift"; git -C "$d" add -A
+expect pass "save pipeline tests inside the serialized suite, and helpers and other tests outside it" "$d"
+d=$(new_tree save-parallel 2026-12-21 2026); mkdir -p "$d/Tests/NopeSigningTests"
+printf 'import Testing\n@Suite(.serialized)\nstruct STests {\n    @Test func save() { _ = PhotoEncoder.self }\n}\n' >"$d/Tests/NopeSigningTests/STests.swift"; git -C "$d" add -A
+expect fail "save pipeline tests outside the serialized suite" "$d" "STests.swift: tests that run the save pipeline go inside"
+
 # The example app (Examples/ExampleCamera) bundles the notices with its own name: the two bundled
 # files name the app once, in their opening.
 named_notices() { # named_notices <tree>: the two bundled files name the app once, in their opening

@@ -360,12 +360,6 @@
     "Night mode is on." : {
       "comment" : "Siri's answer after nope.'s night mode was turned on."
     },
-    "Night Mode Off" : {
-      "comment" : "The name of the shortcut that turns nope.'s night mode off, in the Shortcuts app."
-    },
-    "Night Mode On" : {
-      "comment" : "The name of the shortcut that turns nope.'s night mode on, in the Shortcuts app."
-    },
     "No Delay" : {
       "comment" : "A choice of the Delay setting of nope.'s Take Photo action: take the photo at once."
     },
@@ -573,7 +567,7 @@
       "comment" : "A setting of nope.'s Take Bracket action: the exposure difference between neighboring photos, in stops."
     },
     "Stop" : {
-      "comment" : "Button on nope.'s Live Activity that stops interval shooting or the night sky helper's frames. Every photo already taken is saved."
+      "comment" : "Button of the question Siri asks before nope. stops interval shooting.\nButton on nope.'s Live Activity that stops interval shooting or the night sky helper's frames. Every photo already taken is saved."
     },
     "Stop Interval Shooting" : {
       "comment" : "The name of nope.'s action that stops a running series of interval photos, in the Shortcuts app."
@@ -604,7 +598,7 @@
       "extractionState" : "manual"
     },
     "Take Bracket" : {
-      "comment" : "The name of nope.'s action that takes a bracket: several separate photos at different exposures or focus positions, in the Shortcuts app."
+      "comment" : "The name of nope.'s action that takes a bracket: several separate photos at different exposures or focus positions, in the Shortcuts app.\nThe name of nope.'s action that takes an exposure bracket: several separate photos at different exposures, in the Shortcuts app."
     },
     "Take Photo" : {
       "comment" : "The name of nope.'s action that takes a photo, in the Shortcuts app and Siri."
@@ -1187,6 +1181,94 @@
     "Warning" : {
       "comment" : "VoiceOver name of the warning triangle on nope.'s Live Activity when its content may be out of date.",
       "extractionState" : "manual"
+    },
+    "Light" : {
+      "comment" : "The setting of nope.'s Turn the Light On or Off action: on or off.",
+      "extractionState" : "manual"
+    },
+    "On or Off" : {
+      "comment" : "The choice of nope.'s light and night mode actions: on or off.",
+      "extractionState" : "manual"
+    },
+    "Open Help" : {
+      "comment" : "The name of nope.'s action that opens nope.'s Help, its guide to every feature and setting, in Siri and the Shortcuts app. Help is the name of the screen.",
+      "extractionState" : "manual"
+    },
+    "Open Quick Start" : {
+      "comment" : "The name of nope.'s action that opens Quick Start, nope.'s short introduction to the camera, in Siri and the Shortcuts app. Quick Start is the name of the guide.",
+      "extractionState" : "manual"
+    },
+    "Opens nope.'s Help, the guide to every feature and setting. It changes nothing." : {
+      "comment" : "Describes nope.'s Open Help action in the Shortcuts app. Help is the name of the screen in nope.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Photivra Nope Camera's Help, the guide to every feature and setting. It changes nothing."
+          }
+        }
+      }
+    },
+    "Opens nope.'s Quick Start, a short introduction to the camera. It changes nothing." : {
+      "comment" : "Describes nope.'s Open Quick Start action in the Shortcuts app. Quick Start is the name of the guide in nope.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Photivra Nope Camera's Quick Start, a short introduction to the camera. It changes nothing."
+          }
+        }
+      }
+    },
+    "Set night mode to ${state}" : {
+      "comment" : "How nope.'s Set Night Mode action reads in the Shortcuts editor. ${state} is \"On\" or \"Off\". Keep ${state} unchanged.",
+      "extractionState" : "manual"
+    },
+    "Switch state: Off" : {
+      "comment" : "A choice of nope.'s light and night mode actions, also said to Siri, as in \"Turn off the light\". Use the word people say to Siri in this language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "Switch state: On" : {
+      "comment" : "A choice of nope.'s light and night mode actions, also said to Siri, as in \"Turn on the light\". Use the word people say to Siri in this language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        }
+      }
+    },
+    "Turn the Light On or Off" : {
+      "comment" : "The name of nope.'s action that turns the camera's steady light (the torch) on or off, in the Shortcuts app.",
+      "extractionState" : "manual"
+    },
+    "Turn the light ${state}" : {
+      "comment" : "How nope.'s Turn the Light On or Off action reads in the Shortcuts editor. ${state} is \"On\" or \"Off\". Keep ${state} unchanged.",
+      "extractionState" : "manual"
+    },
+    "Turns nope.'s steady light on or off. On opens nope.; the light turns off when nope. closes. Needs Assistant Access, in nope. › Settings › Privacy." : {
+      "comment" : "Describes nope.'s Turn the Light On or Off action in the Shortcuts app. The light is the torch beside the camera. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turns Photivra Nope Camera's steady light on or off. On opens the app; the light turns off when the app closes. Needs Assistant Access, in Photivra Nope Camera › Settings › Privacy."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

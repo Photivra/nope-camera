@@ -155,8 +155,8 @@ it is the one rule for every way of changing the lens: `.selectLens` does nothin
 false, `isBusyForPresets` is its negation (a preset may switch the lens), Siri's Switch Lens
 answers `ShortcutOutcome.lensBusy` ("Photivra Nope Camera is busy. The lens didn't change."), and Take Photo or
 Take Bracket with a lens answers `.busy` before switching. `NopeUI` disables every lens control
-but the lens in use (`LensBusy.swift`; docs/design/lens-while-busy.md): at once, drawn dimmed at
-once for a series and after `NopeMotion.busyDimDelay` (0.5 s) for a single photo.
+but the lens in use (`LensBusy.swift`; docs/design/lens-while-busy.md): at once, and without
+changing their look (issue #303), so only the shutter shows that a photo or series is in progress.
 
 The photo size follows the same rule (`CameraModel+PhotoSize.swift`; docs/design/lens-while-busy.md,
 section 9), because a new size restarts the camera too. `photoSizeChangeBlocker`
@@ -614,7 +614,8 @@ Take Photo also has a count (1 to 50): more than one takes a burst of exactly th
 with the burst's own loop (`takeBurst(frames:)`, the same `takeFrames` loop as the shutter's
 burst and astro runs), ending with `BurstEnd.countReached`. The other requests follow the same
 path: `SwitchLensIntent` (`.selectLens(_:)`, refused with `.lensBusy` while `canChangeLens` is
-false), `TurnOnLightIntent` and `TurnOffLightIntent`
+false), `SetLightIntent` with On or Off (and, out of the Shortcuts app's list since 1.2 but kept
+for shortcuts made with them, `TurnOnLightIntent` and `TurnOffLightIntent`)
 (`.setLight(isOn:)`, Q's `LightIntent.setTorch(_:)`), and `StartIntervalIntent` and
 `StopIntervalIntent` (`.startInterval(_:)` with an optional interval, count and duration in
 minutes; a duration makes the series stop after that time, `IntervalShortcut`; and
@@ -902,7 +903,8 @@ Guides and live aids drawn over the picture (issues #40, #47, #51, #52 and #207)
 and each its own switch in `NopeSettings.overlays` (`OverlayOptions`; Settings, "Viewfinder
 Overlays"; Grid, Level, Focus Peaking and the readout are also tiles in Q, and the live aids in
 Manual Tools).
-Nothing they show is written to a photo, stored or logged, and nothing takes touches.
+Nothing they show is written to a photo, stored or logged. Only the histogram, the false-color
+legend and the readout take a touch, to be moved (below); every other touch reaches the picture.
 
 - **Grid** (`GridStyle`): rule of thirds, 4 × 4 or a centered square (the golden ratio and
   golden spiral grids were removed in 1.0.0, issue #76). The lines come from `GridGeometry` in
@@ -955,6 +957,19 @@ Nothing they show is written to a photo, stored or logged, and nothing takes tou
   four a second) while the readout is shown; no second set of observations and no video. Hidden
   in clean view unless pinned (`OverlayOptions.pinsLiveReadout`, "Keep Readout in Clean View",
   `OverlayOptions.showsLiveReadout(inCleanView:)`).
+- **Moving the histogram, legend and readout** (issue #259; `docs/design/release-1.2.md`,
+  section 13, decision 171 (b)): each can be dragged after a touch and hold, or moved with the
+  Move actions, and stays where it is dropped. Where it may stay is decided in `NopeCore` by
+  `OverlayPlacement` (inside the picture, a margin from its edges, off every control and other
+  overlay; the nearest free place when dropped on one; steps of a tenth of the picture), with no
+  sizes of its own, so any interface can use it. The places are `OverlayOptions.places`
+  (`OverlayPlaces`): each overlay's center as fractions of the picture from its leading and top
+  edges, per `OverlayLayout` (stacked upright, stacked sideways, column), stored under one key
+  and so in presets and the Lock Screen camera's snapshot. A preset saved before 1.2.0 holds no
+  places and leaves them as they are; Factory Defaults clears them. In `NopeUI`,
+  `PictureOverlay`'s aids row keeps a slot for each overlay left where the app puts it, and
+  `MovableOverlaysLayer` draws all three over the rows, on their slots or at their places
+  (`MovableOverlayFrames`, in `App/NopeUI/Logic/`).
 
 ```
  NopeUI ViewfinderOverlays ── setNeeds / setShowsStats ──▶ CameraModel.live (LiveViewModel)

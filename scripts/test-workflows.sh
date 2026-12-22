@@ -525,6 +525,31 @@ cp "$codeql" "$work/codeql-write.yml"
 python3 -I -c 'import sys; p = sys.argv[1]; s = open(p).read(); open(p, "w").write(s.replace("  contents: read\n", "  contents: write\n", 1))' "$work/codeql-write.yml"
 if ! codeql_rules "$work/codeql-write.yml" >"$work/out" 2>&1; then pass "codeql.yml with contents: write fails"; else fail "codeql.yml with contents: write fails"; fi
 rm -f "$work/out"
+# The two builds with no Simulator in build.yml (issues #202, #206): on the same GitHub-hosted
+# image as the other macOS jobs, with no permissions or secrets of their own, and not required yet:
+# no reporting job needs them and scripts/ci-required.sh is never run for them (the release pull
+# request makes them required; docs/TESTING.md, "Continuous integration").
+build="$here/.github/workflows/build.yml"
+job_block() { awk -v j="  $1:" '$0 == j { on = 1; next } /^  [A-Za-z0-9_-]+:$/ { on = 0 } on' "$build"; }
+unit_runner=$(job_block unit-tests-run | sed -n 's/^    runs-on: //p')
+for job in package-consumer example-app; do
+  text=$(job_block "$job")
+  if [[ -n $text && $(sed -n 's/^    runs-on: //p' <<<"$text") == "$unit_runner" && $unit_runner == xcode-27 ]]; then
+    pass "build.yml's $job runs on the GitHub-hosted image of the other macOS jobs ($unit_runner)"
+  else fail "build.yml's $job runs on the GitHub-hosted image of the other macOS jobs"; fi
+  if grep -qE '^    permissions:|secrets' <<<"$text"; then fail "build.yml's $job has no permissions or secrets of its own"
+  else pass "build.yml's $job has no permissions or secrets of its own"; fi
+  if grep -qE "^    needs: .*\b$job\b|^      - $job\$|ci-required\.sh( --[a-z-]+)* $job " "$build"; then
+    fail "build.yml's $job is not required yet (no reporting job needs it)"
+  else pass "build.yml's $job is not required yet (no reporting job needs it)"; fi
+done
+# The pinning rule reads the new jobs too: an action by tag in one of them fails.
+awk -v sha="$sha" '/^  package-consumer:$/ { on = 1 } /^  example-app:$/ { on = 0 }
+  on && index($0, "actions/checkout@" sha) { sub("actions/checkout@" sha, "actions/checkout@v7") } { print }' "$build" >"$work/build-tag.yml"
+if ! grep -q 'actions/checkout@v7$\|actions/checkout@v7 ' "$work/build-tag.yml"; then fail "the unpinned case was made"
+elif rules "$work/build-tag.yml" >"$work/out" 2>&1; then fail "an action by tag in package-consumer fails"
+else pass "an action by tag in package-consumer fails"; fi
+rm -f "$work/out"
 for name in testflight.yml store-page.yml; do
   if grep -q 'environment: app-store' "$here/.github/workflows/$name"; then pass "$name runs its key job in app-store"; else fail "$name has no app-store job"; fi
 done
