@@ -630,6 +630,13 @@ struct LightMeterMeteringPicker: View {
     /// The camera model.
     let model: CameraModel
 
+    /// Creates the setting.
+    ///
+    /// - Parameter model: The camera model, whose manual controls hold the metering mode.
+    init(model: CameraModel) {
+        self.model = model
+    }
+
     /// The menu row.
     var body: some View {
         let manual = model.manual
@@ -664,6 +671,13 @@ struct LightMeterCalculatePicker: View {
     /// The text size, for the menu at the accessibility sizes.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    /// Creates the choice.
+    ///
+    /// - Parameter calculator: The group's choices.
+    init(calculator: LightMeterCalculator) {
+        self.calculator = calculator
+    }
+
     /// The segments, or the menu row.
     var body: some View {
         let picker = Picker(selection: $calculator.choices.calculates) {
@@ -694,9 +708,19 @@ struct LightMeterCalculatorMenu: View {
     /// The group's choices.
     @Bindable var calculator: LightMeterCalculator
 
-    /// Which value the menu gives: ``ManualControl/iso``, ``ManualControl/aperture`` or
-    /// ``ManualControl/shutter``.
+    /// Which value the menu gives: `ManualControl.iso`, `ManualControl.aperture` or
+    /// `ManualControl.shutter`.
     let value: ManualControl
+
+    /// Creates the menu.
+    ///
+    /// - Parameters:
+    ///   - calculator: The group's choices.
+    ///   - value: Which value the menu gives.
+    init(calculator: LightMeterCalculator, value: ManualControl) {
+        self.calculator = calculator
+        self.value = value
+    }
 
     /// The menu row.
     var body: some View {
