@@ -618,6 +618,9 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         device.isSubjectAreaChangeMonitoringEnabled = point.map { !$0.locks } ?? false
         applyWhiteBalance(controls.whiteBalance, to: device)
         #if DEBUG
+        let spot = controls.meteringSpot.map { "\($0.x),\($0.y)" } ?? "none"
+        let poi = controls.pointOfInterest.map { "\($0.point.x),\($0.point.y) exposes=\($0.exposes) locks=\($0.locks)" } ?? "none"
+        logger.debug("D5 metering applied: setting=\(String(describing: controls.metering), privacy: .private) spot=\(spot, privacy: .private) tap=\(poi, privacy: .private) exposure=\(String(describing: controls.exposure), privacy: .private)")
         probeExposure("D5 after controls", device)
         #endif
         return .success(())
