@@ -25,6 +25,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - HEIF copies are always 10-bit, and the HEIF Bit Depth choice is removed. An 8-bit choice saved in the settings or a preset is no longer used, so those copies become 10-bit and somewhat larger. JPEG copies stay 8-bit (#57).
 - Appearance: every theme name is one word or a dark version of one; Hot Pink is now Pink and Purple and Yellow is now Purple. Only the names change: a chosen theme and saved presets keep working. White now sits beside Standard (#298).
 - Help: the Last Photo and Appearance topics no longer mention version 1.0.
+- Help and website: the Standard File Tags topic ends with the exact tags, their values and the files that get each one.
 - Settings: the Live Activity switch's explanation names the Dynamic Island only for iPhones that have one (#282).
 - Siri and Shortcuts: the light and night mode each have one action with On or Off, Turn the Light On or Off and Set Night Mode, so Help and Quick Start fit Apple's limit of ten Siri shortcuts. The spoken phrases are unchanged, and shortcuts made with Turn On the Light, Turn Off the Light or the earlier Set Night Mode keep working (#195).
 - Siri and Shortcuts: interval shooting has one action, Start or Stop Interval Shooting, so the Light Meter's phrase fits the same limit. The spoken phrases are unchanged, the time between photos, the number of photos and the duration are settings of Start, and shortcuts made with Start Interval Shooting or Stop Interval Shooting keep working (#390).
