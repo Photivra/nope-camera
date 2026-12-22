@@ -247,9 +247,38 @@ With ProRes RAW, the line adds "· Lens data kept" (VT10a) and the viewfinder sh
 ## 4. Tools in Video
 
 Carry over unchanged: lens buttons, manual exposure (with the shutter shown also as a shutter
-angle at the current frame rate), focus and white balance (white balance is locked for ProRes RAW,
-as Apple requires: plan, 5.1), histogram, zebras, focus peaking, grid, level, Light Meter,
+angle at the current frame rate), focus and white balance (with ProRes RAW it holds a set value, as Apple
+requires: plan, 5.1; see Manual Controls in Video below), histogram, zebras, focus peaking, grid, level, Light Meter,
 overlays and their positions (#259), clean view, Night Mode, privacy cover.
+
+**Manual Controls in Video** (V31, decided 2026-12-22). The same button, readout row and dials
+as in Photo: exposure compensation, ISO, shutter, aperture, focus and white balance on the lower
+edge of the picture, each marked "A" or "M", then Manual Tools.
+
+**The rule** (the maintainer, 2026-12-22): manual controls get as much flexibility as possible. A
+manual control is limited in Video only where iOS, the lens or the recording format forces it,
+and then the control says so. The app adds no limit of its own.
+
+- **Every value can be changed while recording** (V31): exposure compensation, ISO, shutter,
+  focus and white balance. The readouts and dials are not dimmed during a recording (V26 dims
+  only what changes the file's format), and each change shows in the video. Turning Manual
+  Controls on or off, and Set All Controls to Auto in Manual Tools, stay available.
+- **The shutter readout shows its angle** beside the "A" or "M" mark ("1/60" with "180°" at 30
+  frames a second), so the readout keeps its width. The dial's title shows both.
+
+**The limits that remain, and what forces each:**
+
+| Control | Limit | Forced by |
+| --- | --- | --- |
+| Shutter | The dial offers every exposure time iOS accepts for the format at the chosen frame rate. **Assumption:** that stops at the frame's duration (1/30 s at 30 frames a second), since a longer exposure can't fit in one frame; VS1 measures the real range, and the dial follows what it finds, not this assumption | iOS and the frame rate |
+| ISO | The range of the video format, which can be narrower than the photo format's | iOS (`activeFormat`) |
+| White balance with ProRes RAW | No continuous Auto: the camera holds one set of gains (`setWhiteBalanceModeLocked(with:)`, plan 5.1). The value can still be chosen: the dial sets it before recording, and "Auto" there means measure the scene once and hold it. The readout shows the held value with "M", or "Held" after a one-time measure; it never says only "Locked". **Assumption:** the held value can also be changed during a recording by locking again with new gains; VS1 checks. The editor can change white balance afterward in any case, since ProRes RAW leaves it to the editor | Apple's requirement for ProRes RAW |
+| Aperture | "n/a" where the lens has a fixed aperture, as in Photo | The lens |
+| Focus | "n/a" on a lens with fixed focus, as in Photo | The lens |
+| Exposure compensation | As in Photo: it acts only while the camera sets ISO or shutter | How exposure works |
+
+Not manual controls, and unchanged: the format, resolution and frame rate can't change inside
+one file, and the lens buttons are dimmed while recording (V26).
 
 Not in Video: Burst, Bracket, Interval, Astro, Photo Size, copies settings (they are photo only).
 Their controls are hidden in Video, not dimmed.
@@ -376,7 +405,7 @@ The maintainer asked whether these work with video, and said yes to adding them.
 - **Live camera readout:** in Video it shows the shutter as speed and angle ("1/50 · 180°"),
   ISO, white balance, focus, the lens, frame rate and the format, plus the timecode while
   recording when Show Timecode is on. Values the camera sets itself are marked "Auto" as today;
-  white balance shows "Locked" with ProRes RAW (Apple requires it, plan 5.1). Same settings as
+  with ProRes RAW, white balance shows the held value (section 4, Manual Controls in Video). Same settings as
   photos (Q › Readout, Keep Readout in Clean View). Nothing is saved.
 - The Help topic "Histogram and Live Camera Readout" and "Camera screen" gain their Video
   sections (group VH).
