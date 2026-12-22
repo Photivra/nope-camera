@@ -21,7 +21,7 @@ public final class CaptureSessionPreviewSource: CameraPreviewSource, @unchecked 
     let rotation = PreviewRotation()
 
     /// Passes live video frames to a viewfinder that draws the picture itself; the session's
-    /// live view listens to it (``setPreviewFrameHandler(_:)``).
+    /// live view listens to it (``setPreviewFrameHandler(_:for:)``).
     let frameFeed = PreviewFrameFeed()
 
     /// The preview layer connected last, for converting viewfinder points. Main-actor
@@ -63,10 +63,14 @@ public final class CaptureSessionPreviewSource: CameraPreviewSource, @unchecked 
     ///
     /// It returns after the session has followed: the output is added or removed.
     ///
-    /// - Parameter handler: Called on the video queue for each frame, or `nil` to stop. A new
-    ///   handler replaces the earlier one.
-    @_spi(NopeInternals) public func setPreviewFrameHandler(_ handler: PreviewFrameHandler?) async {
-        await frameFeed.setHandler(handler)
+    /// - Parameters:
+    ///   - handler: Called on the video queue for each frame, or `nil` to stop. Each viewfinder has
+    ///     its own: the newest gets the frames, and when it stops, the one before gets them again.
+    ///   - viewer: The identity of the viewfinder the handler belongs to.
+    @_spi(NopeInternals) public func setPreviewFrameHandler(
+        _ handler: PreviewFrameHandler?, for viewer: ObjectIdentifier
+    ) async {
+        await frameFeed.setHandler(handler, for: viewer)
     }
 
     /// Converts a viewfinder point into the camera's coordinates with the connected layer's
