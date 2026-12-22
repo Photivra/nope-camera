@@ -394,6 +394,9 @@ struct LightMeterSheet: View {
             Text("at ISO 100 · reflected light", bundle: .module, comment: "Light Meter page, under the exposure value: the value is given for ISO 100 and measures the light reflected from the scene.")
                 .font(.subheadline)
                 .foregroundStyle(SecondaryText())
+                // Wraps rather than being cut beside Hold or Resume: the row takes the height
+                // the wrapped line needs (PR 392's audit found it cut to one line).
+                .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("lightMeterReading")
