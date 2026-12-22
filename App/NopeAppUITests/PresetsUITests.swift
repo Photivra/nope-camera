@@ -270,4 +270,63 @@ extension NopeAppUITests {
         XCTAssertEqual(problem.label, "Warning. Another preset has this name.")
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
     }
+
+    /// The icons of Rename and Delete under a swiped preset stand out from their buttons: none is
+    /// black with Standard, and in Night Mode and in another theme each button holds more than
+    /// its fill. A UI test, because the system draws these buttons only on a row swiped open.
+    @MainActor
+    func testASwipedPresetShowsItsButtonsIcons() throws {
+        useAppearance(.light)
+        for look in [[], ["-NopeSettings.isNightModeOn", "YES"], Self.theme("white"), Self.theme("darkGreen")] {
+            let app = launch("allow", extraArguments: look)
+            continuePastFirstRun(app)
+            openPresetsInSettings(app)
+            savePreset(app, named: "Astro")
+            app.buttons["Astro"].swipeLeft()
+            for name in ["Rename", "Delete"] {
+                let button = app.buttons[name].firstMatch
+                XCTAssertTrue(button.appears(timeout: 5), "\(look), \(name)")
+                settle()
+                let shades = try XCTUnwrap(middleShades(app, of: button), "\(look), \(name)")
+                XCTAssertGreaterThan(shades.brightest - shades.darkest, 80, "no icon: \(look), \(name), \(shades)")
+                if look.isEmpty { XCTAssertGreaterThan(shades.darkest, 20, "a black icon: \(name), \(shades)") }
+            }
+        }
+    }
+
+    /// The darkest and the brightest pixel in the middle half of an element, each as the mean of
+    /// its red, green and blue, from 0 to 255; the outer quarters, where the button's round
+    /// corners show the page, are left out. In Night Mode only red is lit, so the red
+    /// channel alone is read there.
+    ///
+    /// - Parameters:
+    ///   - app: The app.
+    ///   - element: The element, on screen.
+    /// - Returns: The two shades, or `nil` when the screen couldn't be read.
+    @MainActor
+    private func middleShades(_ app: XCUIApplication, of element: XCUIElement) -> (darkest: Int, brightest: Int)? {
+        let frame = element.frame.insetBy(dx: element.frame.width / 4, dy: element.frame.height / 4)
+        guard let whole = app.screenshot().image.cgImage, app.frame.width > 0 else { return nil }
+        let scale = CGFloat(whole.width) / app.frame.width
+        let cut = CGRect(
+            x: frame.minX * scale, y: frame.minY * scale, width: frame.width * scale, height: frame.height * scale
+        ).integral
+        guard let image = whole.cropping(to: cut), let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
+        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8,
+                bytesPerRow: image.width * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            return true
+        }
+        guard drawn else { return nil }
+        let shades = stride(from: 0, to: bytes.count, by: 4).map { index -> Int in
+            let (red, green, blue) = (Int(bytes[index]), Int(bytes[index + 1]), Int(bytes[index + 2]))
+            return green + blue == 0 ? red : (red + green + blue) / 3
+        }
+        guard let darkest = shades.min(), let brightest = shades.max() else { return nil }
+        return (darkest, brightest)
+    }
 }

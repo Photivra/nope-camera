@@ -171,11 +171,11 @@ struct PictureStylesSettingsView: View {
                     Text(verbatim: style.name)
                 }
                 .swipeActions {
-                    Button(role: .destructive) { styles.delete(style.id) } label: {
-                        Label { Text("Delete", bundle: .module, comment: "Deletes a picture style.") } icon: { Image(systemName: "trash") }
-                    }
-                    Button { startRenaming(style) } label: {
-                        Label { Text("Rename", bundle: .module, comment: "Renames a picture style.") } icon: { Image(systemName: "pencil") }
+                    NopeSwipeButton(
+                        Text("Delete", bundle: .module, comment: "Deletes a picture style."), systemImage: "trash", role: .destructive
+                    ) { styles.delete(style.id) }
+                    NopeSwipeButton(Text("Rename", bundle: .module, comment: "Renames a picture style."), systemImage: "pencil") {
+                        startRenaming(style)
                     }
                 }
                 .contextMenu {
