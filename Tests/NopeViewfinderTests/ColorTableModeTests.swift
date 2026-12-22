@@ -16,7 +16,7 @@ final class FakeFrameSource: PreviewFrameSource, @unchecked Sendable {
     /// The handler set last.
     private let handler = OSAllocatedUnfairLock<PreviewFrameHandler?>(initialState: nil)
 
-    func setPreviewFrameHandler(_ handler: PreviewFrameHandler?) async {
+    func setPreviewFrameHandler(_ handler: PreviewFrameHandler?, for viewer: ObjectIdentifier) async {
         self.handler.withLock { $0 = handler }
         requests.withLock { $0.append(handler != nil) }
     }
@@ -236,6 +236,52 @@ struct ColorTableModeTests {
         #expect(!host.isTableModeActive)
         await mode.settled()
         #expect(!source.frameFeed.wantsFrames)
+    }
+
+    /// The Light Meter's picture opens over the camera's and closes, with a picture style on in
+    /// both: the camera's picture must keep getting frames.
+    @Test func theCameraKeepsItsFramesWhenThePictureOverItCloses() async throws {
+        let source = CaptureSessionPreviewSource(session: AVCaptureSession())
+        let table = try identityTable()
+        let camera = ScreenHost(source: source)
+        camera.show(true)
+        camera.colorTable = table
+        let cameraMode = try #require(camera.tableMode)
+        await cameraMode.settled()
+
+        let meter = ScreenHost(source: source)
+        meter.show(true)
+        meter.colorTable = table
+        let meterMode = try #require(meter.tableMode)
+        await meterMode.settled()
+        #expect(source.frameFeed.wantsFrames)
+
+        meter.show(false)
+        meter.updateTableMode()
+        await meterMode.settled()
+        #expect(!meter.isTableModeActive)
+        #expect(camera.isTableModeActive)
+        #expect(source.frameFeed.wantsFrames)
+        #expect(source.frameFeed.deliver(try testFrame()))
+
+        camera.colorTable = nil
+        await cameraMode.settled()
+        #expect(!source.frameFeed.wantsFrames)
+    }
+
+    /// A page that opens with a style on makes its drawing view inside the page's animation; the
+    /// picture must not grow from nothing at the top left corner.
+    @Test func theDrawnPictureTakesItsSizeWithoutAnimating() async throws {
+        let host = ScreenHost(source: CaptureSessionPreviewSource(session: AVCaptureSession()))
+        host.frame = CGRect(x: 0, y: 0, width: 90, height: 120)
+        host.show(true)
+        let table = try identityTable()
+        UIView.animate(withDuration: 1) { host.colorTable = table }
+        let tableView = try #require(host.tableView)
+        #expect(tableView.frame == host.bounds)
+        #expect((tableView.layer.animationKeys() ?? []).isEmpty)
+        host.colorTable = nil
+        await host.tableMode?.settled()
     }
 
     @Test func aHostWithANewSourceStartsAFreshMode() async throws {

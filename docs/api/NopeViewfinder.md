@@ -119,17 +119,19 @@ protocol PreviewFrameSource : AnyObject, Sendable
 A preview handle that can send its live video frames to a handler: the capture session's,
 or a fake in the tests.
 
-## `PreviewFrameSource/setPreviewFrameHandler(_:)`
+## `PreviewFrameSource/setPreviewFrameHandler(_:for:)`
 
 internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
 
 ```swift
-func setPreviewFrameHandler(_ handler: PreviewFrameHandler?) async
+func setPreviewFrameHandler(_ handler: PreviewFrameHandler?, for viewer: ObjectIdentifier) async
 ```
 
-Starts or stops sending frames.
+Starts or stops sending frames to one viewfinder; the newest of several gets them.
 
-- Parameter handler: Called for each frame, or `nil` to stop.
+- Parameters:
+  - handler: Called for each frame, or `nil` to stop.
+  - viewer: The identity of the viewfinder the handler belongs to.
 
 ## `PreviewHost`
 
@@ -257,7 +259,14 @@ internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
 @MainActor func adopt(_ view: PreviewLayerView)
 ```
 
-Shows the layer's view, filling the host.
+Shows the layer's view, filling the host at once.
+
+The layer comes from a host of another size while a page opens or closes, often inside that
+page's own animation. With animations on, UIKit animates the view's new frame from the other
+host's size at the top left corner. Core Animation's implicit animations are turned off
+too (`CATransaction.setDisableActions(_:)`), for the layers the preview layer may hold of
+its own, which belong to no view (**assumption**, to be checked on a device). The layout is
+done here so that it falls inside the same transaction.
 
 - Parameter view: The shared preview layer's view.
 
@@ -812,7 +821,7 @@ Switches a viewfinder between the preview layer and the table mode.
 
 The mode is on while a table is set and the viewfinder is on screen. Turning it on asks the
 source for frames; turning it off stops them, so the video output leaves the session again
-unless an analysis needs it. The requests reach the source in the order they were made.
+unless an analysis or another viewfinder needs it. The requests reach the source in the order they were made.
 
 ## `TableMode/init(source:receiver:)`
 

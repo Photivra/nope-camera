@@ -71,6 +71,25 @@ struct ViewfinderTests {
         #expect(layers(in: camera) == [shared])
     }
 
+    /// Closing the Light Meter gives the layer back inside the page's animation; the picture must
+    /// be at its full size at once, not grow from the meter's small one.
+    @Test func theLayerTakesItsNewSizeWithoutAnimating() {
+        let source = CaptureSessionPreviewSource(session: AVCaptureSession())
+        let camera = ScreenHost(source: source)
+        camera.frame = CGRect(x: 0, y: 0, width: 300, height: 400)
+        let meter = ScreenHost(source: source)
+        meter.frame = CGRect(x: 0, y: 0, width: 90, height: 120)
+        camera.show(true)
+        meter.show(true)
+        let shared = layers(in: meter)[0]
+        #expect(shared.frame == meter.bounds)
+
+        UIView.animate(withDuration: 1) { meter.show(false) }
+        #expect(layers(in: camera) == [shared])
+        #expect(shared.frame == camera.bounds)
+        #expect((shared.layer.animationKeys() ?? []).isEmpty)
+    }
+
     @Test func aHostDropsTheLayerOfAnEarlierSource() {
         let first = CaptureSessionPreviewSource(session: AVCaptureSession())
         let second = CaptureSessionPreviewSource(session: AVCaptureSession())

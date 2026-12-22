@@ -85,6 +85,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `SaveSettings.showsPictureStyleSwipeHint` and `NopeSettings.setShowsPictureStyleSwipeHint(_:)` store whether the viewfinder shows the hint about swiping between picture styles; it is on by default (#362).
 
 ### Fixed
+- Light Meter: closing it with a picture style in use no longer leaves the camera's picture standing still. The meter's picture and the camera's shared one feed of frames, and closing the meter ended it for both (#362).
+- Light Meter: closing it shows the camera's picture at its full size at once; it grew from the top left corner (#184).
 - Light Meter: one tap on an item of Metering, or of a menu in the group for another camera, chooses it while the reading changes; on a device the menu was rebuilt with each new reading and Spot could not be chosen.
 - Live Camera Readout: it now shows on an iPhone whose camera keeps some processing features on, such as zero shutter lag. The list after Processing Off made the readout wider than the screen, so it was left out; long values now wrap.
 - The C2PA library is rebuilt from c2pa-rs 0.92.9, which clears the advisory in curve25519-dalek 4 (RUSTSEC-2026-0620); the three other accepted exceptions (rsa, chrono, proc-macro-error) still need changes in c2pa-rs and stay recorded in `c2pa-lib/README.md` (issue #315).

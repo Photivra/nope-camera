@@ -46,10 +46,12 @@ extension View {
 /// A preview handle that can send its live video frames to a handler: the capture session's,
 /// or a fake in the tests.
 protocol PreviewFrameSource: AnyObject, Sendable {
-    /// Starts or stops sending frames.
+    /// Starts or stops sending frames to one viewfinder; the newest of several gets them.
     ///
-    /// - Parameter handler: Called for each frame, or `nil` to stop.
-    func setPreviewFrameHandler(_ handler: PreviewFrameHandler?) async
+    /// - Parameters:
+    ///   - handler: Called for each frame, or `nil` to stop.
+    ///   - viewer: The identity of the viewfinder the handler belongs to.
+    func setPreviewFrameHandler(_ handler: PreviewFrameHandler?, for viewer: ObjectIdentifier) async
 }
 
 extension CaptureSessionPreviewSource: PreviewFrameSource {}
@@ -71,7 +73,7 @@ protocol TableFrameReceiving: AnyObject, Sendable {
 ///
 /// The mode is on while a table is set and the viewfinder is on screen. Turning it on asks the
 /// source for frames; turning it off stops them, so the video output leaves the session again
-/// unless an analysis needs it. The requests reach the source in the order they were made.
+/// unless an analysis or another viewfinder needs it. The requests reach the source in the order they were made.
 @MainActor
 final class TableMode {
     /// The preview handle whose frames to draw.
@@ -118,9 +120,10 @@ final class TableMode {
         let handler: PreviewFrameHandler? = shouldBeActive ? { @Sendable frame in receiver.receive(frame) } : nil
         let previous = pending
         let source = source
+        let viewer = ObjectIdentifier(self)
         pending = Task {
             await previous?.value
-            await source.setPreviewFrameHandler(handler)
+            await source.setPreviewFrameHandler(handler, for: viewer)
         }
         return isActive
     }
