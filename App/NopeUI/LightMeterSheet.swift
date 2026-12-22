@@ -341,9 +341,9 @@ struct LightMeterSheet: View {
     /// kept.
     ///
     /// A full-width system button, so it reads as a button and not a line of text (the
-    /// maintainer, 2026-12-22): bordered while the page follows the camera, and filled
-    /// (`.borderedProminent`, the "System" type of `NopeButtonStyles.swift`) while a reading is
-    /// held, so the held state is told apart by shape as well as by the word, never by color
+    /// maintainer, 2026-12-22): bordered while the page follows the camera, and filled with the
+    /// app's selected colors (`.borderedProminent`, the "System" type of `NopeButtonStyles.swift`)
+    /// while a reading is held, so the held state is told apart by shape as well as by the word, never by color
     /// alone. System styles keep Night Mode, Increase Contrast, Button Shapes and Dynamic Type;
     /// the large control size gives a target of at least 44 points.
     @ViewBuilder private var holdButton: some View {
@@ -379,7 +379,14 @@ struct LightMeterSheet: View {
         if held == nil {
             button.buttonStyle(.bordered)
         } else {
-            button.buttonStyle(.borderedProminent)
+            // The app's selected colors (``NopeColor/primaryActionFill`` with
+            // ``NopeColor/primaryActionLabel``), as `NopePrimaryActionStyle` uses: the system blue
+            // fill fails the contrast audit with white words, and night mode's red multiply drew
+            // the tinted label red on red. These keep black words on the red fill.
+            button
+                .buttonStyle(.borderedProminent)
+                .tint(NopeColor.primaryActionFill)
+                .foregroundStyle(NopeColor.primaryActionLabel)
         }
     }
 
