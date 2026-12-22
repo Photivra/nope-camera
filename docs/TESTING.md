@@ -1592,7 +1592,13 @@ other finding fails the test:
     view, shown whole in the recording, a taller popover (1000 points) and Settings as a sheet
     were each tried: the audit reported the same two findings every time, as it does for the
     switch's title on the iPhone and the iPad Pro, which the test already sets aside. No layout
-    change was kept;
+    change was kept.
+    The maintainer approved a third text in this test on 2026-12-22, for the Dynamic Type check
+    only: the page's first line, "Assistant Access is off, so Ask First is not used now."
+    (`settings.assistantAccess.notUsedNow`). One of six iPad results on GitHub's runners reported
+    it (build 51140403445), and none of 24 audits on a Mac did; what triggers it is not known.
+    `testAssistantAccessTitleGrowsAtEveryTextSize` measures the line at all nine text sizes, and
+    it is shown whole at the largest;
   - the Settings audits that walk every page, in night mode
     (`testNightModeSettingsScreensPassAccessibilityAudits`, and the same audit at the largest
     text size and right to left) and in the system appearance
@@ -3218,7 +3224,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Assistant Access | default (access off) | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testAssistantAccessPageDefault` |
 | Settings › Assistant Access | default (access off) | default | right to left | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testAssistantAccessPageRightToLeft` |
 | Settings › Assistant Access | default (access off) | default | right to left | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testAssistantAccessPageRightToLeft` |
-| Settings › Assistant Access | default (access off) | largest | left to right | light | iPad | all but (title's Dynamic Type and clipped-text findings set aside), contrast (iPad) | `NopeAppUITests/testAssistantAccessPageAtTheLargestTextSize` |
+| Settings › Assistant Access | default (access off) | largest | left to right | light | iPad | all but (title's Dynamic Type and clipped-text findings and the first line's Dynamic Type finding set aside), contrast (iPad) | `NopeAppUITests/testAssistantAccessPageAtTheLargestTextSize` |
 | Settings › Assistant Access | default (access off) | largest | left to right | light | iPhone | all (title's Dynamic Type and clipped-text findings set aside) | `NopeAppUITests/testAssistantAccessPageAtTheLargestTextSize` |
 | Settings › Assistant Access | default (access off), scrolled to the empty request list | largest | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testAssistantAccessPageAtTheLargestTextSize` |
 | Settings › Details in Each Photo | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |

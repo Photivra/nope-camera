@@ -1094,8 +1094,8 @@ final class NopeAppUITests: XCTestCase {
         return element.frame.maxY > edges.maxY - edges.height / 5
     }
 
-    /// Whether an issue is one of the two audit findings the owner set aside for 1.0.0, each on
-    /// one text in one test (docs/TESTING.md, "UI tests and accessibility audits"). The
+    /// Whether an issue is one of the audit findings the maintainer set aside, each on one text in
+    /// one test (docs/TESTING.md, "UI tests and accessibility audits"). The
     /// recordings show both texts whole; they are checked by hand on an iPad.
     ///
     /// - "Text clipped" on "Pinching to switch lenses is optional. The lens buttons do the
@@ -1108,6 +1108,9 @@ final class NopeAppUITests: XCTestCase {
     ///   Access switch's explanation ("Lets Siri, Shortcuts…"; the switch's row,
     ///   `settings.assistantAccess.switch`, combines it) in
     ///   `testAssistantAccessPageAtTheLargestTextSize`.
+    /// - On iPad only, in the same test, the Dynamic Type finding alone on the page's first line
+    ///   ("Assistant Access is off, so Ask First is not used now."), set aside for 1.2.0 after it
+    ///   was measured.
     ///
     /// Every other finding on these screens, and every finding on these texts elsewhere, still
     /// fails.
@@ -1121,6 +1124,9 @@ final class NopeAppUITests: XCTestCase {
         }
         if name.contains("testAssistantAccessPageAtTheLargestTextSize") {
             guard UIDevice.current.userInterfaceIdiom == .pad else { return false }
+            // The page's first line: this one check, measured instead by
+            // testAssistantAccessTitleGrowsAtEveryTextSize.
+            if issue.auditType == .dynamicType, element.identifier == "settings.assistantAccess.notUsedNow" { return true }
             return [.textClipped, .dynamicType].contains(issue.auditType)
                 && (element.identifier == "settings.assistantAccess.switch" || element.label.contains("Lets Siri, Shortcuts"))
         }
