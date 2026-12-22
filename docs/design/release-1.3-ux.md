@@ -431,8 +431,13 @@ new layout.
 - **Sideways iPhone:** as in 1.2.0, the layout stays as it is upright and only the symbols and
   words turn (seen on a screenshot of the app held sideways). The Photo and Video button stays in
   the lens row and its symbol turns with Switch Camera's (V27). The tally frame follows the
-  picture. Where the format line, "REC" and the time, and the audio meter go when the iPhone is
-  held sideways is not decided.
+  picture. **The words go in the bars beside the picture** (V32, decided 2026-12-22): a video
+  shown whole (V30) leaves a bar along each long side of the picture, 49 points deep on a
+  393-point iPhone. "REC" with the time, then the format line, turn and sit on one line in the
+  bar that is on top as the iPhone is held; the audio meter sits in the other bar. Nothing
+  covers the picture, and the shooting modes row's place stays empty in Video. With open gate
+  (4:3), which leaves no bars, they stay in their upright places and turn, as the RAW label
+  does. Drawn over a screenshot of the app held sideways, not run on a device.
 - **iPad:** the switch and the format line take the place of the shooting mode capsule (issue
   293); the format line can be one line at regular width. Settings › Video is a page of the
   Settings popover. Split View and Stage Manager: recording goes on while the window is resized.
@@ -707,7 +712,7 @@ Figure: [site-store.html](release-1.3/site-store.html).
 
 ## 14. Decisions for the maintainer, and what stays open
 
-Each is asked one at a time. V20 to V26 were answered on 2026-12-21, V27 to V31 on 2026-12-22.
+Each is asked one at a time. V20 to V26 were answered on 2026-12-21, V27 to V32 on 2026-12-22.
 
 | # | Question | Recommended | Other options |
 | --- | --- | --- | --- |
@@ -723,6 +728,7 @@ Each is asked one at a time. V20 to V26 were answered on 2026-12-21, V27 to V31 
 | V29 | Can the camera be set up as only a photo camera or only a video camera? (The maintainer's ask; four questions, each on a card.) | **Decided 2026-12-22:** Settings › Shooting Modes › Camera: Photo and Video, Photo Only, Video Only. Only the camera screen changes; actions for the other mode say why not; Video Only takes no photo while recording; Presets save it (part 1 section 1) | Also hiding the other mode's settings pages, or its Siri, Watch and Lock Screen actions; doing the action anyway; keeping Photo While Recording in Video Only; keeping it outside Presets |
 | V30 | How is an upright 16:9 video shown in the viewfinder? | **Decided 2026-12-22, as recommended:** whole, with a bar on each side (section 4) | Taller, running behind the controls; filling the photo area, cropped |
 | V31 | Can manual values be changed while recording? | **Decided 2026-12-22, as recommended:** yes, all of them; white balance stays locked for ProRes RAW (part 1 section 4) | Only focus and exposure compensation; nothing, with the readouts dimmed |
+| V32 | Where do "REC", the format line and the audio meter go when the iPhone is held sideways? | **Decided 2026-12-22, as recommended:** in the bars beside the picture (section 8) | In their upright places, turned, with the format line wrapping along the short edge |
 
 **Changes made to part 1 with the answers (2026-12-21):** the names of V25; "color" (also in the
 plan); the Live Aids places of V21; the dimming note of V26; a pointer from its settings table to
