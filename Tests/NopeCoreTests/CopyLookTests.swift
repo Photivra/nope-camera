@@ -29,7 +29,7 @@ struct CopyLookTests {
         let table = try Self.identityTable()
         let name = try ProfileName("Warm")
         let size = try DNGLookTableSize(hue: 36, saturation: 8, value: 16)
-        let look = CopyLook(toneCurve: curve, colorTable: table, profileName: name, dngLookTableSize: size)
+        let look = CopyLook(toneCurve: curve, colorTable: table, colorTableSpace: .displayP3, profileName: name, dngLookTableSize: size)
         #expect(look.toneCurve == curve && look.colorTable == table)
         #expect(look.profileName == name && look.dngLookTableSize == size)
         #expect(look.changesCopies)
@@ -38,12 +38,12 @@ struct CopyLookTests {
     @Test func onlyACurveThatBendsOrATableChangesTheCopies() throws {
         let identity = try ToneCurve(points: [ToneCurve.blackPoint, ToneCurve.whitePoint])
         let bent = try ToneCurve(points: [Point(input: 0, output: 0), Point(input: 0.5, output: 0.6), Point(input: 1, output: 1)])
-        #expect(!CopyLook(toneCurve: identity, colorTable: nil, profileName: nil, dngLookTableSize: nil).changesCopies)
-        #expect(CopyLook(toneCurve: bent, colorTable: nil, profileName: nil, dngLookTableSize: nil).changesCopies)
-        #expect(CopyLook(toneCurve: nil, colorTable: try Self.identityTable(), profileName: nil, dngLookTableSize: nil).changesCopies)
+        #expect(!CopyLook(toneCurve: identity, colorTable: nil, colorTableSpace: .displayP3, profileName: nil, dngLookTableSize: nil).changesCopies)
+        #expect(CopyLook(toneCurve: bent, colorTable: nil, colorTableSpace: .displayP3, profileName: nil, dngLookTableSize: nil).changesCopies)
+        #expect(CopyLook(toneCurve: nil, colorTable: try Self.identityTable(), colorTableSpace: .displayP3, profileName: nil, dngLookTableSize: nil).changesCopies)
         // The profile's name and size alone change no pixel: nothing writes them yet.
         let profileOnly = CopyLook(
-            toneCurve: nil, colorTable: nil, profileName: try ProfileName("Name"),
+            toneCurve: nil, colorTable: nil, colorTableSpace: .displayP3, profileName: try ProfileName("Name"),
             dngLookTableSize: try DNGLookTableSize(hue: 1, saturation: 2, value: 1))
         #expect(!profileOnly.changesCopies)
     }
@@ -51,7 +51,7 @@ struct CopyLookTests {
     @Test func theDevelopmentOptionsCarryTheLook() throws {
         var options = DevelopmentOptions.neutral
         #expect(options.look == .none && options.isNeutral)
-        options.look = CopyLook(toneCurve: nil, colorTable: try Self.identityTable(), profileName: nil, dngLookTableSize: nil)
+        options.look = CopyLook(toneCurve: nil, colorTable: try Self.identityTable(), colorTableSpace: .displayP3, profileName: nil, dngLookTableSize: nil)
         #expect(!options.isNeutral)
         #expect(options.look.colorTable != nil)
     }

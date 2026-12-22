@@ -121,6 +121,13 @@ public struct SettingsScreen: View {
     /// offered only where it can (issue #263).
     @Environment(\.openPhotosApp) private var openPhotosApp
 
+    /// The person's picture styles, or `nil` in the Lock Screen camera, which applies no style
+    /// (plan decision PS22): the Picture Styles row is then not shown.
+    @Environment(\.pictureStyles) private var pictureStyles
+
+    /// Where the picture style backup is made, or `nil`.
+    @Environment(\.pictureStyleStaging) private var pictureStyleStaging
+
     /// The manual, or `nil` when its file can't be read: Help's row, "?" and Learn More are then
     /// not drawn.
     private var manual: Manual? { ManualLibrary.bundled }
@@ -199,7 +206,8 @@ public struct SettingsScreen: View {
             offersRateOrReview: AboutScreen.rateURL(appStoreID: appStoreID) != nil,
             offersHelp: offersHelp && manual != nil,
             offersShutterSoundRow: allowsSilentCapture,
-            offersLastPhotoOpens: openPhotosApp != nil)
+            offersLastPhotoOpens: openPhotosApp != nil,
+            offersPictureStyles: pictureStyles != nil)
     }
 
     /// The list or the search results, in the navigation stack.
@@ -333,6 +341,10 @@ public struct SettingsScreen: View {
             FormatsSettingsView(settings: settings, deviceSupportsBayerRAW: deviceSupportsBayerRAW)
         case .copies:
             CopiesSettingsView(settings: settings)
+        case .pictureStyles:
+            if let pictureStyles {
+                PictureStylesSettingsView(settings: settings, styles: pictureStyles, staging: pictureStyleStaging)
+            }
         case .photoSize:
             PhotoSizeSettingsView(settings: settings, lenses: lenses, camera: camera)
         case .details:
@@ -380,6 +392,9 @@ public struct SettingsScreen: View {
                 .formats,
                 value: Text(verbatim: FormatsSettingsView.summary(of: settings, deviceSupportsBayerRAW: deviceSupportsBayerRAW)))
             pageRow(.copies, value: CopiesSettingsView.summary(of: settings))
+            if let pictureStyles {
+                pageRow(.pictureStyles, value: PictureStylesSettingsView.summary(of: settings, library: pictureStyles.library))
+            }
             if availability.offersPhotoSize {
                 pageRow(.photoSize, value: PhotoSizeSettingsView.summary(settings: settings, lenses: lenses))
             }

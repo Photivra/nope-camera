@@ -157,6 +157,10 @@
       "comment" : "Explanation of the Retake Interrupted Photos switch in Interval Shooting (issue #213). Must not claim more than the English.",
       "extractionState" : "manual"
     },
+    "A picture style is in use, so those copies also get it. A file from this lens never does." : {
+      "comment" : "Processing note of a lens that can't save RAW, while the person has a picture style in use (issue #362): the style goes on the HEIF and JPEG copies developed from a RAW, never on this lens's own file. Must not claim more than the English. Approved by the maintainer, 2026-12-21. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
     "A screen-size preview, not the full photo." : {
       "comment" : "Hint in the Last Photo viewer while the photo is zoomed in: what is shown is a screen-size preview held in memory, not the saved file. Honesty wording: must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
@@ -215,6 +219,10 @@
     },
     "After 3 minutes without a touch, the app pauses the camera to save battery. It never pauses during a series or a save, and a touch resumes it without taking a photo." : {
       "comment" : "Issue #179; docs/design/release-1.1.md, 37.3 and string 291. The period is the one the app uses (IdlePause.period). Must not claim more than the English: don't say a button resumes it. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "Also Save Unmodified" : {
+      "comment" : "Switch on Picture Styles: with a style in use, the copy without the style is saved too.",
       "extractionState" : "manual"
     },
     "Always kept" : {
@@ -330,6 +338,10 @@
     },
     "Developed by Photivra Nope Camera from the RAW, Standard look" : {
       "comment" : "In the photo details, the processing of a HEIF or JPEG file: the app developed it from the RAW with the Standard look (one overall tone curve).",
+      "extractionState" : "manual"
+    },
+    "Develops a styled copy with Apple's standard tone curve before the style, as most styles expect. Off, the style goes on the neutral development." : {
+      "comment" : "Explains the Tone Curve with Styles switch: when on, a copy with a picture style is first developed with Apple's standard contrast curve. Off, the style is applied to the copy developed with no curve. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "Different" : {
@@ -830,6 +842,10 @@
       "comment" : "Claim 29 in docs/research/privacy-claims.md (PHAccessLevel.addOnly); docs/PRIVACY.md, \"Last photo and its details\"; docs/design/device-feedback-1.0.md, section 1. Last Photo is the name of the spot beside the shutter; Photos and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
+    "Photivra Nope Camera comes with no picture styles and applies none unless you add one and choose it. A style changes only the HEIF and JPEG copies; the RAW is never changed. Its colors are applied in sRGB, so colors outside sRGB are clipped in the styled copy." : {
+      "comment" : "Issue #362, plan decisions PS1, PS2 and PS25; docs/PRIVACY.md, \"Picture styles\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF, JPEG and sRGB are names of file formats and a color space. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
+      "extractionState" : "manual"
+    },
     "Photivra Nope Camera contains no analytics, crash-reporting or advertising code, and collects no data." : {
       "comment" : "Claims 3 and 5 in docs/research/privacy-claims.md (Data Not Collected; privacy manifest). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
@@ -1228,6 +1244,14 @@
       "comment" : "Privacy note under the settings presets: presets are never synced or sent, but device backups (iCloud Backup or a computer) include them with the other settings (docs/PRIVACY.md, \"Settings presets\"). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
+    "Picture Style Name" : {
+      "comment" : "Switch on Details in Each Photo: whether a photo saved with a picture style names the style in its Content Credentials.",
+      "extractionState" : "manual"
+    },
+    "Picture Styles Only When You Choose" : {
+      "comment" : "Honesty heading: the app applies a picture style (a .cube color table the person imports) only when the person chooses one (issue #362). Approved by the maintainer, 2026-12-21.",
+      "extractionState" : "manual"
+    },
     "Preview for file browsers" : {
       "comment" : "Row in the photo details, under the RAW file: the small JPEG picture inside the RAW file that Finder, Files and other file browsers show as its thumbnail. Name it as a preview, never as the photo. Draft wording for the Honesty review (issue #131).",
       "extractionState" : "manual"
@@ -1520,6 +1544,10 @@
         }
       }
     },
+    "Swipe left or right on the camera to change the style. Only the HEIF and JPEG copies are styled; the RAW is never changed." : {
+      "comment" : "Footer under the picture style picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
     "Takes at most %lld photos. Needs up to %@ of storage." : {
       "comment" : "The estimate in Interval Shooting, for a series that stops after a time (issue #213): the most photos it can take, and the most storage they can take. The number is a count of photos; the placeholder is a size formatted by the system, such as \"8.7 GB\". Must not claim more than the English.",
       "extractionState" : "manual",
@@ -1730,6 +1758,10 @@
       "comment" : "In the photo details, under a signed photo's manifests: how to check a file. Names no product. Must be checked against the checker people are most likely to use before it ships. Draft wording for the Honesty review. \"should\": the wording of the checker people use isn't checked yet; c2patool reports the file as valid and the signer as untrusted. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
+    "Tone Curve with Styles" : {
+      "comment" : "Switch on Picture Styles: a copy with a picture style is developed with Apple's standard tone curve before the style.",
+      "extractionState" : "manual"
+    },
     "Try again." : {
       "comment" : "Sentence under \"No Photo Taken\" when taking the photo failed (issue #221, design string 405).",
       "extractionState" : "manual"
@@ -1830,6 +1862,14 @@
     },
     "While the camera is showing, the screen stays on for 30 minutes after your last touch or photo. Uses more battery. Not used while Battery Low shows." : {
       "comment" : "Explains the Keep Screen On switch. Battery Low is the camera's warning; use its translation. Must not claim more than the English: after 30 minutes the phone's Auto-Lock applies again; when the screen dims is the Dim After menu below it. Draft wording for the Honesty review (issues #97 and #119).",
+      "extractionState" : "manual"
+    },
+    "With a picture style in use and Sign Each Photo on, the Content Credentials name the style. Off, they say only that a style was applied." : {
+      "comment" : "Explains the Picture Style Name switch. Content Credentials is the name of the signature standard; Sign Each Photo is a switch in Settings. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "With a style in use, also saves the copy without the style, as a separate photo." : {
+      "comment" : "Explains the Also Save Unmodified switch: when on and a picture style is in use, the HEIF or JPEG copy without the style is saved too, as its own photo. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "With Compare on, Photivra Nope Camera takes a second photo with the phone's processing, only to show it next to yours. That photo is never saved, signed or shared, and it is discarded when you close the comparison. Only your own photo goes to Photos." : {

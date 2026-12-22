@@ -6,6 +6,7 @@ ONE FRAME. UNPROCESSED RAW.
 • No AI image processing in your RAW photos.
 • If a lens can't save unprocessed RAW, the app tells you before you shoot, unless you turn that marker off, and labels the photo.
 • You can also save HEIF or JPEG, or save them in place of the RAW: the app develops each copy from the same single frame, with no frames merged, and with noise reduction, sharpening and local tone mapping turned off.
+• Picture styles, if you choose: import your own .cube color looks for the HEIF and JPEG copies, and swipe between them on the camera. The app comes with none, and the RAW is never changed.
 
 NO NETWORK. NO TRACKING.
 • The app contains no networking code and makes no network connections. No analytics, no ads, no accounts.

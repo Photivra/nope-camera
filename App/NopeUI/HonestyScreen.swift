@@ -126,6 +126,12 @@ struct HonestyScreen: View {
                     "The HEIF and JPEG look in Settings changes only the copies Photivra Nope Camera develops from the RAW. The RAW itself is never changed by it.",
                     tableName: "Honesty", bundle: .module,
                     comment: "Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. Must not claim more than the English."))
+            HonestyStatement(
+                title: Text("Picture Styles Only When You Choose", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the app applies a picture style (a .cube color table the person imports) only when the person chooses one (issue #362). Approved by the maintainer, 2026-12-21."),
+                text: Text(
+                    "Photivra Nope Camera comes with no picture styles and applies none unless you add one and choose it. A style changes only the HEIF and JPEG copies; the RAW is never changed. Its colors are applied in sRGB, so colors outside sRGB are clipped in the styled copy.",
+                    tableName: "Honesty", bundle: .module,
+                    comment: "Issue #362, plan decisions PS1, PS2 and PS25; docs/PRIVACY.md, \"Picture styles\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF, JPEG and sRGB are names of file formats and a color space. Must not claim more than the English. Approved by the maintainer, 2026-12-21."))
             HonestyStatement(title: Text(SettingsText.honestyCloseUpFocus), text: closeUpFocusText)
                 .settingsRow(.honestyCloseUpFocus)
                 .accessibilityFocused($isCloseUpEntryFocused)

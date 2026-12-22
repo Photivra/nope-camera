@@ -538,6 +538,42 @@ public final class NopeSettings {
         storeSave()
     }
 
+    /// Chooses the picture style for the HEIF and JPEG copies, or None, and saves the choice
+    /// (plan decisions PS6 and PS7). The interface passes what ``PictureStyleLibrary/step(_:from:)``
+    /// returns for a swipe, or the person's pick in the format menu or Settings.
+    ///
+    /// - Parameter id: The style's identifier, or `nil` for None.
+    public func setChosenPictureStyle(_ id: PictureStyleID?) {
+        save.chosenPictureStyle = id
+        storeSave()
+    }
+
+    /// Sets Tone Curve with Styles (plan decision PS24), and saves the change.
+    ///
+    /// - Parameter isOn: Whether a styled copy gets the standard tone curve first.
+    public func setToneCurveWithStyles(_ isOn: Bool) {
+        save.toneCurveWithStyles = isOn
+        storeSave()
+    }
+
+    /// Sets Also Save Unmodified (plan decision PS23), and saves the change.
+    ///
+    /// - Parameter isOn: Whether the unmodified copy is saved beside a styled one.
+    public func setAlsoSaveUnmodified(_ isOn: Bool) {
+        save.alsoSaveUnmodified = isOn
+        storeSave()
+    }
+
+    /// Sets whether a styled photo names its picture style (plan decision PS8, the switch on
+    /// Details in Each Photo), and saves the change.
+    ///
+    /// - Parameter isOn: Whether a styled photo names its style. See
+    ///   ``MetadataSettings/namesPictureStyle``.
+    public func setNamesPictureStyle(_ isOn: Bool) {
+        save.metadata.namesPictureStyle = isOn
+        storeSave()
+    }
+
     /// How the HEIF and JPEG copies are encoded. ``DevelopedFileOptions/init()`` by default.
     public var fileOptions: DevelopedFileOptions {
         save.fileOptions

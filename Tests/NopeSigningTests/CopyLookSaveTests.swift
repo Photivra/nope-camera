@@ -46,7 +46,7 @@ struct CopyLookSaveTests {
             entries.append(.init(red: Float(blue) / last, green: Float(green) / last, blue: Float(red) / last))
         } } }
         return CopyLook(
-            toneCurve: curve, colorTable: try ColorLookupTable(size: size, entries: entries),
+            toneCurve: curve, colorTable: try ColorLookupTable(size: size, entries: entries), colorTableSpace: .displayP3,
             profileName: try ProfileName(Self.longestName),
             dngLookTableSize: try DNGLookTableSize(
                 hue: DNGLookTableSize.hueRange.upperBound, saturation: DNGLookTableSize.saturationRange.upperBound,

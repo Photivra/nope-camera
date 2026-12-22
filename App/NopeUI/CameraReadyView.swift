@@ -206,6 +206,22 @@ struct CameraReadyView: View {
     /// What assistants did since the app opened, for the hint that takes the guide card's place.
     @Environment(\.assistantSession) private var assistantSession
 
+    /// The person's picture styles, which a sideways swipe steps through, or `nil` where none
+    /// are offered (the Lock Screen camera, plan decision PS22).
+    @Environment(\.pictureStyles) private var pictureStyles
+
+    /// Whether a swipe with no style turned on shows the hint (the app's configuration, PS19).
+    @Environment(\.showsNoPictureStyleHint) private var showsNoPictureStyleHint
+
+    /// Opens Settings at a page, for the picture style hint's button.
+    @Environment(\.openSettingsAt) private var openSettingsAt
+
+    /// Whether the picture style hint shows (PS19): until it is closed.
+    @State private var showsPictureStyleHint = false
+
+    /// How many times a swipe or action changed the picture style, for the haptic.
+    @State private var pictureStyleChanges = 0
+
     /// Whether the Interval sheet is shown (the selected Interval word, or the interval card).
     @State private var showsIntervalSettings = false
 
@@ -397,7 +413,8 @@ struct CameraReadyView: View {
                 FormatDetailsSheet(
                     settings: settings, format: format,
                     deviceSupportsBayerRAW: model.capabilities?.supportsBayerRAW ?? true,
-                    distortionCorrection: model.selectedLensDistortionCorrection ?? .notSwitchable)
+                    distortionCorrection: model.selectedLensDistortionCorrection ?? .notSwitchable,
+                    appliesPictureStyle: model.saveSettings.pictureStyle != nil)
                     .nightModeStyle(isNightMode)
                     .frame(idealWidth: 420, idealHeight: 560)
                     // Opaque: a translucent sheet or popover lets the live picture through and
@@ -823,7 +840,8 @@ struct CameraReadyView: View {
         {
             FormatChip(
                 format: format, savedFormats: settings.selectedFormats(deviceSupportsBayerRAW: format.isBayerRAW),
-                showsProcessedMarker: settings.showsProcessedMarker
+                showsProcessedMarker: settings.showsProcessedMarker, styleName: PictureStyleText.statusName(
+                    .of(applied: model.saveSettings.pictureStyle?.name, chosen: settings.save.chosenPictureStyle, hasLibrary: pictureStyles != nil))
             ) {
                 showsFormats = true
             }
@@ -1291,6 +1309,7 @@ struct CameraReadyView: View {
                 }
             }
             modeCards
+            pictureStyleHint
             guideCard
             if showsControls, model.manual.isEnabled, !hidesReadouts {
                 // Each readout is a tile with its own backing (docs/design/screens/camera-manual).
@@ -1319,7 +1338,42 @@ struct CameraReadyView: View {
     private var showsOtherBottomCard: Bool {
         ModeCardState.current(model, endedBurst: nil, showsControls: showsControls) != nil
             || openControl != nil || showsExposureDial || model.showsSteadyHint || model.closeUpLens != nil
-            || model.comparisonAppliesToNextPhoto || assistantSession?.notice != nil
+            || model.comparisonAppliesToNextPhoto || assistantSession?.notice != nil || showsPictureStyleHint
+    }
+
+    /// The hint a sideways swipe shows while no picture style is turned on (PS19).
+    @ViewBuilder private var pictureStyleHint: some View {
+        if showsPictureStyleHint, pictureStyles != nil {
+            PictureStyleHintCard {
+                showsPictureStyleHint = false
+                openSettingsAt?(.pictureStyles)
+            } close: {
+                showsPictureStyleHint = false
+            }
+        }
+    }
+
+    /// Steps to the next or previous picture style (plan decisions PS6 and PS7), from a swipe
+    /// or a VoiceOver action, or shows the hint when none is turned on. The choice is saved, and
+    /// applies from the next photo; VoiceOver announces the new style and a haptic confirms it.
+    ///
+    /// - Parameter step: The direction.
+    private func stepPictureStyle(_ step: PictureStyleStep) {
+        guard let pictureStyles else { return }
+        let library = pictureStyles.library
+        switch PictureStyleSwipe.outcome(
+            of: step, library: library, current: settings.save.chosenPictureStyle, showsHint: showsNoPictureStyleHint)
+        {
+        case .choose(let id):
+            settings.setChosenPictureStyle(id)
+            pictureStyleChanges += 1
+            let name = id.flatMap { library.style($0)?.name }
+            AccessibilityNotification.Announcement(PictureStyleText.announcement(name: name)).post()
+        case .showHint:
+            showsPictureStyleHint = true
+        case .none:
+            break
+        }
     }
 
     /// The running or chosen mode's card (BUILD-SPEC.md, 3.5, ``ModeCards``).
@@ -1456,17 +1510,24 @@ struct CameraReadyView: View {
                     swipe: { height in Task { await model.send(.setCleanView(height > 0)) } },
                     allowsPinch: pinchSwitchesLenses,
                     pinchChanged: { pinch.change(scale: $0, model: model, isAvailable: pinchSwitchesLenses) },
-                    pinchEnded: { pinch.end(model: model, labelSeconds: pinchLabelSeconds) }))
+                    pinchEnded: { pinch.end(model: model, labelSeconds: pinchLabelSeconds) },
+                    styleSwipe: { stepPictureStyle($0) }))
             // A pinch that can no longer switch lenses (a photo started, Q opened) stops at once.
             .onChange(of: pinchSwitchesLenses) { _, isAvailable in
                 if !isAvailable { pinch.cancel() }
             }
+            .sensoryFeedback(NopeHaptic.lensChanged, trigger: pictureStyleChanges)
             .environment(\.layoutDirection, .leftToRight)
     }
 
     /// The viewfinder's VoiceOver, Voice Control and Switch Control actions: the same as a tap
     /// in the middle and the lock button (issue #68, "VoiceOver viewfinder actions").
     @ViewBuilder private var viewfinderActions: some View {
+        // The swipe's equal path (plan 4.4): Next Style and Previous Style, while a style is on.
+        if let pictureStyles, !pictureStyles.library.enabledStyles.isEmpty {
+            Button { stepPictureStyle(.next) } label: { PictureStyleText.nextStyle }
+            Button { stepPictureStyle(.previous) } label: { PictureStyleText.previousStyle }
+        }
         if model.manual.capabilities.supportsTapToFocus {
             Button {
                 Task { await model.send(.auto(.focusAndExpose(at: .center))) }
