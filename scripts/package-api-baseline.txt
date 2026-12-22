@@ -103,9 +103,11 @@ NopeCapture	TemporaryFiles/Folder	: RawRepresentable
 NopeCapture	TemporaryFiles/Folder	: Sendable
 NopeCapture	TemporaryFiles/Folder	: SendableMetatype
 NopeCapture	TemporaryFiles/Folder	enum Folder
+NopeCapture	TemporaryFiles/Folder/share	case share
 NopeCapture	TemporaryFiles/app	static let app: TemporaryFiles
 NopeCapture	TemporaryFiles/init(root:)	init(root: URL = FileManager.default.temporaryDirectory)
 NopeCapture	TemporaryFiles/sweep()	func sweep()
+NopeCapture	TemporaryFiles/url(of:)	func url(of folder: Folder) -> URL
 NopeCore	ApertureRange	: Equatable
 NopeCore	ApertureRange	: Sendable
 NopeCore	ApertureRange	: SendableMetatype

@@ -6764,7 +6764,7 @@ staged while the device is locked. The share folder uses complete protection
 
 ## `TemporaryFiles/Folder/share`
 
-public (SPI, not promised), declared in `Sources/NopeCapture/TemporaryFiles.swift`
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
 
 ```swift
 case share
@@ -6951,7 +6951,7 @@ extension). Run once at launch, before the camera starts.
 
 ## `TemporaryFiles/url(of:)`
 
-public (SPI, not promised), declared in `Sources/NopeCapture/TemporaryFiles.swift`
+public, declared in `Sources/NopeCapture/TemporaryFiles.swift`
 
 ```swift
 func url(of folder: Folder) -> URL
