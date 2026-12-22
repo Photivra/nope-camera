@@ -220,6 +220,16 @@ expect fail "Xcode project without a privacy manifest" "$d"
 d=$(new_tree); mkdir -p "$d/App.xcodeproj"; printf '<plist><dict>\n<key>NSPrivacyTracking</key>\n<false/>\n<key>NSPrivacyTrackingDomains</key><array/>\n</dict></plist>\n' >"$d/PrivacyInfo.xcprivacy"
 expect pass "privacy manifest with no tracking" "$d"
 
+# Many manifests (a build folder's copies): the check reads find's whole output, so a search that
+# stops at the first match can't fail the pipeline on find's broken pipe under pipefail.
+d=$(new_tree); mkdir -p "$d/App.xcodeproj"
+for i in $(seq 1 1200); do
+  m="$d/build/Products/Debug-iphonesimulator/NopeApp.app/Frameworks/Copy$i.framework"
+  mkdir -p "$m"
+  printf '<plist><dict><key>NSPrivacyTracking</key><false/></dict></plist>\n' >"$m/PrivacyInfo.xcprivacy"
+done
+expect pass "many privacy manifests with no tracking" "$d"
+
 d=$(new_tree); mkdir -p "$d/App.xcodeproj"; printf '<plist><dict><key>NSPrivacyTracking</key><true/></dict></plist>\n' >"$d/PrivacyInfo.xcprivacy"
 expect fail "privacy manifest declaring tracking" "$d"
 
