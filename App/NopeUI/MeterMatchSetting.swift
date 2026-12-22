@@ -70,12 +70,12 @@ enum MeterMatchText {
     static func pageLineWords(_ match: MeterMatch) -> String {
         let amount = amount(match)
         let count = pluralCount(match)
-        return String(localized: "Matched to your meter: amount", defaultValue: "Matched to your meter: \(amount) \(count) stops", table: "Honesty", bundle: .module, comment: "Light Meter page, under the exposure value, shown only while Match Your Meter in Settings is set: the value and the settings for another camera include this many thirds of a stop, with its sign, such as +1/3 stop or +2/3 stops. The second argument is not shown: it only picks stop or stops (1 for one third and for one whole stop). Say matched, never calibrated. Draft wording for the Honesty review (issue #391).")
+        return String(localized: "Matched to your meter: amount", defaultValue: "Matched to your meter: \(amount) \(count) stops", table: "Honesty", bundle: .module, comment: "Light Meter page, under the exposure value, shown only while Match Your Meter in Settings is set: the value and the settings for another camera include this many thirds of a stop, with its sign, such as +1/3 stop or +2/3 stops. The second argument is not shown: it only picks stop or stops (1 for one third and for one whole stop). Say matched, never calibrated. Approved by the maintainer, 2026-12-22 (issue #391).")
     }
 
     /// What the setting does, under its name. Honesty wording.
     static var explanation: Text {
-        Text("Adds the difference between your own meter's reading and this one's to the Light Meter's reading and results. The camera's exposure and your photos don't change.", tableName: "Honesty", bundle: .module, comment: "Settings › Light Meter, explains Match Your Meter: the person compares the app's Light Meter with a light meter of their own on the same scene, and enters the difference in stops; the app adds it to its Light Meter's exposure value and to the settings it works out for another camera. The camera's own exposure and the photos are not changed. Say matched, never calibrated; must not claim more than the English. Draft wording for the Honesty review (issue #391).")
+        Text("Adds the difference between your own meter's reading and this one's to the Light Meter's reading and results. The camera's exposure and your photos don't change.", tableName: "Honesty", bundle: .module, comment: "Settings › Light Meter, explains Match Your Meter: the person compares the app's Light Meter with a light meter of their own on the same scene, and enters the difference in stops; the app adds it to its Light Meter's exposure value and to the settings it works out for another camera. The camera's own exposure and the photos are not changed. Say matched, never calibrated; must not claim more than the English. Approved by the maintainer, 2026-12-22 (issue #391).")
     }
 }
 
