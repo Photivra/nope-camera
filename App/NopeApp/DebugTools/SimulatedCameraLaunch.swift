@@ -198,6 +198,7 @@ enum SimulatedCameraLaunch {
     ]
     /// The `twoFront` scenario's lenses: two rear lenses with Bayer RAW, and two front lenses
     /// without it, named by their system zoom multipliers as on the iPad Air (5th generation).
+    /// The scenario offers them as the app's capture options do (issue #297).
     static let twoFrontLenses: [Lens] = [
         Lens(id: "simulated-ultra-wide", kind: .ultraWide, bayerRAWFormat: "rgg4", magnification: 0.5),
         Lens(id: "simulated-wide", kind: .wide, bayerRAWFormat: "bgg4", magnification: 1),
@@ -519,8 +520,11 @@ enum SimulatedCameraLaunch {
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: lensesWithoutRAW), capturePreference: NopeConfiguration.app.capture.preference)
         case .twoFront:
+            // The front lenses the app offers, as `LensCatalog` filters them for the real
+            // backend (issue #297): only the uncropped one.
+            let offered = Lens.offered(twoFrontLenses, front: NopeConfiguration.app.capture.frontLenses)
             return SimulatedCaptureBackend(
-                permission: .authorized, capabilities: DeviceCapabilities(lenses: twoFrontLenses), capturePreference: NopeConfiguration.app.capture.preference)
+                permission: .authorized, capabilities: DeviceCapabilities(lenses: offered), capturePreference: NopeConfiguration.app.capture.preference)
         case .duo:
             return SimulatedCaptureBackend(permission: .authorized, capabilities: DeviceCapabilities(lenses: duoLenses), capturePreference: NopeConfiguration.app.capture.preference)
         case .lightUnavailable:

@@ -877,7 +877,8 @@ NopeCore	CaptureOptions	: Equatable
 NopeCore	CaptureOptions	: Sendable
 NopeCore	CaptureOptions	: SendableMetatype
 NopeCore	CaptureOptions	struct CaptureOptions
-NopeCore	CaptureOptions/init(raw:processed:stabilizesBrackets:preferredBayerFormats:processedContainer:preference:)	init(raw: RAWSessionOptions, processed: ProcessedCaptureOptions, stabilizesBrackets: Bool, preferredBayerFormats: [String], processedContainer: ProcessedContainerPreference, preference: CapturePreference)
+NopeCore	CaptureOptions/frontLenses	var frontLenses: FrontLensOffer
+NopeCore	CaptureOptions/init(raw:processed:stabilizesBrackets:preferredBayerFormats:processedContainer:preference:frontLenses:)	init(raw: RAWSessionOptions, processed: ProcessedCaptureOptions, stabilizesBrackets: Bool, preferredBayerFormats: [String], processedContainer: ProcessedContainerPreference, preference: CapturePreference, frontLenses: FrontLensOffer)
 NopeCore	CaptureOptions/leastProcessing	static let leastProcessing: CaptureOptions
 NopeCore	CaptureOptions/preference	var preference: CapturePreference
 NopeCore	CaptureOptions/preferredBayerFormats	var preferredBayerFormats: [String]
@@ -1489,7 +1490,7 @@ NopeCore	FactorySettings/flashMode	var flashMode: FlashMode
 NopeCore	FactorySettings/followsFaces	var followsFaces: Bool
 NopeCore	FactorySettings/hiddenDriveModes	var hiddenDriveModes: Set<ShootingMode>
 NopeCore	FactorySettings/init(_:)	@MainActor init(_ settings: NopeSettings)
-NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:photoSizes:assistantAccess:assistantAsk:correctsDistortion:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool)
+NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool)
 NopeCore	FactorySettings/interval	var interval: IntervalSettings?
 NopeCore	FactorySettings/isNightModeOn	var isNightModeOn: Bool
 NopeCore	FactorySettings/keepsNightModeAfterAstro	var keepsNightModeAfterAstro: Bool
@@ -1502,6 +1503,7 @@ NopeCore	FactorySettings/pinch	var pinch: PinchAction
 NopeCore	FactorySettings/save	var save: SaveSettings
 NopeCore	FactorySettings/showsLiveActivity	var showsLiveActivity: Bool
 NopeCore	FactorySettings/showsManualControls	var showsManualControls: Bool
+NopeCore	FactorySettings/showsNoRAWOnLensButtons	var showsNoRAWOnLensButtons: Bool
 NopeCore	FactorySettings/showsProcessedMarker	var showsProcessedMarker: Bool
 NopeCore	FactorySettings/showsSteadyHint	var showsSteadyHint: Bool
 NopeCore	FactorySettings/shutterSound	var shutterSound: Bool
@@ -1735,6 +1737,14 @@ NopeCore	FramePoint/normalized(locationX:locationY:width:height:)	static func no
 NopeCore	FramePoint/unmagnified(scale:anchor:)	func unmagnified(scale: Double, anchor: FramePoint) -> FramePoint
 NopeCore	FramePoint/x	let x: Double
 NopeCore	FramePoint/y	let y: Double
+NopeCore	FrontLensOffer	: CaseIterable
+NopeCore	FrontLensOffer	: Equatable
+NopeCore	FrontLensOffer	: Hashable
+NopeCore	FrontLensOffer	: Sendable
+NopeCore	FrontLensOffer	: SendableMetatype
+NopeCore	FrontLensOffer	enum FrontLensOffer
+NopeCore	FrontLensOffer/everyChoice	case everyChoice
+NopeCore	FrontLensOffer/uncroppedOnly	case uncroppedOnly
 NopeCore	GravitySource	: Sendable
 NopeCore	GravitySource	: SendableMetatype
 NopeCore	GravitySource	protocol GravitySource : Sendable
@@ -2180,6 +2190,7 @@ NopeCore	Lens/magnification	let magnification: Double?
 NopeCore	Lens/manualControls	let manualControls: ManualCapabilities
 NopeCore	Lens/maxBracketedPhotoCount	let maxBracketedPhotoCount: Int
 NopeCore	Lens/minimumFocusDistance	let minimumFocusDistance: Double?
+NopeCore	Lens/offered(_:front:)	static func offered(_ lenses: [Lens], front offer: FrontLensOffer) -> [Lens]
 NopeCore	Lens/photoDimensions	let photoDimensions: [PhotoDimensions]
 NopeCore	Lens/photoSize(for:)	func photoSize(for choice: PhotoDimensions?) -> PhotoDimensions?
 NopeCore	Lens/photoSizeChoices	var photoSizeChoices: [PhotoDimensions] { get }
@@ -3474,6 +3485,7 @@ NopeCore	NopeSettings/setShowsLevel(_:)	@MainActor func setShowsLevel(_ isOn: Bo
 NopeCore	NopeSettings/setShowsLiveActivity(_:)	@MainActor func setShowsLiveActivity(_ isOn: Bool)
 NopeCore	NopeSettings/setShowsLiveReadout(_:)	@MainActor func setShowsLiveReadout(_ isOn: Bool)
 NopeCore	NopeSettings/setShowsManualControls(_:)	@MainActor func setShowsManualControls(_ isOn: Bool)
+NopeCore	NopeSettings/setShowsNoRAWOnLensButtons(_:)	@MainActor func setShowsNoRAWOnLensButtons(_ isOn: Bool)
 NopeCore	NopeSettings/setShowsProcessedMarker(_:)	@MainActor func setShowsProcessedMarker(_ isOn: Bool)
 NopeCore	NopeSettings/setShowsSteadyHint(_:)	@MainActor func setShowsSteadyHint(_ isOn: Bool)
 NopeCore	NopeSettings/setShowsZebras(_:)	@MainActor func setShowsZebras(_ isOn: Bool)
@@ -3488,6 +3500,7 @@ NopeCore	NopeSettings/setWritesStandardFileTags(_:)	@MainActor func setWritesSta
 NopeCore	NopeSettings/setZebraLevel(_:)	@MainActor func setZebraLevel(_ level: ZebraLevel)
 NopeCore	NopeSettings/showsLiveActivity	@MainActor var showsLiveActivity: Bool { get set }
 NopeCore	NopeSettings/showsManualControls	@MainActor var showsManualControls: Bool { get set }
+NopeCore	NopeSettings/showsNoRAWOnLensButtons	@MainActor var showsNoRAWOnLensButtons: Bool { get set }
 NopeCore	NopeSettings/showsProcessedMarker	@MainActor var showsProcessedMarker: Bool { get set }
 NopeCore	NopeSettings/showsSteadyHint	@MainActor var showsSteadyHint: Bool { get set }
 NopeCore	NopeSettings/shutterSound	@MainActor var shutterSound: Bool { get set }

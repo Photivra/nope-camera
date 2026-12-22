@@ -160,6 +160,7 @@ most private save settings, `SaveSettings()`, whatever the factory snapshot hold
 | Custom colors (`customColors`) | Black background, white foreground (`ThemeCustomColors.standard`) |
 | Shutter sound (`shutterSound`) | On |
 | Processed marker (`showsProcessedMarker`) | On |
+| "No RAW" on lens buttons (`showsNoRAWOnLensButtons`) | On |
 | Assistant access (`assistantAccess`), ask level (`assistantAsk`) | Off, `.everyAction` |
 | Distortion correction (`correctsDistortion`) | Off |
 

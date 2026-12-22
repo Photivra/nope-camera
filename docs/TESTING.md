@@ -2254,12 +2254,16 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | front camera in use, one front camera (rear lenses, none selected; Switch Camera selected) | default | left to right | dark | both | all | `NopeAppUITests/testOneFrontCameraShowsTheRearLensButtons` |
 | Camera | front camera in use, one front camera (rear lenses, none selected; Switch Camera selected), iPhone sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testOneFrontCameraShowsTheRearLensButtons` |
 | Camera | front camera in use, one front camera (Switch Camera selected) | default | left to right | Night Mode | both | all | `NopeAppUITests/testSwitchCameraSelectedInNightMode` |
-| Camera | front lens in use, two front cameras (0.5× and 1× in the lens group) | default | left to right | dark | both | all | `NopeAppUITests/testTwoFrontLensesShowOnlyOnTheFrontCamera` |
-| Camera | front lens in use, two front cameras (two-line lens items) | default | left to right | dark | both | all | `NopeAppUITests/testFrontLensesSayNoRAW` |
-| Camera | front lens in use, two front cameras (two-line lens items), iPhone sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testFrontLensesSayNoRAW` |
+| Camera | front lens in use, two front views, only the uncropped one offered (rear lenses, none selected; Switch Camera selected) | default | left to right | dark | both | all | `NopeAppUITests/testTwoFrontDeviceOffersOneFrontView` |
+| Camera | one rear lens in use, the lens label (no RAW) | default | left to right | dark | both | all | `NopeAppUITests/testOneRearLensShowsTheLensLabel` |
+| Camera | one rear lens in use, the lens label (no RAW), iPhone sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testOneRearLensShowsTheLensLabel` |
+| Camera | front camera in use, one rear lens (the rear lens a button, not selected; Switch Camera selected) | default | left to right | dark | both | all | `NopeAppUITests/testOneRearLensShowsTheLensLabel` |
+| Camera | one rear lens in use, the lens label (no RAW) | default | left to right | Night Mode | both | all | `NopeAppUITests/testTheLensLabelInNightModeAndRightToLeft` |
+| Camera | one rear lens in use, the lens label (no RAW) | default | right to left | dark | both | all | `NopeAppUITests/testTheLensLabelInNightModeAndRightToLeft` |
+| Camera | front camera in use during an interval series (Switch Camera selected and disabled, rear lenses disabled) | default | left to right | dark | both | all | `NopeAppUITests/testSwitchCameraKeepsItsLookOnTheFrontCameraDuringASeries` |
 | Camera | inner front camera in use after a change of display, iPhone Duo cameras (simulated) | default | left to right | dark | both | all | `NopeAppUITests/testTheFrontCameraFollowsTheDisplay` |
-| Camera | front lens in use, two front cameras (lens rows) | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testTwoFrontLensesAtTheLargestTextSize` |
-| Camera | front lens in use, two front cameras (lens rows) | largest | left to right | dark | iPhone | all | `NopeAppUITests/testTwoFrontLensesAtTheLargestTextSize` |
+| Camera | front lens in use, two front views, only the uncropped one offered (lens rows) | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testTwoFrontDeviceListsOneFrontLensAtTheLargestTextSize` |
+| Camera | front lens in use, two front views, only the uncropped one offered (lens rows) | largest | left to right | dark | iPhone | all | `NopeAppUITests/testTwoFrontDeviceListsOneFrontLensAtTheLargestTextSize` |
 | Camera | false color on, legend, manual controls with histogram | default | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testLegendOppositeTheHistogramRightToLeft` |
 | Camera | false color on, legend, manual controls with histogram | default | right to left | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testLegendOppositeTheHistogramRightToLeft` |
 | Camera | first start (starting the camera) | default | left to right | Night Mode | both | all | `NopeAppUITests/testFirstStartIsRedInNightMode` |
@@ -2349,6 +2353,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | lens without RAW selected (two-line lens item) | default | left to right | dark | both | all | `NopeAppUITests/testLensWithoutRAWUprightAndSideways` |
 | Camera | lens without RAW selected (two-line lens item) | XXXL | left to right | dark | both | all | `NopeAppUITests/testLensWithoutRAWAtTheLargestButtonTextSize` |
 | Camera | lens without RAW selected (two-line lens item), iPhone sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testLensWithoutRAWUprightAndSideways` |
+| Camera | lens without RAW selected, Show No RAW on Lens Buttons off (one-line capsule) | default | left to right | dark | both | all | `NopeAppUITests/testNoRAWSwitchDrawsTheLensOnOneLine` |
+| Camera | lens without RAW selected, Show No RAW on Lens Buttons off (one-line capsule), iPhone sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testNoRAWSwitchDrawsTheLensOnOneLine` |
 | Camera | lens without RAW selected (two-line lens item), iPhone sideways | XXXL | left to right | dark | iPhone | all | `NopeAppUITests/testLensWithoutRAWAtTheLargestButtonTextSize` |
 | Camera | lens row with the slide outline on its first lens (simulated) | default | left to right | dark | both | all | `NopeAppUITests/testTheSlideOutlinePassesTheAudit` |
 | Camera | mode row with the slide outline on its third mode (simulated) | default | left to right | dark | both | all | `NopeAppUITests/testTheSlideOutlinePassesTheAudit` |
@@ -2581,7 +2587,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Guide | page 3 of 9, Private by design | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
 | Guide | page 4 of 9, Lenses | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
 | Guide | page 4 of 9, Lenses | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
-| Guide | page 4 of 9, Lenses, two front cameras | default | left to right | dark | both | all | `NopeAppUITests/testQuickStartNamesTheTwoFrontCameras` |
+| Guide | page 4 of 9, Lenses, two front views, only the uncropped one offered | default | left to right | dark | both | all | `NopeAppUITests/testQuickStartOffersNoFrontChoiceOnTwoFront` |
 | Guide | page 5 of 9, Hide the Controls | default | left to right | Night Mode | both | all | `NopeAppUITests/testHideTheControlsPageInNightMode` |
 | Guide | page 5 of 9, Hide the Controls | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
 | Guide | page 5 of 9, Hide the Controls | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
@@ -2997,6 +3003,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings | scrolled to Show Processed Marker, on | default | left to right | dark | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteInTheDarkSettingAndNightMode` |
 | Settings | scrolled to Show Processed Marker, on | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerSwitchHidesOnlyTheMarker` |
 | Settings | scrolled to Show Processed Marker, on | default | left to right | light | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll) | `NopeAppUITests/testProcessedMarkerSwitchHidesOnlyTheMarker` |
+| Settings | scrolled to Show No RAW on Lens Buttons, on | default | left to right | light | both | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testNoRAWSwitchDrawsTheLensOnOneLine` |
 | Settings | scrolled to Show Processed Marker, on | default | right to left | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAndNoteRightToLeft` |
 | Settings | scrolled to Show Processed Marker, on | default | right to left | light | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteRightToLeft` |
 | Settings | scrolled to Show Processed Marker, on | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteAtTheLargestTextSize` |

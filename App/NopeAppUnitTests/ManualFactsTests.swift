@@ -79,6 +79,7 @@ struct ManualFactsTests {
         "fastShutter.default": .compare { try FactWords.english(FastShutterText.name(FactWords.newSettings().fastShutter)) },
         "mirrorFrontCamera.default": .compare { FactWords.onOff(FactWords.newSettings().mirrorsFrontCamera) },
         "processedMarker.default": .compare { FactWords.onOff(FactWords.newSettings().showsProcessedMarker) },
+        "noRAWOnLensButtons.default": .compare { FactWords.onOff(FactWords.newSettings().showsNoRAWOnLensButtons) },
         "distortionCorrection.default": .compare { FactWords.onOff(FactWords.newSettings().correctsDistortion) },
         "processed.quality": .compare { CaptureConfig.options.processed.compressionQuality.lossyCompressionQuality.map { String($0) } ?? "" },
         "copies.quality": .compare { FilesConfig.copyQuality.lossyCompressionQuality.map { String($0) } ?? "" },

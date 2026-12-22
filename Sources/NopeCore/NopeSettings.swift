@@ -244,6 +244,12 @@ public final class NopeSettings {
     /// details still say the phone processed it.
     public private(set) var showsProcessedMarker: Bool
 
+    /// Whether the lens buttons say "No RAW" (or show the struck "RAW") on a lens without Bayer
+    /// RAW (issue #267). On by default. Off draws such a lens like the others, and changes only
+    /// what is drawn: the format status still says the photo won't be RAW, and VoiceOver still
+    /// reads "No RAW" with the lens.
+    public private(set) var showsNoRAWOnLensButtons: Bool
+
     /// The photo size chosen for each lens that offers a choice (``Lens/photoSizeChoices``,
     /// issue #57). Empty by default: every lens at its default size. The app passes it to the
     /// camera with ``CameraIntent/setPhotoSizes(_:)``. Lens identifiers are the app's own and
@@ -368,6 +374,8 @@ public final class NopeSettings {
         neutralFileNames = reader.bool(forKey: Key.neutralFileNames)
         showsProcessedMarker =
             reader.object(forKey: Key.showsProcessedMarker) == nil || reader.bool(forKey: Key.showsProcessedMarker)
+        showsNoRAWOnLensButtons =
+            reader.object(forKey: Key.showsNoRAWOnLensButtons) == nil || reader.bool(forKey: Key.showsNoRAWOnLensButtons)
         // Unreadable sizes fall back to the defaults: every lens at its default size.
         photoSizes = reader.data(forKey: Key.photoSizes).flatMap {
             try? JSONDecoder().decode([Lens.ID: PhotoDimensions].self, from: $0)
@@ -779,6 +787,7 @@ public final class NopeSettings {
             update(\.whenSharing, from: stored),
             update(\.neutralFileNames, from: stored),
             update(\.showsProcessedMarker, from: stored),
+            update(\.showsNoRAWOnLensButtons, from: stored),
             update(\.photoSizes, from: stored),
             update(\.assistantAccess, from: stored),
             update(\.assistantAsk, from: stored),
@@ -1004,6 +1013,14 @@ public final class NopeSettings {
         store.set(isOn, forKey: Key.showsProcessedMarker)
     }
 
+    /// Shows or hides "No RAW" on the lens buttons, and saves the change (issue #267).
+    ///
+    /// - Parameter isOn: Whether a lens button says "No RAW" on a lens without Bayer RAW.
+    public func setShowsNoRAWOnLensButtons(_ isOn: Bool) {
+        showsNoRAWOnLensButtons = isOn
+        store.set(isOn, forKey: Key.showsNoRAWOnLensButtons)
+    }
+
     /// Turns Distortion Correction on or off, and saves the change. The camera applies it from
     /// its next start (``CameraIntent/setDistortionCorrection(_:)``).
     ///
@@ -1225,6 +1242,8 @@ public final class NopeSettings {
         static let neutralFileNames = "NopeSettings.neutralFileNames"
         /// Whether the "Processed" marker is shown, a Boolean.
         static let showsProcessedMarker = "NopeSettings.showsProcessedMarker"
+        /// Whether the lens buttons say "No RAW", a Boolean (issue #267).
+        static let showsNoRAWOnLensButtons = "NopeSettings.showsNoRAWOnLensButtons"
         /// The photo size chosen for each lens, as JSON-encoded `[Lens.ID: PhotoDimensions]`.
         static let photoSizes = "NopeSettings.photoSizes"
         /// Whether Assistant Access is on, a Boolean. Inside ``SharedSettingsStore/keyPrefix``,

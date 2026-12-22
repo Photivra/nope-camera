@@ -129,7 +129,7 @@ static func make(factorySettings: NopeSettingsSnapshot) -> NopeConfiguration {
                 fastCapturePrioritization: false, constantColor: false,
                 contentAwareDistortionCorrection: false, compressionQuality: .maximum)!,
             stabilizesBrackets: false, preferredBayerFormats: [],
-            processedContainer: .heifWhereAvailable, preference: .bayerRAWWhereAvailable),
+            processedContainer: .heifWhereAvailable, preference: .bayerRAWWhereAvailable, frontLenses: .everyChoice),
         timing: timing,
         drive: drive)
 }

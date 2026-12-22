@@ -6,34 +6,35 @@ import SwiftUI
 /// close-up hint's switch button.
 ///
 /// While ``blocker`` is not `nil`, every lens control except the lens in use is disabled at once
-/// and stays where it is; nothing is hidden or moved. ``isDrawnDimmed`` says whether the disabled
-/// controls are drawn with the disabled look yet (the disabled color on the dimmed fill,
-/// ``NopeColor/disabledLabel`` and ``NopeColor/disabledFill``; issue #142): at once for a countdown, burst,
-/// interval series or astro run, and for a single photo or bracket only after
-/// ``NopeMotion/busyDimDelay``, so a normal photo doesn't make the lens row blink.
+/// and stays where it is; nothing is hidden or moved. Since 1.2.0 the disabled controls keep
+/// their normal look (``isDrawnDimmed`` is `false` for every blocker; issue #303, the
+/// maintainer's decision of 2026-12-15): they ignore taps and are reported as unavailable to
+/// assistive technologies, and only the shutter shows that a photo or series is in progress.
+/// Switch Camera keeps its selected look while a front lens is in use (issue #295).
 struct LensBusyState: Equatable {
     /// Why the lens can't be changed (`CameraModel.lensChangeBlocker`), or `nil` when it can.
     var blocker: LensChangeBlocker?
 
-    /// Whether the disabled controls are drawn dimmed.
-    var isDrawnDimmed: Bool
-
     /// Creates a busy state.
     ///
-    /// - Parameters:
-    ///   - blocker: Why the lens can't be changed, or `nil` when it can.
-    ///   - isDrawnDimmed: Whether the disabled controls are drawn dimmed.
-    init(blocker: LensChangeBlocker?, isDrawnDimmed: Bool) {
+    /// - Parameter blocker: Why the lens can't be changed, or `nil` when it can.
+    init(blocker: LensChangeBlocker?) {
         self.blocker = blocker
-        self.isDrawnDimmed = isDrawnDimmed
     }
 
     /// The lens can be changed: nothing is disabled.
-    static let free = LensBusyState(blocker: nil, isDrawnDimmed: false)
+    static let free = LensBusyState(blocker: nil)
 
     /// Whether a lens control other than the lens in use is disabled.
     var isDisabled: Bool {
         blocker != nil
+    }
+
+    /// Whether the disabled controls are drawn with the disabled look: never, whatever the
+    /// blocker (issue #303). Before 1.2.0 a series dimmed them at once and a photo after half a
+    /// second.
+    var isDrawnDimmed: Bool {
+        false
     }
 
     /// The VoiceOver hint of a disabled lens control: the reason during a countdown, burst,
@@ -49,22 +50,6 @@ struct LensBusyState: Equatable {
             "The camera is taking photos. Try again when it's done.", bundle: .module,
             comment: "Shown when a settings preset can't be applied, and VoiceOver hint of a dimmed lens button, during a countdown, burst, series or astro run.")
     }
-
-    /// Whether the disabled controls are drawn dimmed for a blocker.
-    ///
-    /// - Parameters:
-    ///   - blocker: Why the lens can't be changed, or `nil`.
-    ///   - photoDelayPassed: Whether a photo has lasted ``NopeMotion/busyDimDelay``, or the
-    ///     controls were already dimmed when the photo began.
-    /// - Returns: `false` when nothing is blocked; for a photo, `photoDelayPassed`; otherwise
-    ///   `true`.
-    static func isDrawnDimmed(for blocker: LensChangeBlocker?, photoDelayPassed: Bool) -> Bool {
-        switch blocker {
-        case nil: false
-        case .takingPhoto: photoDelayPassed
-        case .runningSeries, .comparing: true
-        }
-    }
 }
 
 extension EnvironmentValues {
@@ -74,53 +59,27 @@ extension EnvironmentValues {
 
     /// Whether a disabled custom button is drawn with the disabled look: the disabled color on
     /// the dimmed fill (``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:isOverPicture:)``),
-    /// never an opacity. `true` by default; the lens controls set it `false` while a photo is
-    /// still too short to dim them (``LensBusyState/isDrawnDimmed``), so they are disabled but
-    /// drawn as before (``NopeDrawnEnabled``).
+    /// never an opacity. `true` by default; the lens controls set it to
+    /// ``LensBusyState/isDrawnDimmed``, `false`, so they are disabled but drawn as before
+    /// (``NopeDrawnEnabled``; issue #303).
     @Entry var drawsDisabledDimmed = true
 }
 
-/// Follows `CameraModel.lensChangeBlocker` for the lens controls under it, and times the
-/// dimming of a single photo.
+/// Follows `CameraModel.lensChangeBlocker` for the lens controls under it.
 private struct LensBusyTracking: ViewModifier {
     /// Why the lens can't be changed, or `nil`.
     let blocker: LensChangeBlocker?
-
-    /// Whether the current photo has lasted ``NopeMotion/busyDimDelay``, or the controls were
-    /// already dimmed when it began.
-    @State private var photoDelayPassed = false
 
     /// The content with ``SwiftUICore/EnvironmentValues/lensBusy`` set.
     ///
     /// - Parameter content: The camera screen.
     func body(content: Content) -> some View {
-        content
-            .environment(
-                \.lensBusy,
-                LensBusyState(
-                    blocker: blocker,
-                    isDrawnDimmed: LensBusyState.isDrawnDimmed(for: blocker, photoDelayPassed: photoDelayPassed)))
-            .onChange(of: blocker) { old, new in
-                // A photo that follows a dimmed state (a countdown's photo) stays dimmed, and
-                // the photo delay starts again after the controls are free.
-                if new == .takingPhoto, LensBusyState.isDrawnDimmed(for: old, photoDelayPassed: photoDelayPassed) {
-                    photoDelayPassed = true
-                } else if new != .takingPhoto {
-                    photoDelayPassed = false
-                }
-            }
-            .task(id: blocker) {
-                guard blocker == .takingPhoto, !photoDelayPassed else { return }
-                try? await Task.sleep(for: NopeMotion.busyDimDelay)
-                // Cancelled when the photo ends first: a change back before the delay draws
-                // nothing.
-                if !Task.isCancelled { photoDelayPassed = true }
-            }
+        content.environment(\.lensBusy, LensBusyState(blocker: blocker))
     }
 }
 
-/// Disables one lens control while the lens can't be changed, as the drive strip does with its
-/// words (docs/design/lens-while-busy.md, section 2).
+/// Disables one lens control while the lens can't be changed, without changing its look
+/// (docs/design/lens-while-busy.md, section 2; issue #303).
 private struct LensBusyControl: ViewModifier {
     /// Whether the control is the lens in use, which stays enabled and full strength.
     let isSelected: Bool
@@ -140,8 +99,6 @@ private struct LensBusyControl: ViewModifier {
             .disabled(isDisabled)
             .environment(\.drawsDisabledDimmed, busy.isDrawnDimmed)
             .accessibilityHint((isDisabled ? busy.hint : nil) ?? hint ?? Text(verbatim: ""))
-            // A fade between the colors, both ways, with or without Reduce Motion: nothing moves.
-            .animation(NopeMotion.fade, value: busy)
     }
 }
 

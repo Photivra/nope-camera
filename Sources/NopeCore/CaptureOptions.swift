@@ -2,7 +2,8 @@ import Foundation
 
 /// How the package's capture backend takes photos: the switches it asks the camera for on a
 /// Bayer RAW session and on the processed path, which RAW and processed formats a lens uses, and
-/// whether a lens that has Bayer RAW uses it (decision 211, items A1 to A6 and A8 to A11).
+/// whether a lens that has Bayer RAW uses it (decision 211, items A1 to A6 and A8 to A11), and
+/// which front lenses the camera offers (issue #297).
 ///
 /// Stability: stable since 1.2.
 ///
@@ -48,6 +49,11 @@ public struct CaptureOptions: Equatable, Sendable {
     /// Whether a lens that has Bayer RAW captures it (item A11).
     public var preference: CapturePreference
 
+    /// Which front lenses the backend reports where the front camera offers more than one view,
+    /// such as 0.5× and 1× on the iPad Air (5th generation) (issue #297;
+    /// ``Lens/offered(_:front:)``).
+    public var frontLenses: FrontLensOffer
+
     /// Creates the options. Every argument is required: the package chooses none.
     ///
     /// - Parameters:
@@ -58,10 +64,12 @@ public struct CaptureOptions: Equatable, Sendable {
     ///     or none for each lens's first Bayer format.
     ///   - processedContainer: The processed photo's file.
     ///   - preference: Whether a lens with Bayer RAW captures it.
+    ///   - frontLenses: Which front lenses are offered where the front camera offers more than
+    ///     one view.
     public init(
         raw: RAWSessionOptions, processed: ProcessedCaptureOptions, stabilizesBrackets: Bool,
         preferredBayerFormats: [String], processedContainer: ProcessedContainerPreference,
-        preference: CapturePreference
+        preference: CapturePreference, frontLenses: FrontLensOffer
     ) {
         self.raw = raw
         self.processed = processed
@@ -69,6 +77,7 @@ public struct CaptureOptions: Equatable, Sendable {
         self.preferredBayerFormats = preferredBayerFormats
         self.processedContainer = processedContainer
         self.preference = preference
+        self.frontLenses = frontLenses
     }
 
     /// As little processing as the camera allows: the capture the package has always made.
@@ -81,6 +90,8 @@ public struct CaptureOptions: Equatable, Sendable {
     ///   the camera's own compression (``CompressionQuality/systemDefault``).
     /// - Brackets keep lens stabilization at the system's default, off.
     /// - Each lens uses its first Bayer format, and HEIF where it offers HEVC, otherwise JPEG.
+    /// - Every front lens the system reports is offered (``FrontLensOffer/everyChoice``), as the
+    ///   package always did.
     public static let leastProcessing = CaptureOptions(
         raw: RAWSessionOptions(zeroShutterLag: true, responsiveCapture: true)!,
         processed: ProcessedCaptureOptions(
@@ -88,7 +99,7 @@ public struct CaptureOptions: Equatable, Sendable {
             fastCapturePrioritization: false, constantColor: false, contentAwareDistortionCorrection: false,
             compressionQuality: .systemDefault)!,
         stabilizesBrackets: false, preferredBayerFormats: [], processedContainer: .heifWhereAvailable,
-        preference: .bayerRAWWhereAvailable)
+        preference: .bayerRAWWhereAvailable, frontLenses: .everyChoice)
 }
 
 /// The switches of a capture session on a lens's Bayer RAW (decision 211, items A2 and A3).
@@ -253,4 +264,18 @@ public enum CapturePreference: Equatable, Sendable, CaseIterable {
     /// claim of a photo from a lens that has Bayer RAW then says it was processed by the device's
     /// camera, without saying the lens can't save RAW.
     case processedAlways
+}
+
+/// Which front lenses the camera offers where the front camera offers more than one view, such as
+/// 0.5× and 1× on the iPad Air (5th generation) (issue #297).
+///
+/// Stability: stable since 1.2.
+public enum FrontLensOffer: Equatable, Sendable, CaseIterable {
+    /// Every front lens the system reports.
+    case everyChoice
+    /// One front lens where the front lenses are views of one front camera
+    /// (``Lens/frontChoices(in:)``): the widest, which is not a crop of another
+    /// (``Lens/offered(_:front:)``), offered as the device's only front camera. Front cameras beside different displays, such as the iPhone
+    /// Duo's, are separate cameras, and each is kept.
+    case uncroppedOnly
 }

@@ -155,8 +155,8 @@ it is the one rule for every way of changing the lens: `.selectLens` does nothin
 false, `isBusyForPresets` is its negation (a preset may switch the lens), Siri's Switch Lens
 answers `ShortcutOutcome.lensBusy` ("Photivra Nope Camera is busy. The lens didn't change."), and Take Photo or
 Take Bracket with a lens answers `.busy` before switching. `NopeUI` disables every lens control
-but the lens in use (`LensBusy.swift`; docs/design/lens-while-busy.md): at once, drawn dimmed at
-once for a series and after `NopeMotion.busyDimDelay` (0.5 s) for a single photo.
+but the lens in use (`LensBusy.swift`; docs/design/lens-while-busy.md): at once, and without
+changing their look (issue #303), so only the shutter shows that a photo or series is in progress.
 
 The photo size follows the same rule (`CameraModel+PhotoSize.swift`; docs/design/lens-while-busy.md,
 section 9), because a new size restarts the camera too. `photoSizeChangeBlocker`

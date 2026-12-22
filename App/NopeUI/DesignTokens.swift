@@ -70,10 +70,19 @@ enum NopeSpace {
     /// below.
     static let lensLines: CGFloat = 2
 
+    /// 4 points: the least space between the "No RAW" text's frame, or the struck "RAW" that
+    /// stands for it, and the lens item's outline on each side (issue #266; docs/design/release-1.2.md,
+    /// section 2.1). Upright the two-line item grows from 36 to about 39 points to keep it, inside
+    /// the 44-point row.
+    static let noRAWInset: CGFloat = 4
+
     /// The spacings named for one use, each equal to or derived from the scale, that aren't rows
     /// of the scale's table in docs/design/tokens.md: they are listed under the table there.
     static var additional: [(name: String, value: CGFloat)] {
-        [("rowLines", rowLines), ("rowTitleToValue", rowTitleToValue), ("panelMargin", panelMargin), ("lensLines", lensLines)]
+        [
+            ("rowLines", rowLines), ("rowTitleToValue", rowTitleToValue), ("panelMargin", panelMargin), ("lensLines", lensLines),
+            ("noRAWInset", noRAWInset),
+        ]
     }
 }
 
@@ -1159,12 +1168,6 @@ enum NopeMotion {
     static func select(reduceMotion: Bool) -> Animation? {
         reduceMotion ? nil : select
     }
-
-    /// How long a single photo or bracket must last before the lens controls are drawn dimmed:
-    /// 0.5 seconds (docs/design/lens-while-busy.md, "When the dimming is drawn"). They are
-    /// disabled at once; a photo that ends sooner draws nothing, so a normal photo doesn't make
-    /// the lens row blink.
-    static let busyDimDelay: Duration = .milliseconds(500)
 
     /// How long the focus square and Lock stay after a tap before they fade: 3 seconds
     /// (docs/design/device-feedback-1.0.md, section 5). Provisional until device check F1, which

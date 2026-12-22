@@ -2303,7 +2303,7 @@
       "extractionState" : "manual"
     },
     "%@, %@" : {
-      "comment" : "Two names joined, as a list of two: the two overlays that are on (the Viewfinder Overlays row's value, such as Grid, Level), and where a Settings search result is (a group, then a page) as VoiceOver reads it.\nValue of the Viewfinder Overlays row in Settings: the names of the two overlays that are on, such as Grid, Level.\nVoiceOver value of a tag on the Every Tag page: the tag's value, then the setting that controls it.",
+      "comment" : "Two names joined, as a list of two: the two overlays that are on (the Viewfinder Overlays row's value, such as Grid, Level), and where a Settings search result is (a group, then a page) as VoiceOver reads it.\nValue of the Viewfinder Overlays row in Settings: the names of the two overlays that are on, such as Grid, Level.\nVoiceOver value of a tag on the Every Tag page: the tag's value, then the setting that controls it.\nVoiceOver value of a lens without RAW: its magnification, then No RAW, such as 2×, No RAW.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5608,6 +5608,22 @@
     "Shows the preview's brightness as colors, with a legend." : {
       "comment" : "Explains the False Color switch. While it is on, zebras are not drawn.",
       "extractionState" : "manual"
+    },
+    "Show No RAW on Lens Buttons" : {
+      "comment" : "Switch in Settings › Camera and its Voice Control name: whether a lens button says \"No RAW\" under a lens that can't save RAW (issue #267). \"No RAW\" is the words under the lens button; use the same translation. RAW is a file format name.",
+      "extractionState" : "manual"
+    },
+    "Search keywords: Show No RAW on Lens Buttons" : {
+      "comment" : "Settings search keywords for Show No RAW on Lens Buttons, separated by commas. Not shown on screen: list the words people in your language would type to find the switch that hides \"No RAW\" under the lens buttons (issue #267). RAW is a file format name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no RAW, lens labels, lens buttons, processed"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -47,7 +47,7 @@ enum TestConfiguration {
             fastCapturePrioritization: false, constantColor: false, contentAwareDistortionCorrection: false,
             compressionQuality: .systemDefault)!,
         stabilizesBrackets: false, preferredBayerFormats: [], processedContainer: .heifWhereAvailable,
-        preference: .bayerRAWWhereAvailable)
+        preference: .bayerRAWWhereAvailable, frontLenses: .everyChoice)
 
     /// A second set of capture options, every field other than 1.1.0's, for the tests that show the
     /// options are the app's.
@@ -58,7 +58,7 @@ enum TestConfiguration {
             fastCapturePrioritization: true, constantColor: true, contentAwareDistortionCorrection: true,
             compressionQuality: .medium)!,
         stabilizesBrackets: true, preferredBayerFormats: ["bgg4"], processedContainer: .jpeg,
-        preference: .processedAlways)
+        preference: .processedAlways, frontLenses: .uncroppedOnly)
 
     /// A second set of limits, inside the bounds, for the tests that show the limits are the
     /// app's.
@@ -128,7 +128,7 @@ enum TestConfiguration {
             showsSteadyHint: true,
             appearance: "standard",
             customColors: ThemeCustomColors(background: NopeRGB(hex: 0x000000), foreground: NopeRGB(hex: 0xFFFFFF)),
-            shutterSound: true, whenSharing: .asSaved, neutralFileNames: false, showsProcessedMarker: true, photoSizes: [:],
+            shutterSound: true, whenSharing: .asSaved, neutralFileNames: false, showsProcessedMarker: true, showsNoRAWOnLensButtons: true, photoSizes: [:],
             assistantAccess: false, assistantAsk: .everyAction, correctsDistortion: false)
     }
 }

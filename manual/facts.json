@@ -19,6 +19,10 @@
     "text": "on",
     "compare": "A new NopeSettings()'s showsProcessedMarker (true when never set, NopeSettings.swift)"
   },
+  "noRAWOnLensButtons.default": {
+    "text": "on",
+    "compare": "A new NopeSettings()'s showsNoRAWOnLensButtons (true when never set, NopeSettings.swift)"
+  },
   "processed.quality": {
     "text": "1.0",
     "compare": "CaptureConfig.options.processed.compressionQuality's lossyCompressionQuality, CompressionQuality.maximum (App/NopeUI/Configs/CaptureConfig.swift)"

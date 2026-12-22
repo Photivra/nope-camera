@@ -14,7 +14,9 @@ import XCTest
 /// - every custom button type (capsule, icon, tile on and off, destructive, drive words, lens,
 ///   shutter, the switch the app draws), and the Increase Contrast look of each: the gallery,
 ///   normal, at the largest text size and in Night Mode;
-/// - the other lenses and Switch Camera during a countdown: the camera, normal and Night Mode;
+/// - the other lenses and Switch Camera during a countdown: the camera, normal and Night Mode.
+///   Since 1.2.0 (issue #303) they are disabled but keep their look, so the test checks that they
+///   measure the same during the countdown as after it;
 /// - the drive words that aren't selected during a countdown: the camera on iPhone, normal and
 ///   Night Mode. On iPad the switch is set aside while a countdown runs and the running card takes
 ///   its place (decision 107 (a)), so the test checks that instead;
@@ -220,9 +222,10 @@ extension NopeAppUITests {
         }
     }
 
-    /// During a countdown the other lenses, Switch Camera and, on iPhone, the drive words that
-    /// aren't selected are disabled: measured at 3:1 or more, normal and in Night Mode, still with
-    /// their trait. On iPad the switch is set aside while the countdown runs (decision 107 (a)):
+    /// During a countdown the other lenses and Switch Camera are disabled but keep their look
+    /// (issue #303): with their trait, each measures the same as after the countdown is canceled,
+    /// normal and in Night Mode. On iPhone the drive words that aren't selected are disabled and
+    /// measured at 3:1 or more, still with their trait. On iPad the switch is set aside while the countdown runs (decision 107 (a)):
     /// the test checks that it is gone, that the countdown's card takes its place with an enabled
     /// Cancel at 4.5:1 or more, and in Night Mode that Cancel is drawn in red and black only. The
     /// countdown is 60 seconds long, started by a simulated Take Photo request, as in
@@ -237,12 +240,14 @@ extension NopeAppUITests {
                     "never",
                 ] + arguments)
             XCTAssertTrue(app.buttons["Cancel Timer"].appears(timeout: 20))
-            // The lenses dim at once for a countdown (LensBusyState.isDrawnDimmed).
+            // The lenses are disabled during a countdown but never drawn dimmed
+            // (LensBusyState.isDrawnDimmed, issue #303).
             let lenses = ["Ultra Wide", "Telephoto", "Switch Camera"].map {
                 app.buttons.matching(NSPredicate(format: "label == %@", $0)).firstMatch
             }
+            var duringCountdown: [Double] = []
             for lens in lenses {
-                try assertDisabledMeetsTheFloor(app, lens, floor: Self.disabledFloor, isNightMode: isNight)
+                duringCountdown.append(try assertDisabledMeetsTheFloor(app, lens, floor: Self.disabledFloor, isNightMode: isNight))
             }
             let strip = app.descendants(matching: .any)["driveStrip"]
             if isPad {
@@ -278,6 +283,12 @@ extension NopeAppUITests {
                 }
             }
             XCTAssertTrue(app.buttons["Cancel Timer"].exists, "measured during the countdown")
+            app.buttons["Cancel Timer"].tap()
+            for (lens, measured) in zip(lenses, duringCountdown) {
+                XCTAssertTrue(waitUntil(timeout: .seconds(5)) { lens.isEnabled }, "\(lens.label) is enabled after the countdown")
+                let enabled = try assertDisabledMeetsTheFloor(app, lens, floor: nil, isNightMode: isNight, checksEnabled: false)
+                XCTAssertEqual(measured, enabled, accuracy: 0.05, "\(lens.label) keeps its look while disabled")
+            }
             app.terminate()
         }
     }
