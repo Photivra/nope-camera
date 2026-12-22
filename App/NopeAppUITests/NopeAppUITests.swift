@@ -1805,7 +1805,8 @@ final class NopeAppUITests: XCTestCase {
     @MainActor
     func testManualToolsGrowsWithTheLargestTextSize() throws {
         // The Interval section left Manual Tools (BUILD-SPEC.md, 3.4); its other rows are measured.
-        let labels = ["Metering", "Exposure Mode"]
+        // In the page's order: rowTextHeight scrolls down only.
+        let labels = ["Exposure Mode", "Metering"]
         let regular = launch("manual", extraArguments: Self.manualOn)
         openManualTools(regular)
         XCTAssertTrue(regular.staticTexts["Metering"].appears(timeout: 20))
@@ -2396,7 +2397,12 @@ final class NopeAppUITests: XCTestCase {
         let app = launch("denied", extraArguments: Self.largestTextSize + ["-NopeSimulatedLocation", "denied"])
         openSettings(app)
         open(app, row: "Details in Each Photo")
+        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
+        waitForStillLayout(app, timeout: .seconds(5))
+        // At this size the row starts below the window: the explanation above it is longer since the
+        // switches outside Remove All Optional Details were added.
         let location = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Location")).firstMatch
+        scrollUntilHittable(app, location)
         XCTAssertTrue(location.appears(timeout: 5))
         // In an iPad run (build 50742325904, ui-tests-ipad 3/7) the tap landed on the switch while
         // the navigation bar was still settling, about 1.4 s after the page opened: the switch

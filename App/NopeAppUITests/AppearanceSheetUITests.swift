@@ -94,7 +94,9 @@ extension NopeAppUITests {
             XCTAssertEqual(themeTile(app, original).frame.minY, themeTile(app, dark).frame.minY, accuracy: 1, dark)
         }
         XCTAssertLessThan(first.maxX, second.minX)
-        XCTAssertGreaterThanOrEqual(themeTile(app, "standard").frame.height, 60)
+        // A tile is at least 60 points high. Its frame is the difference of two screen positions, so
+        // it can read 59.99999999999997.
+        XCTAssertGreaterThanOrEqual(themeTile(app, "standard").frame.height, 60 - 0.01)
         try audit(app, checksDynamicType: false)
         // Each theme applies at once and the sheet stays open; Gray last.
         for id in Self.themeTileOrder.dropFirst() where id != "custom" && id != "gray" {
