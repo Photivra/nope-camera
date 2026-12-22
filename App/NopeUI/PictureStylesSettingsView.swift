@@ -174,7 +174,7 @@ struct PictureStylesSettingsView: View {
                 Toggle(isOn: Binding(get: { style.isEnabled }, set: { styles.setEnabled(style.id, $0) })) {
                     Text(verbatim: style.name)
                 }
-                // As tall as with the system's switch, so the swipe buttons hold their words.
+                // As tall as with the system's switch, so the swipe buttons are round.
                 .environment(\.switchReachesIntoRowInset, true)
                 .swipeActions {
                     NopeSwipeButton(

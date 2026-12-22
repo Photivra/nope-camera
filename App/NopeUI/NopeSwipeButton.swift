@@ -2,16 +2,21 @@ import SwiftUI
 
 /// A button that a swipe on a list row uncovers, such as Rename or Delete.
 ///
+/// It is the system's swipe button with its icon alone, as Messages and Contacts draw theirs
+/// (iOS 27.2; the maintainer's request of 2026-12-22, "make them look native"). With the title,
+/// iOS 26 and later put the icon and the word side by side in rows this short. The title is still
+/// the button's name for VoiceOver and Voice Control.
+///
 /// The system draws these buttons, but takes two things from the app's screens that made them
 /// hard to see, both measured on the iPhone 18 Pro Simulator (iOS 27.2):
 ///
-/// - the icon took the screen's foreground style (``NightModeStyle``) and was black beside its
-///   white label, so the icon has its own color here, ``ink``;
+/// - the icon took the screen's foreground style (``NightModeStyle``) and was black, so the icon has its own color here, ``ink``;
 /// - the fill took the screen's tint. In Night Mode and in a theme other than Standard the tint
 ///   was also the icon's color, so the icon was invisible, and Delete lost its red. The fill is
 ///   set here, by ``tint(isNightMode:isLight:role:asksFirst:)``;
-/// - the system's gray in the light appearance is too light for its white label (1.68:1), so a
-///   button with no role has a darker gray there (the maintainer's decision of 2026-12-22).
+/// - the system's gray in the light appearance is too light for a white icon (1.68:1, and WCAG
+///   2.2, 1.4.11, asks for 3:1), so a button with no role has a darker gray there (the
+///   maintainer's decision of 2026-12-22).
 ///
 /// A button with the destructive role also makes the system take the row out of the list at once,
 /// before anything is deleted. A Delete that asks first passes `asksFirst`, so its row stays.
@@ -19,7 +24,7 @@ struct NopeSwipeButton: View {
     /// The button's role: `.destructive` for Delete, or `nil`.
     let role: ButtonRole?
 
-    /// The label.
+    /// The button's name, read by VoiceOver and Voice Control; it isn't drawn.
     let title: Text
 
     /// The icon's SF Symbol.
@@ -40,7 +45,7 @@ struct NopeSwipeButton: View {
     /// Creates the button.
     ///
     /// - Parameters:
-    ///   - title: The label.
+    ///   - title: The button's name, which isn't drawn.
     ///   - systemImage: The icon's SF Symbol.
     ///   - role: `.destructive` for Delete, or `nil`, the default.
     ///   - asksFirst: Whether the button only opens a question, `false` by default. The system then
@@ -101,5 +106,6 @@ struct NopeSwipeButton: View {
             }
         }
         .tint(Self.tint(isNightMode: isNightMode, isLight: colorScheme == .light, role: role, asksFirst: asksFirst))
+        .labelStyle(.iconOnly)
     }
 }

@@ -17,11 +17,11 @@ struct NopeSwipeButtonTests {
         }
     }
 
-    /// The system's light gray left Rename's white word at 1.68:1.
+    /// The system's light gray left Rename's white icon at 1.68:1.
     @Test func renameIsADarkerGrayInTheLightAppearance() throws {
         let fill = try #require(NopeSwipeButton.tint(isNightMode: false, isLight: true, role: nil, asksFirst: false))
         #expect(fill == NopeColor.swipeFillLight)
-        // WCAG 2.2, 1.4.3: 4.5:1 for the label, which is white as the icon is.
+        // Over WCAG 2.2's 3:1 for icons (1.4.11): dark enough for text, should a label be drawn.
         #expect(DesignTokensTests.contrast(NopeSwipeButton.ink, fill) >= 4.5)
     }
 
@@ -48,12 +48,12 @@ struct NopeSwipeButtonTests {
         }
         let fill = try #require(NopeSwipeButton.tint(isNightMode: true, isLight: true, role: nil, asksFirst: false))
         #expect(fill == NopeColor.swipeFillNight)
-        // WCAG 2.2, 1.4.3: 4.5:1 for the label, which is the icon's color.
+        // Over WCAG 2.2's 3:1 for icons (1.4.11): dark enough for text, should a label be drawn.
         #expect(DesignTokensTests.contrast(NopeSwipeButton.ink, fill, multiply: NopeColor.night) >= 4.5)
     }
 
     /// A row whose drawn switch reaches into its inset is as tall as one with the system's switch,
-    /// so the system keeps the words inside the buttons; other rows are as tall as their switch.
+    /// where the swipe buttons are round; other rows are as tall as their switch.
     @Test func aRowWithSwipeButtonsIsNoTallerThanWithTheSystemsSwitch() {
         let system = NopeSwitchRow.systemSwitchSize.height
         let drawn = NightModeSwitch.trackSize.height
