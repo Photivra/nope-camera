@@ -39,9 +39,9 @@
 # reaches this script. scripts/test-run-all-tests.sh (in repo-checks) fails when a CI job has no
 # step here, or a step has no job.
 #
-# Differences from CI, on purpose: each UI test runs once, with no retry and no second run after
-# an infrastructure failure (NOPE_UI_TEST_RETRY=0, NOPE_UI_TEST_SECOND_RUN=0): locally a test that
-# passes only on a second try counts as a failure. The wait for a runner's runtime remount is off
+# Differences from CI, on purpose: no second run after an infrastructure failure
+# (NOPE_UI_TEST_SECOND_RUN=0). Each UI test runs once here as on CI, with no retry (issue #333):
+# a test that passes only on a second try counts as a failure. The wait for a runner's runtime remount is off
 # (SIMULATOR_RUNTIME_SETTLE_SECONDS=0). The build uses the published C2PA library that
 # Package.swift pins by checksum, as the owner's Mac proof does; the c2pa-lib job builds it from
 # source and is run by hand when a change touches the library.
@@ -179,7 +179,7 @@ out=$(cd "$out" && pwd)
 cd "$root"
 
 # Each UI test runs once here (see the top of this file): the UI test scripts run with this.
-ui=(env NOPE_UI_TEST_RETRY=0 NOPE_UI_TEST_SECOND_RUN=0 SIMULATOR_RUNTIME_SETTLE_SECONDS=0)
+ui=(env NOPE_UI_TEST_SECOND_RUN=0 SIMULATOR_RUNTIME_SETTLE_SECONDS=0)
 export SIMULATOR_ADDED_RUNTIMES_FILE="$out/added-runtimes"
 : >"$SIMULATOR_ADDED_RUNTIMES_FILE"
 
@@ -321,8 +321,18 @@ shards() { # shards <iPhone|iPad> <label>
     while IFS= read -r arg; do [[ -n $arg ]] && skips+=("$arg"); done < <(ipad_skips)
   fi
   if [[ -n $selected_ids ]]; then
+    local ids=$selected_ids
+    # The tests that run on iPhone only (issue #332) aren't run on iPad here either.
+    if [[ $kind == iPad ]]; then
+      ids=$("$scripts/ui-test-shards.sh" ipad-ids "$selected_ids" "$root") \
+        || { echo "error: scripts/ui-test-shards.sh ipad-ids failed" >&2; return 1; }
+    fi
+    if [[ -z $ids ]]; then
+      skip "$label affected" "every affected UI test runs on iPhone only (scripts/ui-test-shards.txt)"
+      return
+    fi
     part "$label affected" "$out/$label-affected.xcresult" \
-      "${ui[@]}" "$scripts/run-ui-test-shard.sh" --only "$selected_ids" "$name" "$products" "$out/$label-affected.xcresult" ${skips[@]+"${skips[@]}"}
+      "${ui[@]}" "$scripts/run-ui-test-shard.sh" --only "$ids" "$name" "$products" "$out/$label-affected.xcresult" ${skips[@]+"${skips[@]}"}
     return
   fi
   for ((n = 1; n <= count; n++)); do
@@ -343,6 +353,11 @@ watch_tests() { # watch_tests <label> <destination>
   fi
   part "$label: build" - xcodebuild build-for-testing -project App/NopeCamera.xcodeproj -scheme NopeWatch \
     -destination "id=$udid" -derivedDataPath "$derived" CODE_SIGNING_ALLOWED=NO || return 1
+  # The iOS app the ui-build step built, as the watch app's companion (issue #373), as CI does.
+  if [[ -d $products/Debug-iphonesimulator/nope.app ]]; then
+    mkdir -p "$derived/Build/Products/Debug-iphonesimulator"
+    ln -sfn "$products/Debug-iphonesimulator/nope.app" "$derived/Build/Products/Debug-iphonesimulator/nope.app"
+  fi
   part "$label" "$out/$label.xcresult" "${ui[@]}" "$scripts/run-watch-ui-tests.sh" "$destination" "$derived" "$out/$label.xcresult"
 }
 step_ui_tests_watch() { watch_tests ui-tests-watch "$(device watch 27 destination)"; }

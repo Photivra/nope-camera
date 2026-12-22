@@ -51,6 +51,16 @@ final class OverlapUITests: XCTestCase {
         "-NopeSettings.flashMode", "on", "-NopeSettings.fastShutter", "freezeMotion", "-NopeSimulatedDeviceStatus", "lowBattery",
     ]
 
+    /// ``busyStatus`` without the fast shutter, for the hint scenarios. The simulated `dimLight`
+    /// and `tooClose` cameras send their one reading at start, slower than 1/500 s; with Fast
+    /// Shutter's limit in use, full auto sets that reading aside as taken before the limit
+    /// applied (`AutoShutter.predatesLimit`), and no later reading comes, so neither hint
+    /// shows. Measured on the iPhone 18 Pro Simulator, iOS 27.2: both hints show with the
+    /// flash and Battery Low, in portrait and landscape, and neither with Fast Shutter.
+    private static let busyStatusForHints = [
+        "-NopeSettings.flashMode", "on", "-NopeSimulatedDeviceStatus", "lowBattery",
+    ]
+
     /// Manual controls on.
     private static let manual = ["-NopeSimulatedCamera", "manual", "-NopeSettings.showsManualControls", "YES"]
 
@@ -66,8 +76,9 @@ final class OverlapUITests: XCTestCase {
         app.launchAfterThePreviousRunExits()
         XCUIDevice.shared.orientation = orientation
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 30))
-        // The live analysis's first frames, and the turn.
-        Thread.sleep(forTimeInterval: 2.5)
+        // The live analysis's first frames, and the turn: until the layout holds still, at most
+        // the 2.5 seconds this used to sleep (issue #334).
+        waitForStillLayout(app, timeout: .milliseconds(2500))
         return app
     }
 
@@ -80,7 +91,8 @@ final class OverlapUITests: XCTestCase {
         let element = button.exists ? button : overlapElement(app, name)
         guard element.appears(timeout: 2) else { return false }
         if element.isHittable { element.tap() } else { element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
-        Thread.sleep(forTimeInterval: 0.8)
+        // The screen settles: until the layout holds still, at most 0.8 seconds (issue #334).
+        waitForStillLayout(app, timeout: .milliseconds(800))
         return true
     }
 
@@ -115,7 +127,8 @@ final class OverlapUITests: XCTestCase {
             }
             let app = launch(["-NopeSimulatedCamera", "captureFails"] + Self.someAids + Self.busyStatus + direction)
             tap(app, "Take Photo")
-            Thread.sleep(forTimeInterval: 2)
+            // The failure banner, instead of a fixed two seconds (issue #334).
+            _ = app.descendants(matching: .any)["failureBanner"].appears(timeout: 10)
             let legend = frame(app, "falseColorLegend")
             assertApart(legend, frame(app, "warningChip.battery"), "\(direction): legend and Battery Low")
             assertApart(legend, frame(app, "FormatStatus.raw"), "\(direction): legend and RAW with the banner")
@@ -131,7 +144,7 @@ final class OverlapUITests: XCTestCase {
             let app = launch(["-NopeSimulatedCamera", "aids"] + Self.someAids + ["-NopeSimulatedDeviceStatus", "lowBattery"], orientation: orientation)
             tap(app, "quickMenuButton")
             for item in ["quick.light", "quick.closeUp", "quick.magnifier", "quick.compare"] { tap(app, item) }
-            Thread.sleep(forTimeInterval: 1)
+            waitForStillLayout(app, timeout: .seconds(1))
             if let panel = frame(app, "quickMenu") {
                 let pills = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'statePill.'"))
                 for pill in pills.allElementsBoundByIndex where pill.exists {
@@ -140,7 +153,7 @@ final class OverlapUITests: XCTestCase {
             }
             assertNoOverlaps(app, "Q open with pills \(orientation.rawValue)")
             tap(app, "quickMenuButton")
-            Thread.sleep(forTimeInterval: 1)
+            waitForStillLayout(app, timeout: .seconds(1))
             assertNoOverlaps(app, "pills \(orientation.rawValue)")
             let readout = frame(app, "liveReadout")
             let pills = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'statePill.'"))
@@ -177,7 +190,7 @@ final class OverlapUITests: XCTestCase {
         XCTAssertFalse(before.isEmpty, "no aid is shown before the dial and the card open")
         XCTAssertTrue(tap(app, "White Balance"), "no White Balance dial")
         XCTAssertTrue(tap(app, "Timer"), "no Timer card")
-        Thread.sleep(forTimeInterval: 1)
+        waitForStillLayout(app, timeout: .seconds(1))
         let squeezed = shownAids(app)
         let removed = before.subtracting(squeezed)
         NSLog("Aids with the dial and the card: %@; removed: %@", squeezed.sorted().joined(separator: ", "), removed.sorted().joined(separator: ", "))
@@ -271,7 +284,7 @@ final class OverlapUITests: XCTestCase {
         let app = launch(Self.manual + Self.everyOverlayWithFalseColor + Self.busyStatus + Self.extraLargeText)
         XCTAssertTrue(tap(app, "White Balance"), "no White Balance dial")
         XCTAssertTrue(tap(app, "Timer"), "no Timer card")
-        Thread.sleep(forTimeInterval: 1)
+        waitForStillLayout(app, timeout: .seconds(1))
         let window = app.windows.firstMatch.frame
         let chip = try XCTUnwrap(frame(app, "FormatStatus.raw"))
         let statusBar = statusBarHeight()
@@ -296,7 +309,7 @@ final class OverlapUITests: XCTestCase {
         try XCTSkipUnless(!isPad && app.windows.firstMatch.frame.width <= 380, "a 375-point iPhone")
         XCTAssertTrue(tap(app, "White Balance"))
         XCTAssertTrue(tap(app, "Timer"))
-        Thread.sleep(forTimeInterval: 1)
+        waitForStillLayout(app, timeout: .seconds(1))
         let window = app.windows.firstMatch.frame
         let chip = try XCTUnwrap(frame(app, "FormatStatus.raw"))
         // The status bar of a 4.7-inch iPhone is 20 points tall.
@@ -415,10 +428,10 @@ final class OverlapUITests: XCTestCase {
                     continue
                 }
                 button.tap()
-                Thread.sleep(forTimeInterval: 0.8)
+                waitForStillLayout(app, timeout: .milliseconds(800))
                 check(app, "\(prefix) \(dial) dial", expects: expects)
                 if button.exists, button.isHittable { button.tap() }
-                Thread.sleep(forTimeInterval: 0.5)
+                waitForStillLayout(app, timeout: .milliseconds(500))
             }
             XCTAssertTrue(tap(app, "quickMenuButton"), "\(prefix): Q didn't open")
             check(app, "\(prefix) Q open", expects: [])
@@ -436,12 +449,14 @@ final class OverlapUITests: XCTestCase {
             }
             XCTAssertTrue(tap(app, "Single"), "\(prefix): no Single")
             XCTAssertTrue(tap(app, "Timer") && tap(app, "Take Photo"), "\(prefix): the countdown didn't start")
-            Thread.sleep(forTimeInterval: 0.5)
+            // The countdown runs while Cancel Timer shows, and has ended when it goes (issue #334).
+            let cancelTimer = app.buttons["Cancel Timer"]
+            XCTAssertTrue(cancelTimer.appears(timeout: 5), "\(prefix): no countdown")
             check(app, "\(prefix) countdown", expects: expects)
-            Thread.sleep(forTimeInterval: 4)
+            XCTAssertTrue(cancelTimer.waitForNonExistence(timeout: 20), "\(prefix): the countdown didn't end")
             XCTAssertTrue(tap(app, "Single"), "\(prefix): no Single after the countdown")
             XCTAssertTrue(tap(app, "quickMenuButton") && tap(app, "quick.hideControls"), "\(prefix): clean view didn't open")
-            Thread.sleep(forTimeInterval: 1)
+            waitForStillLayout(app, timeout: .seconds(1))
             check(app, "\(prefix) clean view", expects: [])
         }
         if configuration.isFull {
@@ -466,15 +481,25 @@ final class OverlapUITests: XCTestCase {
         // The failure banner.
         let fails = launch(["-NopeSimulatedCamera", "captureFails"] + Self.someAids + Self.busyStatus + extra, orientation: orientation)
         XCTAssertTrue(tap(fails, "Take Photo"), "\(name): no shutter for the failure banner")
-        Thread.sleep(forTimeInterval: 2)
+        // The failure banner, instead of a fixed two seconds (issue #334).
+        XCTAssertTrue(fails.descendants(matching: .any)["failureBanner"].appears(timeout: 10), "\(name): no failure banner")
         check(fails, "\(name) failure banner", expects: ["warningChip.battery"])
         guard configuration.isFull else { return }
         // Hints and cards of the other scenarios: each launch's own state, checked as it is.
-        for (scenario, extraArguments, wait) in [
-            ("aids", [String](), 0.0), ("dimLight", [], 1.0), ("tooClose", [], 2.0), ("aids", ["-NopeSimulatedGuideCard"], 0.0),
-        ] {
-            let app = launch(["-NopeSimulatedCamera", scenario] + extraArguments + Self.someAids + Self.busyStatus + extra, orientation: orientation)
-            Thread.sleep(forTimeInterval: wait)
+        // Each scenario's hint, waited for instead of a fixed one or two seconds (issue #334): the
+        // steady hint in dim light, the close-up hint too close (as DeviceFeedbackUITests finds them).
+        let scenarios: [(String, [String], String?)] = [
+            ("aids", [], nil), ("dimLight", [], "Hold it steady or use a tripod."), ("tooClose", [], "About Close-Up Focus"),
+            ("aids", ["-NopeSimulatedGuideCard"], nil),
+        ]
+        for (scenario, extraArguments, hint) in scenarios {
+            let status = hint == nil ? Self.busyStatus : Self.busyStatusForHints
+            let app = launch(["-NopeSimulatedCamera", scenario] + extraArguments + Self.someAids + status + extra, orientation: orientation)
+            if let hint {
+                let shown = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", hint)).firstMatch
+                XCTAssertTrue(shown.appears(timeout: 20), "\(name) \(scenario): the hint didn't show")
+                waitForStillLayout(app, timeout: .seconds(1))
+            }
             check(app, "\(name) \(scenario) \(extraArguments)", expects: ["warningChip.battery"])
         }
         // The pills, with Q open and closed, Q open while the device turns, and the Exposure dial.
@@ -488,11 +513,12 @@ final class OverlapUITests: XCTestCase {
         assertClearOfQ(pills, "\(name) pills Q open")
         // Turned with Q open: Q moves to its other place, and what it covered moves clear of it.
         XCUIDevice.shared.orientation = orientation == .portrait ? .landscapeLeft : .portrait
-        Thread.sleep(forTimeInterval: 2)
+        // The turn: until the layout holds still, at most two seconds (issue #334).
+        waitForStillLayout(pills, timeout: .seconds(2))
         check(pills, "\(name) pills Q open, turned", expects: [])
         assertClearOfQ(pills, "\(name) pills Q open, turned")
         XCUIDevice.shared.orientation = orientation
-        Thread.sleep(forTimeInterval: 2)
+        waitForStillLayout(pills, timeout: .seconds(2))
         assertClearOfQ(pills, "\(name) pills Q open, turned back")
         XCTAssertTrue(tap(pills, "quickMenuButton"), "\(name): Q didn't close for the pills")
         check(pills, "\(name) pills", expects: ["warningChip.battery"])
@@ -587,7 +613,7 @@ final class OverlapUITests: XCTestCase {
         for corner in corners {
             if lock.exists, lock.label == "Unlock Focus and Exposure" {
                 lock.tap()
-                Thread.sleep(forTimeInterval: 0.5)
+                waitUntil(timeout: .seconds(2)) { !lock.exists || lock.label != "Unlock Focus and Exposure" }
             }
             // Not on Lock itself, which lingers after the unlock: a press there would lock
             // without reaching the picture.
@@ -598,7 +624,9 @@ final class OverlapUITests: XCTestCase {
                 return
             }
             app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: point.x, dy: point.y)).press(forDuration: isPad ? 2 : 1.2)
-            Thread.sleep(forTimeInterval: 0.8)
+            // Lock reads Unlock once the press has locked, instead of a fixed 0.8 seconds (issue
+            // #334); the assertions below say what was missing if it never does.
+            waitUntil(timeout: .seconds(3)) { lock.exists && lock.label == "Unlock Focus and Exposure" }
             XCTAssertTrue(lock.exists, "\(state): Lock at \(point), near \(corner), didn't show")
             XCTAssertEqual(lock.label, "Unlock Focus and Exposure", "\(state): the press at \(point), near \(corner), didn't lock")
             check(app, "\(state) Lock near \(corner)", expects: ["warningChip.battery"])

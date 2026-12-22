@@ -275,6 +275,7 @@ extension NopeAppUITests {
         viewfinder.press(forDuration: 1.2)
         let unlock = app.buttons["Unlock Focus and Exposure"]
         XCTAssertTrue(unlock.appears(timeout: 10))
+        // Fixed wait: the test checks that a locked square doesn't fade, so time has to pass.
         Thread.sleep(forTimeInterval: 5)
         XCTAssertTrue(unlock.exists, "a locked square faded")
         XCTAssertTrue(app.buttons["Exposure and Focus Lock"].exists)
@@ -292,6 +293,8 @@ extension NopeAppUITests {
         viewfinder.tap()
         let lock = app.buttons["Lock Focus and Exposure"]
         XCTAssertTrue(lock.appears(timeout: 5))
+        // Fixed wait: the test checks that Lock doesn't fade with assistive technology on, so time has to
+        // pass.
         Thread.sleep(forTimeInterval: 5)
         XCTAssertTrue(lock.exists, "Lock faded with assistive technology on")
         XCTAssertEqual(nonRedPixels(app, outside: viewfinder.frame), 0, "Lock isn't red")

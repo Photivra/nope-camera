@@ -521,7 +521,14 @@ extension NopeAppUITests {
             if !picker.exists { scrollUntilHittable(app, picker) }
             if chosen() { break }
             let choices = app.buttons.matching(NSPredicate(format: "label == %@", mode))
-            if !(choices.firstMatch.exists && choices.firstMatch.isHittable) {
+            // The row is tapped only while the menu is closed. In an iPad run (build 50777708348,
+            // ui-tests-ipad 7/7) the tap on "Center" was lost, the menu stayed open with its
+            // items not hittable, and a tap on the row, under the open menu, landed beside the
+            // menu and closed it; the try then waited for an item that was gone. An open menu
+            // (its "Whole Frame" item exists) is tapped again instead (issue #306).
+            let wholeFrame = app.buttons.matching(NSPredicate(format: "label == %@", "Whole Frame"))
+            let menuIsOpen = wholeFrame.firstMatch.exists
+            if !(choices.firstMatch.exists && choices.firstMatch.isHittable) && !menuIsOpen {
                 picker.tap()
             }
             XCTAssertTrue(choices.firstMatch.appears(timeout: 5), mode)
@@ -761,6 +768,8 @@ extension NopeAppUITests {
         scrollBackUntilHittable(app, app.buttons["lightMeterHold"])
         try pageAudit(app)
         hold(app, at: Self.readingOver)
+        // Fixed wait: the test checks that a held reading doesn't change while the light does, so time has to
+        // pass.
         Thread.sleep(forTimeInterval: 2.5)
         XCTAssertTrue(meterReading(app).label.contains(Self.readingOver), "the held reading changed")
         app.buttons["lightMeterHold"].tap()

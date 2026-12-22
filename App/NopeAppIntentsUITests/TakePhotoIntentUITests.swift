@@ -99,6 +99,8 @@ final class TakePhotoIntentUITests: XCTestCase {
                 return .success(saved)
             } catch let error as NSError where error.domain == "AppIntentsServicesMetadataErrorDomain" && error.code == 400 {
                 last = error
+                // Fixed wait: the pause before asking App Intents again after its metadata error; the error
+                // is the only state, and it has no event to wait on.
                 try? await Task.sleep(for: .seconds(2))
             } catch {
                 return .failure(error)

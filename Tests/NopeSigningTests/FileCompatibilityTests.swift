@@ -7,6 +7,7 @@ import Testing
 @testable import NopeDevelop
 @testable import NopeSigning
 
+extension SavePipelineTests {
 /// The file compatibility matrix (issue #58): every format and setting the app offers, saved by the
 /// real save pipeline (`PhotoSaver` with `RAWDeveloper`, `ImageIOReadBack` and
 /// `ContentCredentialsSigner`), and each saved file checked the way another app opens it.
@@ -25,7 +26,7 @@ import Testing
 ///
 /// Set `TEST_RUNNER_NOPE_COMPAT_FIXTURES=<directory>` to also write every file there, with a
 /// `manifest.tsv`, for the external validators (`scripts/check-file-compat.sh`).
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(1)))
 struct FileCompatibilityTests {
     @Test(arguments: CompatibilityCase.metadataClasses)
     func metadataSwitchClasses(_ compatibilityCase: CompatibilityCase) async throws {
@@ -102,6 +103,7 @@ struct FileCompatibilityTests {
         }
         #expect(Set(all.map(\.name)).count == all.count)
     }
+}
 }
 
 /// One lens the fixtures describe: the names the system writes for it.

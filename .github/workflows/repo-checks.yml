@@ -70,6 +70,10 @@ jobs:
         run: scripts/test-mac-proof-probe.sh
       - name: Test the affected-tests selection
         run: scripts/test-affected-tests.sh
+      - name: Test the shard times and balance (issue #335)
+        run: scripts/test-shard-times.sh
+      - name: Test the unit test watchdog (issue #379)
+        run: scripts/test-run-with-watchdog.sh
       - name: Test the test-only fix decision (issue #329)
         run: scripts/test-test-only-fix.sh
       - name: Test the targeted-run probe (issue #329)

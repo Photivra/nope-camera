@@ -12,8 +12,8 @@
 # --only, the given test identifiers, Target/Class/testName; with --shard, the tests of that shard
 # in scripts/watch-ui-test-shards.txt) with test-without-building, and
 # handles a failed run as the iPhone and iPad shards do (scripts/ui-test-run-lib.sh): a failed
-# test runs once more, and a pass then is recorded as flaky; an infrastructure failure is run
-# again once, without the tests that already passed. It writes the classification to the job
+# test fails the shard, with no second try (issue #333); an infrastructure failure is run again
+# once, without the tests that already passed. It writes the classification to the job
 # summary and the per-test results to <result>-results.jsonl.
 set -euo pipefail
 
@@ -38,12 +38,18 @@ source "$scripts/ui-test-run-lib.sh"
 app="$derived/Build/Products/Debug-watchsimulator/NopeWatch.app"
 [[ -d $app ]] || { echo "error: $app not found" >&2; exit 1; }
 xctestrun=$(find "$derived/Build/Products" -maxdepth 1 -name '*.xctestrun' | head -1)
+# The iOS app, when the derived data holds one (CI unpacks it from the ui-build job): installed
+# on the paired iPhone first, so the watch's pairing service keeps the watch app (issue #373;
+# scripts/prepare-simulator.sh, --companion).
+companion="$derived/Build/Products/Debug-iphonesimulator/nope.app"
+[[ -d $companion ]] || companion=
 field() { sed -nE "s/.*(^|,)$1=([^,]*).*/\2/p" <<<"$destination"; }
 
 udid=
 prepare() {
   local output
-  output=$("$scripts/prepare-simulator.sh" "$destination" "$app" -NopeSimulatedPhone ready) || { echo "$output"; return 1; }
+  output=$("$scripts/prepare-simulator.sh" ${companion:+--companion "$companion"} "$destination" "$app" -NopeSimulatedPhone ready) \
+    || { echo "$output"; return 1; }
   echo "$output"
   udid=$(sed -n 's/^udid=//p' <<<"$output" | head -1)
   [[ -n $udid ]] || return 1

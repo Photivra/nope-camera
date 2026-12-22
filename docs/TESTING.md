@@ -52,8 +52,8 @@ prints a table of the steps and their times at the end, and exits 0 only when ev
 passed; a skipped step is listed as skipped. Its logs, result bundles and builds are in
 `build/run-all-tests` (`NOPE_RUN_ALL_DIR` sets another directory), and `--from` and `--only`
 reuse the build of an earlier `ui-build` there. It runs in the working tree and posts nothing to
-GitHub. Where it differs from CI, on purpose: each UI test runs once, with no retry and no second
-run after an infrastructure failure; the runner's wait for a runtime remount is off; and the
+GitHub. Where it differs from CI, on purpose: there is no second run after an infrastructure
+failure (each UI test runs once, with no retry, here and on CI alike); the runner's wait for a runtime remount is off; and the
 builds use the published C2PA library that `Package.swift` pins by checksum (the `c2pa-lib` job
 checks that it is the one built from source).
 
@@ -61,8 +61,8 @@ How long a full run takes: not measured yet. The time of the first full run on t
 Mac is recorded here.
 
 A failure is fixed, not rerun until it passes, and a test that passed only on a second try counts
-as a failure: the script runs each UI test once, so locally there is no second try. (In CI a UI
-test that fails runs once more in its job, and a pass then is recorded as flaky; "Flaky tests".)
+as a failure: the script runs each UI test once, so locally there is no second try, and CI has
+none either ("Flaky tests").
 The full run repeats after each fix until it is clean; only then does the branch go to CI.
 
 `scripts/owner-mac-ui-proof.sh` is the full UI run of a release's final commit ("The Mac proof and
@@ -482,6 +482,43 @@ switch), `PhotoSettingsFactory` (the photo settings) and `CaptureReadiness` (whe
 and `AVFoundationCaptureBackend` is tested against a fake `CaptureHardware`. For saving, the
 decisions are in `PhotoKitMapping` (resource types and access), and `RAWDeveloper` and
 `PhotoEncoder` are tested with a fake renderer.
+
+### The package's unit tests that stopped printing on GitHub (issue #379)
+
+In build runs 50693611729 and 50713387877 (pull request #368) the `unit-tests-run` job stopped
+printing during the NopeSigning suites, about 25 seconds into the package's tests, and ran until the
+job's 30-minute limit. The last line both times was `xctest … [mobileasset]
+GetMobileAssetCatalog_block_invoke Failed to query metadata (Err: 1)`. In run 50687346966, with the
+same package code, the job passed. On a Mac (Xcode 27.3, an iPhone 17 Pro Simulator on iOS 27.2) the
+same command passed 5 times in 5, with no stretch over 30 seconds without output.
+
+The two `xcodebuild test` steps of `unit-tests-run` now run under `scripts/run-with-watchdog.sh 300`.
+When a run prints nothing for 5 minutes, the script prints a `sample` of every `xctest` process and
+the Simulator's log of the last 5 minutes, then stops the run with exit 124. So the next hang names
+the code that waits, instead of ending at the job's limit with nothing. The longest quiet stretch
+of a passing run is about 2.5 minutes, while the tests are launched. `scripts/test-run-with-watchdog.sh`
+(in repo-checks) checks that output and exit status pass through, that a command that goes quiet is
+stopped with the diagnostics, and that one that keeps printing is not.
+
+The watchdog caught the next hang, in build run 50724275346. Three threads of the test process's
+cooperative pool were waiting, for 5 minutes, inside the system's HEIF encoder:
+`PhotoEncoder.encode` → `CGImageDestinationFinalize` → `HEIFWritePlugin` → `VTTileCompressionSessionCompleteTiles`
+→ `VCPHEVC` → `dispatch_semaphore_wait`. No thread was doing encode work. The three were
+`FileCompatibilityTests`, `CopyLookSaveTests` and `ShareCopyHonestyTests`. Each suite was serialized
+on its own, but the three ran beside each other. On the Mac the same stack came back with more encodes
+than CPUs: 32 concurrent encodes hung every time (3 of 3, and at 512 × 384 as well as 4032 × 3024),
+and 16 passed (18 CPUs). GitHub's runner has 3. A lock that let one encode run at a time still hung
+(9 of 9), and so did encoding on a dedicated thread (2 of 2), because the waiting callers block the
+pool's threads too. Our reading of these measurements: the HEVC tile encoder hands its work to Grand
+Central Dispatch and waits for it, and that work gets no thread while every thread of the pool is
+blocked.
+
+So the tests that run the real save pipeline in `Tests/NopeSigningTests` are now one serialized suite,
+`SavePipelineTests` (`SavePipelineTests.swift`). A test waiting for its turn hasn't started and holds
+no thread. `NopeDevelopTests` already runs its ImageIO tests this way (`ImageIOTests`).
+`scripts/check-repo.sh` fails on a file there whose tests use `PhotoSaver`, `RAWDeveloper` or
+`PhotoEncoder` outside `extension SavePipelineTests {`. The app is not affected the same way: `SaveQueue` runs saves one at a time, in the order the
+photos were taken.
 
 ### Settings in the unit tests
 
@@ -1076,7 +1113,7 @@ with a `manifest.tsv` (name, format, signed, device-processed), then:
 ```sh
 TEST_RUNNER_NOPE_COMPAT_FIXTURES=$PWD/compat-fixtures xcodebuild test -scheme NopeKit-Package \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2' \
-  -only-testing:NopeSigningTests/FileCompatibilityTests
+  -only-testing:NopeSigningTests/SavePipelineTests/FileCompatibilityTests
 scripts/check-file-compat.sh compat-fixtures          # every validator that is installed
 # The pinned, checksum-verified validators CI uses, in a directory of your choice:
 PATH="$(scripts/install-file-validators.sh "$PWD/build/file-validators"):$PATH" \
@@ -1210,6 +1247,25 @@ A UI test that waits for something to change uses `waitUntil(timeout:poll:_:)`
 deadline on the monotonic clock (`ContinuousClock`), never a `Date()` deadline: a change of the
 Simulator's or device's time can't cut the wait short or stretch it. The camera probe of the
 Debug tools (`CameraProbeHelpers.swift`) waits the same way.
+
+**UI test targets hold only tests that launch the app (issue #336).** A test that needs no app is
+a unit test under `Tests/`, where it doesn't wait for a Simulator on both devices.
+`scripts/check-repo.sh` fails on a file in `App/*UITests` that declares an `XCTestCase` class
+and never names `XCUIApplication`, unless a comment in it says why the test can't move, after
+"Launches no app:" (as `HelpSheetAuditRuleTests` does: its rule takes
+`XCUIAccessibilityAuditType` and belongs to this target's audit helper).
+
+**No unexplained fixed waits (issue #334).** A UI test doesn't sleep for an animation, a turn or
+a layout pass: it waits for the state it needs (`appears(timeout:)`, `waitUntil`, an element
+going away), or until the layout holds still: `waitForStillLayout(_:timeout:)` reads the frames
+of every element in one snapshot (`layoutFrames(_:)`) and returns once two readings 0.3 seconds
+apart are equal (`waitUntilUnchanged(timeout:interval:_:)`), with the old sleep's length as its
+longest wait. A wait that has to be fixed (a test that checks nothing leaves on a timer, time
+away from the app, the pause inside a wait for a condition) has a comment just above it that
+starts "Fixed wait:" and says why. `scripts/check-repo.sh` fails on a `Thread.sleep`,
+`Task.sleep`, `sleep(`, a wait on an expectation nobody fulfills, or a run of the run loop in
+`App/*Tests*` without that comment (`scripts/test-check-repo.sh` has a passing and two failing
+cases).
 
 The night mode checks (`nonRedPixels`) count every sampled pixel that isn't red or black. On
 iPad they leave out the window's bottom trailing corner (`windowCorner(_:)`, 40 points), where
@@ -1514,11 +1570,14 @@ other finding fails the test:
   finding came back with the row scrolled to the middle of the popover, and the audit's frames
   for the two texts were up to 355 points from the row's. Launched at each size from Extra Small
   to the largest, the audit also reported the two texts as "unsupported" at most of the standard
-  sizes. `testShutterSoundAccessibilityRowGrowsAtEveryTextSize` measures both texts at each size
-  from Large to the largest: the title 109.5 × 20.5, 122 × 23, 131.5 × 25.5, 143 × 27.5,
+  sizes. Measured in the UI tests at each size from Large to the largest (1.1.0): the title 109.5 × 20.5, 122 × 23, 131.5 × 25.5, 143 × 27.5,
   173.5 × 33.5, 203.5 × 39.5, 245 × 48, 287 × 56.5 and 322.5 × 63.5 points, the value 22.5 × 20.5,
   25 × 23, 27 × 25.5, 29.5 × 27.5, 36 × 33.5, 42.5 × 39.5, 51.5 × 48, 60 × 56.5 and 67.5 × 63.5
-  (iPad popover), larger at every step. Only the Dynamic Type check, on those two texts, while the
+  (iPad popover), larger at every step. Since issue #331 the unit test
+  `ShutterSoundTests.theAccessibilityRowsTitleAndValueGrowAtEveryTextSize` lays the row's title,
+  value and whole row out at those nine sizes and checks that each grows, and
+  `testShutterSoundAccessibilityRowAtTheLargestTextSizeOnIPad` checks both texts in the row on
+  iPad at the largest size, with the screenshot. Only the Dynamic Type check, on those two texts, while the
   Accessibility page shows the row, is skipped; every other finding still fails;
 - a finding from the 1.1.0 final build, set aside after it was measured
   (`isCompareBarTextFinding` in `NopeAppUITests.swift`): "Dynamic Type font sizes are partially
@@ -1792,8 +1851,14 @@ applied fails with that message instead of passing.
 Debug builds of the watch app differ from Release in what accessibility reports, for these tests
 only: the `WatchScreen` element's value is the text size and whether the column fits without
 scrolling ("large, fits"), and the last result's chip has the value "whole" or "cut" (whether
-its words are cut short), or "measuring" until both of its widths are measured for the words it
-shows; the tests wait for the measurement, then require "whole" (issue #316). Since the watch rows (#226) the `WatchScreen` value ends with
+its words are cut short), or "measuring" until its widths are measured for the words it shows;
+the tests wait for the measurement, then require "whole" (issue #316), and keep a screenshot of
+the chip when it isn't. The chip measures the width its drawn words take and each option's width
+on one line, and `ChipFit` (`App/NopeUI/Logic/ChipFit.swift`, unit-tested in `ChipFitTests`)
+decides: whole when some option fits, cut when none does. The chip sets the value itself rather
+than through a preference, because in the watch's bottom bar a preference's later changes didn't
+reach the button: the bar's first layout gives the chip about 3.5 points, and the "cut" measured
+then stayed after the chip was drawn whole (CI run 50742325904). Since the watch rows (#226) the `WatchScreen` value ends with
 ", rows" and each row drawn, with its measured size and the frames of its parts in the row's own
 coordinates: `rows WatchDelay{size 150.0x52.0 icon 12.0 10.0 22.0 18.0 …}`
 (`WatchRowLayout` and `WatchRowReport` in `App/NopeWatch/WatchRow.swift`), which
@@ -1975,7 +2040,12 @@ table between its two markers and fails when:
 5. the checks column doesn't start with "all" and isn't "contrast only", or claims a check the
    test never runs: when every audit call in the test passes `checksContrast: false` (or
    `checksDynamicType: false`), each of its rows must set aside contrast (or Dynamic Type), and
-   when every call passes `false` or `!isPad`, each of its iPad and "both" rows must (issue #236).
+   when every call passes `false` or `!isPad`, each of its iPad and "both" rows must (issue #236);
+6. a test that runs on iPhone only (its iPad shard in `scripts/ui-test-shards.txt` is `-`, issue
+   #332) calls an audit helper, or its own body checks the device idiom or size class (`isPad`,
+   `userInterfaceIdiom`, a size class) or turns the device (`XCUIDevice.shared.orientation`).
+   Shared helpers that adapt to the device, such as opening Settings as a popover on iPad, don't
+   count, because nearly every test calls one.
 
 `scripts/test-check-audit-coverage.sh` tests the check. A new audit adds a row; a test that
 audits a new state adds a row; a removed screen takes its rows out of the table and the baseline
@@ -2836,8 +2906,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Self-Timer sheet | opened from the Timer card | largest | left to right | dark | both | all but Text clipped on the sheet's texts (measured instead) | `NopeAppUITests/testModeOptionsAtTheLargestTextSize` |
 | Settings and each page it opens, and the guide | clipped-text sweep sideways, each page at its top and foot (lens without RAW) | default | left to right | light | iPhone | all but Dynamic Type (test choice), contrast (after a scroll); Text clipped on the Accessibility keyboard sentence (measured instead) | `NopeAppUITests/testSettingsPagesHaveNoClippedTextSidewaysAtTheDefaultSize` |
 | Settings and each page it opens, and the guide | clipped-text sweep sideways, each page at its top and foot (lens without RAW) | largest | left to right | light | iPhone | all but Dynamic Type (test choice), contrast (after a scroll); Text clipped on the measured texts and the search placeholder (measured instead) | `NopeAppUITests/testSettingsPagesHaveNoClippedTextSidewaysAtTheLargestSize` |
-| Settings and each page it opens, and the guide | clipped-text sweep, each page at its top and foot (lens without RAW) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (iPad, after a scroll) | `NopeAppUITests/testSettingsPagesHaveNoClippedTextAtTheDefaultSize` |
-| Settings and each page it opens, and the guide | clipped-text sweep, each page at its top and foot (lens without RAW) | largest | left to right | light | both | all but Dynamic Type (test choice), contrast (iPad, after a scroll); Text clipped on Assistant Access's switch title and explanation (measured instead) | `NopeAppUITests/testSettingsPagesHaveNoClippedTextAtTheLargestSize` |
+| Settings and each page it opens, and the guide | clipped-text sweep: the tops of the Settings list, Formats and Shooting Modes (the others' tops are audited by their own tests, issue #331), each page's foot, the guide's first page (lens without RAW) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (iPad, after a scroll) | `NopeAppUITests/testSettingsPagesHaveNoClippedTextAtTheDefaultSize` |
+| Settings and each page it opens, and the guide | clipped-text sweep: the tops of the Settings list, Formats, Presets, When Sharing and Shooting Modes (the others' tops are audited by their own tests, issue #331), each page's foot, the guide's first page (lens without RAW) | largest | left to right | light | both | all but Dynamic Type (test choice), contrast (iPad, after a scroll); Text clipped on Assistant Access's switch title and explanation (measured instead) | `NopeAppUITests/testSettingsPagesHaveNoClippedTextAtTheLargestSize` |
 | Settings | default | default | left to right | Hot Pink | both | all but Dynamic Type (test choice) | `NopeAppUITests/testHotPinkThemePassesTheAudits` |
 | Settings | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
 | Settings | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
@@ -2856,8 +2926,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings | default | largest | left to right | Night Mode | iPhone | all | `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` |
 | Settings | default | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
 | Settings | default | largest | left to right | dark | iPhone | all | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
-| Settings | default | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
-| Settings | default | largest | left to right | light | iPhone | all | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
+| Settings | default | largest | left to right | light | iPhone | contrast only | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
 | Settings | Dim After row in view, 2 Minutes | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testDimAfterRow` |
 | Settings | Dim After row in view, 2 Minutes | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testDimAfterRow` |
 | Settings | Dim After row in view, Never with its note | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testDimAfterRow` |
@@ -2989,8 +3058,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › About and Licenses | default | largest | left to right | Night Mode | iPhone | all | `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` |
 | Settings › About and Licenses | default | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
 | Settings › About and Licenses | default | largest | left to right | dark | iPhone | all | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
-| Settings › About and Licenses | default | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
-| Settings › About and Licenses | default | largest | left to right | light | iPhone | all | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
+| Settings › About and Licenses | default | largest | left to right | light | iPhone | contrast only | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
 | Settings › About and Licenses | Feedback section | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFeedbackSectionHasBothLinksBetweenSourceCodeAndAppStore` |
 | Settings › About and Licenses | Feedback section | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFeedbackRightToLeft` |
 | Settings › About and Licenses | Feedback section | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testFeedbackAtTheLargestTextSize` |
@@ -3018,8 +3086,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › About and Licenses › GNU General Public License | default | largest | left to right | Night Mode | iPhone | all | `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` |
 | Settings › About and Licenses › GNU General Public License | default | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
 | Settings › About and Licenses › GNU General Public License | default | largest | left to right | dark | iPhone | all | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
-| Settings › About and Licenses › GNU General Public License | default | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
-| Settings › About and Licenses › GNU General Public License | default | largest | left to right | light | iPhone | all | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
+| Settings › About and Licenses › GNU General Public License | default | largest | left to right | light | iPhone | contrast only | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
 | Settings › Accessibility | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
 | Settings › Accessibility | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
 | Settings › Accessibility | default | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
@@ -3034,8 +3101,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Accessibility | default | largest | left to right | Night Mode | iPhone | all | `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` |
 | Settings › Accessibility | default | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
 | Settings › Accessibility | default | largest | left to right | dark | iPhone | all | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
-| Settings › Accessibility | default | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
-| Settings › Accessibility | default | largest | left to right | light | iPhone | all | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
+| Settings › Accessibility | default | largest | left to right | light | iPhone | contrast only | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
 | Settings › Accessibility | no Shutter Sound row (sound required by the system), scrolled to Feedback | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundHasNoRowWhereTheSystemRequiresIt` |
 | Settings › Accessibility | scrolled to the Feedback row | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testAccessibilityFeedbackMentionsTheLevel` |
 | Settings › Accessibility | scrolled to the Feedback row | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testAccessibilityFeedbackMentionsTheLevel` |
@@ -3073,8 +3139,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Details in Each Photo | default | largest | left to right | Night Mode | iPhone | all | `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` |
 | Settings › Details in Each Photo | default | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
 | Settings › Details in Each Photo | default | largest | left to right | dark | iPhone | all | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
-| Settings › Details in Each Photo | default | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
-| Settings › Details in Each Photo | default | largest | left to right | light | iPhone | all | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
+| Settings › Details in Each Photo | default | largest | left to right | light | iPhone | contrast only | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
 | Settings › Details in Each Photo | Location declined, access-off note | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testDeclinedLocationStaysOffAndSaysHowToAllowIt` |
 | Settings › Details in Each Photo | Location declined, access-off note | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testDeclinedLocationStaysOffAndSaysHowToAllowIt` |
 | Settings › Details in Each Photo | Location declined, access-off note | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testLocationStatesAtTheLargestTextSize` |
@@ -3088,7 +3153,6 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Details in Each Photo | opened from a search result | default | right to left | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testSettingsRedesignRightToLeft` |
 | Settings › Details in Each Photo | opened from a search result | default | right to left | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testSettingsRedesignRightToLeft` |
 | Settings › Details in Each Photo | scrolled | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
-| Settings › Details in Each Photo | scrolled | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
 | Settings › Details in Each Photo | scrolled down | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
 | Settings › Details in Each Photo | scrolled down | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
 | Settings › Details in Each Photo | scrolled down | default | right to left | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testNightModeSettingsScreensRightToLeft` |
@@ -3143,8 +3207,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Formats | default | largest | left to right | Night Mode | iPhone | all | `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` |
 | Settings › Formats | default | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
 | Settings › Formats | default | largest | left to right | dark | iPhone | all | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
-| Settings › Formats | default | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
-| Settings › Formats | default | largest | left to right | light | iPhone | all | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
+| Settings › Formats | default | largest | left to right | light | iPhone | contrast only | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
 | Settings › Formats | opened from Formats for Other Lenses on a lens without RAW | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testFormatSheetOpensSettings` |
 | Settings › Formats | opened from Formats for Other Lenses on a lens without RAW | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testFormatSheetOpensSettings` |
 | Settings › Formats › Paired with RAW | the choices, HEIF chosen | default | left to right | light | both | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPairedWithRAWRowAlignsAndOpensItsPage` |
@@ -3155,8 +3218,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › HEIF and JPEG Copies | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
 | Settings › HEIF and JPEG Copies | default | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testCopiesPageWithRAWOnly` |
 | Settings › HEIF and JPEG Copies | default | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
-| Settings › HEIF and JPEG Copies | default | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
-| Settings › HEIF and JPEG Copies | default | largest | left to right | light | iPhone | all | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
+| Settings › HEIF and JPEG Copies | default | largest | left to right | light | iPhone | contrast only | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
 | Settings › HEIF and JPEG Copies | Half Size chosen, scrolled to the end | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testCopySizeInFileOptions` |
 | Settings › HEIF and JPEG Copies | HEIF on | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
 | Settings › HEIF and JPEG Copies | HEIF on | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
@@ -3178,7 +3240,6 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › HEIF and JPEG Copies | HEIF selected, scrolled to the end | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
 | Settings › HEIF and JPEG Copies | scrolled to Copy Size | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testCopiesPageAtTheLargestTextSize` |
 | Settings › HEIF and JPEG Copies | scrolled to the end | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
-| Settings › HEIF and JPEG Copies | scrolled to the end | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
 | Settings › Honesty | Lock Screen copy card above the page (no list) | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testLockScreenCopyCardScrollsWithTheList` |
 | Settings › Honesty | Lock Screen copy card above the page (no list) | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testLockScreenCopyCardScrollsWithTheList` |
 | Settings › Honesty | scrolled to The Shutter Sound entry, sound required by the system (from search) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShutterSoundHasNoRowWhereTheSystemRequiresIt` |
@@ -3200,10 +3261,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Honesty | default | largest | left to right | Night Mode | iPhone | all | `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` |
 | Settings › Honesty | default | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
 | Settings › Honesty | default | largest | left to right | dark | iPhone | all | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
-| Settings › Honesty | default | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
-| Settings › Honesty | default | largest | left to right | light | iPhone | all | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
+| Settings › Honesty | default | largest | left to right | light | iPhone | contrast only | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
 | Settings › Honesty | scrolled | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
-| Settings › Honesty | scrolled | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
 | Settings › Honesty | scrolled down | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
 | Settings › Honesty | scrolled down | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
 | Settings › Honesty | scrolled down | default | right to left | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testNightModeSettingsScreensRightToLeft` |
@@ -3757,8 +3816,8 @@ gh api repos/Photivra/nope-camera/statuses/<commit> -f state=failure \
 
 ### UI test shards
 
-By the listed times the UI suite takes about 912 minutes of test time on the iPhone Simulator
-and 909 on the iPad Simulator on the GitHub macOS runner (about twice as long as on a recent
+By the listed times the UI suite takes about 895 minutes of test time on the iPhone Simulator
+and 837 on the iPad Simulator on the GitHub macOS runner (about twice as long as on a recent
 Mac, so CI limits are sized from runner times, never from local ones). The times are the ones
 build run 49976211729 (2026-12-17) measured on the runner; a test that failed there, or passed
 only on its second try, keeps an estimate (`e`): twice its local time, or, for
@@ -3768,9 +3827,28 @@ iPad shards, each its own job:
 
 | Job | Tests (listed times) | With up to 26 minutes of setup | Limit |
 |---|---|---|---|
-| `ui-tests 1/9` … `9/9` | 101 minutes each | 127 minutes | 150 minutes |
-| `ui-tests-ipad 1/7` … `7/7` | 130 minutes each | 156 minutes | 180 minutes |
+| `ui-tests 1/9` … `9/9` | 99 minutes each | 125 minutes | 150 minutes |
+| `ui-tests-ipad 1/7` … `7/7` | 120 minutes each | 146 minutes | 180 minutes |
 | `ui-tests-watch 1/2`, `2/2` | 11 minutes each (measured) | about 18 minutes | 45 minutes |
+
+The 1.2.0 test-time changes then took tests out of the list or off iPad: the contrast
+measurement's ten tests became unit tests (issue #336), 97 tests run on iPhone only (issue #332),
+and the Shutter Sound row's nine launches became one iPad launch (issue #331, S3, estimated at
+100 s). `scripts/shard_times.py balance` put the rest into the same nine and seven shards
+(5,967 to 5,968 s per iPhone shard, 7,175 to 7,180 s per iPad shard). The times of the sweeps
+that issue #331 shortened (S1 and S2) are still the ones measured before the change, so the
+listed times are high for them; the limits are left as they are until the next full run has
+measured the new code (issue #335).
+
+That run, build run 50552561171 (2026-12-20, pull request #368), measured 811 iPhone and 703
+iPad tests. Its shards were less even than the listed times said: the iPhone shards' tests took
+85 to 101 minutes (the longest 1.19 times the shortest) and the iPad shards' 96 to 116 minutes
+(1.21 times), while the list had them within a second of each other. The tests' own times differ
+between runs on GitHub's runners, so a list balanced on one run is uneven on the next by about
+as much. `scripts/shard_times.py measure` wrote that run's times into the list (a test that
+didn't pass on its single run kept its time from run 49976211729), and `balance` put them into
+the same nine and seven shards: 5,549 to 5,550 s (92 minutes) per iPhone shard and 6,465 to
+6,466 s (108 minutes) per iPad shard. The limits are unchanged.
 
 The first rebalance of 2026-12-17 (below) used estimates, and in build run 49976211729 the iPad
 times came out uneven: `ui-tests-ipad 4/7` measured 154 minutes of tests and was canceled at its
@@ -3810,14 +3888,34 @@ infrastructure failure. Until build 44149517211 there were eight shards per devi
 larger jobs, fewer jobs per build boot a Simulator (12 with the iOS 26 shard, against 17), and the runner's Simulator
 failures start in the minutes after a job's first use of the Simulator.
 
-`scripts/ui-test-shards.txt` lists every UI test as `<iPhone shard 1-6> <iPad shard 1-5>
+`scripts/ui-test-shards.txt` lists every UI test as `<iPhone shard 1-9> <iPad shard 1-7>
 Class/test <seconds>e <seconds>e`: its iPhone shard, its iPad shard and its time in seconds on
 the runner on each device, or, with an `e`, an earlier or estimated time
-(twice the local time for a new test) until the runner has measured it. Each device's shards
+(twice the local time for a new test) until the runner has measured it.
+
+**Tests on iPhone only (issue #332).** A test whose iPad shard and iPad time are both `-` runs on
+the iPhone Simulator only: in CI, in the Mac proof and in `scripts/run-all-tests.sh --affected`
+(`scripts/ui-test-shards.sh ipad-ids` leaves it out of the iPad run). The maintainer chose
+option A of `docs/plans/notes-1.2/ipad-subset.md` on 2026-12-17: 97 tests that neither audit,
+check the device idiom or size class, turn the device, are smoke tests, nor measure the layout
+(overlaps, contrast, pixels or frames). Two checks keep the rule: `scripts/ui-test-shards.sh
+check` refuses a smoke test on iPhone only, and `scripts/check-audit-coverage.sh` (rule 6) one
+that audits or whose own steps depend on the device. A new test runs on both devices unless it
+is chosen the same way; the on-demand workflow still runs any test on the device it is given. Each device's shards
 are balanced by its own times (longest test first, into the shard with the least time so
-far). To rebalance, take the times from the per-test result files (see "Flaky tests") or from
-the `Test Case … passed (n seconds)` lines of the shard jobs' logs; `scripts/ui-test-shards.sh
-times` prints each shard's total.
+far). `scripts/ui-test-shards.sh times` prints each shard's total.
+
+**Measured times (issue #335).** `scripts/shard_times.py measure scripts/ui-test-shards.txt
+<results.jsonl>…` writes the runner's times into the list from the per-test result files of one
+full GitHub run (the `test-results-…` artifacts of every iPhone and iPad shard; see "Flaky
+tests"). It refuses files from two runs, so the list names one run in its header comment, which
+is updated by hand. Only a test that passed in a single run counts: a failed, flaky, skipped or
+repeated test keeps its listed time. A time is rounded up to whole seconds and loses its `e`.
+`scripts/shard_times.py balance scripts/ui-test-shards.txt` then puts the tests into shards again
+by the rule above, keeping the number of shards and every time; it prints each shard's total and
+how many times the shortest the longest is. Each job's `timeout-minutes` in `build.yml` is then
+set from its measured shard time, with the setup and margin stated in the table above; a limit is
+never raised to pass a run. `scripts/test-shard-times.sh`, in `repo-checks`, tests both commands.
 
 `scripts/ui-test-shards.sh args <iphone|ipad> <n>` prints the `-only-testing` arguments of that
 device's shard n, and `count <iphone|ipad>` the number of its shards.
@@ -3859,8 +3957,8 @@ two others failed to launch the app within its time limit; both happened on a Si
 runner had to boot itself. Such a run, in which the test runner failed before any test started (any "… while preparing to
 run tests" error, including "Test crashed with signal term while preparing to run tests", which
 ended an iPad shard of build 43786103024 after its Simulator took five minutes to boot), is an
-infrastructure failure and is run again once; a test that fails runs once more in the same run,
-and a pass then is recorded as flaky (see "Flaky tests" below). `scripts/test-ui-test-shards.sh` tests the scripts.
+infrastructure failure and is run again once; a test that fails fails the shard, with no retry
+(see "Flaky tests" below). `scripts/test-ui-test-shards.sh` tests the scripts.
 
 On the runner the tests wait for state rather than assume speed: a new launch waits until the
 previous run of the app has exited (`launchAfterThePreviousRunExits()`; a launch right after
@@ -4225,6 +4323,19 @@ right after the watch and its iPhone had booted, the pairing service removed the
 was being installed ("Client appconduitd … requested uninstall") and the next install went
 through.
 
+The watch app is a companion app (`WKRunsIndependentlyOfCompanionApp` is `NO`), and on a newly
+paired watch and iPhone with no iOS app on the phone, the pairing service removed the installed
+watch app about 42 seconds after its install. The watch's log read "Not enabling launch …
+because its counterpart is not installed on phone", then "Uninstalling
+com.photivra.nope.dev.watchkitapp" (appconduitd), reproduced on a Mac (Xcode 27.3) on
+2026-12-20 (issue #373). When that came after the tests had started, the test running then
+lost the app ("Application … is not running") and the next test's launch found it missing
+(build runs 50530833441 and 50552561171). A failed test used to be run again, which hid this.
+The watch jobs now also get the iOS app from `ui-build`, and `prepare-simulator.sh --companion`
+installs it on the paired iPhone first. It then waits, by polling, up to 120 seconds for the
+companion's own watch app to reach the watch, and installs the watch app after it, as before.
+`scripts/run-all-tests.sh` passes the iOS app it built the same way.
+
 #### The watch UI test shards
 
 The watch app is built once, by `ui-build-watch` (`build-for-testing` for the generic destination
@@ -4268,8 +4379,8 @@ second job yet; a lost runner there fails the build.
 `scripts/ui-test-run-lib.sh`, used by the shard jobs and the watch job, classifies a failed
 run from its `xcodebuild` log:
 
-- **Test failure:** a test's result is failed: it failed, and failed again or was cut short on
-  its retry (`Test Case '…' failed`; "Flaky tests" below). It isn't run again, whatever else
+- **Test failure:** a test's result is failed or flaky: it failed (`Test Case '…' failed`), or
+  it both failed and passed in one run ("Flaky tests" below). It isn't run again, whatever else
   happened in the run. A test that was cut short with no sign that the Simulator died (the test
   runner crashed or was ended) counts as a test failure too.
 - **Infrastructure failure:** no test failed, and no test started, or the Simulator's host
@@ -4288,41 +4399,35 @@ job, the tests that have no result yet (the finished ones are passed to `xcodebu
 run per job at most, and no workflow-level rerun, so no passed job or test is repeated. The
 first run's result bundle is kept and uploaded as `…-interrupted.xcresult`.
 
-The job summary on GitHub names the classification ("ui-tests 2/4: Passed", "Passed with N
-flaky test(s)", "Test failure" or "Infrastructure failure"), says whether a second run happened, and lists the tests that failed
+The job summary on GitHub names the classification ("ui-tests 2/4: Passed", "Test failure" or
+"Infrastructure failure"), says whether a second run happened, and lists the tests that failed
 or were cut short.
 
 #### Flaky tests
 
-**One retry for a UI test (issue #159).** In the UI test jobs (the iPhone and iPad shards, the
-watch jobs and the iOS and watchOS 26 jobs), a test that fails runs once more in the same
-`xcodebuild` run (`-retry-tests-on-failure -test-iterations 2`, added by
-`scripts/ui-test-run-lib.sh`). When it passes on that retry, the job passes, the test's result is
-`flaky`, and the job summary lists it by name with its first failure ("Passed with 1 flaky
-test(s)"). When it fails again, the job fails as a test failure. Unit tests never retry. This is
-the one exception to running each test once per tree and environment: UI tests, one retry,
-recorded. Together with the second run after an infrastructure failure ("Infrastructure and test
-failures"), a test still gets one retry at most: a test cut short in the first run gets the
-second run as its retry, and a later run of it there isn't counted (`retry_not_counted`); a test
-that ran twice in the first run isn't run a third time. Locally, a pass on a second try counts as
-a failure: the retry is on by default only on GitHub Actions, and `scripts/run-all-tests.sh` and
-the owner's Mac proof turn it off explicitly ("Run every test locally before CI"). When
-`xcodebuild` ends with a failure status after every test has a result, the job passes only with
-the retry on and at least one test `flaky`; otherwise it is a test failure.
+**No retry (issue #333).** Each UI test runs once, on GitHub Actions and on a Mac alike; a test
+that fails fails its job. Until 1.2.0 the UI test jobs retried a failed test once in the same
+`xcodebuild` run (`-retry-tests-on-failure -test-iterations 2`, issue #159) and passed the job when
+the retry passed. That hid flaky tests and added the failed test's whole time again, and it went
+against the rule that a test that passes only on a second try counts as a failure, so it was
+removed. Unit tests never retried. A test that both failed and passed in one log (`flaky`: with
+`NOPE_UI_TEST_REPEAT`, or if `xcodebuild` ran it twice) fails the run.
+
+The second run after an infrastructure failure ("Infrastructure and test failures") stays: it
+runs only tests that have no result because the Simulator died under them, so it isn't a retry of
+a test. A test cut short in the first run counts its first run in the second run, and a later run
+of it there isn't counted (`retry_not_counted`); a test cut short twice in the first run isn't
+run a third time. When `xcodebuild` ends with a failure status, the job fails even when every test
+passed.
 
 An expected failure (`XCTExpectFailure`, as in `tapIfStillThere(_:)`, "Timed readings and
 controls that end on their own") doesn't fail its test and is never taken as a test's first
 failure: a failure message that starts with "Expected failure:" is skipped, and any other
 message, even one that mentions an expected failure, counts.
 
-**Not yet seen in a real run.** The retry is built from `xcodebuild`'s documented options and
-tested against written logs only. Still to confirm on the Mac: one shard run with
-`NOPE_UI_TEST_RETRY=1` from `test-without-building -xctestrun`, with a test made to fail once,
-whose log has two `started` lines for that test and whose `xcodebuild` exit status is read as
-described above (the watch job, which runs a whole scheme, needs exit 0 for a fail then a pass);
-that `xcrun simctl runtime list -j` gives a downloaded runtime `"state": "Ready"`, the key the
-runtime wait reads; and how `xcodebuild` prints an expected failure. In CI, the first runs show
-whether the job time limits leave room for a retry; they were not changed for it.
+**Not yet seen in a real run.** Still to confirm on the Mac: that `xcrun simctl runtime list -j`
+gives a downloaded runtime `"state": "Ready"`, the key the runtime wait reads; and how
+`xcodebuild` prints an expected failure.
 
 **Issues.** A test that was flaky in two or more runs gets an issue. `scripts/flaky-tests.sh`
 marks it ("flaky in 2 or more runs: open an issue"), and whoever reads the list opens the issue,
@@ -4334,9 +4439,9 @@ permissions.
 kept 30 days): a JSON Lines file with one line per test and `xcodebuild` run, holding `test`
 (Class/test); `result` (`passed`, `failed`, `skipped`, `flaky` for a test that both failed and
 passed, or `interrupted` for a test that started and has no result); `iterations`, each run's
-outcome in order (`["failed", "passed"]` for a pass on the retry); `seconds`, for all of them;
-`attempt` (2 for the second run after an infrastructure failure); `mode` (`retry`, `once`
-without the retry, or `repeat` in the on-demand workflow); `first_failure`, the first failure
+outcome in order; `seconds`, for all of them; `attempt` (2 for the second run after an
+infrastructure failure); `mode` (`once`, or `repeat` in the on-demand workflow; `retry` in files
+from before issue #333); `first_failure`, the first failure
 message, for a test that failed or was cut short; `retry_not_counted`, as above; and `job`,
 `device`, `shard`, `runner_image`, `run_id`, `run_attempt` and `sha` (the pull request's head
 commit). The test step also gives the number of flaky tests as its output `flaky`.
@@ -4407,6 +4512,16 @@ fails on a Dynamic Type finding on these two texts (`measuredLightDetailsLabels`
 audit reported them (in night mode the master switch's title has no element of its own): each is
 larger at every one of the nine text sizes than at the size before. `TextSizeGrowthTests` checks
 that rule fails a text that keeps its size, shrinks or doesn't scale.
+
+Issue #375 (maintainer's decision of 2026-12-20) set aside one more text the same way, by its
+identifier because its label is only "Page": the guide's page number (`guide.pageNumber`). In
+build run 50552561171, the first with no second try (issue #333), the guide's audit at the largest
+text size on GitHub's iPad runner (Xcode 27.2) reported it as "Dynamic Type font sizes are
+partially unsupported"; the same test passed three times on a Mac's iPad Air 11-inch (M4)
+Simulator (Xcode 27.3), where the page number measured 38 × 18 points. The audit no longer fails
+on a Dynamic Type finding on it (`measuredDynamicTypeIdentifiers`), and
+`testGuidePageNumberGrowsAtEveryTextSize` measures it instead, on iPhone and iPad: it is larger at
+every one of the nine text sizes than at the size before.
 
 #### Help pages in the iPad sheet
 
@@ -4484,8 +4599,8 @@ So the rules never read the element itself:
   element or the element is gone; a failure on such an element says "an element no longer on
   screen".
 - When an audit reports a finding whose element is already gone,
-  `performCompleteAccessibilityAudit` waits three seconds for the screen to settle and audits it
-  once more, and that audit's findings are judged instead.
+  `performCompleteAccessibilityAudit` waits for the layout to hold still, up to three seconds
+  (`waitForStillLayout`, issue #334), and audits it once more, and that audit's findings are judged instead.
 - A finding whose element is gone again is not one the audit named no element for: the rules for
   element-less findings don't apply to it, and a rule that places or names an element (by frame,
   label or identifier) can't set it aside, so it fails. Only the rules that already skipped an
@@ -4613,7 +4728,8 @@ The rule: every audit goes through `performCompleteAccessibilityAudit`
 (`UITestSupport.swift`), which, for each contrast finding on an element that exists and lies
 wholly in the window, cuts the element's frame (read in one snapshot) from a screenshot of the
 app and measures its contrast
-(`MeasuredContrast` in `MeasuredContrast.swift`): the frame's most common color is the
+(`MeasuredContrast` in `Tests/ContrastMeasurementTests/MeasuredContrast.swift`, which the UI
+test target builds too; issue #336): the frame's most common color is the
 background, and the foreground is the color that at least 0.5% of the frame's pixels reach
 (nine pixels at least); the ratio is the WCAG 2.2 contrast of the two. The finding is set aside
 only when the measured ratio is **7:1 or more**, WCAG 2.2's enhanced level for text (1.4.6). A
@@ -4632,7 +4748,8 @@ Each finding set aside is written to the test log as "Contrast finding set aside
 finding, the element's label, identifier and frame, the measured ratio and the iOS version, and
 the element's screenshot is attached to the test result under the same ratio and version. A
 finding measured and kept is logged as "Contrast finding kept" with its ratio.
-`MeasuredContrastTests` checks the measurement on drawn images: the WCAG formula's fixed points
+`MeasuredContrastTests`, a unit test target (`ContrastMeasurementTests`) that launches no app,
+checks the measurement on drawn images: the WCAG formula's fixed points
 (21:1 for white on black, 5.25:1 for the night red on black), the background found by count, and
 that a few stray pixels can't raise the result.
 
@@ -4709,10 +4826,7 @@ xcodebuild build-for-testing -project App/NopeCamera.xcodeproj -scheme NopeApp \
 scripts/run-ui-test-shard.sh 1 "iPhone 18 Pro" DerivedData/Build/Products ui-tests.xcresult
 ```
 
-Run this way, each test runs once: the retry is on by default only on GitHub Actions
-(`GITHUB_ACTIONS` set). `NOPE_UI_TEST_RETRY=1` turns it on locally, to see what CI would do, and
-`NOPE_UI_TEST_RETRY=0` turns it off anywhere. `scripts/run-all-tests.sh` and the owner's Mac proof
-always set it off.
+Run this way, each test runs once, as on GitHub Actions: there is no retry (issue #333).
 
 ### On-demand UI tests
 

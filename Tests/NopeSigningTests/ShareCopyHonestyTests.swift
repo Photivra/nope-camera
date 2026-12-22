@@ -12,6 +12,7 @@ extension PreviewingFixtureDeveloper: DetailFreeCopying {
     }
 }
 
+extension SavePipelineTests {
 /// The honesty test of the copy without optional details (issue #132; docs/plans/1.1.0.md, 3.9),
 /// with the real pipeline: files saved by `PhotoSaver` with `RAWDeveloper`, `ImageIOReadBack` and
 /// `ContentCredentialsSigner` for the rows of the file compatibility matrix, then copied by
@@ -21,7 +22,7 @@ extension PreviewingFixtureDeveloper: DetailFreeCopying {
 /// signature, open in ImageIO as its own type with one image, and carry the saved file's image
 /// data byte for byte. As Saved shares the saved bytes themselves, which the state machine's
 /// tests check (`ShareCopyTests`).
-@Suite(.serialized, .timeLimit(.minutes(2)))
+@Suite(.timeLimit(.minutes(2)))
 struct ShareCopyHonestyTests {
     /// The rows that change what a file holds: each detail alone and all on, signed and not;
     /// every file option; Standard File Tags off; the processed fallbacks; the locations.
@@ -85,4 +86,5 @@ struct ShareCopyHonestyTests {
         case .jpeg: "public.jpeg"
         }
     }
+}
 }

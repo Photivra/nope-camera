@@ -75,12 +75,10 @@ extension NopeAppUITests {
     /// - Returns: The last screenshot, as PNG data.
     @MainActor
     private func stillScreen() -> Data {
-        var last = XCUIScreen.main.screenshot().pngRepresentation
-        Thread.sleep(forTimeInterval: 0.3)
-        waitUntil(timeout: .seconds(3), poll: .milliseconds(300)) {
-            let now = XCUIScreen.main.screenshot().pngRepresentation
-            defer { last = now }
-            return now == last
+        var last = Data()
+        waitUntilUnchanged(timeout: .seconds(3)) {
+            last = XCUIScreen.main.screenshot().pngRepresentation
+            return last
         }
         return last
     }
@@ -435,6 +433,11 @@ extension NopeAppUITests {
         try audit(app, afterScrolling: true)
     }
 
+    // In build 50777708348 (ui-tests-ipad 7/7) this test's third audit didn't finish in XCTest's
+    // 15 seconds, nor did element detection alone, on a runner that was failing outside the tests
+    // (a 2.5-minute boot, `simctl spawn` past 60 seconds). On a Mac every audit of these screens
+    // takes about 2.2 seconds, element detection 0.4 to 0.8. By the maintainer's decision of
+    // 2026-12-21 the test was not changed, and its pass in the targeted rerun counts, this once.
     @MainActor
     func testDetailsRightToLeft() throws {
         let app = launch("manual", extraArguments: Self.rightToLeft + Self.detailsKept)
@@ -482,7 +485,8 @@ extension NopeAppUITests {
         let app = launch("manual", extraArguments: Self.detailsKept)
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         XCUIDevice.shared.orientation = .landscapeLeft
-        Thread.sleep(forTimeInterval: 1.5)
+        // The turn: until the layout holds still, at most 1.5 seconds (issue #334).
+        waitForStillLayout(app, timeout: .milliseconds(1500))
         openPhotoDetails(app)
         XCTAssertTrue(element(app, containing: "RAW (DNG) and HEIF").appears(timeout: 5))
         // Sideways the sheet turns with the device; only its first screen is audited, since a

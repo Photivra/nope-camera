@@ -8,8 +8,9 @@
 #   scripts/flaky-tests.sh --from <directory>
 #       reports on the .jsonl files under a directory instead (already downloaded results)
 #
-# It prints four lists, each with counts. First the flaky tests: those that failed and then
-# passed on their retry in the same job (result "flaky"), with the number of runs; a test that
+# It prints four lists, each with counts. First the flaky tests: those that both failed and
+# passed in the same job (result "flaky": on the retry of runs from before issue #333 removed it,
+# or when xcodebuild ran a test twice; either fails the job now), with the number of runs; a test that
 # was flaky in two or more runs is marked as needing an issue, which whoever reads the list opens
 # (docs/TESTING.md, "Flaky tests"; CI opens none). Then the tests that passed and failed on the
 # same commit (the test changed its result without the code changing), the tests that passed and
@@ -87,16 +88,16 @@ def counts(counter):
     parts = [f"{counter[name]} {name}" for name in ("passed", "flaky", "failed", "interrupted", "passed on attempt 2") if counter[name]]
     return ", ".join(parts)
 
-# Flaky: failed, then passed on the retry in the same job (only the retry of a CI job counts;
-# the on-demand workflow's repeated runs are reported in its own summary).
+# Flaky: failed and passed in the same CI job (the on-demand workflow's repeated runs are
+# reported in its own summary).
 flaky = collections.defaultdict(set)
 for row in final.values():
-    if row["result"] == "flaky" and row.get("mode", "retry") == "retry":
+    if row["result"] == "flaky" and row.get("mode", "retry") != "repeat":
         flaky[(row["test"], device(row))].add((row.get("run_id"), row.get("run_attempt")))
 
 print(f"{len(final)} results of {len(overall)} tests from {len(run_ids)} run(s) on {len(commits)} commit(s)")
 print()
-print("Flaky (failed, then passed on the retry):")
+print("Flaky (failed and passed in the same job):")
 for (test, kind), runs in sorted(flaky.items(), key=lambda item: (-len(item[1]), item[0])):
     issue = "; flaky in 2 or more runs: open an issue" if len(runs) >= 2 else ""
     print(f"  {test} ({kind}): {len(runs)} run(s){issue}")
