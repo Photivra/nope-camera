@@ -46,8 +46,9 @@ public struct SettingsPreset: Codable, Identifiable, Equatable, Sendable {
     public let camera: CameraSetup
 
     /// The picture styles that were turned on, by identifier, never their tables (plan decision
-    /// PS13), or `nil` for a preset saved without them (before picture styles, or by an app with
-    /// no style library), which leaves the switches as they are.
+    /// PS13), or `nil` for a preset saved without them (before picture styles, by an app with no
+    /// style library, or while the library couldn't be read), which leaves the switches as they
+    /// are.
     public let enabledPictureStyles: [PictureStyleID]?
 
     /// Creates a preset.
@@ -300,9 +301,14 @@ public final class SettingsPresets {
         }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
-    /// The identifiers of the picture styles turned on now, or `nil` without a style library.
-    private var enabledPictureStyleIDs: [PictureStyleID]? {
-        pictureStyles?.library.enabledStyles.map(\.id)
+    /// The identifiers of the picture styles turned on now, or `nil` without a style library or
+    /// while it can't be read, as while the device is locked: which styles are on isn't known
+    /// then, so a preset saved meanwhile leaves the switches as they are when it is applied.
+    private func enabledPictureStyleIDs() -> [PictureStyleID]? {
+        guard let pictureStyles else { return nil }
+        pictureStyles.reloadIfNeeded()
+        guard pictureStyles.isLoaded else { return nil }
+        return pictureStyles.library.enabledStyles.map(\.id)
     }
 
     /// Whether ``undo(camera:location:)`` would restore anything.
@@ -354,7 +360,7 @@ public final class SettingsPresets {
         settings.storeTimerDelay()
         let preset = SettingsPreset(
             name: Self.trimmed(name), settings: try settings.makePresetSnapshot(), camera: camera?.cameraSetup ?? .factory,
-            enabledPictureStyles: enabledPictureStyleIDs)
+            enabledPictureStyles: enabledPictureStyleIDs())
         saved.append(preset)
         store()
         return preset
@@ -458,7 +464,7 @@ public final class SettingsPresets {
         settings.storeTimerDelay()
         let before = try? SettingsPreset(
             name: "", settings: settings.makeSnapshot(), camera: camera?.cameraSetup ?? .factory,
-            enabledPictureStyles: enabledPictureStyleIDs)
+            enabledPictureStyles: enabledPictureStyleIDs())
         let keepsAssistantAccess = keepsPrivacySettings || choice != .factoryDefaults
         let keepsShutterSound = choice != .factoryDefaults
         let keepsWhenSharing = keepsAssistantAccess

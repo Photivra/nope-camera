@@ -99,6 +99,8 @@ struct PresetPictureStylesTests {
         settings.setChosenPictureStyle(a)
         let presets = SettingsPresets(settings: settings, pictureStyles: styles)
         let preset = try presets.saveCurrent(named: "Locked", camera: nil)
+        // Which styles are on isn't known yet, so the preset doesn't say.
+        #expect(preset.enabledPictureStyles == nil)
         let locked = await presets.apply(.saved(preset.id), camera: nil, location: nil)
         #expect(locked.notices == [.cameraNotReady])
         #expect(settings.save.chosenPictureStyle == a)
