@@ -6909,8 +6909,10 @@ internal, declared in `Sources/NopeCore/CameraModel+PictureStyles.swift`
 @MainActor static func pictureStyle(_ id: PictureStyleID?, in library: PictureStyleLibrary) -> PictureStyle?
 ```
 
-The chosen picture style when it is in the library and enabled, or `nil`: None, or a
-choice whose style was deleted or disabled, which saves no style (plan section 4.6).
+The chosen picture style when it is in the library, enabled and its table can be read, or
+`nil`: None, or a choice whose style was deleted, disabled or whose stored table is
+damaged, which saves no style (plan section 4.6). This reads the style's table the first
+time (``PictureStyle/table``).
 
 - Parameters:
   - id: The chosen style's identifier, or `nil`.
@@ -11447,6 +11449,21 @@ Creates a table from its entries, and checks it.
   ``ColorLookupTableError/invalidDomain`` for a bound that isn't finite or a lower bound
   that isn't below its upper bound.
 
+## `ColorLookupTable/init(storedData:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable+Storage.swift`
+
+```swift
+init(storedData: Data) throws(ColorLookupTableError)
+```
+
+Reads a table in its stored form and checks it.
+
+- Parameter storedData: The file's bytes.
+- Throws: ``ColorLookupTableError/malformedLine(line:)`` with line 0 for a header that
+  isn't this format, or a length other than the size gives; the checks of
+  ``init(size:entries:domainMinimum:domainMaximum:title:)`` for its values.
+
 ## `ColorLookupTable/isAllowed(_:)`
 
 internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
@@ -11552,6 +11569,73 @@ limit here is set by need and by memory:
   **assumption**, not a survey), and it keeps one table under 3.3 MB of entries
   (65³ × 12 bytes), and its Core Image copy under 4.4 MB.
 
+## `ColorLookupTable/storageHeaderLength`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable+Storage.swift`
+
+```swift
+static let storageHeaderLength: Int
+```
+
+The header's length in bytes: the magic, the version, the size and six floats.
+
+## `ColorLookupTable/storageMagic`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable+Storage.swift`
+
+```swift
+static let storageMagic: [UInt8]
+```
+
+The four bytes a stored table starts with.
+
+## `ColorLookupTable/storageVersion`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable+Storage.swift`
+
+```swift
+static let storageVersion: UInt32
+```
+
+The stored format's version.
+
+## `ColorLookupTable/storedData`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable+Storage.swift`
+
+```swift
+var storedData: Data { get }
+```
+
+The table in its stored form.
+
+## `ColorLookupTable/storedLength(size:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable+Storage.swift`
+
+```swift
+static func storedLength(size: Int) -> Int
+```
+
+The length of a stored table of a size, in bytes.
+
+- Parameter size: The table's size.
+- Returns: The header and three floats per entry.
+
+## `ColorLookupTable/storedSize(header:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable+Storage.swift`
+
+```swift
+static func storedSize(header: Data) -> Int?
+```
+
+The size a stored table's header gives, when the header is whole, of this format and
+version, and of a size the app takes.
+
+- Parameter header: At least the first ``storageHeaderLength`` bytes of the file.
+- Returns: The size, or `nil`.
+
 ## `ColorLookupTable/tetrahedral(_:_:_:corner:)`
 
 internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
@@ -11603,7 +11687,7 @@ let title: String?
 ```
 
 The table's title, or `nil` when it has none. From a `.cube` file it is the `TITLE`
-keyword's text: printable ASCII only, at most 250 bytes.
+keyword's text: well-formed UTF-8 with no control characters, at most 250 bytes.
 
 ## `ColorLookupTable/unitDomainEntries`
 
@@ -11679,8 +11763,8 @@ case invalidCharacter(line: Int)
 ```
 
 A line holds a byte other than printable ASCII (0x20 to 0x7E) or a tab, such as a
-carriage return that isn't followed by a newline, a control byte or a non-ASCII
-character.
+carriage return that isn't followed by a newline, a control byte, a non-ASCII character
+outside a comment or title, or a title that isn't well-formed UTF-8.
 
 ## `ColorLookupTableError/invalidDomain`
 
@@ -11816,7 +11900,8 @@ public, declared in `Sources/NopeCore/ColorLookupTable.swift`
 case unsupportedKeyword(line: Int)
 ```
 
-A keyword the `.cube` format doesn't define, such as another application's extension.
+A keyword the `.cube` format doesn't define, such as another application's extension, or
+DaVinci Resolve's `LUT_3D_INPUT_RANGE` with a range other than 0 to 1.
 
 ## `ColorLookupTableError/wrongEntryCount(expected:found:)`
 
@@ -12770,8 +12855,9 @@ NopeDevelop) applies the look after the RAW decoder's own processing, at full re
 this order: first the ``toneCurve``, then the ``colorTable``. The RAW file (DNG) is never
 changed by it.
 
-Every value is checked when it is made (``ToneCurve``, ``ColorLookupTable``, ``ProfileName``,
-``DNGLookTableSize``), so a look that exists is within the package's limits.
+Every value is checked when it is made (``ToneCurve``, ``ColorLookupTable``), so a look that
+exists is within the package's limits. A look is never written into the DNG: the system drops
+a DNG look table (spike S6, `docs/plans/notes-1.2/LT-S6.md`, section 6).
 
 Honesty: a copy made with a curve or a table is not "as little processing as the camera
 allows". Such a statement is the app's own (decision 209, question 2 (a)); the package checks
@@ -12782,7 +12868,7 @@ let look = CopyLook(
     toneCurve: try ToneCurve(points: [
         .init(input: 0, output: 0), .init(input: 0.5, output: 0.6), .init(input: 1, output: 1),
     ]),
-    colorTable: nil, profileName: nil, dngLookTableSize: nil)
+    colorTable: nil, colorTableSpace: .displayP3)
 ```
 
 ## `CopyLook/changesCopies`
@@ -12818,25 +12904,12 @@ var colorTableSpace: ColorTableSpace
 The color space ``colorTable`` is applied in. A color outside it is clipped in the copy
 (``ColorTableSpace``).
 
-## `CopyLook/dngLookTableSize`
+## `CopyLook/init(toneCurve:colorTable:colorTableSpace:)`
 
 public, declared in `Sources/NopeCore/CopyLook.swift`
 
 ```swift
-var dngLookTableSize: DNGLookTableSize?
-```
-
-The size of the DNG look table the color table would be converted to, or `nil`.
-
-Not used yet, for the same reason as ``profileName``: no file carries a DNG look table
-today.
-
-## `CopyLook/init(toneCurve:colorTable:colorTableSpace:profileName:dngLookTableSize:)`
-
-public, declared in `Sources/NopeCore/CopyLook.swift`
-
-```swift
-init(toneCurve: ToneCurve?, colorTable: ColorLookupTable?, colorTableSpace: ColorTableSpace, profileName: ProfileName?, dngLookTableSize: DNGLookTableSize?)
+init(toneCurve: ToneCurve?, colorTable: ColorLookupTable?, colorTableSpace: ColorTableSpace)
 ```
 
 Creates a look. Every argument is required: the package chooses none.
@@ -12845,8 +12918,6 @@ Creates a look. Every argument is required: the package chooses none.
   - toneCurve: The tone curve, or `nil`.
   - colorTable: The color table, or `nil`.
   - colorTableSpace: The color space the table is applied in.
-  - profileName: The DNG camera profile's name, or `nil`; not written yet.
-  - dngLookTableSize: The DNG look table's size, or `nil`; not written yet.
 
 ## `CopyLook/none`
 
@@ -12856,21 +12927,8 @@ public, declared in `Sources/NopeCore/CopyLook.swift`
 static let none: CopyLook
 ```
 
-No curve, no table and no profile: the copies are developed as the RAW decoder leaves
+No curve and no table: the copies are developed as the RAW decoder leaves
 them. Its table space, Display P3, is the copies' own and is never used.
-
-## `CopyLook/profileName`
-
-public, declared in `Sources/NopeCore/CopyLook.swift`
-
-```swift
-var profileName: ProfileName?
-```
-
-The name of the DNG camera profile the look would be written as, or `nil`.
-
-Not used yet: writing the look into the DNG as a camera profile waits for a device check
-(spike S6, `docs/plans/notes-1.2/LT-S6.md`), so no file carries this name today.
 
 ## `CopyLook/toneCurve`
 
@@ -12905,7 +12963,7 @@ decoder's other processing (noise reduction, sharpening, lens correction and the
 
 ```swift
 let styled = CopyRendering(toneCurveAmount: 1, look: CopyLook(
-    toneCurve: nil, colorTable: style, colorTableSpace: .sRGB, profileName: nil, dngLookTableSize: nil))
+    toneCurve: nil, colorTable: style, colorTableSpace: .sRGB))
 let unmodified = CopyRendering.neutral
 ```
 
@@ -13461,7 +13519,24 @@ bytes.
   sample reader refuses them (Annex B, `UnknownOrRepeatedKeyword`).
 - Numbers are decimal, with an optional sign, an integer part, a fractional part or both,
   and an optional exponent (section 5.4). `nan`, `inf` and hexadecimal are refused.
-- Only printable ASCII and tabs are allowed (section 4).
+- Only printable ASCII and tabs are allowed (section 4), with three exceptions found in
+  ordinary downloaded files: a comment may hold characters beyond ASCII, as in a `©` sign,
+  because it is never read; a title may hold well-formed UTF-8, as in an accented letter;
+  and a UTF-8 byte order mark at the very start is skipped. Control bytes are refused
+  everywhere.
+- DaVinci Resolve's `LUT_3D_INPUT_RANGE` is accepted only as `0 1`, the default domain, in
+  a three-dimensional table without `DOMAIN_MIN` or `DOMAIN_MAX`; any other range is
+  refused.
+
+## `CubeFile/byteOrderMark`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static let byteOrderMark: [UInt8]
+```
+
+The UTF-8 byte order mark, EF BB BF.
 
 ## `CubeFile/carriageReturn`
 
@@ -13610,6 +13685,17 @@ init()
 
 Creates a reader that has read nothing.
 
+## `CubeReader/inputRangeKeyword`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static let inputRangeKeyword: String
+```
+
+DaVinci Resolve's keyword of a three-dimensional table's input range: two numbers, the
+lower and upper bound of every component. Accepted only as 0 to 1, the default domain.
+
 ## `CubeReader/isDigit(_:)`
 
 internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
@@ -13652,6 +13738,23 @@ exponent of `e` or `E`, an optional sign and at least one digit.
 - Parameter field: The field.
 - Returns: Whether it is a number.
 
+## `CubeReader/isRefusedInTitle(_:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static func isRefusedInTitle(_ scalar: Unicode.Scalar) -> Bool
+```
+
+Whether a character is refused in a title: a C1 control character (C0 controls other
+than tab are refused for the whole line), the line and paragraph separators U+2028 and
+U+2029, or a bidirectional formatting character, which
+could make a name read differently from what it holds (Unicode Standard Annex #9,
+"Explicit Directional Formatting Characters", and U+061C).
+
+- Parameter scalar: The character.
+- Returns: Whether it is refused.
+
 ## `CubeReader/isSpace(_:)`
 
 internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
@@ -13664,6 +13767,20 @@ Whether a byte is a space or a tab, the separators of section 4 (`<sp>`).
 
 - Parameter byte: The byte.
 - Returns: Whether it separates fields.
+
+## `CubeReader/isTextOrNonASCII(_:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static func isTextOrNonASCII(_ byte: UInt8) -> Bool
+```
+
+Whether a byte is allowed in a comment or a title: a text character, a tab, or a byte of
+a character beyond ASCII (0x80 to 0xFF), as in a UTF-8 © sign or accented letter.
+
+- Parameter byte: The byte.
+- Returns: Whether it is allowed in a comment or a title.
 
 ## `CubeReader/isTextOrTab(_:)`
 
@@ -13723,123 +13840,6 @@ static let titleKeyword: String
 ```
 
 The keyword of a title.
-
-## `DNGLookTableSize`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
-
-```swift
-struct DNGLookTableSize
-```
-
-The dimensions of the look table written into a DNG camera profile, checked before any
-conversion (decision 208, issue #358).
-
-Stability: stable since 1.2.
-
-The table is `ProfileLookTableDims` and `ProfileLookTableData` (DNG Specification 1.6.0.0,
-tags 50981 and 50982): hue, saturation and value divisions, with "HueDivisions >= 1",
-"SaturationDivisions >= 2" and "ValueDivisions >= 1", and three 32-bit floats per entry.
-
-## `DNGLookTableSize/dataByteCount`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-var dataByteCount: Int { get }
-```
-
-The size of the table's data in the DNG, in bytes: three 32-bit floats per entry.
-
-## `DNGLookTableSize/hue`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-let hue: Int
-```
-
-The hue divisions.
-
-## `DNGLookTableSize/hueRange`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-static let hueRange: ClosedRange<Int>
-```
-
-The allowed hue divisions: 1 to 90.
-
-## `DNGLookTableSize/init(hue:saturation:value:)`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-init(hue: Int, saturation: Int, value: Int) throws(LookInputError)
-```
-
-Creates a size and checks it.
-
-- Parameters:
-  - hue: The hue divisions, in ``hueRange``.
-  - saturation: The saturation divisions, in ``saturationRange``.
-  - value: The value divisions, in ``valueRange``.
-- Throws: ``LookInputError/lookTableSizeOutOfRange`` for any division outside its range.
-
-## `DNGLookTableSize/maximumDataByteCount`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-static let maximumDataByteCount: Int
-```
-
-The upper bounds are the fine grid of spike S6 (`docs/plans/notes-1.2/LT-S6.md`, 90 × 30
-× 32), whose mean conversion error stayed under 0.4 ΔE 2000. They keep the table's data at
-most 1,036,800 bytes (90 × 30 × 32 entries × 12 bytes).
-
-## `DNGLookTableSize/saturation`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-let saturation: Int
-```
-
-The saturation divisions.
-
-## `DNGLookTableSize/saturationRange`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-static let saturationRange: ClosedRange<Int>
-```
-
-The allowed saturation divisions: 2 to 30.
-
-## `DNGLookTableSize/value`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-let value: Int
-```
-
-The value divisions.
-
-## `DNGLookTableSize/valueRange`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-static let valueRange: ClosedRange<Int>
-```
-
-The allowed value divisions: 1 to 32.
 
 ## `DNGPreviewOptions`
 
@@ -29475,38 +29475,6 @@ Stability: stable since 1.2.
 
 An interface shows one plain message, such as "This look can't be used.", without the case.
 
-## `LookInputError/bidirectionalCharacterInName`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-case bidirectionalCharacterInName
-```
-
-A profile name holds a bidirectional formatting character, which can make the name read
-differently from what it holds.
-
-## `LookInputError/controlCharacterInName`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-case controlCharacterInName
-```
-
-A profile name holds a control character (Unicode general category Cc, which includes
-NUL), or a line or paragraph separator.
-
-## `LookInputError/emptyName`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-case emptyName
-```
-
-A profile name is empty.
-
 ## `LookInputError/endPointsNotFixed`
 
 public, declared in `Sources/NopeCore/LookInputs.swift`
@@ -29527,26 +29495,6 @@ case inputsNotIncreasing(index: Int)
 ```
 
 The point at `index` has an input that isn't above the input of the point before it.
-
-## `LookInputError/lookTableSizeOutOfRange`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-case lookTableSizeOutOfRange
-```
-
-A DNG look table's dimensions are outside the allowed ranges.
-
-## `LookInputError/nameTooLong`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-case nameTooLong
-```
-
-A profile name is longer than ``ProfileName/maximumByteCount`` bytes in UTF-8.
 
 ## `LookInputError/pointOutOfRange(index:)`
 
@@ -39423,6 +39371,18 @@ Shows or hides "No RAW" on the lens buttons, and saves the change (issue #267).
 
 - Parameter isOn: Whether a lens button says "No RAW" on a lens without Bayer RAW.
 
+## `NopeSettings/setShowsPictureStyleName(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setShowsPictureStyleName(_ isOn: Bool)
+```
+
+Sets Show Style Name (issue #362), and saves the change.
+
+- Parameter isOn: Whether the camera shows the active picture style's name.
+
 ## `NopeSettings/setShowsProcessedMarker(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -46679,12 +46639,29 @@ Conforms to: `Equatable`, `Identifiable`, `Sendable`, `SendableMetatype`.
 struct PictureStyle
 ```
 
-A picture style the person imported: a named color table that changes the copies, the
-viewfinder and the DNG's embedded look (plan decision PS2), never the RAW data.
+A picture style the person imported: a named color table that changes the copies and the
+viewfinder (plan decision PS2), never the RAW data.
 
 The app adds no style of its own (PS4, PS11). A style is made only by
-``PictureStyleLibrary/importFiles(_:newID:)`` from a checked `.cube` file, or restored from a
-backup.
+``PictureStyleLibrary/importFiles(_:newID:)`` from a checked `.cube` file, restored from a
+backup, or read back from the app's own store, which reads a table only when it is first
+needed (``table``).
+
+## `PictureStyle/==(_:_:)`
+
+public, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+static func == (lhs: PictureStyle, rhs: PictureStyle) -> Bool
+```
+
+Whether two styles are the same: identifier, name, switch and table. Two styles with the
+same source are equal without reading it.
+
+- Parameters:
+  - lhs: A style.
+  - rhs: Another style.
+- Returns: Whether they are equal.
 
 ## `PictureStyle/id`
 
@@ -46696,6 +46673,22 @@ let id: PictureStyleID
 
 The style's identifier.
 
+## `PictureStyle/init(id:name:isEnabled:source:)`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+init(id: PictureStyleID, name: String, isEnabled: Bool, source: PictureStyleTableSource)
+```
+
+Creates a style whose table comes from a source.
+
+- Parameters:
+  - id: The identifier.
+  - name: The cleaned name.
+  - isEnabled: Whether the style is enabled.
+  - source: Where the table comes from.
+
 ## `PictureStyle/init(id:name:isEnabled:table:)`
 
 internal, declared in `Sources/NopeCore/PictureStyle.swift`
@@ -46704,7 +46697,8 @@ internal, declared in `Sources/NopeCore/PictureStyle.swift`
 init(id: PictureStyleID, name: String, isEnabled: Bool, table: ColorLookupTable)
 ```
 
-Creates a style. Only the library and a restore make one, from a name it has cleaned.
+Creates a style with its table. Only the library and a restore make one, from a name it
+has cleaned.
 
 - Parameters:
   - id: The identifier.
@@ -46733,16 +46727,31 @@ var name: String { get }
 
 The style's name, cleaned by ``PictureStyleName``.
 
+## `PictureStyle/source`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+let source: PictureStyleTableSource
+```
+
+Where the table comes from.
+
 ## `PictureStyle/table`
 
 public, declared in `Sources/NopeCore/PictureStyle.swift`
 
 ```swift
-let table: ColorLookupTable
+var table: ColorLookupTable? { get }
 ```
 
-The style's three-dimensional table. A one-dimensional file is stored expanded
+The style's three-dimensional table, or `nil` when its stored file can no longer be read
+or fails the table's checks. A one-dimensional file is stored expanded
 (``ColorLookupTable/init(expanding:)``, PS17).
+
+A style read from the store reads its table here the first time, once, and keeps it; a
+style that is never chosen never reads its table. A style without a table is never
+applied (``CameraModel``).
 
 ## `PictureStyleArchiving`
 
@@ -46902,6 +46911,22 @@ static let archiveName: String
 
 The name of the backup's ZIP file.
 
+## `PictureStyleBackup/eachFile(of:_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+static func eachFile<Failure>(of library: PictureStyleLibrary, _ body: (PictureStyleFile) throws(Failure) -> Void) throws(Failure) where Failure : Error
+```
+
+Makes the files of a backup one at a time, in the order of ``files(of:)``, handing each
+to `body` before the next is made, so only one table's text is in memory at once.
+
+- Parameters:
+  - library: The person's styles.
+  - body: Takes each file; an error it throws stops the backup.
+- Throws: What `body` throws.
+
 ## `PictureStyleBackup/encodingVersion`
 
 public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
@@ -46930,9 +46955,12 @@ public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
 static func files(of library: PictureStyleLibrary) -> [PictureStyleFile]
 ```
 
-The files of a backup: each style's `.cube` file, named from its name with characters
-that aren't safe in a file name removed and the name in its `TITLE` line where it can be
-written, then the settings file.
+The files of a backup: each style's `.cube` file (a style whose stored table can't be
+read is left out), named from its name with characters that aren't safe in a file name
+removed and the name in its `TITLE` line where it can be written, then the settings file.
+
+This holds every file in memory at once; ``makeArchive(of:in:archiver:)`` makes and
+writes them one at a time instead (``eachFile(of:_:)``).
 
 - Parameter library: The person's styles.
 - Returns: The files, in library order, with the settings file last.
@@ -46960,7 +46988,8 @@ static func makeArchive(of library: PictureStyleLibrary, in staging: URL, archiv
 
 Makes the backup ZIP of a library (plan section 4.6).
 
-The files of ``files(of:)`` are written to a folder inside `staging`, with complete file
+The files of ``files(of:)`` are made and written one at a time to a folder inside
+`staging`, with complete file
 protection, and archived to ``archiveName`` in `staging`. The interface offers the ZIP to
 the person to save, then calls ``removeStaging(_:)`` when the export ends; the app also
 calls it at the next launch.
@@ -46971,6 +47000,25 @@ calls it at the next launch.
   - archiver: Makes the ZIP.
 - Returns: The ZIP's URL.
 - Throws: ``PictureStyleExportError/failed`` when a file or the archive couldn't be made.
+
+It reads each style's table and writes files, so an interface calls
+``makeArchiveInBackground(of:in:archiver:)``, which runs it off the main thread.
+
+## `PictureStyleBackup/makeArchiveInBackground(of:in:archiver:)`
+
+public, declared in `Sources/NopeCore/PictureStyleArchiving.swift`
+
+```swift
+static func makeArchiveInBackground(of library: PictureStyleLibrary, in staging: URL, archiver: any PictureStyleArchiving) async -> URL?
+```
+
+Makes the backup ZIP as ``makeArchive(of:in:archiver:)`` does, off the main thread.
+
+- Parameters:
+  - library: The person's styles.
+  - staging: A folder of the app's own, emptied first.
+  - archiver: Makes the ZIP.
+- Returns: The ZIP's URL, or `nil` when a file or the archive couldn't be made.
 
 ## `PictureStyleBackup/maximumSettingsFileSize`
 
@@ -47007,7 +47055,8 @@ Reads a settings file, through the system's JSON decoder.
 
 - Parameter data: The file's bytes.
 - Returns: The settings, or `nil` when the file is larger than
-  ``maximumSettingsFileSize``, doesn't decode, or is of a later version.
+  ``maximumSettingsFileSize``, doesn't decode, is of a later version, or of a version
+  below 1, which no build wrote.
 
 ## `PictureStyleBackup/settingsFileName`
 
@@ -47119,14 +47168,19 @@ Conforms to: `PictureStyleStoring`, `Sendable`, `SendableMetatype`.
 struct PictureStyleFileStore
 ```
 
-Stores picture styles in a folder: one `.cube` file per style, named by its identifier, and
-an index with each style's name, enabled state and place.
+Stores picture styles in a folder: one table file per style, named by its identifier, and an
+index with each style's name, enabled state and place.
 
 Privacy: the folder is in the app's own container, and every file is written with complete
 file protection (AGENTS.md, "Photos never linger": tables hold colors only, never a photo or
-a location). The tables are written re-serialised (``ColorLookupTable/cubeText(title:)``),
-and read back through the same checks as a picked file, so nothing stored is trusted.
+a location). Nothing stored is trusted: the index and each table are size-checked before
+they are read, and a table goes through the same value checks as a picked file.
 The Lock Screen camera never reads the folder (plan decision PS22).
+
+Tables are kept in the binary form of ``ColorLookupTable/storedData`` and read only when a
+style is first used (``PictureStyle/table``), so a launch reads the index alone. A library
+written by an earlier build keeps each table as `.cube` text; such a table is read once, the
+first time it is used, and kept in the binary form from then on.
 
 ## `PictureStyleFileStore/Entry`
 
@@ -47148,7 +47202,7 @@ internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
 var id: PictureStyleID
 ```
 
-The style's identifier, which names its `.cube` file.
+The style's identifier, which names its table file.
 
 ## `PictureStyleFileStore/Entry/init(id:name:isEnabled:)`
 
@@ -47185,6 +47239,53 @@ var name: String
 
 The style's name.
 
+## `PictureStyleFileStore/LossyEntry`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+Conforms to: `Decodable`, `Sendable`.
+
+```swift
+struct LossyEntry
+```
+
+An index entry that may fail to decode, so one damaged entry leaves the others readable.
+
+## `PictureStyleFileStore/LossyEntry/entry`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+let entry: Entry?
+```
+
+The entry, or `nil` when it didn't decode.
+
+## `PictureStyleFileStore/LossyEntry/init(from:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+init(from decoder: any Decoder)
+```
+
+Decodes an entry, or keeps `nil`.
+
+- Parameter decoder: The decoder.
+
+## `PictureStyleFileStore/fileSize(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+static func fileSize(_ url: URL) -> Int?
+```
+
+A file's size in bytes.
+
+- Parameter url: The file.
+- Returns: The size, or `nil` when the file is missing.
+
 ## `PictureStyleFileStore/folder`
 
 public, declared in `Sources/NopeCore/PictureStyleStore.swift`
@@ -47205,17 +47306,68 @@ static let indexName: String
 
 The index's file name.
 
-## `PictureStyleFileStore/init(folder:)`
+## `PictureStyleFileStore/indexURL`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+var indexURL: URL { get }
+```
+
+The index's URL.
+
+## `PictureStyleFileStore/init(folder:recoveredName:)`
 
 public, declared in `Sources/NopeCore/PictureStyleStore.swift`
 
 ```swift
-init(folder: URL)
+init(folder: URL, recoveredName: String = "Style")
 ```
 
 Creates a store.
 
-- Parameter folder: The folder, in the app's own container.
+- Parameters:
+  - folder: The folder, in the app's own container.
+  - recoveredName: The start of a recovered style's name, such as "Style", localized by
+    the app. It is cleaned as any style name is; when nothing is left, "Style" is used.
+
+## `PictureStyleFileStore/isReadable`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+var isReadable: Bool { get }
+```
+
+Whether the index can be opened, or there is none yet. A stored index that can't be
+opened, as while the device is locked (complete file protection), means the library
+can't be read now, not that it is empty.
+
+## `PictureStyleFileStore/isRegularFile(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+static func isRegularFile(_ url: URL) -> Bool
+```
+
+Whether a path is a regular file, not a link or a folder.
+
+- Parameter url: The path.
+- Returns: Whether it is a regular file.
+
+## `PictureStyleFileStore/legacyTableURL(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+func legacyTableURL(_ id: PictureStyleID) -> URL
+```
+
+The file an earlier build kept a style's table in, as `.cube` text.
+
+- Parameter id: The style's identifier.
+- Returns: The file's URL.
 
 ## `PictureStyleFileStore/load()`
 
@@ -47225,9 +47377,19 @@ public, declared in `Sources/NopeCore/PictureStyleStore.swift`
 func load() -> [PictureStyle]
 ```
 
-Reads the index and each style's table. An index larger than ``maximumIndexSize`` or
-that doesn't decode reads as no styles; an entry whose name cleans to nothing, or whose
-table is missing or fails the `.cube` reader's checks, is left out.
+Reads the index, and checks that each style's table is there, without reading the tables.
+
+While the library can't be read (``isReadable`` is `false`, as while the device is locked)
+this returns no styles, and ``save(_:)`` refuses to write; a caller that keeps what
+`load()` returned must read again once ``isReadable`` is `true`, before it saves, as
+``PictureStyles`` does.
+
+An index that is missing, larger than ``maximumIndexSize`` or that isn't a JSON list
+reads as the styles of the table files in the folder (``recovered()``).
+An entry that doesn't decode, repeats an identifier, has a name that cleans to nothing,
+or whose table file is missing or has the wrong length, is left out. A table whose values
+fail the checks when it is first read leaves its style without a table
+(``PictureStyle/table``).
 
 - Returns: The styles, in order.
 
@@ -47239,9 +47401,90 @@ public, declared in `Sources/NopeCore/PictureStyleStore.swift`
 static let maximumIndexSize: Int
 ```
 
-The largest index read, in bytes: 25 styles of a 60-character name, an identifier and a
-flag take under 8 KB, so 64 KB leaves room for any library the app allows and stops a
-damaged file from being read whole.
+The largest index read, in bytes: a style of a name of at most
+``PictureStyleName/maximumByteCount`` bytes (escaped in JSON, at most six bytes each), an
+identifier and a flag take under 1.6 KB, so 1 MB leaves room for a library of hundreds,
+whatever capacity an app chooses, and stops a damaged file from being read whole.
+
+## `PictureStyleFileStore/maximumRecoveredStyles`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+static let maximumRecoveredStyles: Int
+```
+
+The most styles recovered from table files: more than any library the app allows.
+
+## `PictureStyleFileStore/missingOrUnavailable(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+static func missingOrUnavailable(_ url: URL) -> PictureStyleTableSource.Reading
+```
+
+A table file that couldn't be read: damaged when it is gone, unavailable when it is there,
+as while the device is locked, so it is tried again later.
+
+- Parameter url: The file.
+- Returns: The reading.
+
+## `PictureStyleFileStore/read(_:atMost:prefixOnly:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+static func read(_ url: URL, atMost limit: Int, prefixOnly: Bool = false) -> Data?
+```
+
+Reads at most a number of bytes of a file, never the whole of a larger one.
+
+- Parameters:
+  - url: The file.
+  - limit: The most bytes read.
+  - prefixOnly: Whether the first `limit` bytes of a larger file are wanted; otherwise a
+    larger file reads as `nil`.
+- Returns: The bytes, or `nil` when the file is missing or larger than `limit`.
+
+## `PictureStyleFileStore/readIndex()`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+func readIndex() -> [Entry]?
+```
+
+The index's entries, or `nil` when it is missing, too large or not a JSON list.
+
+- Returns: The entries that decoded, in order.
+
+## `PictureStyleFileStore/recovered()`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+func recovered() -> [PictureStyle]
+```
+
+The styles whose table files are in the folder when the index is missing or can't be
+read, so a damaged index loses the names, order and switches but not the tables. Each is
+named ``recoveredName`` and a number, in the order of its identifier, and is turned off, so nothing
+changes on the camera until the person looks at them; the next save writes a new index.
+At most ``maximumRecoveredStyles`` are read.
+
+- Returns: The recovered styles.
+
+## `PictureStyleFileStore/recoveredName`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+let recoveredName: String
+```
+
+The start of a recovered style's name (``recovered()``), followed by a space and a
+number: the app's own word, in the person's language.
 
 ## `PictureStyleFileStore/save(_:)`
 
@@ -47252,12 +47495,42 @@ func save(_ styles: [PictureStyle]) throws(PictureStyleStoreError)
 ```
 
 Writes each style's table that isn't stored yet (a table never changes under its
-identifier), then the index, then removes the tables of styles no longer in the list.
-Every file is written atomically with complete file protection.
+identifier), then the index, then removes the table files of styles no longer in the
+list. Every file is written atomically with complete file protection.
+
+A table file is removed only when the index stored before this save could be read, and
+only for a style it listed: a damaged index never leads to removing the library's tables.
+A style whose table can't be read and has no file is left out of the index.
 
 - Parameter styles: The styles, in order.
-- Throws: ``PictureStyleStoreError/writeFailed`` when the folder, a table or the index
-  couldn't be written, or an old table couldn't be removed.
+- Throws: ``PictureStyleStoreError/writeFailed`` when the stored library can't be read
+  now (``isReadable``), or the folder, a table or the index couldn't be written, or an old
+  table couldn't be removed.
+
+## `PictureStyleFileStore/tableExtension`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+static let tableExtension: String
+```
+
+The extension of a table in the binary form.
+
+## `PictureStyleFileStore/tableSource(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+func tableSource(_ id: PictureStyleID) -> PictureStyleTableSource?
+```
+
+Where a style's table comes from: its binary file, when it is a regular file whose header
+and length are right, or else an earlier build's `.cube` file, when it is a regular file
+that isn't too large. A link or folder is never read.
+
+- Parameter id: The style's identifier.
+- Returns: The source, or `nil` when neither file is usable.
 
 ## `PictureStyleFileStore/tableURL(_:)`
 
@@ -47267,7 +47540,7 @@ internal, declared in `Sources/NopeCore/PictureStyleStore.swift`
 func tableURL(_ id: PictureStyleID) -> URL
 ```
 
-The file a style's table is kept in.
+The file a style's table is kept in, in the binary form.
 
 - Parameter id: The style's identifier.
 - Returns: The file's URL.
@@ -47430,6 +47703,111 @@ let result = library.importFiles([PictureStyleFile(fileName: "Warm.cube", data: 
 let next = library.step(.next, from: nil)   // the first enabled style
 ```
 
+## `PictureStyleLibrary/ReadFile`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+struct ReadFile
+```
+
+One picked file, read and checked, before it is added (``read(_:)``).
+
+## `PictureStyleLibrary/ReadFile/Content`
+
+internal, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+enum Content
+```
+
+What the file holds.
+
+## `PictureStyleLibrary/ReadFile/Content/refused(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+case refused(PictureStyleRefusal)
+```
+
+A refused file.
+
+## `PictureStyleLibrary/ReadFile/Content/settings(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+case settings(Data)
+```
+
+A backup's settings file.
+
+## `PictureStyleLibrary/ReadFile/Content/table(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+case table(ColorLookupTable)
+```
+
+A valid table.
+
+## `PictureStyleLibrary/ReadFile/content`
+
+internal, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+let content: Content
+```
+
+What it holds.
+
+## `PictureStyleLibrary/ReadFile/fileName`
+
+internal, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+let fileName: String
+```
+
+The file's name.
+
+## `PictureStyleLibrary/ReadFile/init(fileName:content:)`
+
+internal, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+init(fileName: String, content: Content)
+```
+
+Creates a read file.
+
+- Parameters:
+  - fileName: The file's name.
+  - content: What it holds.
+
+## `PictureStyleLibrary/add(_:newID:)`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+mutating func add(_ files: [ReadFile], newID: () -> PictureStyleID) -> PictureStyleImportResult
+```
+
+Adds read files to the library, as ``importFiles(_:newID:)`` does once each file is read.
+When the files hold more tables than ``room``, nothing is added: the library may have
+changed while they were read.
+
+- Parameters:
+  - files: The read files, in the order picked.
+  - newID: Makes the identifier of each new style.
+- Returns: What happened to each file, or that the selection didn't fit.
+
 ## `PictureStyleLibrary/capacity`
 
 public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
@@ -47440,6 +47818,20 @@ let capacity: Int
 
 The most styles the library holds. App configuration with no package default (plan
 decision 211); the repository's app sets its value in `App/NopeUI/Configs/`.
+
+## `PictureStyleLibrary/cubeFileCount(_:)`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+static func cubeFileCount(_ fileNames: [String]) -> Int
+```
+
+How many of a selection's files are `.cube` files, each of which takes a place in the
+library.
+
+- Parameter fileNames: The files' names.
+- Returns: The count.
 
 ## `PictureStyleLibrary/delete(_:)`
 
@@ -47477,6 +47869,10 @@ A valid file becomes an enabled style at the end of the library, named from its 
 line or else its file name. A one-dimensional table is expanded to three dimensions
 (PS17). When the selection has more `.cube` files than ``room``, nothing is added.
 
+This reads every file on the calling thread; an interface imports with
+``PictureStyles/importFiles(named:read:newID:)``, which checks the count before reading any
+file and reads them off the main thread.
+
 - Parameters:
   - files: The picked files, in the order picked.
   - newID: Makes the identifier of each new style; tests pass a fixed sequence.
@@ -47510,6 +47906,20 @@ Moves a style to a new place in the order.
   - id: The style's identifier.
   - index: Its new place, counted from 0; a place past the end moves it to the end, and a
     negative one to the start.
+
+## `PictureStyleLibrary/read(_:)`
+
+public, declared in `Sources/NopeCore/PictureStyleLibrary.swift`
+
+```swift
+static func read(_ file: PictureStyleFile) -> ReadFile
+```
+
+Reads and checks one picked file: the slow part of an import, which needs no library and
+so can run off the main thread. The file's bytes aren't kept.
+
+- Parameter file: The picked file.
+- Returns: The file's table, its settings or why it was refused.
 
 ## `PictureStyleLibrary/rename(_:to:)`
 
@@ -47574,7 +47984,8 @@ func step(_ direction: PictureStyleStep, from current: PictureStyleID?) -> Pictu
 ```
 
 The style a swipe steps to (PS6, PS7): the steps are None, then the enabled styles in
-library order, and the swipe wraps around.
+library order, and the swipe wraps around. A style whose stored table can't be read
+(``PictureStyle/table``) is passed over.
 
 - Parameters:
   - direction: Which way the swipe went.
@@ -47622,10 +48033,16 @@ cleaning removes what could make the name misleading or unreadable where it is s
 engine issue #965 and apps issue #412 found for other names:
 - control characters, and format characters such as bidirectional overrides (U+202E) and
   zero-width characters (U+200B), which can reorder or hide text;
-- private-use and unassigned code points;
-- runs of spaces, tabs and line breaks, which become one space; and spaces at either end.
+- private-use and unassigned code points, and characters that draw nothing (Unicode's
+  default-ignorable code points, such as the Hangul filler U+3164);
+- combining marks beyond ``maximumMarksPerCharacter`` on one character, which would draw
+  over the rows around it;
+- runs of spaces, tabs and line breaks, and blank characters such as the braille blank
+  U+2800, which become one space; and spaces at either end.
 
-The result is at most ``maximumLength`` characters.
+A name with no visible character left reads as nothing. The result is at most
+``maximumLength`` characters and ``maximumByteCount`` bytes, so no name can make the style
+index, a backup or a signed file grow.
 
 ```swift
 PictureStyleName.cleaned("  Warm\u{202E} Film\t ")   // "Warm Film"
@@ -47654,6 +48071,17 @@ case kept
 
 The scalar is kept.
 
+## `PictureStyleName/ScalarKind/mark`
+
+internal, declared in `Sources/NopeCore/PictureStyleName.swift`
+
+```swift
+case mark
+```
+
+The scalar is a combining mark, kept on the character before it up to
+``maximumMarksPerCharacter``.
+
 ## `PictureStyleName/ScalarKind/removed`
 
 internal, declared in `Sources/NopeCore/PictureStyleName.swift`
@@ -47673,6 +48101,18 @@ case space
 ```
 
 The scalar separates words and becomes at most one space.
+
+## `PictureStyleName/blankCharacters`
+
+internal, declared in `Sources/NopeCore/PictureStyleName.swift`
+
+```swift
+static let blankCharacters: Set<UInt32>
+```
+
+Characters that are letters to Unicode but draw nothing, beyond the default-ignorable
+ones: the braille pattern blank U+2800, and the halfwidth Hangul filler U+FFA0. They become
+a space.
 
 ## `PictureStyleName/cleaned(_:)`
 
@@ -47711,6 +48151,20 @@ static let cubeExtension: String
 
 The file name extension of a `.cube` file, compared without regard to case.
 
+## `PictureStyleName/emojiJoiners`
+
+internal, declared in `Sources/NopeCore/PictureStyleName.swift`
+
+```swift
+static let emojiJoiners: Set<UInt32>
+```
+
+Characters that draw nothing on their own but shape the character before them, kept as
+marks so an emoji keeps its look: the zero width joiner U+200D, which joins emoji into one
+(Unicode Technical Standard #51, "Emoji ZWJ Sequences"), and the variation selectors
+U+FE00 to U+FE0F, such as the emoji presentation selector U+FE0F. As marks they count
+toward ``maximumMarksPerCharacter`` and are dropped with nothing before them.
+
 ## `PictureStyleName/isCubeFileName(_:)`
 
 public, declared in `Sources/NopeCore/PictureStyleName.swift`
@@ -47737,6 +48191,17 @@ Classifies a scalar by its Unicode general category.
 - Parameter scalar: The scalar.
 - Returns: What the cleaning does with it.
 
+## `PictureStyleName/maximumByteCount`
+
+public, declared in `Sources/NopeCore/PictureStyleName.swift`
+
+```swift
+static let maximumByteCount: Int
+```
+
+The longest name kept, in UTF-8 bytes: 240, four bytes for each of ``maximumLength``
+characters. A longer name is cut at a whole character.
+
 ## `PictureStyleName/maximumLength`
 
 public, declared in `Sources/NopeCore/PictureStyleName.swift`
@@ -47748,6 +48213,17 @@ static let maximumLength: Int
 The longest name kept, in characters (grapheme clusters). Sixty fits a Settings row and
 the viewfinder's style label at the largest text sizes, where it wraps; a longer name is
 cut at this length.
+
+## `PictureStyleName/maximumMarksPerCharacter`
+
+public, declared in `Sources/NopeCore/PictureStyleName.swift`
+
+```swift
+static let maximumMarksPerCharacter: Int
+```
+
+The most combining marks kept on one character: 3, enough for every language's accents
+and tone marks; more are dropped.
 
 ## `PictureStyleRefusal`
 
@@ -47923,6 +48399,16 @@ Keeps the person's picture styles between launches (plan section 4.3).
 ``PictureStyleFileStore`` keeps them in a folder of the app's own container; tests pass a
 fake.
 
+## `PictureStyleStoring/isReadable`
+
+public, declared in `Sources/NopeCore/PictureStyleStore.swift`
+
+```swift
+var isReadable: Bool { get }
+```
+
+A store that is always readable, such as one in memory.
+
 ## `PictureStyleStoring/load()`
 
 public, declared in `Sources/NopeCore/PictureStyleStore.swift`
@@ -47931,8 +48417,8 @@ public, declared in `Sources/NopeCore/PictureStyleStore.swift`
 func load() -> [PictureStyle]
 ```
 
-Reads the stored styles, in order. A style whose file is missing or fails the `.cube`
-reader's checks is left out, so a damaged library still opens.
+Reads the stored styles, in order. A style whose table file is missing or damaged is left
+out, or has no table (``PictureStyle/table``), so a damaged library still opens.
 
 - Returns: The styles.
 
@@ -47948,6 +48434,122 @@ Writes the styles, replacing what was stored.
 
 - Parameter styles: The styles, in order.
 - Throws: ``PictureStyleStoreError/writeFailed`` when a file couldn't be written.
+
+## `PictureStyleTableSource`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+final class PictureStyleTableSource
+```
+
+Where a picture style's table comes from: a table in memory, or a stored file read the first
+time the table is asked for (issue #362, so a launch reads no table it doesn't use).
+
+It is shared by the copies of a style, so a table is read at most once. A lock makes it safe
+to ask from any thread.
+
+## `PictureStyleTableSource/Reading`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+Conforms to: `Equatable`, `Sendable`.
+
+```swift
+enum Reading
+```
+
+What one attempt to read a stored table found.
+
+## `PictureStyleTableSource/Reading/damaged`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+case damaged
+```
+
+The file is missing or fails the checks: it never will be read.
+
+## `PictureStyleTableSource/Reading/table(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+case table(ColorLookupTable)
+```
+
+The table, checked.
+
+## `PictureStyleTableSource/Reading/unavailable`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+case unavailable
+```
+
+The file is there but can't be opened now, as while the device is locked: the next
+ask tries again.
+
+## `PictureStyleTableSource/init(read:)`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+convenience init(read: @escaping @Sendable () -> ColorLookupTable?)
+```
+
+A source that reads its table the first time it is asked for; `nil` reads as damaged.
+
+- Parameter read: Reads and checks the table, or returns `nil`; called at most once.
+
+## `PictureStyleTableSource/init(reading:)`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+init(reading: @escaping @Sendable () -> Reading)
+```
+
+A source that reads its table when it is asked for, until a reading is the table or
+finds it damaged.
+
+- Parameter reading: Reads and checks the table.
+
+## `PictureStyleTableSource/init(table:)`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+init(table: ColorLookupTable)
+```
+
+A source that holds a table.
+
+- Parameter table: The table.
+
+## `PictureStyleTableSource/isLoaded`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+var isLoaded: Bool { get }
+```
+
+Whether the table has been read: for tests.
+
+## `PictureStyleTableSource/table`
+
+internal, declared in `Sources/NopeCore/PictureStyle.swift`
+
+```swift
+var table: ColorLookupTable? { get }
+```
+
+The table, read now if it wasn't yet, or `nil` when it is damaged or can't be read now.
 
 ## `PictureStyles`
 
@@ -47969,9 +48571,24 @@ fails, ``lastSaveFailed`` is set so the interface can say the change wasn't save
 
 ```swift
 let styles = PictureStyles(store: PictureStyleFileStore(folder: folder), capacity: 25)
-let result = styles.importFiles(picked)
+let result = await styles.importFiles(named: names) { index, limit in
+    PictureStyleFile(fileName: names[index], data: read(index, limit))
+}
 model.pictureStyles = styles.library
 ```
+
+## `PictureStyles/addedAny(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor static func addedAny(_ result: PictureStyleImportResult) -> Bool
+```
+
+Whether an import added a style.
+
+- Parameter result: The import's result.
+- Returns: Whether any item is ``PictureStyleImportItem/added(_:)``.
 
 ## `PictureStyles/delete(_:)`
 
@@ -48002,6 +48619,32 @@ library when any was added.
   - newID: Makes each new style's identifier; tests pass a fixed sequence.
 - Returns: What happened to each file, or that the selection didn't fit.
 
+## `PictureStyles/importFiles(named:read:newID:)`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor func importFiles(named fileNames: [String], read: @escaping @Sendable (_ index: Int, _ limit: Int) -> PictureStyleFile, newID: () -> PictureStyleID = PictureStyleID.random) async -> PictureStyleImportResult
+```
+
+Imports picked files the way an interface should: the count of `.cube` files is checked
+against the room first, before any file is read; which files to read is decided by name,
+so a file that is neither a `.cube` file nor the first settings file is never read; then
+the files are read and checked one at a time off the main thread, each file's bytes let
+go once its table is read. A settings file is read only up to
+``PictureStyleBackup/maximumSettingsFileSize`` plus one byte. The library is saved, off the
+main thread too, when any style was added.
+
+While the files are read and saved, ``isImporting`` is `true`, and a second import is
+refused as not fitting (`room` 0) without reading anything.
+
+- Parameters:
+  - fileNames: The picked files' names, in the order picked.
+  - read: Reads at most a number of bytes of the file at a place in `fileNames`; called at
+    most once per file, off the main thread, in order.
+  - newID: Makes each new style's identifier; tests pass a fixed sequence.
+- Returns: What happened to each file, or that the selection didn't fit.
+
 ## `PictureStyles/init(store:capacity:)`
 
 public, declared in `Sources/NopeCore/PictureStyles.swift`
@@ -48015,6 +48658,29 @@ Creates the model and reads the stored styles.
 - Parameters:
   - store: Where the styles are kept.
   - capacity: The most styles the library holds: the app's configuration (decision 211).
+
+## `PictureStyles/isImporting`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor var isImporting: Bool { get set }
+```
+
+Whether files are being read for an import (``importFiles(named:read:newID:)``): an
+interface shows that it is busy and offers no second import meanwhile.
+
+## `PictureStyles/isLoaded`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor var isLoaded: Bool { get set }
+```
+
+Whether ``library`` was read from the store. `false` when the store couldn't be read at
+launch, as while the device is locked: the library then shows no styles until
+``reloadIfNeeded()`` reads it, and nothing is written over the stored one meanwhile.
 
 ## `PictureStyles/lastSaveFailed`
 
@@ -48050,6 +48716,33 @@ Moves a style to a new place and saves the change.
 - Parameters:
   - id: The style's identifier.
   - index: Its new place, counted from 0.
+
+## `PictureStyles/readLimits(_:)`
+
+internal, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor static func readLimits(_ fileNames: [String]) -> [Int?]
+```
+
+The most bytes to read of each picked file, or `nil` for a file not to read: a `.cube`
+file's limit is ``CubeFile/maximumFileSize`` plus one byte, the first settings file's
+``PictureStyleBackup/maximumSettingsFileSize`` plus one byte.
+
+- Parameter fileNames: The files' names, in the order picked.
+- Returns: One limit or `nil` per file.
+
+## `PictureStyles/reloadIfNeeded()`
+
+public, declared in `Sources/NopeCore/PictureStyles.swift`
+
+```swift
+@MainActor func reloadIfNeeded()
+```
+
+Reads the stored styles when they couldn't be read before and can be now, as after the
+device is unlocked. The app calls it when it becomes active, and every intent calls it
+first, so a change is never made to, or saved from, a library that wasn't read.
 
 ## `PictureStyles/rename(_:to:)`
 
@@ -49082,100 +49775,6 @@ case zeroShutterLag
 ```
 
 Zero shutter lag, which takes the photo from frames buffered before the press.
-
-## `ProfileName`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
-
-```swift
-struct ProfileName
-```
-
-The name an app gives to the camera profile it writes into a DNG (decision 208).
-
-Stability: stable since 1.2.
-
-The DNG specification makes `ProfileName` (tag 50936) "A UTF-8 encoded string", of type
-ASCII or BYTE, stored as a "Null-terminated string" (DNG Specification 1.6.0.0, ProfileName).
-So the name is written as its UTF-8 bytes and a terminating NUL, and a NUL inside it would
-end it early: it is refused with the other control characters.
-
-## `ProfileName/bidirectionalCharacters`
-
-internal, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-static let bidirectionalCharacters: Set<UInt32>
-```
-
-The bidirectional formatting characters (Unicode Standard Annex #9, "Unicode
-Bidirectional Algorithm", section 2, "Directional Formatting Characters"): the Arabic
-letter mark U+061C, the left-to-right and right-to-left marks U+200E and U+200F, the
-embeddings and overrides U+202A to U+202E, and the isolates U+2066 to U+2069.
-
-## `ProfileName/dngBytes`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-var dngBytes: [UInt8] { get }
-```
-
-The bytes of the DNG tag's value: the name in UTF-8, then a NUL.
-
-## `ProfileName/init(_:)`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-init(_ text: String) throws(LookInputError)
-```
-
-Creates a name and checks it.
-
-- Parameter text: The name.
-- Throws: ``LookInputError/emptyName``, ``LookInputError/nameTooLong``,
-  ``LookInputError/controlCharacterInName`` or
-  ``LookInputError/bidirectionalCharacterInName``.
-
-## `ProfileName/isControl(_:)`
-
-internal, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-static func isControl(_ scalar: Unicode.Scalar) -> Bool
-```
-
-Whether a character is a control character (general category Cc), a line separator or a
-paragraph separator.
-
-- Parameter scalar: The character.
-- Returns: Whether it is refused as a control character.
-
-## `ProfileName/maximumByteCount`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-static let maximumByteCount: Int
-```
-
-The longest name, in UTF-8 bytes without the terminating NUL: 255.
-
-A bound chosen for the size of the tag, not taken from the specification, which sets
-none; a name editors show in a menu is far shorter (**assumption**).
-
-## `ProfileName/text`
-
-public, declared in `Sources/NopeCore/LookInputs.swift`
-
-```swift
-let text: String
-```
-
-The name.
 
 ## `RAWClipping`
 
@@ -50547,6 +51146,18 @@ least one format is always saved.
   - format: The format.
   - isSelected: Whether it is saved.
 - Returns: `false` if the change was refused because it would leave no format.
+
+## `SaveSettings/showsPictureStyleName`
+
+public, declared in `Sources/NopeCore/SaveSettings.swift`
+
+```swift
+var showsPictureStyleName: Bool { get set }
+```
+
+Whether the camera shows the active picture style's name beside the photo format (Show
+Style Name, issue #362). On by default. It changes no file: it rides with the picture
+style settings so that presets keep it with them.
 
 ## `SaveSettings/showsSteadyHint`
 
@@ -52067,8 +52678,9 @@ let enabledPictureStyles: [PictureStyleID]?
 ```
 
 The picture styles that were turned on, by identifier, never their tables (plan decision
-PS13), or `nil` for a preset saved without them (before picture styles, or by an app with
-no style library), which leaves the switches as they are.
+PS13), or `nil` for a preset saved without them (before picture styles, by an app with no
+style library, or while the library couldn't be read), which leaves the switches as they
+are.
 
 ## `SettingsPreset/encodingVersion`
 
@@ -52618,10 +53230,12 @@ internal, declared in `Sources/NopeCore/SettingsPresets.swift`
 @MainActor static func trimmed(_ name: String) -> String
 ```
 
-Removes spaces and line breaks at either end of a name.
+Cleans a name: control characters (line breaks and tabs among them) become spaces,
+bidirectional formatting characters and zero-width spaces are removed, so a name can't
+read differently from what it holds, and spaces at either end are removed.
 
-- Parameter name: The name as typed.
-- Returns: The name without them.
+- Parameter name: The name as typed or stored.
+- Returns: The cleaned name.
 
 ## `SettingsPresets/undo(camera:location:)`
 
@@ -52641,6 +53255,17 @@ Side effects: as ``apply(_:camera:location:keepsPrivacySettings:)``.
 - Returns: `true` when the settings were restored; `false`, with nothing changed, when
   there was no apply to undo, the camera was busy, or the earlier settings couldn't be
   read (they can't be restored, so Undo is no longer offered). An interface says so.
+
+## `SettingsPresets/zeroWidthSpaces`
+
+internal, declared in `Sources/NopeCore/SettingsPresets.swift`
+
+```swift
+@MainActor static let zeroWidthSpaces: Set<UInt32>
+```
+
+Characters that take no room and draw nothing, removed from names: zero width space,
+word joiner and zero width no-break space (the byte order mark).
 
 ## `SettingsReader`
 

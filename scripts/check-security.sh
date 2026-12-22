@@ -164,7 +164,8 @@ entry_protocols='AppIntent|OpenIntent|SetValueIntent|LiveActivityIntent|CameraCa
 entry_banned='NSUserActivity|CoreSpotlight|CSSearchableItem|IndexedEntity|IntentDonationManager|\.donate\(|onOpenURL|CFBundleURLTypes|@AssistantIntent|@AssistantEntity|@AssistantEnum|@AppIntent\(schema|@AppEntity\(schema|@AppEnum\(schema|ShowsSnippetView|OpensIntent|Transferable'
 while IFS= read -r f; do
   [[ -f "$f" ]] || continue
-  if hits=$(grep -nE "$entry_banned" "$f" | grep -vE '^[0-9]+:[[:space:]]*//'); then
+  if hits=$(grep -nE "$entry_banned" "$f" | grep -vE '^[0-9]+:[[:space:]]*//' |
+    grep -vF '.onOpenURL { url in ScreenRequest.shared.requestPictureStyleImport(url) }'); then
     while IFS= read -r h; do report "assistant entry point not allowed in $f:$h (docs/design/assistant-access.md, 7.4)"; done <<<"$hits"
   fi
   [[ "$f" == *.swift ]] || continue
@@ -480,16 +481,52 @@ while IFS= read -r h; do
 done < <(matches 'mailto:' "$app_list")
 
 # 17. File import (issue #362; AGENTS.md, "Prevention first"): the person picks picture style
-#     files with the system Files picker in Settings > Picture Styles, and nowhere else. No other
-#     file importer, document picker, opened URL, document type, drop target or document browser.
+#     files with the system Files picker in Settings > Picture Styles, or opens a .cube file in
+#     the app from another app (the maintainer's decision of 2026-12-22), and nowhere else. The one
+#     opened-URL handler is in the app's scene and hands the URL to ScreenRequest, which takes
+#     only local .cube files; the one document type is the app's .cube type, declared in its
+#     Info.plist, copied into the app rather than opened in place. No other file importer,
+#     document picker, opened URL, document type, drop target or document browser.
 import_screen=App/NopeUI/PictureStylesSettingsView.swift
+open_scene=App/NopeApp/NopeApp.swift
+open_plist=App/NopeApp-Info.plist
+cube_type=com.photivra.nope.cube
 import_banned='\.fileImporter\b|UIDocumentPickerViewController|UIDocumentBrowserViewController|\.onOpenURL\b|DocumentGroup\b|\.dropDestination\b|\.onDrop\b|UIDropInteraction|CFBundleDocumentTypes|LSSupportsOpeningDocumentsInPlace|UTImportedTypeDeclarations'
 while IFS= read -r h; do
   [[ -z "$h" ]] && continue
-  if [[ "${h%%:*}" != "$import_screen" || "$h" != *".fileImporter"* ]]; then
-    report "file import outside Picture Styles' Files picker in $h"
-  fi
+  file=${h%%:*}
+  if [[ "$file" == "$import_screen" && "$h" == *".fileImporter"* ]]; then continue; fi
+  if [[ "$file" == "$open_scene" && "$h" == *".onOpenURL { url in ScreenRequest.shared.requestPictureStyleImport(url) }"* ]]; then continue; fi
+  if [[ "$file" == "$open_plist" && "$h" =~ \<key\>(CFBundleDocumentTypes|LSSupportsOpeningDocumentsInPlace|UTImportedTypeDeclarations)\</key\> ]]; then continue; fi
+  report "file import outside Picture Styles' Files picker and the .cube Open in in $h"
 done < <(matches "$import_banned" "$app_list")
+# The Info.plist's document types and imported types name only the .cube type, by its one
+# extension, and the app never opens a document in place.
+if [[ -f "$open_plist" ]] && grep -qE 'CFBundleDocumentTypes|UTImportedTypeDeclarations' "$open_plist"; then
+  doc_check=$(python3 -I - "$open_plist" "$cube_type" <<'PY'
+import plistlib, sys
+path, cube = sys.argv[1], sys.argv[2]
+with open(path, "rb") as f:
+    info = plistlib.load(f)
+problems = []
+for doc in info.get("CFBundleDocumentTypes", []):
+    if doc.get("LSItemContentTypes") != [cube]:
+        problems.append("a document type other than " + cube)
+for decl in info.get("UTImportedTypeDeclarations", []):
+    tags = decl.get("UTTypeTagSpecification", {})
+    if decl.get("UTTypeIdentifier") != cube or tags != {"public.filename-extension": ["cube"]}:
+        problems.append("an imported type other than " + cube + " for .cube")
+if info.get("UTExportedTypeDeclarations"):
+    problems.append("an exported type")
+if info.get("LSSupportsOpeningDocumentsInPlace") is not False:
+    problems.append("documents opened in place (LSSupportsOpeningDocumentsInPlace must be false)")
+print("\n".join(problems))
+PY
+)
+  while IFS= read -r problem; do
+    [[ -n "$problem" ]] && report "$open_plist declares $problem"
+  done <<<"$doc_check"
+fi
 
 # 18. No picture style ships (issue #362, decision PS11): no .cube file outside the tests. The
 # developer example apps under Examples/ are other apps built on the package, which may supply

@@ -275,7 +275,7 @@ extension ImageIOTests {
                 Reference.twoPoints(), Reference.fivePoints(), Reference.sixtyFourPoints(), Reference.naturalSplineOvershoot(),
             ][curveIndex]
             let ramp = Reference.ramp(4096)
-            let look = CopyLook(toneCurve: curve, colorTable: nil, colorTableSpace: .displayP3, profileName: nil, dngLookTableSize: nil)
+            let look = CopyLook(toneCurve: curve, colorTable: nil, colorTableSpace: .displayP3)
             let output = Reference.colors(
                 of: CopyLookFilter.applying(look, to: Reference.image(ramp, in: Reference.linearDisplayP3)), count: ramp.count,
                 in: Reference.linearDisplayP3)
@@ -293,7 +293,7 @@ extension ImageIOTests {
                 Reference.twoPoints(), Reference.fivePoints(), Reference.sixtyFourPoints(), Reference.naturalSplineOvershoot(),
             ][curveIndex]
             let ramp = Reference.ramp(4096)
-            let look = CopyLook(toneCurve: curve, colorTable: nil, colorTableSpace: .displayP3, profileName: nil, dngLookTableSize: nil)
+            let look = CopyLook(toneCurve: curve, colorTable: nil, colorTableSpace: .displayP3)
             let output = Reference.colors(
                 of: CopyLookFilter.applying(look, to: Reference.image(ramp, in: Reference.linearDisplayP3)), count: ramp.count,
                 in: Reference.linearDisplayP3)
@@ -306,7 +306,7 @@ extension ImageIOTests {
             let image = try Reference.gradientImage()
             let none = try Reference.bytes(image, look: .none)
             for curve in [try Reference.twoPoints(), try ToneCurve(points: (0..<64).map { .init(input: Double($0) / 63, output: Double($0) / 63) })] {
-                let look = CopyLook(toneCurve: curve, colorTable: nil, colorTableSpace: .displayP3, profileName: nil, dngLookTableSize: nil)
+                let look = CopyLook(toneCurve: curve, colorTable: nil, colorTableSpace: .displayP3)
                 #expect(try Reference.bytes(image, look: look) == none)
             }
         }
@@ -320,11 +320,6 @@ extension ImageIOTests {
             let beforeBytes = try #require(before.dataProvider?.data as Data?)
             #expect(try Reference.bytes(image, look: .none) == beforeBytes)
             #expect(CopyLookFilter.applying(.none, to: image) === image)
-            // A profile name and size alone change nothing either.
-            let profileOnly = CopyLook(
-                toneCurve: nil, colorTable: nil, colorTableSpace: .displayP3, profileName: try ProfileName("Name"),
-                dngLookTableSize: try DNGLookTableSize(hue: 90, saturation: 30, value: 32))
-            #expect(try Reference.bytes(image, look: profileOnly) == beforeBytes)
         }
 
         /// A table's samples come back at its grid points, in Display P3 with the sRGB transfer
@@ -341,7 +336,7 @@ extension ImageIOTests {
                 entries.append(.init(red: input.z, green: input.x * input.x, blue: 1 - input.y))
             } } }
             let table = try ColorLookupTable(size: size, entries: entries)
-            let look = CopyLook(toneCurve: nil, colorTable: table, colorTableSpace: .displayP3, profileName: nil, dngLookTableSize: nil)
+            let look = CopyLook(toneCurve: nil, colorTable: table, colorTableSpace: .displayP3)
             let output = Reference.colors(
                 of: CopyLookFilter.applying(look, to: Reference.image(inputs, in: Reference.displayP3)), count: inputs.count,
                 in: Reference.displayP3)
@@ -367,7 +362,7 @@ extension ImageIOTests {
             let inputs: [SIMD3<Float>] = [SIMD3(1, 0, 0), SIMD3(0.5, 0.5, 0.5)]
             func output(_ space: ColorTableSpace) -> [SIMD3<Float>] {
                 let look = CopyLook(
-                    toneCurve: nil, colorTable: identity, colorTableSpace: space, profileName: nil, dngLookTableSize: nil)
+                    toneCurve: nil, colorTable: identity, colorTableSpace: space)
                 return Reference.colors(
                     of: CopyLookFilter.applying(look, to: Reference.image(inputs, in: Reference.displayP3)),
                     count: inputs.count, in: Reference.displayP3)
@@ -388,7 +383,7 @@ extension ImageIOTests {
             let curve = try ToneCurve(points: [
                 .init(input: 0, output: 0), .init(input: 0.1, output: 0.5), .init(input: 1, output: 1),
             ])
-            let look = CopyLook(toneCurve: curve, colorTable: try Reference.halvingTable(), colorTableSpace: .displayP3, profileName: nil, dngLookTableSize: nil)
+            let look = CopyLook(toneCurve: curve, colorTable: try Reference.halvingTable(), colorTableSpace: .displayP3)
             let grays: [Double] = [0.5, 0.7, 0.9]
             let inputs = grays.map { SIMD3(Float($0), Float($0), Float($0)) }
             let output = Reference.colors(

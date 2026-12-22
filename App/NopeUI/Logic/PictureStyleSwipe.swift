@@ -47,27 +47,24 @@ enum PictureStyleSwipe: Equatable {
     }
 }
 
-/// Which picture style name the format status shows (issue #362, plan decision PS22).
+/// Which picture style name the format status shows (issue #362).
 enum PictureStyleStatus: Equatable {
-    /// No style is in use: the status shows none.
+    /// No style is applied, or its name is hidden: the status shows none. The Lock Screen
+    /// camera, which applies no style (PS22), says nothing about it (the maintainer's decision
+    /// of 2026-12-22); Help says so instead.
     case none
 
-    /// The style in use, by name.
+    /// The style the next photo is saved with, by name.
     case style(String)
-
-    /// The Lock Screen camera, where a style is chosen but none is applied: it can't read the
-    /// style library (PS22), so the status says so.
-    case notOnLockScreen
 
     /// The status for the camera.
     ///
     /// - Parameters:
     ///   - applied: The name of the style the next photo is saved with, or `nil`.
-    ///   - chosen: The style chosen in Settings, or `nil` for None.
-    ///   - hasLibrary: Whether this camera has the style library: `false` on the Lock Screen.
+    ///   - showsName: Whether Show Style Name is on. Off, the name is hidden.
     /// - Returns: What the status shows.
-    static func of(applied: String?, chosen: PictureStyleID?, hasLibrary: Bool) -> PictureStyleStatus {
-        if let applied { return .style(applied) }
-        return chosen != nil && !hasLibrary ? .notOnLockScreen : .none
+    static func of(applied: String?, showsName: Bool) -> PictureStyleStatus {
+        guard let applied, showsName else { return .none }
+        return .style(applied)
     }
 }

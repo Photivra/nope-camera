@@ -93,7 +93,7 @@ public struct ColorLookupTable: Sendable, Equatable {
     public let domainMaximum: Color
 
     /// The table's title, or `nil` when it has none. From a `.cube` file it is the `TITLE`
-    /// keyword's text: printable ASCII only, at most 250 bytes.
+    /// keyword's text: well-formed UTF-8 with no control characters, at most 250 bytes.
     public let title: String?
 
     /// The default input domain's lower bound, 0, 0, 0 (Cube LUT Specification 1.0, section 5.6).
@@ -390,15 +390,16 @@ public enum ColorLookupTableError: Error, Equatable, Sendable {
     /// A line is longer than ``CubeFile/maximumLineLength`` bytes.
     case lineTooLong(line: Int)
     /// A line holds a byte other than printable ASCII (0x20 to 0x7E) or a tab, such as a
-    /// carriage return that isn't followed by a newline, a control byte or a non-ASCII
-    /// character.
+    /// carriage return that isn't followed by a newline, a control byte, a non-ASCII character
+    /// outside a comment or title, or a title that isn't well-formed UTF-8.
     case invalidCharacter(line: Int)
     /// A line isn't a valid keyword line, comment or line of table data: a wrong number of
     /// values, a number that isn't written as the format allows, or a `TITLE` that isn't quoted.
     case malformedLine(line: Int)
     /// A number is not finite or exceeds ``ColorLookupTable/valueLimit`` in magnitude.
     case numberOutOfRange(line: Int)
-    /// A keyword the `.cube` format doesn't define, such as another application's extension.
+    /// A keyword the `.cube` format doesn't define, such as another application's extension, or
+    /// DaVinci Resolve's `LUT_3D_INPUT_RANGE` with a range other than 0 to 1.
     case unsupportedKeyword(line: Int)
     /// A keyword appears a second time; each may appear at most once.
     case repeatedKeyword(line: Int)
@@ -459,7 +460,14 @@ public enum ColorLookupTableError: Error, Equatable, Sendable {
 ///   sample reader refuses them (Annex B, `UnknownOrRepeatedKeyword`).
 /// - Numbers are decimal, with an optional sign, an integer part, a fractional part or both,
 ///   and an optional exponent (section 5.4). `nan`, `inf` and hexadecimal are refused.
-/// - Only printable ASCII and tabs are allowed (section 4).
+/// - Only printable ASCII and tabs are allowed (section 4), with three exceptions found in
+///   ordinary downloaded files: a comment may hold characters beyond ASCII, as in a `©` sign,
+///   because it is never read; a title may hold well-formed UTF-8, as in an accented letter;
+///   and a UTF-8 byte order mark at the very start is skipped. Control bytes are refused
+///   everywhere.
+/// - DaVinci Resolve's `LUT_3D_INPUT_RANGE` is accepted only as `0 1`, the default domain, in
+///   a three-dimensional table without `DOMAIN_MIN` or `DOMAIN_MAX`; any other range is
+///   refused.
 public enum CubeFile: Sendable, Equatable {
     /// A three-dimensional table.
     case threeDimensional(ColorLookupTable)
@@ -491,6 +499,8 @@ public enum CubeFile: Sendable, Equatable {
         var reader = CubeReader()
         var lineNumber = 0
         var lineStart = data.startIndex
+        // A UTF-8 byte order mark, which some editors write at the start, is skipped.
+        if data.starts(with: Self.byteOrderMark) { lineStart = data.index(lineStart, offsetBy: Self.byteOrderMark.count) }
         while lineStart < data.endIndex {
             lineNumber += 1
             let newline = data[lineStart...].firstIndex(of: Self.newline) ?? data.endIndex
@@ -507,6 +517,9 @@ public enum CubeFile: Sendable, Equatable {
 
     /// The carriage return byte, 0x0D.
     static let carriageReturn = UInt8(ascii: "\r")
+
+    /// The UTF-8 byte order mark, EF BB BF.
+    static let byteOrderMark: [UInt8] = [0xEF, 0xBB, 0xBF]
 }
 
 /// The state of a `.cube` file being read, one line at a time.
@@ -525,6 +538,8 @@ struct CubeReader {
     private var entries: [ColorLookupTable.Color] = []
     /// The number of entries the size declares.
     private var expectedCount = 0
+    /// Whether the file gave Resolve's input range, which allows the default domain only.
+    private var hasInputRange = false
 
     /// Creates a reader that has read nothing.
     init() {}
@@ -539,6 +554,9 @@ struct CubeReader {
     static let oneDimensionalKeyword = "LUT_1D_SIZE"
     /// The keyword of a three-dimensional table's size.
     static let threeDimensionalKeyword = "LUT_3D_SIZE"
+    /// DaVinci Resolve's keyword of a three-dimensional table's input range: two numbers, the
+    /// lower and upper bound of every component. Accepted only as 0 to 1, the default domain.
+    static let inputRangeKeyword = "LUT_3D_INPUT_RANGE"
 
     /// Reads one line.
     ///
@@ -549,10 +567,15 @@ struct CubeReader {
     /// - Throws: A ``ColorLookupTableError`` for a line that isn't allowed.
     mutating func read(_ line: [UInt8], number: Int) throws(ColorLookupTableError) {
         guard line.count <= CubeFile.maximumLineLength else { throw .lineTooLong(line: number) }
-        guard line.allSatisfy(Self.isTextOrTab) else { throw .invalidCharacter(line: number) }
+        // Control bytes are refused on every line. Characters beyond ASCII are allowed only
+        // where text is kept as text: a comment, which is never read (as a © sign in UTF-8), and
+        // a title, whose UTF-8 is checked when it is read.
+        guard line.allSatisfy(Self.isTextOrNonASCII) else { throw .invalidCharacter(line: number) }
         if line.first == UInt8(ascii: "#") { return }
         let fields = line.split(whereSeparator: Self.isSpace)
         guard let first = fields.first?.first else { return }
+        let isTitle = fields[0].elementsEqual(Self.titleKeyword.utf8)
+        guard isTitle || line.allSatisfy(Self.isTextOrTab) else { throw .invalidCharacter(line: number) }
         if Self.isLetter(first) {
             try readKeyword(line, fields: fields, number: number)
         } else {
@@ -575,7 +598,7 @@ struct CubeReader {
         guard entries.isEmpty else { throw .keywordAfterTableData(line: number) }
         let known = [
             Self.titleKeyword, Self.domainMinimumKeyword, Self.domainMaximumKeyword, Self.oneDimensionalKeyword,
-            Self.threeDimensionalKeyword,
+            Self.threeDimensionalKeyword, Self.inputRangeKeyword,
         ]
         guard known.contains(keyword) else { throw .unsupportedKeyword(line: number) }
         guard seen.insert(keyword).inserted else { throw .repeatedKeyword(line: number) }
@@ -586,6 +609,10 @@ struct CubeReader {
             domainMinimum = try Self.color(values, number: number)
         case Self.domainMaximumKeyword:
             domainMaximum = try Self.color(values, number: number)
+        case Self.inputRangeKeyword:
+            // Only the standard range, 0 to 1, is the default domain; any other is refused.
+            guard try Self.numbers(values, number: number) == [0, 1] else { throw .unsupportedKeyword(line: number) }
+            hasInputRange = true
         default:
             let isThreeDimensional = keyword == Self.threeDimensionalKeyword
             guard shape == nil else { throw .conflictingTableKinds(line: number) }
@@ -622,6 +649,13 @@ struct CubeReader {
         guard let shape else { throw .missingSize }
         guard entries.count == expectedCount else { throw .wrongEntryCount(expected: expectedCount, found: entries.count) }
         guard ColorLookupTable.isValidDomain(minimum: domainMinimum, maximum: domainMaximum) else { throw .invalidDomain }
+        // Resolve's input range is 0 to 1: it can't stand beside another domain or a curve.
+        if hasInputRange {
+            guard shape.isThreeDimensional,
+                domainMinimum == ColorLookupTable.defaultDomainMinimum,
+                domainMaximum == ColorLookupTable.defaultDomainMaximum
+            else { throw .invalidDomain }
+        }
         if shape.isThreeDimensional {
             return .threeDimensional(
                 try ColorLookupTable(
@@ -642,7 +676,9 @@ struct CubeReader {
     ///   - keywordLength: The length of the keyword and any spaces before it.
     ///   - number: The line's number.
     /// - Returns: The text between the quotes.
-    /// - Throws: ``ColorLookupTableError/malformedLine(line:)`` for a title that isn't quoted.
+    /// - Throws: ``ColorLookupTableError/malformedLine(line:)`` for a title that isn't quoted,
+    ///   ``ColorLookupTableError/invalidCharacter(line:)`` for text that isn't well-formed UTF-8,
+    ///   or holds a character ``isRefusedInTitle(_:)`` refuses.
     private static func title(_ line: [UInt8], keywordLength: Int, number: Int) throws(ColorLookupTableError) -> String {
         let quote = UInt8(ascii: "\"")
         let afterKeyword = line.drop(while: isSpace).dropFirst(keywordLength)
@@ -651,7 +687,46 @@ struct CubeReader {
         guard text.count >= 2, text.first == quote, text.last == quote else { throw .malformedLine(line: number) }
         let inner = text.dropFirst().dropLast()
         guard !inner.contains(quote) else { throw .malformedLine(line: number) }
-        return String(decoding: inner, as: UTF8.self)
+        // Text beyond ASCII must be well-formed UTF-8; nothing is guessed or replaced.
+        guard let text = String(validating: inner, as: UTF8.self),
+            !text.unicodeScalars.contains(where: isRefusedInTitle)
+        else { throw .invalidCharacter(line: number) }
+        return text
+    }
+
+    /// Whether a character is refused in a title: a C1 control character (C0 controls other
+    /// than tab are refused for the whole line), the line and paragraph separators U+2028 and
+    /// U+2029, or a bidirectional formatting character, which
+    /// could make a name read differently from what it holds (Unicode Standard Annex #9,
+    /// "Explicit Directional Formatting Characters", and U+061C).
+    ///
+    /// - Parameter scalar: The character.
+    /// - Returns: Whether it is refused.
+    static func isRefusedInTitle(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0x80...0x9F, 0x061C, 0x200E, 0x200F, 0x2028...0x202E, 0x2066...0x2069: true
+        default: false
+        }
+    }
+
+    /// Numbers of a keyword line, each checked as in ``color(_:number:)``.
+    ///
+    /// - Parameters:
+    ///   - fields: The number fields.
+    ///   - number: The line's number.
+    /// - Returns: The numbers.
+    /// - Throws: ``ColorLookupTableError/malformedLine(line:)`` for a field that isn't a number,
+    ///   ``ColorLookupTableError/numberOutOfRange(line:)`` for a number that isn't allowed.
+    private static func numbers(_ fields: [ArraySlice<UInt8>], number: Int) throws(ColorLookupTableError) -> [Double] {
+        var values: [Double] = []
+        for field in fields {
+            guard isNumber(field) else { throw .malformedLine(line: number) }
+            guard let value = Double(String(decoding: field, as: UTF8.self)), ColorLookupTable.isAllowed(value) else {
+                throw .numberOutOfRange(line: number)
+            }
+            values.append(value)
+        }
+        return values
     }
 
     /// Three numbers: red, green and blue.
@@ -667,16 +742,9 @@ struct CubeReader {
         -> ColorLookupTable.Color
     {
         guard fields.count == 3 else { throw .malformedLine(line: number) }
-        var values: [Float] = []
-        for field in fields {
-            guard isNumber(field) else { throw .malformedLine(line: number) }
-            // The grammar check above leaves only decimal numbers; one too large reads as an
-            // infinity, which the range check refuses.
-            guard let value = Double(String(decoding: field, as: UTF8.self)), ColorLookupTable.isAllowed(value) else {
-                throw .numberOutOfRange(line: number)
-            }
-            values.append(Float(value))
-        }
+        // The grammar check leaves only decimal numbers; one too large reads as an infinity,
+        // which the range check refuses.
+        let values = try numbers(fields, number: number).map(Float.init)
         return ColorLookupTable.Color(red: values[0], green: values[1], blue: values[2])
     }
 
@@ -728,6 +796,15 @@ struct CubeReader {
     /// - Returns: Whether it is allowed in a line.
     static func isTextOrTab(_ byte: UInt8) -> Bool {
         (0x20...0x7E).contains(byte) || byte == 0x09
+    }
+
+    /// Whether a byte is allowed in a comment or a title: a text character, a tab, or a byte of
+    /// a character beyond ASCII (0x80 to 0xFF), as in a UTF-8 © sign or accented letter.
+    ///
+    /// - Parameter byte: The byte.
+    /// - Returns: Whether it is allowed in a comment or a title.
+    static func isTextOrNonASCII(_ byte: UInt8) -> Bool {
+        isTextOrTab(byte) || byte >= 0x80
     }
 
     /// Whether a byte is a space or a tab, the separators of section 4 (`<sp>`).

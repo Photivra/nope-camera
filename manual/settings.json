@@ -296,7 +296,7 @@
     "place": "Photos"
   },
   "settings.pictureStyles.inUse": {
-    "title": "Style in Use",
+    "title": "Active Style",
     "place": "Photos › Picture Styles"
   },
   "settings.pictureStyles.import": {
@@ -313,6 +313,10 @@
   },
   "settings.pictureStyles.alsoSaveUnmodified": {
     "title": "Also Save Unmodified",
+    "place": "Photos › Picture Styles"
+  },
+  "settings.pictureStyles.showStyleName": {
+    "title": "Show Style Name",
     "place": "Photos › Picture Styles"
   },
   "settings.details.pictureStyleName": {

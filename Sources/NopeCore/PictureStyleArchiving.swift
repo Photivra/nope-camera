@@ -52,7 +52,8 @@ extension PictureStyleBackup {
 
     /// Makes the backup ZIP of a library (plan section 4.6).
     ///
-    /// The files of ``files(of:)`` are written to a folder inside `staging`, with complete file
+    /// The files of ``files(of:)`` are made and written one at a time to a folder inside
+    /// `staging`, with complete file
     /// protection, and archived to ``archiveName`` in `staging`. The interface offers the ZIP to
     /// the person to save, then calls ``removeStaging(_:)`` when the export ends; the app also
     /// calls it at the next launch.
@@ -63,6 +64,9 @@ extension PictureStyleBackup {
     ///   - archiver: Makes the ZIP.
     /// - Returns: The ZIP's URL.
     /// - Throws: ``PictureStyleExportError/failed`` when a file or the archive couldn't be made.
+    ///
+    /// It reads each style's table and writes files, so an interface calls
+    /// ``makeArchiveInBackground(of:in:archiver:)``, which runs it off the main thread.
     public static func makeArchive(
         of library: PictureStyleLibrary, in staging: URL, archiver: any PictureStyleArchiving
     ) throws(PictureStyleExportError) -> URL {
@@ -71,7 +75,7 @@ extension PictureStyleBackup {
         let destination = staging.appendingPathComponent(archiveName)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            for file in files(of: library) {
+            try eachFile(of: library) { file in
                 try file.data.write(
                     to: folder.appendingPathComponent(file.fileName), options: [.atomic, .completeFileProtection])
             }
@@ -80,6 +84,21 @@ extension PictureStyleBackup {
         }
         try archiver.archive(folder, to: destination)
         return destination
+    }
+
+    /// Makes the backup ZIP as ``makeArchive(of:in:archiver:)`` does, off the main thread.
+    ///
+    /// - Parameters:
+    ///   - library: The person's styles.
+    ///   - staging: A folder of the app's own, emptied first.
+    ///   - archiver: Makes the ZIP.
+    /// - Returns: The ZIP's URL, or `nil` when a file or the archive couldn't be made.
+    public static func makeArchiveInBackground(
+        of library: PictureStyleLibrary, in staging: URL, archiver: any PictureStyleArchiving
+    ) async -> URL? {
+        await Task.detached(priority: .userInitiated) {
+            try? makeArchive(of: library, in: staging, archiver: archiver)
+        }.value
     }
 
     /// Deletes the staging folder and everything in it. Nothing happens when it doesn't exist.

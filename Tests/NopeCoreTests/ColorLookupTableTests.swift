@@ -317,7 +317,6 @@ struct ColorLookupTableTests {
     @Test func onlyPrintableTextAndTabsAreAllowed() {
         let valid = CubeText.threeDimensional(size: 2)
         #expect(error("TITLE \"a\u{0}b\"\n" + valid) == .invalidCharacter(line: 1))
-        #expect(error("TITLE \"caf\u{E9}\"\n" + valid) == .invalidCharacter(line: 1))
         #expect(error("# \u{7F}\n" + valid) == .invalidCharacter(line: 1))
         // A carriage return is allowed only right before a newline.
         #expect(error("LUT_3D_SIZE 2\r0 0 0\n") == .invalidCharacter(line: 1))
@@ -325,6 +324,67 @@ struct ColorLookupTableTests {
         var bytes = [UInt8](CubeText.data(valid))
         bytes.insert(0xFF, at: 0)
         #expect(error(Data(bytes)) == .invalidCharacter(line: 1))
+    }
+
+    /// A comment may hold text beyond ASCII, as real files' copyright lines do; it is never read.
+    @Test func aCommentMayHoldTextBeyondASCII() {
+        let valid = CubeText.threeDimensional(size: 2)
+        #expect(error("#Website: \u{A9} example\n" + valid) == nil)
+        #expect(error("# caf\u{E9} \u{1F3A8}\t\n" + valid) == nil)
+        // Control bytes are still refused in a comment.
+        #expect(error("# a\u{0}b\n" + valid) == .invalidCharacter(line: 1))
+        #expect(error("# a\u{1B}b\n" + valid) == .invalidCharacter(line: 1))
+        // A comment's character doesn't make a keyword or table line beyond ASCII allowed.
+        #expect(error("#\n" + valid + "0 0 0 \u{A9}\n") == .invalidCharacter(line: 11))
+    }
+
+    /// A title may hold well-formed UTF-8, as downloaded files' accented names do.
+    @Test func aTitleMayHoldUTF8() throws {
+        let valid = CubeText.threeDimensional(size: 2)
+        #expect(try table("TITLE \"Caf\u{E9} \u{A9}\"\n" + valid).title == "Caf\u{E9} \u{A9}")
+        // Malformed UTF-8 and control bytes are refused.
+        #expect(error(CubeText.data("TITLE \"a") + Data([0xC3]) + CubeText.data("\"\n" + valid)) == .invalidCharacter(line: 1))
+        #expect(error(CubeText.data("TITLE \"a") + Data([0xFF, 0xFE]) + CubeText.data("\"\n" + valid)) == .invalidCharacter(line: 1))
+        #expect(error("TITLE \"a\u{1B}\"\n" + valid) == .invalidCharacter(line: 1))
+        // C1 controls and bidirectional formatting characters are refused in a title.
+        for refused in ["\u{85}", "\u{9F}", "\u{61C}", "\u{200E}", "\u{200F}", "\u{2028}", "\u{2029}", "\u{202A}", "\u{202E}", "\u{2066}", "\u{2069}"] {
+            #expect(error("TITLE \"a\(refused)b\"\n" + valid) == .invalidCharacter(line: 1))
+        }
+        #expect(!CubeReader.isRefusedInTitle("\u{2065}"))
+        #expect(!CubeReader.isRefusedInTitle("\u{A0}"))
+        // Other keywords and table data stay ASCII only.
+        #expect(error("DOMAIN_MIN 0 0 0\u{A0}\n" + valid) == .invalidCharacter(line: 1))
+        #expect(error("LUT_3D_SIZE 2\n0 0 0\u{E9}\n") == .invalidCharacter(line: 2))
+    }
+
+    /// Resolve's input range is accepted as 0 to 1 only, the default domain (issue #362).
+    @Test func resolvesStandardInputRangeIsAccepted() throws {
+        let valid = CubeText.threeDimensional(size: 2)
+        let plain = try table(valid)
+        #expect(try table("LUT_3D_INPUT_RANGE 0 1\n" + valid) == plain)
+        #expect(try table("LUT_3D_INPUT_RANGE 0.0 1.000000\n" + valid) == plain)
+        #expect(error("LUT_3D_INPUT_RANGE 0 2\n" + valid) == .unsupportedKeyword(line: 1))
+        #expect(error("LUT_3D_INPUT_RANGE -1 1\n" + valid) == .unsupportedKeyword(line: 1))
+        #expect(error("LUT_3D_INPUT_RANGE 0 1 1\n" + valid) == .unsupportedKeyword(line: 1))
+        #expect(error("LUT_3D_INPUT_RANGE 0\n" + valid) == .unsupportedKeyword(line: 1))
+        #expect(error("LUT_3D_INPUT_RANGE 0 x\n" + valid) == .malformedLine(line: 1))
+        #expect(error("LUT_3D_INPUT_RANGE 0 1e99\n" + valid) == .numberOutOfRange(line: 1))
+        #expect(error("LUT_3D_INPUT_RANGE 0 1\nLUT_3D_INPUT_RANGE 0 1\n" + valid) == .repeatedKeyword(line: 2))
+        // It can't stand beside another domain, or in a curve file.
+        #expect(error("LUT_3D_INPUT_RANGE 0 1\nDOMAIN_MAX 2 2 2\n" + valid) == .invalidDomain)
+        #expect(error("LUT_3D_INPUT_RANGE 0 1\nDOMAIN_MIN -1 0 0\n" + valid) == .invalidDomain)
+        #expect(error("LUT_3D_INPUT_RANGE 0 1\nDOMAIN_MIN 0 0 0\nDOMAIN_MAX 1 1 1\n" + valid) == nil)
+        #expect(error("LUT_3D_INPUT_RANGE 0 1\nLUT_1D_SIZE 2\n0 0 0\n1 1 1\n") == .invalidDomain)
+    }
+
+    /// A UTF-8 byte order mark at the start is skipped; anywhere else it is refused.
+    @Test func aByteOrderMarkAtTheStartIsSkipped() throws {
+        let valid = CubeText.threeDimensional(size: 2)
+        let withMark = Data([0xEF, 0xBB, 0xBF]) + CubeText.data(valid)
+        #expect(try CubeFile(data: withMark) == CubeFile(data: CubeText.data(valid)))
+        #expect(error(Data([0xEF, 0xBB, 0xBF]) + CubeText.data("# first\n" + valid)) == nil)
+        #expect(error(CubeText.data("# first\n") + Data([0xEF, 0xBB, 0xBF]) + CubeText.data(valid)) == .invalidCharacter(line: 2))
+        #expect(error(Data([0xEF, 0xBB, 0xBF])) == .missingSize)
     }
 
     @Test func numbersAreWrittenAsTheSpecificationAllows() {
@@ -346,7 +406,7 @@ struct ColorLookupTableTests {
 
     @Test func keywordsFollowTheRules() {
         let valid = CubeText.threeDimensional(size: 2)
-        #expect(error("LUT_3D_INPUT_RANGE 0 1\n" + valid) == .unsupportedKeyword(line: 1))
+        #expect(error("LUT_3D_INPUT_RANGE 0 2\n" + valid) == .unsupportedKeyword(line: 1))
         #expect(error("lut_3d_size 2\n") == .unsupportedKeyword(line: 1))
         #expect(error("nan 0 0\n") == .unsupportedKeyword(line: 1))
         #expect(error("TITLE \"a\"\nTITLE \"b\"\n" + valid) == .repeatedKeyword(line: 2))

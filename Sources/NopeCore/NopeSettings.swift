@@ -584,6 +584,14 @@ public final class NopeSettings {
         storeSave()
     }
 
+    /// Sets Show Style Name (issue #362), and saves the change.
+    ///
+    /// - Parameter isOn: Whether the camera shows the active picture style's name.
+    public func setShowsPictureStyleName(_ isOn: Bool) {
+        save.showsPictureStyleName = isOn
+        storeSave()
+    }
+
     /// Sets Also Save Unmodified (plan decision PS23), and saves the change.
     ///
     /// - Parameter isOn: Whether the unmodified copy is saved beside a styled one.

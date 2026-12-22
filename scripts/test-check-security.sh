@@ -408,6 +408,44 @@ expect fail "an opened URL, even on Picture Styles" "$d"
 d=$(new_tree); mkdir -p "$d/App/NopeApp"; printf '<key>CFBundleDocumentTypes</key>\n' >"$d/App/NopeApp/Info.plist"
 expect fail "a document type" "$d"
 
+# The .cube Open in (rule 17, the maintainer's decision of 2026-12-22).
+cube_plist() { # cube_plist <file> <content type> <opens in place: true|false>
+  cat >"$1" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDocumentTypes</key>
+	<array><dict><key>LSItemContentTypes</key><array><string>$2</string></array></dict></array>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<$3/>
+	<key>UTImportedTypeDeclarations</key>
+	<array><dict>
+		<key>UTTypeIdentifier</key><string>com.photivra.nope.cube</string>
+		<key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>cube</string></array></dict>
+	</dict></array>
+</dict>
+</plist>
+PLIST
+}
+open_line='            .onOpenURL { url in ScreenRequest.shared.requestPictureStyleImport(url) }'
+
+d=$(new_tree); mkdir -p "$d/App/NopeApp"; cube_plist "$d/App/NopeApp-Info.plist" com.photivra.nope.cube false
+printf '%s\n' "$open_line" >"$d/App/NopeApp/NopeApp.swift"
+expect pass "the .cube document type and its one opened-URL handler" "$d"
+
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf '%s\n' "$open_line" >"$d/App/NopeUI/CameraScreen.swift"
+expect fail "the opened-URL handler outside the app's scene" "$d"
+
+d=$(new_tree); mkdir -p "$d/App/NopeApp"; printf '            .onOpenURL { url in open(url) }\n' >"$d/App/NopeApp/NopeApp.swift"
+expect fail "an opened-URL handler that doesn't go to the .cube import" "$d"
+
+d=$(new_tree); mkdir -p "$d/App"; cube_plist "$d/App/NopeApp-Info.plist" public.zip-archive false
+expect fail "a document type other than .cube" "$d"
+
+d=$(new_tree); mkdir -p "$d/App"; cube_plist "$d/App/NopeApp-Info.plist" com.photivra.nope.cube true
+expect fail "documents opened in place" "$d"
+
 d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Image("x").dropDestination(for: Data.self) { _, _ in true }\n' >"$d/App/NopeUI/Camera.swift"
 expect fail "a drop target" "$d"
 

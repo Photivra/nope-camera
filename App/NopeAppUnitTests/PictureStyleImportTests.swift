@@ -48,6 +48,72 @@ struct PictureStyleImportTests {
         #expect(throws: (any Error).self) { try PictureStyleFileReader.readPrefix(folder.appending(path: "Missing.cube"), limit: 4) }
     }
 
+    // MARK: - Opened from another app
+
+    /// Counts reads from any thread.
+    final class Reads: @unchecked Sendable {
+        private let lock = NSLock()
+        private var limits: [Int] = []
+        var all: [Int] { lock.withLock { limits } }
+        func add(_ limit: Int) { lock.withLock { limits.append(limit) } }
+    }
+
+    /// A store that keeps nothing.
+    struct NoStore: PictureStyleStoring {
+        func load() -> [PictureStyle] { [] }
+        func save(_ styles: [PictureStyle]) throws(PictureStyleStoreError) {}
+    }
+
+    @MainActor
+    @Test func openedFilesAreImportedThenTheirCopiesAreDeleted() async throws {
+        let inbox = FileManager.default.temporaryDirectory.appending(path: "PictureStyleImportTests-Inbox-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: inbox) }
+        let file = inbox.appending(path: "Warm.cube")
+        try Data("LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n".utf8).write(to: file)
+        // A file opened meanwhile, still waiting to be imported, is kept.
+        let waiting = inbox.appending(path: "Waiting.cube")
+        try Data("x".utf8).write(to: waiting)
+        let styles = PictureStyles(store: NoStore(), capacity: 2)
+        let result = await PictureStyleFileReader.importFiles(at: [file], into: styles, opened: true)
+        guard case .finished(let items) = result, case .added = items.first else {
+            Issue.record("The opened file wasn't imported.")
+            return
+        }
+        #expect(styles.library.styles.map(\.name) == ["Warm"])
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+        #expect(FileManager.default.fileExists(atPath: waiting.path))
+    }
+
+    @MainActor
+    @Test func pickedFilesUseTheReaderAndASelectionThatDoesntFitReadsNothing() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PictureStyleImportTests-Picked-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let styles = PictureStyles(store: NoStore(), capacity: 1)
+        let reads = Reads()
+        let urls = [folder.appending(path: "A.cube"), folder.appending(path: "B.cube")]
+        try Data("x".utf8).write(to: urls[0])
+        let refused = await PictureStyleFileReader.importFiles(at: urls, into: styles) { _, limit in
+            reads.add(limit)
+            return Data()
+        }
+        #expect(refused == .notEnoughRoom(selected: 2, room: 1))
+        #expect(reads.all.isEmpty)
+        let read = await PictureStyleFileReader.importFiles(at: [urls[0]], into: styles) { _, limit in
+            reads.add(limit)
+            return Data()
+        }
+        #expect(read == .finished([.refused(fileName: "A", reason: .malformed)]))
+        #expect(reads.all == [PictureStyleFileReader.readLimit])
+        // A picked file is never deleted.
+        #expect(FileManager.default.fileExists(atPath: urls[0].path))
+    }
+
+    @Test func theInboxIsInTheAppsDocuments() {
+        #expect(PictureStyleFileReader.inbox == URL.documentsDirectory.appending(path: "Inbox", directoryHint: .isDirectory))
+    }
+
     @Test func theDefaultReaderReadsTheFile() throws {
         let file = FileManager.default.temporaryDirectory.appending(path: "PictureStyleImportTests-" + UUID().uuidString + ".cube")
         try Data("LUT_3D_SIZE 2".utf8).write(to: file)
@@ -124,7 +190,7 @@ struct PictureStylesTextTests {
         #expect(PictureStylesSettingsView.message(for: summary) == [
             "Styles added: 1.", "The backup's names, order and switches were restored.",
             "The backup's settings file didn't match the picked styles, so it wasn't used.",
-            "Not .cube files: 1.", "Too large: 1.", "Table size not supported: 1.", "Couldn't be read as a .cube table: 1.",
+            "Not .cube files: 1.", "Too large: 1.", "Table size not supported: 1.", "Not a .cube table the app can read: 1. The file may be damaged, or written in a way the app doesn't support; see Help.",
         ].joined(separator: " "))
     }
 
@@ -145,5 +211,12 @@ struct PictureStylesTextTests {
         #expect(PictureStylesSettingsView.summary(of: settings, library: library) == none)
         settings.setChosenPictureStyle(PictureStyleID(rawValue: UUID()))
         #expect(PictureStylesSettingsView.summary(of: settings, library: library) == none)
+    }
+}
+
+/// The name a recovered picture style starts with (issue #362).
+struct PictureStyleRecoveryTests {
+    @Test func aRecoveredStyleIsCalledStyleInEnglish() {
+        #expect(PictureStyleRecovery.name == "Style")
     }
 }

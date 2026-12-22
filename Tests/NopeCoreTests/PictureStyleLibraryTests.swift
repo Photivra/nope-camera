@@ -62,6 +62,37 @@ struct PictureStyleLibraryTests {
         #expect(PictureStyleName.cleaned(String(repeating: "é", count: 70))?.count == PictureStyleName.maximumLength)
     }
 
+    /// A name can't grow past its byte limit with combining marks, and keeps at most three
+    /// marks on a character (the attack test's name of one character and 65 KB).
+    @Test func namesAreLimitedInBytesAndMarks() {
+        let stacked = "a" + String(repeating: "\u{0301}", count: 30_000)
+        #expect(PictureStyleName.cleaned(stacked) == "a\u{0301}\u{0301}\u{0301}")
+        let many = String(repeating: "e\u{0301}\u{0302}\u{0303}", count: 60)
+        let cleaned = PictureStyleName.cleaned(many)
+        #expect((cleaned?.utf8.count ?? 0) <= PictureStyleName.maximumByteCount)
+        #expect(cleaned?.count == PictureStyleName.maximumByteCount / 7)
+        // Four-byte characters: 60 of them are exactly the byte limit.
+        #expect(PictureStyleName.cleaned(String(repeating: "\u{1F3A8}", count: 70))?.utf8.count == 240)
+        #expect(PictureStyleName.cleaned("Caf\u{0065}\u{0301}") == "Caf\u{0065}\u{0301}")
+    }
+
+    /// Characters that draw nothing are dropped or read as spaces, so a name can't be blank, and
+    /// a mark with nothing under it is dropped.
+    @Test func namesNeedAVisibleCharacter() {
+        #expect(PictureStyleName.cleaned("\u{3164}") == nil)
+        #expect(PictureStyleName.cleaned("\u{2800}\u{2800}") == nil)
+        #expect(PictureStyleName.cleaned("\u{FFA0}") == nil)
+        #expect(PictureStyleName.cleaned("\u{115F}\u{1160}") == nil)
+        #expect(PictureStyleName.cleaned("\u{0301}\u{0301}") == nil)
+        #expect(PictureStyleName.cleaned("Warm\u{2800}Film") == "Warm Film")
+        #expect(PictureStyleName.cleaned("Warm \u{0301}Film") == "Warm Film")
+        #expect(PictureStyleName.cleaned("Film\u{20DD}") == "Film\u{20DD}")
+        // Emoji keep their joiners and presentation selectors, but not on their own.
+        #expect(PictureStyleName.cleaned("\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}") == "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}")
+        #expect(PictureStyleName.cleaned("\u{2764}\u{FE0F} Film") == "\u{2764}\u{FE0F} Film")
+        #expect(PictureStyleName.cleaned("\u{200D}\u{FE0F}") == nil)
+    }
+
     @Test func fileNamesLoseFoldersAndTheCubeExtension() {
         #expect(PictureStyleName.cleaned(fileName: "Warm.cube") == "Warm")
         #expect(PictureStyleName.cleaned(fileName: "Folder/Cool.CUBE") == "Cool")
@@ -134,7 +165,7 @@ struct PictureStyleLibraryTests {
         var library = PictureStyleLibrary(capacity: 25)
         let file = PictureStyleFile(fileName: "Curve.cube", data: CubeText.data(CubeText.oneDimensional(size: 4)))
         _ = library.importFiles([file])
-        #expect(library.styles.first?.table.size == ColorLookupTable.expandedSize)
+        #expect(library.styles.first?.table?.size == ColorLookupTable.expandedSize)
     }
 
     @Test func importRefusesEachBadFileOnItsOwn() {
@@ -260,8 +291,6 @@ struct PictureStyleRenderingTests {
         #expect(flat.look.colorTable == style.table)
         #expect(flat.look.colorTableSpace == .sRGB)
         #expect(flat.look.toneCurve == nil)
-        #expect(flat.look.profileName == nil)
-        #expect(flat.look.dngLookTableSize == nil)
         let curved = CopyRendering.styled(with: style, toneCurve: true, options: PictureStyleRenderingOptions(tableSpace: .displayP3))
         #expect(curved.toneCurveAmount == 1)
         #expect(curved.look.colorTableSpace == .displayP3)

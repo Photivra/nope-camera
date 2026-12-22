@@ -57,6 +57,9 @@ struct PictureStylesSettingsView: View {
     /// Whether the backup couldn't be made.
     @State private var exportFailed = false
 
+    /// Whether the backup ZIP is being made.
+    @State private var isMakingBackup = false
+
     /// The types the Files picker offers: .cube tables, and the style settings file of a backup
     /// (plan section 4.6). A .cube file has no system type, so its extension names one.
     static let importTypes: [UTType] = [UTType(filenameExtension: PictureStyleName.cubeExtension) ?? .data, .json]
@@ -90,9 +93,14 @@ struct PictureStylesSettingsView: View {
             isPresented: $isImporting, allowedContentTypes: Self.importTypes, allowsMultipleSelection: true
         ) { result in
             guard case .success(let urls) = result else { return }
-            importSummary = PictureStyleImportSummary(styles.importFiles(PictureStyleFileReader.files(at: urls)))
+            Task { importSummary = PictureStyleImportSummary(await PictureStyleFileReader.importFiles(at: urls, into: styles)) }
         }
         .fileMover(isPresented: $isExporting, file: exportFile) { _ in finishExport() }
+        // .cube files another app opened in this one (issue #362): imported as picked files are,
+        // with the same summary, then the copies iOS made are deleted. Files that arrive during
+        // an import wait for it to end.
+        .onChange(of: ScreenRequest.shared.pictureStylesCount, initial: true) { importOpenedFiles() }
+        .onChange(of: styles.isImporting) { importOpenedFiles() }
         .alert(
             Text("Import Finished", bundle: .module, comment: "Title of the alert after the person imports picture style files."),
             isPresented: Binding(get: { importSummary != nil }, set: { if !$0 { importSummary = nil } }),
@@ -124,6 +132,18 @@ struct PictureStylesSettingsView: View {
             Button(role: .cancel) {} label: { Text("OK", bundle: .module, comment: "Closes the export alert.") }
         } message: {
             Text("Try again. If there isn't enough free space on this device, free some first.", bundle: .module, comment: "Message of the alert when the picture style backup couldn't be made.")
+        }
+    }
+
+    /// Imports the files another app opened in this one, unless an import is reading files: they
+    /// then wait, and this runs again when it ends.
+    private func importOpenedFiles() {
+        guard !styles.isImporting else { return }
+        let urls = ScreenRequest.shared.takePictureStyleFiles()
+        guard !urls.isEmpty else { return }
+        Task {
+            importSummary = PictureStyleImportSummary(
+                await PictureStyleFileReader.importFiles(at: urls, into: styles, opened: true))
         }
     }
 
@@ -193,11 +213,21 @@ struct PictureStylesSettingsView: View {
     private var filesSection: some View {
         Section {
             Button { isImporting = true } label: { Text(SettingsText.importPictureStyles) }
-                .disabled(styles.library.room == 0)
+                .disabled(styles.library.room == 0 || styles.isImporting)
                 .settingsRow(.importPictureStyles)
+            if styles.isImporting {
+                ProgressView {
+                    Text("Importing Styles…", bundle: .module, comment: "Shown under Import in Picture Styles while the picked .cube files are read and checked.")
+                }
+            }
             Button { export() } label: { Text(SettingsText.exportPictureStyles) }
-                .disabled(styles.library.styles.isEmpty || staging == nil)
+                .disabled(styles.library.styles.isEmpty || staging == nil || isMakingBackup)
                 .settingsRow(.exportPictureStyles)
+            if isMakingBackup {
+                ProgressView {
+                    Text("Making Backup…", bundle: .module, comment: "Shown under Export Backup in Picture Styles while the backup ZIP of the styles is made.")
+                }
+            }
         } footer: {
             Text("Import picks one or more .cube files, or the files of a backup. A backup is one ZIP of your styles and their names, order and switches.", bundle: .module, comment: "Footer under Import and Export Backup in Picture Styles. .cube and ZIP are file name extensions or formats; keep them unchanged.")
         }
@@ -206,6 +236,14 @@ struct PictureStylesSettingsView: View {
     /// Tone Curve with Styles and Also Save Unmodified.
     private var optionsSection: some View {
         Section {
+            ExplainedToggle(
+                isOn: Binding(get: { settings.save.showsPictureStyleName }, set: { settings.setShowsPictureStyleName($0) }),
+                title: Text(SettingsText.showStyleName),
+                explanation: Text(
+                    "Shows the active style's name beside the photo format at the top of the camera.",
+                    bundle: .module,
+                    comment: "Explains the Show Style Name switch on Picture Styles: when on, the camera shows the name of the picture style in use next to the photo format, such as RAW + HEIF."))
+            .settingsRow(.showStyleName)
             ExplainedToggle(
                 isOn: Binding(get: { settings.save.toneCurveWithStyles }, set: { settings.setToneCurveWithStyles($0) }),
                 title: Text(SettingsText.toneCurveWithStyles),
@@ -237,12 +275,14 @@ struct PictureStylesSettingsView: View {
 
     /// Makes the backup ZIP and shows the save panel, or says it couldn't be made.
     private func export() {
-        guard let staging else { return }
-        do {
-            exportFile = try PictureStyleBackup.makeArchive(of: styles.library, in: staging, archiver: SystemFolderArchiver())
-            isExporting = true
-        } catch {
-            exportFailed = true
+        guard let staging, !isMakingBackup else { return }
+        isMakingBackup = true
+        let library = styles.library
+        Task {
+            let file = await PictureStyleBackup.makeArchiveInBackground(of: library, in: staging, archiver: SystemFolderArchiver())
+            isMakingBackup = false
+            exportFile = file
+            if file == nil { exportFailed = true } else { isExporting = true }
         }
     }
 
@@ -284,7 +324,7 @@ struct PictureStylesSettingsView: View {
             sentences.append(String(localized: "Table size not supported: \(summary.unsupportedTableSizes).", bundle: .module, comment: "Import alert: how many picked .cube files had a table size the app doesn't accept."))
         }
         if summary.malformed > 0 {
-            sentences.append(String(localized: "Couldn't be read as a .cube table: \(summary.malformed).", bundle: .module, comment: "Import alert: how many picked files couldn't be read as a .cube color table. .cube is a file name extension; keep it unchanged."))
+            sentences.append(String(localized: "Not a .cube table the app can read: \(summary.malformed). The file may be damaged, or written in a way the app doesn't support; see Help.", bundle: .module, comment: "Import alert: how many picked files couldn't be read as a .cube color table, with what may be wrong. .cube is a file name extension; keep it unchanged. Help is the app's Help, opened with the question mark button."))
         }
         return sentences.joined(separator: " ")
     }

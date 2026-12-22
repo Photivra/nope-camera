@@ -80,7 +80,7 @@ struct PictureStyleStoreTests {
         #expect(store.load() == [first, second])
     }
 
-    @Test func aDamagedEntryIsLeftOutAndADamagedIndexOpensEmpty() throws {
+    @Test func aDamagedEntryIsLeftOutAndADamagedIndexKeepsTheTables() throws {
         let folder = Self.folder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let store = PictureStyleFileStore(folder: folder)
@@ -97,10 +97,11 @@ struct PictureStyleStoreTests {
         renamed[3].name = "\u{202E}"
         try JSONEncoder().encode(renamed).write(to: index)
         #expect(store.load() == [kept])
+        // A damaged index: the styles whose tables are readable come back, unnamed and off.
         try Data(count: PictureStyleFileStore.maximumIndexSize + 1).write(to: index)
-        #expect(store.load().isEmpty)
+        #expect(store.load().map(\.id) == [kept.id, broken.id, unnamed.id].filter { store.tableSource($0) != nil })
         try Data("not json".utf8).write(to: index)
-        #expect(store.load().isEmpty)
+        #expect(store.load().allSatisfy { !$0.isEnabled })
     }
 
     @Test func aFolderThatCantBeWrittenFails() throws {
@@ -187,6 +188,12 @@ struct PictureStyleStoreTests {
 
     // MARK: The chosen style
 
+    @Test func aStyleWhoseStoredTableIsDamagedIsNeverApplied() {
+        let damaged = PictureStyle(
+            id: PictureStyleLibraryTests.id(1), name: "Damaged", isEnabled: true, source: PictureStyleTableSource { nil })
+        #expect(CameraModel.pictureStyle(damaged.id, in: PictureStyleLibrary(styles: [damaged], capacity: 1)) == nil)
+    }
+
     @Test func theChosenStyleReachesTheSaveSettingsOnlyWhileItIsEnabled() async throws {
         let model = await SessionPhotosTests.model()
         let style = Self.style(try Self.table(), name: "A", number: 1)
@@ -218,5 +225,22 @@ struct PictureStyleStoreTests {
         #expect(settings.save.metadata.namesPictureStyle)
         #expect(settings.save.toneCurveWithStyles)
         #expect(settings.save.alsoSaveUnmodified)
+    }
+
+    /// Show Style Name is on unless turned off, is kept, and goes with the encoded settings, so
+    /// presets keep it (issue #362).
+    @Test func showStyleNameIsOnAndIsKept() throws {
+        let store = InMemorySettingsStore()
+        let settings = NopeSettings(store: store, configuration: .test)
+        #expect(settings.save.showsPictureStyleName)
+        settings.setShowsPictureStyleName(false)
+        #expect(!settings.save.showsPictureStyleName)
+        #expect(!NopeSettings(store: store, configuration: .test).save.showsPictureStyleName)
+        let encoded = try JSONEncoder().encode(settings.save)
+        #expect(try !JSONDecoder().decode(SaveSettings.self, from: encoded).showsPictureStyleName)
+        settings.setShowsPictureStyleName(true)
+        #expect(settings.save.showsPictureStyleName)
+        // On is the default, so it isn't stored: settings saved before it existed read as on.
+        #expect(try !String(decoding: JSONEncoder().encode(settings.save), as: UTF8.self).contains("ShowsPictureStyleName"))
     }
 }

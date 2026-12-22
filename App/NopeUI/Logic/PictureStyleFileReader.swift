@@ -16,11 +16,35 @@ enum PictureStyleFileReader {
     /// can tell a file over the limit from one exactly at it.
     static let readLimit = CubeFile.maximumFileSize + 1
 
-    /// Reads each picked file, in the order picked.
+    /// Imports picked or opened files into the library the safe way
+    /// (`PictureStyles/importFiles(named:read:newID:)`): the count is checked before any file is
+    /// read, then each file is read off the main thread, one at a time, up to its own limit.
+    /// Files another app opened pass `opened: true`: each of their copies is deleted once the
+    /// import ends, whatever its result. A file opened meanwhile, still waiting, is kept; what
+    /// is left is deleted when the app leaves the foreground
+    /// (`ScreenRequest.discardOpenedFiles(whileImporting:)`).
     ///
-    /// Each file's security-scoped access, which the Files picker grants, is held only while
-    /// it is read. A file that can't be opened or read becomes a file with no bytes, which the
-    /// library refuses like any other file it can't use, so the person still hears about it.
+    /// - Parameters:
+    ///   - urls: The files, in the order picked or opened.
+    ///   - styles: The person's styles.
+    ///   - opened: Whether the files are copies iOS made of files another app opened.
+    ///   - read: Reads at most a number of bytes from a file; tests pass a fake.
+    /// - Returns: The import's result.
+    @MainActor
+    static func importFiles(
+        at urls: [URL], into styles: PictureStyles, opened: Bool = false,
+        read: @escaping @Sendable (URL, Int) throws -> Data = Self.readPrefix
+    ) async -> PictureStyleImportResult {
+        let result = await styles.importFiles(named: urls.map(\.lastPathComponent)) { index, limit in
+            file(at: urls[index], limit: limit, read: read)
+        }
+        if opened {
+            for url in urls { try? FileManager.default.removeItem(at: url) }
+        }
+        return result
+    }
+
+    /// Reads each picked file, in the order picked (``file(at:limit:read:)``).
     ///
     /// - Parameters:
     ///   - urls: The picked files.
@@ -29,12 +53,37 @@ enum PictureStyleFileReader {
     static func files(
         at urls: [URL], read: (URL, Int) throws -> Data = Self.readPrefix
     ) -> [PictureStyleFile] {
-        urls.map { url in
-            let isScoped = url.startAccessingSecurityScopedResource()
-            defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
-            let data = (try? read(url, readLimit)) ?? Data()
-            return PictureStyleFile(fileName: url.lastPathComponent, data: data)
-        }
+        urls.map { file(at: $0, limit: readLimit, read: read) }
+    }
+
+    /// Reads one picked file.
+    ///
+    /// The file's security-scoped access, which the Files picker grants, is held only while it
+    /// is read. A file that can't be opened or read becomes a file with no bytes, which the
+    /// library refuses like any other file it can't use, so the person still hears about it.
+    ///
+    /// - Parameters:
+    ///   - url: The picked file.
+    ///   - limit: The most bytes read.
+    ///   - read: Reads at most a number of bytes from a file; tests pass a fake.
+    /// - Returns: The file, named by the URL's last path component.
+    static func file(at url: URL, limit: Int, read: (URL, Int) throws -> Data) -> PictureStyleFile {
+        let isScoped = url.startAccessingSecurityScopedResource()
+        defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
+        let data = (try? read(url, limit)) ?? Data()
+        return PictureStyleFile(fileName: url.lastPathComponent, data: data)
+    }
+
+    /// The folder iOS copies a file into when another app opens it in this one: `Inbox` in the
+    /// app's Documents folder, as the app doesn't open documents in place
+    /// (`LSSupportsOpeningDocumentsInPlace` is `NO` in its Info.plist).
+    ///
+    /// Privacy (AGENTS.md, "Photos never linger", applied to every file the app is handed): the
+    /// copies are deleted after their import (``importFiles(at:into:opened:read:)``), and the
+    /// whole folder when the app leaves the foreground with nothing waiting (`ScreenRequest.discardOpenedFiles(whileImporting:)`), so nothing opened
+    /// stays in the app's container.
+    static var inbox: URL {
+        URL.documentsDirectory.appending(path: "Inbox", directoryHint: .isDirectory)
     }
 
     /// Reads at most `limit` bytes from the start of a file.

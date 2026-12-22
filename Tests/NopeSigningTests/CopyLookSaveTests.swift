@@ -46,15 +46,8 @@ struct CopyLookSaveTests {
             entries.append(.init(red: Float(blue) / last, green: Float(green) / last, blue: Float(red) / last))
         } } }
         return CopyLook(
-            toneCurve: curve, colorTable: try ColorLookupTable(size: size, entries: entries), colorTableSpace: .displayP3,
-            profileName: try ProfileName(Self.longestName),
-            dngLookTableSize: try DNGLookTableSize(
-                hue: DNGLookTableSize.hueRange.upperBound, saturation: DNGLookTableSize.saturationRange.upperBound,
-                value: DNGLookTableSize.valueRange.upperBound))
+            toneCurve: curve, colorTable: try ColorLookupTable(size: size, entries: entries), colorTableSpace: .displayP3)
     }
-
-    /// A profile name of the largest allowed length, 255 bytes.
-    static let longestName = String(repeating: "Q", count: ProfileName.maximumByteCount)
 
     /// Saves one RAW photo as DNG, HEIF and JPEG, unsigned, with every optional item on.
     ///
@@ -87,7 +80,6 @@ struct CopyLookSaveTests {
         #expect(dng.data == plain.files[.raw]?.data)
         #expect(MetadataFileReader.rawImageData(ofDNG: dng.data) == looked.photo.rawImageData)
 
-        let name = Data(Self.longestName.utf8)
         for format in PhotoFormat.allCases {
             let file = try #require(looked.files[format])
             let before = try #require(plain.files[format])
@@ -109,8 +101,6 @@ struct CopyLookSaveTests {
                     in: readBack, allowlist: plan.allowlist(for: format, signed: false),
                     expectedRawImageData: format == .raw ? looked.photo.rawImageData : nil
                 ).isEmpty, "\(format)")
-            // The profile's name is in no file.
-            #expect(file.data.range(of: name) == nil, "\(format)")
         }
         // The copies' pixels changed.
         #expect(looked.files[.heif]?.data != plain.files[.heif]?.data)
