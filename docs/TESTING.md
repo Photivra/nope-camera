@@ -5110,7 +5110,8 @@ confirmations. At the largest text size the audit's Dynamic Type check reports t
 title, "Assistant Access", as "partially unsupported" or "Text clipped" on the iPhone and iPad Simulators (iOS 27.2)
 wherever it is drawn; that one finding is set aside there, and
 `testAssistantAccessTitleGrowsAtEveryTextSize` measures the switch's row growing at all nine
-text sizes instead. The check, the session record, the stored settings and presets that keep the
+text sizes instead, and the page's first line with it: on the iPad Air 11-inch (M4) Simulator that line
+is 52, 77, 81.5, 86.5, 97.5, 109.5, 126, 142.5 and 155.5 points high. The check, the session record, the stored settings and presets that keep the
 Privacy settings are unit tested in `AssistantAccessTests`. Before Assistant Access, the request
 went straight to the inbox, as described here:
 (`ShortcutUITests`: a delay with the countdown, a cancelled countdown, no camera access, a burst

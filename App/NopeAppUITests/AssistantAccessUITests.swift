@@ -135,7 +135,8 @@ extension NopeAppUITests {
     }
 
     /// The switch's title grows at every text size, measured as the other titles the audit
-    /// misreports are (`testChooseDetailsTextGrowsAtEveryTextSize`).
+    /// misreports are (`testChooseDetailsTextGrowsAtEveryTextSize`), and so does the page's first
+    /// line, that Ask First is not used now, which one iPad run reported (build 51140403445).
     @MainActor
     func testAssistantAccessTitleGrowsAtEveryTextSize() throws {
         let categories = [
@@ -143,6 +144,7 @@ extension NopeAppUITests {
             "AccessibilityXXXL",
         ]
         var previous: CGFloat?
+        var previousLine: CGFloat?
         for category in categories {
             // Opened at launch: the page is opened by tapping in the other tests of this file.
             let app = launchOnSettingsPage(
@@ -154,6 +156,12 @@ extension NopeAppUITests {
             let height = row.frame.height
             if let previous { XCTAssertGreaterThan(height, previous, "the row isn't taller at \(category)") }
             previous = height
+            // Its height only: on iPad the popover is wider from the first accessibility size on.
+            let line = app.staticTexts["settings.assistantAccess.notUsedNow"]
+            XCTAssertTrue(line.exists, category)
+            let lineHeight = line.frame.height
+            if let previousLine { XCTAssertGreaterThan(lineHeight, previousLine, "the first line isn't taller at \(category)") }
+            previousLine = lineHeight
             app.terminate()
         }
     }
