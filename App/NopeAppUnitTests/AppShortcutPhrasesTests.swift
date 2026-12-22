@@ -3,6 +3,7 @@ import Testing
 
 /// The app's Siri phrases, read from the code and their catalog (issue #390): the system runs the
 /// provider, not the app, so what a test can hold is the list as written.
+@MainActor
 struct AppShortcutPhrasesTests {
     /// Apple's limit of App Shortcuts for one app (App Intents, `AppShortcutsProvider`).
     static let limit = 10
