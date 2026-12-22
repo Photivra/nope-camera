@@ -160,6 +160,7 @@
       "subtitle": "A photo not saved, warnings, getting help",
       "topics": [
         "photo-not-saved",
+        "cube-file-not-imported",
         "not-signed",
         "camera-access",
         "warnings",

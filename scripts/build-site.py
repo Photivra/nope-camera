@@ -596,7 +596,9 @@ def build(out, preview):
     check_listing_accessibility()
     pages["/"] = page_home(home, common, config, version, available, badge, out)
     pages["/privacy/"] = page_privacy(privacy, config, version, preview)
-    pages["/support/"] = page_support(support, common, version)
+    chart = load_helper("site_style_chart")
+    (out / "assets" / chart.NAME).write_bytes(chart.png())
+    pages["/support/"] = page_support(support, common, version, f"/assets/{chart.NAME}")
     pages["/accessibility/"] = page_accessibility(accessibility, version)
     pages["/404.html"] = page_404(notfound)
     help_pages, help_listed, write_llms = load_helper("site_manual").build(
@@ -989,7 +991,7 @@ def page_privacy(privacy, config, version, preview):
     return {"title": plain(privacy["title"]), "description": plain(privacy["description"]), "main": main}
 
 
-def page_support(support, common, version):
+def page_support(support, common, version, chart):
     source = "site/content/support.json"
     t = texts(support, source)
     check_readme_phrases([support["text"]["tested"]], source)
@@ -1012,8 +1014,12 @@ def page_support(support, common, version):
         f'<li class="m-0!"><a class="block h-full px-6 py-5 border-2 border-ink rounded-small no-underline hover:bg-surface" '
         f'href="{html.escape(card["href"])}"><strong class="block mb-1 text-h3 underline decoration-1 underline-offset-[0.2em]">{md(card["title"], source)}</strong>'
         f'<span class="text-muted">{md(card["text"], source)}</span></a></li>' for card in support["helpCards"])
+    steps = {name: "".join(f"<li>{md(step, source)}</li>" for step in support[name])
+             for name in ("styleExportSteps", "styleChartSteps")}
     main = fill("support.html", {
         **t,
+        **steps,
+        "styleChart": html.escape(chart),
         "helpCards": help_cards,
         "doc": DOC,
         "metaDl": META_DL,

@@ -240,6 +240,12 @@ The draft copy below is the page before that change.
 
 > What the app has for VoiceOver, Voice Control, Switch Control, a keyboard and large text, and what has and hasn't been checked, is on the accessibility page. A problem with any of them is handled as a bug: report it in the same way.
 
+**Make your own picture style** (release 1.2.0, issue #362, decision PS15), before Devices: how to make
+a `.cube` file from one of the app's own copies, and an identity chart to download, 512 x 512 pixels,
+written by the build. It is here and not in Help because Help's text is also in the app, which has a
+size limit and bundles no chart (decision PS11). The reference photo of the plan's 4.8, item 7, is
+added here once the maintainer has chosen one.
+
 The page ends with **Last updated** and **App version**. It has no rating request. The store plan allows the App Store's write-review link here; it is left out for 1.0.0 so the support page asks nothing of the reader (decision 20).
 
 ## 7. The accessibility page, and not found
@@ -561,6 +567,7 @@ scripts/site_manual.py the help pages (release 1.1.0), from manual/ through scri
                        templates help-*.html, site-only sentences in site/content/help.json
 scripts/site_api.py    the package's reference and guides (release 1.2.0), from docs/api/ and
                        docs/BUILDING-*.md; template developers.html, texts in site/content/developers.json
+scripts/site_style_chart.py  the picture styles' identity chart (release 1.2.0), a PNG written at build time
 .github/workflows/pages.yml
 ```
 

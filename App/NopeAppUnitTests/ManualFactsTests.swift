@@ -83,6 +83,10 @@ struct ManualFactsTests {
         "processed.quality": .compare { CaptureConfig.options.processed.compressionQuality.lossyCompressionQuality.map { String($0) } ?? "" },
         "copies.quality": .compare { FilesConfig.copyQuality.lossyCompressionQuality.map { String($0) } ?? "" },
         "pictureStyles.capacity": .compare { String(PictureStylesConfig.capacity) },
+        "pictureStyles.tableSizes": .compare {
+            "\(ColorLookupTable.sizeRange.lowerBound) to \(ColorLookupTable.sizeRange.upperBound)"
+        },
+        "pictureStyles.fileLimit": .compare { "\(CubeFile.maximumFileSize / 1_048_576) MB" },
         "copies.heifBitDepthDefault": .compare { try FactWords.english(CopiesSettingsView.title(of: DevelopedFileOptions().heifBitDepth)) },
         "copies.colorSpaces": .compare {
             FactWords.list(OutputColorSpace.allCases.map { CopiesSettingsView.name(of: $0) }, "or")

@@ -6,7 +6,7 @@ kind: task
 keywords: LUT, cube, look, download, AirDrop, iCloud Drive, Files, export, grade
 index: Cube files, getting > #get; LUT, getting > #get; Log looks, on photos > #get; AirDrop, cube files > #move
 since: 1.2.0
-related: picture-styles, picture-style-copies
+related: picture-styles, picture-style-copies, cube-file-not-imported
 tests: PictureStyleImportTests
 ---
 
@@ -20,6 +20,7 @@ none, so you bring your own.
   files you're allowed to use.
 - Looks made for log video expect flat footage, so on a photo they can look far too strong.
   Choose looks made for photos, or for standard (Rec. 709) video.
+- To make your own, see Help and support on the app's website.
 
 The file must be a text .cube file. 3D tables work, and so do 1D tables, which the app turns into
 3D ones.
