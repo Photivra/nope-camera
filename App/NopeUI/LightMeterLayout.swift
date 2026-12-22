@@ -30,13 +30,15 @@ enum LightMeterLayout: Equatable {
 
     /// The largest share of the page's height the live picture takes.
     ///
-    /// In one column a fifth, so the reading, Metering and the calculation fit one iPhone screen
-    /// at the default text size (the maintainer, 2026-12-22; it was a third in 1.1). Side by side
+    /// In one column 27 %, so the reading, Metering and the calculation still fit one iPhone
+    /// screen at the default text size: a fifth left about 60 points empty under the result on an
+    /// iPhone 18 Pro Simulator, and the maintainer asked for the picture to use them (2026-12-22;
+    /// it was a third in 1.1). Side by side
     /// the picture stands alone on its side, so it takes up to four fifths of the height, the
     /// rest being the form's own margins.
     var pictureShareOfPage: CGFloat {
         switch self {
-        case .column: 1.0 / 5
+        case .column: 0.27
         case .sideBySide: 4.0 / 5
         }
     }
