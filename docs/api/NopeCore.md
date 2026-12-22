@@ -35659,6 +35659,42 @@ settings.setRemovesAllOptionalDetails(true) // every item off again
 
 The type is `Codable`, so an interface can store it; nothing in `NopeCore` writes it to disk.
 
+## `MetadataSettings/adoptFactoryChoices(of:outside:)`
+
+internal, declared in `Sources/NopeCore/MetadataSettings.swift`
+
+```swift
+mutating func adoptFactoryChoices(of factory: MetadataSettings, outside: Set<MetadataItem>)
+```
+
+Gives each detail outside the master switch that has no chosen setting yet the factory
+settings' value, and marks it chosen. ``NopeSettings`` calls it on stored settings, so
+settings saved before a detail got its own switch (1.1.0's, or a preset's) take the app's
+factory value for it once, and a switch the person has set is never changed.
+
+Privacy: this can turn a detail on, but only one the app's own factory settings turn on
+for a new install, and never one inside the master switch.
+
+- Parameters:
+  - factory: The app's factory metadata settings.
+  - outside: The details outside the master switch
+    (``NopeConfiguration/itemsOutsideRemoveAll``).
+
+## `MetadataSettings/chosenOutsideItems`
+
+internal, declared in `Sources/NopeCore/MetadataSettings.swift`
+
+```swift
+var chosenOutsideItems: Set<MetadataItem> { get set }
+```
+
+The details outside the master switch whose switch has a chosen setting: one the app's
+factory settings or the person set through ``set(_:isOn:outsideRemoveAll:)``, or one
+``adoptFactoryChoices(of:outside:)`` took over. Settings saved before a detail moved
+outside the master switch don't list it, which is how an update tells "never chosen" from
+"turned off" (the maintainer's decision of 2026-12-21: Lens Correction Instructions is on
+for everyone who updates from 1.1.0).
+
 ## `MetadataSettings/copyrightNotice`
 
 public, declared in `Sources/NopeCore/MetadataSettings.swift`
@@ -38427,6 +38463,11 @@ a value neither holds, or one that can't be read, is the package's default.
 Unreadable stored save settings fall back to ``SaveSettings/init()``, which removes every
 optional detail and doesn't sign: the most private choice (AGENTS.md, "Fail closed"),
 whatever the factory settings hold.
+
+Stored save settings that predate a detail's own switch outside the master switch
+(``NopeConfiguration/itemsOutsideRemoveAll``) read that switch from the factory settings
+(``MetadataSettings/adoptFactoryChoices(of:outside:)``); it is stored with the person's
+next change to the save settings.
 
 Side effects: moves the "Manual controls" option stored before this type existed, and
 removes the values of removed settings (``Key/retiredKeys``), in the store.
@@ -52695,6 +52736,17 @@ let factory: InMemorySettingsStore?
 
 The factory settings' values, or `nil` when the factory snapshot holds no settings key or
 can't be read.
+
+## `SettingsReader/factorySaveSettings`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+var factorySaveSettings: SaveSettings? { get }
+```
+
+The factory settings' save settings, or `nil` when the factory settings hold none that
+can be read.
 
 ## `SettingsReader/init(store:factorySettings:)`
 
