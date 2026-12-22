@@ -858,3 +858,5 @@
 7 2 MoveOverlaysUITests/testStoredPlacesOverlapNothingInEveryLayout 278e 291e
 5 5 MoveOverlaysUITests/testTouchAndHoldThenDragMovesTheHistogram 33e 36e
 6 7 MoveOverlaysUITests/testPlacesMirrorRightToLeft 26e 28e
+6 6 NopeAppUITests/testCalculateTheISOAtTheLargestTextSizeNightModeAndRightToLeft 160e 160e
+6 6 NopeAppUITests/testCalculateTheISO 70e 70e

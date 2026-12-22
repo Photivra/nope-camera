@@ -26033,6 +26033,23 @@ keeps counting.
 
 - Parameter offset: The offset, in EV.
 
+## `LightMeter/iso(forExposureValue:aperture:shutter:)`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+static func iso(forExposureValue exposureValue: Double, aperture: Double, shutter: Double) -> Double
+```
+
+The ISO that gives an exposure value at an f-number and exposure time (issue #256): the
+exposure equation solved for ISO, ISO = 100 × N² ÷ (t × 2^EV).
+
+- Parameters:
+  - exposureValue: The scene's exposure value, in EV at ISO 100.
+  - aperture: The f-number.
+  - shutter: The exposure time, in seconds.
+- Returns: The ISO.
+
 ## `LightMeter/matchTolerance`
 
 public, declared in `Sources/NopeCore/LightMeter.swift`
@@ -26080,11 +26097,13 @@ public, declared in `Sources/NopeCore/LightMeter.swift`
 static func otherCamera(exposureValue: Double, calculator: LightMeterCalculator.Choices) -> OtherCameraResult
 ```
 
-The value For Another Camera works out from the reading and the person's other two values.
+The value For Another Camera works out from the reading and the person's other two values:
+the shutter from the ISO and the aperture, the aperture from the ISO and the shutter, or
+the ISO from the aperture and the shutter (issue #256).
 
 - Parameters:
   - exposureValue: The scene's exposure value, in EV at ISO 100.
-  - calculator: The ISO, the value given, and which value is worked out.
+  - calculator: The values given, and which value is worked out.
 - Returns: The worked-out value.
 
 ## `LightMeter/otherCameraApertureValues`
@@ -26250,8 +26269,8 @@ Conforms to: `Copyable`, `Escapable`, `Observable`, `Sendable`.
 @MainActor final class LightMeterCalculator
 ```
 
-The choices of For Another Camera (section 36.5): the film or sensor ISO, the value given and
-which value is worked out. Kept for the session only, as the design asks: never stored, so a
+The choices of For Another Camera (section 36.5): the film or sensor ISO, the aperture and the
+shutter, of which two are given, and which value is worked out (issue #256). Kept for the session only, as the design asks: never stored, so a
 new launch starts again at ISO 100, f/8 and Shutter worked out.
 
 Stability: stable since 1.2.
@@ -26277,6 +26296,16 @@ case aperture
 ```
 
 The aperture, from the ISO and the shutter.
+
+## `LightMeterCalculator/Calculated/iso`
+
+public, declared in `Sources/NopeCore/LightMeter.swift`
+
+```swift
+case iso
+```
+
+The ISO, from the aperture and the shutter (issue #256).
 
 ## `LightMeterCalculator/Calculated/shutter`
 
@@ -26308,7 +26337,7 @@ public, declared in `Sources/NopeCore/LightMeter.swift`
 var aperture: Double
 ```
 
-The f-number given, used when the shutter is worked out.
+The f-number given, used when the shutter or the ISO is worked out.
 
 ## `LightMeterCalculator/Choices/calculates`
 
@@ -26344,7 +26373,7 @@ public, declared in `Sources/NopeCore/LightMeter.swift`
 var iso: Double
 ```
 
-The film or sensor ISO.
+The film or sensor ISO given, used when the shutter or the aperture is worked out.
 
 ## `LightMeterCalculator/Choices/shutter`
 
@@ -26354,7 +26383,7 @@ public, declared in `Sources/NopeCore/LightMeter.swift`
 var shutter: Double
 ```
 
-The exposure time given, in seconds, used when the aperture is worked out.
+The exposure time given, in seconds, used when the aperture or the ISO is worked out.
 
 ## `LightMeterCalculator/Choices/start`
 
@@ -40010,7 +40039,7 @@ public, declared in `Sources/NopeCore/LightMeter.swift`
 let exact: Double
 ```
 
-The exact value: seconds or an f-number.
+The exact value: seconds, an f-number or an ISO.
 
 ## `OtherCameraResult/init(exact:series:stopsPerRatio:)`
 
@@ -40025,7 +40054,7 @@ Works out the nearest third.
 - Parameters:
   - exact: The exact value.
   - series: The marked values, smallest first.
-  - stopsPerRatio: How many stops a doubling of the value is: 1 for time, 2 for an
+  - stopsPerRatio: How many stops a doubling of the value is: 1 for time and ISO, 2 for an
     f-number.
 
 ## `OtherCameraResult/nearestThird`
@@ -40037,7 +40066,7 @@ let nearestThird: Double?
 ```
 
 The nearest marked third of a stop, or `nil` when the exact value is outside the series
-(30 s to 1/8000 s, or f/1 to f/32), where only the exact value is shown.
+(30 s to 1/8000 s, f/1 to f/32, or ISO 25 to 6400), where only the exact value is shown.
 
 ## `OutputColorSpace`
 

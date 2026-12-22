@@ -265,6 +265,31 @@ enum MeterText {
         "f/" + fNumber.formatted(.number.precision(.fractionLength(0...2)))
     }
 
+    /// An ISO with its name: "ISO 400". ISO is the standard's name (ISO 12232) and reads the
+    /// same in every launch language, as ``ControlText/name(_:)-(ManualControl)`` and
+    /// ``spokenValue(_:of:)`` write it.
+    ///
+    /// - Parameter number: The ISO's number, formatted.
+    static func iso(_ number: String) -> String {
+        ControlText.name(.iso) + " " + number
+    }
+
+    /// The lowest ISO written to three significant figures; below it, one decimal place, such as
+    /// "0.4" (`docs/plans/1.2.0-developer-base.md`, 5.9).
+    static let lowestThreeFigureISO = 1.0
+
+    /// An exact ISO's number: three significant figures, so no fraction above 100 ("387",
+    /// "12.3", "25,600"), and below ISO 1 one decimal place ("0.4"). Grouped by the person's
+    /// locale.
+    ///
+    /// - Parameter iso: The exact ISO.
+    static func exactISONumber(_ iso: Double) -> String {
+        guard iso >= lowestThreeFigureISO else {
+            return iso.formatted(.number.precision(.fractionLength(1)))
+        }
+        return iso.formatted(.number.precision(.significantDigits(1...3)))
+    }
+
     /// A fraction of a second with its unit: "1/640 s".
     ///
     /// - Parameter fraction: The fraction, such as "1/640".
@@ -290,7 +315,7 @@ enum MeterText {
     static func spokenValue(_ value: Double, of control: ManualControl) -> String {
         switch control {
         case .shutter: spokenShutter(value)
-        case .iso: ControlText.name(.iso) + " " + ControlText.value(value, of: .iso)
+        case .iso: iso(ControlText.value(value, of: .iso))
         default: ControlText.value(value, of: control)
         }
     }

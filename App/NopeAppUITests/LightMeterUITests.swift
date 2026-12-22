@@ -354,6 +354,69 @@ extension NopeAppUITests {
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { result.label.contains("Nearest third") }, result.label)
     }
 
+    /// Calculate's third segment works out the ISO (issue #256; `docs/plans/1.2.0-developer-base.md`,
+    /// 5.9): Film or Sensor ISO is hidden, Aperture and Shutter are the given values, and the
+    /// result reads "ISO, 2,500. Nearest third of a stop. Exact: ISO 2,370." for EV 8.4 at f/8
+    /// and 1/125 s; for EV 6.4 the ISO, 9,490, is past 6400, so the exact value alone. Shutter
+    /// brings Film or Sensor ISO back. Audited with ISO worked out.
+    @MainActor
+    func testCalculateTheISO() throws {
+        let app = launch("lightMeter", extraArguments: Self.meterManualOn)
+        openLightMeter(app)
+        hold(app, at: Self.readingOver)
+        let calculate = app.segmentedControls["lightMeterCalculate"]
+        scrollUntilHittable(app, calculate)
+        XCTAssertTrue(calculate.buttons["ISO"].exists, "no ISO segment")
+        calculate.buttons["ISO"].tap()
+        let isoRow = app.descendants(matching: .any)["lightMeterISO"]
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !isoRow.exists }, "Film or Sensor ISO still shows")
+        XCTAssertTrue(app.descendants(matching: .any)["lightMeterAperture"].exists, "no Aperture row")
+        XCTAssertTrue(app.descendants(matching: .any)["lightMeterShutter"].exists, "no Shutter row")
+        let result = app.descendants(matching: .any)["lightMeterResult"]
+        scrollUntilHittable(app, result)
+        XCTAssertEqual(result.label, "ISO, 2,500. Nearest third of a stop. Exact: ISO 2,370.")
+        try pageAudit(app, afterScrolling: true)
+        // Resume and hold the reading under: ISO 9,490 at f/8 and 1/125 s, past 6400.
+        app.buttons["lightMeterHold"].tap()
+        let reading = meterReading(app)
+        scrollUntilHittable(app, reading)
+        hold(app, at: Self.readingUnder)
+        scrollUntilHittable(app, result)
+        XCTAssertEqual(result.label, "ISO, 9,490.")
+        calculate.buttons["Shutter"].tap()
+        XCTAssertTrue(isoRow.appears(timeout: 5), "Film or Sensor ISO didn't come back")
+    }
+
+    /// With ISO worked out, at the largest text size Calculate is a menu row (5.9), in Night
+    /// Mode and right to left, and the page passes the audit there.
+    @MainActor
+    func testCalculateTheISOAtTheLargestTextSizeNightModeAndRightToLeft() throws {
+        let app = launch(
+            "lightMeter", extraArguments: Self.meterManualOn + Self.meterNightMode + Self.largestTextSize + Self.rightToLeft)
+        // At this size Manual Tools' Light Meter row is below the visible part of the list.
+        openManualTools(app)
+        let row = app.buttons["manualTools.lightMeter"]
+        scrollUntilHittable(app, row)
+        XCTAssertTrue(row.appears(timeout: 10), "no Light Meter row in Manual Tools")
+        row.tap()
+        XCTAssertTrue(app.navigationBars["Light Meter"].appears(timeout: 10))
+        hold(app, at: Self.readingOver)
+        let calculate = app.buttons["lightMeterCalculate"].firstMatch
+        scrollUntilHittable(app, calculate)
+        XCTAssertTrue(calculate.exists, "Calculate isn't a menu row at the largest size")
+        XCTAssertFalse(app.segmentedControls["lightMeterCalculate"].exists, "Calculate is still segmented")
+        calculate.tap()
+        let iso = app.buttons.matching(NSPredicate(format: "label == %@", "ISO")).allElementsBoundByIndex.last { $0.isHittable }
+        XCTAssertNotNil(iso, "no ISO in the Calculate menu")
+        iso?.tap()
+        let isoRow = app.descendants(matching: .any)["lightMeterISO"]
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !isoRow.exists }, "Film or Sensor ISO still shows")
+        let result = app.descendants(matching: .any)["lightMeterResult"]
+        scrollUntilHittable(app, result)
+        XCTAssertTrue(result.label.hasPrefix("ISO, 2,500."), result.label)
+        try audit(app, afterScrolling: true)
+    }
+
     /// At the top of the lens's ranges with the scene darker still: "Too dark to meter" with the
     /// reason, no number and neither section.
     @MainActor

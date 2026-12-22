@@ -4974,11 +4974,11 @@
       "extractionState" : "manual"
     },
     "Calculate" : {
-      "comment" : "Light Meter page, the group for another camera: the choice of which value is worked out, Shutter or Aperture.",
+      "comment" : "Light Meter page, the group for another camera: the choice of which value is worked out, Shutter, Aperture or ISO.",
       "extractionState" : "manual"
     },
     "Nearest third of a stop. Exact: %@." : {
-      "comment" : "Light Meter page, the group for another camera: under the worked-out value, which is rounded to the nearest third of a stop; then the exact value, such as 1/29.9 s or f/5.53.",
+      "comment" : "Light Meter page, the group for another camera: under the worked-out value, which is rounded to the nearest third of a stop; then the exact value, such as 1/29.9 s, f/5.53 or ISO 387.",
       "extractionState" : "manual"
     },
     "Light Meter" : {
@@ -4995,6 +4995,14 @@
     },
     "ISO %@ at %@" : {
       "comment" : "Light Meter page, For This Photo: a suggested ISO, with the shutter time kept, such as ISO 160 at 1/250 s.",
+      "extractionState" : "manual"
+    },
+    "ISO, %@." : {
+      "comment" : "VoiceOver, Light Meter page, the group for another camera: the ISO worked out, outside the marked ISO 25 to 6400, so the exact value alone, such as ISO, 12. Keep ISO as it is.",
+      "extractionState" : "manual"
+    },
+    "ISO, %@. Nearest third of a stop. Exact: %@." : {
+      "comment" : "VoiceOver, Light Meter page, the group for another camera: the ISO worked out, rounded to the nearest third of a stop, then the exact value, such as ISO, 400. Nearest third of a stop. Exact: ISO 387. Keep ISO as it is.",
       "extractionState" : "manual"
     },
     "%@ at %@ · ISO %@" : {
