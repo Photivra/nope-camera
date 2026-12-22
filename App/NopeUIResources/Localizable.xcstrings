@@ -4933,10 +4933,6 @@
         }
       }
     },
-    "What This Measures" : {
-      "comment" : "Light Meter page: heading over what the meter measures and its limits.",
-      "extractionState" : "manual"
-    },
     "at ISO 100 · reflected light" : {
       "comment" : "Light Meter page, under the exposure value: the value is given for ISO 100 and measures the light reflected from the scene.",
       "extractionState" : "manual"

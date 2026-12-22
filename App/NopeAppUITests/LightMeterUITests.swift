@@ -35,29 +35,14 @@ extension NopeAppUITests {
     private static let meterSceneInactive = "com.photivra.nope.debug.simulatedSceneInactive"
     private static let meterSceneActive = "com.photivra.nope.debug.simulatedSceneActive"
 
-    /// The What This Measures section's heading and texts.
-    private static let whatThisMeasures: Set<String> = ["lightMeterWhatThisMeasures", "lightMeterLimits", "lightMeterAccuracy"]
-
-    /// The page's audit at the default size: every check but Dynamic Type (see above).
-    ///
-    /// Scrolled to the page's end, the audit reports "Text clipped" on the What This Measures
-    /// heading and its text on the iPhone Simulator, while the screen recording shows them
-    /// whole: the audit enlarges text in place, and at the end of the list it has nowhere to
-    /// grow (as `audit` sets aside for the lower fifth). The finding comes and goes between
-    /// audits of the same unchanged screen (the two tests that scroll, seven runs on iPhone with
-    /// `audit`: no finding in one, two of three audits in two, three of three in four, always
-    /// the heading at the same place; four runs on iPad: none), which a real clipping would not. Those findings on that section alone are set aside
-    /// there (`auditSettingAside`, `measured`); `testLightMeterAtTheLargestTextSize` audits the
-    /// section at the largest size instead, with its heading above the list's lower fifth, where
-    /// no "Text clipped" finding is set aside.
+    /// The page's audit at the default size: every check but Dynamic Type (see above). After a
+    /// scroll, contrast is left out too, as in `audit`'s scrolled checks, and the lower fifth's
+    /// "Text clipped" findings are set aside there (`audit`, `afterScrolling`).
     @MainActor
     private func pageAudit(_ app: XCUIApplication, afterScrolling: Bool = false, file: StaticString = #filePath, line: UInt = #line) throws {
-        if afterScrolling {
-            try auditSettingAside(
-                app, checksDynamicType: false, checksContrast: false, measured: Self.whatThisMeasures, line: line)
-        } else {
-            try audit(app, checksDynamicType: false, file: file, line: line)
-        }
+        try audit(
+            app, afterScrolling: afterScrolling, checksDynamicType: false, checksContrast: !afterScrolling, file: file,
+            line: line)
     }
 
     /// The meter scale under the readouts.
@@ -235,8 +220,8 @@ extension NopeAppUITests {
     // MARK: - The page
 
     /// Manual Tools has the Light Meter row; its page follows the reading (EV 8.4, then EV 6.4), at
-    /// ISO 100 and of reflected light, with What This Measures and "Readings are approximate.";
-    /// in full auto there is no For This Photo.
+    /// ISO 100 and of reflected light; in full auto there is no For This Photo. What the meter
+    /// measures is in Help, not on the page (the maintainer, 2026-12-22).
     @MainActor
     func testLightMeterPageFollowsTheReading() throws {
         let app = launch("lightMeter", extraArguments: Self.meterManualOn)
@@ -255,10 +240,11 @@ extension NopeAppUITests {
         XCTAssertFalse(app.staticTexts["lightMeterSpotHint"].exists)
         XCTAssertFalse(spot(app).exists, "the picture is an element outside Spot")
         try pageAudit(app)
-        let accuracy = element(app, containing: "Readings are approximate.")
-        scrollUntilHittable(app, accuracy)
-        XCTAssertTrue(accuracy.exists)
-        XCTAssertTrue(element(app, containing: "It is not an incident meter and is not calibrated against a reference.").exists)
+        let result = app.descendants(matching: .any)["lightMeterResult"]
+        scrollUntilHittable(app, result)
+        XCTAssertTrue(result.exists, "no result")
+        XCTAssertFalse(element(app, containing: "Readings are approximate.").exists, "the limits are still on the page")
+        XCTAssertFalse(element(app, containing: "What This Measures").exists, "the limits are still on the page")
         try pageAudit(app, afterScrolling: true)
     }
 
@@ -387,6 +373,43 @@ extension NopeAppUITests {
         XCTAssertTrue(isoRow.appears(timeout: 5), "Film or Sensor ISO didn't come back")
     }
 
+    /// Sideways on an iPhone the page is two columns (the maintainer, 2026-12-22): the picture
+    /// alone on the leading side, and the reading with Resume above Calculate on the trailing
+    /// side, which scrolls on its own to the result, and the page passes the audit there. A UI test, because the
+    /// layout follows the window's height class, which only a turned device gives; the choice
+    /// itself is unit-tested in LightMeterLayoutTests.
+    @MainActor
+    func testLightMeterSideBySideInLandscape() throws {
+        guard !isPad else { throw XCTSkip("An iPad window keeps a regular height, so the page stays one column.") }
+        let app = launch("lightMeter", extraArguments: Self.meterManualOn)
+        openLightMeter(app)
+        hold(app, at: Self.readingOver)
+        let bar = app.navigationBars["Light Meter"]
+        let upright = bar.frame.width
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { bar.frame.width > upright + 100 }, "the page didn't turn")
+        let reading = meterReading(app)
+        let resume = app.buttons["lightMeterHold"]
+        let calculate = app.segmentedControls["lightMeterCalculate"]
+        let result = app.descendants(matching: .any)["lightMeterResult"]
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { reading.isHittable }, "the reading needs scrolling")
+        XCTAssertTrue(resume.isHittable, "Resume needs scrolling")
+        XCTAssertTrue(calculate.isHittable, "Calculate needs scrolling")
+        XCTAssertLessThan(reading.frame.maxY, calculate.frame.minY, "the reading isn't above Calculate")
+        XCTAssertGreaterThan(reading.frame.minX, app.windows.firstMatch.frame.midX, "the reading isn't on the trailing side")
+        try pageAudit(app)
+        // The trailing side scrolls on its own; a swipe on it reaches the result.
+        var swipes = 0
+        while !result.isHittable && swipes < 4 {
+            calculate.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(result.isHittable, "the trailing side didn't scroll to the result")
+        XCTAssertTrue(result.label.hasPrefix("Shutter"), result.label)
+        XCTAssertTrue(result.label.contains("Nearest third of a stop."), result.label)
+    }
+
     /// With ISO worked out, at the largest text size Calculate is a menu row (5.9), in Night
     /// Mode and right to left, and the page passes the audit there.
     @MainActor
@@ -440,7 +463,7 @@ extension NopeAppUITests {
         XCTAssertFalse(meterReading(app).exists)
         XCTAssertFalse(app.buttons["lightMeterHold"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["lightMeterISO"].exists)
-        XCTAssertTrue(element(app, containing: "Readings are approximate.").exists)
+        XCTAssertFalse(element(app, containing: "Readings are approximate.").exists, "the limits are still on the page")
         try pageAudit(app)
     }
 
@@ -468,29 +491,10 @@ extension NopeAppUITests {
         lightMeter.tap()
         XCTAssertTrue(meterReading(app).appears(timeout: 10))
         try audit(app)
-        // The What This Measures section, whole at this size (see `pageAudit`): its heading, then
-        // the page's end.
-        let heading = app.descendants(matching: .any)["lightMeterWhatThisMeasures"]
-        scrollUntilHittable(app, heading)
-        XCTAssertTrue(heading.isHittable, "the heading can't be reached")
-        // The heading comes into view at the lower edge, where `audit` sets "Text clipped" aside;
-        // it is moved up, a third of the window at a time, until it is above the lower fifth.
-        let list = settingsListFrame(app)
-        var drags = 0
-        while heading.frame.maxY > list.maxY - list.height / 5, drags < 4 {
-            // Held at the end, so the list doesn't coast on.
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
-                .press(
-                    forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)),
-                    withVelocity: .slow, thenHoldForDuration: 0.3)
-            drags += 1
-        }
-        XCTAssertLessThanOrEqual(heading.frame.maxY, list.maxY - list.height / 5, "the heading is still in the lower fifth")
-        XCTAssertGreaterThan(heading.frame.minY, list.minY, "the heading is scrolled out at the top")
-        try audit(app, afterScrolling: true)
-        let accuracy = app.descendants(matching: .any)["lightMeterAccuracy"]
-        scrollUntilHittable(app, accuracy)
-        XCTAssertTrue(accuracy.isHittable, "the accuracy sentence can't be reached")
+        // The page's end, the result, at this size.
+        let result = app.descendants(matching: .any)["lightMeterResult"]
+        scrollUntilHittable(app, result)
+        XCTAssertTrue(result.isHittable, "the result can't be reached")
         try audit(app, afterScrolling: true)
     }
 
@@ -812,7 +816,7 @@ extension NopeAppUITests {
     /// With Manual Controls off, Q's Light Meter tile opens the page in full auto (design 22,
     /// decision 133): the reading follows the camera, Hold keeps it, Metering is there with the
     /// footer that says it applies only while the page is open (owner decision of 2026-12-09),
-    /// and the group for another camera and What This Measures are there; For This Photo is not.
+    /// and the group for another camera is there; For This Photo is not.
     @MainActor
     func testLightMeterFromQuickMenuInFullAuto() throws {
         let app = launch("lightMeter")

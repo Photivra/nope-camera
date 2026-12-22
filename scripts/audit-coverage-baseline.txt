@@ -636,7 +636,7 @@ Manual Tools › Light Meter | live reading, manual ISO | largest | left to righ
 Manual Tools › Light Meter | manual shutter, For This Photo with Use | default | left to right | dark | both | all but Dynamic Type (default size)
 Manual Tools › Light Meter | reading held | default | left to right | dark | both | all but Dynamic Type (default size)
 Manual Tools › Light Meter | reading held, Calculate Aperture, result outside the range | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
-Manual Tools › Light Meter | scrolled to What This Measures | largest | left to right | dark | both | all but contrast (after a scroll)
+Manual Tools › Light Meter | scrolled to the result | largest | left to right | dark | both | all but contrast (after a scroll)
 Manual Tools › Light Meter | scrolled to the end (Readings are approximate) | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll)
 Manual Tools › Light Meter | scrolled to the end (Readings are approximate) | largest | left to right | dark | both | all but contrast (after a scroll)
 Manual Tools › Light Meter | too dark to meter | default | left to right | dark | both | all but Dynamic Type (default size)

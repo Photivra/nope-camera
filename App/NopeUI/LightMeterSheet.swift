@@ -13,7 +13,7 @@ import SwiftUI
 /// This Photo, the manual values that would bring the meter to 0, each with Use; the group for
 /// another camera, the shutter, the aperture or the ISO worked out from the other two (issue
 /// #256), with no heading of its own (issue #244; `docs/design/release-1.1-final.md`, section
-/// 21): its first row, Calculate, says what it is for; and What This Measures, its limits in plain words. It reads the
+/// 21): its first row, Calculate, says what it is for. What the meter measures and its limits are in Help, behind the page's "?" (the maintainer, 2026-12-22). It reads the
 /// model's reading and makes no hardware call of its own; it adds no processing, saves nothing
 /// and writes nothing to a photo.
 ///
@@ -25,8 +25,8 @@ import SwiftUI
 ///
 /// | State | What it shows |
 /// | --- | --- |
-/// | Manual Controls off (from Q) | The picture, the reading, Hold, Metering with a footer that says it applies only while the page is open, the group for another camera, What This Measures; no For This Photo |
-/// | Manual Controls on, no manual shutter or ISO | The reading, Metering, the group for another camera, What This Measures |
+/// | Manual Controls off (from Q) | The picture, the reading, Hold, Metering with a footer that says it applies only while the page is open, the group for another camera; no For This Photo |
+/// | Manual Controls on, no manual shutter or ISO | The reading, Metering, the group for another camera |
 /// | A manual shutter or ISO | The same, with For This Photo above the group for another camera |
 /// | Spot | The line "Tap the picture to move the spot." under the picture; a tap moves the square and the reading follows |
 /// | Held | The reading and every value from it stay; "Held" beside it; the button reads Resume; the picture keeps running, takes no taps, and its square stays where the reading was taken |
@@ -101,36 +101,40 @@ struct LightMeterSheet: View {
         manual.capabilities.meteringModes.count > 1
     }
 
-    /// The page.
+    /// The window's height class, for the side-by-side layout in landscape.
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    /// One column, or side by side in a short window (``LightMeterLayout``).
+    private var layout: LightMeterLayout {
+        .forWindow(verticalSizeClass: verticalSizeClass, dynamicTypeSize: dynamicTypeSize)
+    }
+
+    /// The page: one column, or two side by side in a short window (the maintainer, 2026-12-22).
     var body: some View {
-        NopeForm {
-            readingSection
-            if showsMetering {
-                Section {
-                    meteringPicker
-                } footer: {
-                    if !manual.isEnabled {
-                        LightMeterText.meteringScope
-                            .accessibilityIdentifier("lightMeterMeteringScope")
+        Group {
+            // Without a reading there is no picture, so the page stays one column.
+            switch showsReading ? layout : .column {
+            case .column:
+                NopeForm {
+                    meterSections
+                    calculationSections
+                }
+            case .sideBySide:
+                // The picture alone on the leading side (the maintainer, 2026-12-22).
+                HStack(spacing: 0) {
+                    NopeForm { pictureSection }
+                    NopeForm {
+                        readingSection
+                        calculationSections
                     }
                 }
             }
-            if isRunning, let shown, let exposureValue = shown.exposureValue {
-                if hasManualExposure {
-                    thisPhotoSection(shown)
-                }
-                anotherCameraSection(exposureValue)
-            }
-            Section {
-                LightMeterText.whatThisMeasures
-                    .accessibilityIdentifier("lightMeterLimits")
-                LightMeterText.accuracy
-                    .accessibilityIdentifier("lightMeterAccuracy")
-            } header: {
-                Text("What This Measures", bundle: .module, comment: "Light Meter page: heading over what the meter measures and its limits.")
-                    .accessibilityIdentifier("lightMeterWhatThisMeasures")
-            }
         }
+        // Compact gaps between the cards give the picture room (the maintainer, 2026-12-22).
+        .listSectionSpacing(.compact)
+        // No extra margin under the last card, so the picture can take that space too (the
+        // maintainer, 2026-12-22); the safe area still keeps the cards clear of the Home indicator.
+        .contentMargins(.bottom, 0, for: .scrollContent)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { pageSize = $0 }
         .sheetTitle(LightMeterText.title)
         .sheetHelpButton("sheet.lightMeter")
@@ -140,10 +144,40 @@ struct LightMeterSheet: View {
         .onDisappear { Task { await model.send(.setLightMeterOpen(false)) } }
     }
 
+    /// The picture, the reading with Hold, and Metering.
+    @ViewBuilder private var meterSections: some View {
+        // The picture in a section of its own, so the reading's card has whole rounded corners and
+        // no line runs part way under the picture (the maintainer, 2026-12-22).
+        if showsReading {
+            pictureSection
+        }
+        readingSection
+        // With a reading, Metering is in the reading's card (see `readingSection`).
+        if showsMetering, !showsReading {
+            Section {
+                meteringPicker
+            } footer: {
+                meteringFooter
+            }
+        }
+    }
+
+    /// For This Photo and the group for another camera. What the meter measures and its limits are
+    /// in Help, behind the page's "?" (the maintainer, 2026-12-22), and on the Honesty screen.
+    @ViewBuilder private var calculationSections: some View {
+        if isRunning, let shown, let exposureValue = shown.exposureValue {
+            if hasManualExposure {
+                thisPhotoSection(shown)
+            }
+            anotherCameraSection(exposureValue)
+        }
+    }
+
     // MARK: - The reading
 
     /// The reading with Hold, the out-of-range message, or the camera's own message when it isn't
     /// running.
+
     @ViewBuilder private var readingSection: some View {
         if !isRunning {
             Section {
@@ -152,27 +186,82 @@ struct LightMeterSheet: View {
             }
         } else if let shown {
             Section {
-                picture
-                if canMoveSpot {
-                    LightMeterText.spotHint
-                        .font(.footnote)
-                        .foregroundStyle(SecondaryText())
-                        .accessibilityIdentifier("lightMeterSpotHint")
+                readingAndHold(shown)
+                if showsMetering {
+                    meteringPicker
                 }
-                switch shown.range {
-                case .within:
-                    exposureValueRow(shown)
-                case .tooDark, .tooBright:
-                    outOfRange(shown.range == .tooDark)
+            } footer: {
+                if showsMetering {
+                    meteringFooter
                 }
-                holdButton
+            }
+        }
+    }
+
+    /// The live picture in a section of its own: above the reading in one column, alone on the
+    /// leading side side by side.
+    private var pictureSection: some View {
+        Section {
+            picture
+        } footer: {
+            // In Spot, the line under the picture is the section's footer, with no card of its
+            // own, so no seam joins it to the picture (the maintainer, 2026-12-22).
+            if canMoveSpot {
+                LightMeterText.spotHint
+                    // Centered under the picture, which is centered too (the maintainer, 2026-12-22).
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("lightMeterSpotHint")
+            }
+        }
+    }
+
+    /// Whether the page shows a reading, so Metering joins its card (the maintainer,
+    /// 2026-12-22: the whole page on one iPhone screen).
+    private var showsReading: Bool {
+        isRunning && shown != nil
+    }
+
+    /// The footer under Metering with Manual Controls off: it applies only while the page is open.
+    @ViewBuilder private var meteringFooter: some View {
+        if !manual.isEnabled {
+            LightMeterText.meteringScope
+                .accessibilityIdentifier("lightMeterMeteringScope")
+        }
+    }
+
+    /// The reading with Hold or Resume beside it, so the page fits one iPhone screen at the
+    /// default text size (the maintainer, 2026-12-22). At the accessibility sizes the button goes
+    /// under the reading at full width, where the page scrolls anyway and the words have room.
+    ///
+    /// - Parameter shown: The reading shown.
+    @ViewBuilder private func readingAndHold(_ shown: MeterReading) -> some View {
+        let reading = Group {
+            switch shown.range {
+            case .within:
+                exposureValueRow(shown)
+            case .tooDark, .tooBright:
+                outOfRange(shown.range == .tooDark)
+            }
+        }
+        if dynamicTypeSize.isAccessibilitySize {
+            reading
+            holdButton(fullWidth: true)
+        } else {
+            HStack(alignment: .center, spacing: NopeSpace.s) {
+                reading
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                holdButton(fullWidth: false)
+                    // Its own width and height: without this the button took the row's height.
+                    .fixedSize()
+                    .layoutPriority(1)
             }
         }
     }
 
     /// The live picture with the metered area outlined (36.3). It keeps running while the
     /// reading is held. The whole frame is shown, upright, in the camera screen's shape, at most
-    /// a third of the page high; night mode's red reaches it with the rest of the page.
+    /// 24 % of the page high in one column and most of it side by side, where it stands alone (``LightMeterLayout/pictureShareOfPage``); night mode's red reaches it with the rest of the page.
     ///
     /// In Spot a tap moves the spot to the tapped point (``canMoveSpot``), and the picture is one
     /// adjustable element, "Metering Spot", whose value is the nearest of the nine places;
@@ -208,7 +297,7 @@ struct LightMeterSheet: View {
                 .onChange(of: manual.meterReading) { _, reading in
                     announceSettledReading(reading)
                 }
-                .frame(maxWidth: .infinity, maxHeight: max(pageSize.height / 3, 1))
+                .frame(maxWidth: .infinity, maxHeight: max(pageSize.height * layout.pictureShareOfPage, 1))
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(NopeColor.viewfinderPlaceholder)
                 // The picture is laid out left to right in every language, as on the camera.
@@ -339,13 +428,17 @@ struct LightMeterSheet: View {
     /// Hold, or Resume while held. The live reading keeps arriving; only what the page shows is
     /// kept.
     ///
-    /// A full-width system button, so it reads as a button and not a line of text (the
-    /// maintainer, 2026-12-22): bordered while the page follows the camera, and filled with the
-    /// app's selected colors (`.borderedProminent`, the "System" type of `NopeButtonStyles.swift`)
-    /// while a reading is held, so the held state is told apart by shape as well as by the word, never by color
-    /// alone. System styles keep Night Mode, Increase Contrast, Button Shapes and Dynamic Type;
+    /// A system button beside the reading (full width at the accessibility sizes), so it reads as
+    /// a button and not a line of text (the maintainer, 2026-12-22): bordered while the page
+    /// follows the camera, and filled with the app's selected colors (`.borderedProminent`, the
+    /// "System" type of `NopeButtonStyles.swift`) while a reading is held, so the held state is
+    /// told apart by shape as well as by the word, never by color alone. System styles keep
+    /// Night Mode, Increase Contrast, Button Shapes and Dynamic Type;
     /// the large control size gives a target of at least 44 points.
-    @ViewBuilder private var holdButton: some View {
+    ///
+    /// - Parameter fullWidth: Whether the button spans its row (at the accessibility sizes) or
+    ///   sits beside the reading at its own width.
+    @ViewBuilder private func holdButton(fullWidth: Bool) -> some View {
         let button = Button {
             if held == nil {
                 held = manual.meterReading
@@ -355,22 +448,19 @@ struct LightMeterSheet: View {
                 heldArea = nil
             }
         } label: {
-            Group {
+            // Symbol and word side by side, written out rather than a `Label`, whose style may
+            // drop the word in a compact row (seen beside the reading on the Simulator).
+            HStack(spacing: NopeSpace.xs) {
+                Image(systemName: held == nil ? "pause.fill" : "play.fill")
+                    .accessibilityHidden(true)
                 if held == nil {
-                    Label {
-                        Text("Hold", bundle: .module, comment: "Light Meter page: button that keeps the current reading on the page.")
-                    } icon: {
-                        Image(systemName: "pause.fill")
-                    }
+                    Text("Hold", bundle: .module, comment: "Light Meter page: button that keeps the current reading on the page.")
                 } else {
-                    Label {
-                        Text("Resume", bundle: .module, comment: "Light Meter page: button that returns from a held reading to the live one.")
-                    } icon: {
-                        Image(systemName: "play.fill")
-                    }
+                    Text("Resume", bundle: .module, comment: "Light Meter page: button that returns from a held reading to the live one.")
                 }
             }
-            .frame(maxWidth: .infinity)
+            .lineLimit(1)
+            .frame(maxWidth: fullWidth ? .infinity : nil)
         }
         .controlSize(.large)
         .nopeHitTarget()
@@ -469,7 +559,7 @@ struct LightMeterSheet: View {
 
     /// Calculate, the values given and the value worked out. No heading (issue #244): its rows
     /// say what the group is for, and the standard space between
-    /// groups sets it apart. The Headings rotor stops at For This Photo and What This Measures.
+    /// groups sets it apart. The Headings rotor stops at For This Photo.
     ///
     /// Calculate comes first, in all three choices (the maintainer, 2026-12-22, replacing
     /// decision 190 (a)): first what is worked out, then the two given values as menus in the
@@ -621,13 +711,13 @@ enum LightMeterText {
 
     /// What the meter measures and its limits (string 180). Honesty wording.
     static var whatThisMeasures: Text {
-        Text("The light reflected from the scene, as the camera's own exposure meter reads it through the selected lens. It assumes an average scene: snow, backlight or a dark stage can mislead it. It is not an incident meter and is not calibrated against a reference. Flash isn't measured.", tableName: "Honesty", bundle: .module, comment: "Light Meter page, What This Measures, and the Honesty screen's Light Meter entry. A reflected-light meter measures light coming from the subject; an incident meter measures light falling on it. Never claim more accuracy than this. Draft wording for the Honesty review (issue #184).")
+        Text("The light reflected from the scene, as the camera's own exposure meter reads it through the selected lens. It assumes an average scene: snow, backlight or a dark stage can mislead it. It is not an incident meter and is not calibrated against a reference. Flash isn't measured.", tableName: "Honesty", bundle: .module, comment: "Help's Light Meter topic and the Honesty screen's Light Meter entry. A reflected-light meter measures light coming from the subject; an incident meter measures light falling on it. Never claim more accuracy than this. Draft wording for the Honesty review (issue #184).")
     }
 
     /// The accuracy sentence (string 293) until device check 33 gives a measured number; then
     /// string 247 by the thresholds of the plan's 4.4.
     static var accuracy: Text {
-        Text("Readings are approximate.", tableName: "Honesty", bundle: .module, comment: "Light Meter page and the Honesty screen's Light Meter entry: the accuracy sentence. No number until the readings are checked against a reference meter. Draft wording for the Honesty review (issue #184).")
+        Text("Readings are approximate.", tableName: "Honesty", bundle: .module, comment: "Help's Light Meter topic and the Honesty screen's Light Meter entry: the accuracy sentence. No number until the readings are checked against a reference meter. Draft wording for the Honesty review (issue #184).")
     }
 
     /// "Too dark to meter" (string 182). Honesty wording.
