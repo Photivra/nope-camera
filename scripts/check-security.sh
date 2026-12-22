@@ -160,7 +160,7 @@ fi
 #    (`extension Name: AppIntent`) counts as a declaration of Name; its checks read the
 #    extension's body.
 entry_list=$(grep -vE '^\s*(#|$)' security/assistant-entry-points.txt 2>/dev/null || true)
-entry_protocols='AppIntent|SetValueIntent|LiveActivityIntent|CameraCaptureIntent|AudioPlaybackIntent|ForegroundContinuableIntent|SnippetIntent|AppEntity|IndexedEntity|TransientAppEntity|EntityQuery|EntityStringQuery|EnumerableEntityQuery|EntityPropertyQuery|AppShortcutsProvider|ControlWidget'
+entry_protocols='AppIntent|OpenIntent|SetValueIntent|LiveActivityIntent|CameraCaptureIntent|AudioPlaybackIntent|ForegroundContinuableIntent|SnippetIntent|AppEntity|IndexedEntity|TransientAppEntity|EntityQuery|EntityStringQuery|EnumerableEntityQuery|EntityPropertyQuery|AppShortcutsProvider|ControlWidget'
 entry_banned='NSUserActivity|CoreSpotlight|CSSearchableItem|IndexedEntity|IntentDonationManager|\.donate\(|onOpenURL|CFBundleURLTypes|@AssistantIntent|@AssistantEntity|@AssistantEnum|@AppIntent\(schema|@AppEntity\(schema|@AppEnum\(schema|ShowsSnippetView|OpensIntent|Transferable'
 while IFS= read -r f; do
   [[ -f "$f" ]] || continue

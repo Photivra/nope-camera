@@ -50,6 +50,9 @@ struct CameraReadyView: View {
     /// Opens Settings.
     let openSettings: () -> Void
 
+    /// Closes Settings, before the Light Meter opens from outside the app (issue #390).
+    let closeSettings: () -> Void
+
     /// The saved settings presets (issue #72), or `nil` for no Presets item.
     let presets: SettingsPresets?
 
@@ -78,6 +81,10 @@ struct CameraReadyView: View {
 
     /// Whether the app offers Keep Screen On, for the Battery Low warning's explanation.
     @Environment(\.offersKeepScreenOn) private var offersKeepScreenOn
+
+    /// Keeps the screen awake and dimmed during a series, or `nil` where the app gives none: the
+    /// Light Meter opened from outside the app brightens it (issue #390).
+    @Environment(\.seriesScreenKeeper) private var seriesScreenKeeper
 
     /// Whether a sheet, popover or full-screen cover opened here is over the camera.
     private var presentsOwnSheet: Bool {
@@ -256,15 +263,17 @@ struct CameraReadyView: View {
     ///   - settings: The person's settings.
     ///   - lenses: The lenses, in display order.
     ///   - openSettings: Opens Settings.
+    ///   - closeSettings: Closes Settings, before the Light Meter opens from outside the app.
     ///   - presets: The saved settings presets, or `nil` for no Presets item.
     init(
         model: CameraModel, settings: NopeSettings, lenses: [Lens], openSettings: @escaping () -> Void,
-        presets: SettingsPresets? = nil
+        closeSettings: @escaping () -> Void, presets: SettingsPresets? = nil
     ) {
         self.model = model
         self.settings = settings
         self.lenses = lenses
         self.openSettings = openSettings
+        self.closeSettings = closeSettings
         self.presets = presets
     }
 
@@ -525,6 +534,9 @@ struct CameraReadyView: View {
                 .presentationDetents([.large])
                 .presentationSizing(.page)
         }
+        // Open Light Meter from Siri and Shortcuts, and the Light Meter control (issue #390). Also
+        // when the camera first appears, for a request that opened the app.
+        .onChange(of: ScreenRequest.shared.wantsLightMeter, initial: true) { openRequestedLightMeter() }
         // The Quick Start guide, from its invitation card (issue #117).
         .guideSheet(isPresented: $showsGuide, lenses: lenses)
         .onChange(of: presentsOwnSheet) { _, isPresenting in presentsSheet(isPresenting) }
@@ -1648,6 +1660,41 @@ struct CameraReadyView: View {
     private func select(_ id: Lens.ID) {
         showsQuickMenu = false
         Task { await model.send(.selectLens(id)) }
+    }
+
+    /// Opens the Light Meter over the camera when it was asked for from outside the app (issue
+    /// #390), as Q's tile does: what else is open over the camera closes first, a camera paused
+    /// for being idle starts again, and a dimmed screen brightens. A countdown, series or burst
+    /// goes on, as it does when the page is opened from Q.
+    private func openRequestedLightMeter() {
+        guard ScreenRequest.shared.takeLightMeterRequest(hasReadings: model.manual.isSupported) else { return }
+        closeSettings()
+        closeOwnSheets()
+        seriesScreenKeeper?.brighten()
+        showsLightMeter = true
+        Task {
+            await model.send(.resumeCamera)
+            if model.comparison.isPresented { await model.send(.comparison(.close)) }
+            if model.isViewerOpen { await model.send(.setViewerOpen(false)) }
+        }
+    }
+
+    /// Closes Q, the open dial and every sheet this screen presents from its own state
+    /// (``presentsOwnSheet``), except the Light Meter.
+    private func closeOwnSheets() {
+        showsQuickMenu = false
+        openControl = nil
+        showsExposureDial = false
+        showsManualTools = false
+        showsFormats = false
+        showsPhotoDetails = false
+        showsIntervalSettings = false
+        showsBracketSettings = false
+        showsTimerOptions = false
+        showsBurstOptions = false
+        showsPresets = false
+        showsAppearance = false
+        showsGuide = false
     }
 
     // MARK: - Feedback

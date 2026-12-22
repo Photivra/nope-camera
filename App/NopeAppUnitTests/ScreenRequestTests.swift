@@ -3,13 +3,38 @@ import Testing
 @testable import NopeUI
 
 /// Requests to open Help or Quick Start (issue #195): each adds one to its own count, so the
-/// camera screen opens the screen each time, and the two don't mix.
+/// camera screen opens the screen each time, and the two don't mix. A request for the Light Meter
+/// (issue #390) waits until it is taken, once.
 @MainActor
 struct ScreenRequestTests {
     @Test func aNewRequestHasAskedForNothing() {
         let request = ScreenRequest()
         #expect(request.helpCount == 0)
         #expect(request.quickStartCount == 0)
+        #expect(!request.wantsLightMeter)
+        #expect(!request.takeLightMeterRequest(hasReadings: true))
+    }
+
+    /// The Light Meter's request waits for the ready camera and opens the page once.
+    @Test func aLightMeterRequestWaitsAndIsTakenOnce() {
+        let request = ScreenRequest()
+        request.requestLightMeter()
+        request.requestLightMeter()
+        #expect(request.wantsLightMeter)
+        #expect(request.helpCount == 0)
+        #expect(request.quickStartCount == 0)
+        #expect(request.takeLightMeterRequest(hasReadings: true))
+        #expect(!request.wantsLightMeter)
+        #expect(!request.takeLightMeterRequest(hasReadings: true), "one request opens the page once")
+    }
+
+    /// On a camera without exposure readings the request ends without opening the page, so it
+    /// can't open later.
+    @Test func aLightMeterRequestEndsOnACameraWithoutReadings() {
+        let request = ScreenRequest()
+        request.requestLightMeter()
+        #expect(!request.takeLightMeterRequest(hasReadings: false))
+        #expect(!request.wantsLightMeter)
     }
 
     @Test func eachRequestCountsOnItsOwn() {

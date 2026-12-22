@@ -8,9 +8,10 @@ import AppIntents
 /// Info.plist ([Apple: Specifying synonyms for your app name](https://developer.apple.com/documentation/sirikit/specifying-synonyms-for-your-app-name)).
 struct NopeShortcuts: AppShortcutsProvider {
     /// Take a photo (optionally in 3 or 10 seconds), open the camera, switch lenses, the light
-    /// and night mode on or off, interval shooting, a bracket, and open Help or Quick Start.
-    /// Apple allows at most ten App Shortcuts per app; this lists all ten (the light and night
-    /// mode each take one, with On or Off in the phrase; issue #195).
+    /// and night mode on or off, interval shooting, a bracket, and open Help, Quick Start or the
+    /// Light Meter. Apple allows at most ten App Shortcuts per app; this lists all ten (the light
+    /// and night mode each take one, with On or Off in the phrase, issue #195, and interval
+    /// shooting one, with Start or Stop, issue #390).
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: TakePhotoIntent(),
@@ -55,18 +56,14 @@ struct NopeShortcuts: AppShortcutsProvider {
             shortTitle: LocalizedStringResource(
                 "Turn the Light On or Off", comment: "The name of nope.'s action that turns the camera's steady light (the torch) on or off, in the Shortcuts app."),
             systemImageName: "flashlight.on.fill")
+        // One App Shortcut for both (issue #390), as the light's: "Start interval shooting in
+        // nope." and "Stop interval shooting in nope." are the phrases 1.1 shipped, unchanged.
         AppShortcut(
-            intent: StartIntervalIntent(),
-            phrases: ["Start interval shooting in \(.applicationName)"],
+            intent: IntervalShootingIntent(),
+            phrases: ["\(\.$action) interval shooting in \(.applicationName)"],
             shortTitle: LocalizedStringResource(
-                "Start Interval Shooting", comment: "The name of nope.'s action that starts a series of photos taken at a fixed interval, in the Shortcuts app."),
+                "Start or Stop Interval Shooting", comment: "The name of nope.'s action that starts a series of photos taken at a fixed interval, or stops the running one, in the Shortcuts app."),
             systemImageName: "timer")
-        AppShortcut(
-            intent: StopIntervalIntent(),
-            phrases: ["Stop interval shooting in \(.applicationName)"],
-            shortTitle: LocalizedStringResource(
-                "Stop Interval Shooting", comment: "The name of nope.'s action that stops a running series of interval photos, in the Shortcuts app."),
-            systemImageName: "stop.circle")
         // One App Shortcut for both states, as the light's (issue #195).
         AppShortcut(
             intent: NightModeSwitchIntent(),
@@ -88,5 +85,12 @@ struct NopeShortcuts: AppShortcutsProvider {
             shortTitle: LocalizedStringResource(
                 "Open Quick Start", comment: "The name of nope.'s action that opens Quick Start, nope.'s short introduction to the camera, in Siri and the Shortcuts app. Quick Start is the name of the guide."),
             systemImageName: "book")
+        // Issue #390: in the place the merged interval phrases freed.
+        AppShortcut(
+            intent: OpenLightMeterIntent(),
+            phrases: ["Open the Light Meter in \(.applicationName)"],
+            shortTitle: LocalizedStringResource(
+                "Open Light Meter", comment: "The name of nope.'s action that opens the Light Meter, the page that shows the camera's exposure reading, in Siri and the Shortcuts app. Light Meter is the name of the page."),
+            systemImageName: "gauge.with.needle")
     }
 }
