@@ -251,6 +251,23 @@ angle at the current frame rate), focus and white balance (white balance is lock
 as Apple requires: plan, 5.1), histogram, zebras, focus peaking, grid, level, Light Meter,
 overlays and their positions (#259), clean view, Night Mode, privacy cover.
 
+**Manual Controls in Video** (V31, decided 2026-12-22). The same button, readout row and dials
+as in Photo: exposure compensation, ISO, shutter, aperture, focus and white balance on the lower
+edge of the picture, each marked "A" or "M", then Manual Tools.
+
+- **Every value can be changed while recording** (V31): exposure compensation, ISO, shutter,
+  focus and white balance. The readouts and dials are not dimmed during a recording (V26 dims
+  only what changes the file's format), and each change shows in the video. Set All Controls to
+  Auto in Manual Tools stays available. White balance stays "Locked" for ProRes RAW.
+- **The shutter readout shows its angle** beside the "A" or "M" mark ("1/60" with "180°" at 30
+  frames a second), so the readout keeps its width. The dial's title shows both.
+- **The shutter dial stops at the frame rate:** no slower than 1/30 s at 30 frames a second.
+  **Assumption:** iOS does not allow an exposure longer than the frame duration of the active
+  format while recording (`activeVideoMinFrameDuration`); VS1 confirms it on a device.
+- **Aperture** is as in Photo: "n/a" where the lens can't set it.
+- Turning Manual Controls on or off is allowed while recording; the values start on Auto, as
+  in Photo.
+
 Not in Video: Burst, Bracket, Interval, Astro, Photo Size, copies settings (they are photo only).
 Their controls are hidden in Video, not dimmed.
 

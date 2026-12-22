@@ -292,7 +292,12 @@ Upright iPhone, top to bottom. Nothing here is new behavior; it places part 1's 
 2. **The picture,** with the overlays where the person put them (#259). The audio meter sits at
    the picture's top edge on the leading side, on a solid backing, level with the elapsed time.
    The frame guide, false color and its legend, the "Preview" label and the tally frame are the
-   only new things drawn over or around it.
+   only new things drawn over or around it. **A video held upright is shown whole** (V30,
+   decided 2026-12-22): a 16:9 recording is a tall 9:16 picture, fitted to the height of the
+   picture area with a bar on each side, never cropped and never running behind the controls.
+   On a 393-point-wide iPhone the picture area is 393 by 524 points, so the video is 295 points
+   wide with a 49-point bar on each side (computed, not measured on a device). Open gate (4:3)
+   fills the area as a photo does.
 3. **Lens row,** with the Photo and Video button at its end, after Switch Camera (V27, part 1
    section 1). No row is added for it.
 4. **The format line,** where the shooting modes row is in Photo. The drive indicator is its
@@ -702,7 +707,7 @@ Figure: [site-store.html](release-1.3/site-store.html).
 
 ## 14. Decisions for the maintainer, and what stays open
 
-Each is asked one at a time. V20 to V26 were answered on 2026-12-21, V27 to V29 on 2026-12-22.
+Each is asked one at a time. V20 to V26 were answered on 2026-12-21, V27 to V31 on 2026-12-22.
 
 | # | Question | Recommended | Other options |
 | --- | --- | --- | --- |
@@ -716,6 +721,8 @@ Each is asked one at a time. V20 to V26 were answered on 2026-12-21, V27 to V29 
 | V27 | Where is the Photo and Video switch, and what shape? (Asked after the merge, on drawings over a screenshot of the app.) | **Decided 2026-12-22:** one round button in the lens row, after Switch Camera, in its size and style; its symbol shows what a tap does. The picture keeps its 1.2.0 size | V2's two-item switch on its own row (44 points taller, picture 8% smaller on a 393-point iPhone); the words Photo and Video as a switch in the lens row (the Manual Controls button shortens to "M") |
 | V28 | Does the Manual Controls button read a word or a letter? | **Decided 2026-12-22:** "A" or "M" at every size in 1.3.0, a round button; the spoken names stay "Auto" and "Manual"; Quick Start and Help explain the letters (part 1 section 1) | The words where they fit and the letters where they don't, as in 1.2.0 (uneven gaps beside the centered lens buttons) |
 | V29 | Can the camera be set up as only a photo camera or only a video camera? (The maintainer's ask; four questions, each on a card.) | **Decided 2026-12-22:** Settings › Shooting Modes › Camera: Photo and Video, Photo Only, Video Only. Only the camera screen changes; actions for the other mode say why not; Video Only takes no photo while recording; Presets save it (part 1 section 1) | Also hiding the other mode's settings pages, or its Siri, Watch and Lock Screen actions; doing the action anyway; keeping Photo While Recording in Video Only; keeping it outside Presets |
+| V30 | How is an upright 16:9 video shown in the viewfinder? | **Decided 2026-12-22, as recommended:** whole, with a bar on each side (section 4) | Taller, running behind the controls; filling the photo area, cropped |
+| V31 | Can manual values be changed while recording? | **Decided 2026-12-22, as recommended:** yes, all of them; white balance stays locked for ProRes RAW (part 1 section 4) | Only focus and exposure compensation; nothing, with the readouts dimmed |
 
 **Changes made to part 1 with the answers (2026-12-21):** the names of V25; "color" (also in the
 plan); the Live Aids places of V21; the dimming note of V26; a pointer from its settings table to
