@@ -842,6 +842,58 @@ extension NopeAppUITests {
         XCTAssertFalse(meterScale(app).exists, "the scale shows in full auto")
     }
 
+    /// Opens a menu row with one tap and picks an item with one tap, with no second try: the
+    /// choice must show within three seconds.
+    ///
+    /// - Parameters:
+    ///   - row: The menu row.
+    ///   - item: The item's label.
+    ///   - chosen: Whether the choice shows: Metering's row value, or a new result for a value the
+    ///     group for another camera is given (those rows report no value).
+    @MainActor
+    private func pickOnce(_ app: XCUIApplication, _ row: XCUIElement, _ item: String, chosen: @escaping () -> Bool) {
+        scrollUntilHittable(app, row)
+        XCTAssertTrue(row.appears(timeout: 10), "\(item): no row")
+        row.tap()
+        let items = app.buttons.matching(NSPredicate(format: "label == %@", item))
+        XCTAssertTrue(items.firstMatch.appears(timeout: 5), "\(item): the menu didn't open")
+        let choice = items.allElementsBoundByIndex.last { $0.isHittable } ?? items.firstMatch
+        // Waits until the menu has stopped growing into place, as `chooseMetering` does.
+        var lastFrame = CGRect.null
+        _ = waitUntil(timeout: .seconds(3)) {
+            let frame = choice.frame
+            defer { lastFrame = frame }
+            return choice.isHittable && frame == lastFrame
+        }
+        choice.tap()
+        let took = waitUntil(timeout: .seconds(3)) { chosen() }
+        XCTAssertTrue(took, "\(item): one tap didn't choose it")
+        if !took, items.firstMatch.exists {
+            add(XCTAttachment(screenshot: app.screenshot()))
+        }
+    }
+
+    /// On a device the camera reports its exposure about 30 times a second, each a little
+    /// different, and Spot couldn't be chosen in Metering from Q with Manual Controls off: the
+    /// item only pulsed (the maintainer, 2026-12-22). With a new reading every frame, one tap
+    /// on an item of Metering, Film or Sensor ISO and Aperture chooses it.
+    @MainActor
+    func testMenusTakeAChoiceWhileTheReadingChangesEveryFrame() throws {
+        let app = launch("lightMeterEveryFrame")
+        XCTAssertFalse(app.buttons["ISO"].exists, "Manual Controls are on")
+        openLightMeterFromQ(app)
+        XCTAssertNotNil(waitForLabel(meterReading(app), containing: [Self.readingOver]))
+        let metering = app.buttons["lightMeterMetering"].firstMatch
+        XCTAssertTrue(metering.appears(timeout: 10), "no Metering row")
+        XCTAssertEqual(metering.value as? String, "Center")
+        pickOnce(app, metering, "Spot") { metering.value as? String == "Spot" }
+        let result = app.descendants(matching: .any)["lightMeterResult"].firstMatch
+        let atISO100 = result.label
+        pickOnce(app, app.buttons["lightMeterISO"].firstMatch, "400") { result.label != atISO100 }
+        let atF8 = result.label
+        pickOnce(app, app.buttons["lightMeterAperture"].firstMatch, "f/11") { result.label != atF8 }
+    }
+
     /// In full auto, Spot chosen on the page opened from Q works as with Manual Controls on: the
     /// line and "Metering Spot" at Center, a tap at the top left moves the spot and the reading,
     /// Hold stops taps, and Center removes the line. Done returns to the camera with no meter

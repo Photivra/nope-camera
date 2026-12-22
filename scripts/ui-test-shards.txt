@@ -818,6 +818,7 @@
 5 3 NopeAppUITests/testAHeldReadingTakesNoTaps 61 48
 4 1 NopeAppUITests/testManualControlsStartOnAuto 21 35
 7 1 NopeAppUITests/testSpotInFullAutoFromQuickMenu 76 82
+4 4 NopeAppUITests/testMenusTakeAChoiceWhileTheReadingChangesEveryFrame 50e 50e
 6 3 NopeAppUITests/testFullAutoMeteringAtTheLargestTextSizeNightModeAndRightToLeft 77 81
 3 5 NopeAppUITests/testLensWithoutRAWAtTheLargestButtonTextSize 24 20
 8 6 NopeAppUITests/testShutterSoundIsOnOverAStoreWrittenBy100 51 44
