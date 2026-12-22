@@ -663,8 +663,12 @@ extension NopeAppUITests {
         XCTAssertEqual(row.value as? String, "HEIF")
         row.tap()
         XCTAssertTrue(app.navigationBars["Paired with RAW"].appears(timeout: 5))
-        // Only the choices: no first row that repeats the title (issue #220, finding 3.1).
-        XCTAssertFalse(app.cells.staticTexts["Paired with RAW"].exists)
+        // Only the choices: no first row that repeats the title (issue #220, finding 3.1). The
+        // Formats page's own row, which has the same words, stays in the tree while the page
+        // slides away: in an iPhone run (build 50869889390, ui-tests 1/9) it was still there 0.3
+        // seconds after the new page's title appeared. So the check waits for it to go; a first
+        // row that repeats the title would never go, and still fails.
+        XCTAssertTrue(app.cells.staticTexts["Paired with RAW"].waitForNonExistence(timeout: 5))
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         app.buttons["JPEG"].tap()
         XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 5), "choosing went back to Formats")
