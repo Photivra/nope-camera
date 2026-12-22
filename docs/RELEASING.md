@@ -474,6 +474,9 @@ In this order (`docs/design/nope-site.md`, section 15):
   Nutrition Labels are declared.
 - **Each release:** pushing the tag `vX.Y.Z` rebuilds and republishes the site. Pre-release tags
   don't publish.
+- **The developer reference, `/developers/api/`** (from release 1.2.0), is built from the committed
+  `docs/api/` files and the two guides, so it is that release's. While a guide's license paragraph is
+  still its placeholder (decision 186), the build leaves the paragraph out and says so in its output.
 - **Each January 1:** the footer's copyright notice runs from 2026 to the year the site was built
   (UTC): "© 2026" in 2026, "© 2026–2027" from 2027. The holder comes from
   `store/metadata/en-US/copyright.txt`; that file's own last year, like the app's, is the
@@ -520,7 +523,8 @@ site images: run `node tools/render-images.mjs --manual` in `site/` and commit
 `site/assets/help/`), a manual that isn't complete (a publishing run calls
 `scripts/check-manual.sh --release --site _site`, which fails while a gate is pending, a planned
 topic has no file, a picture isn't captured for this version or the app's file is missing; the
-site isn't published until the manual is), or a Lighthouse score under its floor. Each says what to fix. To see the pages locally, before the
+site isn't published until the manual is), a page of `/developers/api/` that doesn't match its file
+in `docs/api/` or its guide, or a comment there with Markdown the site's builder doesn't know, or a Lighthouse score under its floor. Each says what to fix. To see the pages locally, before the
 policy is final too, run `scripts/preview-site.sh` ("Look at the site before publishing", below).
 
 `--preview` is for looking only: the publishing workflow never uses it. It skips only the policy's

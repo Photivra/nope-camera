@@ -160,7 +160,7 @@ scripts/check-site.sh --preview        # build, then every check; --static-only 
 
 `check-site.sh` builds `_site/`, then runs `scripts/site_checks.py` (the site's promises, links,
 search tags, truth rules and size budgets), the Nu HTML Checker (needs Java 11 or later; set `JAVA`
-to use another one), a page load with axe-core in headless Chrome for every page in both themes at
+to use another one), a page load with axe-core in headless Chrome for every page (a sample of the API reference's) in both themes at
 1280 and 320 pixels (`site/checks/browser-checks.mjs`), and Lighthouse on the mobile profile with
 the floors of the design, section 14.3 (`site/checks/lighthouse.mjs`). Everything runs against
 `127.0.0.1`. Without `--preview` the build also refuses an unfinished policy; `--preview` skips only
@@ -180,19 +180,51 @@ as the app's Help, so a topic gets its page, its Markdown copy, its line in `/he
 Markdown copy are its topic's, the help pages' landmarks, headings, titles, descriptions, links and
 budgets, and that nothing stray is under `help/`; `check-site.sh` then runs
 `scripts/check-manual.sh --site _site`, which compares each page's hash with the app's file. The
-browser checks run every page of the build; Lighthouse runs `/help/`, one task topic and
-`/help/a-z/`. A picture is on a page once group MP has captured it and
+browser checks run every help page; Lighthouse runs `/help/`, one task topic and `/help/a-z/`. A picture is on a page once group MP has captured it and
 `node site/tools/render-images.mjs --manual` (run in `site/`) has written its site images to
 `site/assets/help/`; until then a step has no picture, on the site as in the app.
+
+**The package's reference and guides, `/developers/api/`** (release 1.2.0, decision 197) are built by
+`scripts/site_api.py` from the committed `docs/api/*.md`, `docs/BUILDING-YOUR-OWN-CAMERA.md` and
+`docs/BUILDING-AN-INTERFACE.md`: a page per module, a page per stable top-level declaration with its
+members, and a page per guide. The not-promised tier and internal symbols have no page.
+`site_checks.py`'s `developers` group works out each page's text from its committed file a second way
+and compares them, and fails on a stray or missing page, a declaration its module doesn't list, or an
+id used twice; the sitemap and `/llms.txt` checks cover the new pages too. A comment or guide with
+Markdown the builder doesn't know stops the build, naming the declaration. The browser checks load a
+sample of the declarations, the two largest and the longest-named of each module
+(`site/checks/api-sample.mjs`), since those pages share one template; to load every one:
+
+```sh
+node site/checks/browser-checks.mjs _site --all
+```
+
+`scripts/test-check-site.sh` runs the builder's unit tests, `scripts/test_site_api.py`. Measure their
+coverage with [coverage.py](https://coverage.readthedocs.io/) (100%, lines and branches):
+
+```sh
+python3 -m coverage run --branch --include=scripts/site_api.py scripts/test_site_api.py
+python3 -m coverage report --show-missing --fail-under=100
+```
 
 Lighthouse's `robots-txt` audit is skipped: Lighthouse fetches `robots.txt` from inside the page,
 and the site's Content-Security-Policy (`default-src 'none'`) blocks that fetch, so the audit
 reports a CSP violation rather than anything about the file. `site_checks.py` checks the file's
 lines instead.
 
+The browser checks also judge the WCAG 2.2 AA rules axe doesn't (#322): every focusable element
+shows its focus outline and isn't hidden while focused, targets are 24 px or spaced as 2.5.8 allows,
+the current page's bar is whole (#215), nothing moves, and nothing scrolls sideways at 640 px or with
+the reader's text spacing at 320 px. The rules are in `site/checks/page-rules.mjs`;
+`scripts/test-check-site.sh` runs their unit tests (`page-rules.test.mjs`) at 100% line and branch
+coverage.
+
 **Manual pass of the site** (design, section 9: VoiceOver in Safari on iPhone and on a Mac,
 keyboard only, 200% and 400% zoom, 320 px wide, both themes, print preview at Letter and A4):
-not yet done. Record the date, devices and result here.
+keyboard, zoom, reflow, text spacing, target size, motion, forced colors and print were checked
+in a browser on 2026-12-21, with a result per criterion and template in
+[`docs/research/site-wcag-pass.md`](research/site-wcag-pass.md). VoiceOver on an iPhone and a Mac
+is not yet done; record its date, devices and result there.
 
 ## The manual
 
@@ -3495,7 +3527,7 @@ code block, at most 200) and the reason for the result.
 | ci | `.github/`, `scripts/` (except the site and store scripts below) | full |
 | docs | the rest of `docs/`, any other `*.md`, `llms.txt` | light |
 | store | `store/`, `scripts/check-store.sh` and `scripts/test-check-store.sh` (the repository checks run them on every pull request) | light |
-| site | `site/` (the `site` workflow has its own checks), `scripts/preview-site.sh` (it serves the built site locally and changes no build), and the scripts that only the website uses: `build-site.py`, `check-site.sh`, `site_checks.py`, `site_manual.py`, `site_release_guard.py`, `test-check-site.sh`, `test_check_site.py` (issue #280; the pages workflow runs them) | light |
+| site | `site/` (the `site` workflow has its own checks), `scripts/preview-site.sh` (it serves the built site locally and changes no build), and the scripts that only the website uses: `build-site.py`, `check-site.sh`, `site_checks.py`, `site_manual.py`, `site_api.py`, `site_release_guard.py`, `test-check-site.sh`, `test_check_site.py`, `test_site_api.py` (issue #280; the pages workflow runs them) | light |
 | none | anything else | full |
 
 The run is light only when every changed path is in a light group. It is always full:
@@ -4758,11 +4790,16 @@ the device choices against `build.yml` and these properties of the workflow.
 ### Code scanning (CodeQL)
 
 `.github/workflows/codeql.yml` (`codeql`, issue #309) runs CodeQL code scanning of the app's Swift
-code. It runs weekly on `main` (Mondays, 06:23 UTC; GitHub may start a scheduled run late), by
-hand from the Actions tab (`gh workflow run codeql.yml -R Photivra/nope-camera --ref <branch>`),
-and on a pull request only when the pull request changes `codeql.yml` itself, so a change to the
-scan runs before it merges and no other pull request waits for it (AGENTS.md, "Slower scans stay
-off the pull request path").
+code. It runs by hand from the Actions tab (`gh workflow run codeql.yml -R Photivra/nope-camera
+--ref <branch>`). Its weekly run on `main` and its run on a pull request that changes `codeql.yml`
+are paused (issue #348, the maintainer's decision of 2026-12-21): CodeQL can't trace a build with
+Xcode 27 on macOS 27 ([GitHub changelog, 2026-10-19](https://github.blog/changelog/2026-10-19-codeql-changes-for-macos-27-xcode-27-and-swift-6-4)),
+so every run failed with "Bad CPU type in executable", and the app needs the iOS 27 SDK. When
+CodeQL supports Xcode 27, restore the weekly schedule (Mondays, 06:23 UTC) and the pull request
+run on that file's path in `codeql.yml` and `scripts/test-workflows.sh`, and close #348. The
+workflow is also disabled in the repository's Actions settings, so `main`'s schedule stops before
+this change reaches it; enable it again (Actions, "codeql", "Enable workflow") to run it by hand
+or to restore the schedule.
 
 It builds the app, its extensions and the Apple Watch app with `build.yml`'s Release device
 build (the `release-checks` job's networking check step), traced by CodeQL in its manual build mode, and
@@ -4773,9 +4810,8 @@ Rust build isn't scanned. The package's test targets and `Tools/` aren't built, 
 scanned.
 
 The results are on the repository's **Security** tab, **Code scanning**, tool "CodeQL",
-category `/language:swift`. The results of a pull request's run are also in that pull request's
-checks. Uploading them needs no repository setting on this public repository: the workflow's
-`security-events: write` permission is enough. CodeQL's default setup stays off; GitHub rejects
+category `/language:swift`. Uploading them needs no repository setting on this public
+repository: the workflow's `security-events: write` permission is enough. CodeQL's default setup stays off; GitHub rejects
 the uploads of a CodeQL workflow while default setup is on.
 
 It is not a required check. Its permissions are `actions: read`, `contents: read` and

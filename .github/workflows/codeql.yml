@@ -4,12 +4,12 @@ name: codeql
 # path"; docs/SECURITY_AUDIT.md, check 18; issue #309). The results are on the repository's
 # Security tab, under Code scanning, with the tool "CodeQL" and the category "/language:swift".
 #
-# Triggers:
-#   - weekly, on Mondays at 06:23 UTC; GitHub runs schedules on the default branch only, and a
-#     fork's scheduled run does nothing;
-#   - by hand (Actions, "codeql", "Run workflow"), for example on a release commit's branch;
-#   - on a pull request only when it changes this file, so a change to the scan is tried before it
-#     merges and no other pull request waits for the scan.
+# Triggers: by hand only (Actions, "codeql", "Run workflow"). The weekly run and the run on a pull
+# request that changes this file are paused (issue #348, the maintainer's decision of 2026-12-21):
+# CodeQL can't trace a build with Xcode 27 on macOS 27 (https://github.blog/changelog/2026-10-19-codeql-changes-for-macos-27-xcode-27-and-swift-6-4),
+# every run failed with "Bad CPU type in executable", and the app needs the iOS 27 SDK, so an
+# older Xcode is not an option. Restore `schedule` (cron "23 6 * * 1") and the `pull_request` on
+# this file's path once CodeQL supports Xcode 27, and run it by hand to confirm.
 # scripts/test-workflows.sh fails if another trigger or wider permissions are added.
 #
 # The build is build.yml's Release build of the app, its extensions and the Apple Watch app for a
@@ -20,12 +20,7 @@ name: codeql
 # is traced.
 
 on:
-  schedule:
-    - cron: "23 6 * * 1"
   workflow_dispatch:
-  pull_request:
-    paths:
-      - .github/workflows/codeql.yml
 
 permissions:
   actions: read
@@ -34,7 +29,7 @@ permissions:
 
 concurrency:
   group: codeql-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 env:
   DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
@@ -42,7 +37,6 @@ env:
 jobs:
   analyze:
     name: analyze (swift)
-    if: github.event_name != 'schedule' || github.repository == 'Photivra/nope-camera'
     runs-on: xcode-27
     timeout-minutes: 120
     steps:

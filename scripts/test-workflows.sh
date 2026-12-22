@@ -477,7 +477,8 @@ if grep -qF 'collaborators/$AUTHOR/permission' "$outside" && grep -qE '^ +admin\
 else fail "outside-pull-requests.yml skips people with write access"; fi
 if grep -qE 'gh pr close "\$NUMBER" --comment ".*/blob/main/CONTRIBUTING\.md' "$outside"; then pass "outside-pull-requests.yml replies with CONTRIBUTING.md and closes"; else fail "outside-pull-requests.yml replies with CONTRIBUTING.md and closes"; fi
 # The CodeQL workflow (issue #309; AGENTS.md, "Slower scans stay off the pull request path"): a
-# weekly schedule and a run by hand, and a pull request only when it changes codeql.yml itself;
+# run by hand only, while the weekly and pull request runs are paused (issue #348: CodeQL can't
+# trace Xcode 27 builds);
 # top-level permissions of exactly actions: read, contents: read and security-events: write, and
 # no job that sets its own.
 codeql_rules() {
@@ -497,12 +498,8 @@ if on is None:
     problems.append("no block `on:`")
 else:
     triggers = sorted(l.strip().rstrip(":") for l in on if re.match(r"^  \S", l))
-    if triggers != ["pull_request", "schedule", "workflow_dispatch"]:
-        problems.append(f"triggers must be schedule, workflow_dispatch and pull_request, found: {triggers}")
-    after = on[next((i for i, l in enumerate(on) if l.strip() == "pull_request:"), len(on)) + 1:]
-    body = [l.strip() for l in after[:next((i for i, l in enumerate(after) if not l.startswith("    ")), len(after))]]
-    if body != ["paths:", "- .github/workflows/codeql.yml"]:
-        problems.append(f"pull_request must be limited to the path .github/workflows/codeql.yml, found: {body}")
+    if triggers != ["workflow_dispatch"]:
+        problems.append(f"the only trigger must be workflow_dispatch while #348 pauses the others, found: {triggers}")
 perms = section("permissions")
 if sorted(l.strip() for l in (perms or [])) != ["actions: read", "contents: read", "security-events: write"]:
     problems.append(f"top-level permissions must be exactly actions: read, contents: read, security-events: write, found: {perms}")
@@ -516,8 +513,11 @@ PY
 codeql="$here/.github/workflows/codeql.yml"
 if codeql_rules "$codeql" >"$work/out" 2>&1; then pass "codeql.yml: its triggers and permissions"; else fail "codeql.yml: its triggers and permissions"; fi
 cp "$codeql" "$work/codeql-every-pr.yml"
-python3 -I -c 'import sys; p = sys.argv[1]; s = open(p).read(); open(p, "w").write(s.replace("  pull_request:\n    paths:\n      - .github/workflows/codeql.yml\n", "  pull_request:\n"))' "$work/codeql-every-pr.yml"
+python3 -I -c 'import sys; p = sys.argv[1]; s = open(p).read(); open(p, "w").write(s.replace("  workflow_dispatch:\n", "  workflow_dispatch:\n  pull_request:\n"))' "$work/codeql-every-pr.yml"
 if ! codeql_rules "$work/codeql-every-pr.yml" >"$work/out" 2>&1; then pass "codeql.yml on every pull request fails"; else fail "codeql.yml on every pull request fails"; fi
+cp "$codeql" "$work/codeql-schedule.yml"
+python3 -I -c 'import sys; p = sys.argv[1]; s = open(p).read(); open(p, "w").write(s.replace("  workflow_dispatch:\n", "  workflow_dispatch:\n  schedule:\n    - cron: \"23 6 * * 1\"\n"))' "$work/codeql-schedule.yml"
+if ! codeql_rules "$work/codeql-schedule.yml" >"$work/out" 2>&1; then pass "codeql.yml with the paused schedule fails"; else fail "codeql.yml with the paused schedule fails"; fi
 cp "$codeql" "$work/codeql-push.yml"
 python3 -I -c 'import sys; p = sys.argv[1]; s = open(p).read(); open(p, "w").write(s.replace("  workflow_dispatch:\n", "  workflow_dispatch:\n  push:\n"))' "$work/codeql-push.yml"
 if ! codeql_rules "$work/codeql-push.yml" >"$work/out" 2>&1; then pass "codeql.yml with a push trigger fails"; else fail "codeql.yml with a push trigger fails"; fi

@@ -21,6 +21,13 @@
 #   that group accepts, with no transparency; at most 10 screenshots and 3 app previews (.mov,
 #   .mp4 or .m4v) per group. App Store Connect checks a preview's size and length when it
 #   processes it, and the tool stops if it matched another size.
+# Captions, store/screenshots/captions/<locale>.json (#286; store/screenshots/README.md), the text
+#   store/screenshots/tools/compose.py puts on the pictures: an "images" list, each with a unique
+#   lowercase id, a caption, an optional second line, "sets" (iphone, ipad) and the wordmark on the
+#   first image only. The wording follows AGENTS.md, "Honesty": "Unprocessed RAW" only with "one
+#   frame" in the same picture, and never "truly", "zero", "no processing" or "ProRAW" (store
+#   captions never name ProRAW, PR #278); "No AI" keeps its scope as above. Each iPhone and iPad
+#   group of the default page holds exactly NN-<id>.png for its set's captions, in caption order.
 #
 # Pixel sizes: Apple, "Screenshot specifications", read on 2026-11-28:
 # https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/
@@ -168,7 +175,7 @@ for page in sorted(os.listdir(pages)) if os.path.isdir(pages) else []:
 for prefix, screenshots in picture_roots:
     for locale in sorted(os.listdir(screenshots)) if os.path.isdir(screenshots) else []:
         locale_folder = os.path.join(screenshots, locale)
-        if not os.path.isdir(locale_folder) or locale in ("source", "captions"):
+        if not os.path.isdir(locale_folder) or locale in ("source", "captions", "tools"):
             continue
         for group in sorted(os.listdir(locale_folder)):
             folder = os.path.join(locale_folder, group)
@@ -199,6 +206,73 @@ for prefix, screenshots in picture_roots:
                     failures.append(f"{where}/{name}: {width}x{height}; {group} accepts {accepted}")
                 if has_alpha:
                     failures.append(f"{where}/{name}: has transparency, which the store doesn't accept")
+
+import json
+
+CAPTION_SETS = {"IPHONE": "iphone", "IPAD": "ipad"}
+CAPTION_WORDS = re.compile(r"\b(truly|zero|no processing|ProRAW)\b", re.I)
+
+def check_captions(locale, path):
+    where = f"store/screenshots/captions/{locale}.json"
+    try:
+        with open(path, encoding="utf-8") as handle:
+            images = json.load(handle)["images"]
+        assert isinstance(images, list)
+    except (ValueError, KeyError, TypeError, AssertionError):
+        failures.append(f"{where}: not a JSON object with an \"images\" list")
+        return None
+    seen = set()
+    for index, image in enumerate(images):
+        if not isinstance(image, dict):
+            failures.append(f"{where}: image {index + 1} isn't an object")
+            continue
+        name = image.get("id")
+        label = f"{where}: {name or f'image {index + 1}'}"
+        if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name):
+            failures.append(f"{label}: the id must be lowercase words joined by hyphens")
+        elif name in seen:
+            failures.append(f"{label}: the id is used twice")
+        seen.add(name)
+        caption, second = image.get("caption"), image.get("second")
+        if not isinstance(caption, str) or not caption.strip():
+            failures.append(f"{label}: no caption")
+            caption = ""
+        if second is not None and (not isinstance(second, str) or not second.strip()):
+            failures.append(f"{label}: the second line is empty; leave it out instead")
+            second = None
+        sets = image.get("sets")
+        if not isinstance(sets, list) or not sets or not set(sets) <= set(CAPTION_SETS.values()):
+            failures.append(f"{label}: \"sets\" must list iphone, ipad or both")
+        if image.get("wordmark") and index != 0:
+            failures.append(f"{label}: only the first image carries the wordmark")
+        text = f"{caption} {second or ''}"
+        for match in CAPTION_WORDS.finditer(text):
+            failures.append(f"{label}: {match.group(0)!r} isn't allowed in a caption (AGENTS.md, \"Honesty\")")
+        if re.search(r"unprocessed RAW", text, re.I) and not re.search(r"one frame", text, re.I):
+            failures.append(f"{label}: \"Unprocessed RAW\" needs \"one frame\" in the same picture (AGENTS.md, \"Honesty\")")
+        check_no_ai(label, text)
+    return [image for image in images if isinstance(image, dict)]
+
+captions_folder = os.path.join(root, "store", "screenshots", "captions")
+for name in sorted(os.listdir(captions_folder)) if os.path.isdir(captions_folder) else []:
+    if not name.endswith(".json"):
+        continue
+    locale = name[:-len(".json")]
+    images = check_captions(locale, os.path.join(captions_folder, name))
+    locale_folder = os.path.join(root, "store", "screenshots", locale)
+    if images is None or not os.path.isdir(locale_folder):
+        continue
+    for group in sorted(os.listdir(locale_folder)):
+        family = CAPTION_SETS.get(group.split("_", 1)[0])
+        folder = os.path.join(locale_folder, group)
+        if family is None or not os.path.isdir(folder):
+            continue
+        ids = [image.get("id") for image in images if family in (image.get("sets") or [])]
+        expected = [f"{number:02d}-{image_id}.png" for number, image_id in enumerate(ids, start=1)]
+        present = sorted(n for n in os.listdir(folder) if n.lower().endswith(IMAGES))
+        if present != expected:
+            failures.append(f"store/screenshots/{locale}/{group}: holds {', '.join(present) or 'nothing'}; "
+                            f"store/screenshots/captions/{name} gives {', '.join(expected) or 'nothing'}")
 
 for failure in failures:
     print(f"store: {failure}")
