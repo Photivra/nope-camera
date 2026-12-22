@@ -164,6 +164,8 @@ struct ManualToolsSheet: View {
             // A destination doesn't inherit the sheet's Done from the root (decision 128).
             LightMeterSheet(model: model)
                 .environment(\.closeSheet, dismiss)
+                // A pushed page keeps the inline title (issue #285).
+                .environment(\.isPushedPage, true)
         } label: {
             LightMeterText.title
         }
