@@ -795,7 +795,8 @@ struct BurstTests {
             await model.send(.drive(.shutter(.released)))
         }
         let burst = Task { await model.send(.drive(.shutter(.pressed))) }
-        await waitUntil { model.drive.burstProgress?.isSaving == true }
+        // The third save waits at the gate; the first two may still be on their way.
+        await waitUntil { model.drive.burstProgress?.isSaving == true && model.drive.burstProgress?.saved == 2 }
         #expect(model.drive.burstProgress?.taken == 3)
         #expect(model.drive.burstProgress?.saved == 2)
         #expect(!model.canPressShutter, "the shutter is dimmed while the last photos are saved")

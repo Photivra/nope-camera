@@ -13,10 +13,12 @@ struct SettingsAtLaunchTests {
     @Test(arguments: SettingsPage.allCases)
     func eachPageIsNamedByTheRowThatOpensIt(_ page: SettingsPage) {
         #expect(SettingsAtLaunch.named(page: page.rawValue, row: nil) == .item(page.id))
-        // Opening it pushes that page and scrolls nowhere, as the row does.
+        // Opening it pushes that page and scrolls nowhere, as the row does. Video's own pages open
+        // above Video, so Back returns there.
+        let isInVideo = page != .video && page.rawValue.hasPrefix("settings.video.")
         let navigation = SettingsNavigation()
         navigation.open(page.id)
-        #expect(navigation.path == [page])
+        #expect(navigation.path == (isInVideo ? [.video, page] : [page]))
         #expect(navigation.scrollTarget == nil)
     }
 

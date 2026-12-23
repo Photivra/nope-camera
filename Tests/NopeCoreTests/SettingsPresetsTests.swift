@@ -66,10 +66,12 @@ struct SettingsPresetsTests {
     /// and #133; `ShareSettingsTests`), and the hidden shooting modes, which no preset stores
     /// either (issue #172; `ShootingModesTests`), and Last Photo Opens, which no preset stores
     /// either (issue #263; `LastPhotoOpensPresetTests`), and Calibration, which no preset
-    /// stores either (issue #391; `MeterMatchTests`).
+    /// stores either (issue #391; `MeterMatchTests`), and the app's own video choices, which nothing
+    /// changes (issue #22; `VideoSettingsTests`).
     static let notSettings: Set<String> = [
         "store", "configuration", "$observationRegistrar", "isNightModeFromAstro", "assistantAccess", "assistantAsk",
         "shutterSound", "whenSharing", "neutralFileNames", "hiddenDriveModes", "lastPhotoOpens", "meterMatch",
+        "factoryVideo",
     ]
 
     /// The names of the stored properties of a value, without Observation's `_` prefix.
