@@ -7404,6 +7404,18 @@ Not run yet: every line is an open question or an assumption until it is (spikes
 11. **Energy** in Video with every aid off (the output attached, its connection off) and with the
    histogram on.
 
+### Videos in Last Photo on a device (issue #22, to be run)
+
+Not run yet: every line is an open question or an assumption until it is.
+
+1. **The first frame** shows in Last Photo and its viewer after a recording in every format, upright
+   however the device was held, and flat for Log.
+2. **Leaving the app or locking the device** as a recording ends: whether iOS still decodes the frame
+   in the background. If not, Last Photo shows a video symbol, and the video is saved all the same.
+3. **What's in This Video** against the file: the channels, the sample rate, the timecode, and each
+   optional detail with its switch on and off.
+4. **A video on a drive** names the drive, and has no Open in Photos.
+
 ### Slow motion and time-lapse on a device (issue #22, to be run)
 
 Not run yet: every line is an open question or an assumption until it is (spike VS12 of the 1.3.0

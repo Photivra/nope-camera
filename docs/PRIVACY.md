@@ -127,6 +127,15 @@ for any user-facing claim comes from
   and no picture is kept between launches (`docs/design/device-feedback-1.0.md`, section 1; the
   Honesty entry Your Photo Library Is Never Read). The Lock Screen camera can't open Photos,
   so its spot stays empty.
+- **Last video and its details** (issue #22): after a recording is checked, the app reads its first
+  frame from the file with AVFoundation (`SystemMovieFrameReader`), before the file is signed and
+  moved. The thumbnail and the viewer's preview are made from that frame, in memory, under the
+  rules of a photo's. "What's in This Video" lists what the read-back found (`VideoDetails`): the
+  sound's channels and sample rate, the optional details written or left out and why, and the
+  metadata, tracks and boxes by name. It also shows what the file doesn't hold: the kind and gain
+  of the microphone, never its name, and when the recording started and stopped. All of it is kept
+  in memory until the app quits, and never stored or logged. The location reads "Hidden" until the
+  person taps Show Value. The app keeps no copy of the video, so it neither plays nor shares it.
 - **Last Photo viewer previews:** for the viewer that shows this session's photos inside the
   app (`docs/design/BUILD-SPEC.md`, 3.14; `PhotoViewer.swift`), each save also makes a screen-size preview from the
   same file as the thumbnail, in memory (`ImageIOPreviewer`, no cache): decoded upright at most

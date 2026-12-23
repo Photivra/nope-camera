@@ -412,6 +412,11 @@ struct CameraReadyView: View {
             sessionPhotos = nil
             showsPhotoDetails = false
         }
+        // A saved video is the last thing taken (issue #22). Its result is announced, and its
+        // warnings said, by the recording's own banner.
+        .onChange(of: model.sessionPhotos.newest?.id) {
+            if let newest = model.sessionPhotos.newest?.photo, newest.video != nil { sessionPhotos = [newest] }
+        }
         // The space the picture, Q's panel and the picture's free middle are measured in: not
         // the window's, which moves while a sheet is over the camera, so measuring them never
         // redraws the camera behind Settings (a redraw sent the Settings list back to its top;
@@ -461,9 +466,17 @@ struct CameraReadyView: View {
         // glass, the audit reported the list's rows as low contrast and as not following Dynamic
         // Type at the largest size, and a swipe outside the small popover didn't scroll it.
         .sheet(isPresented: $showsPhotoDetails) {
-            PhotoDetailsSheet(
-                photos: sessionPhotos ?? [], openPhoto: openPhotosApp.map { open in { open() } },
-                lenses: model.capabilities?.lenses ?? [], session: model.sessionPhotos.photos)
+            Group {
+                if let photo = sessionPhotos?.last, let recording = photo.video {
+                    VideoDetailsSheet(
+                        photo: photo, recording: recording, lens: model.sessionPhotos.photos.last { $0.photo == photo }?.lens,
+                        openPhoto: openPhotosApp.map { open in { open() } })
+                } else {
+                    PhotoDetailsSheet(
+                        photos: sessionPhotos ?? [], openPhoto: openPhotosApp.map { open in { open() } },
+                        lenses: model.capabilities?.lenses ?? [], session: model.sessionPhotos.photos)
+                }
+            }
                 // Red on black in night mode, as every other sheet of the camera.
                 .nightModeStyle(isNightMode)
                 .presentationBackground(NopeColor.pageStyle)
@@ -1527,7 +1540,7 @@ struct CameraReadyView: View {
     /// Warning chips and the failure banner. The chips wrap onto lines of their own when they
     /// don't fit on one.
     @ViewBuilder private var warningsAndBanner: some View {
-        let warnings = CameraWarnings.current(context, lastSignature: sessionPhotos?.first(where: { $0.signature != .signed })?.signature)
+        let warnings = CameraWarnings.current(context, lastSignature: sessionPhotos?.first(where: { $0.video == nil && $0.signature != .signed })?.signature)
         if !warnings.isEmpty {
             WrappingRowLayout(spacing: NopeSpace.xs) {
                 ForEach(warnings) { WarningChip(warning: $0) }

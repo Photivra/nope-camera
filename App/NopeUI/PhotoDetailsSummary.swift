@@ -283,7 +283,7 @@ struct PhotoSummaryCard: View {
 
     /// One row: the symbol centered in the symbol column, then the words and the second line,
     /// read by VoiceOver as one element.
-    private struct RowView: View {
+    struct RowView: View {
         /// The row.
         let row: Row
 
@@ -419,7 +419,17 @@ enum PhotoDetailsText {
     /// - Returns: The text.
     static func pixels(of file: PhotoDetails.File) -> String? {
         guard let width = file.pixelWidth, let height = file.pixelHeight else { return nil }
-        return String(
+        return pixels(width: width, height: height)
+    }
+
+    /// A size in pixels, such as "4032 × 3024 pixels".
+    ///
+    /// - Parameters:
+    ///   - width: The width, in pixels.
+    ///   - height: The height, in pixels.
+    /// - Returns: The size.
+    static func pixels(width: Int, height: Int) -> String {
+        String(
             localized: "\(width.formatted(.number.grouping(.never))) × \(height.formatted(.number.grouping(.never))) pixels", bundle: .module,
             comment: "In the photo details: a file's size in pixels, width by height, such as 4032 × 3024 pixels.")
     }

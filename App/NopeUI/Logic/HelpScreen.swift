@@ -14,6 +14,9 @@ enum HelpScreen: String, CaseIterable, Sendable {
     /// The Every Tag page of What's in This Photo.
     case everyTag = "screen.everyTag"
 
+    /// The Every Tag page of What's in This Video.
+    case everyVideoTag = "screen.everyVideoTag"
+
     /// The comparison view of Compare.
     case comparison = "screen.comparison"
 

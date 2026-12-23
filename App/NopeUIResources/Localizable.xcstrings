@@ -500,6 +500,10 @@
       "comment" : "Label under the leading end of the focus bracket's track: the closest the lens focuses (position 0).",
       "extractionState" : "manual"
     },
+    "Color Curve" : {
+      "comment" : "Row in What's in This Video: the curve the colors are recorded with, such as Apple Log (issue #22).",
+      "extractionState" : "manual"
+    },
     "Connect an external drive to record %@." : {
       "comment" : "Under a dimmed video format in Settings: the device records it only to an external drive, and none is connected (issue #22, string VT95). The value is the format's name, such as ProRes RAW.",
       "extractionState" : "manual"
@@ -578,6 +582,10 @@
     },
     "External Drive" : {
       "comment" : "Stands for the name of a connected external drive that has none (issue #251).",
+      "extractionState" : "manual"
+    },
+    "File Name" : {
+      "comment" : "Row in What's in This Video, for a video on an external drive: the file's name there (issue #251).",
       "extractionState" : "manual"
     },
     "Finish Saving While Locked" : {
@@ -799,6 +807,42 @@
     "Microphone" : {
       "comment" : "Row on the Video page in Settings, its page's title and its Voice Control name: which microphone records the sound of videos (issue #22).",
       "extractionState" : "manual"
+    },
+    "Microphone kind: Bluetooth" : {
+      "comment" : "In What's in This Video, the kind of microphone a video was recorded with: one connected by Bluetooth. Bluetooth is a name; don't translate it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bluetooth"
+          }
+        }
+      }
+    },
+    "Microphone kind: Built-in" : {
+      "comment" : "In What's in This Video, the kind of microphone a video was recorded with: the iPhone's or iPad's own.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Built-in"
+          }
+        }
+      }
+    },
+    "Microphone kind: Wired" : {
+      "comment" : "In What's in This Video, the kind of microphone a video was recorded with: one connected by a cable.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wired"
+          }
+        }
+      }
     },
     "Microphone: Automatic" : {
       "comment" : "First choice of Microphone in Settings › Video: iOS chooses the microphone.",
@@ -1080,9 +1124,33 @@
       "comment" : "VoiceOver name of the clock shown while a video is being recorded; its value is the elapsed time (issue #22).",
       "extractionState" : "manual"
     },
+    "Recording started" : {
+      "comment" : "Row in What's in This Video: the time the recording started (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Started"
+          }
+        }
+      }
+    },
     "Recording started." : {
       "comment" : "Announced by VoiceOver when a video recording has started (issue #22, string VT5).",
       "extractionState" : "manual"
+    },
+    "Recording stopped" : {
+      "comment" : "Row in What's in This Video: the time the recording stopped (issue #22). Not the title of a banner.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped"
+          }
+        }
+      }
     },
     "Recording stopped." : {
       "comment" : "Announced by VoiceOver when a video recording has stopped (issue #22, string VT6).",
@@ -1118,6 +1186,14 @@
     },
     "Resumes the camera. Doesn't take a photo." : {
       "comment" : "VoiceOver hint of the message shown when the camera paused after a while without use (design string 190). Must not claim more than the English: the touch only resumes the camera.",
+      "extractionState" : "manual"
+    },
+    "Sample Rate" : {
+      "comment" : "Row in What's in This Video: the samples in a second of the sound, such as 48 kHz (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Saved To" : {
+      "comment" : "Row in What's in This Video: where the video was saved, Photos or an external drive's name (issue #22).",
       "extractionState" : "manual"
     },
     "Saving video…" : {
@@ -1564,8 +1640,16 @@
       "comment" : "Explains the False Color switch on the Video page in Settings (issue #22). The same switch is on Viewfinder Overlays.",
       "extractionState" : "manual"
     },
+    "Shows the video's first frame." : {
+      "comment" : "VoiceOver hint of Last Photo, the small picture beside the shutter, when the last thing recorded is a video: double tap opens the Last Photo viewer, which shows the video's first frame and doesn't play it (issue #22).",
+      "extractionState" : "manual"
+    },
     "Shows what's in this photo." : {
       "comment" : "VoiceOver hint of the facts block in the Last Photo viewer, named Photo Details, which opens the \"What's in This Photo\" sheet (design string 431).",
+      "extractionState" : "manual"
+    },
+    "Shows what's in this video." : {
+      "comment" : "VoiceOver hint of the facts block in the Last Photo viewer, named Video Details, which opens the \"What's in This Video\" sheet (issue #22).",
       "extractionState" : "manual"
     },
     "Shutter Sound" : {
@@ -2070,13 +2154,89 @@
       "comment" : "Button under Input Gain in Settings › Video › Microphone: removes the person's gain, so the microphone's own applies.",
       "extractionState" : "manual"
     },
+    "Video Details" : {
+      "comment" : "Button and VoiceOver action on the last-photo thumbnail and in its viewer, for a video: shows the facts read back from the video the app just saved (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Video details: File" : {
+      "comment" : "Heading in What's in This Video: the video's file, its size and where it was saved (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File"
+          }
+        }
+      }
+    },
+    "Video details: Picture" : {
+      "comment" : "Heading in What's in This Video: the size, the frame rate and the colors of the picture (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Picture"
+          }
+        }
+      }
+    },
+    "Video details: Timing" : {
+      "comment" : "Heading in What's in This Video: when the recording started and stopped, and its timecode (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timing"
+          }
+        }
+      }
+    },
+    "Video file size" : {
+      "comment" : "Row in What's in This Video: the file's size, such as 1.2 GB (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Size"
+          }
+        }
+      }
+    },
     "Video Format" : {
       "comment" : "VoiceOver and Voice Control name of the format at the start of the camera's status line in Video; its value is the format, such as Apple Log. A tap opens the formats in Settings (issue #22).",
       "extractionState" : "manual"
     },
+    "Video length" : {
+      "comment" : "Row in What's in This Video: how long the video plays (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Length"
+          }
+        }
+      }
+    },
     "Video Only" : {
       "comment" : "Choice on the Shooting Modes page in Settings: the camera only records video (issue #22, string VT94).",
       "extractionState" : "manual"
+    },
+    "Video saved to: Photos" : {
+      "comment" : "Value of the Saved To row in What's in This Video: the video is in the Photos app, the system photo library. Use the name iOS gives Photos in the language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos"
+          }
+        }
+      }
     },
     "Video section: Apple Watch" : {
       "comment" : "Heading on the Video page in Settings, over what the Apple Watch app plays when a recording changes (issue #22, string VT85). Apple's name; don't translate it.",
@@ -2098,6 +2258,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sound"
+          }
+        }
+      }
+    },
+    "Video tags: Metadata" : {
+      "comment" : "Group on the Every Tag page of What's in This Video: the metadata items, such as the date and the camera (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metadata"
+          }
+        }
+      }
+    },
+    "Video tags: Tracks" : {
+      "comment" : "Group on the Every Tag page of What's in This Video: the file's tracks, picture, sound and timecode, and how each is coded (issue #22). Not music tracks.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tracks"
           }
         }
       }
@@ -2158,6 +2342,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Details"
+          }
+        }
+      }
+    },
+    "Viewer: video position" : {
+      "comment" : "VoiceOver label of a video's first frame in the Last Photo viewer when there are several photos and videos: its position among them, such as Video 3 of 5 (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video %lld of %lld"
           }
         }
       }

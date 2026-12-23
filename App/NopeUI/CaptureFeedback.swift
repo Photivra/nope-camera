@@ -77,6 +77,7 @@ enum CaptureMessages {
     /// - Parameter photos: The saved photos: one, or a bracket's frames.
     /// - Returns: The message.
     static func message(forSaved photos: [SavedPhoto]) -> String {
+        if let recording = photos.last?.video { return VideoFacts.result(recording) }
         if let unsigned = photos.first(where: { $0.signature != .signed }) {
             return message(for: unsigned.signature)
         }
@@ -634,6 +635,9 @@ struct ThumbnailSlot: View {
             canOpenPhotos: openPhoto != nil, pending: pending, showsFailure: showsFailure)
     }
 
+    /// The recording, when the last thing saved is a video.
+    private var recording: SavedRecording? { photos?.last?.video }
+
     /// Where the slot's frame goes for the viewer's Close (issue #143), or `nil`.
     @Environment(\.lastPhotoFrame) private var lastPhotoFrame
 
@@ -683,7 +687,7 @@ struct ThumbnailSlot: View {
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Self.label)
                         .accessibilityValue(value)
-                        .accessibilityHint(PhotoViewerText.lastPhotoHint)
+                        .accessibilityHint(recording == nil ? PhotoViewerText.lastPhotoHint : VideoDetailsText.lastVideoHint)
                         .accessibilityAddTraits([.isButton, .isImage])
                         .accessibilityActions { menuItems }
                         // No Large Content Viewer: the thumbnail is the photo itself, not a label or
@@ -792,7 +796,7 @@ struct ThumbnailSlot: View {
         if let showDetails {
             Button(action: showDetails) {
                 Label {
-                    Text("Photo Details", bundle: .module, comment: "Button and VoiceOver action on the last-photo thumbnail: shows the facts read back from the photo the app just saved.")
+                    PhotoViewerText.detailsName(isVideo: recording != nil)
                 } icon: {
                     Image(systemName: "info.circle")
                 }
@@ -807,7 +811,7 @@ struct ThumbnailSlot: View {
                 if let image {
                     image.resizable().scaledToFill()
                 } else {
-                    Image(systemName: "photo")
+                    Image(systemName: recording == nil ? "photo" : "video")
                         .font(.title2)
                         .foregroundStyle(NopeColor.label)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -819,6 +823,10 @@ struct ThumbnailSlot: View {
             // A light ring, so the thumbnail's edge shows against the black row and any scene
             // (issue #68, "Contrast").
             .overlay(RoundedRectangle(cornerRadius: NopeRadius.small).strokeBorder(NopeColor.stripIdle, lineWidth: NopeSize.warningOutline))
+            if let recording {
+                VideoLengthMark(length: VideoFacts.length(recording.duration))
+                    .frame(width: Self.side, height: Self.side, alignment: .topLeading)
+            }
             if let badge = photos.flatMap(Self.badge(for:)) {
                 Image(systemName: badge == .signed ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
                     .font(.caption2.weight(.bold))
@@ -829,6 +837,39 @@ struct ThumbnailSlot: View {
             }
         }
         .accessibilityIgnoresInvertColors()
+    }
+}
+
+/// The mark that tells a video from a photo in Last Photo: a video camera and the length, on a
+/// backing of its own at the top leading corner, away from the signature's badge (issue #22;
+/// docs/design/release-1.3-ux.md, section 7). VoiceOver reads the picture as one element, whose
+/// value says that a video was saved.
+struct VideoLengthMark: View {
+    /// The length, such as "0:12".
+    let length: String
+
+    /// Creates the mark.
+    ///
+    /// - Parameter length: The length.
+    init(length: String) {
+        self.length = length
+    }
+
+    /// The mark. It shrinks rather than leave the picture, whose size is fixed.
+    var body: some View {
+        HStack(spacing: NopeSpace.xxs / 2) {
+            Image(systemName: "video.fill")
+            Text(verbatim: length)
+                .monospacedDigit()
+        }
+        .font(.caption2.weight(.semibold))
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
+        .foregroundStyle(NopeColor.label)
+        .padding(.horizontal, NopeSpace.xxs / 2)
+        .background(NopeColor.background, in: .rect(cornerRadius: NopeRadius.small))
+        .padding(NopeSpace.xxs / 2)
+        .accessibilityHidden(true)
     }
 }
 

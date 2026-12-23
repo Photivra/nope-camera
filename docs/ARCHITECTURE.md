@@ -1110,6 +1110,14 @@ shows the thumbnail in the last-photo slot: a tap opens the Photos app (through
 chooses (issue #263). With Viewer, its accessibility actions offer Open in Photos and Photo
 Details; with Photos, touch and hold and the action Open Viewer open the viewer.
 
+**Last video and its details (issue #22).** `RecordingSaver` reads a video's first frame through
+`MoviePictures` (a `MovieFrameReading`, which `SystemMovieFrameReader` implements, and the photo
+previewer) after the read-back and before signing, builds `VideoDetails` from the same read-back,
+and returns both as `SavedRecording.contents`. `CameraModel` keeps the video as a `SavedPhoto` with
+`video` and `videoDetails` in `sessionPhotos`, among the photos; `VideoModel.state` holds no
+picture. `VideoFacts` (`App/NopeUI/Logic/`) works out the rows that `VideoDetailsSheet` and the
+viewer show.
+
 **Last Photo viewer (docs/design/BUILD-SPEC.md, 3.14).** `PhotoViewer.swift` presents
 `PhotoViewerScreen` in a full-screen cover while `CameraModel.isViewerOpen` is true: the
 thumbnail sends `CameraIntent.setViewerOpen(true)`, and closing sends `false`. The model closes

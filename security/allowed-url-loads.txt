@@ -12,6 +12,7 @@ App/NopeApp/DebugTools/ContainerScan.swift
 Sources/NopeCore/PictureStyleArchiving.swift
 # A recording the app has just written to its own temporary file.
 Sources/NopeCapture/SystemMovieRewriter.swift
+Sources/NopeCapture/SystemMovieFrameReader.swift
 # The example app's bundled license texts and color table, found with Bundle.url(forResource:).
 Examples/ExampleCamera/ExampleCamera/AboutView.swift
 Examples/ExampleCamera/ExampleCamera/ExampleConfiguration.swift

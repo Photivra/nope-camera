@@ -60,7 +60,7 @@ struct SimulatedRecordingSaver: RecordingSaving {
     ///   - plan: What was recorded.
     ///   - end: Why it ended.
     ///   - settings: Unused.
-    ///   - details: Unused.
+    ///   - details: What the file may hold, for the simulated details.
     ///   - destination: Where it goes.
     ///   - progress: Unused.
     /// - Returns: What was saved.
@@ -76,7 +76,34 @@ struct SimulatedRecordingSaver: RecordingSaving {
             try? FileManager.default.removeItem(at: movie.url)
         }
         return SavedRecording(
-            duration: movie.duration, byteCount: movie.byteCount, plan: plan, end: end, signature: .off, place: place)
+            duration: movie.duration, byteCount: movie.byteCount, plan: plan, end: end, signature: .off, place: place,
+            contents: contents(of: plan, details: details))
+    }
+
+    /// A gray 16:9 frame, and details as a file with nothing optional has them. The simulated
+    /// recording isn't a movie, so nothing can be read from it; `RecordingSaverTests` and
+    /// `VideoDetailsTests` cover the read-back.
+    ///
+    /// - Parameters:
+    ///   - plan: What was recorded.
+    ///   - details: What the file may hold.
+    /// - Returns: The contents.
+    private func contents(of plan: VideoPlan, details: MovieMetadataPlan) -> RecordingContents {
+        let width = 32, height = 18
+        let pixels = Data(Array(repeating: [UInt8]([90, 90, 95, 255]), count: width * height).joined())
+        let entries = ["ftyp", "moov", "mdat"].enumerated().map { index, name in
+            VideoDetails.Entry(id: index, name: name, place: .fileStructure, value: nil, control: .alwaysSaved)
+        }
+        return RecordingContents(
+            // SimulatedPreviewer's compressed bytes are the pixels themselves.
+            preview: PhotoPreview(width: width, height: height, data: pixels),
+            thumbnail: PhotoThumbnail(width: width, height: height, rgba: pixels),
+            details: VideoDetails(
+                startedAt: details.startedAt,
+                sound: plan.recordsSound ? VideoDetails.Sound(channelCount: 2, sampleRate: 48_000) : nil,
+                timecode: details.timecode, camera: nil, lensModel: nil,
+                items: [MetadataItem.location, .dateAndTime].map { PhotoDetails.ItemReceipt(item: $0, state: .removed) },
+                entries: entries, microphone: nil))
     }
 }
 #endif

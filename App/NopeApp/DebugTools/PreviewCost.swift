@@ -50,6 +50,14 @@ struct SignpostedPreviewer: PhotoPreviewing {
         return wrapped.preview(of: file, maximumPixelSize: maximumPixelSize)
     }
 
+    /// Compresses a video's first frame, as the wrapped previewer does.
+    ///
+    /// - Parameter picture: The pixels.
+    /// - Returns: The preview, or `nil`.
+    func preview(of picture: PhotoThumbnail) -> PhotoPreview? {
+        wrapped.preview(of: picture)
+    }
+
     /// Decodes a preview, as the wrapped previewer does.
     ///
     /// - Parameters:

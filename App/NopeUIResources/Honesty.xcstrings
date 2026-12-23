@@ -408,6 +408,10 @@
       "comment" : "Heading in the photo details: which metadata details the saved files hold and which they don't. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
+    "Details in This Video" : {
+      "comment" : "Heading in What's in This Video: which optional details the video holds and which it doesn't (issue #22). The photo sheet's Details in This Photo, for a video. Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "Developed by Photivra Nope Camera from the RAW" : {
       "comment" : "In the photo details, the processing of a HEIF or JPEG file: the app developed it from the RAW (issue #353). Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
@@ -658,6 +662,10 @@
     },
     "If the device locks while a video is saving, the app can go on saving it for a short time. Until it is saved, the app can still read its temporary file. Off, the video may be lost." : {
       "comment" : "Explains the Finish Saving While Locked switch on the Video page in Settings (issue #22). The temporary file is the app's own copy, deleted after the save. Privacy wording: must not claim more than the English. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
+    "In the file" : {
+      "comment" : "In What's in This Video, next to a detail the video holds whose value isn't shown, such as the lens correction data (issue #22). Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
     "Input gain makes the recorded sound louder or quieter. It changes the file." : {
@@ -984,8 +992,16 @@
       "comment" : "In Settings › Video, under Sound: the person hasn't allowed the app to use the microphone, so videos have no sound (string VT67). A button that opens the Settings app follows.",
       "extractionState" : "manual"
     },
+    "On %@" : {
+      "comment" : "In the Last Photo viewer, on the page of a video that was saved to an external drive: which drive it is on (issue #251, string VT75). The value is the drive's name.",
+      "extractionState" : "manual"
+    },
     "On: each photo and video keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below." : {
       "comment" : "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions and Standard File Tags, which are outside it. Must not claim more than the English. Draft for the Honesty review: it now names videos too (1.3).",
+      "extractionState" : "manual"
+    },
+    "Only for videos recorded since Photivra Nope Camera opened: the app can't read your photo library, and these details aren't stored." : {
+      "comment" : "Footer of What's in This Video (issue #22). The app has add-only access to the photo library. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Only RAW is saved, so picture styles aren't used. Add HEIF or JPEG in Formats, or turn on Picture Style in RAW Files." : {
@@ -994,6 +1010,10 @@
     },
     "Only RAW is saved. The style is stored in the RAW file for RAW editors that read Adobe settings. Photos shows the RAW without the style." : {
       "comment" : "Shown at the top of the Picture Styles page while only the RAW file is saved: the style in use is written into the RAW file as settings that RAW editors which read Adobe settings apply; the Photos app shows the file without it. RAW is a file format name; Photos is the system photo library app; Adobe is a company name. Must not claim more than the English. Approved by the maintainer, 2026-12-22.",
+      "extractionState" : "manual"
+    },
+    "Only the kind of microphone is shown here. Its name isn't written into the video." : {
+      "comment" : "In What's in This Video, under the sound and the kind of microphone (issue #22). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera adds no effects to the sound, and turns off wind noise removal where iOS allows it. iOS may still process the sound before the app receives it. Input Gain, on microphones that allow it, changes how loud the sound is recorded." : {
@@ -1066,6 +1086,10 @@
     },
     "Picture Style in RAW Files" : {
       "comment" : "Switch on Picture Styles: whether a RAW file holds the picture style in use as settings for RAW editors. RAW is a file format name. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
+    "Play it in Photos. The app keeps no copy of the video." : {
+      "comment" : "In the Last Photo viewer, on a video's page, beside Open in Photos (issue #22, string VT74). Photos is the system photo library app. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Plays the sound being recorded to your headphones. Wired or USB-C headphones play it right away; wireless headphones play it late." : {
@@ -1718,6 +1742,10 @@
       "comment" : "Last value on the camera's video format line while stabilization is on: the camera crops and warps each frame to steady it (issue #22, string VT15a).",
       "extractionState" : "manual"
     },
+    "Stabilized: the camera cropped and warped each frame." : {
+      "comment" : "In What's in This Video, for a video recorded with Stabilization on (issue #22). Honesty wording: this is processing. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
     "Standard File Tags" : {
       "comment" : "Settings switch, on by default: whether files carry the tags the Exif standard requires that say nothing about the photo, the device or the person (version numbers and the color space).\nSwitch: files carry the fixed tags the photo file standard (Exif) asks for, such as version numbers and the color space.",
       "extractionState" : "manual"
@@ -1926,6 +1954,10 @@
       "comment" : "Shown after a video was saved to an external drive, when iOS refused the name chosen under Clip Names (issue #251). Never show the file's name. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
+    "The file plays at the speed it was recorded." : {
+      "comment" : "In What's in This Video, for a video of 120 or 240 frames a second: it is not slowed down (issue #22). Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
     "The files don't record the exposure." : {
       "comment" : "Shown in the photo details when the saved files hold no exposure values although the exposure settings item is on, because the camera didn't supply them.",
       "extractionState" : "manual"
@@ -2020,6 +2052,10 @@
       "comment" : "In the photo details, under a signed photo: what the Content Credentials signature shows and doesn't show. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
+    "The signature lets anyone check that the file hasn't changed since Photivra Nope Camera saved it. It doesn't show who recorded the video or on which device." : {
+      "comment" : "In What's in This Video, under a signed video: what the Content Credentials signature shows and doesn't show (issue #22). The same claim as for a photo. Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "The signed file didn't pass the check" : {
       "comment" : "Second line of the summary row Not signed in the photo details: a signed file failed the app's read-back check, so the unsigned file, which passed, was saved instead. Shown as a warning. Draft wording for the Honesty review.",
       "extractionState" : "manual"
@@ -2030,6 +2066,14 @@
     },
     "The time-lapse isn't evenly spaced: its beginning plays slower than its end. The copy that evens it out couldn't be made." : {
       "comment" : "Shown after a time-lapse with the Automatic interval was saved with all its frames, for example because there was no room for the evenly spaced copy (issue #22). Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "The timecode is the time of day when the recording started." : {
+      "comment" : "In What's in This Video, under Timecode, when it is the time of day (issue #22). Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
+    "The timecode starts at zero, so it doesn't show when you recorded." : {
+      "comment" : "In What's in This Video, under Timecode, when it counts from zero (issue #22). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "The video has no timecode: it couldn't be added." : {
@@ -2136,8 +2180,16 @@
       "comment" : "First value on the camera's video format line while Time-lapse is on and the app chooses how far apart the frames are (issue #22). Keep it short.",
       "extractionState" : "manual"
     },
+    "Time-lapse: single frames, each written on its own. The app merges nothing." : {
+      "comment" : "In What's in This Video, for a time-lapse (issue #22). Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
     "To change what the next photos hold, open Details in Each File in Settings. The files of this photo stay as they are." : {
       "comment" : "Footer of Details in This Photo in the photo details. Details in Each File is the name of the Settings page. Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "To change what the next videos hold, open Details in Each File in Settings. The file of this video stays as it is." : {
+      "comment" : "Footer of Details in This Video in What's in This Video (issue #22). Details in Each File is the name of the Settings page. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "To check a file, open it in a Content Credentials checker. Each photo is signed with its own one-time key, so a checker should report the file as unchanged and the signer as unknown or untrusted. Checkers word this differently." : {
@@ -2280,6 +2332,10 @@
     },
     "What Video Formats Still Process" : {
       "comment" : "Honesty section header, on what the camera still does to a video; also the row on the Video page in Settings that opens it (issue #22). Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
+    "What's in This Video" : {
+      "comment" : "Title of the sheet that lists the facts read back from the video the app just saved (issue #22). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "When the Camera Pauses" : {

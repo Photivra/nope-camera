@@ -50,6 +50,11 @@ public struct SavedPhoto: Equatable, Sendable {
     /// memory only: the session's values, never written to the files
     /// (docs/design/BRACKETING.md, section 4, "The result").
     public let bracket: BracketPlace?
+    /// The recording, when this is a video and not a photo, or `nil`. A video has no
+    /// ``formats``, ``metadata`` or ``details``; its own are ``videoDetails``.
+    public let video: SavedRecording?
+    /// What's in the video, or `nil` for a photo and a video whose file wasn't read back.
+    public let videoDetails: VideoDetails?
 
     /// Creates a saved-photo record.
     ///
@@ -73,6 +78,28 @@ public struct SavedPhoto: Equatable, Sendable {
         self.thumbnail = thumbnail
         self.details = details
         self.bracket = bracket
+        video = nil
+        videoDetails = nil
+    }
+
+    /// Creates the record of a saved video, for Last Photo (issue #22).
+    ///
+    /// - Parameter video: The recording. Its preview isn't kept here: ``SessionPhoto/preview`` holds it.
+    public init(video: SavedRecording) {
+        formats = []
+        isProcessedFallback = false
+        signature =
+            switch video.signature {
+            case .off: .unsigned(.turnedOff)
+            case .signed: .signed
+            case .failed, .noRoom: .unsigned(.failed)
+            }
+        metadata = [:]
+        thumbnail = video.contents?.thumbnail
+        details = nil
+        bracket = nil
+        self.video = video.withoutContents
+        videoDetails = video.contents?.details
     }
 
     /// The same record with its place in a bracket.

@@ -424,7 +424,8 @@ struct PhotoViewerTests {
     @Test func theFactsAnswerToTheVisibleDetailsWord() {
         // AGENTS.md: a Voice Control name matches the visible label. The block shows "Details"
         // (string 430) and is named Photo Details; it answers to both, the visible word first.
-        #expect(PhotoViewerText.factsInputLabels == ["Details", "Photo Details"])
+        #expect(PhotoViewerText.factsInputLabels(isVideo: false) == ["Details", "Photo Details"])
+        #expect(PhotoViewerText.factsInputLabels(isVideo: true) == ["Details", "Video Details"])
         #expect(PhotoViewerText.detailsWord == "Details")
     }
 

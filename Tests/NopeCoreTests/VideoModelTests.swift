@@ -10,9 +10,9 @@ struct VideoModelTests {
     /// A model with Video, not started.
     static func model(
         _ backend: any CaptureBackend, saver: (any RecordingSaving)? = FakeRecordingSaver(),
-        options: VideoOptions? = VideoFixture.app
+        options: VideoOptions? = VideoFixture.app, photoSaver: PhotoSaver? = nil
     ) -> CameraModel {
-        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: nil)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: photoSaver)
         model.video.options = options
         model.video.saver = saver
         return model
@@ -20,9 +20,10 @@ struct VideoModelTests {
 
     /// A model running in Video, with its events applied until the test ends.
     static func recordingModel(
-        _ backend: ScriptedVideoBackend, saver: (any RecordingSaving)? = FakeRecordingSaver()
+        _ backend: ScriptedVideoBackend, saver: (any RecordingSaving)? = FakeRecordingSaver(),
+        photoSaver: PhotoSaver? = nil
     ) async -> (CameraModel, Task<Void, Never>) {
-        let model = model(backend, saver: saver)
+        let model = model(backend, saver: saver, photoSaver: photoSaver)
         await model.send(.start)
         await model.send(.video(.setMode(.video)))
         let events = Task { await model.observeEvents() }

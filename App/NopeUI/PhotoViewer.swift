@@ -45,7 +45,8 @@ enum PhotoViewerFacts {
     /// - Parameter photo: The saved photo.
     /// - Returns: The names joined with plus signs.
     static func formatNames(of photo: SavedPhoto) -> String {
-        FormatChip.names(of: photo.formats)
+        if let recording = photo.video { return VideoText.name(of: recording.plan.format) }
+        return FormatChip.names(of: photo.formats)
     }
 
     /// The photo's place among the session's photos, counted from 1, or `nil` when it isn't one
@@ -103,8 +104,7 @@ enum PhotoViewerFacts {
     ///   - photos: The session's photos, oldest first.
     /// - Returns: The caption.
     static func caption(of photo: SessionPhoto, in photos: [SessionPhoto]) -> String {
-        let position = Self.position(of: photo.id, in: photos).flatMap { positionText(number: $0.number, count: $0.count) }
-        return [position, lensLabel(photo.lens), time(photo.takenAt)].compactMap { $0 }.joined(separator: " · ")
+        columnFactLines(of: photo, in: photos).joined(separator: " · ")
     }
 
     /// The frames of the bracket a photo belongs to, in the order taken, or the photo alone
@@ -154,7 +154,7 @@ enum PhotoViewerFacts {
     ///   - photos: The session's photos, oldest first.
     /// - Returns: The label.
     static func spokenLabel(of photo: SessionPhoto?, in photos: [SessionPhoto]) -> String {
-        let label = label(of: photo?.id, in: photos)
+        let label = label(of: photo?.id, in: photos, isVideo: photo?.photo.video != nil)
         guard let place = photo?.photo.bracket else { return label }
         return label + ". " + BracketText.chipSpoken(place)
     }
@@ -164,14 +164,22 @@ enum PhotoViewerFacts {
     /// - Parameters:
     ///   - id: The photo shown.
     ///   - photos: The session's photos, oldest first.
+    ///   - isVideo: Whether it is a video: "Video", or "Video 3 of 5". Defaults to `false`.
     /// - Returns: The label.
-    static func label(of id: Int?, in photos: [SessionPhoto]) -> String {
+    static func label(of id: Int?, in photos: [SessionPhoto], isVideo: Bool = false) -> String {
         if let position = position(of: id, in: photos), position.count > 1 {
+            if isVideo {
+                return String(
+                    localized: "Viewer: video position", defaultValue: "Video \(position.number) of \(position.count)",
+                    bundle: .module,
+                    comment: "VoiceOver label of a video's first frame in the Last Photo viewer when there are several photos and videos: its position among them, such as Video 3 of 5 (issue #22).")
+            }
             return String(
                 localized: "Viewer: photo position", defaultValue: "Photo \(position.number) of \(position.count)",
                 bundle: .module,
                 comment: "VoiceOver label of the photo in the Last Photo viewer when there are several: its position among the photos taken since the app opened, such as Photo 3 of 5.")
         }
+        if isVideo { return VideoText.name(of: CameraMode.video) }
         return String(
             localized: "Viewer: photo", defaultValue: "Photo", bundle: .module,
             comment: "VoiceOver and Voice Control name of the photo in the Last Photo viewer when there is one photo.")
@@ -193,7 +201,10 @@ enum PhotoViewerFacts {
     /// - Returns: The value, sentences joined with spaces.
     static func spokenValue(of photo: SessionPhoto, isZoomed: Bool, makesPreviews: Bool = true, sharesFile: Bool = false) -> String {
         var sentences = [CaptureMessages.message(forSaved: [photo.photo])]
-        if photo.preview == nil {
+        if let recording = photo.photo.video {
+            if photo.preview != nil, isZoomed { sentences.append(PhotoViewerText.zoomedIn) }
+            sentences.append(VideoFacts.place(of: recording).map { $0 + "." } ?? VideoDetailsText.playInPhotos)
+        } else if photo.preview == nil {
             let released = photo.previewWasReleased
             sentences.append(PhotoViewerText.noPreviewTitle(makesPreviews: makesPreviews, wasReleased: released) + ".")
             sentences.append(
@@ -213,6 +224,10 @@ enum PhotoViewerFacts {
     /// - Parameter photo: The photo shown.
     /// - Returns: The facts, as a narrow list ("a, b, c" in English).
     static func factsValue(of photo: SessionPhoto) -> String {
+        if let recording = photo.photo.video {
+            return VideoFacts.spokenFacts(recording, lens: photo.lens.map(LensName.string(for:)), time: time(photo.takenAt))
+                .formatted(.list(type: .and, width: .narrow))
+        }
         let formats = photo.photo.formats.map { FormatChip.names(of: [$0]) }.formatted(.list(type: .and))
         var facts = [photo.photo.isProcessedFallback ? PhotoViewerText.processedSpoken + ", " + formats : formats]
         facts.append(signature(of: photo.photo) == .signed ? PhotoViewerText.signedWord : PhotoViewerText.notSignedWord)
@@ -232,6 +247,9 @@ enum PhotoViewerFacts {
     /// - Returns: The position, the lens and the time, each present.
     static func columnFactLines(of photo: SessionPhoto, in photos: [SessionPhoto]) -> [String] {
         let position = Self.position(of: photo.id, in: photos).flatMap { positionText(number: $0.number, count: $0.count) }
+        if let recording = photo.photo.video {
+            return VideoFacts.viewerLines(recording, position: position, lens: lensLabel(photo.lens), time: time(photo.takenAt))
+        }
         return [position, lensLabel(photo.lens), time(photo.takenAt)].compactMap { $0 }
     }
 
@@ -263,7 +281,8 @@ enum PhotoViewerFacts {
     ///   - showsFailure: Whether Photo Not Saved shows.
     /// - Returns: Whether the note shows.
     static func showsShareNote(of photo: SessionPhoto?, canShare: Bool, holdsFiles: Bool, showsFailure: Bool) -> Bool {
-        guard canShare, !holdsFiles, !showsFailure, let photo else { return false }
+        // A video is never shared from the app: its page says where to play it.
+        guard canShare, !holdsFiles, !showsFailure, let photo, photo.photo.video == nil else { return false }
         return photo.preview != nil
     }
 
@@ -626,8 +645,11 @@ enum PhotoViewerText {
 
     /// The names Voice Control answers to on the facts block: the visible "Details" (string 430)
     /// first, as AGENTS.md asks, then its accessibility label, "Photo Details".
-    static var factsInputLabels: [String] {
-        [detailsWord, String(localized: "Photo Details", bundle: .module, comment: "Button and VoiceOver action on the last-photo thumbnail: shows the facts read back from the photo the app just saved.")]
+    ///
+    /// - Parameter isVideo: Whether a video is shown.
+    /// - Returns: The short word, then the full name.
+    static func factsInputLabels(isVideo: Bool) -> [String] {
+        [detailsWord, isVideo ? VideoDetailsText.details : String(localized: "Photo Details", bundle: .module, comment: "Button and VoiceOver action on the last-photo thumbnail: shows the facts read back from the photo the app just saved.")]
     }
 
     /// "Shows what's in this photo.", the facts block's VoiceOver hint (string 431).
@@ -748,6 +770,14 @@ enum PhotoViewerText {
     /// "Photo Details".
     static var photoDetails: Text {
         Text("Photo Details", bundle: .module, comment: "Button and VoiceOver action on the last-photo thumbnail: shows the facts read back from the photo the app just saved.")
+    }
+
+    /// ``photoDetails``, or "Video Details" for a video.
+    ///
+    /// - Parameter isVideo: Whether a video is shown.
+    /// - Returns: The name.
+    static func detailsName(isVideo: Bool) -> Text {
+        isVideo ? Text(verbatim: VideoDetailsText.details) : photoDetails
     }
 
     /// "Open in Photos".
@@ -1121,11 +1151,18 @@ struct PhotoViewerScreen: View {
 
     /// Share… for the photo shown, or `nil` where the app can't share (the Lock Screen camera).
     private var share: ViewerActions.Share? {
-        guard model.canShare else { return nil }
+        // A video isn't shared from the app, which keeps no copy of it (issue #22).
+        guard model.canShare, shown?.photo.video == nil else { return nil }
         let id = shown?.id
         return ViewerActions.Share(session: shareSession, isAvailable: id.map(model.canShare) ?? false) {
             if let id { shareSession.begin(id) }
         }
+    }
+
+    /// Opens Photos for the photo shown, or `nil` where the app can't, and for a video on a drive,
+    /// which isn't in Photos (issue #251).
+    private var openShown: (() -> Void)? {
+        shown?.photo.video?.place.drive == nil ? openPhoto : nil
     }
 
     /// Whether New Photo shows.
@@ -1218,7 +1255,14 @@ struct PhotoViewerScreen: View {
                 if horizontalSizeClass == .regular { isDetailsFocused = true }
             }
         ) {
-            if let shown {
+            if let shown, let recording = shown.photo.video {
+                VideoDetailsSheet(photo: shown.photo, recording: recording, lens: shown.lens, openPhoto: openPhoto)
+                    .nightModeStyle(isNightMode)
+                    .persistentSystemOverlays(isNightMode ? .hidden : .automatic)
+                    .presentationBackground(NopeColor.pageStyle)
+                    .presentationSizing(.page)
+                    .presentationDetents([.large])
+            } else if let shown {
                 // A bracket's frame opens on that frame, with the Photo row stepping through
                 // the bracket's frames (docs/design/BRACKETING.md, section 4, figure
                 // `bracket-details`); any other photo is shown alone.
@@ -1290,7 +1334,7 @@ struct PhotoViewerScreen: View {
     private func actions(_ arrangement: ViewerActions.Arrangement) -> some View {
         ViewerActions(
             arrangement: arrangement, photo: showsFailure ? nil : shown, photos: photos,
-            openPhoto: showsFailure ? nil : openPhoto, share: showsFailure ? nil : share,
+            openPhoto: showsFailure ? nil : openShown, share: showsFailure ? nil : share,
             closePlacement: arrangement == .scrolling ? nil : closePlacement, detailsFocus: $isDetailsFocused,
             showDetails: { showsDetails = true }, close: closeAnimated)
     }
@@ -1324,6 +1368,13 @@ struct PhotoViewerScreen: View {
             of: shown, canShare: model.canShare, holdsFiles: shown.map { model.canShare($0.id) } ?? false, showsFailure: showsFailure)
     }
 
+    /// Whether the video shown says where to play it: while its picture is there. Without one the
+    /// page itself says so (``PhotoViewerFallback``).
+    private var showsPlayNote: Bool {
+        guard !showsFailure, let shown, shown.preview != nil, let recording = shown.photo.video else { return false }
+        return recording.place.drive == nil
+    }
+
     /// String 106 as a note line on the backing (notices, form 6), at most 480 points wide,
     /// one element with the words as its label.
     private var shareUnavailableNote: some View {
@@ -1353,7 +1404,7 @@ struct PhotoViewerScreen: View {
                     } ?? ""))
             .accessibilityAddTraits(.isImage)
             .accessibilityRemoveTraits(.isButton)
-            .accessibilityInputLabels([Text(verbatim: PhotoViewerFacts.label(of: nil, in: []))])
+            .accessibilityInputLabels([Text(verbatim: PhotoViewerFacts.label(of: nil, in: [], isVideo: shown?.photo.video != nil))])
             .accessibilityAdjustableAction { direction in
                 switch direction {
                 case .increment: move(by: 1)
@@ -1391,7 +1442,7 @@ struct PhotoViewerScreen: View {
                         BracketChip(place: place)
                             .controlsVisibility(showsControls)
                     }
-                    if zoom.isZoomed, shown?.previewIsSmallerThanPhoto == true {
+                    if zoom.isZoomed, shown?.previewIsSmallerThanPhoto == true, shown?.photo.video == nil {
                         // Its words are part of the photo's value, so it is neither an element
                         // nor announced (notices, form 3).
                         NoticeHint(systemImage: "info.circle", sentence: PhotoViewerText.previewHint, announces: false)
@@ -1401,6 +1452,13 @@ struct PhotoViewerScreen: View {
                         shareUnavailableNote
                             .controlsVisibility(showsControls)
                             .reportsViewerFrame("note.photoEdge")
+                    }
+                    if showsPlayNote {
+                        NoticeLine(severity: .information, sentence: VideoDetailsText.playInPhotos, placement: .photo)
+                            // Its words are part of the page's value.
+                            .accessibilityHidden(true)
+                            .controlsVisibility(showsControls)
+                            .reportsViewerFrame("note.video")
                     }
                     if showsClear {
                         Button(action: clearReleasedPhotos) { PhotoViewerText.clear }
@@ -1465,15 +1523,15 @@ struct PhotoViewerScreen: View {
 
     /// The photo's accessibility actions.
     @ViewBuilder private var photoActions: some View {
-        Button { showsDetails = true } label: { PhotoViewerText.photoDetails }
+        Button { showsDetails = true } label: { PhotoViewerText.detailsName(isVideo: shown?.photo.video != nil) }
         if showsClear {
             Button(action: clearReleasedPhotos) { PhotoViewerText.clear }
         }
         if let share, share.isAvailable {
             Button(action: share.begin) { ShareText.share }
         }
-        if let openPhoto {
-            Button(action: openPhoto) { PhotoViewerText.openInPhotos }
+        if let openShown {
+            Button(action: openShown) { PhotoViewerText.openInPhotos }
         }
         if shown?.preview != nil {
             if zoom.scale < maximumZoom {
@@ -1881,7 +1939,7 @@ struct PhotoViewerPage: View {
             } else {
                 PhotoViewerFallback(
                     thumbnail: photo.photo.thumbnail, makesPreviews: makesPreviews,
-                    wasReleased: photo.previewWasReleased, sharesFile: sharesFile)
+                    wasReleased: photo.previewWasReleased, sharesFile: sharesFile, recording: photo.photo.video)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(.rect)
                     .onTapGesture(perform: toggleControls)
@@ -1961,6 +2019,9 @@ struct PhotoViewerFallback: View {
     /// leaves out sharing.
     let sharesFile: Bool
 
+    /// The recording, for a video, or `nil`: its words say where it is and where to play it.
+    let recording: SavedRecording?
+
     /// Creates the fallback.
     ///
     /// - Parameters:
@@ -1970,7 +2031,12 @@ struct PhotoViewerFallback: View {
     ///   - wasReleased: Whether the photo's preview was made and released, rather than never
     ///     made.
     ///   - sharesFile: Whether Share… works for the photo. Defaults to `false`.
-    init(thumbnail: PhotoThumbnail?, makesPreviews: Bool = true, wasReleased: Bool = true, sharesFile: Bool = false) {
+    ///   - recording: The recording, for a video. Defaults to `nil`.
+    init(
+        thumbnail: PhotoThumbnail?, makesPreviews: Bool = true, wasReleased: Bool = true, sharesFile: Bool = false,
+        recording: SavedRecording? = nil
+    ) {
+        self.recording = recording
         self.thumbnail = thumbnail
         self.makesPreviews = makesPreviews
         self.wasReleased = wasReleased
@@ -1982,14 +2048,14 @@ struct PhotoViewerFallback: View {
         VStack(spacing: NopeSpace.m) {
             picture
             VStack(spacing: NopeSpace.xs) {
-                Text(verbatim: PhotoViewerText.noPreviewTitle(makesPreviews: makesPreviews, wasReleased: wasReleased))
+                Text(verbatim: words.title)
                     .font(.headline)
                     .foregroundStyle(NopeColor.label)
-                Text(
-                    verbatim: PhotoViewerText.noPreviewSentence(
-                        makesPreviews: makesPreviews, wasReleased: wasReleased, sharesFile: sharesFile))
-                    .font(.subheadline)
-                    .foregroundStyle(CameraColor(NopeColor.labelSecondary))
+                if let sentence = words.sentence {
+                    Text(verbatim: sentence)
+                        .font(.subheadline)
+                        .foregroundStyle(CameraColor(NopeColor.labelSecondary))
+                }
             }
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
@@ -2007,6 +2073,18 @@ struct PhotoViewerFallback: View {
         }
     }
 
+    /// The title and the sentence. A video on a drive has only the drive's name.
+    private var words: (title: String, sentence: String?) {
+        if let recording {
+            if let place = VideoFacts.place(of: recording) { return (place, nil) }
+            return (PhotoViewerText.savedInPhotosTitle, VideoDetailsText.playInPhotos)
+        }
+        return (
+            PhotoViewerText.noPreviewTitle(makesPreviews: makesPreviews, wasReleased: wasReleased),
+            PhotoViewerText.noPreviewSentence(makesPreviews: makesPreviews, wasReleased: wasReleased, sharesFile: sharesFile)
+        )
+    }
+
     /// The thumbnail at most ``NopeSize/viewerFallback`` on its longest side, with the ring of
     /// Last Photo.
     @ViewBuilder private var picture: some View {
@@ -2020,7 +2098,7 @@ struct PhotoViewerFallback: View {
                 .overlay(RoundedRectangle(cornerRadius: NopeRadius.small).strokeBorder(NopeColor.stripIdle, lineWidth: NopeSize.warningOutline))
                 .accessibilityIgnoresInvertColors()
         } else {
-            Image(systemName: "photo")
+            Image(systemName: recording == nil ? "photo" : "video")
                 .font(.largeTitle)
                 .foregroundStyle(NopeColor.label)
         }
@@ -2110,14 +2188,17 @@ struct ViewerFacts: View {
     var body: some View {
         Button(action: showDetails) { label }
             .buttonStyle(ViewerFactsButtonStyle(isFilled: arrangement == .scrolling))
-            .accessibilityLabel(PhotoViewerText.photoDetails)
+            .accessibilityLabel(PhotoViewerText.detailsName(isVideo: isVideo))
             // Voice Control answers to the visible word first (string 430), then the full name.
-            .accessibilityInputLabels(PhotoViewerText.factsInputLabels.map { Text(verbatim: $0) })
+            .accessibilityInputLabels(PhotoViewerText.factsInputLabels(isVideo: isVideo).map { Text(verbatim: $0) })
             .accessibilityValue(Text(verbatim: PhotoViewerFacts.factsValue(of: photo)))
-            .accessibilityHint(PhotoViewerText.factsHint)
+            .accessibilityHint(isVideo ? VideoDetailsText.detailsHint : PhotoViewerText.factsHint)
             .accessibilityIdentifier("viewer.facts")
             .detailsFocus(detailsFocus)
     }
+
+    /// Whether a video is shown.
+    private var isVideo: Bool { photo.photo.video != nil }
 
     /// The look in the arrangement.
     @ViewBuilder private var label: some View {
@@ -2183,7 +2264,7 @@ struct ViewerFacts: View {
     private var scrollingLabel: some View {
         VStack(alignment: .leading, spacing: NopeSpace.xxs) {
             HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
-                PhotoViewerText.photoDetails
+                PhotoViewerText.detailsName(isVideo: isVideo)
                     .font(NopeFont.status)
                     .foregroundStyle(NopeColor.label)
                     .fixedSize(horizontal: false, vertical: true)

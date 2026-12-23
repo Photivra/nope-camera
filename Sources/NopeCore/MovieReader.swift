@@ -91,6 +91,11 @@ struct MovieReader {
     /// The most `free` space checked for leftovers, in bytes; more is a problem, not a pass.
     static let maximumFreeSpace = 1 << 26
 
+    /// The most sound channels taken for real; an iPhone records at most four.
+    static let maximumSoundChannels = 64
+    /// The highest sample rate taken for real, in hertz: above any the system records.
+    static let maximumSampleRate = 768_000.0
+
     /// The boxes that hold only other boxes.
     static let containers: Set<String> = [
         "moov", "trak", "mdia", "minf", "stbl", "edts", "dinf", "tref", "gmhd", "tapt", "mvex", "moof", "traf", "mfra",
@@ -262,7 +267,8 @@ struct MovieReader {
                 MovieInventory.SampleEntry(
                     codec: entry.type, compressorName: handler == "vide" ? compressorName(of: entry) : "",
                     extensions: children.map(\.type),
-                    timedKeys: children.filter { entry.type == "mebx" && $0.type == "keys" }.flatMap { timedKeys(in: $0) }))
+                    timedKeys: children.filter { entry.type == "mebx" && $0.type == "keys" }.flatMap { timedKeys(in: $0) },
+                    sound: handler == "soun" ? sound(of: entry) : nil))
         }
     }
 
@@ -318,6 +324,32 @@ struct MovieReader {
         case (_, "tmcd"): return 26
         default: return entry.payload.count
         }
+    }
+
+    /// The channels and the sample rate of a sound entry (Apple's QuickTime File Format, "Sound sample
+    /// descriptions"). Versions 0 and 1 hold a 16-bit channel count and a 16.16 fixed-point rate;
+    /// version 2 holds a 64-bit floating-point rate and a 32-bit channel count.
+    ///
+    /// They are only shown, never checked, so numbers that can't be right are left out instead of
+    /// being a problem with the file.
+    ///
+    /// - Parameter entry: The entry, at least as long as its version's fixed part.
+    /// - Returns: The sound, or `nil`.
+    private func sound(of entry: Box) -> VideoDetails.Sound? {
+        guard let bytes = bytes(at: entry.payload.lowerBound, count: 28, in: entry) else { return nil }
+        let channelCount: Int, sampleRate: Double
+        if bytes[8..<10] == [0, 2] {
+            guard let more = self.bytes(at: entry.payload.lowerBound + 32, count: 12, in: entry) else { return nil }
+            sampleRate = Double(bitPattern: more[..<8].reduce(UInt64(0)) { $0 << 8 | UInt64($1) })
+            channelCount = Self.integer(Array(more[8...]))
+        } else {
+            channelCount = Self.integer(Array(bytes[16..<18]))
+            sampleRate = Double(Self.integer(Array(bytes[24..<28]))) / 65_536
+        }
+        // A damaged number must not reach the screen: not a number, endless or absurd.
+        guard (1...Self.maximumSoundChannels).contains(channelCount), sampleRate >= 1, sampleRate <= Self.maximumSampleRate
+        else { return nil }
+        return VideoDetails.Sound(channelCount: channelCount, sampleRate: sampleRate)
     }
 
     /// The name an encoder wrote into a video entry: a counted string in 32 bytes.

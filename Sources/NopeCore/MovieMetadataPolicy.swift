@@ -46,6 +46,9 @@ extension MovieMetadataField {
     public static let make = MovieMetadataField("com.apple.quicktime.make", .optional([.cameraMakeAndModel]))
     /// The device's model, as iOS writes it.
     public static let model = MovieMetadataField("com.apple.quicktime.model", .optional([.cameraMakeAndModel]))
+    /// The lens's model, as iOS writes it.
+    public static let lensModel = MovieMetadataField(
+        "com.apple.quicktime.camera.lens_model", .optional([.lensMakeAndModel]))
     /// The app and system that made the file.
     public static let software = MovieMetadataField(
         "com.apple.quicktime.software", .optional([.systemVersion, .appNameAndVersion]))
@@ -67,8 +70,7 @@ extension MovieMetadataField {
     /// one. A wrong name can only
     /// remove an item, never let one through.
     public static let catalog: [MovieMetadataField] = [
-        location, creationDate, make, model, software, author, copyright,
-        MovieMetadataField("com.apple.quicktime.camera.lens_model", .optional([.lensMakeAndModel])),
+        location, creationDate, make, model, software, author, copyright, lensModel,
         exposure("com.apple.quicktime.camera.focal_length.35mm_equivalent"),
         exposure("com.apple.quicktime.camera.lens_irisfnumber"),
         exposure("com.apple.quicktime.camera.framereadouttimeinmicroseconds"),

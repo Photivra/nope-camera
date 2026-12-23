@@ -98,6 +98,9 @@ public struct RecordingSaver: RecordingSaving {
     /// The external drives, or `nil` in an app that records to none.
     private let storage: (any ExternalStorage)?
 
+    /// Makes the pictures Last Photo shows, or `nil` in an app that shows none.
+    private let pictures: MoviePictures?
+
     /// Creates a saver.
     ///
     /// - Parameters:
@@ -107,12 +110,14 @@ public struct RecordingSaver: RecordingSaving {
     ///   - signer: Signs recordings. With `nil`, a recording made with signing on is saved unsigned
     ///     and says so.
     ///   - storage: The external drives, the same as ``VideoModel/storage``, or `nil`.
+    ///   - pictures: Makes the first frame's pictures, or `nil`, the default, for none.
     public init(
         library: any MovieLibrary, rewriter: (any MovieRewriting)?, signer: (any RecordingSigning)?,
-        storage: (any ExternalStorage)? = nil
+        storage: (any ExternalStorage)? = nil, pictures: MoviePictures? = nil
     ) {
         self.library = library
         self.storage = storage
+        self.pictures = pictures
         self.signer = signer
         preparer = MoviePreparer(rewriter: rewriter)
     }
@@ -151,6 +156,8 @@ public struct RecordingSaver: RecordingSaving {
         var kept: URL?
         defer { if kept != movie.url { files.discard(movie.url) } }
         let prepared = try await preparer.prepare(movie.url, plan: details, selection: movie.selection, files: files)
+        // Before the file is signed and moved. A frame that can't be read is only missing.
+        let frame = await pictures?.pictures(of: prepared.url)
         var file = prepared.url, byteCount = prepared.byteCount, signature = RecordingSignature.off
         defer { if kept != file { files.discard(file) } }
         if settings.metadata.signsPhotos {
@@ -184,7 +191,12 @@ public struct RecordingSaver: RecordingSaving {
         return SavedRecording(
             duration: selection?.duration ?? movie.duration, byteCount: Int64(byteCount), plan: plan, end: end, signature: signature,
             isMissingTimecode: !prepared.hasPlannedTimecode, isUnevenlySpaced: prepared.isUnevenlySpaced,
-            place: place)
+            place: place,
+            contents: RecordingContents(
+                preview: frame?.preview, thumbnail: frame?.thumbnail,
+                details: VideoDetails(
+                    signature == .signed ? prepared.inventory.signed : prepared.inventory, plan: details,
+                    hasTimecode: prepared.hasPlannedTimecode)))
     }
 
     /// Chooses where the signed copy goes.
@@ -235,8 +247,15 @@ public struct RecordingSaver: RecordingSaving {
     ///   - source: The checked file's, which has passed its allowlist.
     /// - Returns: `false` for any other difference.
     static func isSignedCopy(_ signed: MovieInventory, of source: MovieInventory) -> Bool {
-        var expected = source
-        expected.boxes.insert(MovieInventory.contentCredentialsBox, at: min(1, expected.boxes.count))
-        return signed == expected
+        signed == source.signed
+    }
+}
+
+extension MovieInventory {
+    /// What a file with this inventory holds once it is signed: one more box, after the first.
+    fileprivate var signed: MovieInventory {
+        var inventory = self
+        inventory.boxes.insert(Self.contentCredentialsBox, at: min(1, inventory.boxes.count))
+        return inventory
     }
 }

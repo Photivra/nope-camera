@@ -39,6 +39,9 @@ import Foundation
         public let extensions: [String]
         /// The keys a timed metadata entry (`mebx`) declares, as ``Item/key``.
         public let timedKeys: [String]
+        /// The channels and the sample rate of a sound entry, or `nil` for any other entry and one
+        /// whose numbers can't be right.
+        public let sound: VideoDetails.Sound?
 
         /// Creates an entry.
         ///
@@ -47,11 +50,16 @@ import Foundation
         ///   - compressorName: See ``compressorName``.
         ///   - extensions: See ``extensions``.
         ///   - timedKeys: See ``timedKeys``.
-        init(codec: String, compressorName: String, extensions: [String], timedKeys: [String]) {
+        ///   - sound: See ``sound``.
+        init(
+            codec: String, compressorName: String, extensions: [String], timedKeys: [String],
+            sound: VideoDetails.Sound? = nil
+        ) {
             self.codec = codec
             self.compressorName = compressorName
             self.extensions = extensions
             self.timedKeys = timedKeys
+            self.sound = sound
         }
     }
 

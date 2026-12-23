@@ -186,6 +186,9 @@ public struct SavedRecording: Equatable, Sendable {
     /// room, so every frame was saved and its beginning plays slower than its end. An interface
     /// says so.
     public let isUnevenlySpaced: Bool
+    /// Its first frame and what's in the file, or `nil`: from a saver that reads neither, and in
+    /// ``VideoModel/state``, which holds no picture (``CameraModel/sessionPhotos`` does).
+    public private(set) var contents: RecordingContents?
 
     /// Describes a saved recording.
     ///
@@ -199,9 +202,11 @@ public struct SavedRecording: Equatable, Sendable {
     ///   - isUnevenlySpaced: Whether a time-lapse couldn't be made evenly spaced. Defaults to
     ///     `false`.
     ///   - place: Where it was saved. Defaults to Photos.
+    ///   - contents: Its first frame and what's in the file. Defaults to `nil`.
     public init(
         duration: Double, byteCount: Int64, plan: VideoPlan, end: RecordingEnd, signature: RecordingSignature,
-        isMissingTimecode: Bool = false, isUnevenlySpaced: Bool = false, place: SavedRecordingPlace = .photos
+        isMissingTimecode: Bool = false, isUnevenlySpaced: Bool = false, place: SavedRecordingPlace = .photos,
+        contents: RecordingContents? = nil
     ) {
         self.duration = duration
         self.byteCount = byteCount
@@ -211,6 +216,22 @@ public struct SavedRecording: Equatable, Sendable {
         self.isMissingTimecode = isMissingTimecode
         self.place = place
         self.isUnevenlySpaced = isUnevenlySpaced
+        self.contents = contents
+    }
+
+    /// The same recording without its contents.
+    ///
+    /// Privacy rule (AGENTS.md, "Photos never linger"): a picture stays only where it is released.
+    var withoutContents: SavedRecording { with(nil) }
+
+    /// The same recording with other contents.
+    ///
+    /// - Parameter contents: The contents, or `nil` for none.
+    /// - Returns: The recording.
+    func with(_ contents: RecordingContents?) -> SavedRecording {
+        var recording = self
+        recording.contents = contents
+        return recording
     }
 }
 

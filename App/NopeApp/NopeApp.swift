@@ -359,7 +359,9 @@ struct NopeApp: App {
         model.video.storage = storage
         model.video.saver = RecordingSaver(
             library: PhotoKitMovieLibrary(brand: .app), rewriter: SystemMovieRewriter(brand: .app), signer: makeSigner(),
-            storage: storage)
+            storage: storage,
+            pictures: MoviePictures(
+                reader: SystemMovieFrameReader(), previewer: makePreviewer(), limits: NopeConfiguration.app.viewer))
         return model
     }
 

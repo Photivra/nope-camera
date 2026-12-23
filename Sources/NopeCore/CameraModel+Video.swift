@@ -211,6 +211,25 @@ extension CameraModel {
         await applySoundControls()
     }
 
+    /// Adds a saved recording to ``sessionPhotos``, so Last Photo shows it (issue #22). Its preview
+    /// is released at once when the app has left the foreground, as a photo's is.
+    ///
+    /// - Parameter recording: The recording with its contents; without them, as from a saver that
+    ///   reads none, it is shown without a picture and without details.
+    func keepInSession(_ recording: SavedRecording) {
+        var contents = recording.contents
+        if let details = contents?.details, details.sound != nil {
+            var complete = details
+            complete.microphone = video.recordedWith.microphone
+            contents = RecordingContents(preview: contents?.preview, thumbnail: contents?.thumbnail, details: complete)
+        }
+        let video = SavedPhoto(video: recording.with(contents))
+        sessionPhotos.add(
+            video, lens: self.video.recordedWith.lens, takenAt: self.video.details?.startedAt ?? wallClock(),
+            preview: isInForeground ? contents?.preview : nil,
+            previewWasReleased: !isInForeground && contents?.preview != nil)
+    }
+
     /// Starts a recording, if one can start now.
     func startRecording() async {
         guard canStartRecording, let backend = video.backend, let plan = video.plan else { return }
@@ -223,6 +242,11 @@ extension CameraModel {
             timeZone: .current, location: location?.location(isOn: saveSettings.metadata.isOn(.location)))
         video.details = details
         video.setTimecode(at: startedAt)
+        let sound = video.sound.status
+        video.recordedWith = (
+            runningVideoRequest?.lens,
+            sound?.currentMicrophone.map { VideoDetails.MicrophoneUse(kind: $0.kind, inputGain: sound?.inputGain) }
+        )
         // Before anything is waited for, so a second press doesn't start another.
         video.state = .starting
         do throws(RecordingError) {

@@ -48,13 +48,34 @@ public struct ImageIOPreviewer: PhotoPreviewing {
     /// - Returns: The preview, or `nil` if ImageIO can't decode the file or encode the JPEG.
     public func preview(of file: PhotoFile, maximumPixelSize: Int) -> PhotoPreview? {
         let side = min(maximumPixelSize, self.maximumPixelSize)
+        return ImageIOThumbnailer.drawnImage(of: file.data, maximumPixelSize: side).flatMap(encoded)
+    }
+
+    /// Compresses a video's first frame, at its own size.
+    ///
+    /// - Parameter picture: The pixels, in sRGB.
+    /// - Returns: The preview, or `nil` if ImageIO can't encode the JPEG.
+    public func preview(of picture: PhotoThumbnail) -> PhotoPreview? {
+        guard let provider = CGDataProvider(data: picture.rgba as CFData), let space = CGColorSpace(name: CGColorSpace.sRGB),
+            let image = CGImage(
+                width: picture.width, height: picture.height, bitsPerComponent: 8,
+                bitsPerPixel: 8 * PhotoThumbnail.bytesPerPixel, bytesPerRow: picture.bytesPerRow, space: space,
+                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue), provider: provider,
+                decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+        else { return nil }
+        return encoded(image)
+    }
+
+    /// Encodes a picture as a JPEG without a thumbnail.
+    ///
+    /// - Parameter image: The picture.
+    /// - Returns: The preview, or `nil` if ImageIO can't encode it.
+    private func encoded(_ image: CGImage) -> PhotoPreview? {
         let options: [String: Any] = [
             kCGImageDestinationLossyCompressionQuality as String: quality,
             kCGImageDestinationEmbedThumbnail as String: false,
         ]
-        guard let image = ImageIOThumbnailer.drawnImage(of: file.data, maximumPixelSize: side),
-            let data = try? PhotoEncoder.encode(image, typeIdentifier: Self.jpegType, options: options)
-        else { return nil }
+        guard let data = try? PhotoEncoder.encode(image, typeIdentifier: Self.jpegType, options: options) else { return nil }
         return PhotoPreview(width: image.width, height: image.height, data: data)
     }
 

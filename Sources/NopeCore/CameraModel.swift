@@ -527,6 +527,7 @@ public final class CameraModel {
         video = VideoModel(backend: backend as? any VideoCaptureBackend)
         comparison = ComparisonModel(backend: backend as? any ComparisonCaptureBackend)
         sessionPhotos = SessionPhotos(saver: saver)
+        video.didSave = { [weak self] recording in self?.keepInSession(recording) }
     }
 
     /// The handle the app turns into the live viewfinder, or `nil` when there is no video.

@@ -41,6 +41,19 @@ extension ImageIOTests {
             #expect(thumbnail.width == 40 && thumbnail.height == 30)
         }
 
+        /// A video's first frame becomes the viewer's preview at its own size (issue #22).
+        @Test func aPreviewOfAVideosFirstFrame() throws {
+            let previewer = ImageIOPreviewer(maximumPixelSize: 3072)
+            let pixels = Data((0..<(32 * 18)).flatMap { _ in [UInt8(200), 40, 40, 255] })
+            let frame = try #require(PhotoThumbnail(width: 32, height: 18, rgba: pixels))
+            let preview = try #require(previewer.preview(of: frame))
+            #expect(preview.width == 32 && preview.height == 18)
+            let decoded = try #require(previewer.decode(preview, maximumPixelSize: nil))
+            #expect(decoded.width == 32 && decoded.height == 18)
+            // A JPEG, so close to the color, not equal to it.
+            #expect(abs(Int(decoded.rgba[0]) - 200) < 12)
+        }
+
         /// The Last Photo viewer's preview of a 12-megapixel photo, as the app wires it: a
         /// 3072 × 2304 JPEG with no metadata from the photo, decoded upright to sRGB pixels at its
         /// own size or smaller.

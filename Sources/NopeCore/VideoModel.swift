@@ -129,6 +129,13 @@ public final class VideoModel {
     /// The save in progress, which the camera's next event doesn't wait for.
     @ObservationIgnored var save: Task<Void, Never>?
 
+    /// The lens and the microphone the last recording started with, for its details in Last Photo.
+    @ObservationIgnored var recordedWith: (lens: Lens?, microphone: VideoDetails.MicrophoneUse?)
+
+    /// Takes a saved recording with its contents, before ``state`` says that it is saved. The camera
+    /// model keeps it for Last Photo (``CameraModel/sessionPhotos``).
+    @ObservationIgnored var didSave: @MainActor (SavedRecording) -> Void = { _ in }
+
     /// Whether the microphone question waits, because Siri, Shortcuts or the watch changed
     /// something while it hadn't been answered: they never raise the system's alert (decision V20).
     /// Ends when the person changes the mode or comes back to the app, which then asks.
@@ -274,8 +281,11 @@ public final class VideoModel {
                     try? FileManager.default.removeItem(at: movie.url)
                     throw .savingUnavailable
                 }
-                result = .saved(
-                    try await saver.save(movie, plan: plan, end: end, settings: settings, details: details, to: destination) { progress.yield($0) })
+                let saved = try await saver.save(
+                    movie, plan: plan, end: end, settings: settings, details: details, to: destination
+                ) { progress.yield($0) }
+                didSave(saved)
+                result = .saved(saved.withoutContents)
             } catch {
                 // A drive pulled out while the file was checked or signed is why that failed.
                 if recordingPlace.drive != nil { await readDrives() }
