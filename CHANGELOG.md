@@ -46,6 +46,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Help and website: a new Help topic, "The viewfinder is a preview", explains that the camera screen shows the live preview iOS processes, so a saved photo can differ in contrast, color, noise and sharpness; the camera screen topic and the topic on how HEIF and JPEG copies are developed link to it, and the support page answers it among its common questions (#351).
 - Website: the header and footer of every page link to the app's App Store page.
 - Website and Help: shorter wording on how email to the project is handled and where the site is hosted.
+- Website: the support page links to the App Store's page for rating or reviewing the app.
 - iPad: the shooting mode switch's capsule fits its words and is centered under the mode card, instead of taking the card's full width (#293).
 - Light Meter: VoiceOver reads the Metering mode in use as the Metering row's value (issue #306).
 - Localization: the translator comments in the code and in the string catalogs are the same, and `scripts/check-localization.sh` fails on one that differs (issue #290).

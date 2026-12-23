@@ -3938,7 +3938,7 @@ that commit. For a pull request the job checks out the merge with the base branc
 stops matching when the base branch changes a UI test input: update the branch and make a new
 proof.
 
-To make a proof, on the owner's Mac with Xcode 27.2 and the iOS and watchOS 27.2 Simulators
+To make a proof, on the owner's Mac with the newest Xcode installed there (27.2, the version CI uses, or later; an older Xcode is never kept just for the proof) and the iOS and watchOS 27.2 Simulators
 named in `build.yml`, in a clean checkout of the pull request's head commit, pushed:
 
 ```sh
