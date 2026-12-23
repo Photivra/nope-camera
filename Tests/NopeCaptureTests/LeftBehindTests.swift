@@ -177,8 +177,8 @@ struct LeftBehindTests {
         #expect(files.leftovers().isEmpty)
         for url in legacy { #expect(!Self.exists(url)) }
         let remaining = try Self.names(in: root)
-        // The app's three folders and the two folders made above.
-        #expect(remaining.count == others.count + 5)
+        // The app's four folders and the two folders made above.
+        #expect(remaining.count == others.count + 6)
         for name in others { #expect(remaining.contains(name)) }
         #expect(remaining.contains("NopeStaging"))
         #expect(remaining.contains("NopeShare"))

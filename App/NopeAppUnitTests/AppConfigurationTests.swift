@@ -180,8 +180,9 @@ struct AppConfigurationTests {
 
     /// A fresh install reads every setting as the package's built-in values gave 1.1.0, and the
     /// appearance as 1.1.0's Standard, but a HEIF copy is saved beside the RAW (the maintainer's
-    /// decision of 2026-12-23) and Lens Correction Instructions is on (the decision of
-    /// 2026-12-21); nothing is written to the store.
+    /// decision of 2026-12-23), Lens Correction Instructions is on (the decision of 2026-12-21) and
+    /// a video can finish saving while the device is locked (the decision of 2026-12-23); nothing
+    /// is written to the store.
     @Test func aFreshInstallReadsAs110() {
         let store = InMemorySettingsStore()
         let app = NopeSettings(store: store, configuration: .app)
@@ -192,6 +193,7 @@ struct AppConfigurationTests {
         expected.appearance = "standard"  // 1.1.0's identifier was never empty: Standard
         expected.save.setFormat(.heif, isSelected: true)
         expected.save.metadata.set(.lensCorrections, isOn: true, outsideRemoveAll: [.lensCorrections])
+        expected.video.finishesSavingWhileLocked = true
         #expect(FactorySettings(app) == expected)
         #expect(FactorySettings(app) == FactorySettingsConfig.values)
         #expect(app.theme == .standard)
