@@ -54,15 +54,16 @@ struct MovieMetadataPlanTests {
         (
             .exposureSettings,
             [
-                "camera.focal_length.35mm_equivalent", "camera.framereadouttimeinmicroseconds", "camera.iso_sensitivity",
-                "camera.lens_irisfnumber", "camera.shutter_speed_angle", "camera.shutter_speed_time", "camera.white_balance",
+                "camera.focal_length.35mm_equivalent", "camera.framereadouttimeinmicroseconds", "camera.lens_irisfnumber",
+                "org.smpte.rdd18.camera.isosensitivity", "org.smpte.rdd18.camera.shutterspeed_angle",
+                "org.smpte.rdd18.camera.shutterspeed_time", "org.smpte.rdd18.camera.whitebalance",
             ]
         ), (.systemVersion, ["software"]), (.appNameAndVersion, ["software"]), (.nameAndCopyright, ["author", "copyright"]),
         (.lensCorrections, []), (.makerNotes, []),
     ])
     func eachSwitchKeepsItsOwnKeys(item: MetadataItem, keys: [String]) {
         let plan = Self.plan([item])
-        let full = keys.map { "com.apple.quicktime.\($0)" }
+        let full = keys.map { $0.hasPrefix("org.") ? $0 : "com.apple.quicktime.\($0)" }
         #expect(plan.keptKeys.sorted() == full.sorted())
         #expect(plan.allowlist().items.sorted() == full.map { "mdta:\($0)" }.sorted())
         #expect(plan.allowlist().timedKeys.isEmpty && !plan.allowlist().allowsHeaderDates)
@@ -71,7 +72,7 @@ struct MovieMetadataPlanTests {
     /// The white balance tables ProRes RAW is developed with stay whatever the switches say.
     @Test func rawKeepsWhatDevelopingNeeds() {
         let keys = Self.plan([], codec: .proResRAW).keptKeys
-        #expect(keys.count == 2 && keys.allSatisfy { $0.hasPrefix("com.apple.quicktime.white_balance_by_cct.") })
+        #expect(keys.count == 2 && keys.allSatisfy { $0.hasPrefix("com.apple.proresraw.whitebalance.bycct.") })
         #expect(Self.plan([], codec: .proRes422HQ).keptKeys.isEmpty)
     }
 

@@ -62,26 +62,28 @@ extension MovieMetadataField {
     /// allowlist").
     ///
     /// **Assumption:** which of these iOS writes, and where, is not documented; device check VS1
-    /// dumps a recording of each format. The names of the ISO, shutter, white balance and matrix
-    /// keys follow the pattern of the documented ones: `MovieMetadataKeyTests` in
-    /// `NopeCaptureTests` compares every name with AVFoundation's constant. A wrong name can only
+    /// dumps a recording of each format. The names are AVFoundation's constants, some of them SMPTE
+    /// RDD 18's and ProRes RAW's: `MovieMetadataMappingTests` in `NopeCaptureTests` compares every
+    /// one. A wrong name can only
     /// remove an item, never let one through.
     public static let catalog: [MovieMetadataField] = [
         location, creationDate, make, model, software, author, copyright,
         MovieMetadataField("com.apple.quicktime.camera.lens_model", .optional([.lensMakeAndModel])),
-        exposure("focal_length.35mm_equivalent"), exposure("lens_irisfnumber"), exposure("framereadouttimeinmicroseconds"),
-        exposure("iso_sensitivity"), exposure("shutter_speed_time"), exposure("shutter_speed_angle"),
-        exposure("white_balance"),
-        MovieMetadataField("com.apple.quicktime.white_balance_by_cct.color_matrices", .needed(.proResRAW)),
-        MovieMetadataField("com.apple.quicktime.white_balance_by_cct.white_balance_factors", .needed(.proResRAW)),
+        exposure("com.apple.quicktime.camera.focal_length.35mm_equivalent"),
+        exposure("com.apple.quicktime.camera.lens_irisfnumber"),
+        exposure("com.apple.quicktime.camera.framereadouttimeinmicroseconds"),
+        exposure("org.smpte.rdd18.camera.isosensitivity"), exposure("org.smpte.rdd18.camera.shutterspeed_time"),
+        exposure("org.smpte.rdd18.camera.shutterspeed_angle"), exposure("org.smpte.rdd18.camera.whitebalance"),
+        MovieMetadataField("com.apple.proresraw.whitebalance.bycct.colormatrices", .needed(.proResRAW)),
+        MovieMetadataField("com.apple.proresraw.whitebalance.bycct.whitebalancefactors", .needed(.proResRAW)),
     ]
 
     /// A camera value kept with the exposure settings.
     ///
-    /// - Parameter name: The key after `com.apple.quicktime.camera.`.
+    /// - Parameter key: The key.
     /// - Returns: The field.
-    private static func exposure(_ name: String) -> MovieMetadataField {
-        MovieMetadataField("com.apple.quicktime.camera.\(name)", .optional([.exposureSettings]))
+    private static func exposure(_ key: String) -> MovieMetadataField {
+        MovieMetadataField(key, .optional([.exposureSettings]))
     }
 }
 

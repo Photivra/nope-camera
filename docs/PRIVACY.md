@@ -885,12 +885,11 @@ File, covers photos and videos, with the same defaults: Remove All Optional Deta
 video holds only what it needs to play.
 
 The allowlist is `MovieMetadataPolicy.documented` (`MovieMetadataField.catalog`). Its items are
-QuickTime metadata keys, in the movie or in one of its tracks; each starts with
-`com.apple.quicktime.`.
+QuickTime metadata keys, in the movie or in one of its tracks. A name in the table starts with
+`com.apple.quicktime.`, except those written with `org.smpte.` or `com.apple.proresraw.`.
 
-**Assumption:** which of these iOS writes into a recording, and under which names, comes from
-AVFoundation's constants and public descriptions of files, not yet from a recording checked on an
-iPhone (device check VS1). A wrong name removes an item; it can't let one through.
+**Assumption:** which of these iOS writes into a recording is not yet known from a recording checked
+on an iPhone (device check VS1). The names are those of AVFoundation's constants. A wrong name removes an item; it can't let one through.
 
 | Item | In a video | Written by |
 |---|---|---|
@@ -899,11 +898,11 @@ iPhone (device check VS1). A wrong name removes an item; it can't let one throug
 | Time zone | The offset from UTC after that date, and the times in the movie's own headers, which are in UTC | The app; iOS |
 | Camera make and model | `make`, `model` | iOS |
 | Lens make and model | `camera.lens_model` | iOS |
-| Exposure settings | `camera.focal_length.35mm_equivalent`, `camera.lens_irisfnumber`, `camera.framereadouttimeinmicroseconds`, `camera.iso_sensitivity`, `camera.shutter_speed_time`, `camera.shutter_speed_angle`, `camera.white_balance` | iOS |
+| Exposure settings | `camera.focal_length.35mm_equivalent`, `camera.lens_irisfnumber`, `camera.framereadouttimeinmicroseconds`, `org.smpte.rdd18.camera.isosensitivity`, `org.smpte.rdd18.camera.shutterspeed_time`, `org.smpte.rdd18.camera.shutterspeed_angle`, `org.smpte.rdd18.camera.whitebalance` | iOS |
 | iOS version / app name and version | `software`, as a photo's `Software` tag | The app |
 | Your name and copyright | `author`, `copyright`, only when entered | The app |
 | Lens correction instructions | ProRes RAW only: whether the file keeps the lens's correction data (**assumption**, VS1). The picture is never corrected either way | iOS |
-| Needed to develop ProRes RAW, always kept | `white_balance_by_cct.color_matrices`, `white_balance_by_cct.white_balance_factors` | iOS |
+| Needed to develop ProRes RAW, always kept | `com.apple.proresraw.whitebalance.bycct.colormatrices`, `com.apple.proresraw.whitebalance.bycct.whitebalancefactors` | iOS |
 
 Sub-second time, the exact model for RAW editors and maker notes have no counterpart in a video.
 
