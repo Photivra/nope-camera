@@ -271,6 +271,34 @@
     "title": "Shooting Modes",
     "place": "Camera"
   },
+  "settings.video": {
+    "title": "Video",
+    "place": "Camera"
+  },
+  "settings.video.format": {
+    "title": "Format",
+    "place": "Camera › Video"
+  },
+  "settings.video.resolution": {
+    "title": "Resolution",
+    "place": "Camera › Video"
+  },
+  "settings.video.frameRate": {
+    "title": "Frame Rate",
+    "place": "Camera › Video"
+  },
+  "settings.video.stabilization": {
+    "title": "Stabilization",
+    "place": "Camera › Video"
+  },
+  "settings.video.sound": {
+    "title": "Sound",
+    "place": "Camera › Video"
+  },
+  "settings.video.redFrame": {
+    "title": "Red Frame While Recording",
+    "place": "Camera › Video"
+  },
   "settings.showSteadyHint": {
     "title": "Show Steady Hint",
     "place": "Screen"

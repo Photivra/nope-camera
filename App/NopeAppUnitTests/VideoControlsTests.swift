@@ -122,6 +122,18 @@ struct VideoControlsTests {
         #expect(VideoText.name(of: .hd1080) == "1080p")
     }
 
+    @Test func theLineEndsWithTheTimeLeft() throws {
+        let english = Locale(identifier: "en_US")
+        #expect(VideoText.timeLeft(2400, locale: english) == "40\u{A0}min\u{A0}left")
+        #expect(VideoText.timeLeft(11_459, locale: english) == "3\u{A0}hr,\u{A0}10\u{A0}min\u{A0}left", "whole minutes, never rounded up")
+        for seconds in [0, 59.9] {
+            #expect(VideoText.timeLeft(seconds, locale: english) == "Less\u{A0}than\u{A0}1\u{A0}min\u{A0}left")
+        }
+        #expect(!VideoText.timeLeft(.infinity, locale: english).isEmpty)
+        let plan = try #require(Self.plan(.appleLogProRes))
+        #expect(VideoText.formatLine(plan, secondsLeft: 0).hasPrefix("Apple Log · ProRes · 4K · 30 fps · Less"))
+    }
+
     // MARK: - Results
 
     @Test(arguments: RecordingError.allCases)

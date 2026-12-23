@@ -1,0 +1,110 @@
+import Foundation
+import NopeCore
+
+// The groups and rows of Settings › Video, in the order the page draws them (issue #22;
+// docs/design/release-1.3-ux.md, section 6). The page (`VideoSettingsView`) draws its rows from
+// here, so the order, and which rows this device shows, are values a unit test reads. App logic
+// under the coverage gate (App/NopeUI/Logic/).
+
+/// The groups and rows of Settings › Video, in order.
+///
+/// A row is shown when ``SettingsSearch/Availability/offers(_:)`` says it is offered, the same
+/// answer search uses. A group with no row to show is left out, with its heading.
+///
+/// To add a row:
+/// 1. add its identifier to ``SettingsID``, with ``SettingsPage/video`` as its page, and its title
+///    and keywords to ``SettingsText``;
+/// 2. add it here, at its place in its group (the design's table has the order);
+/// 3. draw it in `VideoSettingsView`'s `row(_:)`;
+/// 4. where a device may not have it, add what decides that to ``SettingsSearch/Availability``;
+/// 5. name it in the Help topic `manual/en-US/video-settings.md` and in `manual/settings.json`.
+///
+/// A row that needs more than one control opens a page of its own, a ``SettingsPage`` like
+/// ``SettingsPage/videoFormat``; nothing is deeper than Settings › Video › a page.
+enum VideoSettingsRows {
+    /// A group of the page, named for what its rows decide (string VT85).
+    enum Group: CaseIterable {
+        /// What is recorded: Format, Resolution, Frame Rate, Stabilization, Also Save Unmodified,
+        /// Timecode.
+        case whatIsRecorded
+        /// Sound: Sound, Microphone, Headphone Monitoring.
+        case sound
+        /// Where it is saved: Record To, Clip Names.
+        case whereItIsSaved
+        /// Other ways to record: Time-lapse, Photo While Recording, Slow Motion Playback.
+        case otherWays
+        /// On the screen only: Viewfinder Look, Frame Guides, False Color, Show Timecode, Red Frame
+        /// While Recording. Nothing here is recorded, as the group's note says.
+        case onTheScreenOnly
+        /// Apple Watch: Watch Haptics.
+        case appleWatch
+    }
+
+    /// Every row a group can hold, in order.
+    ///
+    /// - Parameter group: The group.
+    /// - Returns: Its rows; none for a group whose settings aren't built yet.
+    static func all(in group: Group) -> [SettingsID] {
+        switch group {
+        case .whatIsRecorded: [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization]
+        case .sound: [.videoSound]
+        case .whereItIsSaved: []
+        case .otherWays: []
+        case .onTheScreenOnly: [.videoRedFrame]
+        case .appleWatch: []
+        }
+    }
+
+    /// The rows of a group this device shows, in order.
+    ///
+    /// - Parameters:
+    ///   - group: The group.
+    ///   - availability: What this device and screen offer.
+    /// - Returns: The rows.
+    static func rows(in group: Group, availability: SettingsSearch.Availability) -> [SettingsID] {
+        all(in: group).filter(availability.offers)
+    }
+
+    /// The groups with a row to show, in order.
+    ///
+    /// - Parameter availability: What this device and screen offer.
+    /// - Returns: The groups.
+    static func groups(availability: SettingsSearch.Availability) -> [Group] {
+        Group.allCases.filter { !rows(in: $0, availability: availability).isEmpty }
+    }
+}
+
+extension SettingsSearch.Availability {
+    /// The availability with what Settings › Video offers for the lens it shows, so the page and
+    /// search agree.
+    ///
+    /// - Parameter choices: The lens's choices (`VideoModel.choices(for:settings:)`), or `nil` where
+    ///   the camera can't record video, or hasn't said yet.
+    /// - Returns: The availability.
+    func withVideo(_ choices: VideoChoices?) -> Self {
+        var result = self
+        result.offersVideo = choices != nil
+        result.hasVideoFormat = choices?.plan != nil
+        result.offersVideoStabilization = choices?.offersStabilization ?? false
+        return result
+    }
+}
+
+extension SettingsSearch {
+    /// The choice of Settings › Shooting Modes › Camera to name beside search results that are for
+    /// what the camera doesn't offer now (string VT65), or `nil` when none is: a video setting
+    /// found in Photo Only, or a photo setting found in Video Only. The settings stay where they
+    /// are; the note says why they change nothing on the camera.
+    ///
+    /// - Parameters:
+    ///   - items: The settings found.
+    ///   - offer: What the camera offers (`NopeSettings.cameraModeOffer`).
+    /// - Returns: The choice in use, or `nil`.
+    static func offerToName(for items: [SettingsID], offer: CameraModeOffer) -> CameraModeOffer? {
+        switch offer {
+        case .photoAndVideo: nil
+        case .photoOnly: items.contains { $0 == .video || $0.page == .video } ? offer : nil
+        case .videoOnly: items.contains { $0.group == .photos || $0 == .fastShutter } ? offer : nil
+        }
+    }
+}
