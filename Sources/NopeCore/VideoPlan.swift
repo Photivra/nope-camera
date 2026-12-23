@@ -43,8 +43,12 @@ public struct VideoPlan: Equatable, Sendable {
     /// The camera's option: format, size and ranges.
     public let option: VideoFormatOption
 
-    /// The frame rate, in frames per second: one of the option's.
+    /// The camera's frame rate, in frames per second: one of the option's. In a time-lapse it is
+    /// the nearest to the playback rate, and only some of its frames are recorded.
     public let frameRate: Int
+
+    /// The time-lapse, or `nil` for a recording of every frame.
+    public let timeLapse: TimeLapse?
 
     /// Whether stabilization is on.
     public let stabilizes: Bool
@@ -63,6 +67,10 @@ public struct VideoPlan: Equatable, Sendable {
     /// The format.
     public var format: VideoFormat { option.format }
 
+    /// The rate the file plays at, in frames per second: the rate recorded, also for slow motion
+    /// (decision V16), and a time-lapse's playback rate. The timecode counts at it.
+    public var fileFrameRate: Int { timeLapse?.playbackRate ?? frameRate }
+
     /// Works out the next recording.
     ///
     /// The format is the person's where the lens has it and the storage can take it. Otherwise it
@@ -70,7 +78,7 @@ public struct VideoPlan: Equatable, Sendable {
     /// Without a choice it is the first of the app's
     /// ``VideoOptions/preferredFormats`` that can be recorded, else the least processed. The size
     /// is the person's, else the format's largest; the frame rate the person's, else the format's
-    /// nearest, the lower of two as near.
+    /// nearest, the lower of two as near. A time-lapse asks for its playback rate instead.
     ///
     /// - Parameters:
     ///   - settings: The person's choices.
@@ -88,15 +96,17 @@ public struct VideoPlan: Equatable, Sendable {
         let formats = VideoFormat.allCases.filter { format in usable.contains { $0.format == format } }
         let format = Self.format(chosen: settings.format, from: formats, preferred: app.preferredFormats)
         let sizes = usable.filter { $0.format == format }
+        let timeLapse = TimeLapse(settings)
         guard
             let option = sizes.first(where: { $0.resolution == settings.resolution })
                 ?? sizes.max(by: { $0.dimensions.pixelCount < $1.dimensions.pixelCount }),
-            let rate = Self.nearest(to: settings.frameRate, in: option.frameRates)
+            let rate = Self.nearest(to: timeLapse?.playbackRate ?? settings.frameRate, in: option.frameRates)
         else { return nil }
         self.option = option
+        self.timeLapse = timeLapse
         frameRate = rate
         stabilizes = settings.stabilizes && option.supportsStabilization
-        recordsSound = settings.recordsSound && microphoneIsAllowed && !settings.isTimeLapse
+        recordsSound = settings.recordsSound && microphoneIsAllowed && timeLapse == nil
         soundChannels = settings.soundChannels
         replacesChosenFormat = settings.format != nil && settings.format != format
     }
@@ -238,9 +248,14 @@ extension VideoPlan {
     /// An estimate for ProRes 422 HQ: the encoder aims for this rate, and a frame can use up to
     /// about 10% more (the same paper). The sound, under 1% of it, isn't counted. ProRes RAW and
     /// HEVC have no figure yet: spike VS1 measures them on a device.
+    ///
+    /// A time-lapse uses one frame's bytes each interval; an automatic one has no fixed rate, so
+    /// nothing is said about it.
     public var estimatedBytesPerSecond: Double? {
         guard format.codec == .proRes422HQ else { return nil }
-        return Self.proRes422HQBitsPerPixel / 8 * Double(option.dimensions.pixelCount) * Double(frameRate)
+        let bytesPerFrame = Self.proRes422HQBitsPerPixel / 8 * Double(option.dimensions.pixelCount)
+        guard let timeLapse else { return bytesPerFrame * Double(frameRate) }
+        return timeLapse.interval.map { bytesPerFrame / $0 }
     }
 }
 

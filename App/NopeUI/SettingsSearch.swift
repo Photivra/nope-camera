@@ -150,6 +150,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoMicrophone = "settings.video.microphone"
     /// The Headphone Monitoring row, on Video, and its page.
     case videoMonitoring = "settings.video.monitoring"
+    /// The Time-lapse row, on Video, and its page.
+    case videoTimeLapse = "settings.video.timeLapse"
     /// The Viewfinder Look row, on Video while it records Log, and its page (issue #393).
     case videoViewfinderLook = "settings.video.viewfinderLook"
     /// Show Timecode, on Video.
@@ -305,8 +307,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
         case .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoTimecode,
-            .videoSound, .videoMicrophone, .videoMonitoring, .videoViewfinderLook, .videoShowTimecode, .videoRedFrame,
-            .videoWatchHaptics:
+            .videoSound, .videoMicrophone, .videoMonitoring, .videoTimeLapse, .videoViewfinderLook, .videoShowTimecode,
+            .videoRedFrame, .videoWatchHaptics:
             .video
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
         }
@@ -332,7 +334,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
         case .camera, .fastShutter, .focusOnFaces, .shootingModes, .video, .videoFormat, .videoResolution, .videoFrameRate,
-            .videoStabilization, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoViewfinderLook,
+            .videoStabilization, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoTimeLapse,
+            .videoViewfinderLook,
             .videoShowTimecode, .videoRedFrame, .videoWatchHaptics, .pinch, .showNoRAWOnLensButtons, .shutterSound:
             .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
@@ -401,6 +404,8 @@ enum SettingsPage: String, Hashable, CaseIterable {
     case videoMicrophone = "settings.video.microphone"
     /// Headphone Monitoring, above Video.
     case videoMonitoring = "settings.video.monitoring"
+    /// Time-lapse, above Video.
+    case videoTimeLapse = "settings.video.timeLapse"
     /// Viewfinder Look, above Video (issue #393).
     case videoViewfinderLook = "settings.video.viewfinderLook"
     /// Watch Haptics, above Video.
@@ -782,6 +787,8 @@ enum SettingsText {
     static let videoMicrophone = LocalizedStringResource("Microphone", bundle: bundle, comment: "Row on the Video page in Settings, its page's title and its Voice Control name: which microphone records the sound of videos (issue #22).")
     /// "Headphone Monitoring".
     static let videoMonitoring = LocalizedStringResource("Headphone Monitoring", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, and the switch there: hear the sound being recorded in headphones (issue #22, string VT52).")
+    /// "Time-lapse".
+    static let videoTimeLapse = LocalizedStringResource("Time-lapse", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, the page's switch and their Voice Control name: records one frame every few seconds, so the video plays faster than life (issue #22).")
     /// "Viewfinder Look".
     static let videoViewfinderLook = LocalizedStringResource("Viewfinder Look", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, a menu in Manual Tools and its Voice Control name: how the camera shows Log video, as recorded or through a color table (issues #22 and #393, string VT86).")
     /// "Red Frame While Recording".
@@ -926,6 +933,7 @@ enum SettingsText {
         case .videoSound: videoSound
         case .videoMicrophone: videoMicrophone
         case .videoMonitoring: videoMonitoring
+        case .videoTimeLapse: videoTimeLapse
         case .videoViewfinderLook: videoViewfinderLook
         case .videoShowTimecode: VideoTimecodeText.showTimecode
         case .videoRedFrame: videoRedFrame
@@ -1030,7 +1038,7 @@ enum SettingsText {
         case .videoResolution:
             LocalizedStringResource("Search keywords: Video Resolution", defaultValue: "video, size, 4K, 1080p, HD, open gate", bundle: bundle, comment: "Settings search keywords for the video Resolution, separated by commas. Not shown on screen (issue #22).")
         case .videoFrameRate:
-            LocalizedStringResource("Search keywords: Video Frame Rate", defaultValue: "video, fps, frames per second, 24, 25, 30, 60, 120", bundle: bundle, comment: "Settings search keywords for the video Frame Rate, separated by commas. Not shown on screen (issue #22).")
+            LocalizedStringResource("Search keywords: Video Frame Rate", defaultValue: "video, fps, frames per second, 24, 25, 30, 60, 120, 240, slow motion, slo-mo", bundle: bundle, comment: "Settings search keywords for the video Frame Rate, separated by commas. Not shown on screen: include the words people use for slow motion (issue #22).")
         case .videoStabilization:
             LocalizedStringResource("Search keywords: Video Stabilization", defaultValue: "video, steady, shake, stabilisation", bundle: bundle, comment: "Settings search keywords for video Stabilization, separated by commas. Not shown on screen: include other spellings (issue #22).")
         case .videoTimecode, .videoShowTimecode:
@@ -1041,6 +1049,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Video Microphone", defaultValue: "video, audio, sound, mic, input, gain, level, stereo, mono, channels, USB, Bluetooth", bundle: bundle, comment: "Settings search keywords for the Microphone of videos, separated by commas. Not shown on screen (issue #22).")
         case .videoMonitoring:
             LocalizedStringResource("Search keywords: Headphone Monitoring", defaultValue: "video, audio, sound, listen, monitor, volume, earphones, AirPods", bundle: bundle, comment: "Settings search keywords for Headphone Monitoring, separated by commas. Not shown on screen (issue #22). AirPods is a name.")
+        case .videoTimeLapse:
+            LocalizedStringResource("Search keywords: Time-lapse", defaultValue: "video, timelapse, time lapse, interval, speed up, fast motion", bundle: bundle, comment: "Settings search keywords for Time-lapse, separated by commas. Not shown on screen: include other spellings (issue #22).")
         case .videoViewfinderLook:
             LocalizedStringResource("Search keywords: Viewfinder Look", defaultValue: "video, LUT, table, .cube, DaVinci Resolve, Log, Rec. 709, contrast, flat, preview", bundle: bundle, comment: "Settings search keywords for Viewfinder Look, separated by commas. Not shown on screen (issue #393). LUT, .cube, DaVinci Resolve, Log and Rec. 709 are names.")
         case .videoWatchHaptics:
@@ -1442,8 +1452,8 @@ enum SettingsSearch {
             case .shutterSound: offersShutterSoundRow
             case .lastPhotoOpens: offersLastPhotoOpens
             case .lightMeter, .matchYourMeter: offersLightMeter
-            case .video, .videoFormat, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoShowTimecode,
-                .videoRedFrame:
+            case .video, .videoFormat, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoTimeLapse,
+                .videoShowTimecode, .videoRedFrame:
                 offersVideo
             case .videoResolution, .videoFrameRate: hasVideoFormat
             case .videoStabilization: offersVideoStabilization

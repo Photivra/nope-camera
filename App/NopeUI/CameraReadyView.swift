@@ -381,7 +381,8 @@ struct CameraReadyView: View {
         if model.video.isOn {
             // While a recording is being finished the button is dimmed, and what it does next is
             // start one.
-            return model.video.state.isActive && model.video.state != .stopping ? .stopRecording : .record
+            return model.video.state.isActive && model.video.state != .stopping
+                ? .stopRecording : .record(isTimeLapse: model.video.plan?.timeLapse != nil)
         }
         if isSeriesRunning, model.drive.burstProgress?.start != .held { return .stop }
         if !model.astro.isOn, case .timer(let delay) = model.drive.mode { return .timer(seconds: delay.seconds) }
@@ -886,7 +887,9 @@ struct CameraReadyView: View {
         if model.video.isOn || model.video.state == .saving {
             RecordingStatusView(
                 state: model.video.state, saveStep: model.video.saveStep,
-                timecode: model.video.settings.showsTimecode ? model.video.details?.timecode : nil)
+                // A time-lapse's timecode counts the file's frames, not the time that passes.
+                timecode: model.video.settings.showsTimecode && model.video.plan?.timeLapse == nil
+                    ? model.video.details?.timecode : nil)
         } else if let format = model.captureFormat,
             FormatChip.isShown(for: format, showsControls: showsControls, showsProcessedMarker: settings.showsProcessedMarker)
         {

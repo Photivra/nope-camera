@@ -81,7 +81,7 @@ public struct RecordingSaver: RecordingSaving {
         progress: @escaping @Sendable (RecordingSaveStep) -> Void
     ) async throws(RecordingError) -> SavedRecording {
         defer { try? FileManager.default.removeItem(at: movie.url) }
-        let prepared = try await preparer.prepare(movie.url, plan: details)
+        let prepared = try await preparer.prepare(movie.url, plan: details, selection: movie.selection)
         defer { try? FileManager.default.removeItem(at: prepared.url) }
         var file = prepared.url, byteCount = prepared.byteCount, signature = RecordingSignature.off
         let copy = prepared.url.deletingLastPathComponent()
@@ -100,9 +100,10 @@ public struct RecordingSaver: RecordingSaving {
         }
         let name = ClipName.base(for: prepared.inventory, neutral: settings.neutralFileNames)
         try await library.add(file, named: "\(name).mov")
+        let selection = prepared.isUnevenlySpaced ? nil : movie.selection
         return SavedRecording(
-            duration: movie.duration, byteCount: Int64(byteCount), plan: plan, end: end, signature: signature,
-            isMissingTimecode: !prepared.hasPlannedTimecode)
+            duration: selection?.duration ?? movie.duration, byteCount: Int64(byteCount), plan: plan, end: end, signature: signature,
+            isMissingTimecode: !prepared.hasPlannedTimecode, isUnevenlySpaced: prepared.isUnevenlySpaced)
     }
 
     /// Writes the signed copy and checks it.

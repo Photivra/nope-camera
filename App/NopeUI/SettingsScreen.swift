@@ -404,6 +404,8 @@ public struct SettingsScreen: View {
             MicrophoneSettingsView(settings: settings, camera: camera)
         case .videoMonitoring:
             HeadphoneMonitoringView(settings: settings, camera: camera)
+        case .videoTimeLapse:
+            TimeLapseSettingsView(settings: settings, camera: camera)
         case .videoViewfinderLook:
             if let viewfinderTables {
                 ViewfinderLookSettingsView(settings: settings, tables: viewfinderTables)

@@ -509,6 +509,7 @@ The only files excluded are hardware adapters listed in `scripts/coverage-exclus
 | `Sources/NopeCapture/SystemCameraAuthorization.swift` | Requesting access shows a system prompt | On-device check |
 | `Sources/NopeCapture/SystemCaptureHardware.swift` | The capture session, camera input and photo output need camera hardware | On-device check |
 | `Sources/NopeCapture/SystemLiveView.swift` | The live analysis video output and the readout's key-value observations need a running camera | On-device check |
+| `Sources/NopeCapture/SystemTimeLapse.swift` | A time-lapse's video output needs a running camera | On-device check ("Slow motion and time-lapse on a device") |
 | `Sources/NopeCapture/SystemSound.swift` | The audio session, the level meter's audio output and the headphones need a microphone and an audio route | On-device check ("Sound for video on a device") |
 | `Sources/NopeCapture/PreviewRotation.swift` | `AVCaptureDevice.RotationCoordinator` needs a camera device | On-device check |
 | `Sources/NopeSigning/SecureEnclaveSigningKey.swift` | The Simulator has no Secure Enclave (the key, its signing and `SecureEnclaveKeyProvider`) | On-device check |
@@ -7261,6 +7262,31 @@ Not run yet: every line is an open question or an assumption until it is (spikes
 9. **Haptics** at a recording's start and stop are felt with Sound on; note whether the microphone
    records them.
 10. **Energy** in Video with Sound on, with and without monitoring.
+
+### Slow motion and time-lapse on a device (issue #22, to be run)
+
+Not run yet: every line is an open question or an assumption until it is (spike VS12 of the 1.3.0
+plan). Use an iPhone with the app in Video.
+
+1. **Frame rates.** For each lens and format, whether 120 and 240 fps are listed, and at which sizes.
+   Record ten seconds at each: the file's rate, that no frame is missing, and whether it has sound.
+2. **Slow motion in Photos.** Whether Photos plays a 120 or 240 fps file at normal speed, and whether
+   any documented way lets an app mark one as slow motion. Until one is found, Slow Motion Playback has
+   no row in Settings.
+3. **A time-lapse in each format** (Apple Log and Apple Log 2 in ProRes and HEVC, standard video): the
+   camera starts, with the histogram on and off (a second video data output), and an editor reads the
+   same color tags and bit depth as from a normal recording of that format.
+4. **Upright, sideways and on the front camera,** a time-lapse plays the right way up, and not mirrored.
+5. **Every frame is there.** A clock with seconds, at 0.5, 1 and 2 seconds for five minutes: one frame
+   an interval, none twice, none missing. The encoder must not hold the camera's frames back.
+6. **Automatic.** Under ten minutes every frame is kept. After 25 minutes the video is evenly spaced
+   and plays for 20 to 40 seconds at 30 fps. Compare the picture of an HEVC frame with one of a
+   recording at a fixed interval: each frame is encoded on its own at the system's recommended bit
+   rate, which may be too low.
+7. **One hour at 1 second:** the device's heat and battery use, that the screen stays on and dims, and
+   that touching it brings the brightness back.
+8. **Ends.** Leaving the app, a call, and nearly full storage each leave a saved video that plays, with
+   the reason shown.
 
 ### Container scan (issue #135)
 

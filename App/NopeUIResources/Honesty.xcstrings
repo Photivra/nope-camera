@@ -1432,6 +1432,10 @@
       "comment" : "Summary line in the photo details: a RAW file, one frame of the sensor's data, and one copy (the placeholder is its format, such as HEIF) that the app developed from it. RAW is a file format name. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
+    "Records single frames, one at each interval, into one video that plays faster than life. It records no sound." : {
+      "comment" : "Explains the Time-lapse switch in Settings (issue #22, decisions V17 and V36). Must not claim more than the English. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "Red on black, to keep your eyes used to the dark. Night Mode doesn't change the screen's brightness." : {
       "comment" : "Explains the Night Mode switch. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English: Keep Screen On and interval shooting may dim the screen, Night Mode doesn't. Draft wording for the Honesty review (issue #97). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
@@ -1578,6 +1582,10 @@
     },
     "Sound is recorded as the microphones give it, with no noise or wind removal." : {
       "comment" : "Explanation of the Sound switch in Settings › Video (string VT16). Honesty wording: says only what the app leaves off, never that the sound is unprocessed. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "Spaces the frames by how long you record. A recording longer than 10 minutes plays for 20 to 50 seconds." : {
+      "comment" : "Under the interval of a time-lapse in Settings while it is Automatic (issue #22). The times follow from how many frames the app keeps. Must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Spread two fingers on the picture for the next longer lens, or pinch for the next wider one. Photivra Nope Camera never enlarges or crops the picture." : {
@@ -1814,6 +1822,10 @@
       "comment" : "Footer of the first section of the About screen, under Built from Commit. GitHub is a product name; keep it unchanged. Must not claim more than the English: the commit is what the build recorded, not proof of what is installed. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "The time-lapse isn't evenly spaced: its beginning plays slower than its end. The copy that evens it out couldn't be made." : {
+      "comment" : "Shown after a time-lapse with the Automatic interval was saved with all its frames, for example because there was no room for the evenly spaced copy (issue #22). Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "The video has no timecode: it couldn't be added." : {
       "comment" : "Shown after a video was saved without its timecode, for example because there was no room for the copy that adds it (issue #22). The video itself is complete. Draft for the Honesty review.",
       "extractionState" : "manual"
@@ -1904,6 +1916,18 @@
     },
     "Time-lapse records no sound." : {
       "comment" : "In Settings › Video, under Sound while Time-lapse is on (string VT90).",
+      "extractionState" : "manual"
+    },
+    "Time-lapse Saved Unevenly Spaced" : {
+      "comment" : "Title of the banner on the camera when a time-lapse with the Automatic interval was saved with all its frames, not evenly spaced (issue #22). A sentence under it says why. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "Time-lapse, 1 frame every %@" : {
+      "comment" : "First value on the camera's video format line while Time-lapse is on, such as \"Time-lapse, 1 frame every 2 s\" (issue #22, string VT60). The value is a time, written by the system. Keep it short.",
+      "extractionState" : "manual"
+    },
+    "Time-lapse, automatic interval" : {
+      "comment" : "First value on the camera's video format line while Time-lapse is on and the app chooses how far apart the frames are (issue #22). Keep it short.",
       "extractionState" : "manual"
     },
     "To change what the next photos hold, open Details in Each File in Settings. The files of this photo stay as they are." : {

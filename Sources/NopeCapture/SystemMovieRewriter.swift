@@ -83,12 +83,19 @@ public struct SystemMovieRewriter: MovieRewriting {
     /// - Throws: AVFoundation's error, or ``Failure/refused``.
     private static func copy(_ source: URL, to target: URL, as rewrite: MovieRewrite) async throws {
         let asset = AVURLAsset(url: source, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
-        let duration = try await asset.load(.duration)
+        let selection = rewrite.selection
+        let duration =
+            if let selection {
+                CMTime(value: CMTimeValue(selection.frames.count), timescale: CMTimeScale(selection.playbackRate))
+            } else {
+                try await asset.load(.duration)
+            }
         let reader = try AVAssetReader(asset: asset)
         let writer = try AVAssetWriter(outputURL: target, fileType: .mov)
         writer.metadata =
             MovieMetadataMapping.kept(try await asset.load(.metadata), for: rewrite) + MovieMetadataMapping.items(rewrite.items)
         var copies: [TrackCopy] = []
+        var selectors: [FrameSelector] = []
         for track in try await asset.load(.tracks) where [.video, .audio].contains(track.mediaType) {
             // Without output settings the samples are handed on as they are.
             let output = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
@@ -102,7 +109,14 @@ public struct SystemMovieRewriter: MovieRewriting {
             try require(reader.canAdd(output) && writer.canAdd(input))
             reader.add(output)
             writer.add(input)
-            copies.append(TrackCopy(to: input) { output.copyNextSampleBuffer() })
+            if let selection, track.mediaType == .video {
+                input.mediaTimeScale = CMTimeScale(selection.playbackRate)
+                let selector = FrameSelector(selection) { output.copyNextSampleBuffer() }
+                selectors.append(selector)
+                copies.append(TrackCopy(to: input, next: selector.next))
+            } else {
+                copies.append(TrackCopy(to: input) { output.copyNextSampleBuffer() })
+            }
         }
         if let timecode = rewrite.timecode {
             var sample = TimecodeSample.make(timecode, duration: duration)
@@ -128,7 +142,8 @@ public struct SystemMovieRewriter: MovieRewriting {
         }
         writer.endSession(atSourceTime: duration)
         await writer.finishWriting()
-        // A copy cut short by either side is not a copy.
+        // A copy cut short by either side is not a copy, nor is one without a frame it should have.
+        try require(selectors.allSatisfy(\.isComplete))
         try require(reader.status == .completed, else: reader.error)
         try require(writer.status == .completed, else: writer.error)
     }

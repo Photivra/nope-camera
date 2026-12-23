@@ -1,0 +1,211 @@
+import AVFoundation
+@_spi(NopeInternals) import NopeCore
+import Testing
+
+@testable import NopeCapture
+
+/// A time-lapse's file, written from frames made here. Functional tests, as for the rewriter: only
+/// the system's writer and reader show which frames a file holds and when they play. Which frames
+/// are due is unit-tested in `NopeCoreTests` (`TimeLapseTests`).
+struct TimeLapseWriterTests {
+    static let settings: [String: Any] = [
+        AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoWidthKey: 64, AVVideoHeightKey: 64,
+    ]
+
+    /// A camera frame at a time, in seconds.
+    static func frame(at seconds: Double) throws -> CMSampleBuffer {
+        var pixels: CVPixelBuffer?
+        CVPixelBufferCreate(nil, 64, 64, kCVPixelFormatType_32BGRA, nil, &pixels)
+        let buffer = try #require(pixels)
+        let timing = CMSampleTimingInfo(
+            duration: CMTime(value: 1, timescale: 30), presentationTimeStamp: CMTime(seconds: seconds, preferredTimescale: 600),
+            decodeTimeStamp: .invalid)
+        return try CMSampleBuffer(
+            imageBuffer: buffer, formatDescription: CMVideoFormatDescription(imageBuffer: buffer), sampleTiming: timing)
+    }
+
+    /// A writer into a new file.
+    static func writer(
+        _ url: URL, interval: Double? = 2, rate: Int = 25, settings: [String: Any] = settings, rotation: Double = 0,
+        freeBytes: @escaping () -> Int64? = { nil }
+    ) -> TimeLapseWriter? {
+        let timeLapse = TimeLapse(interval: interval, playbackRate: rate)
+        return TimeLapseWriter(
+            url, timeLapse: timeLapse, cameraFrameRate: 1,
+            settings: TimeLapseWriter.videoSettings(settings, codec: .hevc, timeLapse: timeLapse), rotation: rotation,
+            metadata: [MovieMetadataItem(key: "com.apple.quicktime.author", text: "Ann")], freeBytes: freeBytes)
+    }
+
+    /// Free space a test changes.
+    final class Storage {
+        var free = TimeLapseWriter.reservedBytes
+    }
+
+    static func newFile() -> URL { FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).mov") }
+
+    static func finish(_ writer: TimeLapseWriter, end: RecordingEnd? = nil) async -> Result<RecordedMovie, RecordingError> {
+        await withCheckedContinuation { continuation in writer.finish(end: end) { continuation.resume(returning: $0) } }
+    }
+
+    /// Appends a frame, again while the encoder isn't ready for it.
+    static func append(_ seconds: Double, to writer: TimeLapseWriter, isDue: Bool = true) async throws -> TimeLapseWriter.Step {
+        let frame = try frame(at: seconds)
+        for _ in 0..<1000 {
+            let step = writer.append(frame)
+            if !isDue || step != .skipped { return step }
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        return .skipped
+    }
+
+    /// The times a movie's frames play at, in frames of its rate.
+    static func times(_ url: URL, rate: Int) async throws -> [Double] {
+        let asset = AVURLAsset(url: url)
+        let track = try #require(try await asset.loadTracks(withMediaType: .video).first)
+        let reader = try AVAssetReader(asset: asset)
+        let output = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
+        reader.add(output)
+        reader.startReading()
+        var times: [Double] = []
+        while let sample = output.copyNextSampleBuffer() {
+            if sample.numSamples > 0 { times.append((sample.presentationTimeStamp.seconds * Double(rate)).rounded()) }
+        }
+        return times
+    }
+
+    /// One frame every two seconds plays 25 a second, upright and with its details.
+    @Test func theFramesThatAreDuePlayOneAfterTheOther() async throws {
+        let url = Self.newFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let writer = try #require(Self.writer(url, rotation: 90))
+        for second in 0..<10 {
+            let isDue = second.isMultiple(of: 2)
+            // The camera's clock doesn't start at zero.
+            #expect(try await Self.append(100 + Double(second), to: writer, isDue: isDue) == (isDue ? .written : .skipped))
+        }
+        let movie = try await Self.finish(writer).get()
+        #expect(movie.url == url && movie.duration == 0.2 && movie.byteCount > 0)
+        #expect(movie.systemEnd == nil && movie.selection == nil)
+        #expect(try await Self.times(url, rate: 25) == [0, 1, 2, 3, 4])
+        let asset = AVURLAsset(url: url)
+        let track = try #require(try await asset.loadTracks(withMediaType: .video).first)
+        #expect(try await track.load(.preferredTransform).b == 1)
+        #expect(try await asset.load(.metadata).contains { $0.identifier == .quickTimeMetadataAuthor })
+    }
+
+    /// One picture track and no fragments, which the read-back refuses.
+    @Test func theFileIsWhole() async throws {
+        let url = Self.newFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let writer = try #require(Self.writer(url))
+        #expect(try await Self.append(0, to: writer) == .written)
+        _ = try await Self.finish(writer).get()
+        let inventory = MovieInventory(reading: try MovieFile(url: url))
+        #expect(inventory.problems.isEmpty)
+        #expect(inventory.tracks.map(\.handler) == ["vide"])
+        #expect(!inventory.boxes.contains { $0.contains("moof") || $0.contains("mvex") }, "no movie fragments")
+    }
+
+    @Test func aTimeLapseEndsBeforeTheStorageIsFull() async throws {
+        let url = Self.newFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let storage = Storage()
+        let writer = try #require(Self.writer(url, freeBytes: { storage.free }))
+        #expect(try await Self.append(0, to: writer) == .written)
+        storage.free -= 1
+        #expect(try await Self.append(2, to: writer) == .full(.storageFull))
+        let movie = try await Self.finish(writer, end: .storageFull).get()
+        #expect(movie.systemEnd == .storageFull)
+        #expect(try await Self.times(url, rate: 25) == [0])
+    }
+
+    /// Without a frame there is no recording.
+    @Test func nothingWrittenIsNoRecording() async throws {
+        for (end, error) in [(nil, RecordingError.recordingFailed), (RecordingEnd.storageFull, .storageFull)] {
+            let url = Self.newFile()
+            defer { try? FileManager.default.removeItem(at: url) }
+            let writer = try #require(Self.writer(url))
+            #expect(await Self.finish(writer, end: end) == .failure(error))
+            #expect(try Self.frameIsRefused(by: writer))
+        }
+    }
+
+    /// Whether a finished writer takes no more frames.
+    static func frameIsRefused(by writer: TimeLapseWriter) throws -> Bool { writer.append(try frame(at: 0)) == .full(nil) }
+
+    @Test func aFileThatCannotBeStartedIsRefused() throws {
+        #expect(Self.writer(URL(filePath: "/nowhere/a.mov")) == nil)
+        #expect(Self.writer(Self.newFile(), settings: [AVVideoCodecKey: "none", AVVideoWidthKey: 64, AVVideoHeightKey: 64]) == nil)
+    }
+
+    @Test func onlyAFullDiskIsCalledSo() {
+        let full = NSError(domain: AVFoundationErrorDomain, code: AVError.Code.diskFull.rawValue)
+        #expect(TimeLapseWriter.error(for: full) == .storageFull)
+        #expect(TimeLapseWriter.error(for: NSError(domain: "x", code: 1)) == .recordingFailed)
+        #expect(TimeLapseWriter.error(for: nil) == .recordingFailed)
+    }
+
+    /// HEVC holds no frame back, and an automatic time-lapse's frames stand alone; ProRes is as the
+    /// system recommends.
+    @Test func theEncoderKeepsFramesInOrder() throws {
+        let recommended: [String: Any] = [AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 5]]
+        func compression(_ settings: [String: Any], _ codec: VideoFormat.Codec, _ interval: Double?) -> [String: Any]? {
+            TimeLapseWriter.videoSettings(settings, codec: codec, timeLapse: TimeLapse(interval: interval, playbackRate: 30))[
+                AVVideoCompressionPropertiesKey] as? [String: Any]
+        }
+        let fixed = try #require(compression(recommended, .hevc, 2))
+        #expect(fixed[AVVideoAverageBitRateKey] as? Int == 5)
+        #expect(fixed[AVVideoAllowFrameReorderingKey] as? Bool == false && fixed[AVVideoMaxKeyFrameIntervalKey] == nil)
+        #expect(compression([:], .hevc, nil)?[AVVideoMaxKeyFrameIntervalKey] as? Int == 1)
+        #expect(compression(recommended, .proRes422HQ, nil)?.count == 1)
+    }
+
+    // MARK: - Leaving frames out
+
+    /// An automatic time-lapse's copy holds the chosen frames, unchanged, and a timecode as long.
+    @Test func aCopyKeepsTheChosenFrames() async throws {
+        let url = Self.newFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let writer = try #require(Self.writer(url, interval: nil))
+        for index in 0..<6 { #expect(try await Self.append(Double(index), to: writer) == .written) }
+        _ = try await Self.finish(writer).get()
+        let selection = MovieFrameSelection(frames: [0, 2, 5], playbackRate: 25)
+        let copy = try await SystemMovieRewriterTests.rewriter.rewrite(
+            url,
+            as: MovieRewrite(
+                keptKeys: [], items: [], timecode: MovieTimecode(frameNumber: 0, frameRate: 25), selection: selection))
+        defer { TemporaryFiles.app.release(copy) }
+        #expect(try await Self.times(copy, rate: 25) == [0, 1, 2])
+        #expect(try await AVURLAsset(url: copy).load(.duration).seconds == selection.duration)
+        let all = try await SystemMovieRewriterTests.samples(url)
+        #expect(try await SystemMovieRewriterTests.samples(copy) == [all[0], all[2], all[5]])
+    }
+
+    /// A frame the recording doesn't have: no copy, rather than one without it.
+    @Test func aMissingFrameIsNoCopy() async throws {
+        let url = try await SystemMovieRewriterTests.movie([])
+        defer { try? FileManager.default.removeItem(at: url) }
+        await #expect(throws: RecordingError.saveFailed) {
+            try await SystemMovieRewriterTests.rewriter.rewrite(
+                url,
+                as: MovieRewrite(
+                    keptKeys: [], items: [], timecode: nil, selection: MovieFrameSelection(frames: [0, 99], playbackRate: 25)))
+        }
+    }
+
+    /// Buffers without a frame aren't counted.
+    @Test func emptyBuffersAreNotFrames() throws {
+        var empty: CMSampleBuffer?
+        CMSampleBufferCreateReady(
+            allocator: nil, dataBuffer: nil, formatDescription: nil, sampleCount: 0, sampleTimingEntryCount: 0,
+            sampleTimingArray: nil, sampleSizeEntryCount: 0, sampleSizeArray: nil, sampleBufferOut: &empty)
+        var source = [try #require(empty), try Self.frame(at: 0), try Self.frame(at: 1)]
+        let selector = FrameSelector(MovieFrameSelection(frames: [1], playbackRate: 25)) {
+            source.isEmpty ? nil : source.removeFirst()
+        }
+        #expect(!selector.isComplete)
+        #expect(selector.next()?.presentationTimeStamp.seconds == 0)
+        #expect(selector.isComplete && source.isEmpty)
+        #expect(selector.next() == nil)
+    }
+}

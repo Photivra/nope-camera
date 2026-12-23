@@ -71,7 +71,7 @@ struct RecordingSaverTests {
     static func save(
         _ bytes: [UInt8]?, library: FakeMovieLibrary, rewriter: FakeRewriter? = nil, format: VideoFormat = .appleLogHEVC,
         signs: Bool = false, signer: FakeSigner? = nil, steps: Steps = Steps(), items: Set<MetadataItem> = [],
-        timecode: MovieTimecode? = nil
+        timecode: MovieTimecode? = nil, selection: MovieFrameSelection? = nil
     ) async throws -> (result: Result<SavedRecording, RecordingError>, isLeft: Bool) {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -86,7 +86,7 @@ struct RecordingSaverTests {
         settings.metadata.signsPhotos = signs
         var details = MovieMetadataPlanTests.plan(items, codec: format.codec)
         details.timecode = timecode
-        let movie = RecordedMovie(url: url, duration: 2, byteCount: 5)
+        let movie = RecordedMovie(url: url, duration: 2, byteCount: 5, selection: selection)
         let result: Result<SavedRecording, RecordingError>
         do throws(RecordingError) {
             let saver = RecordingSaver(library: library, rewriter: rewriter, signer: signer)
@@ -155,6 +155,35 @@ struct RecordingSaverTests {
                 #expect(result == .failure(.metadataNotAllowed))
                 #expect(await library.added.isEmpty)
                 #expect(await rewriter?.copies.allSatisfy { !FileManager.default.fileExists(atPath: $0.path) } ?? true)
+                #expect(!isLeft)
+            }
+        }
+    }
+
+    // MARK: - An automatic time-lapse
+
+    static let selection = MovieFrameSelection(frames: [0, 2, 4], playbackRate: 30)
+
+    /// A recording that would pass is still copied, to leave its extra frames out.
+    @Test func anAutomaticTimeLapseIsCopiedWithTheFramesItKeeps() async throws {
+        let library = FakeMovieLibrary(), rewriter = FakeRewriter(B.clean)
+        let (result, isLeft) = try await Self.save(B.clean, library: library, rewriter: rewriter, selection: Self.selection)
+        let saved = try result.get()
+        #expect(saved.duration == 0.1 && !saved.isUnevenlySpaced && !saved.isMissingTimecode)
+        #expect(await rewriter.rewrites.map(\.selection) == [Self.selection])
+        #expect(await library.added.count == 1 && !isLeft)
+    }
+
+    /// It isn't lost when the copy can't be made or doesn't pass: every frame is saved, and it says so.
+    @Test func aTimeLapseThatCannotBeCopiedIsSavedWithEveryFrame() async throws {
+        for rewriter in [nil, FakeRewriter(nil), FakeRewriter(Self.located)] {
+            for timecode in [nil, MovieTimecode(frameNumber: 0, frameRate: 30)] {
+                let library = FakeMovieLibrary()
+                let (result, isLeft) = try await Self.save(
+                    B.clean, library: library, rewriter: rewriter, timecode: timecode, selection: Self.selection)
+                let saved = try result.get()
+                #expect(saved.duration == 2 && saved.isUnevenlySpaced && saved.isMissingTimecode == (timecode != nil))
+                #expect(await library.added == [Data(B.clean)])
                 #expect(!isLeft)
             }
         }

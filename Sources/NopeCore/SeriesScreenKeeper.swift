@@ -22,7 +22,7 @@ public protocol ScreenControlling: AnyObject {
 /// This is the only place the app turns the idle timer off or changes the brightness. It has two
 /// reasons to keep the screen awake, and a running series wins:
 ///
-/// - **A series** (an interval series, an Astro run or a focus bracket in the foreground,
+/// - **A series** (an interval series, an Astro run, a focus bracket or a time-lapse in the foreground,
 ///   ``CameraModel/keepsScreenForSeries``). The screen mustn't lock, or the camera stops and the
 ///   series with it. The screen dims at once and has no time limit;
 ///   dimming saves battery over a long series (AGENTS.md, "Battery").
@@ -253,9 +253,10 @@ public final class SeriesScreenKeeper {
 extension CameraModel {
     /// Whether a series that keeps the screen awake and dims it is going
     /// (``SeriesScreenKeeper``): an interval series (running or paused), an Astro run or a focus
-    /// bracket (issue #90). Each can outlast the auto-lock. A countdown or a burst isn't one; Keep
+    /// bracket (issue #90), or a time-lapse recording (issue #22). Each can outlast the auto-lock. A countdown or a burst isn't one; Keep
     /// Screen On covers those.
     public var keepsScreenForSeries: Bool {
         manual.intervalProgress != nil || astro.isRunning || bracketing.isRunning
+            || (video.state.isActive && video.plan?.timeLapse != nil)
     }
 }

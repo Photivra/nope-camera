@@ -31,7 +31,8 @@ struct VideoSettingsRowsTests {
         #expect(
             Self.shown(Self.choices()) == [
                 [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoTimecode],
-                [.videoSound, .videoMicrophone, .videoMonitoring], [.videoShowTimecode, .videoRedFrame], [.videoWatchHaptics],
+                [.videoSound, .videoMicrophone, .videoMonitoring], [.videoTimeLapse], [.videoShowTimecode, .videoRedFrame],
+                [.videoWatchHaptics],
             ])
     }
 
@@ -85,6 +86,7 @@ struct VideoSettingsRowsTests {
         #expect(SettingsID.videoFormat.navigationPath == [.video, .videoFormat])
         #expect(SettingsID.videoFormat.scrollTarget == nil)
         #expect(SettingsID.videoWatchHaptics.navigationPath == [.video, .videoWatchHaptics])
+        #expect(SettingsID.videoTimeLapse.navigationPath == [.video, .videoTimeLapse])
         #expect(SettingsID.videoFrameRate.navigationPath == [.video])
         #expect(SettingsID.videoFrameRate.scrollTarget == .videoFrameRate)
         #expect(SettingsSearch.place(of: .videoFrameRate) == "Camera › Video")
@@ -92,7 +94,7 @@ struct VideoSettingsRowsTests {
         for (word, id) in [
             ("ProRes", SettingsID.videoFormat), ("4K", .videoResolution), ("fps", .videoFrameRate), ("shake", .videoStabilization),
             ("audio", .videoSound), ("Bluetooth", .videoMicrophone), ("headphone", .videoMonitoring), ("tally", .videoRedFrame),
-            ("vibration", .videoWatchHaptics),
+            ("vibration", .videoWatchHaptics), ("timelapse", .videoTimeLapse), ("slow motion", .videoFrameRate),
             ("time code", .videoTimecode), ("sync", .videoShowTimecode), ("movie", .video),
         ] {
             #expect(SettingsSearch.settings(matching: word, availability: video).contains(id), "\(word)")

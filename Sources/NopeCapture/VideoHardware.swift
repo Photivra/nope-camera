@@ -11,6 +11,8 @@ struct VideoSessionConfiguration: Equatable, Sendable {
     let format: VideoFormat
     /// The frame rate, in frames per second: every frame lasts the same time.
     let frameRate: Int
+    /// The time-lapse to record, or `nil` to record every frame.
+    let timeLapse: TimeLapse?
     /// Whether standard stabilization is on. Every other stabilization is off whatever the app
     /// asks.
     let stabilizes: Bool
@@ -33,6 +35,7 @@ struct VideoSessionConfiguration: Equatable, Sendable {
         formatIndex = format.index
         self.format = request.plan.format
         frameRate = request.plan.frameRate
+        timeLapse = request.plan.timeLapse
         stabilizes = request.plan.stabilizes
         correctsDistortion = request.correctsDistortion
         soundChannels = request.plan.recordsSound ? request.plan.soundChannels : nil

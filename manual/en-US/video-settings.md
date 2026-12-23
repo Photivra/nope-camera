@@ -9,7 +9,7 @@ settings: settings.video, settings.video.format, settings.video.resolution, sett
 screens: settings.video, settings.video.format
 needs: offersVideo
 since: 1.3.0
-related: viewfinder-look, photo-and-video, video-sound, timecode-clip-names, watch-haptics, shooting-modes, presets
+related: viewfinder-look, time-lapse-slow-motion, photo-and-video, video-sound, timecode-clip-names, watch-haptics, shooting-modes, presets
 tests: VideoSettingsRowsTests, VideoChoicesTests, VideoControlsTests, VideoUITests
 ---
 
@@ -32,6 +32,7 @@ other formats don't show a time yet.
 - Apple Log looks flat, and ProRes RAW needs an editor.
 - A dimmed format can be recorded only to an external drive.
 - A lens that doesn't have the format you chose uses another. The line on the camera says which.
+- [Time-lapse and slow motion](topic:time-lapse-slow-motion).
 
 ## Stabilization {#stabilization}
 

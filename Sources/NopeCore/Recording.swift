@@ -126,6 +126,10 @@ public struct RecordedMovie: Equatable, Sendable {
     /// Why the camera ended it by itself, or `nil` when it was asked to stop.
     public let systemEnd: RecordingEnd?
 
+    /// The frames the saved file is to keep, or `nil` for all of them: set for an automatic
+    /// time-lapse that recorded more frames than it needs.
+    public let selection: MovieFrameSelection?
+
     /// Describes a recording.
     ///
     /// - Parameters:
@@ -133,11 +137,15 @@ public struct RecordedMovie: Equatable, Sendable {
     ///   - duration: How long it is, in seconds.
     ///   - byteCount: The file's size, in bytes.
     ///   - systemEnd: Why the camera ended it by itself, or `nil`.
-    public init(url: URL, duration: Double, byteCount: Int64, systemEnd: RecordingEnd? = nil) {
+    ///   - selection: The frames the saved file is to keep, or `nil` for all.
+    public init(
+        url: URL, duration: Double, byteCount: Int64, systemEnd: RecordingEnd? = nil, selection: MovieFrameSelection? = nil
+    ) {
         self.url = url
         self.duration = duration
         self.byteCount = byteCount
         self.systemEnd = systemEnd
+        self.selection = selection
     }
 }
 
@@ -164,6 +172,11 @@ public struct SavedRecording: Equatable, Sendable {
     /// saved without it. An interface says so.
     public let isMissingTimecode: Bool
 
+    /// Whether an automatic time-lapse couldn't be made evenly spaced, for example for lack of
+    /// room, so every frame was saved and its beginning plays slower than its end. An interface
+    /// says so.
+    public let isUnevenlySpaced: Bool
+
     /// Describes a saved recording.
     ///
     /// - Parameters:
@@ -173,9 +186,11 @@ public struct SavedRecording: Equatable, Sendable {
     ///   - end: Why it ended.
     ///   - signature: Whether it is signed.
     ///   - isMissingTimecode: Whether the timecode couldn't be added. Defaults to `false`.
+    ///   - isUnevenlySpaced: Whether a time-lapse couldn't be made evenly spaced. Defaults to
+    ///     `false`.
     public init(
         duration: Double, byteCount: Int64, plan: VideoPlan, end: RecordingEnd, signature: RecordingSignature,
-        isMissingTimecode: Bool = false
+        isMissingTimecode: Bool = false, isUnevenlySpaced: Bool = false
     ) {
         self.duration = duration
         self.byteCount = byteCount
@@ -183,6 +198,7 @@ public struct SavedRecording: Equatable, Sendable {
         self.end = end
         self.signature = signature
         self.isMissingTimecode = isMissingTimecode
+        self.isUnevenlySpaced = isUnevenlySpaced
     }
 }
 
