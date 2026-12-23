@@ -105,4 +105,27 @@ struct PreviewFramesTests {
         #expect(!LiveVideoOutputRule.isNeeded(needs: .histogram, wantsFrames: true, hasCamera: false))
         #expect(!LiveVideoOutputRule.isNeeded(needs: [], wantsFrames: true, hasCamera: false))
     }
+
+    /// In Video the output stays, so that an aid turned on or off can't end a recording.
+    @Test func inVideoTheOutputStaysWhileACameraIsAttached() {
+        #expect(LiveVideoOutputRule.belongsInSession(isNeeded: false, hasCamera: true, isVideo: true))
+        #expect(!LiveVideoOutputRule.belongsInSession(isNeeded: false, hasCamera: false, isVideo: true))
+        #expect(LiveVideoOutputRule.belongsInSession(isNeeded: true, hasCamera: true, isVideo: false))
+        #expect(!LiveVideoOutputRule.belongsInSession(isNeeded: false, hasCamera: true, isVideo: false))
+    }
+
+    /// Every size is a whole division with even sides, so its aspect ratio is the camera's.
+    @Test(arguments: [
+        (3840, 2160, 1920, 1080), (4224, 3024, 2112, 1512), (1920, 1080, 1920, 1080), (1280, 720, 1280, 720),
+        // 5760 / 3 = 1920 has the even sides 1920 and 1080.
+        (5760, 3240, 1920, 1080),
+        // Half of 3842 is odd.
+        (3842, 2162, 3842, 2162),
+        // Not even to begin with: left as the camera has it.
+        (3841, 2161, 3841, 2161),
+    ])
+    func liveFramesInVideoAreAWholeDivision(width: Int, height: Int, frameWidth: Int, frameHeight: Int) {
+        let size = LiveVideoFrameSize.size(for: PhotoDimensions(width: width, height: height))
+        #expect(size == PhotoDimensions(width: frameWidth, height: frameHeight))
+    }
 }

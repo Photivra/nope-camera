@@ -572,6 +572,10 @@
       "comment" : "Button on Picture Styles that saves every picture style, with their names, order and switches, as one ZIP file.",
       "extractionState" : "manual"
     },
+    "Format" : {
+      "comment" : "Live readout line in Video: what is recorded, such as Apple Log · ProRes · 4K · 30 fps (issue #22).",
+      "extractionState" : "manual"
+    },
     "Frame Rate" : {
       "comment" : "Row on the Video page in Settings and its Voice Control name: how many frames a second videos are recorded at (issue #22).",
       "extractionState" : "manual"
@@ -688,6 +692,22 @@
       "comment" : "Last value on the camera's video format line when the free space holds under a minute of video (issue #22). Keep it short.",
       "extractionState" : "manual"
     },
+    "Let iOS Choose the Microphone" : {
+      "comment" : "Action of the Microphone pill on the camera in Video: returns the Microphone setting to Automatic (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Live readout: Recording" : {
+      "comment" : "Live readout value: the camera is recording a video now (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recording"
+          }
+        }
+      }
+    },
     "Lock Screen copy: Try Again" : {
       "comment" : "Button on the notice at the top of Settings while the Lock Screen camera hasn't received a change: hands the settings to it again (issue #134).",
       "extractionState" : "manual",
@@ -770,6 +790,10 @@
     },
     "Monitor Volume" : {
       "comment" : "Slider in Settings › Video › Headphone Monitoring: how loud the sound is in the headphones. It never changes the recording (string VT54).",
+      "extractionState" : "manual"
+    },
+    "Monitoring" : {
+      "comment" : "Short text of the pill on the camera in Video while Headphone Monitoring is on: the sound being recorded plays in the headphones (issue #22).",
       "extractionState" : "manual"
     },
     "Mono" : {
@@ -1002,6 +1026,14 @@
     },
     "Rename Style" : {
       "comment" : "Title of the alert that renames a picture style.",
+      "extractionState" : "manual"
+    },
+    "Reset Channels" : {
+      "comment" : "Action of the Channels pill on the camera in Video: returns the sound's channels to their default, Stereo (issue #22). Sound channels, not television channels.",
+      "extractionState" : "manual"
+    },
+    "Reset Timecode" : {
+      "comment" : "Action of the Timecode pill on the camera in Video: returns the Timecode setting to its default, Time of Day (issue #22).",
       "extractionState" : "manual"
     },
     "Resolution" : {
@@ -1796,12 +1828,24 @@
       "comment" : "Message of the alert when the picture style backup couldn't be made.",
       "extractionState" : "manual"
     },
+    "Turn Off Headphone Monitoring" : {
+      "comment" : "Action of the Monitoring pill on the camera in Video: the sound no longer plays in the headphones (issue #22).",
+      "extractionState" : "manual"
+    },
     "Turn off Night Mode to choose custom colors." : {
       "comment" : "Shown under the two custom color rows of the Appearance sheet while Night Mode (the red screens) is on, when the rows can't be used.",
       "extractionState" : "manual"
     },
+    "Turn Off Stabilization" : {
+      "comment" : "Action of the Stabilization pill on the camera in Video: the picture is no longer steadied (issue #22).",
+      "extractionState" : "manual"
+    },
     "Use the Microphone's Own Gain" : {
       "comment" : "Button under Input Gain in Settings › Video › Microphone: removes the person's gain, so the microphone's own applies.",
+      "extractionState" : "manual"
+    },
+    "Video Format" : {
+      "comment" : "VoiceOver and Voice Control name of the format at the start of the camera's status line in Video; its value is the format, such as Apple Log. A tap opens the formats in Settings (issue #22).",
       "extractionState" : "manual"
     },
     "Video Only" : {

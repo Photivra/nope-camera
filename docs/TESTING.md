@@ -7262,6 +7262,30 @@ Not run yet: every line is an open question or an assumption until it is (spikes
    records them.
 10. **Energy** in Video with Sound on, with and without monitoring.
 
+### Live aids in Video on a device (issue #22, to be run)
+
+Not run yet: every line is an open question or an assumption until it is (spikes VS1 and VS5 of the
+1.3.0 plan). Run it in each format the iPhone offers.
+
+1. **Both outputs run together.** The movie output and the live frames work at the same time in every
+   format, size and frame rate, and the size asked for raises no exception.
+2. **A switch doesn't end a recording.** While recording, turn the histogram, zebras, focus peaking,
+   the readout and Hide Controls on and off ten times. The recording goes on, and the file has no
+   missing or repeated frames.
+3. **The pixel format.** Which format the frames have in Apple Log and Apple Log 2, and that they hold
+   the Log signal: the histogram doesn't change with Viewfinder Look, and a gray card matches the
+   recorded file's value in an editor.
+4. **Clipping in Log.** Point the camera at a clipped light. The thresholds are 3 and 252 of 255, and
+   a Log curve may clip below full code: if the graph stops short of them, "Highlights clipped" never
+   shows, and the thresholds or the words must change for Log.
+5. **ProRes RAW.** Whether the live frames have a brightness plane. If they don't, the histogram shows
+   nothing. The caption is "Preview" until this is known (decision V19).
+6. **The readout** shows the angle for the shutter in use, and its timecode matches the file's at the
+   start and at the end.
+7. **Focus and exposure** change in the recording no faster with the histogram on than off.
+8. **Energy** in Video with every aid off (the output attached, its connection off) and with the
+   histogram on.
+
 ### Container scan (issue #135)
 
 Photivra Nope Camera writes temporary files in three folders of its own inside its temporary

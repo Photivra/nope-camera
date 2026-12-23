@@ -41,6 +41,10 @@ extension SystemCaptureHardware: LiveViewHardware {
 ///   `AVCaptureVideoDataOutput.h`, `automaticallyConfiguresOutputBufferDimensions`). Late frames
 ///   are dropped, every frame between two analyses is returned at once, and an analysis reads
 ///   only about 160 × 120 pixels (``LumaSampler``), at most four a second (`LiveUpdateRate`).
+///   In Video the output stays in the session, so that turning an aid on or off can't end a
+///   recording, and its connection is off while no frame is needed (``LiveVideoOutputRule``); the
+///   frames are a whole division of the recording's size (``LiveVideoFrameSize``) and hold the Log
+///   signal while the camera records Log (an assumption until device check VS1).
 ///   No frame is stored. The photo output and its settings are not touched, so what is captured
 ///   doesn't change; a device check confirms it (docs/TESTING.md).
 /// - **Live readout.** Built from the camera readings' own key-value observations
@@ -87,6 +91,10 @@ final class SystemLiveView: @unchecked Sendable {
     /// The attached camera, or `nil`. Queue-confined.
     private var device: AVCaptureDevice?
 
+    /// The size of the frames asked for while the camera is configured for video, or `nil` in Photo,
+    /// where iOS chooses a preview size. Queue-confined.
+    private var videoFrameSize: PhotoDimensions?
+
     /// Whether the readout is on. Read from key-value observation callbacks, which may arrive on
     /// any thread, so it is locked.
     private let statsEnabled = OSAllocatedUnfairLock(initialState: false)
@@ -118,12 +126,7 @@ final class SystemLiveView: @unchecked Sendable {
         self.frameFeed = frameFeed
         delegate = FrameAnalysisDelegate(continuation: analysesContinuation, rotation: rotation, frameFeed: frameFeed)
         videoOutput.alwaysDiscardsLateVideoFrames = true
-        // Full-range luma (0 to 255) when offered; otherwise the device's own format, whose
-        // video range LumaPlane converts.
-        let fullRange = kCVPixelFormatType_420YpCbCr8BiPlanarFullRange
-        if videoOutput.availableVideoPixelFormatTypes.contains(fullRange) {
-            videoOutput.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: fullRange]
-        }
+        applyFrameSettings()
         videoOutput.setSampleBufferDelegate(delegate, queue: videoQueue)
         frameFeed.listen { [weak self] _ in await self?.framesWantedChanged() }
     }
@@ -133,14 +136,24 @@ final class SystemLiveView: @unchecked Sendable {
     func framesWantedChanged() async {
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             queue.async {
-                if self.device != nil {
-                    self.session.beginConfiguration()
-                    self.updateVideoOutput()
-                    self.session.commitConfiguration()
-                }
+                self.needsDidChange()
                 continuation.resume()
             }
         }
+    }
+
+    /// Follows a change of what the frames are needed for. In Video only the output's connection is
+    /// turned on or off, with no session transaction, so a recording goes on
+    /// (``LiveVideoOutputRule/belongsInSession(isNeeded:hasCamera:isVideo:)``). Call only on `queue`.
+    private func needsDidChange() {
+        guard device != nil else { return }
+        guard videoFrameSize == nil else {
+            updateConnection()
+            return
+        }
+        session.beginConfiguration()
+        updateVideoOutput()
+        session.commitConfiguration()
     }
 
     deinit {
@@ -156,24 +169,71 @@ final class SystemLiveView: @unchecked Sendable {
             queue.async {
                 self.needs = needs
                 self.delegate.update(needs: needs)
-                if self.device != nil {
-                    self.session.beginConfiguration()
-                    self.updateVideoOutput()
-                    self.session.commitConfiguration()
-                }
+                self.needsDidChange()
                 continuation.resume()
             }
         }
     }
 
+    /// Whether the frames are needed now.
+    private var needsFrames: Bool {
+        LiveVideoOutputRule.isNeeded(needs: needs, wantsFrames: frameFeed.wantsFrames, hasCamera: device != nil)
+    }
+
+    /// Turns the flow of frames on while they are needed, and off otherwise. Call only on `queue`.
+    private func updateConnection() {
+        guard let connection = videoOutput.connection(with: .video), connection.isEnabled != needsFrames else { return }
+        connection.isEnabled = needsFrames
+    }
+
+    /// Asks for full-range 8-bit frames (0 to 255) where offered, otherwise for video-range ones,
+    /// which ``LumaPlane`` converts, otherwise leaves the device's own format; in Video, also for
+    /// ``videoFrameSize``.
+    private func applyFrameSettings() {
+        let wanted = [kCVPixelFormatType_420YpCbCr8BiPlanarFullRange, kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange]
+        var settings: [String: Any] = [:]
+        if let format = wanted.first(where: videoOutput.availableVideoPixelFormatTypes.contains) {
+            settings[kCVPixelBufferPixelFormatTypeKey as String] = format
+        }
+        if let videoFrameSize {
+            settings[kCVPixelBufferWidthKey as String] = videoFrameSize.width
+            settings[kCVPixelBufferHeightKey as String] = videoFrameSize.height
+        }
+        videoOutput.videoSettings = settings
+    }
+
+    /// Prepares the video output for a camera whose video format was just set. The output is taken
+    /// out first, because its frames' size must match the format's aspect ratio; ``updateVideoOutput()``
+    /// puts it back. Call only on `queue`, inside a configuration transaction.
+    ///
+    /// - Parameter device: The attached camera.
+    func enterVideo(_ device: AVCaptureDevice) {
+        if session.outputs.contains(videoOutput) { session.removeOutput(videoOutput) }
+        let size = CMVideoFormatDescriptionGetDimensions(device.activeFormat.formatDescription)
+        videoFrameSize = LiveVideoFrameSize.size(for: PhotoDimensions(width: Int(size.width), height: Int(size.height)))
+        videoOutput.automaticallyConfiguresOutputBufferDimensions = false
+        videoOutput.deliversPreviewSizedOutputBuffers = false
+    }
+
+    /// Returns the video output to iOS's preview size, before the camera or its format changes; the
+    /// output is out of the session until ``updateVideoOutput()``. Does nothing in Photo. Call only on
+    /// `queue`, inside a configuration transaction.
+    func leaveVideo() {
+        guard videoFrameSize != nil else { return }
+        if session.outputs.contains(videoOutput) { session.removeOutput(videoOutput) }
+        videoFrameSize = nil
+        applyFrameSettings()
+        videoOutput.automaticallyConfiguresOutputBufferDimensions = true
+    }
+
     /// Adds the video output while analysis is on or a viewfinder wants frames, and a camera is
-    /// attached, and removes it otherwise (``LiveVideoOutputRule``). Call only on `queue`, inside
-    /// a configuration transaction.
+    /// attached, and removes it otherwise; in Video it stays, with its frames off while they aren't
+    /// needed (``LiveVideoOutputRule``). Call only on `queue`, inside a configuration transaction.
     func updateVideoOutput() {
         let isAttached = session.outputs.contains(videoOutput)
-        let isNeeded = LiveVideoOutputRule.isNeeded(
-            needs: needs, wantsFrames: frameFeed.wantsFrames, hasCamera: device != nil)
-        if isNeeded && !isAttached {
+        let belongs = LiveVideoOutputRule.belongsInSession(
+            isNeeded: needsFrames, hasCamera: device != nil, isVideo: videoFrameSize != nil)
+        if belongs && !isAttached {
             guard session.canAddOutput(videoOutput) else { return }
             session.addOutput(videoOutput)
             // The analysis turns and mirrors its small grid itself, to match the viewfinder; a
@@ -182,9 +242,12 @@ final class SystemLiveView: @unchecked Sendable {
                 connection.automaticallyAdjustsVideoMirroring = false
                 connection.isVideoMirrored = false
             }
-        } else if !isNeeded && isAttached {
+            // The formats offered depend on the camera's format, so they are read again.
+            if videoFrameSize != nil { applyFrameSettings() }
+        } else if !belongs && isAttached {
             session.removeOutput(videoOutput)
         }
+        updateConnection()
     }
 
     /// Follows a newly attached camera, or none. Call only on `queue`.
@@ -396,18 +459,17 @@ final class FrameAnalysisDelegate: NSObject, AVCaptureVideoDataOutputSampleBuffe
     /// whole, stored or logged.
     ///
     /// - Parameter pixelBuffer: The frame.
-    /// - Returns: The sampled grid, or `nil` for a frame without a planar luma plane.
+    /// - Returns: The sampled grid, or `nil` for a frame whose brightness can't be read
+    ///   (``LumaFormat``).
     private static func sample(_ pixelBuffer: CVPixelBuffer) -> LumaFrame? {
-        let format = CVPixelBufferGetPixelFormatType(pixelBuffer)
-        let fullRange = kCVPixelFormatType_420YpCbCr8BiPlanarFullRange
-        let videoRange = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
-        guard format == fullRange || format == videoRange else { return nil }
+        guard let format = LumaFormat(pixelFormat: CVPixelBufferGetPixelFormatType(pixelBuffer)) else { return nil }
         CVPixelBufferLockBaseAddress(pixelBuffer, .readOnly)
         defer { CVPixelBufferUnlockBaseAddress(pixelBuffer, .readOnly) }
         guard let base = CVPixelBufferGetBaseAddressOfPlane(pixelBuffer, 0) else { return nil }
         let plane = LumaPlane(
             width: CVPixelBufferGetWidthOfPlane(pixelBuffer, 0), height: CVPixelBufferGetHeightOfPlane(pixelBuffer, 0),
-            bytesPerRow: CVPixelBufferGetBytesPerRowOfPlane(pixelBuffer, 0), isVideoRange: format == videoRange
+            bytesPerRow: CVPixelBufferGetBytesPerRowOfPlane(pixelBuffer, 0), isVideoRange: format.isVideoRange,
+            bytesPerSample: format.bytesPerSample
         ) { offset in
             // LumaSampler reads only offsets inside the plane (tested), so each read is in bounds.
             base.load(fromByteOffset: offset, as: UInt8.self)

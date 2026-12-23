@@ -22,6 +22,7 @@ extension NopeAppUITests {
         let line = app.buttons["videoFormatLine"]
         XCTAssertTrue(line.appears(timeout: 5))
         XCTAssertEqual(line.label, "Apple Log · HEVC · 4K · 30 fps")
+        XCTAssertEqual(app.buttons["videoFormatStatus"].value as? String, "Apple Log")
         try app.performCompleteAccessibilityAudit { _ in false }
 
         // The line opens the formats in Settings; Back shows the Video page.

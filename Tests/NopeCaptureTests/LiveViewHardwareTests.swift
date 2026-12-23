@@ -1,3 +1,4 @@
+import CoreVideo
 import Foundation
 @_spi(NopeInternals) import NopeCore
 import Testing
@@ -119,6 +120,38 @@ struct LumaSamplerTests {
         #expect(white.luma.allSatisfy { $0 == 255 })
         let below = LumaSampler.sample(Self.plane(width: 8, height: 8, isVideoRange: true) { _, _ in 4 })
         #expect(below.luma.allSatisfy { $0 == 0 })
+    }
+
+    @Test func tenBitFramesAreReadFromTheirHighBytes() {
+        let recorder = Recorder()
+        let (width, height, bytesPerRow) = (8, 8, 20)
+        // Little endian: the low byte first, which must not be read.
+        let plane = LumaPlane(width: width, height: height, bytesPerRow: bytesPerRow, isVideoRange: true, bytesPerSample: 2) { offset in
+            recorder.offsets.append(offset)
+            return (offset % bytesPerRow).isMultiple(of: 2) ? 0 : 235
+        }
+        #expect(LumaSampler.sample(plane).luma.allSatisfy { $0 == 255 })
+        #expect(recorder.offsets.allSatisfy { $0 % bytesPerRow < 2 * width && $0 < height * bytesPerRow })
+    }
+
+    @Test(arguments: [
+        (kCVPixelFormatType_420YpCbCr8BiPlanarFullRange, LumaFormat.fullRange8),
+        (kCVPixelFormatType_422YpCbCr8BiPlanarFullRange, .fullRange8),
+        (kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange, .videoRange8),
+        (kCVPixelFormatType_422YpCbCr8BiPlanarVideoRange, .videoRange8),
+        (kCVPixelFormatType_420YpCbCr10BiPlanarFullRange, .fullRange10),
+        (kCVPixelFormatType_422YpCbCr10BiPlanarFullRange, .fullRange10),
+        (kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange, .videoRange10),
+        (kCVPixelFormatType_422YpCbCr10BiPlanarVideoRange, .videoRange10),
+    ])
+    func framesWithABrightnessPlaneCanBeRead(pixelFormat: OSType, format: LumaFormat) {
+        #expect(LumaFormat(pixelFormat: pixelFormat) == format)
+    }
+
+    @Test func aFormatSaysItsRangeAndItsBytes() {
+        #expect(LumaFormat.allCases.map(\.isVideoRange) == [false, true, false, true])
+        #expect(LumaFormat.allCases.map(\.bytesPerSample) == [1, 1, 2, 2])
+        #expect(LumaFormat(pixelFormat: kCVPixelFormatType_32BGRA) == nil, "no brightness plane")
     }
 
     @Test func smallPlanesStayInBoundsAndTinyOnesAreEmpty() {

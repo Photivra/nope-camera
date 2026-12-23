@@ -949,7 +949,7 @@ legend and the readout take a touch, to be moved (below); every other touch reac
 - **Live analysis** (`LiveViewModel`, `CameraModel.live`, `LiveViewBackend`): focus peaking,
   the histogram with clipping indicators, zebras and false color. `SystemLiveView` adds an `AVCaptureVideoDataOutput`
   only while one of them is shown (`LiveAnalysisNeeds`: peaking whenever on; the histogram only
-  outside clean view). It delivers preview-sized frames with the
+  outside clean view); Video keeps the output attached (see "Video", "Live aids"). It delivers preview-sized frames with the
   `.photo` preset; at most four a second (two in Low Power Mode or at serious heat, none at
   critical heat, `LiveUpdateRate`) are sampled to about 160 × 120 cells (`LumaSampler`), turned to
   the viewfinder's orientation and analyzed (`Histogram`, `FocusPeakingMap`). The photo output
@@ -1242,6 +1242,22 @@ headphones. A `VideoCaptureBackend` that also conforms to `SoundCaptureBackend` 
 - **Gain and headphones** change while the camera runs, also during a recording, without starting it
   again (`SoundControls`). Monitoring plays a copy through an audio engine, only to headphones; sound
   that would be late is left out (`SoundMonitorQueue`).
+
+**Live aids.** The histogram, zebras, peaking and readout work in Video as in Photo.
+
+- **The output stays attached.** Changing a session's outputs ends a movie recording
+  (`AVError.Code.sessionConfigurationChanged`). In Video, `SystemLiveView` therefore keeps its data
+  output in the session (`LiveVideoOutputRule.belongsInSession`) and turns its connection on and
+  off, so an aid can be switched while recording. Its frames are the camera's size divided by a
+  whole number (`LiveVideoFrameSize`), not iOS's preview size, which makes focus and exposure change
+  faster (AVCaptureVideoDataOutput.h, `deliversPreviewSizedOutputBuffers`).
+- **What the histogram measures.** `CameraModel.histogramSignal` is `.log` while the plan's format
+  has a log curve and `.preview` otherwise, and the caption says which (decision V19).
+  `LumaSampler` reads 8-bit and 10-bit frames (`LumaFormat`).
+- **Readout and status line.** The readout adds the format, the timecode and the shutter angle
+  (`ShutterAngle`). The status line starts with the short format name, and `VideoPill`
+  (`App/NopeUI/Logic/`), whose comment says how to add one, lists the settings that aren't at their
+  defaults. The pills a recording fixes are dimmed while it runs.
 
 ### Picture styles (issue #362)
 

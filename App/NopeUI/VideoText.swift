@@ -139,6 +139,31 @@ enum VideoText {
         }
     }
 
+    /// A format's short name, first on the status line (string VT62): without the codec, which the
+    /// format line has. Standard video still says that it is processed (V39).
+    ///
+    /// - Parameter format: The format.
+    /// - Returns: The name.
+    static func shortName(of format: VideoFormat) -> String {
+        switch format.logCurve {
+        case .appleLog:
+            String(localized: "Apple Log", table: "Honesty", bundle: .module, comment: "Short video format name on the camera's status line: the Apple Log curve (issue #22, string VT62). Apple's name; don't translate it.")
+        case .appleLog2:
+            String(localized: "Apple Log 2", table: "Honesty", bundle: .module, comment: "Short video format name on the camera's status line: the Apple Log 2 curve (issue #22, string VT62). Apple's name; don't translate it.")
+        case nil: name(of: format)
+        }
+    }
+
+    /// The format status's name.
+    static var formatStatusName: Text {
+        Text("Video Format", bundle: .module, comment: "VoiceOver and Voice Control name of the format at the start of the camera's status line in Video; its value is the format, such as Apple Log. A tap opens the formats in Settings (issue #22).")
+    }
+
+    /// "Stabilized", on the format line and on the Stabilization pill (string VT15a).
+    static var stabilized: String {
+        String(localized: "Stabilized", table: "Honesty", bundle: .module, comment: "Last value on the camera's video format line while stabilization is on: the camera crops and warps each frame to steady it (issue #22, string VT15a).")
+    }
+
     /// A size's name on the format line.
     ///
     /// - Parameter resolution: The size.
@@ -173,8 +198,7 @@ enum VideoText {
             frameRate(plan.frameRate),
         ]
         if plan.stabilizes {
-            values.append(
-                String(localized: "Stabilized", table: "Honesty", bundle: .module, comment: "Last value on the camera's video format line while stabilization is on: the camera crops and warps each frame to steady it (issue #22, string VT15a)."))
+            values.append(stabilized)
         }
         return values
     }

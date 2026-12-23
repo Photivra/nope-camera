@@ -1,0 +1,173 @@
+import NopeCore
+import SwiftUI
+import Testing
+
+@testable import NopeUI
+
+/// The status line in Video: the short format name and the pills of settings that aren't at their
+/// defaults (issue #22; docs/design/release-1.3.md, section 4b).
+@MainActor
+struct VideoPillTests {
+    /// The pills for some settings, on a lens that records standard video in two sizes.
+    static func pills(microphoneIsAllowed: Bool = true, _ change: (inout VideoSettings) -> Void) -> [VideoPill] {
+        let options = [(VideoResolution.uhd4K, 3840, 2160), (.hd1080, 1920, 1080)].map { size, width, height in
+            VideoFormatOption(
+                format: .standard, resolution: size, dimensions: PhotoDimensions(width: width, height: height),
+                frameRates: [24, 30, 60], supportsStabilization: true)
+        }
+        func plan(_ settings: VideoSettings) -> VideoPlan? {
+            VideoPlan(
+                settings: settings, options: options, app: VideoConfig.options, hasDrive: false,
+                microphoneIsAllowed: microphoneIsAllowed)
+        }
+        let defaults = VideoConfig.settings
+        var settings = defaults
+        change(&settings)
+        return VideoPill.current(
+            plan: plan(settings), referencePlan: plan(VideoPill.reference(for: settings, defaults: defaults)), settings: settings,
+            defaults: defaults)
+    }
+
+    @Test func theDefaultsShowNoPill() {
+        #expect(Self.pills { _ in }.isEmpty)
+        #expect(Self.pills { $0.format = .standard }.isEmpty, "the format has the line's first place")
+        #expect(Self.pills { $0.resolution = .uhd4K }.isEmpty, "the largest size is the default")
+    }
+
+    @Test func eachChangedSettingHasAPillInOrder() {
+        let pills = Self.pills {
+            $0.resolution = .hd1080
+            $0.frameRate = 60
+            $0.stabilizes = true
+            $0.timecode = .fromZero
+            $0.soundChannels = .mono
+            $0.microphoneID = "usb"
+            $0.inputGain = 0.5
+            $0.monitorsSound = true
+        }
+        #expect(
+            pills == [
+                .resolution(.hd1080), .frameRate(60), .stabilization, .timecode(.fromZero), .soundChannels(.mono),
+                .microphone(id: "usb"), .inputGain(0.5), .monitoring,
+            ])
+        #expect(pills.map(\.canChangeWhileRecording) == [false, false, false, false, false, false, true, true])
+    }
+
+    @Test func aRateTheLensCannotRecordShowsNoPill() {
+        // 32 fps isn't offered; the nearest is the default, 30.
+        #expect(Self.pills { $0.frameRate = 32 }.isEmpty)
+    }
+
+    @Test func theSoundsPillsNeedSound() {
+        let change: (inout VideoSettings) -> Void = {
+            $0.soundChannels = .mono
+            $0.microphoneID = "usb"
+            $0.inputGain = 0.5
+            $0.monitorsSound = true
+        }
+        #expect(Self.pills(microphoneIsAllowed: false, change).isEmpty)
+        #expect(Self.pills { change(&$0); $0.recordsSound = false }.isEmpty)
+    }
+
+    @Test func nothingToRecordShowsNoPill() {
+        #expect(VideoPill.current(plan: nil, referencePlan: nil, settings: .neutral, defaults: .neutral).isEmpty)
+        let plan = VideoControlsTests.plan(.standard)
+        #expect(VideoPill.current(plan: plan, referencePlan: nil, settings: .neutral, defaults: .neutral).isEmpty)
+    }
+
+    // MARK: - The pills as drawn
+
+    /// A simulated camera in Video with every one of Video's settings changed.
+    private func context(_ name: String) async -> CameraControlContext {
+        let store = MemoryDefaults(name: name)
+        store.removePersistentDomain(forName: name)
+        let settings = NopeSettings(defaults: store)
+        settings.changeVideo {
+            $0.format = .standard
+            $0.resolution = .hd1080
+            $0.frameRate = 60
+            $0.stabilizes = true
+            $0.timecode = .fromZero
+            $0.soundChannels = .mono
+            $0.microphoneID = "usb"
+            $0.inputGain = 0.5
+            $0.monitorsSound = true
+        }
+        let sizes = [(VideoResolution.uhd4K, 3840, 2160), (.hd1080, 1920, 1080)]
+        let options = sizes.map { size, width, height in
+            VideoFormatOption(
+                format: .standard, resolution: size, dimensions: PhotoDimensions(width: width, height: height),
+                frameRates: [24, 30, 60], supportsStabilization: true)
+        }
+        let lens = Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4", flashModes: [.off, .on])
+        let model = CameraModel(
+            driveOptions: DriveConfig.options, timingOptions: TimingConfig.options,
+            backend: SimulatedCaptureBackend(
+                permission: .authorized, capabilities: DeviceCapabilities(lenses: [lens]),
+                recordable: VideoCapabilities(options: [lens.id: options]), capturePreference: .bayerRAWWhereAvailable))
+        model.video.options = VideoConfig.options
+        await model.send(.video(.setSettings(settings.video)))
+        await model.send(.start)
+        await model.send(.light(.setFlashMode(.on)))
+        return CameraControlContext(model: model, settings: settings)
+    }
+
+    @Test func videoShowsItsOwnPillsOnlyInVideo() async {
+        let context = await context("VideoPillTests.modes")
+        #expect(!StatePills.current(context).contains { $0.id.hasPrefix("video") })
+        await context.model.send(.video(.setMode(.video)))
+        let ids = StatePills.current(context).map(\.id)
+        #expect(
+            ids == [
+                "videoResolution", "videoFrameRate", "videoStabilization", "videoTimecode", "videoChannels", "videoMicrophone",
+                "videoInputGain", "videoMonitoring",
+            ])
+        #expect(StatePills.cleanView(context).isEmpty)
+    }
+
+    @Test func aPillsActionsChangeOrResetItsSetting() async {
+        let context = await context("VideoPillTests.actions")
+        await context.model.send(.video(.setMode(.video)))
+        let pills = StatePills.current(context)
+        #expect(pills.first { $0.id == "videoFrameRate" }?.actions.map(\.id) == ["24", "30"])
+        #expect(pills.allSatisfy { $0.blockedHint == nil })
+        // The last of each pill's actions: 4K is the only other size, 30 the last other rate.
+        for pill in pills { pill.actions.last?.perform() }
+        var expected = VideoConfig.settings
+        expected.format = .standard
+        expected.resolution = .uhd4K
+        #expect(context.settings.video == expected)
+    }
+
+    @Test func whileRecordingOnlyWhatCanChangeStaysEnabled() async {
+        let context = await context("VideoPillTests.recording")
+        await context.model.send(.video(.setMode(.video)))
+        await context.model.send(.video(.startRecording))
+        #expect(context.model.video.state.isActive)
+        let enabled = StatePills.current(context).filter { $0.blockedHint == nil }.map(\.id)
+        #expect(enabled == ["videoInputGain", "videoMonitoring"])
+        // Every pill draws, dimmed or not.
+        #expect(ImageRenderer(content: StatePillRow(pills: StatePills.current(context))).uiImage != nil)
+        for pill in StatePills.current(context) {
+            #expect(ImageRenderer(content: StatePillButton(pill: pill)).uiImage != nil)
+        }
+    }
+
+    // MARK: - The format
+
+    @Test(arguments: [
+        (VideoFormat.proResRAW, "ProRes RAW"), (.appleLog2ProRes, "Apple Log 2"), (.appleLog2HEVC, "Apple Log 2"),
+        (.appleLogProRes, "Apple Log"), (.appleLogHEVC, "Apple Log"), (.standard, "HEVC · Processed"),
+    ])
+    func theStatusNamesTheFormatShortly(format: VideoFormat, name: String) {
+        #expect(VideoText.shortName(of: format) == name)
+        for isRecording in [false, true] {
+            for isOnPicture in [false, true] {
+                let view = VideoFormatStatus(format: format, isRecording: isRecording)
+                    .environment(\.isStatusOnPicture, isOnPicture)
+                    .environment(\.openSettingsAt, OpenSettingsAction { _ in })
+                #expect(ImageRenderer(content: view).uiImage != nil)
+            }
+        }
+    }
+}

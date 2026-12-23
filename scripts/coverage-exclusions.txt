@@ -10,8 +10,8 @@ Sources/NopeCapture/SystemCameraAuthorization.swift
 # CaptureReadiness, which are fully tested.
 Sources/NopeCapture/SystemCaptureHardware.swift
 # The live view's video output and key-value observations need a running camera; the Simulator
-# has none. Its decisions are in LumaSampler, FrameAnalysis, LiveUpdateRate, RateLimiter,
-# PreviewFrameFeed and LiveVideoOutputRule, which are fully tested.
+# has none. Its decisions are in LumaSampler, LumaFormat, FrameAnalysis, LiveUpdateRate,
+# RateLimiter, PreviewFrameFeed, LiveVideoOutputRule and LiveVideoFrameSize, which are fully tested.
 Sources/NopeCapture/SystemLiveView.swift
 # The movie output, the microphone and the camera's video formats need camera hardware. Its
 # decisions are in VideoCatalog, VideoSessionConfiguration and MovieOutputEnd, which are fully

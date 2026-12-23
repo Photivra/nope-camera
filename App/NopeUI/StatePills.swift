@@ -120,6 +120,10 @@ struct StatePill: Identifiable {
     /// The state VoiceOver reads after the name, such as "25%" for the light, or `nil`.
     let value: Text?
 
+    /// Why the setting can't change now, which VoiceOver reads as the hint of the then dimmed pill,
+    /// or `nil` while it can.
+    let blockedHint: Text?
+
     /// Creates a pill.
     ///
     /// - Parameters:
@@ -129,13 +133,18 @@ struct StatePill: Identifiable {
     ///   - label: The full name for VoiceOver and Voice Control.
     ///   - actions: What the pill can do; at least one.
     ///   - value: The state VoiceOver reads after the name, or `nil`.
-    init(id: String, systemImage: String, text: Text, label: Text, actions: [Action], value: Text? = nil) {
+    ///   - blockedHint: Why the setting can't change now, or `nil`.
+    init(
+        id: String, systemImage: String, text: Text, label: Text, actions: [Action], value: Text? = nil,
+        blockedHint: Text? = nil
+    ) {
         self.id = id
         self.systemImage = systemImage
         self.text = text
         self.label = label
         self.actions = actions
         self.value = value
+        self.blockedHint = blockedHint
     }
 }
 
@@ -163,6 +172,18 @@ enum StatePills {
         compare,
     ]
 
+    /// The builders of pills that apply in Video too: not Flash and Compare, which are for photos.
+    /// ``VideoStatePills`` adds the pills of Video's own settings.
+    static let videoBuilders: [@MainActor (CameraControlContext) -> StatePill?] = [
+        light,
+        locks,
+        exposure,
+        fastShutter,
+        closeUp,
+        farFocus,
+        magnifier,
+    ]
+
     /// The builders whose pills stay in clean view: the light, so it can always be turned off
     /// in one tap (issue #38).
     static let cleanViewBuilders: [@MainActor (CameraControlContext) -> StatePill?] = [
@@ -173,7 +194,8 @@ enum StatePills {
     ///
     /// - Parameter context: The model and settings.
     static func current(_ context: CameraControlContext) -> [StatePill] {
-        builders.compactMap { $0(context) }
+        guard context.model.video.isOn else { return builders.compactMap { $0(context) } }
+        return videoBuilders.compactMap { $0(context) } + VideoStatePills.current(context)
     }
 
     /// The pills shown in clean view, in display order.
@@ -425,6 +447,7 @@ struct StatePillRow: View {
                 Section {
                     ForEach(pill.actions) { action in
                         Button(role: action.role) { action.perform() } label: { action.title }
+                            .disabled(pill.blockedHint != nil)
                     }
                 } header: {
                     pill.label
@@ -460,7 +483,7 @@ struct StatePillButton: View {
         Group {
             if pill.actions.count == 1, let action = pill.actions.first {
                 Button(role: action.role) { action.perform() } label: { label }
-                    .accessibilityHint(action.title)
+                    .accessibilityHint(pill.blockedHint ?? action.title)
             } else {
                 Menu {
                     ForEach(pill.actions) { action in
@@ -469,8 +492,10 @@ struct StatePillButton: View {
                 } label: {
                     label
                 }
+                .accessibilityHint(pill.blockedHint ?? Text(verbatim: ""))
             }
         }
+        .disabled(pill.blockedHint != nil)
         .accessibilityLabel(pill.label)
         .accessibilityValue(pill.value ?? Text(verbatim: ""))
         .accessibilityInputLabels([pill.label, pill.text])

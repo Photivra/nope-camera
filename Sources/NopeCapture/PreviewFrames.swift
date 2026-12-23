@@ -139,4 +139,51 @@ enum LiveVideoOutputRule {
     static func isNeeded(needs: LiveAnalysisNeeds, wantsFrames: Bool, hasCamera: Bool) -> Bool {
         hasCamera && (!needs.isEmpty || wantsFrames)
     }
+
+    /// Whether the output belongs in the session, whether or not its frames are needed now.
+    ///
+    /// Adding or removing an output while the movie output records ends the recording
+    /// (`AVError.Code.sessionConfigurationChanged`: "Recording stopped because the configuration of
+    /// media sources and destinations changed"). So in Video the output stays in the session, and
+    /// its connection is turned on and off instead (`AVCaptureConnection.isEnabled`, "to stop the
+    /// flow of data to a given output during capture", AVCaptureSession.h): turning the histogram
+    /// on or hiding the controls never ends a recording.
+    ///
+    /// - Parameters:
+    ///   - isNeeded: Whether its frames are needed (``isNeeded(needs:wantsFrames:hasCamera:)``).
+    ///   - hasCamera: Whether a camera is attached.
+    ///   - isVideo: Whether the camera is configured for video.
+    /// - Returns: Whether the output belongs in the session.
+    static func belongsInSession(isNeeded: Bool, hasCamera: Bool, isVideo: Bool) -> Bool {
+        isNeeded || (isVideo && hasCamera)
+    }
+}
+
+/// The size of the live frames asked for in Video.
+///
+/// With the `.photo` preset iOS delivers frames of about the screen's size; with a video format it
+/// delivers them at the recording's full size, which the viewfinder and the analysis don't need
+/// (AGENTS.md, "Battery"). iOS's own preview size isn't used beside a recording, because it also
+/// makes focus, exposure and white balance change faster (AVCaptureVideoDataOutput.h,
+/// `deliversPreviewSizedOutputBuffers`), which would show in the video.
+enum LiveVideoFrameSize {
+    /// The fewest pixels along the long side: about an iPhone screen's height, so a viewfinder that
+    /// draws the frames itself stays sharp.
+    static let smallestLongSide = 1600
+
+    /// The largest whole division of the camera's size that keeps ``smallestLongSide``, with even
+    /// sides, as 4:2:0 frames need. A whole division keeps the aspect ratio exactly; another raises
+    /// an exception (AVCaptureVideoDataOutput.h, `videoSettings`).
+    ///
+    /// - Parameter size: The camera format's size.
+    /// - Returns: The frames' size: the camera's own when nothing smaller fits.
+    static func size(for size: PhotoDimensions) -> PhotoDimensions {
+        let longSide = max(size.width, size.height)
+        let largest = max(longSide / smallestLongSide, 1)
+        let divisor = (1...largest).last { divisor in
+            size.width.isMultiple(of: 2 * divisor) && size.height.isMultiple(of: 2 * divisor)
+        }
+        guard let divisor else { return size }
+        return PhotoDimensions(width: size.width / divisor, height: size.height / divisor)
+    }
 }

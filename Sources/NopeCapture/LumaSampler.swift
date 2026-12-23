@@ -1,5 +1,52 @@
+import CoreVideo
 import Foundation
 import NopeCore
+
+/// How the brightness of a live video frame is stored: the bi-planar formats the analysis can read.
+///
+/// 8-bit frames are what the video output is asked for. A camera format that offers no 8-bit frames
+/// (Apple Log is 10-bit) is read from its 10-bit ones.
+enum LumaFormat: Equatable, CaseIterable {
+    /// 8 bits, 0 to 255 (`kCVPixelFormatType_420YpCbCr8BiPlanarFullRange`).
+    case fullRange8
+    /// 8 bits, 16 to 235.
+    case videoRange8
+    /// 10 bits in the high bits of two bytes, the full range.
+    case fullRange10
+    /// 10 bits in the high bits of two bytes, 64 to 940.
+    case videoRange10
+
+    /// Recognizes a pixel format.
+    ///
+    /// - Parameter pixelFormat: The frame's pixel format (`CVPixelBufferGetPixelFormatType(_:)`).
+    /// - Returns: `nil` for a format without a brightness plane the analysis can read, such as RAW.
+    init?(pixelFormat: OSType) {
+        switch pixelFormat {
+        case kCVPixelFormatType_420YpCbCr8BiPlanarFullRange, kCVPixelFormatType_422YpCbCr8BiPlanarFullRange:
+            self = .fullRange8
+        case kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange, kCVPixelFormatType_422YpCbCr8BiPlanarVideoRange:
+            self = .videoRange8
+        case kCVPixelFormatType_420YpCbCr10BiPlanarFullRange, kCVPixelFormatType_422YpCbCr10BiPlanarFullRange:
+            self = .fullRange10
+        case kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange, kCVPixelFormatType_422YpCbCr10BiPlanarVideoRange:
+            self = .videoRange10
+        default: return nil
+        }
+    }
+
+    /// Whether black is at 16 and white at 235 of 255, rather than at 0 and 255.
+    var isVideoRange: Bool {
+        self == .videoRange8 || self == .videoRange10
+    }
+
+    /// The bytes of one pixel's brightness.
+    var bytesPerSample: Int {
+        switch self {
+        case .fullRange8, .videoRange8: 1
+        case .fullRange10, .videoRange10: 2
+        }
+    }
+}
 
 /// The brightness plane of one live video frame, read one byte at a time.
 ///
@@ -20,6 +67,10 @@ struct LumaPlane {
     /// 255), as `kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange` is.
     let isVideoRange: Bool
 
+    /// The bytes of one pixel: 1, or 2 for a 10-bit frame, of which only the high byte is read. 8
+    /// bits are more than the histogram's 64 bins need.
+    let bytesPerSample: Int
+
     /// Reads the byte at an offset from the start of the plane.
     let read: (Int) -> UInt8
 
@@ -30,12 +81,14 @@ struct LumaPlane {
     ///   - height: The height in pixels.
     ///   - bytesPerRow: The bytes from the start of one row to the start of the next.
     ///   - isVideoRange: Whether the plane is video range.
+    ///   - bytesPerSample: The bytes of one pixel. Defaults to 1.
     ///   - read: Reads the byte at an offset; called only with offsets inside the plane.
-    init(width: Int, height: Int, bytesPerRow: Int, isVideoRange: Bool, read: @escaping (Int) -> UInt8) {
+    init(width: Int, height: Int, bytesPerRow: Int, isVideoRange: Bool, bytesPerSample: Int = 1, read: @escaping (Int) -> UInt8) {
         self.width = width
         self.height = height
         self.bytesPerRow = bytesPerRow
         self.isVideoRange = isVideoRange
+        self.bytesPerSample = bytesPerSample
         self.read = read
     }
 
@@ -45,7 +98,8 @@ struct LumaPlane {
     ///   - x: The column, 0 to `width` − 1.
     ///   - y: The row, 0 to `height` − 1.
     func brightness(x: Int, y: Int) -> Int {
-        let value = Int(read(y * bytesPerRow + x))
+        // Little endian: a 10-bit pixel's high byte is its last.
+        let value = Int(read(y * bytesPerRow + (x + 1) * bytesPerSample - 1))
         guard isVideoRange else { return value }
         // Video range puts black at 16 and white at 235 (ITU-R BT.601 and BT.709).
         return min(max((value - 16) * 255 / 219, 0), 255)
