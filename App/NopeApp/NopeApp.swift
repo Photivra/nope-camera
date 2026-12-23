@@ -648,7 +648,7 @@ struct NopeApp: App {
     /// The picture style library for this launch, in Application Support's
     /// `PictureStylesConfig.folderName` folder; in Debug builds launched by the UI tests, an
     /// empty folder of this launch's own in the temporary directory, so each test starts with
-    /// no styles.
+    /// no styles, or with those it asks for (`SimulatedPictureStyles`).
     private static func makePictureStyles() -> PictureStyles {
         var folder = URL.applicationSupportDirectory.appending(
             path: PictureStylesConfig.folderName, directoryHint: .isDirectory)
@@ -658,9 +658,13 @@ struct NopeApp: App {
                 path: "NopeUITestStyles-" + UUID().uuidString, directoryHint: .isDirectory)
         }
         #endif
-        return PictureStyles(
+        let styles = PictureStyles(
             store: PictureStyleFileStore(folder: folder, recoveredName: PictureStyleRecovery.name),
             capacity: PictureStylesConfig.capacity)
+        #if DEBUG
+        if SimulatedCameraLaunch.scenario != nil { SimulatedPictureStyles.add(to: styles) }
+        #endif
+        return styles
     }
 
     /// The Last Photo viewer's previewer, at the app's preview size and quality
