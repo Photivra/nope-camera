@@ -1290,8 +1290,13 @@ final class NopeAppUITests: XCTestCase {
             var steps = 0
             var position = settingsListPosition(list)
             // The row's middle, where the tap lands, below the navigation bar too: a row can be
-            // taller than the list at the largest text size, so the whole row isn't required.
-            while !(row.isHittable && visibleSettingsFrame(frame, in: app).contains(CGPoint(x: row.frame.midX, y: row.frame.midY)))
+            // taller than the list at the largest text size, so the whole row isn't required. The
+            // middle is at least 22 points inside, half the least height of a row (44 points), which
+            // a row wholly in view always meets: on iPad a row whose middle was on the popover's
+            // lower edge was tapped there, which closed Settings (CI, build run 51382692666).
+            while !(row.isHittable
+                && visibleSettingsFrame(frame, in: app).insetBy(dx: 0, dy: 22)
+                    .contains(CGPoint(x: row.frame.midX, y: row.frame.midY)))
                 && steps < Self.maximumSettingsDrags
             {
                 point(towardEnd ? 0.7 : 0.4).press(forDuration: 0.05, thenDragTo: point(towardEnd ? 0.4 : 0.7))
