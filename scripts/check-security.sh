@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fast security checks for every pull request (seconds, no build).
 # - Banned code: networking, web views, analytics or ads SDKs, unguarded logging,
-#   Unsafe pointer APIs outside allowlisted files.
+#   unsafe memory APIs and loads from a URL outside allowlisted files, background modes.
 # - Dependency, entitlement and privacy manifest allowlists.
 # - Assistant entry points (issue #82): listed, gated, no indexing, links or schemas.
 # - Debug tools: every Swift file in a DebugTools folder is one #if DEBUG block, and every
@@ -65,15 +65,28 @@ scoped() {
   fi
 }
 
-# Source and config files, excluding tests, docs, scripts and this policy folder, in both scopes.
+# The folders no app is built from: the package's tests, documents, scripts, this policy folder,
+# and the test bundles of the app, the example apps, the host tools and Android. Each is named by its
+# place in the repository, so a folder of the same name inside the app's or the package's code is
+# still read.
+not_shipped='^((Tests|docs|scripts|security|\.github)/|App/[A-Za-z]+Tests/|Examples/[^/]+/[A-Za-z]+Tests/|Tools/[^/]+/Tests/|android/([^/]+/)*src/(test|androidTest)/)'
+
+# Source and config files, excluding the folders above, in both scopes.
 all_files() {
   if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then git ls-files; else find . -type f | sed 's|^\./||'; fi |
     grep -E '\.(swift|kt|kts|java|m|mm|h|c|xml|gradle|plist|entitlements|xcprivacy)$' |
-    grep -vE '(^|/)(Tests?|[A-Za-z]+Tests|test|androidTest|docs|scripts|security|\.github)/' || true
+    grep -vE "$not_shipped" || true
 }
 
 # The files of all_files() in this run's scope.
 files() { all_files | scoped; }
+
+# The files of this run's scope with a line that matches an extended regex, found with one grep over
+# all of them, so a rule reads only those.
+files_with() { # files_with <regex>
+  files | while IFS= read -r f; do if [[ -f "$f" ]]; then printf '%s\0' "$f"; fi; done |
+    xargs -0 grep -lE -- "$1" /dev/null 2>/dev/null || true
+}
 
 # 1. Banned code. The Adjust and Segment SDK names are matched as whole words, so camera APIs
 #    such as isAdjustingExposure and semantic segmentation mattes aren't flagged.
@@ -81,9 +94,9 @@ files() { all_files | scoped; }
 #    only App Store link is About's Rate or Review (docs/store/STORE-PAGE-PLAN.md, section 12).
 #    Any import form (extra spaces, `import struct StoreKit.X`, `@preconcurrency`), the
 #    Objective-C header, `canImport(StoreKit)` and `RequestReviewAction` count.
-banned='URLSession|NSURLConnection|NWConnection|NWPathMonitor|import Network\b|CFNetwork|CFStream|import WebKit|WKWebView|SFSafariViewController|android\.permission\.INTERNET|java\.net\.|HttpURLConnection|okhttp|retrofit|android\.webkit|Firebase|Crashlytics|Sentry|Amplitude|Mixpanel|\bSegment\b|AppsFlyer|\b(Adjust|AdjustSdk|ADJConfig)\b|GoogleMobileAds|FBSDK|FacebookCore|TelemetryDeck|import[[:space:]]+([a-z]+[[:space:]]+)?StoreKit\b|<StoreKit/|canImport\(StoreKit\)|RequestReviewAction|requestReview|SKStoreReviewController|\bprint\(|\bNSLog\(|\bdebugPrint\('
-#    A file listed in security/allowed-networking.txt (tools outside the app) may use URLSession;
-#    every other banned API still applies to it.
+banned='URLSession|NSURLConnection|URLRequest|NSURLDownload|AsyncImage|\.resourceBytes\b|\bNW[A-Z]|\bnw_[a-z]|import[[:space:]]+([a-z]+[[:space:]]+)?(Network|WebKit|MultipeerConnectivity|CloudKit|GameKit|GroupActivities)\b|\bNetService|\bCKContainer\b|\bMC(Session|PeerID|NearbyService)|CFNetwork|CFSocket|CFHost|CFStream|SocketPort|(^|[^A-Za-z0-9_.])(socket|getaddrinfo|gethostbyname)\(|ASWebAuthenticationSession|WKWebView|SFSafariViewController|android\.permission\.INTERNET|java\.net\.|HttpURLConnection|okhttp|retrofit|android\.webkit|Firebase|Crashlytics|Sentry|Amplitude|Mixpanel|\bSegment\b|AppsFlyer|\b(Adjust|AdjustSdk|ADJConfig)\b|GoogleMobileAds|FBSDK|FacebookCore|TelemetryDeck|import[[:space:]]+([a-z]+[[:space:]]+)?StoreKit\b|<StoreKit/|canImport\(StoreKit\)|RequestReviewAction|requestReview|SKStoreReviewController|\bprint\(|\bNSLog\(|\bdebugPrint\('
+#    A file listed in security/allowed-networking.txt (tools outside the app) may use URLSession
+#    and its URLRequest; every other banned API still applies to it.
 #    Each entry must name an existing file under Tools/ (never the app, its extensions or the
 #    watch app); any other entry fails the check.
 allowed_networking=$(grep -vE '^\s*(#|$)' security/allowed-networking.txt 2>/dev/null || true)
@@ -101,23 +114,39 @@ while IFS= read -r f; do
   if hits=$(grep -nE "$banned" "$f"); then
     if grep -qxF "$f" <<<"$allowed_networking"; then
       hits=$(grep -nE "$banned" "$f" | while IFS= read -r h; do
-        rest=$(sed -E 's/URLSession//g' <<<"${h#*:}")
+        rest=$(sed -E 's/URLSession|URLRequest//g' <<<"${h#*:}")
         grep -qE "$banned" <<<"$rest" && echo "$h"
       done || true)
     fi
     [[ -z "$hits" ]] && continue
     while IFS= read -r h; do report "banned API in $f:$h"; done <<<"$hits"
   fi
-done < <(files)
+done < <(files_with "$banned")
 
-# 2. Unsafe pointer APIs only in allowlisted files.
-allowed_unsafe=$(grep -vE '^\s*(#|$)' security/allowed-unsafe.txt 2>/dev/null || true)
+#    A read from a URL (`Data(contentsOf:)` and the initializers like it, an image source, a media
+#    asset) opens a file or a network address, whichever the URL holds, and the call doesn't say
+#    which. So it is allowed only in the files security/allowed-url-loads.txt lists, each with why
+#    its URLs are files. The writing and collection methods that take `contentsOf:` aren't reads.
+allowed_loads=$(grep -vE '^\s*(#|$)' security/allowed-url-loads.txt 2>/dev/null || true)
+url_load='\bcontentsOf:|CGImageSourceCreateWithURL|CGDataProvider\((url:|withURL)|XMLParser\(contentsOf|\bAV(URL)?Asset\(url:|\bAVPlayer(Item)?\(url:'
 while IFS= read -r f; do
   [[ "$f" == *.swift && -f "$f" ]] || continue
-  if grep -qE '\bUnsafe(Mutable)?(Raw)?(Buffer)?Pointer\b|unsafeBitCast' "$f" && ! grep -qxF "$f" <<<"$allowed_unsafe"; then
+  grep -qxF "$f" <<<"$allowed_loads" && continue
+  if hits=$(sed -E -e 's|^[[:space:]]*//.*||' -e 's/\.(append|insert|write|replaceSubrange)\([[:space:]]*contentsOf://g' "$f" | grep -nE "$url_load"); then
+    while IFS= read -r h; do report "a load from a URL in $f:$h (not in security/allowed-url-loads.txt)"; done <<<"$hits"
+  fi
+done < <(files_with "$url_load")
+
+# 2. Unsafe memory APIs only in allowlisted files: the pointer types, and the calls that read, write
+#    or rebind memory through a pointer whose type the line doesn't name.
+allowed_unsafe=$(grep -vE '^\s*(#|$)' security/allowed-unsafe.txt 2>/dev/null || true)
+unsafe_api='\bUnsafe(Mutable)?(Raw)?(Buffer)?Pointer\b|\bOpaquePointer\b|\bUnmanaged\b|unsafeBitCast|unsafeDowncast|unsafelyUnwrapped|\bwithUnsafe[A-Z]|\.load\((fromByteOffset|as):|\.loadUnaligned\(|\.storeBytes\(|\.assumingMemoryBound\(|\.bindMemory\(|\.withMemoryRebound\(|CVPixelBufferGetBaseAddress|CMBlockBufferGetDataPointer'
+while IFS= read -r f; do
+  [[ "$f" == *.swift && -f "$f" ]] || continue
+  if grep -qE "$unsafe_api" "$f" && ! grep -qxF "$f" <<<"$allowed_unsafe"; then
     report "Unsafe pointer API in $f (not in security/allowed-unsafe.txt)"
   fi
-done < <(files)
+done < <(files_with "$unsafe_api")
 
 # 3. Dependencies: Swift Package.resolved identities must be allowlisted.
 allowed_deps=$(grep -vE '^\s*(#|$)' security/allowed-dependencies.txt 2>/dev/null || true)
@@ -127,6 +156,42 @@ while IFS= read -r resolved; do
     grep -qxF "$id" <<<"$allowed_deps" || report "dependency '$id' in $resolved is not in security/allowed-dependencies.txt"
   done < <(grep -oE '"identity"[[:space:]]*:[[:space:]]*"[^"]+"' "$resolved" | sed -E 's/.*"([^"]+)"$/\1/')
 done < <(find . -name Package.resolved -not -path './.build/*' 2>/dev/null | scoped)
+#    The declarations too: a package manifest or an Xcode project can name a package before any
+#    Package.resolved pins it. A package named by its address or registry id must be on the list; a
+#    binary library is downloaded only from this repository's own releases, with its checksum.
+manifests_and_projects=$({ git ls-files 2>/dev/null || find . -type f | sed 's|^\./||'; } |
+  grep -E '(^|/)(Package(@swift-[0-9.]+)?\.swift|project\.pbxproj)$' | scoped || true)
+while IFS=$'\t' read -r kind f value; do
+  case "$kind" in
+    package) grep -qxF "$value" <<<"$allowed_deps" || report "dependency '$value' declared in $f is not in security/allowed-dependencies.txt" ;;
+    problem) report "$f $value" ;;
+  esac
+done < <([[ -z "$manifests_and_projects" ]] || tr '\n' '\0' <<<"$manifests_and_projects" | python3 -I -c '
+import os, re, sys
+releases = "https://github.com/Photivra/nope-camera/releases/download/"
+def identity(address):
+    return re.sub(r"\.git$", "", address.rstrip("/").rsplit("/", 1)[-1]).lower()
+for path in sys.stdin.buffer.read().decode("utf-8", "surrogateescape").split("\0"):
+    if not os.path.isfile(path):
+        continue
+    with open(path, encoding="utf-8", errors="replace") as handle:
+        text = re.sub(r"^[ \t]*//.*$", "", handle.read(), flags=re.M)
+    if path.endswith(".pbxproj"):
+        for address in re.findall(r"repositoryURL\s*=\s*\"?([^\";]+)", text):
+            print("package", path, identity(address), sep="\t")
+        continue
+    for label, value in re.findall(r"\.package\(\s*(?:name:\s*\"[^\"]*\"\s*,\s*)?(url|id):\s*(\"[^\"\\]*\")?", text):
+        if value:
+            print("package", path, identity(value[1:-1]), sep="\t")
+        else:
+            print("problem", path, f"declares a package whose {label} is not a plain string", sep="\t")
+    for target in re.findall(r"\.binaryTarget\((.*?)\)", text, flags=re.S):
+        address = re.search(r"\burl:\s*(\"[^\"\\]*\")?", target)
+        if address and not (address.group(1) or "").startswith("\"" + releases):
+            print("problem", path, "downloads a binary library from outside this repository\x27s releases", sep="\t")
+        if address and not re.search(r"\bchecksum:\s*\"[0-9a-f]{64}\"", target):
+            print("problem", path, "downloads a binary library without a checksum", sep="\t")
+')
 
 # 4. Entitlements: every key must be allowlisted.
 allowed_ent=$(grep -vE '^\s*(#|$)' security/allowed-entitlements.txt 2>/dev/null || true)
@@ -161,10 +226,39 @@ fi
 #    device; results carry a sentence and at most a number; no URL scheme, search indexing,
 #    donation, user activity or assistant schema exists. A conformance added in an extension
 #    (`extension Name: AppIntent`) counts as a declaration of Name; its checks read the
-#    extension's body.
+#    extension's body. Declarations are read over the whole file, so attributes, any access level
+#    and a conformance on a later line are found. A protocol that refines one of these, or a
+#    typealias of one, would hide what conforms to it, so neither is allowed.
 entry_list=$(grep -vE '^\s*(#|$)' security/assistant-entry-points.txt 2>/dev/null || true)
-entry_protocols='AppIntent|OpenIntent|SetValueIntent|LiveActivityIntent|CameraCaptureIntent|AudioPlaybackIntent|ForegroundContinuableIntent|SnippetIntent|AppEntity|IndexedEntity|TransientAppEntity|EntityQuery|EntityStringQuery|EnumerableEntityQuery|EntityPropertyQuery|AppShortcutsProvider|ControlWidget'
+entry_protocols='[A-Za-z]*Intent|(Indexed|Transient|Unique|File|URLRepresentable)?(App)?Entity|EntityQuery|(Entity(String|Property)|EnumerableEntity|UniqueAppEntity|IntentValue)Query|DynamicOptionsProvider|AppShortcutsProvider|AppIntentsPackage|ControlWidget'
 entry_banned='NSUserActivity|CoreSpotlight|CSSearchableItem|IndexedEntity|IntentDonationManager|\.donate\(|onOpenURL|CFBundleURLTypes|@AssistantIntent|@AssistantEntity|@AssistantEnum|@AppIntent\(schema|@AppEntity\(schema|@AppEnum\(schema|ShowsSnippetView|OpensIntent|Transferable'
+# The declarations in a Swift file that adopt one of the protocols: "<line>:<keyword>:<name>".
+entry_declarations() { # entry_declarations <file>
+  grep -qE "\b($entry_protocols)\b" "$1" || return 0
+  python3 -I - "$1" "$entry_protocols" <<'PY'
+import re, sys
+path, protocols = sys.argv[1:]
+with open(path, encoding="utf-8", errors="replace") as handle:
+    text = handle.read()
+def blank(match):
+    return re.sub(r"[^\n]", " ", match.group())
+text = re.sub(r"/\*.*?\*/", blank, text, flags=re.S)
+text = re.sub(r"(?<![:\"])//[^\n]*", blank, text)
+names = re.compile(r"\b(?:" + protocols + r")\b")
+declaration = re.compile(
+    r"\b(struct|class|enum|actor|extension|protocol)\s+`?([A-Za-z_][A-Za-z0-9_.]*)`?\s*(?:<[^{]*?>)?\s*:([^{]*)\{")
+found = []
+for match in declaration.finditer(text):
+    # What follows `where` constrains a generic type; it adopts nothing.
+    if names.search(re.split(r"\bwhere\b", match.group(3))[0]):
+        found.append((match.start(), match.group(1), match.group(2).rsplit(".", 1)[-1]))
+for match in re.finditer(r"\btypealias\s+`?([A-Za-z_][A-Za-z0-9_]*)`?\s*=([^\n;]*)", text):
+    if names.search(match.group(2)):
+        found.append((match.start(), "typealias", match.group(1)))
+for start, keyword, name in sorted(found):
+    print(text.count("\n", 0, start) + 1, keyword, name, sep=":")
+PY
+}
 while IFS= read -r f; do
   [[ -f "$f" ]] || continue
   if hits=$(grep -nE "$entry_banned" "$f" | grep -vE '^[0-9]+:[[:space:]]*//' |
@@ -177,7 +271,10 @@ while IFS= read -r f; do
   fi
   while IFS= read -r decl; do
     [[ -z "$decl" ]] && continue
-    line=${decl%%:*}; name=$(sed -E 's/^[0-9]+:[[:space:]]*(public |private |fileprivate |internal )?(final )?(struct|class|enum|actor|extension)[[:space:]]+([A-Za-z_][A-Za-z0-9_]*).*/\4/' <<<"$decl")
+    IFS=: read -r line keyword name <<<"$decl"
+    if [[ "$keyword" == protocol || "$keyword" == typealias ]]; then
+      report "the $keyword $name in $f:$line stands for an assistant entry point; name the system's protocol where it is adopted"; continue
+    fi
     kind=$(awk -v n="$name" '$1 == n { print $2 }' <<<"$entry_list")
     if [[ -z "$kind" ]]; then report "$name in $f is not in security/assistant-entry-points.txt"; continue; fi
     if [[ "$kind" == takes-photos || "$kind" == changes ]]; then
@@ -185,8 +282,8 @@ while IFS= read -r f; do
       grep -q 'gate\.answer(' <<<"$body" || report "$name in $f doesn't run the Assistant Access check (gate.answer) in perform()"
       grep -q 'authenticationPolicy.*\.requiresAuthentication' <<<"$body" || report "$name in $f doesn't require an unlocked device (authenticationPolicy)"
     fi
-  done < <(grep -nE "^[[:space:]]*(public |private |fileprivate |internal )?(final )?(struct|class|enum|actor|extension)[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*:[^{]*\b($entry_protocols)\b" "$f" || true)
-done < <(files)
+  done < <(entry_declarations "$f")
+done < <(files_with "$entry_banned|ReturnsValue<|\b($entry_protocols)\b")
 
 # 7. Debug tools (UI-test scenarios, the simulated viewfinder still, the tag check): every Swift
 #    file in a DebugTools folder is one `#if DEBUG` block, so none of it is compiled into Release.
@@ -396,7 +493,7 @@ done < <(matches '\.textSelection\([[:space:]]*\.enabled[[:space:]]*\)' "$app_sw
 #     and events.
 log_levels='(trace|debug|info|notice|warning|error|critical|fault|log)\('
 log_call="([A-Za-z_][A-Za-z0-9_]*\\.)*[A-Za-z_]*[Ll]og(ger)?\\.$log_levels|Logger\\([^)]*\\)\\.$log_levels|(^|[^A-Za-z0-9_])os_(log|signpost)\\(|\\.(beginInterval|endInterval|emitEvent|beginAnimationInterval)\\("
-os_files=$(matching_files '^[[:space:]]*(@[A-Za-z_]+[[:space:]]+)*import[[:space:]]+(os|OSLog)([[:space:]]|$)' "$app_swift")
+os_files=$(matching_files '^[[:space:]]*(@[A-Za-z_]+[[:space:]]+)*((public|package|internal|fileprivate|private)[[:space:]]+)?import[[:space:]]+(os|OSLog)([[:space:]]|$)' "$app_swift")
 log_calls=$({ calls "$log_call" "$app_swift"; calls "\\.$log_levels" "$os_files"; } | sort -u)
 while IFS=$'\t' read -r f line call; do
   [[ -z "$f" ]] && continue
@@ -539,12 +636,19 @@ fi
 # their own tables (decision 203), so they are left out.
 cube_files() {
   if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then git ls-files; else find . -type f | sed 's|^\./||'; fi |
-    grep -iE '\.cube$' | grep -vE '(^|/)(Tests?|[A-Za-z]+Tests|test|docs|scripts|security|\.github)/' |
+    grep -iE '\.cube$' | grep -vE "$not_shipped" |
     grep -vE '^Examples/' | scoped || true
 }
 while IFS= read -r f; do
   [[ -n "$f" ]] && report "a .cube file would ship: $f; the app bundles no picture style"
 done < <(cube_files)
+
+# 19. No background modes (AGENTS.md, "Prevention first"): no Info.plist or build setting declares
+#     one, and no code schedules background work. `beginBackgroundTask`, the short extension that
+#     finishes a save the person started, isn't a background mode.
+while IFS= read -r h; do if [[ -n "$h" ]]; then report "a background mode in $h"; fi; done < <(matches '(UI|WK)BackgroundModes|BGTaskSchedulerPermittedIdentifiers' "$settings_files")
+background_banned='\bBG(Task|AppRefresh|Processing|ContinuedProcessing|HealthResearch)[A-Za-z]*\b|import[[:space:]]+([a-z]+[[:space:]]+)?BackgroundTasks\b|\.backgroundTask\(|setMinimumBackgroundFetchInterval|scheduleBackgroundRefresh|WKExtendedRuntimeSession'
+while IFS= read -r h; do if [[ -n "$h" ]]; then report "background work in $h"; fi; done < <(matches "$background_banned" "$app_swift")
 
 if [[ $fail -ne 0 ]]; then exit 1; fi
 echo "$label: security checks passed"

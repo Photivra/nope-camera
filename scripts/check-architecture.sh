@@ -3,7 +3,8 @@
 # Each module under Sources/ may import only the modules and frameworks in its allowlist. The
 # app's interface, App/NopeUI (a framework target of the app's project, not part of the package;
 # decision 209), is checked the same way as the module NopeUI. An attribute on an import, such as
-# `@_spi(NopeInternals)`, doesn't hide the module from this check. Every non-test target of App/
+# `@_spi(NopeInternals)`, or an access level, such as `internal import`, doesn't hide the module from
+# this check. Every non-test target of App/
 # uses only the package's stable tier (decision 196).
 # Optional first argument: a directory to check instead of the repository root.
 set -euo pipefail
@@ -34,11 +35,11 @@ while IFS= read -r f; do
   allowed=$(allowed_for "$module")
   [[ "$allowed" == "*" ]] && continue
   while IFS= read -r imp; do
-    name=$(echo "$imp" | sed -E 's/^[[:space:]]*(@[A-Za-z_]+(\([^)]*\))?[[:space:]]+)*import[[:space:]]+(struct|class|enum|protocol|func|var|let|typealias)?[[:space:]]*([A-Za-z0-9_]+).*/\4/')
+    name=$(echo "$imp" | sed -E 's/^[[:space:]]*(@[A-Za-z_]+(\([^)]*\))?[[:space:]]+)*((public|package|internal|fileprivate|private)[[:space:]]+)?import[[:space:]]+((struct|class|enum|protocol|func|var|let|typealias)[[:space:]]+)?([A-Za-z0-9_]+).*/\7/')
     if ! grep -qw -- "$name" <<<"$allowed $always"; then
       echo "architecture: $f imports $name, which $module may not import"; fail=1
     fi
-  done < <(grep -E '^[[:space:]]*(@[A-Za-z_]+(\([^)]*\))?[[:space:]]+)*import[[:space:]]' "$f" || true)
+  done < <(grep -E '^[[:space:]]*(@[A-Za-z_]+(\([^)]*\))?[[:space:]]+)*((public|package|internal|fileprivate|private)[[:space:]]+)?import[[:space:]]' "$f" || true)
 done < <(find Sources App/NopeUI -name '*.swift' -type f 2>/dev/null | sort)
 
 # The app uses only the package's stable tier (decision 196, as changed by decision 209). Every

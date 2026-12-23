@@ -561,8 +561,8 @@ mkdir -p "$repo/scripts" "$repo/Config" "$work/bin"
 printf 'MARKETING_VERSION = 1.1.0\n' >"$repo/Config/Base.xcconfig"
 cp "$here/scripts/archive-app.sh" "$here/scripts/export-and-upload.sh" "$here/scripts/check-archive.sh" \
   "$here/scripts/source-commit.sh" "$repo/scripts/"
-for stub in check-launch-screen.sh check-app-store-id.sh; do
-  printf '#!/usr/bin/env bash\necho "%s $*" >>"$CALLS"\n' "$stub" >"$repo/scripts/$stub"
+for stub in check-launch-screen.sh check-app-store-id.sh check-no-networking.sh; do
+  printf '#!/usr/bin/env bash\necho "%s $*" >>"$CALLS"\n[[ "${FAKE_FAIL:-}" != "${0##*/}" ]]\n' "$stub" >"$repo/scripts/$stub"
 done
 chmod +x "$repo/scripts/"*.sh
 printf 'build/\n' >"$repo/.gitignore"
@@ -649,6 +649,12 @@ if [[ -d "$repo/build/nope.xcarchive/dSYMs/C2PAC.framework.dSYM" ]]; then pass "
 if grep -q 'check-launch-screen.sh build/nope.xcarchive/Products/Applications/nope.app' "$work/calls" && grep -q check-app-store-id.sh "$work/calls"; then
   pass "the launch screen and App Store ID checks run on the archive"
 else fail "the launch screen and App Store ID checks run on the archive"; fi
+if grep -q 'check-no-networking.sh build/nope.xcarchive/Products/Applications/nope.app' "$work/calls"; then
+  pass "the networking check runs on the archived app"
+else fail "the networking check runs on the archived app"; fi
+if (cd "$repo" && FAKE_FAIL=check-no-networking.sh scripts/archive-app.sh build/net.xcarchive 110) >"$work/out" 2>&1; then
+  fail "an archive with networking code is refused"
+else pass "an archive with networking code is refused"; fi
 for bad in 0 -1 abc 1.5 "1 2"; do
   if (cd "$repo" && scripts/archive-app.sh "build/bad.xcarchive" "$bad") >"$work/out" 2>&1; then fail "build number '$bad' refused"; else pass "build number '$bad' refused"; fi
 done

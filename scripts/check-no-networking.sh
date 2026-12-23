@@ -16,7 +16,8 @@
 #      socket2, ureq, native-tls, tokio's net module;
 #   2. no imports of socket functions (socket, connect, getaddrinfo, send, recv and relatives);
 #   3. no references to Apple's networking APIs: NSURLSession, NSURLConnection, CFNetwork,
-#      Network.framework (nw_*), and no linked CFNetwork or Network framework.
+#      Network.framework (nw_*), sockets and hosts of Core Foundation, SwiftUI's AsyncImage, and no
+#      linked CFNetwork or Network framework.
 set -euo pipefail
 
 allow_std=0
@@ -25,7 +26,7 @@ if [[ "${1:-}" == "--allow-rust-std" ]]; then allow_std=1; shift; fi
 
 crates='(7reqwest|5hyper|10hyper_util|6rustls|2h2|3mio|7socket2|4ureq|10native_tls|5tokio3net)'
 imports='_(socket|socketpair|connect|getaddrinfo|freeaddrinfo|gethostbyname|send|sendto|sendmsg|recv|recvfrom|recvmsg|bind|listen|accept)'
-apple='(_OBJC_CLASS_\$_NSURLSession|_OBJC_CLASS_\$_NSURLConnection|_CFNetwork|_CFSocket|_CFStreamCreatePairWithSocketToHost|_nw_[a-z_]+)'
+apple='(_OBJC_CLASS_\$_NSURLSession[A-Za-z]*|_OBJC_CLASS_\$_NSURLConnection|_CFNetwork[A-Za-z0-9_]*|_CFSocket[A-Za-z0-9_]*|_CFHost[A-Za-z0-9_]*|_CFHTTP[A-Za-z0-9_]*|_CFStreamCreatePairWith[A-Za-z0-9_]*|_nw_[a-z0-9_]+|_\$s7SwiftUI10AsyncImage[A-Za-z0-9_]*)'
 
 fail=0
 binaries() { # Mach-O files inside a path

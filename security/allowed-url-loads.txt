@@ -1,0 +1,20 @@
+# Source files allowed to read from a URL (`Data(contentsOf:)` and the initializers like it, an image
+# source, a media asset), one path per line, each with why its URLs are always files. Such a call
+# would also fetch a network address, so a new line is a reviewed decision: see AGENTS.md,
+# "Security checks".
+# The app's bundled license texts, found with Bundle.url(forResource:).
+App/NopeUI/AboutScreen.swift
+# The bundled manual, found with Bundle.url(forResource:).
+App/NopeUI/ManualHomeView.swift
+# Debug builds only: the app's own container, listed with FileManager.
+App/NopeApp/DebugTools/ContainerScan.swift
+# The ZIP that NSFileCoordinator makes of the app's own temporary folder.
+Sources/NopeCore/PictureStyleArchiving.swift
+# A recording the app has just written to its own temporary file.
+Sources/NopeCapture/SystemMovieRewriter.swift
+# The example app's bundled license texts and color table, found with Bundle.url(forResource:).
+Examples/ExampleCamera/ExampleCamera/AboutView.swift
+Examples/ExampleCamera/ExampleCamera/ExampleConfiguration.swift
+# A host tool, never part of an app: the store texts and pictures in store/.
+Tools/StorePage/Sources/StorePageKit/StoreMedia.swift
+Tools/StorePage/Sources/StorePageKit/StoreText.swift
