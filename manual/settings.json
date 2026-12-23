@@ -91,6 +91,10 @@
     "title": "Lenses Never Switch on Their Own",
     "place": "More › Honesty"
   },
+  "settings.honesty.video": {
+    "title": "What Video Formats Still Process",
+    "place": "More › Honesty"
+  },
   "settings.overlays.focusPeaking": {
     "title": "Focus Peaking",
     "place": "Screen › Viewfinder Overlays"

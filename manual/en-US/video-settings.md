@@ -13,8 +13,8 @@ related: finish-saving-while-locked, viewfinder-look, frame-guides-false-color, 
 tests: VideoSettingsRowsTests, VideoChoicesTests, VideoControlsTests, VideoUITests
 ---
 
-Every choice for a recording is in [Video](settings:settings.video) in Settings. The page starts
-with what will be recorded.
+[Video](settings:settings.video) in Settings has every choice for a recording. It starts with what
+will be recorded.
 
 ## The line on the camera {#line}
 
@@ -25,14 +25,15 @@ other formats don't show a time yet.
 ## Format, size and frame rate {#format}
 
 1. Open [Format](settings:settings.video.format). The page lists the formats of the lens in use.
-2. Tap one. The checkmark is on the format that is recorded.
-3. Go back, and choose the **{ui:Resolution}** and the **{ui:Frame Rate}**.
+2. Tap one. The checkmark marks the format recorded.
+3. Go back and choose the **{ui:Resolution}** and the **{ui:Frame Rate}**.
 
 - **{ui:HEVC · Processed}** is ordinary video: {ui:The least processed standard video this device records.}
 - Apple Log looks flat, and ProRes RAW needs an editor.
 - A dimmed format can be recorded only to an [external drive](topic:record-to-a-drive).
-- A lens that doesn't have the format you chose uses another. The line on the camera says which.
+- A lens that doesn't have the format you chose uses another. The camera's line says which.
 - [Time-lapse and slow motion](topic:time-lapse-slow-motion).
+- **{ui:What Video Formats Still Process}** opens [Honesty](topic:honesty-screen).
 
 ## Stabilization {#stabilization}
 

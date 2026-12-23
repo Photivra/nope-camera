@@ -254,6 +254,9 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The entry The Shutter Sound, last in What iOS May Still Do on the Honesty page (issue
     /// #128). Search lists it, by "sound" and "silent" among others.
     case honestyShutterSound = "settings.honesty.shutterSound"
+    /// The section What Video Formats Still Process on the Honesty page (issue #22), which its row
+    /// on the Video page opens. Search doesn't list it: the Honesty row has its keywords.
+    case honestyVideo = "settings.honesty.video"
     /// The About and Licenses row and page.
     case about = "settings.about"
     /// The License page, under About and Licenses.
@@ -301,7 +304,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .accessibility, .honesty, .about:
             nil
         case .assistantAccessSwitch, .assistantAsk: .assistantAccess
-        case .honestyCloseUpFocus, .honestyShutterSound: .honesty
+        case .honestyCloseUpFocus, .honestyShutterSound, .honestyVideo: .honesty
         case .accessibilityShutterSound: .accessibility
         case .factoryDefaults, .saveCurrentSettings: .presets
         case .pairedWithRAW: .formats
@@ -358,7 +361,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .screen
         case .lightMeter, .matchYourMeter: .lightMeter
         case .more, .howToUse, .help, .accessibility, .accessibilityShutterSound, .honesty, .honestyCloseUpFocus,
-            .honestyShutterSound, .about, .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview:
+            .honestyShutterSound, .honestyVideo, .about, .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview:
             .more
         case .presets, .factoryDefaults, .saveCurrentSettings: nil
         }
@@ -571,6 +574,13 @@ final class SettingsNavigation {
         if id.navigationPath.isEmpty { searchText = "" }
         path = id.navigationPath
         scrollTarget = id.scrollTarget
+    }
+
+    /// Pushes the Honesty page above the page shown, at its section on video, so Back returns to the
+    /// page the row is on (the Video page's last row; release-1.3-ux.md, section 6).
+    func pushHonestyVideoSection() {
+        scrollTarget = .honestyVideo
+        path.append(.honesty)
     }
 
     /// Whether Settings should open Quick Start over the list once it shows: set by
@@ -992,6 +1002,7 @@ enum SettingsText {
         case .honesty: honesty
         case .honestyCloseUpFocus: honestyCloseUpFocus
         case .honestyShutterSound: ShutterSoundText.honestyTitle
+        case .honestyVideo: HonestyVideoText.heading
         case .about: about
         case .license: license
         case .noticesAndTrademarks: noticesAndTrademarks
@@ -1511,7 +1522,7 @@ enum SettingsSearch {
 
     /// The items search lists: every row and page, without the group headers.
     static let searchable: [SettingsID] = SettingsID.allCases.filter {
-        ![.photos, .privacy, .camera, .screen, .lightMeter, .more, .honestyCloseUpFocus, .accessibilityShutterSound]
+        ![.photos, .privacy, .camera, .screen, .lightMeter, .more, .honestyCloseUpFocus, .honestyVideo, .accessibilityShutterSound]
             .contains($0)
     }
 

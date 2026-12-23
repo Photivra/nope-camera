@@ -290,6 +290,10 @@ for any user-facing claim comes from
   that adds one. A HEIF or JPEG copy is developed from the same single frame as its RAW
   (claim 35, `Tests/NopeCoreTests/CopyDevelopmentTests.swift`). On a lens without Bayer RAW the
   phone processes the photo first (see "Processing").
+- **Video (Honesty, What Video Formats Still Process; claims 40 to 43):** a device that records
+  video has a section on what the camera still does to each format it records, on stabilization, HDR,
+  the sound, the microphone, the temporary file and recordings on a drive
+  (`HonestyVideoRow.rows(capabilities:offersDrives:)` chooses the entries).
 - **The preview inside a RAW file (Honesty, A Preview Inside RAW Files; claim 39):** each DNG
   holds a small preview made from the same RAW data, so file browsers can show a thumbnail. The
   preview is processed, carries no metadata of its own, and a signature covers it with the rest

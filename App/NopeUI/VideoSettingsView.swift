@@ -119,7 +119,8 @@ struct VideoSettingsView: View {
         self.availability = availability
     }
 
-    /// The format line, the groups, then where the details of each file are set.
+    /// The format line, the groups, then links to where the details of each file are set and to
+    /// what each format still processes, on the Honesty page.
     var body: some View {
         NopeForm {
             if let plan = camera.videoChoices(settings.video)?.plan {
@@ -146,6 +147,14 @@ struct VideoSettingsView: View {
             }
             Section {
                 SettingsPageRow(page: .details, value: nil)
+                Button {
+                    navigation?.pushHonestyVideoSection()
+                } label: {
+                    SettingsValueRow(title: HonestyVideoText.heading, value: nil, mark: .chevron)
+                }
+                .foregroundStyle(.primary)
+                .modifier(SettingsRowButtonStyling())
+                .accessibilityIdentifier("settings.video.honesty")
             }
         }
         .navigationTitle(Text(SettingsText.video))

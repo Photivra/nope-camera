@@ -173,6 +173,18 @@
       "comment" : "Compare view: what the phone-processed side is. The value is a time such as 850 ms. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English.",
       "extractionState" : "manual"
     },
+    "A Video Is a Temporary File First" : {
+      "comment" : "Honesty heading: a recording is a temporary file until it is saved (issue #22). Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
+    "A video is too large to keep in memory, so it is written to a temporary file while you record. The file is deleted once the video is saved. If the app closes before that, the video is lost, and the file is deleted the next time the app opens." : {
+      "comment" : "Issue #22. Honesty statement under A Video Is a Temporary File First. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
+    "A video recorded to a drive is written only there. iOS gives the app that one file, and the app sees nothing else on the drive. If the drive is removed too early, the file on it wasn't checked, and it may hold details you turned off." : {
+      "comment" : "Issue #251. Honesty statement under Videos on a Drive, shown only on a device that records to external drives. iOS is Apple's name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
     "About %lld photos fit in the free storage now." : {
       "comment" : "Warning under the estimate in Interval Shooting when not every photo of the series fits in the free storage, with Check Storage Before Each Photo off (issue #213). The number is a count of photos, an estimate. Must not claim more than the English.",
       "extractionState" : "manual",
@@ -261,12 +273,20 @@
       "comment" : "Short video format name on the camera's status line: the Apple Log 2 curve (issue #22, string VT62). Apple's name; don't translate it.",
       "extractionState" : "manual"
     },
+    "Apple Log 2 keeps more light and color than standard video, for editing later. The camera still reduces noise and develops each frame before the app receives it, and the app can't turn that off." : {
+      "comment" : "Issue #22. Honesty statement under Apple Log 2, shown only on a device that records it. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
     "Apple Log 2 · HEVC" : {
       "comment" : "Video format on the camera's format line: the Apple Log 2 curve in an HEVC file (issue #22). Names; don't translate them.",
       "extractionState" : "manual"
     },
     "Apple Log 2 · ProRes" : {
       "comment" : "Video format on the camera's format line: the Apple Log 2 curve in a ProRes file (issue #22). Apple's names; don't translate them.",
+      "extractionState" : "manual"
+    },
+    "Apple Log keeps more light and color than standard video, for editing later. The camera still reduces noise and develops each frame before the app receives it, and the app can't turn that off." : {
+      "comment" : "Issue #22. Honesty statement under Apple Log, shown only on a device that records it. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Apple Log · HEVC" : {
@@ -948,6 +968,10 @@
       "comment" : "In the photo details, under a copy the app developed from the RAW: what the development does (issue #353). The same claims as the processing note. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
+    "No Video HDR" : {
+      "comment" : "Honesty heading: the app keeps video HDR off (issue #22). HDR is a common abbreviation. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
     "Nothing more to this lens's file. By default, copies developed from its RAW get no tone curve, noise reduction, sharpening or local tone mapping." : {
       "comment" : "Processing note of a lens that can't save RAW: the app adds no processing to this lens's file, and what it does to copies developed from a RAW (no tone curve, issue #353). \"By default\": the Tone Curve with Styles setting can add a tone curve to styled copies. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-21. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
@@ -970,6 +994,10 @@
     },
     "Only RAW is saved. The style is stored in the RAW file for RAW editors that read Adobe settings. Photos shows the RAW without the style." : {
       "comment" : "Shown at the top of the Picture Styles page while only the RAW file is saved: the style in use is written into the RAW file as settings that RAW editors which read Adobe settings apply; the Photos app shows the file without it. RAW is a file format name; Photos is the system photo library app; Adobe is a company name. Must not claim more than the English. Approved by the maintainer, 2026-12-22.",
+      "extractionState" : "manual"
+    },
+    "Photivra Nope Camera adds no effects to the sound, and turns off wind noise removal where iOS allows it. iOS may still process the sound before the app receives it. Input Gain, on microphones that allow it, changes how loud the sound is recorded." : {
+      "comment" : "Issue #22. Honesty statement under Video Sound. Input Gain is the name of the app's own setting; use its translation. iOS is Apple's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera asks to add photos, never to read them. With that permission, iOS doesn't let the app see or change what is in your library. The small pictures the app shows of the photos you just took are kept in memory only, until the app closes. So each time the app opens, the Last Photo spot starts with a button that opens the Photos app." : {
@@ -1008,12 +1036,24 @@
       "comment" : "In the photo details, for a file the phone's camera processed (a lens without RAW): the app didn't change its picture. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
+    "Photivra Nope Camera doesn't ask the camera to steady a video unless you turn on Stabilization. Then the camera crops and warps each frame, and the camera screen says Stabilized." : {
+      "comment" : "Issue #22. Honesty statement under Stabilization Is Your Choice. Stabilization is the name of the app's own switch, and Stabilized is the word on the camera screen; use their translations. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
     "Photivra Nope Camera isn't allowed to add videos to Photos. You can allow it in the Settings app." : {
       "comment" : "Sentence under \"Video Not Saved\": the person hasn't allowed the app to add to their photo library (issue #22). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera isn't allowed to use drives. You can allow it in the Settings app." : {
       "comment" : "In Settings under Record To, and under \"Nothing Recorded\" on the camera: the person hasn't allowed the app to use external drives (issue #251, string VT69). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.",
+      "extractionState" : "manual"
+    },
+    "Photivra Nope Camera keeps video HDR off and never merges frames itself. The camera's own noise reduction may use more than one frame, and the app can't turn that off." : {
+      "comment" : "Issue #22. Honesty statement under No Video HDR. Keep \"may\": Apple doesn't say how the camera reduces noise in video. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
+    "Photivra Nope Camera uses the microphone only in Video, while Sound is on. It listens before you record too, so the level meter can show the sound. That sound isn't kept." : {
+      "comment" : "Issue #22. Honesty statement under The Microphone Is Used Only in Video. Video is the camera's mode and Sound is the app's own switch; use their translations. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Photos couldn't add it." : {
@@ -1670,6 +1710,10 @@
       "comment" : "Explains the Pinch setting. Longer and wider describe the phone's separate rear lenses, not a zoom range; never translate as zoom. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the photo and the picture on screen are never enlarged or cropped by a pinch.",
       "extractionState" : "manual"
     },
+    "Stabilization Is Your Choice" : {
+      "comment" : "Honesty heading: the app steadies a video only when the person turns Stabilization on (issue #22). Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
     "Stabilized" : {
       "comment" : "Last value on the camera's video format line while stabilization is on: the camera crops and warps each frame to steady it (issue #22, string VT15a).",
       "extractionState" : "manual"
@@ -1776,6 +1820,10 @@
     },
     "The camera is paused." : {
       "comment" : "Sentence under \"No Photo Taken\" when the shutter was pressed while the camera was paused (issue #221, design string 404).",
+      "extractionState" : "manual"
+    },
+    "The camera processes standard video before the app receives it, with noise reduction, sharpening and tone changes. The app can't turn that off." : {
+      "comment" : "Issue #22. Honesty statement under HEVC · Processed, the name of standard video. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "The camera sent a blank picture." : {
@@ -1892,6 +1940,10 @@
     },
     "The Lock Screen camera still hasn't received your settings." : {
       "comment" : "Said by VoiceOver when Try Again on the Lock Screen camera notice in Settings didn't get the settings through (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "The Microphone Is Used Only in Video" : {
+      "comment" : "Honesty heading: when the app uses the microphone (issue #22). Video is the camera's mode; use its translation. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "The microphone you chose isn't connected. Until it is, iOS chooses one." : {
@@ -2148,6 +2200,14 @@
       "comment" : "Announced by VoiceOver when a video was added to Photos (issue #22, string VT24).",
       "extractionState" : "manual"
     },
+    "Video Sound" : {
+      "comment" : "Honesty heading: what happens to the sound of a video (issue #22). Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
+    "Videos on a Drive" : {
+      "comment" : "Honesty heading: what happens to a video recorded to an external drive (issue #251). Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
     "Videos recorded to a drive are saved only there, not in Photos. Keep the drive connected until the video is saved." : {
       "comment" : "Explains Record To in the video settings (issue #251, decision V7). Photos is the name of the iOS app. Must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
@@ -2217,6 +2277,10 @@
           }
         }
       }
+    },
+    "What Video Formats Still Process" : {
+      "comment" : "Honesty section header, on what the camera still does to a video; also the row on the Video page in Settings that opens it (issue #22). Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
     },
     "When the Camera Pauses" : {
       "comment" : "Honesty heading: the camera pauses after a while without use, to save battery (issue #179, design string 291). Draft for the Honesty review.",

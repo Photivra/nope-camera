@@ -426,7 +426,10 @@ public struct SettingsScreen: View {
         case .honesty:
             HonestyScreen(
                 closeUpLensLabel: DeviceCapabilities(lenses: lenses).closeUpFocusLens.flatMap(LensName.magnificationLabel(for:)),
-                allowsSilentCapture: allowsSilentCapture)
+                allowsSilentCapture: allowsSilentCapture,
+                videoRows: camera.map {
+                    HonestyVideoRow.rows(capabilities: $0.video.capabilities, offersDrives: $0.video.drives.isSupported)
+                } ?? [])
         case .about:
             AboutScreen()
         }

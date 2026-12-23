@@ -19,6 +19,9 @@ struct HonestyScreen: View {
     /// (issue #233, ``ShutterSoundText/honestyText(allowsSilentCapture:)``).
     let allowsSilentCapture: Bool
 
+    /// The entries on video this device shows, or none where the camera can't record.
+    let videoRows: [HonestyVideoRow]
+
     /// Where Settings is, for the entry to scroll to and focus, or `nil` outside Settings.
     @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
 
@@ -32,9 +35,12 @@ struct HonestyScreen: View {
     ///     `nil` when the device has none. Defaults to `nil`.
     ///   - allowsSilentCapture: Whether the system allows silence; `true`, the default, when not
     ///     known.
-    init(closeUpLensLabel: String? = nil, allowsSilentCapture: Bool = true) {
+    ///   - videoRows: The entries on video (``HonestyVideoRow/rows(capabilities:offersDrives:)``).
+    ///     Defaults to none, which leaves the section out.
+    init(closeUpLensLabel: String? = nil, allowsSilentCapture: Bool = true, videoRows: [HonestyVideoRow] = []) {
         self.closeUpLensLabel = closeUpLensLabel
         self.allowsSilentCapture = allowsSilentCapture
+        self.videoRows = videoRows
     }
 
     /// The statements, in sections.
@@ -44,6 +50,9 @@ struct HonestyScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: NopeSpace.xl) {
                 neverSection
+                if !videoRows.isEmpty {
+                    HonestyVideoSection(rows: videoRows)
+                }
                 iOSSection
                 limitsSection
             }
