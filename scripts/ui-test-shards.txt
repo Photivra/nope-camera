@@ -238,6 +238,7 @@
 5 3 NopeAppUITests/testTargetsOfManualToolsAndTheLightMeter 63 49
 9 3 NopeAppUITests/testTheAstroSwitchIsDisabledWhileTheFramesRun 48 40
 8 6 NopeAppUITests/testTheAstroSwitchReplacesTheIntervalRows 40 41
+5 5 NopeAppUITests/testTheCameraThatKeepsStoppingIsStartedAgainFromItsMessage 40e 40e
 2 4 NopeAppUITests/testTheCameraPausedMessageAtTheLargestTextSizeInNightModeAndRightToLeft 42 43
 3 5 NopeAppUITests/testTheCameraPausesAndATouchResumesWithoutAPhoto 20 23
 8 - NopeAppUITests/testTheClippedTextExceptionMatchesOnlyTheRowsTexts 1 -

@@ -4,7 +4,8 @@ import XCTest
 /// message in the picture's place after the idle period, with audits at the default and the
 /// largest text size, in Night Mode and right to left; a touch resumes and takes no photo; a
 /// Siri request resumes and is carried out; no pause during a burst or its saves, while Compare
-/// or the Light Meter page is open, or while an assistive technology is simulated.
+/// or the Light Meter page is open, or while an assistive technology is simulated. Also the
+/// message of a camera that stays stopped after runtime errors (issue #402), in the same place.
 ///
 /// The period is shortened with the Debug-only `-NopeSimulatedIdlePauseSeconds`
 /// (`CameraIdlePause`); the rule itself is the unit tests' (`IdleRulesTests`), on a fake clock.
@@ -34,6 +35,23 @@ extension NopeAppUITests {
         XCTAssertFalse(lastPhoto(app, says: "Saved", timeout: 2), "the touch took a photo")
         // It pauses again after the same time without a touch.
         XCTAssertTrue(message.appears(timeout: 30), "the camera didn't pause again")
+    }
+
+    /// A camera that stops after every start stays stopped once its restarts are used up, and a
+    /// tap on the message starts it again and takes no photo. When the restarts end is the unit
+    /// tests' (`SessionRestartTests`).
+    @MainActor
+    func testTheCameraThatKeepsStoppingIsStartedAgainFromItsMessage() throws {
+        let app = launch("keepsStopping")
+        let message = app.buttons["cameraFailedMessage"]
+        XCTAssertTrue(message.appears(timeout: 30), "the camera didn't stay stopped")
+        XCTAssertEqual(message.label, "The camera couldn't start. Tap to try again, or choose another lens.")
+        try audit(app)
+        message.tap()
+        XCTAssertTrue(message.waitForNonExistence(timeout: 10), "the tap didn't start the camera")
+        waitForTheShutter(app)
+        XCTAssertFalse(message.exists, "the camera stopped again")
+        XCTAssertFalse(lastPhoto(app, says: "Saved", timeout: 2), "the tap took a photo")
     }
 
     @MainActor
