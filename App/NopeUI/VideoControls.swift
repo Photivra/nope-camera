@@ -191,7 +191,7 @@ struct VideoFormatLine: View {
         var isRecording = false
         if case .recording = model.video.state { isRecording = true }
         return HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
-            if let symbol = DriveText.symbol(for: model.video.place, isRecording: isRecording) {
+            if let symbol = ExternalDriveText.symbol(for: model.video.place, isRecording: isRecording) {
                 // The text says the same, for VoiceOver too.
                 Image(systemName: symbol)
                     .accessibilityHidden(true)
@@ -521,7 +521,7 @@ struct RecordingFeedback: ViewModifier {
         content
             .sensoryFeedback(NopeHaptic.recordingChanged, trigger: isRecording)
             .onChange(of: isRecording) { _, isOn in
-                AccessibilityNotification.Announcement(isOn ? DriveText.started(place) : VideoText.stopped).post()
+                AccessibilityNotification.Announcement(isOn ? ExternalDriveText.started(place) : VideoText.stopped).post()
             }
             .sensoryFeedback(trigger: state) { _, new in
                 switch new {

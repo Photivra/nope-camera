@@ -239,7 +239,7 @@ enum VideoText {
         _ plan: VideoPlan, place: RecordingPlace = .device, isRecording: Bool = false,
         guide: VideoSettings.FrameGuide = .off, secondsLeft: Double? = nil
     ) -> String {
-        let before = [DriveText.indicator(for: place, isRecording: isRecording)].compactMap { $0 }
+        let before = [ExternalDriveText.indicator(for: place, isRecording: isRecording)].compactMap { $0 }
         let after = [FrameGuideText.lineValue(guide), secondsLeft.map { timeLeft($0) }].compactMap { $0 }
         return (before + formatValues(plan) + after).joined(separator: " · ")
     }
@@ -298,7 +298,7 @@ enum VideoText {
             String(localized: "This lens can't record video.", table: "Honesty", bundle: .module, comment: "Sentence under \"Nothing Recorded\": the lens in use has no video format the app offers (issue #22).")
         case .driveNotConnected:
             String(localized: "Drive not connected. Connect it, or choose This iPhone in Record To.", table: "Honesty", bundle: .module, comment: "Sentence under \"Nothing Recorded\", and in Settings under the chosen drive: the external drive chosen for videos isn't connected (issue #251, string VT30). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad.")
-        case .driveAccessDenied: DriveText.accessDenied
+        case .driveAccessDenied: ExternalDriveText.accessDenied
         case .driveFull:
             String(localized: "The drive is full. Free up space on it, or choose This iPhone in Record To.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": the external drive has no room for a video (issue #251). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad. Draft for the Honesty review.")
         case .driveDisconnected:
@@ -385,7 +385,7 @@ enum VideoText {
     /// - Returns: The announcement.
     static func saved(_ recording: SavedRecording) -> String {
         guard case .drive(let drive, _, _) = recording.place else { return saved(recording.signature) }
-        return DriveText.saved(to: drive, isSigned: recording.signature == .signed)
+        return ExternalDriveText.saved(to: drive, isSigned: recording.signature == .signed)
     }
 
     /// "Recording Stopped", over why.
@@ -439,7 +439,7 @@ struct RecordingNotice: Equatable {
         case .saved(let recording):
             let unsigned = VideoText.notSigned(recording.signature)
             let end = VideoText.sentence(for: recording.end, savedTo: recording.place)
-            let unnamed = DriveText.otherName(recording.place)
+            let unnamed = ExternalDriveText.otherName(recording.place)
             guard
                 end != nil || unsigned != nil || recording.isMissingTimecode || recording.isUnevenlySpaced || unnamed != nil
             else { return nil }
@@ -448,7 +448,7 @@ struct RecordingNotice: Equatable {
                 end == nil && unsigned == nil && recording.isUnevenlySpaced
                 ? String(localized: "Time-lapse Saved Unevenly Spaced", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a time-lapse with the Automatic interval was saved with all its frames, not evenly spaced (issue #22). A sentence under it says why. Draft for the Honesty review.")
                 : end == nil && unsigned == nil && !recording.isMissingTimecode
-                ? DriveText.otherNameTitle
+                ? ExternalDriveText.otherNameTitle
                 : end == nil && unsigned == nil
                 ? String(localized: "Video Saved Without Timecode", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved but its timecode couldn't be added (issue #22). A sentence under it says so. Draft for the Honesty review.")
                 : end == nil

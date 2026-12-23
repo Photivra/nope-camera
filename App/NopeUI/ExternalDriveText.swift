@@ -4,7 +4,7 @@ import SwiftUI
 /// The words of recording to an external drive, on the camera and in Settings (issue #251;
 /// docs/design/release-1.3.md, sections 3 and 8). What became of a recording is a claim, so those
 /// words are in `Honesty.xcstrings`.
-enum DriveText {
+enum ExternalDriveText {
     // MARK: - The drive
 
     /// A drive's name, or "External Drive" for one without.
@@ -190,7 +190,7 @@ struct RecordToSettingsView: View {
                 .disabled(isRecording)
                 Group {
                     if isRecording { SoundText.stopRecording }
-                    DriveText.explanation
+                    ExternalDriveText.explanation
                 }
                 .font(.footnote)
                 .foregroundStyle(CameraStyle.secondaryText)
@@ -210,16 +210,16 @@ struct RecordToSettingsView: View {
     ///   - drives: The drives.
     @ViewBuilder private func row(_ id: String?, in drives: ExternalDrivesModel) -> some View {
         if id == nil {
-            Text(verbatim: DriveText.name(of: .device))
+            Text(verbatim: ExternalDriveText.name(of: .device))
         } else if let drive = drives.connected.first(where: { $0.id == id }) {
             if drive.isRecommended {
-                Text(verbatim: DriveText.name(of: drive))
+                Text(verbatim: ExternalDriveText.name(of: drive))
             } else {
-                SettingLabel(title: Text(verbatim: DriveText.name(of: drive)), explanation: DriveText.notRecommended)
+                SettingLabel(title: Text(verbatim: ExternalDriveText.name(of: drive)), explanation: ExternalDriveText.notRecommended)
             }
         } else {
             SettingLabel(
-                title: Text(verbatim: DriveText.name(of: .missingDrive)),
+                title: Text(verbatim: ExternalDriveText.name(of: .missingDrive)),
                 explanation: Text(verbatim: VideoText.sentence(for: .driveNotConnected)))
         }
     }
@@ -235,11 +235,11 @@ struct RecordToSettingsView: View {
                 let camera = camera
                 Task { await camera.send(.video(.findDrives)) }
             } label: {
-                DriveText.recordToADrive
+                ExternalDriveText.recordToADrive
             }
             .accessibilityIdentifier("\(SettingsID.videoRecordTo.rawValue).findDrives")
         case .denied:
-            Text(verbatim: DriveText.accessDenied)
+            Text(verbatim: ExternalDriveText.accessDenied)
             if let openAppSettings {
                 Button {
                     openAppSettings()
@@ -248,7 +248,7 @@ struct RecordToSettingsView: View {
                 }
             }
         case .allowed:
-            DriveText.noDrive
+            ExternalDriveText.noDrive
                 .foregroundStyle(CameraStyle.secondaryText)
         }
     }
