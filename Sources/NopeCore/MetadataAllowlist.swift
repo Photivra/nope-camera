@@ -5,7 +5,7 @@ import Foundation
 ///
 /// Stability: stable since 1.2.
 ///
-/// ``MetadataPlan/allowlist(for:signed:)`` builds it; ``MetadataVerifier`` checks a read-back
+/// ``MetadataPlan/allowlist(for:signed:developSettings:)`` builds it; ``MetadataVerifier`` checks a read-back
 /// file against it. Anything not listed fails the check (AGENTS.md, "Metadata is allowlisted
 /// and verified, never blocklisted").
 public struct MetadataAllowlist: Equatable, Sendable {

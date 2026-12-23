@@ -504,7 +504,7 @@ same: the signature shows whether the file changed after signing, not that the a
 
 **What signing adds to each file.** Exactly one item, checked by the tests on synthetic files
 and with c2patool 0.28.6; the metadata read-back allowlist permits it for signed files only
-(`MetadataPlan.allowlist(for:signed:)`), and `ReadBackTests` checks that a signed file passes the
+(`MetadataPlan.allowlist(for:signed:developSettings:)`), and `ReadBackTests` checks that a signed file passes the
 read-back exactly as its unsigned original does:
 
 | Format | Added | Notes |

@@ -33426,7 +33426,7 @@ keys, for one format and one set of switches.
 
 Stability: stable since 1.2.
 
-``MetadataPlan/allowlist(for:signed:)`` builds it; ``MetadataVerifier`` checks a read-back
+``MetadataPlan/allowlist(for:signed:developSettings:)`` builds it; ``MetadataVerifier`` checks a read-back
 file against it. Anything not listed fails the check (AGENTS.md, "Metadata is allowlisted
 and verified, never blocklisted").
 
@@ -35435,7 +35435,7 @@ Privacy rule: a file's metadata is built from the allowlist, never by deleting k
 from what the system wrote (AGENTS.md, "Metadata is allowlisted and verified"). The builder
 starts from an empty dictionary and copies in only the values of fields in the app's
 ``MetadataPolicy`` (such as ``MetadataPolicy/documented``) that the switches allow, so a tag a
-future iOS adds is never copied. Every file is read back against ``allowlist(for:signed:)``,
+future iOS adds is never copied. Every file is read back against ``allowlist(for:signed:developSettings:)``,
 built from the same policy.
 
 ## `MetadataPlan/addStandardFileTags(for:to:)`
@@ -46908,7 +46908,7 @@ Stability: stable since 1.2.
 "Every photo is signed, with a fresh key per photo"). ``PhotoSaver`` calls it for each file
 when ``MetadataSettings/signsPhotos`` is on. The signed file is then read back like any
 other: its manifest may add only the block the allowlist names for a signed file
-(``MetadataPlan/allowlist(for:signed:)``), and a DNG's RAW image data must not change.
+(``MetadataPlan/allowlist(for:signed:developSettings:)``), and a DNG's RAW image data must not change.
 
 With no signer, files are saved unsigned and the status says so
 (``SignatureStatus/unsigned(_:)`` with ``SignatureStatus/UnsignedReason/unavailable``).

@@ -200,7 +200,7 @@ extension PhotoDeveloping {
 /// "Every photo is signed, with a fresh key per photo"). ``PhotoSaver`` calls it for each file
 /// when ``MetadataSettings/signsPhotos`` is on. The signed file is then read back like any
 /// other: its manifest may add only the block the allowlist names for a signed file
-/// (``MetadataPlan/allowlist(for:signed:)``), and a DNG's RAW image data must not change.
+/// (``MetadataPlan/allowlist(for:signed:developSettings:)``), and a DNG's RAW image data must not change.
 ///
 /// With no signer, files are saved unsigned and the status says so
 /// (``SignatureStatus/unsigned(_:)`` with ``SignatureStatus/UnsignedReason/unavailable``).

@@ -64,7 +64,7 @@ enum SignableFile: Equatable, Hashable, Sendable, CaseIterable {
     /// The media type the C2PA library is given, which decides where the manifest is stored:
     /// DNG tag 52545 (`0xCD41`) in IFD0, a top-level HEIF `uuid` box with the C2PA UUID
     /// `D8FEC3D6-1B0E-483C-9297-5828877EC481`, or JPEG APP11 (`0xFFEB`) segments (C2PA 2.2,
-    /// appendix A). `MetadataPlan.allowlist(for:signed:)` in `NopeCore` permits exactly these.
+    /// appendix A). `MetadataPlan.allowlist(for:signed:developSettings:)` in `NopeCore` permits exactly these.
     var mediaType: String {
         switch format {
         case .raw: "image/x-adobe-dng"

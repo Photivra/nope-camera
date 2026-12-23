@@ -1072,7 +1072,7 @@ takes VoiceOver focus and offers one action (Try Again or Open Settings, through
       added in a SubIFDs directory, checked by the read-back below; a DNG whose preview fails it
       is checked and saved as the camera wrote it
    2. read-back of every file: ImageIOReadBack = MetadataFileReader (every tag, block and XMP
-      property) + ImageIO's keys; MetadataVerifier against MetadataPlan.allowlist(for:signed:);
+      property) + ImageIO's keys; MetadataVerifier against MetadataPlan.allowlist(for:signed:developSettings:);
       for the DNG, its RAW image data must equal the reference. Any violation: nothing is saved
    3. PhotoSigning (ContentCredentialsSigner, NopeSigning) when signing is on; each signed file
       is read back the same way, and one that fails is replaced by its unsigned file, with
@@ -1205,7 +1205,7 @@ The person's `.cube` styles (plan `docs/plans/1.2.0-picture-styles.md`) are pack
 `NopeCore` defines the signing hook, `PhotoSigning.sign(_:)`, which takes and returns a
 `PhotoFile` (its format, bytes, and whether the phone's camera processed it). `PhotoSaver` builds
 each file's metadata and reads the file back, then, when `MetadataSettings.signsPhotos` is on,
-calls the signer, then reads the signed file back against `MetadataPlan.allowlist(for:signed:)`,
+calls the signer, then reads the signed file back against `MetadataPlan.allowlist(for:signed:developSettings:)`,
 which permits the Content Credentials item of a signed file and nothing else, then saves it. If
 signing fails, or the signed file fails the read-back, the unsigned file is saved and the status
 says so. `NopeSigning` implements the hook:

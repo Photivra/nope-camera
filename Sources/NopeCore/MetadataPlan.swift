@@ -9,7 +9,7 @@ import Foundation
 /// from what the system wrote (AGENTS.md, "Metadata is allowlisted and verified"). The builder
 /// starts from an empty dictionary and copies in only the values of fields in the app's
 /// ``MetadataPolicy`` (such as ``MetadataPolicy/documented``) that the switches allow, so a tag a
-/// future iOS adds is never copied. Every file is read back against ``allowlist(for:signed:)``,
+/// future iOS adds is never copied. Every file is read back against ``allowlist(for:signed:developSettings:)``,
 /// built from the same policy.
 public struct MetadataPlan: Equatable, Sendable {
     /// The `{TIFF}` fields a DNG's replacement metadata must always contain: `DateTime`, `Make`,
