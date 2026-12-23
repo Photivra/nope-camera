@@ -1077,12 +1077,14 @@ takes VoiceOver focus and offers one action (Try Again or Open Settings, through
    ▼
  PhotoSaver (NopeCore)
    1. files: the DNG, plus HEIF/JPEG from RAWDeveloper (NopeDevelop), as SaveSettings.formats
-      say; a lens without RAW gives its processed fallback file; then the DNG's preview
+      say; a lens without RAW gives its processed fallback file; then, with a picture style in
+      use, the style's develop settings in the DNG (DNGLookWriting: RAWDeveloper, NopeDevelop;
+      issue #362); then the DNG's preview
       (DNGPreviewing: DNGPreviewWriter, NopeDevelop; issue #131), made from its own RAW data and
       added in a SubIFDs directory, checked by the read-back below; a DNG whose preview fails it
       is checked and saved as the camera wrote it
    2. read-back of every file: ImageIOReadBack = MetadataFileReader (every tag, block and XMP
-      property) + ImageIO's keys; MetadataVerifier against MetadataPlan.allowlist(for:signed:);
+      property) + ImageIO's keys; MetadataVerifier against MetadataPlan.allowlist(for:signed:developSettings:);
       for the DNG, its RAW image data must equal the reference. Any violation: nothing is saved
    3. PhotoSigning (ContentCredentialsSigner, NopeSigning) when signing is on; each signed file
       is read back the same way, and one that fails is replaced by its unsigned file, with
@@ -1317,10 +1319,23 @@ The person's `.cube` styles (plan `docs/plans/1.2.0-picture-styles.md`) are pack
   share; `PictureStyleBackup` makes and restores the ZIP backup.
 - **Saving.** `SaveSettings.pictureStyle` names the style in use. `PhotoSaver` develops a styled
   copy with a `CopyRendering` built from the style, Tone Curve with Styles and the app's
-  `PictureStyleRenderingOptions`; the RAW is unchanged, and Also Save Unmodified adds the plain
+  `PictureStyleRenderingOptions`; the RAW data is unchanged, and Also Save Unmodified adds the plain
   copy as a separate photo. The styled file carries `AppliedPictureStyle`, which the signer turns
   into a `c2pa.color_adjustments` action (docs/PRIVACY.md, "Picture styles"); its
   `hasToneCurve` lets the photo's details say when the copy got the tone curve.
+- **In the RAW file.** An app that passes `DNGLookOptions` to `PhotoSaver` (Photivra Nope Camera
+  does, `PictureStylesConfig.dngLook`) can also write the style into the DNG as develop settings
+  (`PhotoSaver.canStoreStyleInRAW`), and does so while `SaveSettings.storesPictureStyleInRAW`
+  (Picture Style in RAW Files, off by default) is on.
+  `DNGLookSettings` (`NopeCore`) makes the XMP packet; `DNGLookWriting`, which `RAWDeveloper`
+  implements with `DNGLookLayout` (`NopeDevelop`), places it in IFD0 as tag 700 and leaves the RAW
+  image data as it was. `MetadataPlan.allowlist(for:signed:developSettings:)` permits the tag with
+  exactly those bytes. After that check `PhotoSaver` marks the DNG for the signer
+  (`PhotoFile.storesPictureStyle`), with the style's name when Picture Style Name is on
+  (`PhotoFile.storedPictureStyleName`), and its claim says so. When the file with the settings
+  can't be made, checked or signed, the DNG is saved without them and the photo is saved.
+  `CameraModel.savesStyleInRAW` tells the interface that both hold, so a style also applies with RAW
+  as the only format; otherwise styles apply to copies only (docs/PRIVACY.md, "Picture styles"; docs/research/dng-look-settings.md).
 - **Color space.** The table is applied in the space the app passes (`ColorTableSpace`). The
   developer converts the copy's pixels into it before the lookup and back after it
   (`CIColorCubeWithColorSpace`), so a color the space can't hold is clipped. Photivra Nope Camera
@@ -1373,7 +1388,7 @@ picture style (plan 1.3.0, decision V33): it changes the viewfinder only and is 
 `NopeCore` defines the signing hook, `PhotoSigning.sign(_:)`, which takes and returns a
 `PhotoFile` (its format, bytes, and whether the phone's camera processed it). `PhotoSaver` builds
 each file's metadata and reads the file back, then, when `MetadataSettings.signsPhotos` is on,
-calls the signer, then reads the signed file back against `MetadataPlan.allowlist(for:signed:)`,
+calls the signer, then reads the signed file back against `MetadataPlan.allowlist(for:signed:developSettings:)`,
 which permits the Content Credentials item of a signed file and nothing else, then saves it. If
 signing fails, or the signed file fails the read-back, the unsigned file is saved and the status
 says so. `NopeSigning` implements the hook:

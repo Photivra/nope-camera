@@ -70,6 +70,10 @@ import Foundation
         }
         violations += previewViolations(inventory.previews, format: allowlist.format, dngPreview: allowlist.dngPreview)
         violations += readBack.imageIOKeys.filter { !allowlist.allows($0) }.map(MetadataViolation.unexpectedImageIOKey)
+        // Privacy rule: tag 700 may hold only the develop settings the app made, byte for byte.
+        if let expected = allowlist.developSettings, readBack.file.developSettings != [expected] {
+            violations.append(.unexpectedValue(MetadataPlan.developSettingsTag))
+        }
         if allowlist.format == .raw {
             if let saved = readBack.file.rawImageData, let expectedRawImageData {
                 if saved != expectedRawImageData { violations.append(.rawImageDataChanged) }

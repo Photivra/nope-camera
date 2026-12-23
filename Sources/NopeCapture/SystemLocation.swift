@@ -63,7 +63,8 @@ enum SystemLocation {
                             LocationFix(
                                 latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
                                 altitude: location.altitude, horizontalAccuracy: location.horizontalAccuracy,
-                                verticalAccuracy: location.verticalAccuracy))
+                                verticalAccuracy: location.verticalAccuracy,
+                                age: Date().timeIntervalSince(location.timestamp)))
                     }
                 } catch {
                     // The updates ended; the photo is saved without a location.

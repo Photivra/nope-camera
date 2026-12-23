@@ -1057,6 +1057,59 @@ The copy.
 - Returns: The copy's bytes.
 - Throws: ``Failure`` when the file can't be copied safely.
 
+## `DNGLookLayout`
+
+internal, declared in `Sources/NopeDevelop/DNGLookLayout.swift`
+
+Conforms to: `BitwiseCopyable`, `Sendable`.
+
+```swift
+enum DNGLookLayout
+```
+
+Places a picture style's develop settings in a DNG: one `XMLPacket` entry (tag 700, `0x02BC`,
+type BYTE; XMP part 3, section 3.2.2, "TIFF") inserted into IFD0, and the packet appended at the
+end of the file (`DNGLookSettings`; issue #362).
+
+The walk, the checks and the insertion are ``DNGPreviewLayout``'s: IFD0 stays where it is, no
+tag is removed or rewritten, every offset that points past the new entry moves 12 bytes, and the
+RAW image data is only moved. IFD0 must stay in place: with IFD0 rewritten at the end of the
+file, ImageIO reports `public.tiff` with no image instead of a DNG
+(docs/research/dng-look-settings.md).
+
+This is byte-level code that can't be avoided, because no system API adds an XMP packet to a
+DNG, so it is fuzz-tested (`DNGLookLayoutTests`; AGENTS.md, "Prevention first"). A file it can't
+change safely is refused, and the DNG is saved without the style. Whatever it returns is read
+back, and its tag 700 compared with the packet byte for byte, before it is kept.
+
+## `DNGLookLayout/byteType`
+
+internal, declared in `Sources/NopeDevelop/DNGLookLayout.swift`
+
+```swift
+static let byteType: Int
+```
+
+The BYTE field type (TIFF 6.0, section 2), which the XMP specification gives the tag.
+
+## `DNGLookLayout/insert(packet:into:maximumFileSize:)`
+
+internal, declared in `Sources/NopeDevelop/DNGLookLayout.swift`
+
+```swift
+static func insert(packet: Data, into dng: Data, maximumFileSize: Int = DNGPreviewLayout.maximumFileSize) throws(DNGPreviewLayout.Failure) -> Data
+```
+
+Adds develop settings to a DNG.
+
+- Parameters:
+  - packet: The XMP packet.
+  - dng: The DNG as the camera wrote it, not yet signed.
+  - maximumFileSize: The largest file allowed. Tests pass a smaller one.
+- Returns: The DNG with the settings.
+- Throws: ``DNGPreviewLayout/Failure`` if the file can't take them safely: also when it
+  already holds settings, or a Content Credentials store, whose signature must cover them.
+
 ## `DNGPreviewLayout`
 
 internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
@@ -1078,7 +1131,8 @@ capped and visits each directory once, and it is fuzz-tested (`DNGPreviewTests`)
 changes nothing else: no tag is removed or rewritten, and every offset that points past the new
 entry moves 12 bytes, the entry's size, which keeps every value on its word boundary. The same
 insertion is what `NopeSigning`'s manifest slot makes for the signature, which is applied after
-this and finds the preview's directory through `SubIFDs` like any other.
+this and finds the preview's directory through `SubIFDs` like any other. ``DNGLookLayout`` uses
+the same walk and insertion for a picture style's develop settings, before the preview.
 
 A file it can't change safely is refused (``Failure``), and the DNG is saved as the camera
 wrote it. Whatever it returns is read back against the allowlist before it is kept.
@@ -1093,7 +1147,17 @@ Conforms to: `BitwiseCopyable`, `Equatable`, `Error`, `Hashable`, `Sendable`, `S
 enum Failure
 ```
 
-Why a file can't take a preview.
+Why a file can't take a preview, or another entry in IFD0.
+
+## `DNGPreviewLayout/Failure/alreadyHasSettings`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+case alreadyHasSettings
+```
+
+IFD0 already has develop settings (``DNGLookLayout``).
 
 ## `DNGPreviewLayout/Failure/alreadyHasSubImages`
 
@@ -1125,6 +1189,16 @@ case emptyPreview
 ```
 
 The preview is empty or has no pixels.
+
+## `DNGPreviewLayout/Failure/emptySettings`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+case emptySettings
+```
+
+The develop settings are too short to be a value of their own (``DNGLookLayout``).
 
 ## `DNGPreviewLayout/Failure/overlappingData`
 
@@ -1308,15 +1382,39 @@ Builds the new file.
 - Returns: The file with the entry, the preview's directory and the JPEG.
 - Throws: ``Failure`` if a field overflows.
 
-## `DNGPreviewLayout/Layout/insertionPoint`
+## `DNGPreviewLayout/Layout/inserting(tag:type:count:maximumFileSize:block:)`
 
 internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
 
 ```swift
-var insertionPoint: Int { get }
+func inserting(tag: Int, type: Int, count: Int, maximumFileSize: Int, block: (_ start: Int) -> [UInt8]) throws(Failure) -> [UInt8]
 ```
 
-The insertion point: after IFD0's entries with a lower tag number than `SubIFDs`.
+Builds the new file with one more entry in IFD0, whose value is the offset of a block
+appended at the end of the file, on a word boundary (TIFF 6.0, section 2). IFD0 stays
+where it is, and every offset that points past the new entry moves by its size.
+
+- Parameters:
+  - tag: The entry's tag, which IFD0 doesn't have.
+  - type: Its field type.
+  - count: Its number of values.
+  - maximumFileSize: The largest file allowed.
+  - block: Makes the block from where it starts in the new file.
+- Returns: The file with the entry and the block.
+- Throws: ``Failure`` if a field overflows.
+
+## `DNGPreviewLayout/Layout/insertionPoint(of:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+func insertionPoint(of tag: Int) -> Int
+```
+
+The insertion point of a tag: after IFD0's entries with a lower tag number.
+
+- Parameter tag: The new entry's tag.
+- Returns: Where the entry goes.
 
 ## `DNGPreviewLayout/Layout/offsets`
 
@@ -1387,18 +1485,19 @@ A 32-bit value in a byte order.
   - offset: Where the value starts; `offset + 4` is within the file.
   - bigEndian: The byte order.
 
-## `DNGPreviewLayout/Layout/walk()`
+## `DNGPreviewLayout/Layout/walk(refusing:)`
 
 internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
 
 ```swift
-mutating func walk() throws(Failure)
+mutating func walk(refusing refusedTags: [Int : Failure]) throws(Failure)
 ```
 
 Walks every directory reachable from the header.
 
-- Throws: ``Failure`` for an unreadable directory or value, or an IFD0 that already
-  has `SubIFDs` or a store.
+- Parameter refusedTags: The tags IFD0 may not have, each with the reason thrown.
+- Throws: ``Failure`` for an unreadable directory or value, or an IFD0 that has one of
+  those tags.
 
 ## `DNGPreviewLayout/Offset`
 
@@ -2849,7 +2948,7 @@ The sharpening to apply, from 0 (none) to 1.
 
 public, declared in `Sources/NopeDevelop/RAWDeveloper.swift`
 
-Conforms to: `Copyable`, `DNGPreviewing`, `DetailFreeCopying`, `Escapable`, `PerCopyPhotoDeveloping`, `PhotoDeveloping`, `Sendable`, `SendableMetatype`.
+Conforms to: `Copyable`, `DNGLookWriting`, `DNGPreviewing`, `DetailFreeCopying`, `Escapable`, `PerCopyPhotoDeveloping`, `PhotoDeveloping`, `Sendable`, `SendableMetatype`.
 
 ```swift
 struct RAWDeveloper
@@ -2872,6 +2971,22 @@ Each copy can be rendered with its own tone curve amount and look
 styled and an unmodified copy. The other methods render with the app's own tone curve amount
 and look (`DevelopmentOptions/toneCurveAmount` and `DevelopmentOptions/look`; decision 211,
 question 2 (a)).
+
+## `RAWDeveloper/addingLook(_:to:)`
+
+public, declared in `Sources/NopeDevelop/DNGLookLayout.swift`
+
+```swift
+func addingLook(_ look: DNGLookSettings, to dng: PhotoFile) -> PhotoFile?
+```
+
+The DNG with a picture style's develop settings (``DNGLookLayout``).
+
+- Parameters:
+  - look: The develop settings.
+  - dng: The DNG as the camera wrote it.
+- Returns: The file with the settings, or `nil` for a HEIF or JPEG and when they can't be
+  added safely.
 
 ## `RAWDeveloper/addingPreview(to:jpeg:)`
 

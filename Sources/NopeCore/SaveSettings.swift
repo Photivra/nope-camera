@@ -48,6 +48,10 @@ public struct SaveSettings: Equatable, Codable, Sendable {
     /// settings saved before it existed still decode; read ``alsoSaveUnmodified``.
     private var storedAlsoSaveUnmodified: Bool?
 
+    /// Whether a RAW file holds the style in use. Stored as an optional so settings saved before
+    /// it existed still decode, as off; read ``storesPictureStyleInRAW``.
+    private var storedStoresPictureStyleInRAW: Bool?
+
     /// Whether the camera names the active style. Stored as an optional so settings saved
     /// before it existed still decode; read ``showsPictureStyleName``.
     private var storedShowsPictureStyleName: Bool?
@@ -102,6 +106,8 @@ public struct SaveSettings: Equatable, Codable, Sendable {
         case storedToneCurveWithStyles
         /// ``alsoSaveUnmodified``'s stored value.
         case storedAlsoSaveUnmodified
+        /// ``storesPictureStyleInRAW``'s stored value.
+        case storedStoresPictureStyleInRAW
         /// ``showsPictureStyleName``'s stored value.
         case storedShowsPictureStyleName
         /// ``showsPictureStyleSwipeHint``'s stored value.
@@ -147,6 +153,19 @@ public struct SaveSettings: Equatable, Codable, Sendable {
     public var alsoSaveUnmodified: Bool {
         get { storedAlsoSaveUnmodified ?? false }
         set { storedAlsoSaveUnmodified = newValue ? true : nil }
+    }
+
+    /// Whether a RAW file holds the picture style in use as develop settings (Picture Style in RAW
+    /// Files, issue #362), in an app whose saver can write them (``PhotoSaver/canStoreStyleInRAW``).
+    ///
+    /// Off by default, the private choice (the maintainer's decision of 2026-12-23): the same style
+    /// is stored as the same bytes in every RAW, so it can link those photos to each other. Off, a
+    /// DNG is written as if no style were in use, and with RAW as the only format no style applies.
+    ///
+    /// Stability: stable since 1.2.
+    public var storesPictureStyleInRAW: Bool {
+        get { storedStoresPictureStyleInRAW ?? false }
+        set { storedStoresPictureStyleInRAW = newValue ? true : nil }
     }
 
     /// Whether the camera shows the active picture style's name beside the photo format (Show

@@ -1,5 +1,3 @@
-import NopeCore
-
 /// One row of the Appearance sheet's themes: a color's name, and a swatch for the theme and for
 /// its dark version.
 ///
@@ -59,15 +57,5 @@ struct ThemeRow: Hashable, Sendable {
     static func rows(isAccessibilitySize: Bool) -> [ThemeRow] {
         guard isAccessibilitySize else { return paired }
         return paired.flatMap(\.themes).map { ThemeRow(name: $0, color: nil, dark: $0) }
-    }
-
-    /// The color of the sheet's names: the theme's text color, or black or white, whichever has
-    /// more contrast with the rows, when two custom colors are too close to read (under 4.5:1,
-    /// WCAG 2.2, 1.4.3), so another theme can always be found.
-    ///
-    /// - Parameter palette: The palette of the theme drawn.
-    /// - Returns: The color.
-    static func nameInk(in palette: NopeThemePalette) -> NopeRGB {
-        palette.label.contrast(with: palette.row) >= NopeThemePalette.secondaryMinimum ? palette.label : palette.row.readableInk
     }
 }

@@ -74,7 +74,8 @@ public struct NopeTheme: Hashable, Sendable, Codable {
         case gray
         /// Dark Gray: a near-black neutral background with white text (#257).
         case darkGray
-        /// The person's own two colors, not checked for contrast (decided).
+        /// The person's own two colors, drawn exactly as chosen on every screen and not checked
+        /// for contrast (decided, 2026-12-23).
         case custom
     }
 

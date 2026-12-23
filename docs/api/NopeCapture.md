@@ -1881,6 +1881,18 @@ is first read and stop when the iterating task is cancelled (AGENTS.md, "Battery
 
 - Returns: The locations; a fix without a valid position is skipped.
 
+## `CoreLocationProvider/maximumFixAge`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+nonisolated static let maximumFixAge: Double
+```
+
+The oldest reading that may tag a photo, in seconds. Core Location can deliver a reading
+it made earlier, and `CLLocation`'s `timestamp` is how an app tells ("the time at which
+this location was determined"). Apple names no limit; 60 seconds is this project's choice.
+
 ## `CoreLocationProvider/photoLocation(_:)`
 
 internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
@@ -1892,9 +1904,12 @@ nonisolated static func photoLocation(_ fix: LocationFix) -> PhotoLocation?
 The photo's location for a fix (`CLLocation` documentation: a negative accuracy means the
 value is invalid).
 
+Privacy and honesty: a reading older than ``maximumFixAge`` is skipped, so a photo is not
+tagged with a place the device was at earlier.
+
 - Parameter fix: The fix.
 - Returns: The location, without an altitude when the vertical accuracy is invalid, or
-  `nil` when the position itself is invalid.
+  `nil` when the position itself is invalid or the reading is too old.
 
 ## `CoreLocationProvider/requestAccess()`
 
@@ -2753,6 +2768,17 @@ struct LocationFix
 
 One location reading, as Core Location reports it.
 
+## `LocationFix/age`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+let age: Double
+```
+
+How old the reading was when it arrived, in seconds: the time from its `CLLocation`
+timestamp to its delivery.
+
 ## `LocationFix/altitude`
 
 internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
@@ -2773,12 +2799,12 @@ let horizontalAccuracy: Double
 
 The horizontal accuracy in meters; negative when the position is invalid.
 
-## `LocationFix/init(latitude:longitude:altitude:horizontalAccuracy:verticalAccuracy:)`
+## `LocationFix/init(latitude:longitude:altitude:horizontalAccuracy:verticalAccuracy:age:)`
 
 internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
 
 ```swift
-init(latitude: Double, longitude: Double, altitude: Double, horizontalAccuracy: Double, verticalAccuracy: Double)
+init(latitude: Double, longitude: Double, altitude: Double, horizontalAccuracy: Double, verticalAccuracy: Double, age: Double = 0)
 ```
 
 Creates a fix from one Core Location reading.
@@ -2791,6 +2817,8 @@ Creates a fix from one Core Location reading.
     invalid.
   - verticalAccuracy: The vertical accuracy in meters; negative when the altitude is
     invalid.
+  - age: How old the reading was when it arrived, in seconds. Defaults to 0, a reading
+    made now.
 
 ## `LocationFix/latitude`
 

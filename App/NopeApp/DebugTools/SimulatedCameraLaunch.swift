@@ -344,7 +344,10 @@ enum SimulatedCameraLaunch {
             shareStaging: isLockScreenCamera ? nil : ShareStaging(),
             copyImageDataCheck: SimulatedDeveloper.copyImageDataMatches, metadataPolicy: NopeConfiguration.app.metadataPolicy,
             metadataText: NopeConfiguration.app.metadataText, dngPreview: NopeConfiguration.app.dngPreview,
-            viewer: NopeConfiguration.app.viewer)
+            viewer: NopeConfiguration.app.viewer,
+            // The Lock Screen camera applies no style (plan decision PS22).
+            pictureStyleOptions: isLockScreenCamera ? nil : PictureStylesConfig.rendering,
+            dngLook: isLockScreenCamera ? nil : PictureStylesConfig.dngLook)
     }
 
     /// Whether this launch simulates the Lock Screen camera: `-NopeSimulatedLockScreenCamera`.

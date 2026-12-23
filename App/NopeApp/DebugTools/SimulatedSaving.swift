@@ -37,6 +37,14 @@ extension SimulatedDeveloper: DNGPreviewing {
     }
 }
 
+/// Lets the simulated camera offer styles with RAW alone, as the app does (issue #362). The
+/// placeholder isn't a DNG, so nothing is placed in it and the file is saved without the style;
+/// `NopeDevelopTests` cover the real writer.
+extension SimulatedDeveloper: DNGLookWriting {
+    /// Nothing: the placeholder can't take develop settings.
+    func addingLook(_ look: DNGLookSettings, to dng: PhotoFile) -> PhotoFile? { nil }
+}
+
 /// A realistic size for the simulated DNG (issue #284), for store pictures of What's in This
 /// Photo: off by default, so the UI tests' files stay small. The launch argument
 /// `-NopeSimulatedRAWMegapixels <n>` (1 to 100) pads the placeholder DNG with zero bytes to two

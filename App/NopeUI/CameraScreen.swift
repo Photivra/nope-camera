@@ -266,15 +266,17 @@ public struct CameraScreen<Viewfinder: View>: View {
             })
         // The Help menu's command (``CameraCommands``) and Open Help from Siri and Shortcuts
         // (issue #195): open Settings at Help's home page, where Help is offered (not in the
-        // Lock Screen camera).
-        .onChange(of: ScreenRequest.shared.helpCount) {
-            guard offersHelp, ManualLibrary.bundled != nil else { return }
+        // Lock Screen camera). Also at first appearance, for a request that opened the app.
+        .onChange(of: ScreenRequest.shared.helpCount, initial: true) {
+            guard ScreenRequest.shared.helpCount > 0, offersHelp, ManualLibrary.bundled != nil else { return }
             settingsNavigation.open(.help)
             showsSettings = true
         }
         // Open Quick Start from Siri and Shortcuts (issue #195): Settings at More, with the guide
-        // open over it, as its Quick Start row opens it. The actions run in the app only.
-        .onChange(of: ScreenRequest.shared.quickStartCount) {
+        // open over it, as its Quick Start row opens it. The actions run in the app only. Also
+        // at first appearance, for a request that opened the app.
+        .onChange(of: ScreenRequest.shared.quickStartCount, initial: true) {
+            guard ScreenRequest.shared.quickStartCount > 0 else { return }
             settingsNavigation.openQuickStart()
             showsSettings = true
         }
