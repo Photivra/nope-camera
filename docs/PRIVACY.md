@@ -58,7 +58,8 @@ for any user-facing claim comes from
   the device is locked (`completeUnlessOpen`), so a video still being saved then may be lost.
   **Assumption:** this is Apple's description of the protection classes; it isn't checked on a device
   yet (VS4). The same protection covers the copies below. When the
-  recording ends, every box and metadata item of the file is read back against the video
+  recording ends, every box and metadata item of the file, and the names its handlers and encoder
+  carry, is read back against the video
   allowlist (`MovieAllowlist`; see "Videos" under "Metadata plan"). If it holds anything else, or
   needs its timecode, the system's movie writer copies the same picture and sound into a new file
   without it, and the copy is read back in the same way. If neither passes, nothing is saved and
