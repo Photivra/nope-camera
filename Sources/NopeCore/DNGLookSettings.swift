@@ -296,10 +296,14 @@ public struct DNGLookSettings: Equatable, Sendable {
         }.joined()
     }
 
-    /// Text made safe for an XML attribute value or element content: the five markup characters
-    /// are escaped, and characters XML 1.0 doesn't allow (control characters other than tab, line
+    /// Text made safe for an XML attribute value in double quotes or for element content: `&`,
+    /// `<`, `>` and `"` are escaped, and characters XML 1.0 doesn't allow (control characters other than tab, line
     /// feed and carriage return, U+FFFE and U+FFFF; XML 1.0, section 2.2) are left out, as are
     /// those three and U+007F, so a name stays on one line.
+    ///
+    /// An apostrophe stays as it is. XML needs no escape for it here, and Camera Raw 19.1 drops a
+    /// table whose base 85 text holds `&apos;`: it shows the look's name and renders the photo
+    /// without it (docs/research/dng-look-settings.md).
     ///
     /// - Parameter text: The text.
     /// - Returns: The escaped text.
@@ -311,7 +315,6 @@ public struct DNGLookSettings: Equatable, Sendable {
             case "<": result += "&lt;"
             case ">": result += "&gt;"
             case "\"": result += "&quot;"
-            case "'": result += "&apos;"
             default:
                 let isAllowed = scalar.value >= 0x20 && scalar.value != 0x7F && scalar.value != 0xFFFE && scalar.value != 0xFFFF
                 if isAllowed { result.unicodeScalars.append(scalar) }

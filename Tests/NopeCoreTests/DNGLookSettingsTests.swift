@@ -209,6 +209,16 @@ struct DNGLookSettingsTests {
                 == DNGLookSettings.base85(DNGLookSettings.compressed(block)))
     }
 
+    /// The table's text is in the packet as it is, apostrophes included: Camera Raw drops a table
+    /// whose text holds `&apos;` (docs/research/dng-look-settings.md).
+    @Test func theTablesTextIsNotEscaped() throws {
+        let table = try Self.identity(size: 9)
+        let text = DNGLookSettings.base85(DNGLookSettings.compressed(DNGLookSettings.tableBlock(of: table, baseCurve: nil)))
+        #expect(text.contains("'"))
+        let look = DNGLookSettings(table: table, name: "Name", group: "Group", baseCurve: nil)
+        #expect(look.packet.range(of: Data("=\"\(text)\"".utf8)) != nil)
+    }
+
     /// Collects every attribute of a packet.
     final class PacketReader: NSObject, XMLParserDelegate {
         var attributes: [String: String] = [:]
@@ -232,7 +242,7 @@ struct DNGLookSettingsTests {
     }
 
     @Test func charactersXMLDoesNotAllowAreLeftOut() {
-        #expect(DNGLookSettings.escaped("a\u{0}\u{7F}\u{FFFE}\u{FFFF}\r\nb&<>\"'") == "ab&amp;&lt;&gt;&quot;&apos;")
+        #expect(DNGLookSettings.escaped("a\u{0}\u{7F}\u{FFFE}\u{FFFF}\r\nb&<>\"'") == "ab&amp;&lt;&gt;&quot;'")
     }
 
     // MARK: From the save settings
