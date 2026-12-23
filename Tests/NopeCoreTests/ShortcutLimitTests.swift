@@ -235,8 +235,11 @@ struct ShortcutLimitTests {
             let inbox = ShortcutInbox(sleep: WaitLog.sleep(log, ends: { _ in false }))
             let server = await serve(model, inbox)
             let request = Task { await inbox.submit(.takePhoto(PhotoShortcut(count: 3, waitsForTheResult: waitsForTheResult))) }
-            #expect(await waitUntilAsync { await !log.seconds.isEmpty })
-            let wait = await log.seconds.last ?? 0
+            // The inbox's own wait for a camera screen may be recorded first, before the model
+            // takes the request; it isn't the one checked here.
+            let isPhotoWait: @Sendable (Double) -> Bool = { $0 != ShortcutInbox.startTimeoutSeconds }
+            #expect(await waitUntilAsync { await log.seconds.contains(where: isPhotoWait) })
+            let wait = await log.seconds.last(where: isPhotoWait) ?? 0
             #expect(clock.recordedSleeps.isEmpty, "the model didn't sleep before the wait: \(clock.recordedSleeps)")
             if waitsForTheResult {
                 #expect(wait == 25, "the watch's photos wait their own limit")
