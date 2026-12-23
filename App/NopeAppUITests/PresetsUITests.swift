@@ -351,15 +351,17 @@ extension NopeAppUITests {
                 let button = app.buttons[name].firstMatch
                 XCTAssertTrue(button.appears(timeout: 5), "\(look), \(name)")
                 settle()
+                // The icon alone: the button measured 60 points wide, and 87 with its word beside it.
+                XCTAssertLessThan(button.frame.width, 75, "\(look), \(name)")
                 let shades = try XCTUnwrap(middleShades(app, of: button), "\(look), \(name)")
                 // The least measured with the system's own colors was 55, white on its light gray.
                 XCTAssertGreaterThan(shades.brightest - shades.darkest, 40, "no icon: \(look), \(name), \(shades)")
                 if !look.contains("-NopeSettings.isNightModeOn") {
                     XCTAssertGreaterThan(shades.darkest, 20, "a black icon or button: \(look), \(name), \(shades)")
                 }
-                // White is 4.5:1 or more only on a gray of 118 or darker; the system's is 200.
+                // The gray stays dark enough for white text (4.5:1, 118 or darker); the system's is 200.
                 if name == "Rename" {
-                    XCTAssertLessThanOrEqual(shades.darkest, 118, "too light for its white word: \(look), \(shades)")
+                    XCTAssertLessThanOrEqual(shades.darkest, 118, "too light for its white icon: \(look), \(shades)")
                 }
             }
         }

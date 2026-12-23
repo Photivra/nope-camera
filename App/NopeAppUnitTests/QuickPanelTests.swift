@@ -243,6 +243,22 @@ struct QuickPanelTests {
         #expect(isShown)
     }
 
+    /// Night Mode's tile turns it on and off. That the change isn't animated is in
+    /// ``NopeMotion/instant``; what is drawn in between only a screen recording shows.
+    @Test func nightModeTileTurnsItOnAndOff() async throws {
+        let context = await SettingScopeViewTests.context(suite: "QuickPanelTests.night")
+        for isOn in [true, false] {
+            let item = try #require(QuickControls.night(context))
+            guard case .toggle(let current, let set) = item.kind else {
+                Issue.record("Night Mode isn't a toggle")
+                return
+            }
+            #expect(current == !isOn)
+            set(isOn)
+            #expect(context.settings.isNightModeOn == isOn)
+        }
+    }
+
     /// A camera that reports no exposure readings has no Light Meter, so no tile.
     @Test func lightMeterTileNeedsACameraWithReadings() {
         let model = CameraModel(driveOptions: DriveConfig.options, timingOptions: TimingConfig.options, backend: NightModeViewfinderTests.CountingBackend())

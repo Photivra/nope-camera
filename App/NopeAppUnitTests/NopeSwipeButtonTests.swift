@@ -10,50 +10,51 @@ import Testing
 struct NopeSwipeButtonTests {
     @Test func theSystemColorsDeleteAndTheDarkAppearancesRename() {
         for isLight in [false, true] {
-            #expect(NopeSwipeButton.tint(isNightMode: false, isLight: isLight, role: .destructive, asksFirst: false) == nil)
+            #expect(NopeSwipeButton.tint(isNightMode: false, isLight: isLight, role: .destructive, keepsRow: false) == nil)
         }
-        for asksFirst in [false, true] {
-            #expect(NopeSwipeButton.tint(isNightMode: false, isLight: false, role: nil, asksFirst: asksFirst) == nil)
+        for keepsRow in [false, true] {
+            #expect(NopeSwipeButton.tint(isNightMode: false, isLight: false, role: nil, keepsRow: keepsRow) == nil)
         }
     }
 
-    /// The system's light gray left Rename's white word at 1.68:1.
+    /// The system's light gray left Rename's white icon at 1.68:1.
     @Test func renameIsADarkerGrayInTheLightAppearance() throws {
-        let fill = try #require(NopeSwipeButton.tint(isNightMode: false, isLight: true, role: nil, asksFirst: false))
+        let fill = try #require(NopeSwipeButton.tint(isNightMode: false, isLight: true, role: nil, keepsRow: false))
         #expect(fill == NopeColor.swipeFillLight)
-        // WCAG 2.2, 1.4.3: 4.5:1 for the label, which is white as the icon is.
+        // Over WCAG 2.2's 3:1 for icons (1.4.11): dark enough for text, should a label be drawn.
         #expect(DesignTokensTests.contrast(NopeSwipeButton.ink, fill) >= 4.5)
     }
 
-    /// With the destructive role the system takes the row away before the question is answered
-    /// (`testDeletingASwipedPresetAsksFirst`), so a Delete that asks has no role and its own red.
-    @Test func aDeleteThatAsksFirstIsRedWithoutTheRole() {
-        #expect(NopeSwipeButton.systemRole(.destructive, asksFirst: true) == nil)
-        #expect(NopeSwipeButton.systemRole(.destructive, asksFirst: false) == .destructive)
-        #expect(NopeSwipeButton.systemRole(nil, asksFirst: false) == nil)
+    /// With the destructive role the system takes the row away itself: before a question is
+    /// answered (`testDeletingASwipedPresetAsksFirst`), or over the text of a list left empty. A
+    /// Delete that keeps its row has no role and its own red.
+    @Test func aDeleteThatKeepsItsRowIsRedWithoutTheRole() {
+        #expect(NopeSwipeButton.systemRole(.destructive, keepsRow: true) == nil)
+        #expect(NopeSwipeButton.systemRole(.destructive, keepsRow: false) == .destructive)
+        #expect(NopeSwipeButton.systemRole(nil, keepsRow: false) == nil)
         for isLight in [false, true] {
             #expect(
-                NopeSwipeButton.tint(isNightMode: false, isLight: isLight, role: .destructive, asksFirst: true)
+                NopeSwipeButton.tint(isNightMode: false, isLight: isLight, role: .destructive, keepsRow: true)
                     == NopeColor.swipeFillDelete)
         }
     }
 
     @Test func nightModeFillsTheButtonsWithADarkRed() throws {
-        for asksFirst in [false, true] {
+        for keepsRow in [false, true] {
             for isLight in [false, true] {
                 #expect(
-                    NopeSwipeButton.tint(isNightMode: true, isLight: isLight, role: .destructive, asksFirst: asksFirst)
+                    NopeSwipeButton.tint(isNightMode: true, isLight: isLight, role: .destructive, keepsRow: keepsRow)
                         == NopeColor.swipeFillNight)
             }
         }
-        let fill = try #require(NopeSwipeButton.tint(isNightMode: true, isLight: true, role: nil, asksFirst: false))
+        let fill = try #require(NopeSwipeButton.tint(isNightMode: true, isLight: true, role: nil, keepsRow: false))
         #expect(fill == NopeColor.swipeFillNight)
-        // WCAG 2.2, 1.4.3: 4.5:1 for the label, which is the icon's color.
+        // Over WCAG 2.2's 3:1 for icons (1.4.11): dark enough for text, should a label be drawn.
         #expect(DesignTokensTests.contrast(NopeSwipeButton.ink, fill, multiply: NopeColor.night) >= 4.5)
     }
 
     /// A row whose drawn switch reaches into its inset is as tall as one with the system's switch,
-    /// so the system keeps the words inside the buttons; other rows are as tall as their switch.
+    /// where the swipe buttons are round; other rows are as tall as their switch.
     @Test func aRowWithSwipeButtonsIsNoTallerThanWithTheSystemsSwitch() {
         let system = NopeSwitchRow.systemSwitchSize.height
         let drawn = NightModeSwitch.trackSize.height
