@@ -225,9 +225,6 @@ struct CameraReadyView: View {
 
     /// Whether the picture style hint shows (PS19): until it is closed.
     @State private var showsPictureStyleHint = false
-    /// Whether the picture style hint says that only the RAW is saved, rather than that no
-    /// style is turned on (the maintainer's decision of 2026-12-23).
-    @State private var pictureStyleHintIsRAWOnly = false
 
     /// How many times a swipe or action changed the picture style, for the haptic.
     @State private var pictureStyleChanges = 0
@@ -1369,9 +1366,9 @@ struct CameraReadyView: View {
     /// The hint a sideways swipe shows while no picture style is turned on (PS19).
     @ViewBuilder private var pictureStyleHint: some View {
         if showsPictureStyleHint, pictureStyles != nil {
-            PictureStyleHintCard(kind: pictureStyleHintIsRAWOnly ? .rawOnly : .noStyle) {
+            PictureStyleHintCard {
                 showsPictureStyleHint = false
-                if pictureStyleHintIsRAWOnly { showsFormats = true } else { openSettingsAt?(.pictureStyles) }
+                openSettingsAt?(.pictureStyles)
             } close: {
                 showsPictureStyleHint = false
             }
@@ -1387,18 +1384,14 @@ struct CameraReadyView: View {
         guard let pictureStyles else { return }
         let library = pictureStyles.library
         switch PictureStyleSwipe.outcome(
-            of: step, library: library, current: settings.save.chosenPictureStyle, showsHint: showsNoPictureStyleHint && settings.save.showsPictureStyleSwipeHint)
+            of: step, library: library, current: settings.save.chosenPictureStyle, savesCopy: settings.savesDevelopedFormat, showsHint: showsNoPictureStyleHint && settings.save.showsPictureStyleSwipeHint)
         {
         case .choose(let id):
             settings.setChosenPictureStyle(id)
-            // A style does nothing to a RAW-only photo: say so, and how to add a copy.
-            pictureStyleHintIsRAWOnly = PictureStyleSwipe.showsRAWOnlyNote(chosen: id, savesCopy: settings.savesDevelopedFormat)
-            showsPictureStyleHint = pictureStyleHintIsRAWOnly
             pictureStyleChanges += 1
             let name = id.flatMap { library.style($0)?.name }
             AccessibilityNotification.Announcement(PictureStyleText.announcement(name: name)).post()
         case .showHint:
-            pictureStyleHintIsRAWOnly = false
             showsPictureStyleHint = true
         case .none:
             break
@@ -1552,8 +1545,9 @@ struct CameraReadyView: View {
     /// The viewfinder's VoiceOver, Voice Control and Switch Control actions: the same as a tap
     /// in the middle and the lock button (issue #68, "VoiceOver viewfinder actions").
     @ViewBuilder private var viewfinderActions: some View {
-        // The swipe's equal path (plan 4.4): Next Style and Previous Style, while a style is on.
-        if let pictureStyles, !pictureStyles.library.enabledStyles.isEmpty {
+        // The swipe's equal path (plan 4.4): Next Style and Previous Style, while a style is on
+        // and a copy is saved (with only the RAW, the camera has no styles).
+        if let pictureStyles, !pictureStyles.library.enabledStyles.isEmpty, settings.savesDevelopedFormat {
             Button { stepPictureStyle(.next) } label: { PictureStyleText.nextStyle }
             Button { stepPictureStyle(.previous) } label: { PictureStyleText.previousStyle }
         }

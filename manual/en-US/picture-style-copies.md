@@ -14,7 +14,8 @@ tests: PhotoSaverStyleTests, PictureStyleStoreTests, CopyLookFilterTests, AppCon
 ## Which files {#changes}
 
 - Only the HEIF and JPEG copies get the style. The RAW is never changed.
-- With only RAW in **{ui:Formats}**, a chosen style isn't used, and the camera says so.
+- With only RAW in **{ui:Formats}**, the camera shows and swipes no style. Your choice comes
+  back when you add HEIF or JPEG.
 - The style's table is applied in sRGB, the color space most .cube files are made for. Colors
   outside sRGB are clipped in the styled copy. The RAW and an unmodified copy keep every color.
 - The Lock Screen camera can't read your styles, so it applies none and shows no style name.
