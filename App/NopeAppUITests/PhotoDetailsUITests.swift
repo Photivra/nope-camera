@@ -142,9 +142,10 @@ extension NopeAppUITests {
         // The head, then one row for each fact (issue #118): "Saved." is gone, and the signing
         // row is the state with the reason under it.
         checkSummary(
-            app, head: ["RAW (DNG)"],
+            app, head: ["RAW (DNG) and HEIF"],
             rows: [
-                "RAW: one frame of sensor data", "Not signed, Signing is off in Settings", "No optional details in the files",
+                "RAW: one frame of sensor data, and a HEIF copy developed by Photivra Nope Camera",
+                "Not signed, Signing is off in Settings", "No optional details in the files",
                 "No location in the files",
             ])
         let summary = app.descendants(matching: .any)["PhotoDetails.summary"]
