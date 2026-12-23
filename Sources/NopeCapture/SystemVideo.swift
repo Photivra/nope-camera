@@ -220,7 +220,7 @@ final class SystemVideo: @unchecked Sendable {
         guard let microphone else { return }
         // Stereo where this microphone has it, else one channel; never spatial audio, which is
         // processed (docs/plans/1.3.0.md, 5.2).
-        let mode: AVCaptureDevice.MultichannelAudioMode = channels == .stereo ? .stereo : .none
+        let mode: AVCaptureMultichannelAudioMode = channels == .stereo ? .stereo : .none
         microphone.multichannelAudioMode = microphone.isMultichannelAudioModeSupported(mode) ? mode : .none
         if microphone.isWindNoiseRemovalSupported { microphone.isWindNoiseRemovalEnabled = false }
     }
