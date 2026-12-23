@@ -15,7 +15,7 @@
 The change is what the head has changed since it left the base. It qualifies only when all of
 these hold; anything else, a failing git call included, is hot=false, so the full suite runs:
 
-- scripts/hot-release-rules.txt allows every changed path. Config/Base.xcconfig is allowed when
+- scripts/hot-release-rules.txt, as the base commit has it, allows every changed path. Config/Base.xcconfig is allowed when
   only MARKETING_VERSION and CURRENT_PROJECT_VERSION change in it;
 - MARKETING_VERSION is a later patch version of the base's MAJOR.MINOR;
 - scripts/affected_tests.py doesn't choose the whole suite for the changed paths: a hot run is then
@@ -58,15 +58,18 @@ class NotHot(Exception):
     """The change doesn't qualify; the message says why."""
 
 
-def read_rules(root):
-    """Returns the rules as (allowed, pattern), or raises NotHot."""
+def read_rules(root, commit=None):
+    """Returns the rules as (allowed, pattern), or raises NotHot: a commit's, or the checkout's."""
     rules = []
     try:
-        with open(os.path.join(root, RULES), encoding="utf-8") as handle:
-            lines = handle.read().splitlines()
-    except OSError as error:
+        if commit:
+            text = git(root, "show", f"{commit}:{RULES}")
+        else:
+            with open(os.path.join(root, RULES), encoding="utf-8") as handle:
+                text = handle.read()
+    except (OSError, subprocess.CalledProcessError) as error:
         raise NotHot(f"{RULES} can't be read") from error
-    for number, line in enumerate(lines, 1):
+    for number, line in enumerate(text.splitlines(), 1):
         words = line.split()
         if not words or words[0].startswith("#"):
             continue
@@ -159,7 +162,9 @@ def git(root, *args):
 
 def decide(root, base, head):
     """Returns (matrix, watch, notes) for the head, or raises NotHot."""
-    rules = read_rules(root)
+    # The base's rules, so a change to them counts only once it is merged.
+    git(root, "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}")
+    rules = read_rules(root, base)
     fork = git(root, "merge-base", base, head).strip()
     changed = sorted(path for path in git(root, "diff", "--name-only", "-z", "--no-renames", fork, head).split("\0") if path)
     refused = [path for path in changed if path != VERSION_FILE and not allowed(rules, path)]

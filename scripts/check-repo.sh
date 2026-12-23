@@ -136,7 +136,13 @@ fi
 # shared branch's history isn't rewritten.
 if [[ -n "${BASE_SHA:-}" && -n "${HEAD_SHA:-}" ]]; then
   signed_off() { git show -s --format=%B "$1" | grep -q "^Signed-off-by: "; }
+  # The commits are listed first: a listing that fails (a missing commit in a shallow checkout) reads
+  # as no commit at all in the loop's input.
+  if ! range=$(git rev-list "$BASE_SHA..$HEAD_SHA" 2>&1); then
+    echo "the commits from $BASE_SHA to $HEAD_SHA can't be listed, so their sign-offs can't be checked"; fail=1; range=
+  fi
   while read -r sha; do
+    [[ -n $sha ]] || continue
     signed_off "$sha" && continue
     remedied=0
     while read -r later; do
@@ -145,7 +151,7 @@ if [[ -n "${BASE_SHA:-}" && -n "${HEAD_SHA:-}" ]]; then
     if [[ $remedied == 0 ]]; then
       echo "commit $sha has no Signed-off-by trailer"; fail=1
     fi
-  done < <(git rev-list "$BASE_SHA..$HEAD_SHA")
+  done <<<"$range"
 fi
 
 # Private test deployments: no host name containing "staging" in tracked files (AGENTS.md rule 6).

@@ -105,7 +105,7 @@ expect pass "camera APIs containing Adjust or Segment are allowed" "$d"
 d=$(new_tree); mkdir -p "$d/App"; printf 'print("exif")\n' >"$d/App/A.swift"
 expect fail "print is banned in app code" "$d"
 
-d=$(new_tree); mkdir -p "$d/AppTests"; printf 'print("ok in tests")\n' >"$d/AppTests/T.swift"
+d=$(new_tree); mkdir -p "$d/App/NopeAppUnitTests"; printf 'print("ok in tests")\n' >"$d/App/NopeAppUnitTests/T.swift"
 expect pass "print is allowed in tests" "$d"
 
 d=$(new_tree); mkdir -p "$d/android"; printf '<uses-permission android:name="android.permission.INTERNET"/>\n' >"$d/android/AndroidManifest.xml"
@@ -176,7 +176,7 @@ expect fail "a 15-byte launch argument" "$d"
 d=$(new_tree); mkdir -p "$d/App"; printf 'let ok = args.contains("-NopeSimulatedPhone") || args.contains("-NopeTagCheck")\n' >"$d/App/A.swift"
 expect fail "a short launch argument outside DebugTools, after a long one" "$d"
 
-d=$(new_tree); mkdir -p "$d/AppUITests"; printf 'app.launchArguments = ["-NopeShort"]\n' >"$d/AppUITests/T.swift"
+d=$(new_tree); mkdir -p "$d/App/NopeAppUITests"; printf 'app.launchArguments = ["-NopeShort"]\n' >"$d/App/NopeAppUITests/T.swift"
 expect pass "launch arguments in tests aren't checked" "$d"
 
 d=$(new_tree); mkdir -p "$d/App"; printf 'import StoreKit\n' >"$d/App/A.swift"
@@ -213,7 +213,7 @@ expect fail "SKStoreReviewController is banned" "$d"
 d=$(new_tree); mkdir -p "$d/App"; printf '/// The app uses no StoreKit review request; Rate or Review is a plain link.\nimport SwiftUI\n' >"$d/App/A.swift"
 expect pass "a comment naming StoreKit is allowed" "$d"
 
-d=$(new_tree); mkdir -p "$d/AppTests"; printf 'import StoreKit\n' >"$d/AppTests/T.swift"
+d=$(new_tree); mkdir -p "$d/App/NopeAppUnitTests"; printf 'import StoreKit\n' >"$d/App/NopeAppUnitTests/T.swift"
 expect pass "StoreKit is allowed in tests" "$d"
 
 d=$(new_tree); mkdir -p "$d/App"; printf 'let p: UnsafeRawPointer? = nil\n' >"$d/App/B.swift"
@@ -258,6 +258,92 @@ expect fail "privacy manifest declaring tracking" "$d"
 
 d=$(new_tree); mkdir -p "$d/App.xcodeproj"; printf '<plist><dict><key>NSPrivacyTracking</key><false/><key>NSPrivacyTrackingDomains</key><array><string>t.example</string></array></dict></plist>\n' >"$d/PrivacyInfo.xcprivacy"
 expect fail "privacy manifest listing a tracking domain" "$d"
+
+# Tests and documents are left out by their place in the repository, not by a folder's name.
+for folder in Tests/NopeCoreTests App/NopeAppUITests Examples/ExampleCamera/ExampleCameraTests Tools/StorePage/Tests/StorePageKitTests android/app/src/test docs/plans scripts; do
+  d=$(new_tree); mkdir -p "$d/$folder"; printf 'print("not shipped")\n' >"$d/$folder/T.swift"
+  expect pass "print is allowed in $folder" "$d"
+done
+for folder in App/NopeUI/Tests App/NopeUI/docs App/NopeApp/ColorTests Sources/NopeCore/test Sources/NopeCore/scripts Examples/ExampleCamera/ExampleCamera/Tests Tools/StorePage/Sources/docs; do
+  d=$(new_tree); mkdir -p "$d/$folder"; printf 'print("shipped")\n' >"$d/$folder/T.swift"
+  expect fail "print is banned in $folder, which ships" "$d"
+done
+
+# Each of these files is in one scope, so only that scope runs.
+# Networking APIs other than URLSession, and loads from a URL.
+for code in 'AsyncImage(url: address)' 'var r = URLRequest(url: address)' 'let l = try NWListener(using: .tcp)' 'import struct Network.NWEndpoint' 'internal import Network' 'import  WebKit' 'import MultipeerConnectivity' 'let c = CKContainer.default()' 'let b = NetServiceBrowser()' 'let s = CFSocketCreate(nil, 0, 0, 0, 0, nil, nil)' 'let s = socket(AF_INET, SOCK_STREAM, 0)' 'for try await byte in address.resourceBytes {}'; do
+  d=$(new_tree); mkdir -p "$d/App"; printf '%s\n' "$code" >"$d/App/A.swift"
+  expect fail "networking: $code" "$d" --scope app
+done
+d=$(new_tree); mkdir -p "$d/App"; printf 'hub.socket(named: 1)\nlet networkFree = true\n// AsyncImage is not used\n' >"$d/App/A.swift"
+expect fail "a banned API named in a comment, as for every banned API" "$d" --scope app
+d=$(new_tree); mkdir -p "$d/App"; printf 'hub.socket(named: 1)\nlet networkFree = true\nlet ANWR = 1\n' >"$d/App/A.swift"
+expect pass "names that only look like networking" "$d" --scope app
+d=$(new_tree); mkdir -p "$d/$(dirname "$f")"; printf 'var r = URLRequest(url: address)\nlet s = URLSession.shared\n' >"$d/$f"; allow_networking "$d" "$f"
+expect pass "URLRequest in the file security/allowed-networking.txt lists" "$d" --scope app
+for code in 'let d = try Data(contentsOf: address)' 'let t = try String(\n    contentsOf: address, encoding: .utf8)' 'let p = XMLParser(contentsOf: address)' 'let s = CGImageSourceCreateWithURL(address, nil)' 'let a = AVURLAsset(url: address)' 'let p = AVPlayer(url: address)' 'list.append(contentsOf: try Data(contentsOf: address))'; do
+  d=$(new_tree); mkdir -p "$d/App"; printf "$code\n" >"$d/App/A.swift"
+  expect fail "a load from a URL: $code" "$d" --scope app
+  d=$(new_tree); mkdir -p "$d/App"; printf "$code\n" >"$d/App/A.swift"; echo App/A.swift >>"$d/security/allowed-url-loads.txt"
+  expect pass "a load from a URL in a listed file: $code" "$d" --scope app
+done
+d=$(new_tree); mkdir -p "$d/App"; printf 'list.append(contentsOf: more)\nlist.insert(contentsOf: more, at: 0)\ntry handle.write(contentsOf: data)\n/// Reads with Data(contentsOf:).\n' >"$d/App/A.swift"
+expect pass "contentsOf: that reads no URL" "$d" --scope app
+
+# Memory read or rebound through a pointer whose type the line doesn't name.
+for code in 'let b = base.load(fromByteOffset: 4, as: UInt8.self)' 'let v = base.loadUnaligned(fromByteOffset: 1, as: UInt16.self)' 'base.storeBytes(of: 1, as: UInt8.self)' 'let t = base.assumingMemoryBound(to: UInt8.self)' 'let t = base.bindMemory(to: UInt8.self, capacity: 4)' 'let o = Unmanaged.passUnretained(box).toOpaque()' 'let c = unsafeDowncast(object, to: Box.self)' 'bytes.withUnsafeBytes { use($0) }' 'let b = CVPixelBufferGetBaseAddressOfPlane(buffer, 0)'; do
+  d=$(new_tree); mkdir -p "$d/App"; printf '%s\n' "$code" >"$d/App/B.swift"
+  expect fail "unsafe memory outside the allowlist: $code" "$d" --scope app
+done
+d=$(new_tree); mkdir -p "$d/App"; printf 'let length = try await asset.load(.duration)\nmodel.load()\n' >"$d/App/B.swift"
+expect pass "a load that isn't through a pointer" "$d" --scope app
+
+# Dependencies declared before anything pins them.
+manifest() { printf 'let package = Package(name: "A", dependencies: [\n%s\n], targets: [\n%s\n])\n' "$1" "${2:-}"; }
+releases=https://github.com/Photivra/nope-camera/releases/download
+checksum=$(printf 'a%.0s' {1..64})
+d=$(new_tree); manifest '  .package(url: "https://github.com/apple/swift-crypto.git", exact: "4.5.2"), .package(path: "../..")' "  .binaryTarget(name: \"C\", url: \"$releases/v1/C.zip\", checksum: \"$checksum\")" >"$d/Package.swift"
+expect pass "a manifest with listed packages and this repository's library" "$d" --scope package
+d=$(new_tree); manifest $'  .package(\n    url: "https://example.com/some-analytics", from: "1.0.0")' >"$d/Package.swift"
+expect fail "a manifest with an unlisted package" "$d" --scope package
+d=$(new_tree); mkdir -p "$d/Tools/T"; manifest '  .package(id: "example.some-analytics", from: "1.0.0")' >"$d/Tools/T/Package.swift"
+expect fail "a tool's manifest with an unlisted registry package" "$d" --scope app
+d=$(new_tree); manifest '  .package(url: address, from: "1.0.0")' >"$d/Package.swift"
+expect fail "a manifest with a package whose address isn't written out" "$d" --scope package
+d=$(new_tree); manifest '  // .package(url: "https://example.com/some-analytics", from: "1.0.0")' >"$d/Package.swift"
+expect pass "a manifest that names a package in a comment" "$d" --scope package
+d=$(new_tree); manifest '' "  .binaryTarget(name: \"C\", url: \"https://example.com/C.zip\", checksum: \"$checksum\")" >"$d/Package.swift"
+expect fail "a binary library from another address" "$d" --scope package
+d=$(new_tree); manifest '' "  .binaryTarget(name: \"C\", url: \"$releases/v1/C.zip\")" >"$d/Package.swift"
+expect fail "a binary library without a checksum" "$d" --scope package
+d=$(new_tree); mkdir -p "$d/Config/A.xcodeproj"; printf 'repositoryURL = "https://example.com/some-analytics.git";\n' >"$d/Config/A.xcodeproj/project.pbxproj"; printf '<key>NSPrivacyTracking</key><false/>\n' >"$d/PrivacyInfo.xcprivacy"
+expect fail "an Xcode project with an unlisted package" "$d" --scope app
+d=$(new_tree); mkdir -p "$d/Config/A.xcodeproj"; printf 'repositoryURL = "https://github.com/apple/swift-asn1.git";\n' >"$d/Config/A.xcodeproj/project.pbxproj"; printf '<key>NSPrivacyTracking</key><false/>\n' >"$d/PrivacyInfo.xcprivacy"
+expect pass "an Xcode project with a listed package" "$d" --scope app
+
+# Background modes.
+for setting in '<key>UIBackgroundModes</key>' '<key>WKBackgroundModes</key>' '<key>BGTaskSchedulerPermittedIdentifiers</key>'; do
+  d=$(new_tree); mkdir -p "$d/App"; printf '%s\n' "$setting" >"$d/App/Info.plist"
+  expect fail "a background mode: $setting" "$d" --scope app
+done
+d=$(new_tree); mkdir -p "$d/Config"; printf 'INFOPLIST_KEY_UIBackgroundModes = audio\n' >"$d/Config/Base.xcconfig"
+expect fail "a background mode in the build settings" "$d" --scope app
+for code in 'BGTaskScheduler.shared.register()' 'import BackgroundTasks' '.backgroundTask(.appRefresh("a")) {}' 'let s = WKExtendedRuntimeSession()'; do
+  d=$(new_tree); mkdir -p "$d/App"; printf '%s\n' "$code" >"$d/App/A.swift"
+  expect fail "background work: $code" "$d" --scope app
+done
+d=$(new_tree); mkdir -p "$d/App"; printf 'let id = application.beginBackgroundTask(withName: "Finish saving photos")\n' >"$d/App/A.swift"
+expect pass "finishing a save after leaving the app" "$d" --scope app
+
+# Every way to declare an entry point is found.
+for declaration in 'public final class SneakyIntent: AppIntent {' 'package struct SneakyIntent: AppIntent {' '@MainActor struct SneakyIntent: AppIntent {' 'nonisolated struct SneakyIntent: AppIntent {' 'struct SneakyIntent:\n    Sendable,\n    AppIntent {' 'struct SneakyIntent: Sendable, AppIntents.AppIntent\n{' 'struct SneakyIntent<Value>: AppIntent {' 'extension Outer.SneakyIntent: AppIntent {' 'struct SneakyIntent: WidgetConfigurationIntent {' 'struct SneakyIntent: AudioRecordingIntent {' 'struct SneakyOptions: DynamicOptionsProvider {' 'struct SneakyEntity: FileEntity {' 'protocol TakePhotoIntent: AppIntent {'; do
+  d=$(new_tree); mkdir -p "$d/App"; printf "$declaration\n}\n" >"$d/App/I.swift"
+  expect fail "an entry point that isn't listed: $declaration" "$d" --scope app
+done
+d=$(new_tree); mkdir -p "$d/App"; printf 'typealias TakePhotoIntent = AppIntent\n' >"$d/App/I.swift"
+expect fail "a typealias of an entry point's protocol" "$d" --scope app
+d=$(new_tree); mkdir -p "$d/App"; printf '// struct SneakyIntent: AppIntent {}\n/* struct SneakyIntent: AppIntent {\n} */\nstruct Runner<Value>: Sendable where Value: AppIntent {}\nfunc run(_ intent: some AppIntent) {}\nstruct FocusRangeChoice: Equatable {}\n' >"$d/App/I.swift"
+expect pass "naming an entry point's protocol without adopting it" "$d" --scope app
 
 # Assistant entry points (issue #82).
 gated='struct TakePhotoIntent: AppIntent {\n    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication\n    func perform() async throws -> some IntentResult & ReturnsValue<Int> {\n        let a = await gate.answer(.takePhoto) {}\n    }\n}\n'
@@ -521,6 +607,8 @@ done
 
 d=$(new_tree); mkdir -p "$d/App"; printf 'import os\nsink.notice("Saved \\(count)")\n' >"$d/App/A.swift"
 expect fail "a log method on any receiver in a file that imports os" "$d"
+d=$(new_tree); mkdir -p "$d/App"; printf 'internal import os\nsink.notice("Saved \\(count)")\n' >"$d/App/A.swift"
+expect fail "a log method in a file that imports os with an access level" "$d"
 
 d=$(new_tree); mkdir -p "$d/App"; printf 'sink.notice("Saved \\(count)")\n' >"$d/App/A.swift"
 expect pass "a notice method in a file that doesn't import os isn't a log call" "$d"

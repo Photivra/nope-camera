@@ -18,7 +18,8 @@ struct SessionStatusView: View {
     /// Whether ``StartIndicator`` is shown, so the spinner isn't.
     @Environment(\.showsStartIndicator) private var showsStartIndicator
 
-    /// Resumes a camera paused for being idle, or `nil` where the message has no action.
+    /// Resumes a camera paused for being idle, and tries again to start one that couldn't start, or
+    /// `nil` where the message has no action.
     @Environment(\.resumePausedCamera) private var resumePausedCamera
 
     /// Creates the status message.
@@ -46,6 +47,23 @@ struct SessionStatusView: View {
                 Text("Resume", bundle: .module, comment: "Voice Control name of the message shown when the camera paused after a while without use: saying it resumes the camera and takes no photo (design string 245)."),
             ])
             .accessibilityIdentifier("cameraPausedMessage")
+            .padding(NopeSpace.m)
+        } else if case .failed = status, let resumePausedCamera {
+            // The camera stays stopped after an error (issue #402), so its message is a button
+            // that tries again, reached as the idle pause's is.
+            Button {
+                resumePausedCamera()
+            } label: {
+                card(Text("The camera couldn't start. Tap to try again, or choose another lens.", bundle: .module, comment: "Shown over the viewfinder when the camera fails to start, or stopped with errors and stays stopped. The message is a button: a tap tries to start the camera again and takes no photo."))
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(
+                Text("Starts the camera again. Doesn't take a photo.", bundle: .module, comment: "VoiceOver hint of the message shown when the camera couldn't start: a tap tries to start it again. Must not claim more than the English."))
+            .accessibilityInputLabels([
+                Text(LocalizedStringResource(
+                    "Camera couldn't start: Try Again", defaultValue: "Try Again", bundle: SettingsText.bundle, comment: "Voice Control name of the message shown when the camera couldn't start: saying it tries to start the camera again and takes no photo.")),
+            ])
+            .accessibilityIdentifier("cameraFailedMessage")
             .padding(NopeSpace.m)
         } else if let message {
             card(message)
@@ -107,7 +125,7 @@ struct SessionStatusView: View {
         case .interrupted(.other):
             Text("The camera is paused by the system. It comes back by itself.", bundle: .module, comment: "Shown over the viewfinder when the system pauses the camera for another reason.")
         case .failed:
-            Text("The camera couldn't start. Try another lens.", bundle: .module, comment: "Shown over the viewfinder when the camera fails to start.")
+            Text("The camera couldn't start. Try another lens.", bundle: .module, comment: "Shown when the camera fails to start, where the message isn't a button.")
         case .noPicture:
             Text("The camera isn't sending a picture.", bundle: .module, comment: "Shown over the viewfinder when the camera runs but every picture it delivers is blank, even after the app restarted the camera.")
         case .pausedWhileIdle:

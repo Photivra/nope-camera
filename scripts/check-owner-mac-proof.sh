@@ -8,14 +8,17 @@
 # It passes when the shards' result is "success". Otherwise it passes only with a valid proof:
 # the newest commit status with the context "ui-tests (owner Mac)" on the commit NOPE_HEAD_SHA
 # (for a pull request, its head commit) is a success, was created by a login listed in
-# .github/owner-mac-proof-allowed.txt, and its description ends with "key <content key>" equal to
-# the key of the checked-out commit (scripts/ui-content-key.sh). For a pull request the
+# .github/owner-mac-proof-allowed.txt of the base branch, and its description ends with
+# "key <content key>" equal to the key of the checked-out commit (scripts/ui-content-key.sh). For a pull request the
 # checked-out commit is the merge with the base branch, so a proof made before the base branch
 # changed a UI test input doesn't match. A newer status with that context and another state
-# withdraws an earlier proof. Either way it says in the job summary which path passed, or why
+# withdraws an earlier proof. The list of logins is read from GitHub at the pull request's base
+# commit (NOPE_BASE_SHA), so a change to it counts only once it is merged; outside a pull request it
+# is the checked-out commit's own. Either way it says in the job summary which path passed, or why
 # the check failed.
 #
-# Environment: GITHUB_REPOSITORY (owner/name), NOPE_HEAD_SHA, GH_TOKEN for gh (statuses: read),
+# Environment: GITHUB_REPOSITORY (owner/name), NOPE_HEAD_SHA, NOPE_BASE_SHA and GITHUB_EVENT_NAME (as
+# above; on a pull request the base is required), GH_TOKEN for gh (statuses: read, contents: read),
 # GITHUB_STEP_SUMMARY (optional), NOPE_GH (the gh command, default gh; the tests use a stand-in).
 # Run it in the repository's top directory.
 set -euo pipefail
@@ -38,7 +41,14 @@ repo=${GITHUB_REPOSITORY:-}
 sha=${NOPE_HEAD_SHA:-}
 [[ $repo =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || fail "GITHUB_REPOSITORY isn't set."
 [[ $sha =~ ^[0-9a-f]{40}$ ]] || fail "NOPE_HEAD_SHA isn't a commit id."
-[[ -f $allowed_file ]] || fail "$allowed_file is missing."
+base=${NOPE_BASE_SHA:-}
+if [[ -n $base || ${GITHUB_EVENT_NAME:-} == pull_request* ]]; then
+  [[ $base =~ ^[0-9a-f]{40}$ ]] || fail "NOPE_BASE_SHA isn't a commit id."
+  allowed=$("${NOPE_GH:-gh}" api -H "Accept: application/vnd.github.raw+json" "repos/$repo/contents/$allowed_file?ref=$base") \
+    || fail "$allowed_file couldn't be read at the base commit $base."
+else
+  allowed=$(cat "$allowed_file" 2>/dev/null) || fail "$allowed_file is missing."
+fi
 key=$("$scripts/ui-content-key.sh" HEAD) || fail "the content key couldn't be computed."
 
 statuses=$("${NOPE_GH:-gh}" api "repos/$repo/commits/$sha/statuses?per_page=100") \
@@ -47,7 +57,7 @@ statuses=$("${NOPE_GH:-gh}" api "repos/$repo/commits/$sha/statuses?per_page=100"
 # Prints "ok <login> <created at>" for a valid proof, or "no <reason>".
 verdict=$(python3 -I -c '
 import json, re, sys
-context, key, allowed_file = sys.argv[1:4]
+context, key, allowed_file, allowed_text = sys.argv[1:5]
 try:
     statuses = json.loads(sys.stdin.read())
 except ValueError:
@@ -55,7 +65,7 @@ except ValueError:
 if not isinstance(statuses, list):
     print("no the statuses response is not a list"); sys.exit()
 allowed = set()
-for line in open(allowed_file):
+for line in allowed_text.splitlines():
     line = line.split("#", 1)[0].strip()
     if line:
         allowed.add(line.lower())
@@ -74,7 +84,7 @@ if not match:
 if match.group(1) != key:
     print("no its content key " + match.group(1) + " is not this commit\x27s " + key); sys.exit()
 print("ok " + login + " " + str(newest.get("created_at")))
-' "$context" "$key" "$allowed_file" <<<"$statuses")
+' "$context" "$key" "$allowed_file" "$allowed" <<<"$statuses")
 
 case $verdict in
   ok\ *)

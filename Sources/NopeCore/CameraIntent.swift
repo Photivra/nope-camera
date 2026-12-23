@@ -133,6 +133,9 @@ public enum CameraIntent: Equatable, Sendable {
     /// paused, and from the paused message's button, however it is activated (a tap, VoiceOver,
     /// Voice Control's "Resume", a keyboard). It does nothing else: no control is pressed and no
     /// photo is taken. Ignored while the camera isn't paused for being idle.
+    ///
+    /// While the camera couldn't start or stopped with an error (``SessionStatus/failed(_:)``;
+    /// issue #402), it tries to start the camera again.
     case resumeCamera
 
     /// Whether VoiceOver or Switch Control is running (``CameraModel/isAssistiveTechnologyRunning``).

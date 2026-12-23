@@ -153,6 +153,24 @@ check "decide: no iPhone or iPad test runs" "$(grep '^ids=' <<<"$out")" "ids="
 check "decide: the watch tests run" "$(tail -1 <<<"$out")" "watch=true"
 reset
 
+# A failed test of a UI test target that a targeted run doesn't run.
+mkdir -p "$repo/App/NopeAppIntentsUITests"
+echo "    func testShortcut() {}" >"$repo/App/NopeAppIntentsUITests/IntentsUITests.swift"
+echo "none App/NopeAppIntentsUITests/*" | cat - "$repo/scripts/affected-tests-rules.txt" >"$work/rules"
+cat "$work/rules" >"$repo/scripts/affected-tests-rules.txt"
+git -C "$repo" add -A; first=$base; base=$(commit intents)
+echo "    // fixed" >>"$repo/App/NopeAppIntentsUITests/IntentsUITests.swift"
+sed -i.orig 's/XCTAssert(false)/XCTAssert(true)/' "$repo/App/NopeAppUITests/ViewerUITests.swift"
+rm -f "$repo"/App/NopeAppUITests/*.orig
+intents=$(commit "fix two")
+for name in IntentsUITests/testShortcut NopeAppIntentsUITests/IntentsUITests/testShortcut; do
+  out=$(decide "$intents" NopeAppUITests/ViewerUITests/testViewerCloses "$name")
+  check "decide: a failed test that wouldn't run again ($name)" "$(head -2 <<<"$out")" \
+    $'targeted=false\nwhy=NopeAppIntentsUITests/IntentsUITests/testShortcut failed and wouldn\'t run again'
+done
+base=$first
+reset
+
 # Failed tests named as a run's results name them, Class/test.
 out=$(decide "$fix" ViewerUITests/testViewerCloses)
 check "decide: a Class/test failure runs as Target/Class/test" "$(grep '^ids=' <<<"$out")" \

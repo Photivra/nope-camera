@@ -146,6 +146,10 @@ enum SimulatedCameraLaunch {
         /// background (``HeldStartBackend``), so the UI tests see the first start's indicator
         /// for as long as they need (docs/design/LAUNCH-SCREEN.md, 6.3). No picture.
         case slowStart
+        /// Access already allowed; the camera stops with a runtime error after each of its first
+        /// starts (``startsBeforeItRuns``), so it stays stopped with the message that tries again;
+        /// that start works (``HeldStartBackend``; issue #402). No picture.
+        case keepsStopping
         /// As `manual`, with the Light Meter's readings (issue #184): ISO 400 at 1/250 s on the
         /// wide lens, 1.3 stops over the meter for two seconds, then 0.7 under for two, in turn
         /// for five minutes (``SimulatedMeterReading``).
@@ -495,6 +499,10 @@ enum SimulatedCameraLaunch {
         return Array(repeating: [short, middle, long, middle], count: 30).flatMap { $0 }
     }()
 
+    /// How many starts of the `keepsStopping` scenario end with a runtime error: 4, the first start
+    /// and the 3 restarts the app makes by itself (`CameraModel.errorRestartLimit`).
+    static let startsBeforeItRuns = 4
+
     /// How many photos the `burstFailsLater` scenario takes before one fails: 3, so the burst runs
     /// for a moment before it ends by itself.
     static let burstFramesBeforeFailure = 3
@@ -589,6 +597,10 @@ enum SimulatedCameraLaunch {
             return SimulatedMeterReading.backend(for: scenario, lenses: manualLenses)
         case .slowStart:
             return HeldStartBackend(simulated: SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, capturePreference: NopeConfiguration.app.capture.preference))
+        case .keepsStopping:
+            return HeldStartBackend(
+                simulated: SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, capturePreference: NopeConfiguration.app.capture.preference),
+                isReleased: true, failingStarts: startsBeforeItRuns)
         case .denied:
             return SimulatedCaptureBackend(permission: .denied, capturePreference: NopeConfiguration.app.capture.preference)
         case .noCamera:
@@ -601,6 +613,9 @@ enum SimulatedCameraLaunch {
 /// until ``release()``, as a slow camera would, for the UI tests of the first start's indicator.
 /// It has no preview, so the picture stays black, as a camera's preview is before its first
 /// frame, and no manual controls, light or live aids.
+///
+/// The `keepsStopping` scenario uses it too, released from the start: its first starts work and
+/// then stop with a runtime error.
 actor HeldStartBackend: CaptureBackend {
     /// The simulated backend's capture preference.
     nonisolated var capturePreference: CapturePreference { simulated.capturePreference }
@@ -609,16 +624,24 @@ actor HeldStartBackend: CaptureBackend {
     nonisolated let simulated: SimulatedCaptureBackend
 
     /// Whether ``release()`` has been called.
-    private var isReleased = false
+    private var isReleased: Bool
+
+    /// How many of the next starts are followed by a runtime error.
+    private var failingStarts: Int
 
     /// The starts waiting for ``release()``.
     private var waiting: [CheckedContinuation<Void, Never>] = []
 
     /// Creates the backend.
     ///
-    /// - Parameter simulated: The simulated backend that answers everything else.
-    init(simulated: SimulatedCaptureBackend) {
+    /// - Parameters:
+    ///   - simulated: The simulated backend that answers everything else.
+    ///   - isReleased: Whether starts go on without waiting for ``release()``.
+    ///   - failingStarts: How many starts are followed by a runtime error, from the first.
+    init(simulated: SimulatedCaptureBackend, isReleased: Bool = false, failingStarts: Int = 0) {
         self.simulated = simulated
+        self.isReleased = isReleased
+        self.failingStarts = failingStarts
     }
 
     /// The simulated backend's events.
@@ -643,7 +666,8 @@ actor HeldStartBackend: CaptureBackend {
     /// The simulated backend's capabilities.
     func deviceCapabilities() async -> DeviceCapabilities { await simulated.deviceCapabilities() }
 
-    /// Waits for ``release()``, then starts the simulated camera.
+    /// Waits for ``release()``, then starts the simulated camera, and reports a runtime error
+    /// after each of the failing starts.
     ///
     /// - Parameter request: The lens and format.
     /// - Throws: What the simulated backend throws.
@@ -652,6 +676,9 @@ actor HeldStartBackend: CaptureBackend {
             await withCheckedContinuation { waiting.append($0) }
         }
         try await simulated.startSession(request)
+        guard failingStarts > 0 else { return }
+        failingStarts -= 1
+        simulated.emit(.failed)
     }
 
     /// Stops the simulated camera.

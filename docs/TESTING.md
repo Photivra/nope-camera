@@ -132,7 +132,8 @@ scripts/test-owner-mac-proof.sh   # the content key, the proof check and the pro
 scripts/test-ci-scope.sh   # which changes run which build jobs, and build.yml's scope rule
 scripts/test-run-all-tests.sh   # scripts/run-all-tests.sh has a step for every CI job, and runs
 scripts/test-workflows.sh   # the release workflows' rules, and the archive, source commit and upload scripts
-scripts/test-check-store.sh   # the store page check
+scripts/test-check-store.sh && scripts/check-store.sh   # the store page check
+scripts/test-check-honesty-review.sh && scripts/check-honesty-review.sh   # the strings that wait for the Honesty review; --list names them, and a release fails while one waits
 scripts/test-check-archive.sh   # the archive check, the source commit in every bundle included
 scripts/test-check-no-networking.sh   # macOS with Xcode only: the networking check on small dylibs, an empty one included
 scripts/test-check-manual.sh && scripts/check-manual.sh   # the user manual ("The manual" below)
@@ -1758,6 +1759,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `-NopeButtonGallery` | Debug builds only: shows every custom button type in each of its states on the camera's black, in place of the camera, for review and the accessibility audits; `-NopeButtonGallery.night YES` draws it in Night Mode. Its words are fixed English samples (`NopeButtonGallery` in `NopeButtonStyles.swift`; `DisabledContrastUITests.swift`, `CleanViewContrastUITests.swift`) |
 | `-NopeLiveActivityGallery` | Debug builds only: shows each Live Activity state in its Lock Screen layout and its compact Dynamic Island parts, then each state that can go out of date again as the system draws it once stale, in the app's own window, since XCTest can't reach the Lock Screen or the Dynamic Island (issues #64 and #150); `-NopeLiveActivityGallery.night YES` draws it in Night Mode (`LiveActivityGallery.swift`; `SystemSurfacesUITests.swift`) |
 | `noRAW`, `signingFails`, `allow`, `firstSaveOnly` | The Last Photo viewer (`PhotoViewerUITests.swift`; docs/design/BUILD-SPEC.md, 3.14): a tap on Last Photo with Last Photo Opens set to Viewer opens it on the newest photo with the status and caption facts in the photo's VoiceOver value; Close, Escape and a swipe down close it; swipes and the arrow keys page, oldest first; the three status variants; double tap and pinch zoom with the preview hint (the simulated read-back reports HEIF and JPEG at 4032 × 3024, larger than the 30 × 40 simulated preview); tap hides and shows the controls; Photo Details and Open in Photos; a photo from a running interval series gives New Photo; with `firstSaveOnly` (the first photo is saved, every later save fails) the Photo Not Saved chip, which closes the viewer to the banner; after a memory warning (`simulateMemoryWarning()`, Debug builds only) it shows "Saved in Photos" with Clear, which empties Last Photo; after the background the viewer is closed and Last Photo is empty (issue #327); Space closes it and takes no photo; the largest text size, right to left, night mode (no pixel other than red or black), iPhone sideways, iPad in both orientations, and `-NopeSimulatedLockScreenCamera` (no Open in Photos and no previews, as in the Lock Screen camera, so each photo shows "No Preview" and never "has released this one"). `ViewerLayoutUITests.swift` (issues #222, #217) checks the arrangements: `testViewerColumnLayout` runs on iPhone sideways in English at the default size, XL and XXXL and in the double-length pseudo-language. Where even the compact group doesn't fit (from XL in English), the facts, Share… and Open in Photos scroll in the space above Close, which stays at Last Photo's frame. The test checks that the facts' top is in view on opening, that Close is 12 points below the scroll view, hittable and unmoved after drags up and down, that each part can be scrolled fully into view, and the reading order and the audit |
+| `keepsStopping` | The camera stops with a runtime error after its first start and after each of the 3 restarts the app makes, then stays stopped: "The camera couldn't start. Tap to try again, or choose another lens."; a tap starts it and it runs (issue #402; `CameraPausedUITests.swift`) |
 | `blankPicture` | Every photo is blank: after the shutter, one automatic restart and retry, then "The camera isn't sending a picture.", the blank-picture capture message, shutter disabled |
 | `denied`, `noCamera` | The access-off screen with Open Settings, and the no-camera screen |
 | `allow`, `denied` | Settings, opened from Q on the stacked camera and from the Settings button elsewhere: Settings, Formats, HEIF and JPEG Copies (top and bottom), Details in Each File (top and bottom), Accessibility, Honesty (top and bottom), About and the license text, each audited at the default size, at the largest accessibility text size and in right-to-left layout; the format rule (the last format can't be turned off), the HEIF and JPEG Copies row ("Not Saved" with RAW only, otherwise the look) and the privacy rules (the master switch on and signing off by default, one item on makes it "Custom", locked items read "Locked"); `SettingsUITests.swift` covers the root rows, search, Show Processed Marker and the presets' More menu |
@@ -2296,6 +2298,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | Burst selected, idle burst card as the button that opens the Burst sheet | default | left to right | dark | both | all | `NopeAppUITests/testBurstSpeedsAreChosenThroughTheCard` |
 | Camera | burst summary after a held burst (signed) | default | left to right | dark | both | all | `NopeAppUITests/testBurstHoldTakesPhotosUntilRelease` |
 | Camera | burst summary after a held burst (signed) | default | left to right | dark | iPad | all | `NopeAppUITests/testBurstOnIPad` |
+| Camera | camera couldn't start message, after its restarts | default | left to right | dark | both | all | `NopeAppUITests/testTheCameraThatKeepsStoppingIsStartedAgainFromItsMessage` |
 | Camera | camera paused message | default | left to right | Night Mode | both | all but Dynamic Type (default size) | `NopeAppUITests/testTheCameraPausedMessageAtTheLargestTextSizeInNightModeAndRightToLeft` |
 | Camera | camera paused message | default | left to right | dark | both | all | `NopeAppUITests/testTheCameraPausesAndATouchResumesWithoutAPhoto` |
 | Camera | camera paused message | default | right to left | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testTheCameraPausedMessageAtTheLargestTextSizeInNightModeAndRightToLeft` |
@@ -3706,7 +3709,8 @@ unit tests, the UI tests or the DocC build, so `build.yml` skips them for it (is
 `scope` job decides this in seconds on an Ubuntu runner with `scripts/ci-scope.sh <base> <head>`.
 It lists the paths the pull request changes (`git diff --name-only -z --no-renames
 <base>...<head>`, so a moved file counts at its old and its new path), gives each the group of the
-first matching rule in `scripts/ci-scope-rules.txt`, and sets its one output, `app`, to `true` (a
+first matching rule in the base commit's `scripts/ci-scope-rules.txt` (a pull request that changes the
+rules is judged by the merged ones), and sets its one output, `app`, to `true` (a
 full run) or `false` (a light run). Its job summary lists each path with its group (escaped, in a
 code block, at most 200) and the reason for the result.
 
@@ -3848,8 +3852,9 @@ scripts/owner-mac-ui-proof.sh --after <A>     # runs the chosen tests; posts on 
   `App/NopeAppIntentsUITests/`, `App/NopeWatchUITests/`, `scripts/ui-test-shards.txt`,
   `scripts/audit-coverage-baseline.txt`); A and B have the same content key without those paths
   (`scripts/ui-content-key.sh --without-tests`), so they build the same app; every failed test is
-  defined in a file B changes; and `scripts/affected_tests.py` doesn't choose the whole suite (a
-  changed helper that other test files call runs everything). Anything else stops before a build:
+  defined in a file B changes, and runs again on B (a failed test of a UI test target that a
+  targeted run leaves out needs the full run); and `scripts/affected_tests.py` doesn't choose the
+  whole suite (a changed helper that other test files call runs everything). Anything else stops before a build:
   run the full proof.
 - **What runs.** Every test in each changed UI test file and each failed UI test, once, without
   retry, on the iPhone and then the iPad Simulator, and the watch tests when a watch test file
@@ -3865,7 +3870,9 @@ scripts/owner-mac-ui-proof.sh --after <A>     # runs the chosen tests; posts on 
 **On GitHub's runners** the same rules apply to a push to a pull request after the previous
 head's `build` run failed on UI tests. The scope job's `scripts/targeted-run-probe.sh` takes the
 previous head (the push's `before`) as the base when its newest run finished and failed, no job was
-canceled, and every failed job is a UI shard (or a check that reports one); it reads each failed
+canceled, every failed job is a UI shard (or a check that reports one), and the base branch hasn't
+moved since: the run tested the pull request merged with it, and its scope job recorded that commit
+in the artifact `ui-tested-base`. It reads each failed
 shard's per-test results (the artifacts `test-results-…`), which must name the failed tests, and
 asks `scripts/test_only_fix.py decide`. When it says targeted:
 
@@ -3912,6 +3919,7 @@ shards were canceled after about 2 h 30 min each. The proof (`scripts/owner-mac-
 A pull request to `main` with the label `hot-release` gets a reduced UI run when its change
 qualifies (`docs/RELEASING.md`, "A hot release", has the limits and the steps). The scope job's
 `scripts/hot-release-probe.sh` reads the labels from GitHub and asks `scripts/hot_release.py decide`.
+The paths a hot release may change are those of the base commit's `scripts/hot-release-rules.txt`.
 When the run is hot:
 
 - the iPhone and iPad shards are skipped, and `ui-tests hot` runs the smoke tests
@@ -3949,8 +3957,8 @@ ruleset and its required checks don't change. The proof stands in only for the U
 each passes only with a valid proof (`scripts/check-owner-mac-proof.sh`): the newest commit
 status with the context `ui-tests (owner Mac)` on the pull request's head commit (on a push, the
 pushed commit) is a success, was created by a login listed in
-`.github/owner-mac-proof-allowed.txt`, and its description ends with the content key of the
-commit the job checked out. A cancelled, skipped or failed shard never passes without one. The
+`.github/owner-mac-proof-allowed.txt` (for a pull request, the list of its base commit), and its
+description ends with the content key of the commit the job checked out. A cancelled, skipped or failed shard never passes without one. The
 job summary says which path passed, or why the check failed.
 
 The content key (`scripts/ui-content-key.sh`; `--inputs` prints what it hashes) is the SHA-256 of
@@ -7908,7 +7916,8 @@ uploads or fetches anything. For each DNG, TIFF, HEIC or JPEG file it prints:
 
 It writes the same report as `tags-report.txt` and `tags-report.json` in the input folder, or
 in the folder given with `--out`. `--redact` replaces serial numbers, unique IDs, owner names,
-GPS values and maker note contents with `<redacted>`, for sharing a report.
+maker note contents and the location, wherever the file holds it (EXIF GPS, XMP and IPTC), with
+`<redacted>`, for sharing a report. A redacted report still names the device and the time.
 
 **Never commit captured files or tag reports.** They contain the device's serial numbers and
 unique IDs. `.gitignore` ignores `TagCheckOutput/` and `tags-report.*`; keep the output there.

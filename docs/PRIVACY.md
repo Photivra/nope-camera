@@ -826,7 +826,12 @@ details" turns it off like every other item.
   forgotten, so a photo never gets a location from an earlier session. A photo taken before the
   first location arrives has none. A reading that Core Location made more than 60 seconds before
   it delivered it is skipped (`CoreLocationProvider.maximumFixAge`, from the reading's
-  `timestamp`), so a place the device was at earlier isn't written either. Core Location's `CLLocationUpdate.liveUpdates()` delivers
+  `timestamp`), so a place the device was at earlier isn't written either. The last location is also
+  forgotten when Core Location reports that it has none, and when the updates end by themselves;
+  ended updates start again after a pause, a limited number of times. A location already delivered
+  has no age limit while updates go on: Core Location pauses them while the device is still
+  ([WWDC23, session 10180](https://developer.apple.com/videos/play/wwdc2023/10180)), so it is still
+  where the device is. Core Location's `CLLocationUpdate.liveUpdates()` delivers
   updates only while it is iterated.
 - **What is written:** exactly the GPS tags `GPSLatitudeRef`, `GPSLatitude`, `GPSLongitudeRef`,
   `GPSLongitude` and, when the system reports a valid altitude, `GPSAltitudeRef` and

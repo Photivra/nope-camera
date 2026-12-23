@@ -122,7 +122,8 @@ and the example app writes the same values out in one file
    `.failed(error)`.
 6. Backend events (`CaptureEvent`) update `sessionStatus`: interruptions (calls, other apps,
    multitasking), critical heat (the model stops the camera and restarts it when the device
-   cools), and runtime errors (the model restarts the camera).
+   cools), and runtime errors (the model restarts the camera, at most three times without a steady
+   run in between; then the status is `.failed`, and the interface offers to try again).
 7. The interface renders the new state. It holds no rules of its own.
 
 ### One clock (issue #107)

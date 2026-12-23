@@ -467,6 +467,125 @@ struct LocationTaggingTests {
         await task.value
         #expect(!tagging.isUpdating)
     }
+
+    /// Waits until a condition holds, for at most two seconds.
+    static func wait(until condition: () -> Bool) async {
+        for _ in 0..<200 where !condition() { try? await Task.sleep(for: .milliseconds(10)) }
+        #expect(condition())
+    }
+
+    /// Updates that end by themselves leave no location behind, and start again after the pause
+    /// (issue #403).
+    @Test func endedUpdatesForgetTheLocationAndStartAgain() async {
+        let provider = EndingLocationProvider()
+        let clock = FakeClock()
+        let tagging = LocationTagging(provider: provider)
+        tagging.clock = clock.clock
+        await tagging.update(isOn: true, cameraIsRunning: true)
+        await Self.wait { provider.runs == 1 }
+        provider.send(Self.place)
+        await Self.wait { tagging.location(isOn: true) == Self.place }
+        provider.end()
+        await Self.wait { clock.pendingSleeps == 1 }
+        #expect(tagging.location(isOn: true) == nil)
+        #expect(tagging.isUpdating)
+        clock.advance(by: LocationTagging.restartPauseSeconds)
+        await Self.wait { provider.runs == 2 }
+        provider.send(Self.place)
+        await Self.wait { tagging.latestLocation == Self.place }
+        // The service has no location now: the one before is forgotten.
+        provider.send(nil)
+        await Self.wait { tagging.latestLocation == nil }
+    }
+
+    /// Updates that keep ending without a location are left ended until the camera starts again.
+    @Test func updatesThatAlwaysEndAreNotAskedForWithoutEnd() async {
+        let provider = EndingLocationProvider()
+        let clock = FakeClock()
+        let tagging = LocationTagging(provider: provider)
+        tagging.clock = clock.clock
+        await tagging.update(isOn: true, cameraIsRunning: true)
+        for run in 1...LocationTagging.emptyRunLimit {
+            await Self.wait { provider.runs == run }
+            provider.end()
+            await Self.wait { clock.pendingSleeps == 1 }
+            clock.advance(by: LocationTagging.restartPauseSeconds)
+        }
+        await Self.wait { !tagging.isUpdating }
+        #expect(provider.runs == LocationTagging.emptyRunLimit)
+        await tagging.update(isOn: true, cameraIsRunning: true)
+        await Self.wait { provider.runs == LocationTagging.emptyRunLimit + 1 }
+        await tagging.update(isOn: false, cameraIsRunning: true)
+    }
+
+    /// Updates that end because access was taken away aren't started again.
+    @Test func endedUpdatesWithoutAccessStayEnded() async {
+        let provider = EndingLocationProvider()
+        let tagging = LocationTagging(provider: provider)
+        await tagging.update(isOn: true, cameraIsRunning: true)
+        await Self.wait { provider.runs == 1 }
+        provider.setAccess(.denied)
+        provider.end()
+        await Self.wait { !tagging.isUpdating }
+        #expect(tagging.access == .denied)
+        #expect(provider.runs == 1)
+    }
+
+    /// Stopping during the pause ends it, and starts nothing.
+    @Test func stoppingDuringThePauseStartsNothing() async {
+        let provider = EndingLocationProvider()
+        let clock = FakeClock()
+        let tagging = LocationTagging(provider: provider)
+        tagging.clock = clock.clock
+        await tagging.update(isOn: true, cameraIsRunning: true)
+        await Self.wait { provider.runs == 1 }
+        provider.end()
+        await Self.wait { clock.pendingSleeps == 1 }
+        await tagging.update(isOn: true, cameraIsRunning: false)
+        await Self.wait { clock.pendingSleeps == 0 }
+        #expect(!tagging.isUpdating)
+        #expect(provider.runs == 1)
+    }
+
+    /// A location sent just before the updates were stopped isn't kept.
+    @Test func aLocationOnItsWayWhenStoppedIsNotKept() async {
+        let provider = EndingLocationProvider()
+        let tagging = LocationTagging(provider: provider)
+        await tagging.update(isOn: true, cameraIsRunning: true)
+        await Self.wait { provider.runs == 1 }
+        provider.send(Self.place)
+        await tagging.update(isOn: true, cameraIsRunning: false)
+        for _ in 0..<20 { await Task.yield() }
+        #expect(tagging.latestLocation == nil)
+    }
+}
+
+/// A location service whose updates a test sends and ends.
+final class EndingLocationProvider: LocationProviding, @unchecked Sendable {
+    private let lock = NSLock()
+    private var access = LocationAccess.allowed
+    private var continuation: AsyncStream<PhotoLocation?>.Continuation?
+    private var started = 0
+
+    /// How many times updates were started.
+    var runs: Int { lock.withLock { started } }
+
+    func setAccess(_ value: LocationAccess) { lock.withLock { access = value } }
+    func send(_ location: PhotoLocation?) { lock.withLock { _ = continuation?.yield(location) } }
+    func end() { lock.withLock { continuation?.finish() } }
+
+    func currentAccess() async -> LocationAccess { lock.withLock { access } }
+    func requestAccess() async -> LocationAccess { lock.withLock { access } }
+    func locations() -> AsyncStream<PhotoLocation> { AsyncStream { $0.finish() } }
+
+    func locationUpdates() -> AsyncStream<PhotoLocation?> {
+        AsyncStream { continuation in
+            lock.withLock {
+                self.continuation = continuation
+                started += 1
+            }
+        }
+    }
 }
 
 @MainActor

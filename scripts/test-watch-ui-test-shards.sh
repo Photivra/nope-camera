@@ -23,8 +23,9 @@ extension WatchUITests {
     func testShutter() throws {}
 }
 
-final class OtherWatchUITests: XCTestCase {
-    func testBurst() {}
+@MainActor final class OtherWatchUITests: XCTestCase {
+    @MainActor override func testBurst() {}
+    private func testNothing() {}
 }'
 
 all='# comment

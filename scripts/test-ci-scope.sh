@@ -144,19 +144,30 @@ scope "a base with no common ancestor" true "$other" "$tip"
 scope "no arguments" true "" "" ; (cd "$repo" && NOPE_CI_EVENT=pull_request scripts/ci-scope.sh >"$work/out" 2>/dev/null) || true
 if [[ $(cat "$work/out") == app=true ]]; then ok "no arguments at all: app=true"; else bad "no arguments at all" "$(cat "$work/out")"; fi
 
-# A rules file the script can't use is a full run.
-change docs/guide.md
-cp "$repo/scripts/ci-scope-rules.txt" "$work/rules.txt"
-echo "bogus line with three words" >>"$repo/scripts/ci-scope-rules.txt"
-scope "a bad line in the rules file" true "$start" "$tip"
-cp "$work/rules.txt" "$repo/scripts/ci-scope-rules.txt"
-echo "unknown docs/*" >>"$repo/scripts/ci-scope-rules.txt"
-scope "an unknown group in the rules file" true "$start" "$tip"
-printf '# only comments\n' >"$repo/scripts/ci-scope-rules.txt"
-scope "a rules file with no rules" true "$start" "$tip"
-rm "$repo/scripts/ci-scope-rules.txt"
-scope "no rules file" true "$start" "$tip"
-cp "$work/rules.txt" "$repo/scripts/ci-scope-rules.txt"
+# The rules are the base commit's. rules_scope <name> <want> <text in the summary> <rules, or "-" for
+# no file>: a documents change on a base with those rules.
+rules_scope() {
+  local first=$start
+  g checkout -q --detach "$first"
+  if [[ $4 == - ]]; then g rm -q scripts/ci-scope-rules.txt; else printf '%b' "$4" >"$repo/scripts/ci-scope-rules.txt"; g add -A; fi
+  g commit -q -m rules
+  start=$(g rev-parse HEAD)
+  change docs/guide.md
+  scope "$1" "$2" "$start" "$tip"
+  summary_has "$1: the summary says why" "$3"
+  start=$first
+}
+rules_scope "good rules at the base" false "Light run" 'docs docs/*\n'
+rules_scope "a bad line in the rules file" true "isn't \"<group> <pattern>\"" 'docs docs/*\nbogus line with three words\n'
+rules_scope "an unknown group in the rules file" true "isn't \"<group> <pattern>\"" 'docs docs/*\nunknown docs/*\n'
+rules_scope "a rules file with no rules" true "has no rules" '# only comments\n'
+rules_scope "no rules file" true "the base commit's rules file scripts/ci-scope-rules.txt can't be read" -
+# A change to the rules doesn't decide its own run.
+change Sources/NopeKit/A.swift
+printf 'docs *\n' >"$repo/scripts/ci-scope-rules.txt"; g commit -q -a --amend -m "app code and a rule for it"; tip=$(g rev-parse HEAD)
+scope "a change that also edits the rules" true "$start" "$tip"
+summary_has "the edited rules file is a script" "ci    scripts/ci-scope-rules.txt"
+g checkout -q --detach "$start"
 
 # --- ci-scope.sh: the events, branches and labels -------------------------------------------------
 change docs/guide.md

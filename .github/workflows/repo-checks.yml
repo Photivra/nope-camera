@@ -89,5 +89,7 @@ jobs:
         run: scripts/test-ci-scope.sh
       - name: Test the release workflows' rules and the release scripts
         run: scripts/test-workflows.sh
-      - name: Test the store page check
-        run: scripts/test-check-store.sh
+      - name: Test the store page check, then check the store page's text and pictures
+        run: scripts/test-check-store.sh && scripts/check-store.sh
+      - name: Strings that wait for the Honesty review (issue #404)
+        run: scripts/test-check-honesty-review.sh && scripts/check-honesty-review.sh

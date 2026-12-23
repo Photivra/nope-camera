@@ -102,16 +102,33 @@ release 1.2.1 App/NopeUI/NewView.swift; expect_no "a chosen test that is in no s
 head=1111111111111111111111111111111111111111; expect_no "a commit git doesn't have" "couldn't be read"
 
 # --- Broken lists: the full run ------------------------------------------------------------------
-# The decision reads the lists of the checkout, as CI's merge commit holds them.
+# The rules are the base commit's. rules_at_base <name> <rules, or "-" for no file> <text in the reason>
+rules_at_base() {
+  local first=$base
+  g checkout -q -f "$first"
+  if [[ $2 == - ]]; then g rm -q scripts/hot-release-rules.txt; else printf '%s' "$2" >"$repo/scripts/hot-release-rules.txt"; g add -A; fi
+  g commit -qm rules
+  base=$(g rev-parse HEAD)
+  release 1.2.1 App/NopeUI/LevelView.swift
+  expect_no "$1" "$3"
+  base=$first
+}
+rules_at_base "no rules file" - "can't be read"
+rules_at_base "a rules file without rules" $'# none\n' "has no rules"
+rules_at_base "a rule of another kind" $'permit *\n' "line 1 isn't"
+# A change to the rules doesn't decide its own run.
+release 1.2.1 Sources/NopeCapture/Backend.swift
+printf 'allow *\n' >"$repo/scripts/hot-release-rules.txt"; g commit -qam "allow everything"; head=$(g rev-parse HEAD)
+expect_no "a change that also edits the rules" 'doesn'"'"'t allow "Sources/NopeCapture/Backend.swift" and 1 more'
+
+# The decision reads the test lists of the checkout, as CI's merge commit holds them; the rules
+# refuse a change to the smoke list and to the affected-tests rules.
 broken() { # broken <name> <file> <new content, or "-" for no file> <text in the reason>
   g checkout -q -f "$hot_head"; head=$hot_head
   if [[ $3 == - ]]; then rm "${repo:?}/${2:?}"; else printf '%s' "$3" >"$repo/$2"; fi
   expect_no "$1" "$4"
   g checkout -q -f "$hot_head"
 }
-broken "no rules file" scripts/hot-release-rules.txt - "can't be read"
-broken "a rules file without rules" scripts/hot-release-rules.txt $'# none\n' "has no rules"
-broken "a rule of another kind" scripts/hot-release-rules.txt $'permit *\n' "line 1 isn't"
 broken "no smoke list" scripts/ui-smoke-tests.txt - "couldn't be read"
 broken "a shard list that can't be read" scripts/ui-test-shards.txt $'x\n' "isn't a test line"
 broken "no test for the iPad" scripts/ui-test-shards.txt \

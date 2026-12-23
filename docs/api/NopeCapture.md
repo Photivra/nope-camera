@@ -2194,14 +2194,27 @@ coverage gate with this file (scripts/coverage-exclusions.txt).
 internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
 
 ```swift
-@MainActor init(authorization: any LocationAuthorizing, updates: @escaping @Sendable () -> AsyncStream<LocationFix>)
+@MainActor init(authorization: any LocationAuthorizing, updates: @escaping @Sendable () -> AsyncStream<LocationFix?>)
 ```
 
 Creates the provider over an authorization and a source of fixes; tests pass fakes.
 
 - Parameters:
   - authorization: The authorization status and its prompt.
-  - updates: Makes the stream of the device's fixes.
+  - updates: Makes the stream of the device's fixes, with `nil` for no location now.
+
+## `CoreLocationProvider/locationUpdates()`
+
+public, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+nonisolated func locationUpdates() -> AsyncStream<PhotoLocation?>
+```
+
+The device's locations as ``locations()`` gives them, and `nil` when Core Location says
+that it has no location now, so the one before is forgotten (issue #403).
+
+- Returns: The locations; a fix without a valid position is skipped.
 
 ## `CoreLocationProvider/locations()`
 
@@ -8186,12 +8199,14 @@ location services.
 internal, declared in `Sources/NopeCapture/SystemLocation.swift`
 
 ```swift
-static func liveFixes() -> AsyncStream<LocationFix>
+static func liveFixes() -> AsyncStream<LocationFix?>
 ```
 
 The fixes from `CLLocationUpdate.liveUpdates()`, which delivers updates only while its loop
 runs and stops when the iterating task is cancelled (`CLLocationUpdate` documentation).
-An update without a location is skipped.
+An update without a location means that none is available ("Discover streamlined location
+updates", WWDC23; a device that stands still gets an update with a location, then none until
+it moves), and is passed on as `nil`.
 
 - Returns: The fixes; the stream ends when the updates end.
 

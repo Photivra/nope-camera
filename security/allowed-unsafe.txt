@@ -1,5 +1,19 @@
-# Source files allowed to use Swift Unsafe* pointer APIs, one path per line.
-# Each must be isolated, documented and fuzz-tested: see AGENTS.md, "Code".
+# Source files allowed to use Swift's unsafe memory APIs, one path per line: the Unsafe* pointer
+# types, and the calls that read, write or rebind memory through a pointer.
+# Each must be isolated, documented and fuzz-tested, or read only at offsets that tested code
+# without pointers has checked: see AGENTS.md, "Code".
 # Copies bytes between the C2PA library's stream callbacks and an in-memory file, so photos are
 # signed in memory without temporary files. Fuzz-tested in Tests/NopeSigningTests/InMemoryStreamTests.swift.
 Sources/NopeSigning/InMemoryStream.swift
+# Reads a camera frame's brightness in place. LumaSampler chooses the pixels from the plane's size,
+# always inside it (Tests/NopeCaptureTests/LiveViewHardwareTests.swift).
+Sources/NopeCapture/SystemLiveView.swift
+# Reads a photo's samples in place, for the blank-picture check and the RAW clipping count.
+# PictureCheck and RAWClippingMeter choose the places from the buffer's size, always inside it
+# (Tests/NopeCaptureTests: AVFoundationCaptureBackendTests, RAWClippingMeterTests).
+Sources/NopeCapture/SystemCaptureHardware.swift
+# Debug builds only (the camera probe): copies a preview frame's first plane, by its own size.
+App/NopeApp/DebugTools/CameraProbeHelpers.swift
+# Copies one four-byte number, the timecode's frame number, into a new Core Media buffer made with that
+# number's own size (Tests/NopeCaptureTests/MovieMetadataMappingTests.swift).
+Sources/NopeCapture/MovieMetadataMapping.swift

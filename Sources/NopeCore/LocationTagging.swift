@@ -42,6 +42,27 @@ public protocol LocationProviding: Sendable {
     /// The device's locations, as they arrive. Updates run only while the sequence is iterated
     /// and stop as soon as the iterating task is cancelled (AGENTS.md, "Battery").
     func locations() -> AsyncStream<PhotoLocation>
+
+    /// The device's locations as ``locations()`` gives them, and `nil` when the service says that
+    /// it has no location now, so ``LocationTagging`` forgets the one before (issue #403). A
+    /// service that has nothing to say because the device stands still sends nothing.
+    ///
+    /// Defaults to ``locations()``, which never says so.
+    func locationUpdates() -> AsyncStream<PhotoLocation?>
+}
+
+extension LocationProviding {
+    /// ``locations()``, for a service that never says that it has no location.
+    public func locationUpdates() -> AsyncStream<PhotoLocation?> {
+        let locations = locations()
+        return AsyncStream { continuation in
+            let task = Task {
+                for await location in locations { continuation.yield(location) }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
 }
 
 /// Location tagging for photos (issue #43): asks for access when the person turns Location on,
@@ -56,6 +77,12 @@ public protocol LocationProviding: Sendable {
 /// - Location updates run only while the switch is on, access is allowed and the camera is
 ///   running (``update(isOn:cameraIsRunning:)``). They stop otherwise, and the last location is
 ///   forgotten, so a photo never gets a location from an earlier session.
+/// - The last location is forgotten too when the service says that it has none, and when its
+///   updates end by themselves. Ended updates are started again after a pause, a limited number
+///   of times (issue #403).
+/// - The last location doesn't expire while updates run: Core Location sends no updates while the
+///   device stands still ("Discover streamlined location updates", WWDC23, automatic pause), and
+///   the location is still right then.
 /// - A photo taken before the first location arrives is saved without a location.
 ///
 /// ```swift
@@ -83,6 +110,17 @@ public final class LocationTagging {
 
     /// The task that reads location updates, while they run.
     private var updates: Task<Void, Never>?
+
+    /// The pause before ended updates are started again, in seconds. This project's choice.
+    static let restartPauseSeconds: Double = 5
+
+    /// How many times updates may end in a row without giving a location before they are left
+    /// ended, so a service that always ends isn't asked again and again (AGENTS.md, "Battery").
+    /// The next ``update(isOn:cameraIsRunning:)`` starts them again. This project's choice.
+    static let emptyRunLimit = 3
+
+    /// Waits for the pause before a restart. Tests replace it.
+    @ObservationIgnored var clock = NopeClock.system
 
     /// The reads of ``access`` started so far, each numbered.
     private var accessReadsStarted = 0
@@ -140,12 +178,36 @@ public final class LocationTagging {
             return
         }
         guard updates == nil else { return }
-        let stream = provider.locations()
-        updates = Task { [weak self] in
-            for await location in stream {
-                self?.latestLocation = location
+        updates = Task { [weak self, provider, clock] in
+            var emptyRuns = 0
+            while emptyRuns < Self.emptyRunLimit {
+                emptyRuns += 1
+                for await location in provider.locationUpdates() {
+                    // Stopped while this one was on its way: it isn't kept.
+                    guard !Task.isCancelled else { return }
+                    if location != nil { emptyRuns = 0 }
+                    self?.latestLocation = location
+                }
+                guard !Task.isCancelled else { return }
+                // Ended by itself: nothing would replace the last location any more.
+                self?.latestLocation = nil
+                guard await self?.isStillAllowed() == true,
+                    (try? await clock.sleep(seconds: Self.restartPauseSeconds)) != nil
+                else { break }
             }
+            // A stopped task has been replaced or forgotten already.
+            if !Task.isCancelled { self?.updates = nil }
         }
+    }
+
+    /// Reads the access again after updates ended by themselves, which they may have because it
+    /// was taken away.
+    ///
+    /// - Returns: Whether a location can still be read.
+    private func isStillAllowed() async -> Bool {
+        let read = startAccessRead()
+        finish(read, with: await provider.currentAccess())
+        return access.isAllowed
     }
 
     /// The location to write into a photo taken now.

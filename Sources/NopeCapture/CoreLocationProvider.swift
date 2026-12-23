@@ -22,7 +22,7 @@ public final class CoreLocationProvider: LocationProviding {
     private let authorization: any LocationAuthorizing
 
     /// Makes the stream of the device's fixes; updates run only while that stream is read.
-    private let updates: @Sendable () -> AsyncStream<LocationFix>
+    private let updates: @Sendable () -> AsyncStream<LocationFix?>
 
     /// Callers waiting for the person to answer the location prompt.
     private var waiting: [CheckedContinuation<LocationAccess, Never>] = []
@@ -31,8 +31,8 @@ public final class CoreLocationProvider: LocationProviding {
     ///
     /// - Parameters:
     ///   - authorization: The authorization status and its prompt.
-    ///   - updates: Makes the stream of the device's fixes.
-    init(authorization: any LocationAuthorizing, updates: @escaping @Sendable () -> AsyncStream<LocationFix>) {
+    ///   - updates: Makes the stream of the device's fixes, with `nil` for no location now.
+    init(authorization: any LocationAuthorizing, updates: @escaping @Sendable () -> AsyncStream<LocationFix?>) {
         self.authorization = authorization
         self.updates = updates
         authorization.onChange = { [weak self] status in self?.authorizationChanged(status) }
@@ -62,10 +62,31 @@ public final class CoreLocationProvider: LocationProviding {
     ///
     /// - Returns: The locations; a fix without a valid position is skipped.
     public nonisolated func locations() -> AsyncStream<PhotoLocation> {
+        let updates = locationUpdates()
+        return AsyncStream { continuation in
+            let task = Task {
+                for await location in updates {
+                    if let location { continuation.yield(location) }
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    /// The device's locations as ``locations()`` gives them, and `nil` when Core Location says
+    /// that it has no location now, so the one before is forgotten (issue #403).
+    ///
+    /// - Returns: The locations; a fix without a valid position is skipped.
+    public nonisolated func locationUpdates() -> AsyncStream<PhotoLocation?> {
         let updates = updates
         return AsyncStream { continuation in
             let task = Task {
                 for await fix in updates() {
+                    guard let fix else {
+                        continuation.yield(nil)
+                        continue
+                    }
                     if let location = Self.photoLocation(fix) { continuation.yield(location) }
                 }
                 continuation.finish()

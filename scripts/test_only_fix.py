@@ -27,7 +27,10 @@ else, a failing git call included, is targeted=false, so the full suite runs:
   (scripts/ui-content-key.sh --without-tests), so they build the same app;
 - every failed test is defined (`func <name>(`) in a file the head changes;
 - scripts/affected_tests.py doesn't choose the whole suite for the changed paths (a changed
-  helper that other test files use runs everything).
+  helper that other test files use runs everything);
+- every failed test runs again on the head: among the chosen UI tests, with the watch tests, or as
+  a unit test. A failed test that none of these runs, such as one of another UI test target, needs
+  the full run.
 
 The tests to run are the ones scripts/affected_tests.py chooses for the changed paths and every
 failed UI test (NopeAppUITests); the watch tests run when it chooses them or one of them failed.
@@ -46,6 +49,8 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import affected_tests  # noqa: E402
 
+# Where the unit tests are, which always run in full.
+UNIT_TESTS = ("Tests/*", "App/NopeAppUnitTests/*")
 # The paths a test-only fix may change. scripts/ui-content-key.sh --without-tests leaves out the
 # same paths.
 TEST_SOURCES = (
@@ -140,6 +145,10 @@ def decide(root, changed, failed, same_app):
     prefix = affected_tests.TARGET + "/"
     ids = sorted(set(ids) | {test for test in failed if test.startswith(prefix)})
     watch = watch or any(test.startswith("NopeWatchUITests/") for test in failed)
+    unit = [path for path in changed if any(fnmatch.fnmatchcase(path, pattern) for pattern in UNIT_TESTS)]
+    for test in failed:
+        if test not in ids and not test.startswith("NopeWatchUITests/") and not defined_in(root, test, unit):
+            return False, f"{test} failed and wouldn't run again", [], True
     return True, f"a test-only fix of {len(failed)} failed test(s)", ids, watch
 
 

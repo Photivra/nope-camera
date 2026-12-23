@@ -36,8 +36,9 @@ extension FirstUITests {
     func testTwo() throws {}
 }
 
-final class SecondUITests: XCTestCase {
-    func testThree() {}
+@MainActor final class SecondUITests: XCTestCase {
+    @MainActor @available(iOS 26, *) override func testThree() {}
+    private func testNothing() {}
 }'
 
 case_tree() { # case_tree "want" "name" "shard list" [mode args…]
@@ -184,6 +185,8 @@ case_class() { # case_class "want" "name" "xcodebuild status" "host crashed" "lo
 started="Test Case '-[NopeAppUITests.NopeAppUITests testOne]' started."
 case_class passed "every test passed" 0 0 "$started
 Test Case '-[NopeAppUITests.NopeAppUITests testOne]' passed (3.0 seconds)."
+case_class infrastructure "a run that started no test, whatever its status" 0 0 "Testing started
+** TEST EXECUTE SUCCEEDED **"
 case_class test "a test failed" 65 0 "$started
 error: -[NopeAppUITests.NopeAppUITests testOne] : XCTAssertTrue failed
 Test Case '-[NopeAppUITests.NopeAppUITests testOne]' failed (3.0 seconds)."
@@ -508,6 +511,7 @@ $three"
 case_job "the failed test's first failure is in the summary" 1 1 "C/testTwo.: XCTAssertTrue failed - the menu" ok 65 "$one
 $flaky_two
 $three"
+case_job "a job in which no test starts fails, after a second run" 1 2 "ui-tests 1/3: Infrastructure failure" ok 0 "Testing started" 0 "Testing started"
 case_job "a failure status fails the job though every test passed" 1 1 "ui-tests 1/3: Test failure" ok 65 "$one
 $two
 $three"

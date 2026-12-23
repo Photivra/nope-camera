@@ -18,6 +18,9 @@
 # or a check that reports one, and no job canceled. Each failed shard's per-test results (its
 # artifact test-results-…) must name the tests that failed. scripts/test_only_fix.py decide then
 # makes the call: only test sources changed, the same app, every failed test in a changed file.
+# A pull request's run tests its merge with the base branch, so the base branch must also be where it
+# was: the run's artifact ui-tested-base, written by its scope job, names the base branch's commit
+# in the merge it tested, which must be the first parent of the merge checked out now.
 # A hot release run (scripts/hot-release-probe.sh) isn't a base: it never ran every UI test.
 # A failed unit-test job isn't a base: its failed tests aren't recorded per test, so the full run
 # follows. The unit tests and everything else always run in full; only the UI shards are replaced.
@@ -26,7 +29,8 @@
 # Environment: NOPE_CI_EVENT (github.event_name), NOPE_CI_BEFORE (github.event.before),
 # NOPE_HEAD_SHA (the pull request's head), GITHUB_REPOSITORY, GH_TOKEN (actions: read), NOPE_GH
 # (the gh command, default gh; the tests use a stand-in), GITHUB_STEP_SUMMARY (optional).
-# Run it in the repository's top directory, in a checkout of the head with its history.
+# Run it in the repository's top directory, in a checkout of the pull request's merge commit with its
+# history.
 set -uo pipefail
 
 scripts=$(cd "$(dirname "$0")" && pwd)
@@ -101,13 +105,24 @@ print("\n".join(names))
 ' <<<"$jobs" 2>/dev/null) || artifacts="no the jobs couldn't be read"
 [[ $artifacts != no\ * ]] || answer false "Run $run_id isn't a base: ${artifacts#no }: the full run."
 
+fetch() { # fetch <artifact>: unpacks the run's artifact into $work/<artifact>
+  local url
+  url=$("$gh" api "repos/$repo/actions/runs/$run_id/artifacts?name=$1" --jq '.artifacts[0].archive_download_url // empty') || url=
+  [[ -n $url ]] || answer false "Run $run_id has no artifact $1: the full run."
+  mkdir -p "$work/$1"
+  "$gh" api "${url#https://api.github.com/}" >"$work/$1.zip" && (cd "$work/$1" && unzip -q -o "../$1.zip") \
+    || answer false "The artifact $1 couldn't be downloaded: the full run."
+}
+
+fetch ui-tested-base
+tested=$(cat "$work/ui-tested-base/ui-tested-base.txt" 2>/dev/null) || tested=
+now=$(git rev-parse --verify --quiet "HEAD^1^{commit}") || now=
+[[ $tested =~ ^[0-9a-f]{40}$ && $tested == "$now" ]] \
+  || answer false "The base branch has moved since run $run_id: the full run."
+
 : >"$work/failed"
 while IFS= read -r name; do
-  url=$("$gh" api "repos/$repo/actions/runs/$run_id/artifacts?name=$name" --jq '.artifacts[0].archive_download_url // empty') || url=
-  [[ -n $url ]] || answer false "Run $run_id has no artifact $name: the full run."
-  mkdir -p "$work/$name"
-  "$gh" api "${url#https://api.github.com/}" >"$work/$name.zip" && (cd "$work/$name" && unzip -q -o "../$name.zip") \
-    || answer false "The artifact $name couldn't be downloaded: the full run."
+  fetch "$name"
   file=$(find "$work/$name" -name '*-results.jsonl' | head -1)
   shard_failed=$(python3 -I "$scripts/test_only_fix.py" failed "$file" 2>&1) \
     || answer false "Run $run_id isn't a base: $shard_failed: the full run."

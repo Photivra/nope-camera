@@ -3,10 +3,13 @@
 Arguments: the repository root, then the gated roots: a module name (`NopeCore`, read as
 `Sources/NopeCore`) or a folder of the repository (`App/NopeUI/Logic`, the app's gated logic,
 decision 209). Used by check-coverage.sh. A root that holds a Swift file (outside the exclusions) of which
-the export reports nothing fails, so a wrong path can't pass by reading nothing.
+the export reports nothing fails, so a wrong path can't pass by reading nothing. So does a single
+file the export leaves out, unless it holds declarations only (has_code): a file that no measured
+target compiles would otherwise pass unread.
 """
 import json
 import os
+import re
 import sys
 
 root, arguments = sys.argv[1], sys.argv[2:]
@@ -26,6 +29,27 @@ def gated_root(path):
         if path.startswith(candidate + os.sep):
             return candidate
     return None
+
+
+def has_code(text):
+    """Whether Swift source holds a body the compiler measures: a function, initializer, subscript
+    or deinitializer with a body, or a property with one, outside a protocol. Requirements,
+    enumerations of plain cases and stored properties are declarations."""
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+    text = re.sub(r'"""(?:\\.|.)*?"""', '""', text, flags=re.S)
+    text = re.sub(r'"(?:\\.|[^"\\\n])*"', '""', text)
+    text = re.sub(r"//[^\n]*", " ", text)
+    while True:
+        protocol = re.search(r"\bprotocol\s+\w+[^{}]*\{", text)
+        if protocol is None:
+            break
+        end, depth = protocol.end(), 1
+        while depth and end < len(text):
+            depth += {"{": 1, "}": -1}.get(text[end], 0)
+            end += 1
+        text = text[:protocol.start()] + text[end:]
+    function = r"(?:\bfunc\s+[^\s(<]+|\binit[?!]?|\bsubscript)\s*(?:<[^{}]*?>)?\s*\([^{}]*\{"
+    return re.search(function + r"|\bdeinit\s*\{|\bvar\s+\w+\s*:[^={}\n]*\{", text) is not None
 
 
 totals = {candidate: [0, 0, 0, 0] for candidate in roots}
@@ -56,7 +80,11 @@ for candidate in roots:
             if name.endswith(".swift") and path not in excluded:
                 swift_files.append(path)
                 if path not in reported:
-                    print(f"no code   {path} (declarations only)")
+                    with open(os.path.join(root, path), encoding="utf-8") as handle:
+                        if has_code(handle.read()):
+                            failures.append(f"{path}: has code, but the coverage report leaves it out")
+                        else:
+                            print(f"no code   {path} (declarations only)")
     if swift_files and not any(gated_root(path) == candidate for path in reported):
         failures.append(f"{candidate}: the coverage report holds none of its files")
 

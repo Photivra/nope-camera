@@ -30,6 +30,8 @@ cat >"$work/gh" <<'EOF'
 case "$*" in
   "api repos/Photivra/nope-camera/commits/$GH_STATUS_SHA/statuses?per_page=100") printf '%s' "$GH_STATUSES" ;;
   "api repos/Photivra/nope-camera/commits/"*"/statuses?per_page=100") printf '[]' ;;
+  "api -H Accept: application/vnd.github.raw+json repos/Photivra/nope-camera/contents/.github/owner-mac-proof-allowed.txt?ref=$NOPE_BASE_SHA")
+    echo "${GH_BASE_ALLOWED:-bshack}" ;;
   "api repos/Photivra/nope-camera/commits/"*"/pulls --jq "*) printf '%s\n' "${GH_PR_HEAD:-}" ;;
   "api repos/Photivra/nope-camera/pulls/7/commits?per_page=100 --jq .[].sha") printf '%s\n' ${GH_PR_COMMITS:-} ;;
   *) echo "unexpected gh call: $*" >&2; exit 1 ;;
@@ -41,13 +43,17 @@ valid() { printf '[{"id":1,"state":"success","context":"ui-tests (owner Mac)","d
 probe() { # probe <name> <want mac_proof> <want proof_sha> <event> <head sha> [VAR=value…]
   local name=$1 want=$2 want_sha=$3 event=$4 sha=$5 out
   shift 5
+  local base=
+  [[ $event != pull_request ]] || base=2222222222222222222222222222222222222222
   out=$(cd "$repo" && env NOPE_GH="$work/gh" GITHUB_REPOSITORY=Photivra/nope-camera NOPE_CI_EVENT="$event" \
+    GITHUB_EVENT_NAME="$event" NOPE_BASE_SHA="$base" \
     NOPE_HEAD_SHA="$sha" GITHUB_STEP_SUMMARY="$work/summary" "$@" scripts/mac-proof-probe.sh 2>&1) || { bad "$name: exited non-zero" "$out"; return; }
   if [[ $out == "mac_proof=$want"$'\n'"proof_sha=$want_sha" ]]; then ok "$name"; else bad "$name" "$out"; fi
 }
 
 probe "a pull request with a valid proof" true "$head_sha" pull_request "$head_sha" GH_STATUS_SHA="$head_sha" GH_STATUSES="$(valid "$key")"
 probe "a pull request with no proof" false "" pull_request "$head_sha" GH_STATUS_SHA="$head_sha" GH_STATUSES="[]"
+probe "a proof by a login the base's list doesn't have" false "" pull_request "$head_sha" GH_BASE_ALLOWED=someone GH_STATUS_SHA="$head_sha" GH_STATUSES="$(valid "$key")"
 probe "a proof for other content" false "" pull_request "$head_sha" GH_STATUS_SHA="$head_sha" GH_STATUSES="$(valid "$(printf '%064d' 7)")"
 probe "a push takes the proof of its merged pull request" true "$pr_head" push "$head_sha" GH_PR_HEAD="$pr_head" GH_STATUS_SHA="$pr_head" GH_STATUSES="$(valid "$key")"
 probe "a push with no merged pull request" false "" push "$head_sha" GH_PR_HEAD= GH_STATUS_SHA="$pr_head" GH_STATUSES="$(valid "$key")"
@@ -101,6 +107,12 @@ for job in ui-tests-shard ui-tests-ipad-shard ui-tests-targeted ui-tests-hot ui-
   if grep -q "^    if:.*needs.scope.outputs.mac_proof != 'true'" <<<"$(job_text "$job")"; then ok "build.yml: $job is skipped with a Mac proof"
   else bad "build.yml: $job is skipped with a Mac proof"; fi
 done
+for job in scope ui-tests ui-tests-ipad ui-tests-watch; do
+  if grep -qF 'NOPE_BASE_SHA: ${{ github.event.pull_request.base.sha }}' <<<"$(job_text "$job")"; then ok "build.yml: $job reads the logins at the base commit"
+  else bad "build.yml: $job reads the logins at the base commit"; fi
+done
+if grep -qF 'name: ui-tested-base' <<<"$(job_text scope)"; then ok "build.yml: scope records the base branch's commit"
+else bad "build.yml: scope records the base branch's commit"; fi
 for job in unit-tests-run ui-build; do
   if grep -q 'mac_proof' <<<"$(job_text "$job")"; then bad "build.yml: $job still runs with a Mac proof"
   else ok "build.yml: $job still runs with a Mac proof"; fi

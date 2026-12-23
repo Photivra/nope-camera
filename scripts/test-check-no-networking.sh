@@ -12,10 +12,10 @@ trap 'rm -rf "$work"' EXIT
 sdk=$(xcrun --sdk iphoneos --show-sdk-path)
 failures=0
 
-# dylib <name> <C source>: an arm64 iOS dylib built from the source.
+# dylib <name> <C source> [clang options...]: an arm64 iOS dylib built from the source.
 dylib() {
   printf '%b' "$2" >"$work/$1.c"
-  xcrun clang -dynamiclib -target arm64-apple-ios26.0 -isysroot "$sdk" "$work/$1.c" -o "$work/$1.dylib"
+  xcrun clang -dynamiclib -target arm64-apple-ios26.0 -isysroot "$sdk" "$work/$1.c" "${@:3}" -o "$work/$1.dylib"
   echo "$work/$1.dylib"
 }
 expect() { # expect pass|fail "name" file
@@ -33,6 +33,14 @@ expect pass "an empty dylib with no symbols" "$empty"
 expect pass "a dylib with ordinary code" "$(dylib plain 'int add(int a, int b) { return a + b; }\n')"
 expect fail "a dylib that imports socket()" \
   "$(dylib socket '#include <sys/socket.h>\nint open_socket(void) { return socket(AF_INET, SOCK_STREAM, 0); }\n')"
+
+# Core Foundation's networking functions have longer names than the ones first listed.
+for call in 'CFSocketGetNative(0)' 'CFSocketInvalidate(0)' 'CFStreamCreatePairWithSocket(0, 0, 0, 0)'; do
+  expect fail "a dylib that calls $call" \
+    "$(dylib "cf-${call%%(*}" "#include <CoreFoundation/CoreFoundation.h>\nvoid use(void) { $call; }\n" -framework CoreFoundation)"
+done
+expect pass "a dylib that calls another function of Core Foundation" \
+  "$(dylib cf-plain '#include <CoreFoundation/CoreFoundation.h>\nvoid use(void) { CFRunLoopStop(CFRunLoopGetMain()); }\n' -framework CoreFoundation)"
 
 truncated="$work/truncated.dylib"
 head -c 4000 "$(dylib whole 'int one(void) { return 1; }\n')" >"$truncated"
