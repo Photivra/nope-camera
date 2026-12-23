@@ -203,7 +203,7 @@ extension NopeAppUITests {
 
     @MainActor
     func testCopiesPageWithRAWOnly() throws {
-        let app = launch("denied")
+        let app = launch("denied", extraArguments: Self.rawOnly)
         openSettingsScreen(app)
         let row = settingsElement(app, "settings.copies")
         XCTAssertTrue(row.label.contains("Not Saved"), row.label)

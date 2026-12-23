@@ -55,29 +55,29 @@
       }
     },
     "camera-format-status": {
-      "source": "a5a49cd98e81bce8e75449fd65c039b1d8a8260e0b729551bf944aaeb5c4bdb2",
+      "source": "acc6b72390622314ea7b56fe4c2df784569668382945316bca6f2261814f9534",
       "width": 402,
       "height": 68,
       "files": {
         "camera-format-status-402.webp": {
           "type": "webp",
           "width": 402,
-          "sha256": "7fa2d07d8974da445a1f766f2436099b70e93541a1c47683702040d52a71bfc9"
+          "sha256": "de21751caa6829fbea5e9ac11207f452cc99f931d31d9c504dd338242aba187e"
         },
         "camera-format-status-402.png": {
           "type": "png",
           "width": 402,
-          "sha256": "dc22e1e39f6a39f3b04d2214d60be6d08b76c68d93533d29a3b49a6816ed01ca"
+          "sha256": "831d245131697f4a0e57824e32dfe1e1403413c5c8ffce56d5496017a294edc8"
         },
         "camera-format-status-804.webp": {
           "type": "webp",
           "width": 804,
-          "sha256": "48971b66f0bb4dfdf40f46d8acb9cc8a929adcb4c8eb44584ce7f8a9f18b0ba6"
+          "sha256": "a3db9c12f59316ff590db28dee49fcb6054893e9bb769879d1418e41d7fc2769"
         },
         "camera-format-status-804.png": {
           "type": "png",
           "width": 804,
-          "sha256": "e906762d783821090b49fd8e3215e3c12979e68c23659a678c0e0efc79a192df"
+          "sha256": "7c436b87fa75d66313c8964fedddebb8ed936832843e0b1e3c8a3c00e93e194e"
         }
       }
     },

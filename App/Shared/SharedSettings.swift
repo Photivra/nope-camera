@@ -41,7 +41,11 @@ enum SharedSettings {
     static func appStore() -> UserDefaults {
         guard let shared = store(), let domain = Bundle.main.bundleIdentifier else { return .standard }
         // Reads the 1.0.0 marker before the copy writes it (issue #263).
+        let isUpdate = shared.object(forKey: SharedSettingsStore.migrationKey) != nil
         SharedSettingsStore.prepareAppStore(from: .standard, domainName: domain, to: shared)
+        // 1.2 starts new installs on RAW and HEIF; a person updating who never chose formats
+        // keeps RAW only, as before.
+        SharedSettingsStore.keepEarlierFormats([.raw], of: FactorySettingsConfig.values.save, in: shared, isUpdate: isUpdate)
         return shared
     }
 

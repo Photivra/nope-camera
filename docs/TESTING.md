@@ -1511,6 +1511,12 @@ other finding fails the test:
     the maintainer's decision of 2026-12-22). GitHub's iPhone runner (Xcode 27.2) reported it in
     all three rounds of build run 51038575635; a Mac (Xcode 27.3) with the page at the same place
     did not. `testHonestyHeadingsGrowWithTheTextSize` measures the page's first six headings;
+  - in the Photo Format sheet after it was scrolled, a Dynamic Type finding with no element. The
+    audit steps through the text sizes; at the small ones the list goes back to its top, and at
+    the largest again the text it was measuring is off the screen. An iPhone SE (3rd generation)
+    Simulator (iOS 27.2) reported it at the largest text size with RAW alone and with RAW and
+    HEIF chosen, while the recording shows the text at each size. A finding on an element still
+    fails;
   - on iPad, the Dynamic Type check of the Photo Format popover after it was scrolled, an open
     finding: at the largest text size the audit reported the Show Processed Marker switch's
     title, scrolled to the popover's top edge, as "Dynamic Type font sizes are unsupported",

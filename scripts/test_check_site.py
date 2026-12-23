@@ -747,7 +747,7 @@ def build_cases(base):
             or 'loading="lazy"' in picture.group(0) or '"image":"https://nope.photivra.com/assets/help/camera-format-status-804.' not in page:
         failures.append("help: a captured picture: no <picture> with WebP, its size, an eager first-step image and a HowTo image")
     markdown = (out / "help/shoot-raw/index.md").read_text() if (out / "help/shoot-raw/index.md").exists() else ""
-    if "![The top of the camera. The status line reads RAW.](https://nope.photivra.com/assets/help/camera-format-status-804." not in markdown:
+    if "![The top of the camera. The status line reads RAW + HEIF.](https://nope.photivra.com/assets/help/camera-format-status-804." not in markdown:
         failures.append("help: a captured picture is not in the topic's Markdown")
     edit(tree, "site/assets/help/manifest.json", '"camera-format-status": {"source": "', '"camera-format-status": {"source": "0')
     expect("help: site images from another capture", build(tree, out), False, "made from another capture")
