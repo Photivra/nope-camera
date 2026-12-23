@@ -494,7 +494,8 @@ The baseline is WCAG 2.2 AA, the same as the app's. The site states no accessibi
 | Each screenshot below the fold | 60 KB |
 | **Landing page, everything** | **400 KB** |
 | Privacy page; support page; accessibility page | 80 KB each |
-| HTML of `/help/` and `/help/a-z/` (release 1.1.0) | 16 KB each |
+| HTML of `/help/` (release 1.1.0) | 16 KB |
+| HTML of `/help/a-z/` (16 KB in release 1.1.0; raised for 1.3.0's video entries) | 20 KB |
 | HTML of `/help/all/` | 70 KB |
 | A help topic page: first view; everything | 110 KB; 200 KB (its HTML within the 12 KB page budget) |
 | A manual picture, in a format a phone loads | 45 KB |

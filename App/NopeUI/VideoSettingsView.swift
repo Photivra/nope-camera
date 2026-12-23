@@ -39,7 +39,7 @@ enum VideoSettingsText {
     static let finishSavingWhileLockedExplanation = Text(
         "If the device locks while a video is saving, the app can go on saving it for a short time. Until it is saved, the app can still read its temporary file. Off, the video may be lost.",
         tableName: "Honesty", bundle: .module,
-        comment: "Explains the Finish Saving While Locked switch on the Video page in Settings (issue #22). The temporary file is the app's own copy, deleted after the save. Privacy wording: must not claim more than the English. Draft for the Honesty review.")
+        comment: "Explains the Finish Saving While Locked switch on the Video page in Settings (issue #22). The temporary file is the app's own copy, deleted after the save. Privacy wording: must not claim more than the English. Approved by the maintainer, 2026-12-23.")
 
     /// The line under Frame Guides.
     static let frameGuidesExplanation = LocalizedStringResource(
