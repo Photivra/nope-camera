@@ -136,7 +136,7 @@
 2 2 NopeAppUITests/testCopiesRowsAlignRightToLeft 46 52
 9 7 NopeAppUITests/testCopiesRowsAlignTheirMarks 210 209
 3 3 NopeAppUITests/testCopySizeInFileOptions 51 69
-8 2 NopeAppUITests/testCustomThemeWithEqualColorsKeepsTheThemeTilesReadable 22 26
+8 2 NopeAppUITests/testCustomThemeDrawsTheChosenColorsExactly 22 26
 9 2 NopeAppUITests/testDeclinedLocationStaysOffAndSaysHowToAllowIt 22 31
 6 5 NopeAppUITests/testDeletePresetAsksFirst 65 53
 5 - NopeAppUITests/testDeniedAndNoCameraStates 17 -
