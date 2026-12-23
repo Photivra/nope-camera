@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 
 /// What the next recording is, for the watch's ready line and button (issue #22).
 ///
@@ -116,11 +117,15 @@ struct WatchRecordingEvent: Equatable {
             // A recording the camera itself ended has no reason either, so the state before tells
             // whether anything was recorded.
             switch old {
-            case .recording, .stopping, .saving: result = .recordingStopped
-            case .idle, .starting, .saved, .failed: result = .notRecorded
+            case .recording, .stopping, .saving:
+                result = .recordingStopped
+                haptic = haptics.pattern(for: \.failed)
+            case .idle, .starting, .saved, .failed:
+                // Nothing ended: the watch warns as for a photo that wasn't taken.
+                result = .notRecorded
+                haptic = nil
             }
             unsignedReason = nil
-            haptic = haptics.pattern(for: \.failed)
         case .idle, .starting, .stopping, .saving:
             return nil
         }
@@ -143,5 +148,41 @@ extension WatchResult {
         case .savedVideo, .recordingStopped: true
         default: false
         }
+    }
+}
+
+/// Plays a Watch Haptics pattern on the Apple Watch from a settings screen: Try on Apple Watch
+/// (issue #22).
+///
+/// Stability: stable since 1.3.
+///
+/// The phone's end of the Watch link keeps it current. An interface enables its button while
+/// ``isAvailable`` is `true`, and otherwise says to open the app on the watch.
+@MainActor
+@Observable
+public final class WatchHapticTrial {
+    /// Whether the watch app can play one now: it is open on a paired watch, and the camera screen
+    /// serves it.
+    public private(set) var isAvailable = false
+
+    /// Plays a haptic on the watch, while one can.
+    @ObservationIgnored private var play: (@MainActor (WatchRecordingHaptics.Pattern) -> Void)?
+
+    /// Creates a trial with no watch.
+    public init() {}
+
+    /// Follows the watch.
+    ///
+    /// - Parameter play: Plays a haptic on the watch, or `nil` while it can't be reached.
+    @_spi(NopeInternals) public func update(play: (@MainActor (WatchRecordingHaptics.Pattern) -> Void)?) {
+        self.play = play
+        if isAvailable != (play != nil) { isAvailable = play != nil }
+    }
+
+    /// Plays a pattern on the watch now. Does nothing unless ``isAvailable``.
+    ///
+    /// - Parameter pattern: The pattern.
+    public func tryPattern(_ pattern: WatchRecordingHaptics.Pattern) {
+        play?(pattern)
     }
 }

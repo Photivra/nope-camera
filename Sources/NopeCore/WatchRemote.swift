@@ -336,10 +336,11 @@ public final class WatchRemote {
     /// How long the phone has recorded, or `nil` while it doesn't record. The watch counts it from
     /// the phone's last update, so it can differ from the phone's own by the time a message takes.
     ///
-    /// - Parameter now: The time now, on ``clock``.
-    /// - Returns: The time, never below zero.
-    public func recordingElapsed(at now: ContinuousClock.Instant) -> Duration? {
-        recordingStart.map { max(now - $0, .zero) }
+    /// - Parameter date: The time to show, on the wall clock: a `TimelineView`'s date, which with
+    ///   the wrist down can lie ahead of now.
+    /// - Returns: The time to the nearest second, never below zero.
+    public func recordingElapsed(at date: Date) -> Duration? {
+        recordingStart.map { .seconds(max(date.timeIntervalSince(clock.date(of: $0)).rounded(), 0)) }
     }
 
     /// Records that the person saw the last result: its sheet opened. The warning after a

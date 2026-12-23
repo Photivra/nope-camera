@@ -170,7 +170,7 @@ struct WatchVideoTests {
             WatchRecordingEvent(from: .recording(since: .now), to: .failed(.recordingFailed, nil), haptics: haptics))
         #expect(camera.result == .recordingStopped)
         let start = try #require(WatchRecordingEvent(from: .starting, to: .failed(.storageFull, nil), haptics: haptics))
-        #expect(start.result == .notRecorded && start.haptic == .error)
+        #expect(start.result == .notRecorded && start.haptic == nil)
     }
 
     @Test func otherChangesAreNoEvent() {
@@ -255,7 +255,7 @@ struct WatchVideoTests {
         defer { phone.stop() }
         _ = try await phone.reply(to: .startRecording(delay: .none))
         await waitUntil { phone.events.count == 1 }
-        #expect(phone.events.last == PhoneUpdate(status: Self.ready, result: .notRecorded, haptic: .error))
+        #expect(phone.events.last == PhoneUpdate(status: Self.ready, result: .notRecorded))
     }
 
     @Test func theWatchNeverChangesTheMode() async throws {
@@ -355,10 +355,10 @@ struct WatchVideoTests {
         let (remote, _) = await makeRemote(PhoneUpdate(status: Self.recording, recordingSeconds: 5), clock: clock)
         #expect(remote.display == .recording(WatchRecording(isOnDrive: false, isNightMode: false)))
         clock.advance(by: 10)
-        #expect(remote.recordingElapsed(at: clock.now) == .seconds(15))
-        #expect(remote.recordingElapsed(at: clock.now - .seconds(60)) == .zero)
+        #expect(remote.recordingElapsed(at: clock.date) == .seconds(15))
+        #expect(remote.recordingElapsed(at: clock.date.addingTimeInterval(-60)) == .zero)
         remote.receive(WatchMessageCoding.encode(PhoneUpdate(status: .savingVideo)))
-        #expect(remote.recordingElapsed(at: clock.now) == nil)
+        #expect(remote.recordingElapsed(at: clock.date) == nil)
         #expect(remote.display == .savingVideo && !remote.isMainActionEnabled)
     }
 

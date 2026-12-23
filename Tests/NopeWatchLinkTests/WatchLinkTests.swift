@@ -329,6 +329,31 @@ struct WatchLinkTests {
 
     // MARK: - iPad
 
+    /// Try on Apple Watch works while the watch app is open and the camera screen serves it, and the
+    /// recording screen follows the phone's Night Mode (issue #22).
+    @Test func aHapticCanBeTriedWhileTheWatchIsServed() async {
+        let ends = Ends()
+        ends.remote.isActive = true
+        ends.phone.isNightModeOn = { true }
+        let trial = ends.phone.hapticTrial
+        trial.tryPattern(.success)
+        #expect(!trial.isAvailable && ends.remote.hapticCue == nil, "no camera screen is open")
+        let serving = await serve(ends.phone, camera())
+        #expect(trial.isAvailable)
+        trial.tryPattern(.success)
+        for _ in 0..<1_000 where ends.remote.hapticCue == nil { await Task.yield() }
+        #expect(ends.remote.hapticCue?.pattern == .success)
+        ends.phoneSession.isReachable = false
+        await ends.phone.sessionChanged()
+        #expect(!trial.isAvailable)
+        ends.phoneSession.isReachable = true
+        await ends.phone.sessionChanged()
+        #expect(trial.isAvailable)
+        serving.cancel()
+        await serving.value
+        #expect(!trial.isAvailable)
+    }
+
     @Test func withoutWatchConnectivityThePhoneEndDoesNothing() async {
         let (phoneSession, _) = FakeWatchSession.pair()
         phoneSession.isSupported = false

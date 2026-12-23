@@ -678,6 +678,11 @@ enum NopeColor {
     /// (docs/design/release-1.3-ux.md, F5).
     static var recording: Color { .red }
 
+    /// A dark red (`#C1121F`): the watch's screen while the phone records, under white words (6.2:1),
+    /// which the system's red doesn't carry (3.4:1). The same in every theme
+    /// (docs/design/release-1.3-ux.md, section 9).
+    static var recordingScreen: Color { Color(.sRGB, red: 0xC1 / 255, green: 0x12 / 255, blue: 0x1F / 255) }
+
     /// Pure sRGB red (`#FF0000`, 5.25:1 on black): night mode's one color.
     static var night: Color { Color(.sRGB, red: 1, green: 0, blue: 0) }
 
