@@ -23,13 +23,14 @@ struct SettingsSearchTests {
         for page in SettingsPage.allCases {
             #expect(page.id.rawValue == page.rawValue)
             #expect(page.id.opensPage == page)
-            #expect(page.id.page == nil, "a page is one level below Settings")
+            // Format is the one page a page opens (issue #22): Settings › Video › Format.
+            #expect(page.id.page == (page == .videoFormat ? .video : nil), "\(page)")
         }
     }
 
     @Test func nothingIsDeeperThanTwoLevels() {
         for id in SettingsID.allCases {
-            #expect(id.navigationPath.count <= 1, "\(id)")
+            #expect(id.navigationPath.count <= (id == .videoFormat ? 2 : 1), "\(id)")
             if let page = id.page {
                 #expect(page.id.page == nil)
             }
@@ -338,7 +339,8 @@ struct SettingsSearchTests {
         let all = SettingsSearch.Availability(
             hasPresets: true, offersPhotoSize: true, hasFrontCamera: true, offersLocation: true,
             offersProcessedMarker: true, offersDistortionCorrection: true, offersLiveActivity: true, offersAstro: true,
-            offersPinch: true, offersRateOrReview: true, offersHelp: true)
+            offersPinch: true, offersRateOrReview: true, offersHelp: true, offersVideo: true, hasVideoFormat: true,
+            offersVideoStabilization: true)
         for id in SettingsSearch.searchable {
             let title = String(localized: SettingsText.title(of: id))
             #expect(SettingsSearch.settings(matching: title, availability: all).contains(id), "\(id): \(title)")
@@ -416,15 +418,15 @@ struct SettingsSearchTests {
     }
 
     @Test func placesNameTheGroupAndThePage() {
-        #expect(SettingsSearch.place(of: .detailsLocation) == "Privacy › Details in Each Photo")
+        #expect(SettingsSearch.place(of: .detailsLocation) == "Privacy › Details in Each File")
         #expect(SettingsSearch.place(of: .details) == "Privacy")
         #expect(SettingsSearch.place(of: .factoryDefaults) == "Presets")
         #expect(SettingsSearch.place(of: .presets) == "Settings")
-        #expect(SettingsSearch.spokenPlace(of: .detailsLocation) == "Privacy, Details in Each Photo")
+        #expect(SettingsSearch.spokenPlace(of: .detailsLocation) == "Privacy, Details in Each File")
         #expect(SettingsSearch.spokenPlace(of: .factoryDefaults) == "Presets")
         #expect(SettingsSearch.spokenPlace(of: .nightMode) == "Screen")
         #expect(SettingsSearch.place(of: .keepNightModeAfterAstro) == "Screen")
-        #expect(SettingsText.spokenResult("Location", "Privacy, Details in Each Photo") == "Location, in Privacy, Details in Each Photo")
+        #expect(SettingsText.spokenResult("Location", "Privacy, Details in Each File") == "Location, in Privacy, Details in Each File")
     }
 
     @Test func overlayValueNamesWhatIsOn() {

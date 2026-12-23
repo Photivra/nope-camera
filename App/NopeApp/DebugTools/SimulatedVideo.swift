@@ -41,10 +41,11 @@ struct SimulatedRecordingSaver: RecordingSaving {
     ///   - plan: What was recorded.
     ///   - end: Why it ended.
     ///   - settings: Unused.
+    ///   - details: Unused.
     ///   - progress: Unused.
     /// - Returns: What was saved.
     func save(
-        _ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings,
+        _ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan,
         progress: @escaping @Sendable (RecordingSaveStep) -> Void
     ) async throws(RecordingError) -> SavedRecording {
         try? FileManager.default.removeItem(at: movie.url)

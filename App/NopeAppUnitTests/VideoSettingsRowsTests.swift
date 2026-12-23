@@ -1,0 +1,109 @@
+import Foundation
+import NopeCore
+import SwiftUI
+import Testing
+
+@testable import NopeUI
+
+/// Settings › Video: its groups, its rows and what search says about them (issue #22;
+/// docs/design/release-1.3-ux.md, section 6).
+@MainActor
+struct VideoSettingsRowsTests {
+    /// The choices of a lens with one format.
+    static func choices(
+        _ format: VideoFormat = .standard, storage: VideoFormatOption.StorageNeed = .any, stabilizes: Bool = true
+    ) -> VideoChoices {
+        let option = VideoFormatOption(
+            format: format, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [30],
+            supportsStabilization: stabilizes, storageNeed: storage)
+        return VideoChoices(
+            settings: .neutral, options: [option], app: VideoConfig.options, hasDrive: false, microphoneIsAllowed: true)
+    }
+
+    /// The rows shown, by group.
+    static func shown(_ choices: VideoChoices?) -> [[SettingsID]] {
+        let availability = SettingsSearch.Availability().withVideo(choices)
+        return VideoSettingsRows.groups(availability: availability)
+            .map { VideoSettingsRows.rows(in: $0, availability: availability) }
+    }
+
+    @Test func everyRowInItsGroupInOrder() {
+        #expect(
+            Self.shown(Self.choices()) == [
+                [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoTimecode], [.videoSound],
+                [.videoShowTimecode, .videoRedFrame],
+            ])
+    }
+
+    @Test func aRowTheFormatDoesNotHaveIsHidden() {
+        #expect(Self.shown(Self.choices(stabilizes: false)).first == [.videoFormat, .videoResolution, .videoFrameRate, .videoTimecode])
+        // Nothing to record without a drive: the formats still say so.
+        #expect(Self.shown(Self.choices(.proResRAW, storage: .externalDrive)).first == [.videoFormat, .videoTimecode])
+    }
+
+    @Test func withoutVideoThereIsNoPage() {
+        #expect(Self.shown(nil).isEmpty)
+        #expect(!SettingsSearch.Availability().withVideo(nil).offers(.video))
+        #expect(SettingsSearch.settings(matching: "ProRes", availability: .init()).isEmpty)
+    }
+
+    @Test func everyVideoSettingIsARowOfThePage() {
+        let rows = VideoSettingsRows.Group.allCases.flatMap(VideoSettingsRows.all(in:))
+        #expect(Set(rows).count == rows.count)
+        #expect(Set(rows) == Set(SettingsID.allCases.filter { $0.page == .video }))
+    }
+
+    @Test func everyGroupHasItsOwnHeading() {
+        let headings = VideoSettingsRows.Group.allCases.map { String(localized: VideoSettingsText.heading(of: $0)) }
+        #expect(
+            headings == [
+                "What is recorded", "Sound", "Where it is saved", "Other ways to record", "On the screen only", "Apple Watch",
+            ])
+    }
+
+    @Test func aSearchResultOpensThePageAtItsRow() {
+        #expect(SettingsID.videoFormat.navigationPath == [.video, .videoFormat])
+        #expect(SettingsID.videoFormat.scrollTarget == nil)
+        #expect(SettingsID.videoFrameRate.navigationPath == [.video])
+        #expect(SettingsID.videoFrameRate.scrollTarget == .videoFrameRate)
+        #expect(SettingsSearch.place(of: .videoFrameRate) == "Camera › Video")
+        let video = SettingsSearch.Availability().withVideo(Self.choices())
+        for (word, id) in [
+            ("ProRes", SettingsID.videoFormat), ("4K", .videoResolution), ("fps", .videoFrameRate), ("shake", .videoStabilization),
+            ("audio", .videoSound), ("tally", .videoRedFrame), ("time code", .videoTimecode), ("sync", .videoShowTimecode), ("movie", .video),
+        ] {
+            #expect(SettingsSearch.settings(matching: word, availability: video).contains(id), "\(word)")
+        }
+    }
+
+    @Test func aFormatThatNeedsADriveSaysSo() {
+        #expect(VideoSettingsText.needsDrive(.proResRAW) == "Connect an external drive to record ProRes RAW.")
+    }
+
+    @Test func searchNamesTheModeThatHidesASetting() {
+        let offer = { SettingsSearch.offerToName(for: $0, offer: $1) }
+        for video in [SettingsID.video, .videoSound] {
+            #expect(offer([.presets, video], .photoOnly) == .photoOnly)
+            #expect(offer([video], .videoOnly) == nil)
+            #expect(offer([video], .photoAndVideo) == nil)
+        }
+        for photo in [SettingsID.formats, .copySize, .fastShutter] {
+            #expect(offer([photo], .videoOnly) == .videoOnly)
+            #expect(offer([photo], .photoOnly) == nil)
+        }
+        #expect(offer([], .photoOnly) == nil)
+        #expect(offer([.nightMode], .videoOnly) == nil)
+        #expect(VideoSettingsText.searchNote(for: .photoAndVideo) == nil)
+        #expect(VideoSettingsText.searchNote(for: .photoOnly) != nil)
+        #expect(VideoSettingsText.searchNote(for: .videoOnly) != nil)
+    }
+
+    @Test func aChangeLeavesTheOtherVideoSettings() {
+        let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
+        settings.changeVideo { $0.frameRate = 24 }
+        settings.changeVideo { $0.stabilizes = true }
+        #expect(settings.video.frameRate == 24)
+        #expect(settings.video.stabilizes)
+        #expect(settings.video.recordsSound)
+    }
+}

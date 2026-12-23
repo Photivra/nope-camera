@@ -202,7 +202,7 @@ extension NopeAppUITests {
         try auditSettingsScreens(rightToLeft, checksDynamicType: false, checksContrast: !isPad)
     }
 
-    /// The Details in Each Photo footer and header (Choose Details before 1.0.0), which the
+    /// The Details in Each File footer and header (Choose Details before 1.0.0), which the
     /// audit's Dynamic Type check is not asked about (``NopeAppUITests/measuredDynamicTypeLabels``),
     /// are measured here instead: each is larger at every one of the nine text sizes than at the
     /// size before, in night mode, where Settings is a sheet on iPad too.
@@ -218,7 +218,7 @@ extension NopeAppUITests {
         for category in categories {
             // Opened at launch: the page is opened by tapping in the Settings audit tests.
             let app = launchOnSettingsPage(
-                "photosDenied", page: "settings.details", title: "Details in Each Photo",
+                "photosDenied", page: "settings.details", title: "Details in Each File",
                 extraArguments: Self.nightModeOn + ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
             for label in labels {
                 // "Location" is also the switch's title; the header is the first match, above it.
@@ -246,7 +246,7 @@ extension NopeAppUITests {
         }
     }
 
-    /// The master switch's title and the Location switch's explanation on Details in Each Photo
+    /// The master switch's title and the Location switch's explanation on Details in Each File
     /// (``NopeAppUITests/measuredLightDetailsLabels``; issue #340), which the audit's Dynamic Type
     /// check is not asked about, are measured here instead, in the light setting where the audit
     /// reported them: each is larger at every one of the nine text sizes than at the size before.
@@ -257,7 +257,7 @@ extension NopeAppUITests {
         for category in Self.textSizeCategories {
             // Opened at launch: the page is opened by tapping in the Settings audit tests.
             let app = launchOnSettingsPage(
-                "photosDenied", page: "settings.details", title: "Details in Each Photo",
+                "photosDenied", page: "settings.details", title: "Details in Each File",
                 extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
             for label in Self.measuredLightDetailsLabels {
                 let text = app.staticTexts[label].firstMatch

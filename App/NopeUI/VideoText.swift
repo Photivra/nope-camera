@@ -154,6 +154,14 @@ enum VideoText {
         }
     }
 
+    /// A frame rate, on the format line and in Settings.
+    ///
+    /// - Parameter rate: The rate, in frames per second.
+    /// - Returns: Such as "30 fps".
+    static func frameRate(_ rate: Int) -> String {
+        String(localized: "\(rate) fps", bundle: .module, comment: "Frame rate on the camera's video format line, such as 30 fps: frames per second (issue #22).")
+    }
+
     /// The values of the format line, in order: the format, the size, the frame rate, and
     /// "Stabilized" only while stabilization is on (string VT15a).
     ///
@@ -162,7 +170,7 @@ enum VideoText {
     static func formatValues(_ plan: VideoPlan) -> [String] {
         var values = [
             name(of: plan.format), name(of: plan.option.resolution),
-            String(localized: "\(plan.frameRate) fps", bundle: .module, comment: "Frame rate on the camera's video format line, such as 30 fps: frames per second (issue #22)."),
+            frameRate(plan.frameRate),
         ]
         if plan.stabilizes {
             values.append(
@@ -171,13 +179,40 @@ enum VideoText {
         return values
     }
 
-    /// The format line, such as "Apple Log · ProRes · 4K · 30 fps": a row of separate values, not a
-    /// sentence.
+    /// The format line, such as "Apple Log · ProRes · 4K · 30 fps · 40 min left": a row of separate
+    /// values, not a sentence.
     ///
-    /// - Parameter plan: What the camera is configured to record.
+    /// - Parameters:
+    ///   - plan: What the camera is configured to record.
+    ///   - secondsLeft: About how long a recording can go on, or `nil` to leave it out.
     /// - Returns: The line.
-    static func formatLine(_ plan: VideoPlan) -> String {
-        formatValues(plan).joined(separator: " · ")
+    static func formatLine(_ plan: VideoPlan, secondsLeft: Double? = nil) -> String {
+        (formatValues(plan) + (secondsLeft.map { [timeLeft($0)] } ?? [])).joined(separator: " · ")
+    }
+
+    /// The time left on the format line, such as "3 hr, 10 min left", in whole minutes. Its spaces
+    /// don't break, so it stays whole when the line wraps (docs/design/release-1.3.md, section 3).
+    ///
+    /// - Parameters:
+    ///   - seconds: The seconds left (`CameraModel.recordingSecondsLeft(at:)`).
+    ///   - locale: The locale the time is written for.
+    /// - Returns: The time left.
+    static func timeLeft(_ seconds: Double, locale: Locale = .current) -> String {
+        let minutes = Int(min(seconds, 1e9) / 60)
+        let text: String
+        if minutes < 1 {
+            text = String(localized: "Less than 1 min left", bundle: .module, comment: "Last value on the camera's video format line when the free space holds under a minute of video (issue #22). Keep it short.")
+        } else {
+            let time = Duration.seconds(minutes * 60).formatted(
+                .units(allowed: [.hours, .minutes], width: .abbreviated).locale(locale))
+            text = String(localized: "Video time left: \(time)", defaultValue: "\(time) left", bundle: .module, comment: "Last value on the camera's video format line: about how long a recording can go on with the free space, such as \"40 min left\" (issue #22). The value is a time, written by the system. Keep it short.")
+        }
+        return text.replacing(" ", with: "\u{00A0}")
+    }
+
+    /// The format line's VoiceOver hint: what a tap does.
+    static var formatLineHint: Text {
+        Text("Opens the video formats in Settings.", bundle: .module, comment: "VoiceOver hint of the line on the camera that says what a video is recorded in; a tap opens Settings at the list of formats (issue #22).")
     }
 
     // MARK: - Results
@@ -272,6 +307,12 @@ enum VideoText {
         }
     }
 
+    /// "The video has no timecode: it couldn't be added.": a video saved without the timecode it
+    /// should have.
+    static var noTimecode: String {
+        String(localized: "The video has no timecode: it couldn't be added.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without its timecode, for example because there was no room for the copy that adds it (issue #22). The video itself is complete. Draft for the Honesty review.")
+    }
+
     /// Announced when a video is saved and nothing needs a banner (strings VT24 and VT25).
     ///
     /// - Parameter signature: Whether it is signed.
@@ -287,7 +328,7 @@ enum VideoText {
 }
 
 /// The banner a finished recording needs, or none: for a failure, a recording the person didn't
-/// stop, and a missing signature, which is always stated (issue #1).
+/// stop, a missing signature, which is always stated (issue #1), and a missing timecode.
 struct RecordingNotice: Equatable {
     /// How serious it is.
     let severity: NoticeSeverity
@@ -311,14 +352,17 @@ struct RecordingNotice: Equatable {
         case .saved(let recording):
             let unsigned = VideoText.notSigned(recording.signature)
             let end = VideoText.sentence(for: recording.end)
-            guard end != nil || unsigned != nil else { return nil }
+            guard end != nil || unsigned != nil || recording.isMissingTimecode else { return nil }
             severity = .warning
             title =
-                end == nil
+                end == nil && unsigned == nil
+                ? String(localized: "Video Saved Without Timecode", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved but its timecode couldn't be added (issue #22). A sentence under it says so. Draft for the Honesty review.")
+                : end == nil
                 ? String(localized: "Video Saved, Not Signed", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved without the Content Credentials signature the person asked for (issue #22, string VT26). Honesty wording: never imply the video is signed.")
                 : String(localized: "Recording Stopped", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video recording ended without the person stopping it (issue #22). Sentences under it say why and that what was recorded is saved.")
             // Whole sentences, each complete on its own.
-            sentence = [end, unsigned].compactMap(\.self).joined(separator: " ")
+            sentence = [end, unsigned, recording.isMissingTimecode ? VideoText.noTimecode : nil]
+                .compactMap(\.self).joined(separator: " ")
         case .idle, .starting, .recording, .stopping, .saving:
             return nil
         }

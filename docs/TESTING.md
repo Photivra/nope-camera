@@ -1442,7 +1442,7 @@ other finding fails the test:
     finding show both rows whole. A finding higher up fails;
   - a "Text clipped" finding with no element: it can't be placed or measured. The audit
     reported it on the Accessibility page, whose last row is at the lower edge (the recording
-    shows every text whole), and on Details in Each Photo with the location notice at the
+    shows every text whole), and on Details in Each File with the location notice at the
     largest text size;
   - on iPad, "Potentially inaccessible text" with no element while a popover is open. The
     audit reads the screen's text and reports text it can't match to an element; beside a
@@ -1535,7 +1535,7 @@ other finding fails the test:
   the iOS 27.2 Simulator reported system form section headers and footers as "partially
   unsupported" there, cause unknown; every Settings screen passes the full audit, Dynamic Type
   included, at the largest accessibility text size;
-- a Dynamic Type finding on the Details in Each Photo footer "On: each photo keeps only what it
+- a Dynamic Type finding on the Details in Each File footer "On: each photo keeps only what it
   needs to open. Off: choose each item below." and the header after it, "Location" (in 0.3.0,
   Choose Details and "In Each Photo"): the iPad runner's
   audit reports them although they grow at every text size, which
@@ -1748,7 +1748,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `noRAW`, `signingFails`, `allow`, `firstSaveOnly` | The Last Photo viewer (`PhotoViewerUITests.swift`; docs/design/BUILD-SPEC.md, 3.14): a tap on Last Photo with Last Photo Opens set to Viewer opens it on the newest photo with the status and caption facts in the photo's VoiceOver value; Close, Escape and a swipe down close it; swipes and the arrow keys page, oldest first; the three status variants; double tap and pinch zoom with the preview hint (the simulated read-back reports HEIF and JPEG at 4032 × 3024, larger than the 30 × 40 simulated preview); tap hides and shows the controls; Photo Details and Open in Photos; a photo from a running interval series gives New Photo; with `firstSaveOnly` (the first photo is saved, every later save fails) the Photo Not Saved chip, which closes the viewer to the banner; after a memory warning (`simulateMemoryWarning()`, Debug builds only) it shows "Saved in Photos" with Clear, which empties Last Photo; after the background the viewer is closed and Last Photo is empty (issue #327); Space closes it and takes no photo; the largest text size, right to left, night mode (no pixel other than red or black), iPhone sideways, iPad in both orientations, and `-NopeSimulatedLockScreenCamera` (no Open in Photos and no previews, as in the Lock Screen camera, so each photo shows "No Preview" and never "has released this one"). `ViewerLayoutUITests.swift` (issues #222, #217) checks the arrangements: `testViewerColumnLayout` runs on iPhone sideways in English at the default size, XL and XXXL and in the double-length pseudo-language. Where even the compact group doesn't fit (from XL in English), the facts, Share… and Open in Photos scroll in the space above Close, which stays at Last Photo's frame. The test checks that the facts' top is in view on opening, that Close is 12 points below the scroll view, hittable and unmoved after drags up and down, that each part can be scrolled fully into view, and the reading order and the audit |
 | `blankPicture` | Every photo is blank: after the shutter, one automatic restart and retry, then "The camera isn't sending a picture.", the blank-picture capture message, shutter disabled |
 | `denied`, `noCamera` | The access-off screen with Open Settings, and the no-camera screen |
-| `allow`, `denied` | Settings, opened from Q on the stacked camera and from the Settings button elsewhere: Settings, Formats, HEIF and JPEG Copies (top and bottom), Details in Each Photo (top and bottom), Accessibility, Honesty (top and bottom), About and the license text, each audited at the default size, at the largest accessibility text size and in right-to-left layout; the format rule (the last format can't be turned off), the HEIF and JPEG Copies row ("Not Saved" with RAW only, otherwise the look) and the privacy rules (the master switch on and signing off by default, one item on makes it "Custom", locked items read "Locked"); `SettingsUITests.swift` covers the root rows, search, Show Processed Marker and the presets' More menu |
+| `allow`, `denied` | Settings, opened from Q on the stacked camera and from the Settings button elsewhere: Settings, Formats, HEIF and JPEG Copies (top and bottom), Details in Each File (top and bottom), Accessibility, Honesty (top and bottom), About and the license text, each audited at the default size, at the largest accessibility text size and in right-to-left layout; the format rule (the last format can't be turned off), the HEIF and JPEG Copies row ("Not Saved" with RAW only, otherwise the look) and the privacy rules (the master switch on and signing off by default, one item on makes it "Custom", locked items read "Locked"); `SettingsUITests.swift` covers the root rows, search, Show Processed Marker and the presets' More menu |
 
 UI test launches store settings in their own `UserDefaults` suite, emptied at each launch
 (`SimulatedCameraLaunch.settingsStore()`), so every test starts from the defaults and the real
@@ -3235,56 +3235,56 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Assistant Access | default (access off) | largest | left to right | light | iPad | all but (title's Dynamic Type and clipped-text findings and the first line's Dynamic Type finding set aside), contrast (iPad) | `NopeAppUITests/testAssistantAccessPageAtTheLargestTextSize` |
 | Settings › Assistant Access | default (access off) | largest | left to right | light | iPhone | all (title's Dynamic Type and clipped-text findings set aside) | `NopeAppUITests/testAssistantAccessPageAtTheLargestTextSize` |
 | Settings › Assistant Access | default (access off), scrolled to the empty request list | largest | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testAssistantAccessPageAtTheLargestTextSize` |
-| Settings › Details in Each Photo | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
-| Settings › Details in Each Photo | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
-| Settings › Details in Each Photo | default | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
-| Settings › Details in Each Photo | default | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
-| Settings › Details in Each Photo | default | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testDetailsInEachPhotoPage` |
-| Settings › Details in Each Photo | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
-| Settings › Details in Each Photo | default | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testDetailsInEachPhotoPage` |
-| Settings › Details in Each Photo | default | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
-| Settings › Details in Each Photo | default | default | right to left | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensRightToLeft` |
-| Settings › Details in Each Photo | default | default | right to left | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensRightToLeft` |
-| Settings › Details in Each Photo | default | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsInRightToLeftLayout` |
-| Settings › Details in Each Photo | default | default | right to left | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsInRightToLeftLayout` |
-| Settings › Details in Each Photo | default | largest | left to right | Night Mode | iPad | all but contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` |
-| Settings › Details in Each Photo | default | largest | left to right | Night Mode | iPhone | all | `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` |
-| Settings › Details in Each Photo | default | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
-| Settings › Details in Each Photo | default | largest | left to right | dark | iPhone | all | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
-| Settings › Details in Each Photo | default | largest | left to right | light | iPhone | contrast only | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
-| Settings › Details in Each Photo | Location declined, access-off note | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testDeclinedLocationStaysOffAndSaysHowToAllowIt` |
-| Settings › Details in Each Photo | Location declined, access-off note | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testDeclinedLocationStaysOffAndSaysHowToAllowIt` |
-| Settings › Details in Each Photo | Location declined, access-off note | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testLocationStatesAtTheLargestTextSize` |
-| Settings › Details in Each Photo | Location declined, access-off note | largest | left to right | light | iPhone | all | `NopeAppUITests/testLocationStatesAtTheLargestTextSize` |
-| Settings › Details in Each Photo | Location turned on | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testLocationAsksThenShowsAPersistentWarning` |
-| Settings › Details in Each Photo | Location turned on | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testLocationAsksThenShowsAPersistentWarning` |
-| Settings › Details in Each Photo | Neutral File Names off | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testNeutralFileNamesIsOffAndStaysWithRemoveAllOptionalDetails` |
-| Settings › Details in Each Photo | Neutral File Names on | default | left to right | Night Mode | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testNeutralFileNamesInNightModeAtTheLargestTextSizeAndRightToLeft` |
-| Settings › Details in Each Photo | Neutral File Names on | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testNeutralFileNamesInNightModeAtTheLargestTextSizeAndRightToLeft` |
-| Settings › Details in Each Photo | Neutral File Names on | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testNeutralFileNamesInNightModeAtTheLargestTextSizeAndRightToLeft` |
-| Settings › Details in Each Photo | opened from a search result | default | right to left | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testSettingsRedesignRightToLeft` |
-| Settings › Details in Each Photo | opened from a search result | default | right to left | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testSettingsRedesignRightToLeft` |
-| Settings › Details in Each Photo | scrolled | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
-| Settings › Details in Each Photo | scrolled down | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
-| Settings › Details in Each Photo | scrolled down | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
-| Settings › Details in Each Photo | scrolled down | default | right to left | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testNightModeSettingsScreensRightToLeft` |
-| Settings › Details in Each Photo | scrolled down | default | right to left | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testSettingsInRightToLeftLayout` |
-| Settings › Details in Each Photo | scrolled down | largest | left to right | Night Mode | both | all but contrast (after a scroll) | `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` |
-| Settings › Details in Each Photo | scrolled down | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
-| Settings › Details in Each Photo | scrolled to Standard File Tags | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testDetailsInEachPhotoAtTheLargestTextSize` |
-| Settings › Details in Each Photo | scrolled to Standard File Tags, turned off | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testStandardFileTagsAreOnByDefaultAndCanBeTurnedOff` |
-| Settings › Details in Each Photo | with its "?" and Learn More (Help controls) | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testHelpControlsPassAudits` |
-| Settings › Details in Each Photo | with its "?" and Learn More (Help controls) | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testHelpControlsPassAudits` |
-| Settings › Details in Each Photo | scrolled to Location's Learn More (Help controls) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testHelpControlsPassAudits` |
-| Settings › Details in Each Photo | with its "?" and Learn More (Help controls) | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testHelpControlsPassAudits` |
-| Settings › Details in Each Photo | with its "?" and Learn More (Help controls) | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testHelpControlsPassAudits` |
-| Settings › Details in Each Photo | scrolled to Location's Learn More (Help controls) | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testHelpControlsPassAudits` |
-| Settings › Details in Each Photo | with its "?" and Learn More (Help controls) | default | right to left | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testHelpControlsPassAudits` |
-| Settings › Details in Each Photo | with its "?" and Learn More (Help controls) | default | right to left | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testHelpControlsPassAudits` |
-| Settings › Details in Each Photo | scrolled to Location's Learn More (Help controls) | default | right to left | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testHelpControlsPassAudits` |
-| Settings › Details in Each Photo | with its "?" and Learn More (Help controls) | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testHelpControlsPassAudits` |
-| Settings › Details in Each Photo | with its "?" and Learn More (Help controls) | largest | left to right | light | iPhone | all | `NopeAppUITests/testHelpControlsPassAudits` |
-| Settings › Details in Each Photo | scrolled to Location's Learn More (Help controls) | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testHelpControlsPassAudits` |
+| Settings › Details in Each File | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
+| Settings › Details in Each File | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
+| Settings › Details in Each File | default | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
+| Settings › Details in Each File | default | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
+| Settings › Details in Each File | default | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testDetailsInEachPhotoPage` |
+| Settings › Details in Each File | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
+| Settings › Details in Each File | default | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testDetailsInEachPhotoPage` |
+| Settings › Details in Each File | default | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
+| Settings › Details in Each File | default | default | right to left | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensRightToLeft` |
+| Settings › Details in Each File | default | default | right to left | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testNightModeSettingsScreensRightToLeft` |
+| Settings › Details in Each File | default | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testSettingsInRightToLeftLayout` |
+| Settings › Details in Each File | default | default | right to left | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testSettingsInRightToLeftLayout` |
+| Settings › Details in Each File | default | largest | left to right | Night Mode | iPad | all but contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` |
+| Settings › Details in Each File | default | largest | left to right | Night Mode | iPhone | all | `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` |
+| Settings › Details in Each File | default | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
+| Settings › Details in Each File | default | largest | left to right | dark | iPhone | all | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
+| Settings › Details in Each File | default | largest | left to right | light | iPhone | contrast only | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
+| Settings › Details in Each File | Location declined, access-off note | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testDeclinedLocationStaysOffAndSaysHowToAllowIt` |
+| Settings › Details in Each File | Location declined, access-off note | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testDeclinedLocationStaysOffAndSaysHowToAllowIt` |
+| Settings › Details in Each File | Location declined, access-off note | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testLocationStatesAtTheLargestTextSize` |
+| Settings › Details in Each File | Location declined, access-off note | largest | left to right | light | iPhone | all | `NopeAppUITests/testLocationStatesAtTheLargestTextSize` |
+| Settings › Details in Each File | Location turned on | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testLocationAsksThenShowsAPersistentWarning` |
+| Settings › Details in Each File | Location turned on | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testLocationAsksThenShowsAPersistentWarning` |
+| Settings › Details in Each File | Neutral File Names off | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testNeutralFileNamesIsOffAndStaysWithRemoveAllOptionalDetails` |
+| Settings › Details in Each File | Neutral File Names on | default | left to right | Night Mode | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testNeutralFileNamesInNightModeAtTheLargestTextSizeAndRightToLeft` |
+| Settings › Details in Each File | Neutral File Names on | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testNeutralFileNamesInNightModeAtTheLargestTextSizeAndRightToLeft` |
+| Settings › Details in Each File | Neutral File Names on | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testNeutralFileNamesInNightModeAtTheLargestTextSizeAndRightToLeft` |
+| Settings › Details in Each File | opened from a search result | default | right to left | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testSettingsRedesignRightToLeft` |
+| Settings › Details in Each File | opened from a search result | default | right to left | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testSettingsRedesignRightToLeft` |
+| Settings › Details in Each File | scrolled | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testSettingsScreensPassAccessibilityAuditsInTheLightSetting` |
+| Settings › Details in Each File | scrolled down | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
+| Settings › Details in Each File | scrolled down | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testSettingsScreensPassAccessibilityAudits` |
+| Settings › Details in Each File | scrolled down | default | right to left | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testNightModeSettingsScreensRightToLeft` |
+| Settings › Details in Each File | scrolled down | default | right to left | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testSettingsInRightToLeftLayout` |
+| Settings › Details in Each File | scrolled down | largest | left to right | Night Mode | both | all but contrast (after a scroll) | `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` |
+| Settings › Details in Each File | scrolled down | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
+| Settings › Details in Each File | scrolled to Standard File Tags | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testDetailsInEachPhotoAtTheLargestTextSize` |
+| Settings › Details in Each File | scrolled to Standard File Tags, turned off | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testStandardFileTagsAreOnByDefaultAndCanBeTurnedOff` |
+| Settings › Details in Each File | with its "?" and Learn More (Help controls) | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testHelpControlsPassAudits` |
+| Settings › Details in Each File | with its "?" and Learn More (Help controls) | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testHelpControlsPassAudits` |
+| Settings › Details in Each File | scrolled to Location's Learn More (Help controls) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testHelpControlsPassAudits` |
+| Settings › Details in Each File | with its "?" and Learn More (Help controls) | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testHelpControlsPassAudits` |
+| Settings › Details in Each File | with its "?" and Learn More (Help controls) | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testHelpControlsPassAudits` |
+| Settings › Details in Each File | scrolled to Location's Learn More (Help controls) | default | left to right | Night Mode | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testHelpControlsPassAudits` |
+| Settings › Details in Each File | with its "?" and Learn More (Help controls) | default | right to left | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testHelpControlsPassAudits` |
+| Settings › Details in Each File | with its "?" and Learn More (Help controls) | default | right to left | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testHelpControlsPassAudits` |
+| Settings › Details in Each File | scrolled to Location's Learn More (Help controls) | default | right to left | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testHelpControlsPassAudits` |
+| Settings › Details in Each File | with its "?" and Learn More (Help controls) | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testHelpControlsPassAudits` |
+| Settings › Details in Each File | with its "?" and Learn More (Help controls) | largest | left to right | light | iPhone | all | `NopeAppUITests/testHelpControlsPassAudits` |
+| Settings › Details in Each File | scrolled to Location's Learn More (Help controls) | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testHelpControlsPassAudits` |
 | Settings › Fast Shutter | default | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testFastShutterSettingPassesAudits` |
 | Settings › Fast Shutter | default | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testFastShutterSettingPassesAudits` |
 | Settings › Fast Shutter | default | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testFastShutterSettingPassesAudits` |
@@ -4286,7 +4286,7 @@ controls that end on their own", are unchanged.
   `settingsPageArguments(_:row:)` use them. The three tests that measure a text at each of nine
   text sizes still relaunch at each size but no longer navigate to the page, and the Dim After,
   Fast Shutter and Keep Night Mode After Astro row tests open on their row. Each page is still
-  opened by tapping in at least one test: Formats, HEIF and JPEG Copies, Details in Each Photo,
+  opened by tapping in at least one test: Formats, HEIF and JPEG Copies, Details in Each File,
   Accessibility, Honesty and About in the Settings audit tests (`auditSettingsScreens`),
   Assistant Access in `AssistantAccessUITests`, Viewfinder Overlays in `OverlayUITests`, Fast
   Shutter in `FastShutterScopeUITests`, and the other pages in their own tests, which don't use
@@ -4676,7 +4676,7 @@ Why the runner's first audit reports them isn't known.
 
 In build 44209365138 one finding did pass that rule: in `testNightModeSettingsScreensAtTheLargestTextSize`
 on iPad, where Settings is a sheet, all three audits of Choose Details reported the master
-switch's footer ("On: each photo keeps only what it needs to open. Off: choose each item
+switch's footer ("On: each photo and video keeps only what it needs to open. Off: choose each item
 below.", 548 × 167 points) and the header after it ("In Each Photo", 548 × 83.5) as "Dynamic
 Type font sizes are partially unsupported"; these are the two texts of the earlier popover
 failures. Both are a system `Form` section's footer and header with no font, size limit or line
@@ -4691,7 +4691,7 @@ title are larger at every text size than at the size before.
 
 Issue #340 (maintainer's decision of 2026-12-18) added two more texts of the same page. In build run
 49976211729, in `testSettingsAtTheLargestTextSizeInTheLightSetting` on GitHub's iPad runner (Xcode
-27.2), all three audits of Details in Each Photo reported the master switch's title ("Remove All
+27.2), all three audits of Details in Each File reported the master switch's title ("Remove All
 Optional Details") and the Location switch's explanation ("Latitude, longitude and altitude, while
 the camera is open. Off: nothing is lost.") as "Dynamic Type font sizes are partially
 unsupported", while the run's recording shows both at the largest size; the test passed on its
@@ -5365,7 +5365,7 @@ Close your eyes, or turn the screen away, for VO-2 to VO-6: these are the app's 
 | VO-10 | Open Quick Menu. Go through every tile, turn Grid on or off, then close it with the two-finger Z | Focus goes to the first tile and stays inside the panel. Each tile is read with its value. After closing, focus is back on Quick Menu | | |
 | VO-11 | Open Last Photo's viewer: swipe up or down on Last Photo to Open Viewer and double-tap. Open Photo Details. Close both with the two-finger Z | The photo is read with its formats, whether it was signed, its lens and its time. Each detail is read with its value. Focus returns to Last Photo | | |
 | VO-12 (**1.2**) | Take a photo, go to the Home Screen, and return to the app | Last Photo is empty; you hear Open Photos in its place. The photo is still in Photos | | |
-| VO-13 | Open Settings, then Details in Each Photo. Turn off Remove All Optional Details, turn on one detail that isn't Location, then turn the master switch on again | Each switch is read with its name, its explanation and on or off. Focus stays on the switch you used. **1.2:** turning the master off turns no detail on by itself, and the Settings row then reads Custom; with the master on it reads Fewest Details | | |
+| VO-13 | Open Settings, then Details in Each File. Turn off Remove All Optional Details, turn on one detail that isn't Location, then turn the master switch on again | Each switch is read with its name, its explanation and on or off. Focus stays on the switch you used. **1.2:** turning the master off turns no detail on by itself, and the Settings row then reads Custom; with the master on it reads Fewest Details | | |
 | VO-14 | In Settings, turn on Sign Each Photo. Take a photo | "Saved and signed." Leave signing on for the next rows | | |
 | VO-15 | In Settings, open the search field, type "location" and open the result | Each result is read with its page. The page opens at Location | | |
 | VO-16 | Open Honesty and read the page. Move between headings: turn two fingers on the screen like a dial until you hear Headings, then swipe down | Every entry is read in order, with no part skipped | | |
@@ -5392,7 +5392,7 @@ Speak at a normal pace. "Show names" puts a label on each control, "Show numbers
 | VC-3 | "Tap" and the name of another lens; "Tap Switch Camera", twice | The lens changes. The front camera comes on, then the rear one | | |
 | VC-4 | "Tap Manual Controls", then "Tap ISO", and change the value | The dial opens, and its value can be changed by voice | | |
 | VC-5 | "Tap Quick Menu", "Tap Grid", "Tap Quick Menu" | The panel opens, Grid changes, the panel closes. "Tap Q" works too | | |
-| VC-6 | Open Settings by voice: "Tap Settings". Open Details in Each Photo, and turn a switch on and off by its name | Each row opens or changes when you say the title you see. "Scroll down" scrolls | | |
+| VC-6 | Open Settings by voice: "Tap Settings". Open Details in Each File, and turn a switch on and off by its name | Each row opens or changes when you say the title you see. "Scroll down" scrolls | | |
 | VC-7 | Open Honesty and read to its end; return with "Go back" | The page scrolls to its end and closes | | |
 | VC-8 | Take a photo, open the viewer and Photo Details, and close both | Each step works by a name you can see. If "Tap Last Photo" opens Photos, first set Last Photo Opens to Viewer in Settings, Screen | | |
 | VC-9 (**1.2**) | With the histogram on, move it with its Move actions | It moves. How to reach an item's actions by voice hasn't been checked: write down the command that worked, or `F` if none did | | |
@@ -7002,7 +7002,7 @@ own controls drawn as decoration and hidden from VoiceOver by design. On a phone
    "Closes the guide and opens Help."; not in the Lock Screen camera, which has no Help), Back,
    "Page, 9 of 9", Done. The pictures are not read.
 6. Voice Control: "Tap Open", "Tap Dismiss", "Tap Next", "Tap Back", "Tap Done", "Tap Close",
-   "Tap Open Help", "Tap About processing", "Tap Details in Each Photo", "Tap Start in Clean View" and "Tap Picture Styles" work.
+   "Tap Open Help", "Tap About processing", "Tap Details in Each File", "Tap Start in Clean View" and "Tap Picture Styles" work.
 7. Switch Control and a hardware keyboard reach every button; the left and right arrows move
    between pages (swapped right to left) and Escape closes the guide.
 8. The largest text size: the card's name wraps and its buttons move under it; each page
@@ -7318,7 +7318,7 @@ edge (the test failed on that check 1 run in 3), so the test scrolls back to the
 tap, and checks that the camera's layout identifier, picture and shutter are as they were.
 `testProcessedMarkerSwitchHidesOnlyTheMarker` runs its audit before the tap again.
 
-**The Details in Each Photo text at every size on a 375-point iPhone.**
+**The Details in Each File text at every size on a 375-point iPhone.**
 `testChooseDetailsTextGrowsAtEveryTextSize` failed on an iPhone SE (3rd generation) Simulator at
 the largest text size: "Location" not found. The header was below the sheet's lower edge (the
 Remove All Optional Details row is 280 points high there), and the list makes no element for a row

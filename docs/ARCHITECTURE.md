@@ -1175,23 +1175,38 @@ line shows it, and the file is made with it.
    │                                          (AVCaptureMovieFileOutput, tmp/NopeRecording)
    ▼
  recordingFinished(RecordedMovie) ──► RecordingSaver (NopeCore)
-   1. MovieReader reads every box of the file; MovieAllowlist says what may be there
-   2. RecordingSigning (ContentCredentialsSigner) when signing is on: a signed copy is written
-      beside the recording and read back; the file that isn't used is deleted
-   3. MovieLibrary (PhotoKitMovieLibrary) moves the one file into Photos, add-only
-   4. any other failure: nothing is saved, the files are deleted and the reason is shown
+   1. MovieReader reads every box of the file; MovieAllowlist, from the recording's
+      MovieMetadataPlan, says what may be there
+   2. anything else, or a timecode to add: MovieRewriting (SystemMovieRewriter) copies the same
+      samples into a new file, which is read back in the same way
+   3. RecordingSigning (ContentCredentialsSigner) when signing is on: a signed copy of the
+      checked file is written beside it and read back; the file that isn't used is deleted
+   4. MovieLibrary (PhotoKitMovieLibrary) moves the file into Photos, add-only, named by ClipName
+   5. any other failure: nothing is saved, the files are deleted and the reason is shown
 ```
 
-**Signing a recording.** A signed copy is written, not the recording itself changed, so a signature
-that fails leaves the recording as it was; it is then saved unsigned, and the camera says why
-(`RecordingSignature`). The copy may differ from the recording by the Content Credentials box and
+`MovieMetadataPlan` is made when a recording starts, from the person's details
+(`MetadataSettings`) and the app's `MovieMetadataOptions` (`VideoConfig.metadata(appVersion:)`):
+the texts the app writes, the keys of iOS's own items it keeps, and the first frame's
+`MovieTimecode`, which the camera screen counts on from with Show Timecode. A recording that needs
+only its timecode is saved without it when the copy can't be made (`SavedRecording.isMissingTimecode`).
+
+**Signing a recording.** A signed copy is written, not the checked file changed, so a signature that
+fails leaves that file as it was; it is then saved unsigned, and the camera says why
+(`RecordingSignature`). The copy may differ from it by the Content Credentials box and
 nothing else (`RecordingSaver.isSignedCopy(_:of:)`). It needs as much room again, which the time
 left already counts (`RecordingTimeLeft`). `VideoModel.saveStep` says whether the recording is being
 saved or signed, and how much of the signing is done.
 
-The app passes `VideoConfig.options` and the saver in `NopeApp.makeModel()`, and
+The app passes `VideoConfig.options`, the metadata options and the saver in `NopeApp.makeModel()`, and
 `FollowsVideoSettings` sends the person's settings to the camera. The Lock Screen camera passes
 neither, so it has no Video.
+
+Settings › Video (`VideoSettingsView`) draws the groups and rows of `VideoSettingsRows`
+(`App/NopeUI/Logic/`), whose comment says how to add a row. What each row offers comes from
+`VideoModel.choices(for:settings:)`, worked out with the plan, so the page, search and the format
+line agree. The time left on the format line is `CameraModel.recordingSecondsLeft(at:)`: an estimate
+from the free space and the format's published data rate, and nothing for a format without one.
 
 ### Picture styles (issue #362)
 
@@ -1317,7 +1332,7 @@ from the Settings button in the column and on the screens before the camera is r
 page or row through `openSettingsAt` (`SettingsID`, `SettingsNavigation`). Settings is a short
 grouped list with a search field (`SettingsSearch.swift`): Presets (see "Settings presets"),
 Photos (Formats with the RAW pairing, HEIF and JPEG Copies with the look and the file options,
-Photo Size, Mirror Front Camera), Privacy (Details in Each Photo, with the master switch, and
+Photo Size, Mirror Front Camera), Privacy (Details in Each File, with the master switch, and
 Sign Each Photo), Camera (Fast Shutter, Focus on Faces, and Pinch with two or more rear lenses), Screen (Start in Clean View, Viewfinder
 Overlays, Show Processed Marker, Night Mode, Keep Night Mode After Astro where the device offers
 Astro, Red Viewfinder, Live Activity) and More

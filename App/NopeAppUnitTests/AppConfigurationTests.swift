@@ -127,6 +127,16 @@ struct AppConfigurationTests {
         #expect(VideoConfig.options.preferredFormats == [.appleLogProRes, .appleLogHEVC, .standard])
     }
 
+    /// The documented video allowlist, and a timecode that never tells the time while Date and Time
+    /// Taken is off. `VideoTimecodeText.timecodeExplanation` and docs/PRIVACY.md say so: change
+    /// them with the value.
+    @Test func aVideosDetailsFollowTheDocumentedPolicy() {
+        let options = VideoConfig.metadata(appVersion: "1.3.0")
+        #expect(options.policy == .documented && options.policy.fields == MovieMetadataField.catalog)
+        #expect(options.softwareName == TestBrand.softwareName && options.appVersion == "1.3.0")
+        #expect(options.timecodeWithoutDate == .fromZero)
+    }
+
     /// Every video setting starts with the least processing and the least added
     /// (docs/design/release-1.3.md, section 5).
     @Test func theVideoSettingsAddNothing() {

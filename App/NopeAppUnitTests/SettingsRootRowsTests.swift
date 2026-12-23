@@ -12,7 +12,8 @@ struct SettingsRootRowsTests {
             hasPresets: true, offersPhotoSize: true, hasFrontCamera: true, offersLocation: true, offersProcessedMarker: true,
             offersDistortionCorrection: true, offersLiveActivity: true, offersAstro: true, offersKeepScreenOn: true,
             offersPinch: true, offersAssistantAccessPage: true, offersRateOrReview: true, offersHelp: true,
-            offersShutterSoundRow: true, offersLastPhotoOpens: true, offersLightMeter: true, offersPictureStyles: true)
+            offersShutterSoundRow: true, offersLastPhotoOpens: true, offersLightMeter: true, offersPictureStyles: true,
+            offersVideo: true, hasVideoFormat: true, offersVideoStabilization: true)
     }
 
     /// The availability with no row offered that can be left out.
@@ -51,7 +52,7 @@ struct SettingsRootRowsTests {
             .presets,
             .formats, .copies, .pictureStyles, .photoSize, .mirrorFrontCamera, .distortionCorrection,
             .details, .signEachPhoto, .whenSharing, .assistantAccess,
-            .fastShutter, .focusOnFaces, .shootingModes, .pinch, .showNoRAWOnLensButtons, .shutterSound,
+            .fastShutter, .focusOnFaces, .shootingModes, .video, .pinch, .showNoRAWOnLensButtons, .shutterSound,
             .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode,
             .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity,
             .matchYourMeter,
@@ -100,6 +101,7 @@ struct SettingsRootRowsTests {
             (\.offersLastPhotoOpens, [.lastPhotoOpens]),
             (\.offersPictureStyles, [.pictureStyles]),
             (\.offersLightMeter, [.matchYourMeter]),
+            (\.offersVideo, [.video]),
             (\.offersProcessedMarker, [.showNoRAWOnLensButtons, .showProcessedMarker]),
             (\.offersAstro, [.keepNightModeAfterAstro]),
             (\.offersKeepScreenOn, [.keepScreenOn, .dimAfter]),
@@ -110,6 +112,8 @@ struct SettingsRootRowsTests {
             (\.offersRateOrReview, []),
             (\.offersAssistantAccessPage, []),
             (\.hasPictureStyles, []),
+            (\.hasVideoFormat, []),
+            (\.offersVideoStabilization, []),
         ]
         let all = Self.rows(Self.everything)
         for (flag, leaving) in cases {
@@ -138,7 +142,7 @@ struct SettingsRootRowsTests {
         for row in rows {
             #expect(row.page == nil, "\(row) belongs to a page")
         }
-        // The master switch is only on Details in Each Photo; Manual Controls left Settings
+        // The master switch is only on Details in Each File; Manual Controls left Settings
         // (issue #77) and has no identifier there.
         #expect(!rows.contains(.detailsRemoveAll))
         #expect(!SettingsID.allCases.contains { $0.rawValue.localizedCaseInsensitiveContains("manualControls") })

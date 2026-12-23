@@ -79,7 +79,8 @@ import Foundation
 /// `meta` 8.11.1) and Apple's QuickTime File Format documentation (user data lists, metadata `keys`
 /// and `ilst`, sound sample descriptions versions 0 to 2, timed metadata `mebx`).
 ///
-/// Samples (`mdat`) are never read: the reader says what a track is, not what is in it.
+/// Samples (`mdat`) are never read, except a timecode's: the reader says what a track is, not what
+/// is in it.
 struct MovieReader {
     /// The most boxes read before giving up.
     static let maximumBoxes = 65_536
@@ -115,6 +116,8 @@ struct MovieReader {
     private var boxCount = 0
     /// The `free` bytes checked so far.
     private var freeCount = 0
+    /// The boxes of the current track's sample table that say where its samples are, by type.
+    private var sampleTable: [String: Box] = [:]
 
     /// Creates a reader.
     ///
@@ -156,9 +159,14 @@ struct MovieReader {
             return
         }
         inventory.boxes.append(path)
-        if box.type == "trak" { inventory.tracks.append(MovieInventory.Track()) }
-        if Self.containers.contains(box.type) {
+        if box.type == "trak" {
+            inventory.tracks.append(MovieInventory.Track())
+            sampleTable = [:]
+        }
+        // A timecode's media header holds a box named like the media, around the text style.
+        if Self.containers.contains(box.type) || path.hasSuffix("gmhd/tmcd") {
             for child in boxes(in: box.payload) { read(child, in: path, depth: depth + 1) }
+            if box.type == "stbl", inventory.tracks.last?.handler == "tmcd" { readTimecode() }
             return
         }
         switch box.type {
@@ -169,6 +177,7 @@ struct MovieReader {
         case "dref": readDataReferences(box)
         case "udta": readUserData(box, path: path, depth: depth)
         case "meta": readMetadata(box, path: path, depth: depth)
+        case "stsz", "stco", "co64": sampleTable[box.type] = box
         default: break
         }
     }
@@ -239,6 +248,7 @@ struct MovieReader {
     private mutating func readSampleEntries(_ box: Box) {
         guard !inventory.tracks.isEmpty else { return problem("a sample description outside a track") }
         let handler = inventory.tracks[inventory.tracks.count - 1].handler
+        sampleTable["stsd"] = box
         for entry in boxes(in: box.payload.dropFirst(8)) {
             guard let fixed = fixedLength(of: entry, handler: handler), fixed <= entry.payload.count else {
                 problem("unreadable sample entry")
@@ -251,6 +261,35 @@ struct MovieReader {
                     extensions: children.map(\.type),
                     timedKeys: children.filter { entry.type == "mebx" && $0.type == "keys" }.flatMap { timedKeys(in: $0) }))
         }
+    }
+
+    /// Reads how a timecode track counts and its first sample, the one sample the reader ever reads:
+    /// a time of day in it would say when the video was recorded.
+    ///
+    /// Apple's QuickTime File Format: a timecode sample description holds, after the 8 bytes every
+    /// entry starts with, a reserved number, flags, a time scale, a frame duration and the frames
+    /// counted in a second (1 byte); each sample is a 32-bit frame number.
+    private mutating func readTimecode() {
+        guard let table = sampleTable["stsd"], let sizes = sampleTable["stsz"],
+            let rate = bytes(at: table.payload.lowerBound + 40, count: 1, in: table)?.first,
+            let count = bytes(at: sizes.payload.lowerBound + 8, count: 4, in: sizes),
+            let start = firstChunk(), let sample = source.bytes(in: start..<start + 4)
+        else { return problem("unreadable timecode") }
+        inventory.tracks[inventory.tracks.count - 1].timecode = MovieTimecodeTrack(
+            frameRate: Int(rate), sampleCount: Self.integer(count), firstFrame: Self.integer(sample))
+    }
+
+    /// Where the current track's first samples are in the file: the first entry of its chunk
+    /// offsets, 32 or 64 bits long.
+    ///
+    /// - Returns: The offset, or `nil` when there is none in the file.
+    private func firstChunk() -> Int? {
+        let size = sampleTable["stco"] == nil ? 8 : 4
+        guard let box = sampleTable["stco"] ?? sampleTable["co64"],
+            let bytes = bytes(at: box.payload.lowerBound + 8, count: size, in: box),
+            let offset = Int(exactly: bytes.reduce(UInt64(0)) { $0 << 8 | UInt64($1) }), offset <= source.count
+        else { return nil }
+        return offset
     }
 
     /// The bytes of a sample entry before the boxes inside it.

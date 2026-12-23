@@ -688,7 +688,7 @@ final class NopeAppUITests: XCTestCase {
     }
 
     /// Opens Settings from the camera screen and audits every settings screen: Settings,
-    /// Formats, HEIF and JPEG Copies, Details in Each Photo, Accessibility, Honesty, About and the
+    /// Formats, HEIF and JPEG Copies, Details in Each File, Accessibility, Honesty, About and the
     /// license text.
     ///
     /// - Parameter checksOnlyContrast: Runs only the contrast check on each screen
@@ -718,8 +718,8 @@ final class NopeAppUITests: XCTestCase {
         try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
         goBack(app)
 
-        open(app, row: "Details in Each Photo")
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
+        open(app, row: "Details in Each File")
+        XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5))
         try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
         app.swipeUp()
         app.swipeUp()
@@ -793,7 +793,7 @@ final class NopeAppUITests: XCTestCase {
                 || (issue.auditType == .textClipped && measuredTexts.contains(issue.currentElement?.label ?? "\u{0}"))
                 || (!checksContrast && issue.auditType == .textClipped && issue.element == nil)
                 // iPad Settings in night mode, a sheet: at the largest size the audit reported an
-                // element-less Dynamic Type finding on the long Details in Each Photo list
+                // element-less Dynamic Type finding on the long Details in Each File list
                 // (docs/TESTING.md).
                 || (!checksContrast && issue.auditType == .dynamicType && issue.element == nil)
                 || Self.isOpenIPadFinding(issue)
@@ -942,16 +942,16 @@ final class NopeAppUITests: XCTestCase {
         }
     }
 
-    /// The Details in Each Photo texts (Choose Details before 1.0.0) the audit reports as
+    /// The Details in Each File texts (Choose Details before 1.0.0) the audit reports as
     /// "Dynamic Type font sizes are partially unsupported" on the iPad runner, measured in night
     /// mode: the master switch's footer and the header after it, "Location" since 1.0.0 ("In Each
     /// Photo" before). `testChooseDetailsTextGrowsAtEveryTextSize` measures both at all nine text
     /// sizes instead.
     static let measuredNightDetailsLabels = [
-        "On: each photo keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below.", "Location",
+        "On: each photo and video keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below.", "Location",
     ]
 
-    /// The Details in Each Photo texts measured in the light setting instead of audited for
+    /// The Details in Each File texts measured in the light setting instead of audited for
     /// Dynamic Type (issue #340; the owner's decision of 2026-12-18): the master switch's title and
     /// the Location switch's explanation. In build run 49976211729 GitHub's iPad runner (Xcode
     /// 27.2) reported both as "Dynamic Type font sizes are partially unsupported" in each of three
@@ -1248,7 +1248,7 @@ final class NopeAppUITests: XCTestCase {
         // Clipped text with no element: the finding says the text "may be clipped at larger
         // Dynamic Type sizes" and names no element, so it can't be placed or measured. In 1.0.0
         // the audit reported it on the Accessibility page, whose last row is at the lower edge
-        // (the screenshot shows every text whole), and on Details in Each Photo with the location
+        // (the screenshot shows every text whole), and on Details in Each File with the location
         // notice at the largest text size. Every page is audited at the largest text size, where
         // a finding on an element fails.
         if issue.element == nil && (issue.auditType == .contrast || issue.auditType == .textClipped) { return true }
@@ -1547,7 +1547,7 @@ final class NopeAppUITests: XCTestCase {
         goBack(app)
 
         // The master switch is on and signing off by default (issue #80); turning on one detail
-        // makes it "Custom". The master switch is on the Details in Each Photo page.
+        // makes it "Custom". The master switch is on the Details in Each File page.
         let sign = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Sign Each Photo")).firstMatch
         var swipes = 0
         while !(sign.exists && sign.isHittable) && swipes < 6 {
@@ -1556,7 +1556,7 @@ final class NopeAppUITests: XCTestCase {
         }
         XCTAssertEqual(sign.value as? String, "0")
         XCTAssertTrue(sign.label.contains("The signature names Photivra Nope Camera and its version as the maker."), sign.label)
-        open(app, row: "Details in Each Photo")
+        open(app, row: "Details in Each File")
         let detailMaster = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Remove All Optional Details")).firstMatch
         XCTAssertTrue(detailMaster.appears(timeout: 5))
         XCTAssertEqual(detailMaster.value as? String, "1")
@@ -2381,7 +2381,7 @@ final class NopeAppUITests: XCTestCase {
         continuePastFirstRun(app)
         XCTAssertFalse(app.buttons["Warning. Location On"].exists)
         openSettings(app)
-        open(app, row: "Details in Each Photo")
+        open(app, row: "Details in Each File")
         let location = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Location")).firstMatch
         XCTAssertTrue(location.appears(timeout: 5))
         XCTAssertEqual(location.value as? String, "0")
@@ -2404,7 +2404,7 @@ final class NopeAppUITests: XCTestCase {
     func testDeclinedLocationStaysOffAndSaysHowToAllowIt() throws {
         let app = launch("denied", extraArguments: ["-NopeSimulatedLocation", "denied"])
         openSettings(app)
-        open(app, row: "Details in Each Photo")
+        open(app, row: "Details in Each File")
         let location = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Location")).firstMatch
         XCTAssertTrue(location.appears(timeout: 5))
         // The page's navigation still settles after the switch exists; a tap then can be lost, as
@@ -2421,8 +2421,8 @@ final class NopeAppUITests: XCTestCase {
     func testLocationStatesAtTheLargestTextSize() throws {
         let app = launch("denied", extraArguments: Self.largestTextSize + ["-NopeSimulatedLocation", "denied"])
         openSettings(app)
-        open(app, row: "Details in Each Photo")
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
+        open(app, row: "Details in Each File")
+        XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5))
         waitForStillLayout(app, timeout: .seconds(5))
         // At this size the row starts below the window: the explanation above it is longer since the
         // switches outside Remove All Optional Details were added.
@@ -2444,7 +2444,7 @@ final class NopeAppUITests: XCTestCase {
         let app = launch("allow", extraArguments: Self.rightToLeft)
         continuePastFirstRun(app)
         openSettings(app)
-        open(app, row: "Details in Each Photo")
+        open(app, row: "Details in Each File")
         let location = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Location")).firstMatch
         XCTAssertTrue(location.appears(timeout: 5))
         // The switch exists while the page still slides in. In an iPad run (build 50552561171,

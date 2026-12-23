@@ -25,6 +25,14 @@ struct VideoControlsTests {
         .saved(SavedRecording(duration: 3, byteCount: 10, plan: try #require(plan(.standard)), end: end, signature: signature))
     }
 
+    /// A recording saved without the timecode it should have.
+    static func untimed(_ end: RecordingEnd, _ signature: RecordingSignature = .off) throws -> RecordingState {
+        .saved(
+            SavedRecording(
+                duration: 3, byteCount: 10, plan: try #require(plan(.standard)), end: end, signature: signature,
+                isMissingTimecode: true))
+    }
+
     // MARK: - The Photo and Video button
 
     @Test func theButtonSaysWhatATapDoes() {
@@ -122,6 +130,18 @@ struct VideoControlsTests {
         #expect(VideoText.name(of: .hd1080) == "1080p")
     }
 
+    @Test func theLineEndsWithTheTimeLeft() throws {
+        let english = Locale(identifier: "en_US")
+        #expect(VideoText.timeLeft(2400, locale: english) == "40\u{A0}min\u{A0}left")
+        #expect(VideoText.timeLeft(11_459, locale: english) == "3\u{A0}hr,\u{A0}10\u{A0}min\u{A0}left", "whole minutes, never rounded up")
+        for seconds in [0, 59.9] {
+            #expect(VideoText.timeLeft(seconds, locale: english) == "Less\u{A0}than\u{A0}1\u{A0}min\u{A0}left")
+        }
+        #expect(!VideoText.timeLeft(.infinity, locale: english).isEmpty)
+        let plan = try #require(Self.plan(.appleLogProRes))
+        #expect(VideoText.formatLine(plan, secondsLeft: 0).hasPrefix("Apple Log · ProRes · 4K · 30 fps · Less"))
+    }
+
     // MARK: - Results
 
     @Test(arguments: RecordingError.allCases)
@@ -195,5 +215,29 @@ struct VideoControlsTests {
         #expect(size(.saving, .signing(0.4)).width > 0)
         #expect(size(.saving, .signing(0.4)) != size(.saving))
         #expect(size(.idle) == .zero && size(try Self.saved(.person)) == .zero)
+    }
+
+    @Test func aMissingTimecodeIsAlwaysSaid() throws {
+        let alone = try #require(RecordingNotice(try Self.untimed(.person)))
+        #expect(alone.title == "Video Saved Without Timecode" && alone.sentence == VideoText.noTimecode)
+        #expect(alone.severity == .warning)
+        let unsigned = try #require(RecordingNotice(try Self.untimed(.person, .failed)))
+        #expect(unsigned.title == "Video Saved, Not Signed")
+        #expect(unsigned.sentence == "\(try #require(VideoText.notSigned(.failed))) \(VideoText.noTimecode)")
+        let stopped = try #require(RecordingNotice(try Self.untimed(.tooHot)))
+        #expect(stopped.title == "Recording Stopped" && stopped.sentence.hasSuffix(VideoText.noTimecode))
+    }
+
+    // MARK: - Timecode and clip names
+
+    @Test func aTimecodeIsReadInWords() {
+        let english = Locale(identifier: "en_US")
+        let timecode = MovieTimecode(frameNumber: 65 * 30 + 7, frameRate: 30)
+        #expect(VideoTimecodeText.spoken(timecode, locale: english) == "1 minute, 5 seconds, frame 7")
+    }
+
+    @Test func eachTimecodeSourceHasAName() {
+        #expect(
+            VideoSettings.TimecodeSource.allCases.map(VideoTimecodeText.name(of:)) == ["Time of Day", "From Zero", "MIDI Timecode"])
     }
 }

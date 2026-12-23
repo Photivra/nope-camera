@@ -52,7 +52,8 @@ final class DiskFile {
     ///     some of the old.
     /// - Throws: ``Failure/notReplaceable``, or the system's error.
     func replace(_ count: Int, at offset: Int, with data: Data) throws {
-        guard data.count == count, seek(by: offset, from: InMemoryFile.SeekOrigin.start.rawValue) == offset else {
+        guard data.count == count, offset >= 0, seek(by: offset, from: InMemoryFile.SeekOrigin.start.rawValue) == offset
+        else {
             throw Failure.notReplaceable
         }
         try write(data)

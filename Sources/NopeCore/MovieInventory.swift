@@ -61,6 +61,9 @@ import Foundation
         public var handler = ""
         /// Its sample entries.
         public var entries: [SampleEntry] = []
+        /// How a timecode track counts and where it starts, or `nil` for any other track and a
+        /// timecode that can't be read.
+        public var timecode: MovieTimecodeTrack?
 
         /// Creates a track nothing is known of yet.
         init() {}

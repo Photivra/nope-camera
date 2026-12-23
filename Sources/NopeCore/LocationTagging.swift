@@ -167,7 +167,7 @@ public final class LocationTagging {
     /// Keeps a read's answer unless a read started after it has already answered.
     ///
     /// The reads wait on the location service, and they can finish in another order than they
-    /// started: in a UI test (issue #339) the access read as Details in Each Photo opened
+    /// started: in a UI test (issue #339) the access read as Details in Each File opened
     /// finished after the request the Location switch made, and its older "not asked" replaced
     /// the newer "declined", so the note on how to allow location access didn't show.
     ///

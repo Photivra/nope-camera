@@ -1,7 +1,7 @@
 import NopeCore
 import SwiftUI
 
-/// Details in Each Photo: the metadata switches and the locked items, as in `docs/PRIVACY.md`,
+/// Details in Each File: the metadata switches and the locked items, as in `docs/PRIVACY.md`,
 /// "Metadata plan" (`docs/design/BUILD-SPEC.md`, 3.10; it replaces Choose Details and the
 /// master switch that was also on the Settings list).
 ///
@@ -104,14 +104,14 @@ struct PrivacySettingsView: View {
             NoticeLine(
                 severity: .warning,
                 sentence: String(
-                    localized: "Location access isn't allowed on this device, so photos can't include a location.", table: "Honesty",
+                    localized: "Location access isn't allowed on this device, so photos and videos can't include a location.", table: "Honesty",
                     bundle: .module, comment: "Shown under the Location switch when a restriction, such as Screen Time, doesn't allow location access. Must not claim more than the English."))
             .accessibilityIdentifier("settings.details.locationAccess")
         } else {
             NoticeLine(
                 severity: .warning,
                 sentence: String(
-                    localized: "Location access is off for nope., so photos can't include a location. To add one, allow location access in Settings.",
+                    localized: "Location access is off for nope., so photos and videos can't include a location. To add one, allow location access in Settings.",
                     table: "Honesty", bundle: .module,
                     comment: "Shown under the Location switch when the person declined location access. Must not claim more than the English."))
             .accessibilityIdentifier("settings.details.locationAccess")
@@ -128,7 +128,7 @@ struct PrivacySettingsView: View {
             }
     }
 
-    /// The settings row and screen title, "Details in Each Photo".
+    /// The settings row and screen title, "Details in Each File".
     static var title: Text {
         Text(SettingsText.details)
     }
@@ -146,8 +146,8 @@ struct PrivacySettingsView: View {
             .settingsRow(.detailsRemoveAll)
         } footer: {
             Text(
-                "On: each photo keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below.", tableName: "Honesty", bundle: .module,
-                comment: "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions and Standard File Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-21.")
+                "On: each photo and video keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below.", tableName: "Honesty", bundle: .module,
+                comment: "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions and Standard File Tags, which are outside it. Must not claim more than the English. Draft for the Honesty review: it now names videos too (1.3).")
         }
     }
 
@@ -183,7 +183,7 @@ struct PrivacySettingsView: View {
             Text(
                 String(
                     localized: "Details in each photo: Location", defaultValue: "Location", table: "Honesty", bundle: .module,
-                    comment: "Section header above the Location switch on Details in Each Photo (its own key: Location is also the switch's name)."))
+                    comment: "Section header above the Location switch on Details in Each File (its own key: Location is also the switch's name)."))
         }
     }
 
@@ -198,7 +198,7 @@ struct PrivacySettingsView: View {
                 }
             }
         } header: {
-            Text("Other Details", tableName: "Honesty", bundle: .module, comment: "Section header on Details in Each Photo, above the switches for the optional details other than Location. Honesty wording: a fluent speaker must review every translation before release.")
+            Text("Other Details", tableName: "Honesty", bundle: .module, comment: "Section header on Details in Each File, above the switches for the optional details other than Location. Honesty wording: a fluent speaker must review every translation before release.")
         }
     }
 
@@ -212,7 +212,7 @@ struct PrivacySettingsView: View {
             isOn: Binding(get: { settings.neutralFileNames }, set: { settings.setNeutralFileNames($0) }),
             title: Text(SettingsText.neutralFileNames),
             explanation: Text(
-                "A copy's name includes the date and time only when the file itself holds them. With this on, every shared copy gets a random name, and the app gives each photo it saves to Photos a random name too. Photos may show or keep a name of its own.",
+                "A copy's name includes the date and time only when the file itself holds them. With this on, every shared copy gets a random name, and the app gives each photo and video it saves to Photos a random name too. Photos may show or keep a name of its own.",
                 tableName: "Honesty", bundle: .module,
                 comment: "Explains the Neutral File Names switch (issue #133, string 292). Photos is the system photo library app. Must not claim more than the English: the app gives the name; Photos may show or keep its own. Draft for the Honesty review."))
         .settingsRow(.detailsNeutralFileNames)
@@ -299,7 +299,7 @@ struct PrivacySettingsView: View {
                 "Fewest Details", tableName: "Honesty", bundle: .module,
                 comment: "Row value: the master switch is on, so no optional detail from the list is saved; the separate switches (Lens Correction Instructions, Standard File Tags) may still add theirs. Replaces \"Required Only\" (the maintainer's decision of 2026-12-21); must not say more than it. Approved by the maintainer, 2026-12-21.")
         } else if metadata.isOn(.location) {
-            Text("Custom, Location On", tableName: "Honesty", bundle: .module, comment: "Value of the Details in Each Photo row in Settings: the details are chosen one by one, and Location is on, so photos include where they were taken. One whole value, not Custom joined to another phrase; use the translations of Custom and Location On. Honesty wording: a fluent speaker must review every translation before release.")
+            Text("Custom, Location On", tableName: "Honesty", bundle: .module, comment: "Value of the Details in Each File row in Settings: the details are chosen one by one, and Location is on, so photos include where they were taken. One whole value, not Custom joined to another phrase; use the translations of Custom and Location On. Honesty wording: a fluent speaker must review every translation before release.")
         } else {
             Text("Custom", tableName: "Honesty", bundle: .module, comment: "Settings row value: the person chose the optional details one by one. Honesty wording: a fluent speaker must review every translation before release.")
         }

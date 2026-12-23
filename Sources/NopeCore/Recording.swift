@@ -160,6 +160,10 @@ public struct SavedRecording: Equatable, Sendable {
     /// Whether signing was on, and how it went.
     public let signature: RecordingSignature
 
+    /// Whether the timecode couldn't be added, for example for lack of room, so the recording was
+    /// saved without it. An interface says so.
+    public let isMissingTimecode: Bool
+
     /// Describes a saved recording.
     ///
     /// - Parameters:
@@ -168,12 +172,17 @@ public struct SavedRecording: Equatable, Sendable {
     ///   - plan: What was recorded.
     ///   - end: Why it ended.
     ///   - signature: Whether it is signed.
-    public init(duration: Double, byteCount: Int64, plan: VideoPlan, end: RecordingEnd, signature: RecordingSignature) {
+    ///   - isMissingTimecode: Whether the timecode couldn't be added. Defaults to `false`.
+    public init(
+        duration: Double, byteCount: Int64, plan: VideoPlan, end: RecordingEnd, signature: RecordingSignature,
+        isMissingTimecode: Bool = false
+    ) {
         self.duration = duration
         self.byteCount = byteCount
         self.plan = plan
         self.end = end
         self.signature = signature
+        self.isMissingTimecode = isMissingTimecode
     }
 }
 
@@ -251,9 +260,9 @@ public struct VideoRequest: Equatable, Sendable {
     public let plan: VideoPlan
 
     /// Whether processed video keeps the camera's geometric distortion correction on, where the
-    /// lens lets apps turn it off; the photo setting, shared (docs/plans/1.3.0.md, 3.5). While
-    /// recording ProRes RAW the correction is on whatever this says, so that the file keeps the
-    /// correction data; its pixels are never corrected (decision V14).
+    /// lens lets apps turn it off; the photo setting, shared (docs/plans/1.3.0.md, 3.5). For
+    /// ProRes RAW it says instead whether the file keeps the lens's correction data, as a DNG
+    /// does (``MetadataItem/lensCorrections``); its pixels are never corrected (decision V14).
     public let correctsDistortion: Bool
 
     /// The chosen microphone's identifier, or `nil` for the system's pick.
@@ -265,11 +274,14 @@ public struct VideoRequest: Equatable, Sendable {
     ///   - lens: The lens.
     ///   - plan: What will be recorded.
     ///   - correctsDistortion: The person's Distortion Correction setting.
+    ///   - keepsLensCorrectionData: Whether their Lens Correction Instructions detail is on.
     ///   - microphoneID: The chosen microphone, or `nil`.
-    public init(lens: Lens, plan: VideoPlan, correctsDistortion: Bool, microphoneID: String?) {
+    public init(
+        lens: Lens, plan: VideoPlan, correctsDistortion: Bool, keepsLensCorrectionData: Bool, microphoneID: String?
+    ) {
         self.lens = lens
         self.plan = plan
-        self.correctsDistortion = plan.format == .proResRAW || correctsDistortion
+        self.correctsDistortion = plan.format == .proResRAW ? keepsLensCorrectionData : correctsDistortion
         self.microphoneID = plan.recordsSound ? microphoneID : nil
     }
 }
@@ -311,9 +323,11 @@ public protocol VideoCaptureBackend: CaptureBackend {
 
     /// Starts recording into a new file of the app's own, and returns once the camera confirms it.
     ///
+    /// - Parameter metadata: The items the file is to hold (``MovieMetadataPlan/items``). The
+    ///   system may add its own; what isn't allowed is removed before the file is saved.
     /// - Throws: ``RecordingError/startFailed``, ``RecordingError/notRunning`` or
     ///   ``RecordingError/storageFull``; no end arrives as an event then.
-    func startRecording() async throws(RecordingError)
+    func startRecording(metadata: [MovieMetadataItem]) async throws(RecordingError)
 
     /// Asks the camera to stop recording. The file arrives as an event. Does nothing when nothing
     /// records.
@@ -330,12 +344,13 @@ public protocol RecordingSaving: Sendable {
     ///   - movie: The recording.
     ///   - plan: What was recorded.
     ///   - end: Why it ended.
-    ///   - settings: The person's details and signing choices when the recording started.
+    ///   - settings: The person's signing and naming choices when the recording started.
+    ///   - details: What the file may say about the recording: nothing else is saved.
     ///   - progress: Called when the step changes; it starts as ``RecordingSaveStep/saving``.
     /// - Returns: What was saved.
     /// - Throws: Why it wasn't saved.
     func save(
-        _ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings,
+        _ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan,
         progress: @escaping @Sendable (RecordingSaveStep) -> Void
     ) async throws(RecordingError) -> SavedRecording
 }

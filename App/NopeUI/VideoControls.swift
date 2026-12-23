@@ -130,54 +130,98 @@ struct VideoLensRowLayout: Layout {
 
 /// The format line, in the shooting modes' place in Video (docs/design/release-1.3.md, section 3):
 /// what the camera is configured to record, from `VideoModel.plan`, so it always agrees with the
-/// file. It wraps rather than truncating.
+/// file, and about how much time the free space holds. It wraps rather than truncating.
+///
+/// A tap opens Settings at the Format page. While a recording is under way, when the format can't
+/// change, it is only text.
 struct VideoFormatLine: View {
-    /// What the camera is configured to record, or `nil` before it runs.
-    let plan: VideoPlan?
+    /// The camera.
+    let model: CameraModel
 
     /// Whether it lies on the picture, on a backing of its own.
     let isOnPicture: Bool
 
+    /// Opens Settings, or `nil` where it can't be opened.
+    @Environment(\.openSettingsAt) private var openSettingsAt
+
     /// Creates the line.
     ///
     /// - Parameters:
-    ///   - plan: What the camera is configured to record, or `nil`.
+    ///   - model: The camera.
     ///   - isOnPicture: Whether it lies on the picture.
-    init(plan: VideoPlan?, isOnPicture: Bool = false) {
-        self.plan = plan
+    init(model: CameraModel, isOnPicture: Bool = false) {
+        self.model = model
         self.isOnPicture = isOnPicture
     }
 
+    /// The seconds between two readings of the time left while recording: it is shown in minutes.
+    private static let refreshInterval: TimeInterval = 15
+
     /// The line, or nothing before the camera runs.
     var body: some View {
-        if let plan {
-            if isOnPicture {
-                line(plan)
-                    .padding(.horizontal, NopeSpace.s)
-                    .frame(minHeight: NopeSize.pill)
-                    .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
+        if let plan = model.video.plan {
+            if case .recording = model.video.state {
+                // The tick runs only while recording (AGENTS.md, "Battery").
+                TimelineView(.periodic(from: .now, by: Self.refreshInterval)) { _ in
+                    line(plan)
+                }
+            } else if let openSettingsAt, !model.video.state.isActive {
+                Button {
+                    openSettingsAt(.videoFormat)
+                } label: {
+                    line(plan)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(VideoText.formatLineHint)
+                .accessibilityIdentifier(Self.identifier)
             } else {
                 line(plan)
             }
         }
     }
 
-    /// The line's text.
+    /// The line's accessibility identifier.
+    static let identifier = "videoFormatLine"
+
+    /// The line's text, on its backing where it lies on the picture, in a 44-point target.
     ///
     /// - Parameter plan: What the camera is configured to record.
     private func line(_ plan: VideoPlan) -> some View {
-        Text(verbatim: VideoText.formatLine(plan))
+        Text(verbatim: VideoText.formatLine(plan, secondsLeft: model.recordingSecondsLeft(at: .now)))
             .font(NopeFont.status)
             .foregroundStyle(NopeColor.label)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
-            .accessibilityIdentifier("videoFormatLine")
+            .modifier(VideoFormatLineBacking(isShown: isOnPicture))
+            .nopeHitTarget()
+            .accessibilityIdentifier(Self.identifier)
+    }
+}
+
+/// The solid backing of ``VideoFormatLine`` on the picture.
+private struct VideoFormatLineBacking: ViewModifier {
+    /// Whether the line has the backing.
+    let isShown: Bool
+
+    /// The content, on its backing or as it is.
+    ///
+    /// - Parameter content: The line.
+    func body(content: Content) -> some View {
+        if isShown {
+            content
+                .padding(.horizontal, NopeSpace.s)
+                .frame(minHeight: NopeSize.pill)
+                .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
+        } else {
+            content
+        }
     }
 }
 
 /// Where a recording stands, in the format status's place in Video: a red dot, "REC" and the
 /// elapsed time while recording, then "Saving video…" and "Signing video…" with their progress,
-/// otherwise nothing (docs/design/release-1.3.md, section 2; release-1.3-ux.md, section 7).
+/// otherwise nothing (docs/design/release-1.3.md, section 2; release-1.3-ux.md, section 7). With
+/// Show Timecode on, the timecode takes the elapsed time's place.
 struct RecordingStatusView: View {
     /// The recording.
     let state: RecordingState
@@ -185,23 +229,42 @@ struct RecordingStatusView: View {
     /// What a save is doing, shown while the recording is saved.
     let saveStep: RecordingSaveStep
 
+    /// The first frame's timecode, to show in place of the elapsed time, or `nil`.
+    let timecode: MovieTimecode?
+
+    /// The most times a second the shown timecode changes: frames beyond it can't be read anyway,
+    /// and drawing them costs battery (AGENTS.md, "Battery").
+    private static let timecodeUpdatesPerSecond = 30
+
     /// Creates the view.
     ///
     /// - Parameters:
     ///   - state: The recording.
     ///   - saveStep: What a save is doing (`VideoModel.saveStep`).
-    init(state: RecordingState, saveStep: RecordingSaveStep = .saving) {
+    ///   - timecode: The first frame's timecode, to show in place of the elapsed time, or `nil`.
+    init(state: RecordingState, saveStep: RecordingSaveStep = .saving, timecode: MovieTimecode? = nil) {
         self.state = state
         self.saveStep = saveStep
+        self.timecode = timecode
     }
 
     /// The status, on its solid backing.
     var body: some View {
         switch state {
+        case .recording(let start) where timecode != nil:
+            if let timecode {
+                let rate = min(timecode.frameRate, Self.timecodeUpdatesPerSecond)
+                TimelineView(.animation(minimumInterval: 1 / Double(rate))) { _ in
+                    let current = timecode.advanced(by: start.duration(to: .now))
+                    clock(shown: current.text, spoken: VideoTimecodeText.spoken(current), name: Text(VideoTimecodeText.timecode))
+                }
+            }
         case .recording(let start):
             // The one second tick runs only while recording (AGENTS.md, "Battery").
             TimelineView(.periodic(from: Self.firstTick(since: start), by: 1)) { _ in
-                clock(RecordingClockTime.elapsed(since: start, now: .now))
+                let elapsed = RecordingClockTime.elapsed(since: start, now: .now)
+                clock(
+                    shown: RecordingClockTime.shown(elapsed), spoken: RecordingClockTime.spoken(elapsed), name: VideoText.recording)
             }
         case .stopping:
             saving
@@ -262,21 +325,24 @@ struct RecordingStatusView: View {
     /// The dot, "REC" and the time, one element for VoiceOver, which reads the time when asked and
     /// not every second.
     ///
-    /// - Parameter elapsed: The elapsed time.
-    private func clock(_ elapsed: Duration) -> some View {
+    /// - Parameters:
+    ///   - shown: The time as shown.
+    ///   - spoken: The time in words.
+    ///   - name: The element's name.
+    private func clock(shown: String, spoken: String, name: Text) -> some View {
         HStack(spacing: NopeSpace.xs) {
             Circle()
                 .fill(NopeColor.recording)
                 .frame(width: NopeSpace.s, height: NopeSpace.s)
             Text(verbatim: VideoText.rec)
-            Text(verbatim: RecordingClockTime.shown(elapsed))
+            Text(verbatim: shown)
                 .monospacedDigit()
         }
         .font(NopeFont.status)
         .modifier(RecordingStatusBacking())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(VideoText.recording)
-        .accessibilityValue(Text(verbatim: RecordingClockTime.spoken(elapsed)))
+        .accessibilityLabel(name)
+        .accessibilityValue(Text(verbatim: spoken))
         .accessibilityAddTraits(.updatesFrequently)
         .accessibilityIdentifier("recordingClock")
     }

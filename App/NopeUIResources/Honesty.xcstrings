@@ -97,7 +97,7 @@
       "comment" : "Under Share Without Optional Details in the share step (issue #132, string 31). Must not claim more than the English: the copy has no date and no signature. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
-    "A copy's name includes the date and time only when the file itself holds them. With this on, every shared copy gets a random name, and the app gives each photo it saves to Photos a random name too. Photos may show or keep a name of its own." : {
+    "A copy's name includes the date and time only when the file itself holds them. With this on, every shared copy gets a random name, and the app gives each photo and video it saves to Photos a random name too. Photos may show or keep a name of its own." : {
       "comment" : "Explains the Neutral File Names switch (issue #133, string 292). Photos is the system photo library app. Must not claim more than the English: the app gives the name; Photos may show or keep its own. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
@@ -329,24 +329,28 @@
       "comment" : "Footer in the photo details: how the RAW clipping is defined and measured. A photosite is one sensor element. The white and black levels are the RAW file's own values. Must not claim more than the English.",
       "extractionState" : "manual"
     },
+    "Crops and steadies each frame. This is processing." : {
+      "comment" : "Explains the Stabilization switch on the Video page in Settings (issue #22, decision V4). Must not claim more, or admit less, than the English.",
+      "extractionState" : "manual"
+    },
     "Custom" : {
       "comment" : "Settings row value: the person chose the optional details one by one. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Custom, Location On" : {
-      "comment" : "Value of the Details in Each Photo row in Settings: the details are chosen one by one, and Location is on, so photos include where they were taken. One whole value, not Custom joined to another phrase; use the translations of Custom and Location On. Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Value of the Details in Each File row in Settings: the details are chosen one by one, and Location is on, so photos include where they were taken. One whole value, not Custom joined to another phrase; use the translations of Custom and Location On. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Date and Time Taken" : {
       "comment" : "Metadata item. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
-    "Details in Each Photo" : {
-      "comment" : "Settings row and screen title: which optional details, such as the location, date or camera model, are saved in each photo. Replaces Choose Details. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
+    "Details in Each File" : {
+      "comment" : "Settings row and screen title: which optional details, such as the location, date or camera model, are saved in each photo and video. Replaces Choose Details. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Details in each photo: Location" : {
-      "comment" : "Section header above the Location switch on Details in Each Photo (its own key: Location is also the switch's name).",
+      "comment" : "Section header above the Location switch on Details in Each File (its own key: Location is also the switch's name).",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -579,7 +583,7 @@
       "extractionState" : "manual"
     },
     "Lets the camera correct lens distortion in processed photos, on lenses that allow it. RAW files are never corrected. With Lens Correction Instructions on, they keep the instructions editors use to correct them." : {
-      "comment" : "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW), where the lens lets apps turn it off. RAW (DNG) files are never corrected, but keep the instructions editors use to correct them, when Lens Correction Instructions is on in Details in Each Photo. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.",
+      "comment" : "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW), where the lens lets apps turn it off. RAW (DNG) files are never corrected, but keep the instructions editors use to correct them, when Lens Correction Instructions is on in Details in Each File. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Most of the app's code and documentation was written with Claude, an AI model made by Anthropic, following the maintainer's planning direction and rules. Each change is checked by the project's automated tests before it is merged, and the history on GitHub shows which changes Claude helped write. The app itself adds no AI image processing to your photos." : {
@@ -634,8 +638,8 @@
       "comment" : "Claim 1 in docs/research/privacy-claims.md. iOS and iCloud Photos are Apple's names. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
-    "iOS may detect faces in the viewfinder to decide where to focus. Focus on Faces in Photivra Nope Camera's settings decides only whether the app's autofocus and auto exposure follow them. The app doesn't read or save which faces it found. With Exposure Settings on in Details in Each Photo, the files can record the area the camera focused on." : {
-      "comment" : "Honesty statement under Faces and Autofocus. Claim 18 in docs/research/privacy-claims.md (AVCaptureDevice face-driven autofocus and auto exposure); issue #80. Focus on Faces is the name of the app's own switch; use its translation. Must not say that the switch turns face detection off. Exposure Settings and Details in Each Photo are the app's own names; use their translations. The last sentence is the EXIF SubjectArea tag (docs/PRIVACY.md); final review of 1.0.0, S22. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
+    "iOS may detect faces in the viewfinder to decide where to focus. Focus on Faces in Photivra Nope Camera's settings decides only whether the app's autofocus and auto exposure follow them. The app doesn't read or save which faces it found. With Exposure Settings on in Details in Each File, the files can record the area the camera focused on." : {
+      "comment" : "Honesty statement under Faces and Autofocus. Claim 18 in docs/research/privacy-claims.md (AVCaptureDevice face-driven autofocus and auto exposure); issue #80. Focus on Faces is the name of the app's own switch; use its translation. Must not say that the switch turns face detection off. Exposure Settings and Details in Each File are the app's own names; use their translations. The last sentence is the EXIF SubjectArea tag (docs/PRIVACY.md); final review of 1.0.0, S22. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "iOS Version" : {
@@ -732,11 +736,11 @@
       "comment" : "Metadata item: where the photo was taken. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
-    "Location access is off for nope., so photos can't include a location. To add one, allow location access in Settings." : {
+    "Location access is off for nope., so photos and videos can't include a location. To add one, allow location access in Settings." : {
       "comment" : "Shown under the Location switch when the person declined location access. Must not claim more than the English.",
       "extractionState" : "manual"
     },
-    "Location access isn't allowed on this device, so photos can't include a location." : {
+    "Location access isn't allowed on this device, so photos and videos can't include a location." : {
       "comment" : "Shown under the Location switch when a restriction, such as Screen Time, doesn't allow location access. Must not claim more than the English.",
       "extractionState" : "manual"
     },
@@ -744,8 +748,8 @@
       "comment" : "Summary line in the photo details: the saved files hold the location where the photo was taken (GPS). Shown with a warning symbol. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
-    "Location is off unless you turn it on under Details in Each Photo in Photivra Nope Camera's settings. Then the app uses your location only while the camera is open, and each photo gets its latitude and longitude, and its altitude when iOS reports one. A photo taken before iOS has a position, or from the Lock Screen, gets none. No direction, speed or GPS time is written, and the app never sends your location anywhere." : {
-      "comment" : "Issue #43; docs/PRIVACY.md, \"Location\". Honesty statement under Location Only If You Turn It On. Details in Each Photo is the name of the app's own settings page; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release. \"the app never sends\": iOS itself may contact Apple to find the position (see Finding Your Location). Draft for the Honesty review.",
+    "Location is off unless you turn it on under Details in Each File in Photivra Nope Camera's settings. Then the app uses your location only while the camera is open, and each photo gets its latitude and longitude, and its altitude when iOS reports one. A photo taken before iOS has a position, or from the Lock Screen, gets none. No direction, speed or GPS time is written, and the app never sends your location anywhere." : {
+      "comment" : "Issue #43; docs/PRIVACY.md, \"Location\". Honesty statement under Location Only If You Turn It On. Details in Each File is the name of the app's own settings page; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release. \"the app never sends\": iOS itself may contact Apple to find the position (see Finding Your Location). Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Location is on, but location access is off, so photos are saved without a location." : {
@@ -792,8 +796,12 @@
       "comment" : "Voice Control name of the Manifest SHA-256 row of one file in the photo details. The placeholder is the file's format, such as RAW (DNG). SHA-256 is a standard name; keep it unchanged.",
       "extractionState" : "manual"
     },
+    "Names videos recorded to a drive by scene and take. The scene is only in the file's name, never inside the file." : {
+      "comment" : "Explains the Clip Names switch in the video settings (issue #22). A drive is an external drive connected to the device. Privacy wording: must not claim more than the English. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "Neutral File Names" : {
-      "comment" : "Switch on Details in Each Photo, under Date and Time: when on, every name the app gives a file is random, also when the file holds its date and time (issue #133). A name in the app's Settings. Draft wording for the Honesty review.",
+      "comment" : "Switch on Details in Each File, under Date and Time: when on, every name the app gives a file is random, also when the file holds its date and time (issue #133). A name in the app's Settings. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
     "Never uses more battery and can warm the phone. The screen still dims in Low Power Mode and when the phone is hot." : {
@@ -826,8 +834,8 @@
         }
       }
     },
-    "New photos include where they were taken: latitude, longitude and altitude. You can turn Location off under Details in Each Photo in Settings." : {
-      "comment" : "Explanation of the Location On chip on the camera: new photos include their location. Details in Each Photo is the name of the app's own settings page; use its translation. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
+    "New photos and videos include where they were taken: latitude, longitude and altitude. You can turn Location off under Details in Each File in Settings." : {
+      "comment" : "Explanation of the Location On chip on the camera: new photos include their location. Details in Each File is the name of the app's own settings page; use its translation. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "No Data Collected" : {
@@ -874,8 +882,8 @@
       "comment" : "Title of the banner on the camera when a video recording didn't start (issue #22). A sentence under it says why. Honesty wording: says only that nothing was recorded.",
       "extractionState" : "manual"
     },
-    "On: each photo keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below." : {
-      "comment" : "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions and Standard File Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
+    "On: each photo and video keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below." : {
+      "comment" : "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions and Standard File Tags, which are outside it. Must not claim more than the English. Draft for the Honesty review: it now names videos too (1.3).",
       "extractionState" : "manual"
     },
     "Only RAW is saved, so picture styles aren't used. Add HEIF or JPEG in Formats." : {
@@ -955,7 +963,7 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera never connects to the internet, and you choose which details each photo keeps." : {
-      "comment" : "Page 3 of the Quick Start guide. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the app makes no network connections, and the person chooses the photo's optional details in Details in Each Photo. Draft for the Honesty review.",
+      "comment" : "Page 3 of the Quick Start guide. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the app makes no network connections, and the person chooses the photo's optional details in Details in Each File. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera never writes this." : {
@@ -1162,7 +1170,7 @@
       "extractionState" : "manual"
     },
     "Other Details" : {
-      "comment" : "Section header on Details in Each Photo, above the switches for the optional details other than Location. Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Section header on Details in Each File, above the switches for the optional details other than Location. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Paused: %lld of %lld photos taken, %lld missed" : {
@@ -1297,7 +1305,7 @@
       "extractionState" : "manual"
     },
     "Picture Style Name" : {
-      "comment" : "Switch on Details in Each Photo: whether a photo saved with a picture style names the style in its Content Credentials. Approved by the maintainer, 2026-12-21.",
+      "comment" : "Switch on Details in Each File: whether a photo saved with a picture style names the style in its Content Credentials. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Picture Styles Only When You Choose" : {
@@ -1465,7 +1473,7 @@
       "extractionState" : "manual"
     },
     "Share Without Optional Details" : {
-      "comment" : "First option of the share step: share a copy with the optional details removed (issue #132, string 31). \"Optional details\" are the details people choose on the Details in Each Photo page; use the same words. Draft for the string review.",
+      "comment" : "First option of the share step: share a copy with the optional details removed (issue #132, string 31). \"Optional details\" are the details people choose on the Details in Each File page; use the same words. Draft for the string review.",
       "extractionState" : "manual"
     },
     "Sharing from Photos" : {
@@ -1688,6 +1696,10 @@
       "comment" : "Shown in the photo details when the saved files hold no exposure values although the exposure settings item is on, because the camera didn't supply them.",
       "extractionState" : "manual"
     },
+    "The least processed standard video this device records." : {
+      "comment" : "Under \"HEVC · Processed\" in the list of video formats in Settings (issue #22, decision V39). The camera processes this video; this is the least it can. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
     "The Lock Screen camera has your settings." : {
       "comment" : "Said by VoiceOver when the app read back that the Lock Screen camera received the settings, after the notice in Settings said it hadn't (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
       "extractionState" : "manual"
@@ -1774,6 +1786,10 @@
       "comment" : "Footer of the first section of the About screen, under Built from Commit. GitHub is a product name; keep it unchanged. Must not claim more than the English: the commit is what the build recorded, not proof of what is installed. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "The video has no timecode: it couldn't be added." : {
+      "comment" : "Shown after a video was saved without its timecode, for example because there was no room for the copy that adds it (issue #22). The video itself is complete. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "The video isn't signed: the signature couldn't be created." : {
       "comment" : "Shown after a video was saved without a Content Credentials signature although signing is on (issue #22, string VT26). Honesty wording: never imply the video is signed.",
       "extractionState" : "manual"
@@ -1784,6 +1800,10 @@
     },
     "Themes change the app's colors only. Your photos are not changed. Night Mode keeps its own colors. Presets save the theme." : {
       "comment" : "Footer of the Appearance sheet. Night Mode is the switch that turns the screens red; Presets are the saved settings. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "These change what you see. They are never recorded." : {
+      "comment" : "Note under the group \"On the screen only\" on the Video page in Settings (issue #22, string VT70). Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "These files include their location." : {
@@ -1842,12 +1862,16 @@
       "comment" : "Second line of the summary row Not signed in the photo details: signing was on, but this build of the app has no signer. Shown as a warning. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
+    "Time of Day writes the time you recorded into the video. While Date and Time Taken is off, timecode starts at zero instead." : {
+      "comment" : "Explains the Timecode row in the video settings (issue #22). Time of Day is a choice of that row, and Date and Time Taken is a switch in Settings; use their translations. Privacy wording: must not claim more than the English. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "Time Zone" : {
       "comment" : "Metadata item. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
-    "To change what the next photos hold, open Details in Each Photo in Settings. The files of this photo stay as they are." : {
-      "comment" : "Footer of Details in This Photo in the photo details. Details in Each Photo is the name of the Settings page. Draft wording for the Honesty review.",
+    "To change what the next photos hold, open Details in Each File in Settings. The files of this photo stay as they are." : {
+      "comment" : "Footer of Details in This Photo in the photo details. Details in Each File is the name of the Settings page. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
     "To check a file, open it in a Content Credentials checker. Each photo is signed with its own one-time key, so a checker should report the file as unchanged and the signer as unknown or untrusted. Checkers word this differently." : {
@@ -1884,6 +1908,10 @@
     },
     "Video saved and signed." : {
       "comment" : "Announced by VoiceOver when a video was added to Photos with a Content Credentials signature (issue #22, string VT25). Honesty wording: says only that it was saved and signed.",
+      "extractionState" : "manual"
+    },
+    "Video Saved Without Timecode" : {
+      "comment" : "Title of the banner on the camera when a video was saved but its timecode couldn't be added (issue #22). A sentence under it says so. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Video Saved, Not Signed" : {

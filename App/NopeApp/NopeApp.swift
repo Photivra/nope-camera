@@ -315,6 +315,11 @@ struct NopeApp: App {
         model.video.isOn ? nil : model.saveSettings.pictureStyle
     }
 
+    /// The app's marketing version, such as 1.3.0.
+    private static var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    }
+
     /// The camera model, with the app's video choices and the saver of its recordings.
     private static func makeModel() -> CameraModel {
         let model = CameraModel(
@@ -323,13 +328,15 @@ struct NopeApp: App {
         // The Lock Screen camera has no Video until device check VD4 (docs/plans/1.3.0.md, V8).
         guard !simulatesLockScreenCamera else { return model }
         model.video.options = VideoConfig.options
+        model.video.metadataOptions = VideoConfig.metadata(appVersion: appVersion)
         #if DEBUG
         if SimulatedCameraLaunch.scenario != nil {
             model.video.saver = SimulatedRecordingSaver()
             return model
         }
         #endif
-        model.video.saver = RecordingSaver(library: PhotoKitMovieLibrary(brand: .app), signer: makeSigner())
+        model.video.saver = RecordingSaver(
+            library: PhotoKitMovieLibrary(brand: .app), rewriter: SystemMovieRewriter(brand: .app), signer: makeSigner())
         return model
     }
 
@@ -640,7 +647,7 @@ struct NopeApp: App {
     /// Secure Enclave key per file on a device (`platformKeyProvider()`), fully offline. If
     /// signing fails, the photo is saved unsigned and the status says so.
     private static func makeSaver() -> PhotoSaver {
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        let version = appVersion
         #if DEBUG
         if let saver = SimulatedCameraLaunch.saver(appVersion: version) { return saver }
         #endif

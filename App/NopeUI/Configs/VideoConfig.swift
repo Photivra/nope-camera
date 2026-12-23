@@ -16,6 +16,22 @@ enum VideoConfig {
     static let options = VideoOptions(
         offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard])
 
+    /// What a recording may say about itself (issue #22): the documented video allowlist
+    /// (docs/PRIVACY.md, "Videos"), under the same switches as a photo's details.
+    ///
+    /// While the person's Date and Time detail is off, a timecode of the time of day would still
+    /// say when the video was recorded, so it counts from zero then. The maintainer has not decided
+    /// this yet: `.timeOfDay` follows decision V15 as written, and `.omitted` leaves the timecode
+    /// out. `VideoTimecodeText.timecodeExplanation` describes the value; change both together.
+    /// For another app: any `MovieMetadataPolicy`, which is then that app's allowlist to document.
+    ///
+    /// - Parameter appVersion: The app's version, written only while its detail is on.
+    /// - Returns: The options.
+    static func metadata(appVersion: String) -> MovieMetadataOptions {
+        MovieMetadataOptions(
+            policy: .documented, softwareName: NopeBrand.app.softwareName, appVersion: appVersion, timecodeWithoutDate: .fromZero)
+    }
+
     /// Every video setting before the person changes it, each written out
     /// (docs/design/release-1.3.md, section 5): the least processing and the least added.
     static var settings: VideoSettings {

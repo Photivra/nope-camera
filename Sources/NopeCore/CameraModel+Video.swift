@@ -18,6 +18,40 @@ extension CameraModel {
         video.isOn && video.plan != nil && sessionStatus.canCapture && video.state.canStart
     }
 
+    /// The lens whose video choices an interface shows in Settings: the one in use, or the first
+    /// that records when it can't. `nil` on a device that can't record.
+    public var videoSettingsLens: Lens? {
+        let recording = (capabilities?.lenses ?? []).filter { !video.capabilities.options(for: $0.id).isEmpty }
+        return recording.first { $0.id == selectedLens?.id } ?? recording.first
+    }
+
+    /// About how many seconds more can be recorded, or `nil` when the free space or the format's
+    /// data rate isn't known (``VideoPlan/estimatedBytesPerSecond``). An estimate: say "about".
+    ///
+    /// While recording it counts down from the room there was at the start, so the storage isn't
+    /// read again and again (AGENTS.md, "Battery").
+    ///
+    /// - Parameter instant: Now, on the monotonic clock.
+    /// - Returns: The seconds, never below 0.
+    public func recordingSecondsLeft(at instant: ContinuousClock.Instant) -> Double? {
+        switch video.state {
+        case .recording(let start):
+            let elapsed = start.duration(to: instant) / .seconds(1)
+            return video.secondsLeftAtStart.map { max($0 - max(elapsed, 0), 0) }
+        case .starting, .stopping:
+            return video.secondsLeftAtStart
+        case .idle, .saving, .saved, .failed:
+            return estimatedRecordingSeconds
+        }
+    }
+
+    /// The seconds there is room for before a recording starts, or `nil` when unknown.
+    private var estimatedRecordingSeconds: Double? {
+        guard let rate = video.plan?.estimatedBytesPerSecond, let free = deviceStatus.availableStorageBytes else { return nil }
+        return RecordingTimeLeft.seconds(
+            freeBytes: free, reservedBytes: 0, recordedBytes: 0, bytesPerSecond: rate, isSigned: saveSettings.metadata.signsPhotos)
+    }
+
     /// Handles one of Video's intents.
     ///
     /// - Parameter intent: The intent.
@@ -55,6 +89,8 @@ extension CameraModel {
         if mode == .video, astro.isOn { await handle(AstroIntent.setOn(false)) }
         video.mode = mode
         if mode == .photo { video.plan = nil }
+        // The time left is worked out from the free space.
+        if mode == .video { deviceStatus.refresh() }
         // The camera screen isn't started yet, or was stopped: the next start uses the mode.
         guard sessionStatus != .stopped else { return }
         if mode == .video { await askForMicrophoneIfNeeded() }
@@ -125,7 +161,9 @@ extension CameraModel {
     func videoRequest(for lens: Lens) -> VideoRequest? {
         video.plan(for: lens).map {
             VideoRequest(
-                lens: lens, plan: $0, correctsDistortion: correctsDistortion, microphoneID: video.settings.microphoneID)
+                lens: lens, plan: $0, correctsDistortion: correctsDistortion,
+                keepsLensCorrectionData: saveSettings.metadata.isOn(.lensCorrections),
+                microphoneID: video.settings.microphoneID)
         }
     }
 
@@ -147,18 +185,25 @@ extension CameraModel {
 
     /// Starts a recording, if one can start now.
     private func startRecording() async {
-        guard canStartRecording, let backend = video.backend else { return }
+        guard canStartRecording, let backend = video.backend, let plan = video.plan else { return }
         deviceStatus.refresh()
         video.requestedEnd = nil
         video.saveSettings = saveSettings
+        let startedAt = wallClock()
+        let details = MovieMetadataPlan(
+            settings: saveSettings.metadata, options: video.metadataOptions, codec: plan.format.codec, startedAt: startedAt,
+            timeZone: .current, location: location?.location(isOn: saveSettings.metadata.isOn(.location)))
+        video.details = details
+        video.setTimecode(at: startedAt)
+        video.secondsLeftAtStart = estimatedRecordingSeconds
         video.state = .starting
         do throws(RecordingError) {
-            try await backend.startRecording()
+            try await backend.startRecording(metadata: details.items)
         } catch {
             video.didFailToStart(error)
             return
         }
-        video.didStart(at: now())
+        video.didStart(at: now(), date: wallClock())
         // A stop that came while the camera was starting.
         if let end = video.requestedEnd { await video.requestStop(end) }
     }

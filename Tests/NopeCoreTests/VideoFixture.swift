@@ -47,6 +47,7 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
     private(set) var videoStarts: [VideoRequest] = []
     private(set) var recordingStarts = 0
     private(set) var recordingStops = 0
+    private(set) var recordingMetadata: [MovieMetadataItem] = []
 
     let capabilities: DeviceCapabilities
 
@@ -83,8 +84,9 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
         return answer
     }
     func startVideoSession(_ request: VideoRequest) async throws(CaptureError) { videoStarts.append(request) }
-    func startRecording() async throws(RecordingError) {
+    func startRecording(metadata: [MovieMetadataItem]) async throws(RecordingError) {
         recordingStarts += 1
+        recordingMetadata = metadata
         await onStartRecording?()
         if let recordingError { throw recordingError }
     }
@@ -94,7 +96,7 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
 /// A saver that records what it was given and deletes nothing.
 actor FakeRecordingSaver: RecordingSaving {
     private let error: RecordingError?
-    private(set) var saved: [(movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings)] = []
+    private(set) var saved: [(movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan)] = []
 
     /// Steps to report before the end, each once the test lets it.
     private let steps: [RecordingSaveStep]
@@ -110,10 +112,10 @@ actor FakeRecordingSaver: RecordingSaving {
     }
 
     func save(
-        _ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings,
+        _ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan,
         progress: @escaping @Sendable (RecordingSaveStep) -> Void
     ) async throws(RecordingError) -> SavedRecording {
-        saved.append((movie, plan, end, settings))
+        saved.append((movie, plan, end, settings, details))
         for step in steps {
             progress(step)
             await whenReported(step)
