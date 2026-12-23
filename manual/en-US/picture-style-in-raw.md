@@ -6,6 +6,7 @@ kind: reference
 keywords: LUT, style, RAW editor, Adobe settings, develop settings, DNG, RAW only, Photos
 index: RAW editors, picture styles in > #editors; Picture style, in the RAW file
 since: 1.2.0
+claims: C9
 related: picture-styles, picture-style-copies, open-raw-files, whats-in-this-photo
 tests: DNGLookSettingsTests, DNGLookLayoutTests, DNGLookSaveTests, PictureStyleStoreTests
 ---
@@ -31,5 +32,7 @@ To see the style in Photos, also [save a HEIF or JPEG copy](topic:save-copies).
 
 - In [What's in This Photo](topic:whats-in-this-photo), under **{ui:Files}**, **{ui:Picture style}**
   says that a RAW file holds a style.
+- With [Sign Each Photo](topic:sign-each-photo) on, the signature also says that the RAW file holds
+  a style. It doesn't name it.
 - If the style can't be added, the RAW is saved without it.
 - A RAW [shared without optional details](topic:share-a-copy) doesn't hold the style.

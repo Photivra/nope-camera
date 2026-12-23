@@ -6567,7 +6567,9 @@ with no style. Export the originals from Photos.
 4. A RAW editor that reads Adobe settings, on the Mac and on the iPhone from Photos, opens the file
    with the style applied, close to the app's HEIF copy, and the look can be turned off. Note the
    editor and its version.
-5. The signed file is valid in `c2patool`, and `dng_validate` reports no error.
+5. The signed file is valid in `c2patool`, its description ends "The file also holds a picture style
+   the person chose, as settings a RAW editor can apply. The RAW data is unchanged.", and
+   `dng_validate` reports no error. A signed control ends with "as the device allows."
 6. The copy shared without optional details holds no `XMLPacket`.
 7. The burst rate with a style drops by less than a tenth against the control.
 

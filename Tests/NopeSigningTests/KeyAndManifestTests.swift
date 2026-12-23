@@ -57,6 +57,25 @@ struct ManifestTests {
         )
     }
 
+    /// A DNG that holds a picture style as develop settings says so after its own sentence, in the
+    /// one action, with the wording the maintainer approved on 2026-12-23. Without the settings
+    /// the manifest is as before (``jsonIsExactlyTheManifest()``), and a copy's never changes.
+    @Test func aDNGThatStoresAStyleSaysSo() {
+        func json(_ file: SignableFile, storesPictureStyle: Bool) -> String {
+            ContentCredentialsManifest(
+                file: file, sourceType: .digitalCapture, generator: ClaimGenerator(name: TestBrand.signerName, version: "1.2.3"),
+                instanceID: UUID(uuidString: "00000000-0000-4000-8000-000000000001")!, storesPictureStyle: storesPictureStyle
+            ).json()
+        }
+        #expect(
+            json(.singleFrameRAW, storesPictureStyle: true)
+                == #"{"assertions":[{"data":{"actions":[{"action":"c2pa.created","description":"Captured by Photivra Nope Camera as a single frame of RAW sensor data, with as little processing as the device allows. The file also holds a picture style the person chose, as settings a RAW editor can apply. The RAW data is unchanged.","digitalSourceType":"http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture"}]},"label":"c2pa.actions.v2"}],"claim_generator_info":[{"name":"Photivra Nope Camera","version":"1.2.3"}],"claim_version":2,"format":"image/x-adobe-dng","instance_id":"xmp:iid:00000000-0000-4000-8000-000000000001"}"#
+        )
+        for file in SignableFile.allCases where file != .singleFrameRAW {
+            #expect(json(file, storesPictureStyle: true) == json(file, storesPictureStyle: false))
+        }
+    }
+
     /// Plan decisions PS8 and PS9: a styled copy's manifest records a color adjustment after the
     /// creation, with no source type, naming the style only when the file carries its name.
     @Test func aStyledCopyRecordsAColorAdjustment() {

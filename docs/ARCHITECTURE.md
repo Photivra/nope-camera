@@ -1187,7 +1187,8 @@ The person's `.cube` styles (plan `docs/plans/1.2.0-picture-styles.md`) are pack
   `DNGLookSettings` (`NopeCore`) makes the XMP packet; `DNGLookWriting`, which `RAWDeveloper`
   implements with `DNGLookLayout` (`NopeDevelop`), places it in IFD0 as tag 700 and leaves the RAW
   image data as it was. `MetadataPlan.allowlist(for:signed:developSettings:)` permits the tag with
-  exactly those bytes. When the file with the settings can't be made, checked or signed, the DNG is
+  exactly those bytes. After that check `PhotoSaver` marks the DNG for the signer
+  (`PhotoFile.storesPictureStyle`), and its claim says that it holds a style. When the file with the settings can't be made, checked or signed, the DNG is
   saved without them and the photo is saved. `CameraModel.savesStyleInRAW` tells the interface
   that a style also applies with RAW as the only format; an app without the options applies styles
   to copies only (docs/PRIVACY.md, "Picture styles"; docs/research/dng-look-settings.md).

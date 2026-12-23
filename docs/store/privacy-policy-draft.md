@@ -98,7 +98,8 @@ signature; to keep it, share the original file.
 - A copy saved with a picture style also says that a style you chose was applied. It names the
   style only if you turn on Picture Style Name.
 - A RAW file saved with a picture style holds the style's color table as settings for RAW
-  editors, signed or not. It names the style only if you turn on Picture Style Name.
+  editors, signed or not. It names the style only if you turn on Picture Style Name. A signed one
+  also says that it holds a style you chose.
 - You can turn signing off in Settings.
 
 ## What your device may still do outside the app's control

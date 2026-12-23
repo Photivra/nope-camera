@@ -44,8 +44,11 @@ struct LookSigner: PhotoSigning {
     struct Failure: Error {}
     var failsWithLook = false
     var failsAlways = false
+    /// The files it was given, in order.
+    let log = PreviewLog()
 
     func sign(_ file: PhotoFile) async throws -> PhotoFile {
+        log.record(file)
         let read = MetadataFileReader.read(file.data, format: file.format)
         if failsAlways || (failsWithLook && !read.developSettings.isEmpty) { throw Failure() }
         guard file.format == .raw else { return try await FakeSigner().sign(file) }
@@ -273,6 +276,42 @@ struct DNGLookSaveTests {
             DNGPreviewTests.Save.rawPhoto(), settings: settings)
         #expect(failed.signature == .unsigned(.failed))
         #expect(Self.packets(await Self.savedRAW(unsigned)).count == 1)
+    }
+
+    /// The signer is told of the style exactly when the DNG it gets holds the settings: not when
+    /// they were left out, not without a style, and never for a copy.
+    @Test func theSignerIsToldOnlyOfSettingsInTheFile() async throws {
+        func signed(_ developer: LookDeveloper, style: PictureStyle?, failsWithLook: Bool = false) async throws -> [PhotoFile] {
+            let signer = LookSigner(failsWithLook: failsWithLook)
+            _ = try await Self.saver(developer: developer, signer: signer, library: FakeLibrary()).save(
+                DNGPreviewTests.Save.rawPhoto(), settings: Self.settings([.raw, .heif], style: style, signs: true))
+            for file in signer.log.recorded {
+                #expect(file.storesPictureStyle == !Self.packets(file.format == .raw ? file : nil).isEmpty)
+            }
+            return signer.log.recorded
+        }
+        let style = try PhotoSaverStyleTests.style()
+        #expect(try await signed(LookDeveloper(), style: style).map(\.storesPictureStyle) == [true, false])
+        #expect(try await signed(LookDeveloper(makesPreview: true), style: style).map(\.storesPictureStyle) == [true, false])
+        // Left out: they can't be placed, or fail the read-back.
+        let changed = LookDeveloper(makes: { LookDeveloper.dng($0.packet + [0x20], preview: false) })
+        #expect(try await signed(LookDeveloper(makes: { _ in nil }), style: style).map(\.storesPictureStyle) == [false, false])
+        #expect(try await signed(changed, style: style).map(\.storesPictureStyle) == [false, false])
+        // Signed only without them: the file that is saved is the second one.
+        #expect(try await signed(LookDeveloper(), style: style, failsWithLook: true).map(\.storesPictureStyle) == [true, false, false])
+        #expect(try await signed(LookDeveloper(), style: nil).map(\.storesPictureStyle) == [false, false])
+    }
+
+    /// Only a DNG can be marked, and the mark changes nothing else.
+    @Test func onlyADNGStoresAStyle() {
+        let raw = PhotoFile(format: .raw, data: Data([1]))
+        #expect(!raw.storesPictureStyle)
+        #expect(raw.storingPictureStyle().storesPictureStyle)
+        #expect(raw.storingPictureStyle().data == raw.data)
+        for format in [PhotoFormat.heif, .jpeg] {
+            let copy = PhotoFile(format: format, data: Data([1]))
+            #expect(copy.storingPictureStyle() == copy)
+        }
     }
 
     /// The tag's name on the Every Tag page, only in IFD0.

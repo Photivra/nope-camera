@@ -517,6 +517,9 @@ public struct PhotoSaver: Sendable {
 
     /// Signs a file that passed the read-back, and checks the signed file.
     ///
+    /// Honesty: the signer is told that a DNG holds a picture style only here, where the read-back
+    /// has just found exactly the settings, so the claim never says so of a DNG without them.
+    ///
     /// - Parameters:
     ///   - unsigned: The file and its passing read-back.
     ///   - signs: Whether the person has signing on.
@@ -530,7 +533,8 @@ public struct PhotoSaver: Sendable {
         _ unsigned: PhotoDetails.CheckedFile, signs: Bool, plan: MetadataPlan, developSettings: Data?, rawImageData: Data?,
         timings: inout SaveTimings
     ) async -> Finished {
-        switch await sign(unsigned.file, isOn: signs, timings: &timings) {
+        let file = developSettings == nil ? unsigned.file : unsigned.file.storingPictureStyle()
+        switch await sign(file, isOn: signs, timings: &timings) {
         case .signed(let signedFile):
             // A signed file is saved only if it passes too; otherwise the unsigned file, which
             // did, is saved instead and the status says so (issue #66).

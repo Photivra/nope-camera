@@ -7,7 +7,8 @@ import NopeCore
 /// - one `c2pa.created` action, with an IPTC digital source type (``DigitalSourceType``):
 ///   `digitalCapture` for a single-frame capture, `computationalCapture` for a processed photo
 ///   whose capture let the camera merge several frames; and a plain description of what happened
-///   to the file;
+///   to the file, which for a DNG that holds a picture style as develop settings also says that
+///   (issue #362);
 /// - for a copy with a picture style the person chose, a `c2pa.color_adjustments` action after
 ///   it, which names the style only when the person's switch allows (plan decisions PS8 and PS9);
 /// - who generated the claim: ``ClaimGenerator`` (the app's name and version).
@@ -158,9 +159,11 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     ///   - generator: The app's name and version.
     ///   - instanceID: A UUID made for this file alone.
     ///   - pictureStyle: The picture style applied to the copy, or `nil` for none (the default).
+    ///   - storesPictureStyle: Whether the DNG holds a picture style as develop settings
+    ///     (`PhotoFile.storesPictureStyle`). Defaults to `false`.
     init(
         file: SignableFile, sourceType: DigitalSourceType, generator: ClaimGenerator, instanceID: UUID,
-        pictureStyle: AppliedPictureStyle? = nil
+        pictureStyle: AppliedPictureStyle? = nil, storesPictureStyle: Bool = false
     ) {
         self.format = file.mediaType
         self.instanceID = "xmp:iid:\(instanceID.uuidString.lowercased())"
@@ -168,7 +171,8 @@ struct ContentCredentialsManifest: Encodable, Equatable {
         var actions = [
             Action(
                 action: Self.createdAction, digitalSourceType: sourceType.uri,
-                description: Self.description(of: file, by: generator.name))
+                description: Self.description(
+                    of: file, by: generator.name, storesPictureStyle: storesPictureStyle))
         ]
         if let pictureStyle {
             actions.append(
@@ -187,6 +191,14 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     /// signed sentence.
     static let pictureStyleDescription = "A picture style the person chose was applied to this copy."
 
+    /// The sentence that follows a DNG's description when the file holds a picture style as develop
+    /// settings (issue #362). Its wording was approved by the maintainer on 2026-12-23. It isn't a
+    /// `c2pa.color_adjustments` action, because the RAW data isn't adjusted, and like
+    /// ``pictureStyleDescription`` it never holds the style's name.
+    static let storedPictureStyleDescription =
+        "The file also holds a picture style the person chose, as settings a RAW editor can apply. "
+        + "The RAW data is unchanged."
+
     /// The description of what happened to a file, in the manifest's own words.
     ///
     /// The manifest is part of the file, not the interface, so this English text isn't localized.
@@ -204,12 +216,14 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     /// - Parameters:
     ///   - file: What the file is.
     ///   - app: The app's name, the claim generator's ``ClaimGenerator/name``.
-    /// - Returns: One plain sentence.
-    static func description(of file: SignableFile, by app: String) -> String {
+    ///   - storesPictureStyle: Whether the DNG holds a picture style as develop settings, which adds
+    ///     ``storedPictureStyleDescription``. Ignored for a HEIF or JPEG. Defaults to `false`.
+    /// - Returns: One plain sentence, and for such a DNG the two that follow it.
+    static func description(of file: SignableFile, by app: String, storesPictureStyle: Bool = false) -> String {
         switch file {
         case .singleFrameRAW:
             "Captured by \(app) as a single frame of RAW sensor data, with as little processing as the "
-                + "device allows."
+                + "device allows." + (storesPictureStyle ? " " + storedPictureStyleDescription : "")
         case .developedHEIF, .developedJPEG:
             "Developed by \(app) on the device from a single frame of RAW sensor data."
         case .deviceProcessedHEIF, .deviceProcessedJPEG:
