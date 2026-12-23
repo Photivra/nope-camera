@@ -484,7 +484,7 @@ Descriptions (written into the file in English; owner-approved wording pending):
 - HEIF or JPEG from a lens without Bayer RAW: "Captured by Photivra Nope Camera and processed by the device's
   camera, because this lens can't save RAW."
 
-- A recording (1.3.0, in development; draft wording): what was recorded and what the camera did to
+- A recording (1.3.0, in development; wording approved by the maintainer, 2026-12-23): what was recorded and what the camera did to
   it, for example "Recorded by Photivra Nope Camera in Apple Log, ProRes. The device's camera reduced
   noise and developed each frame." With stabilization on, it ends with "Stabilization was on: the
   camera cropped and warped each frame." The format is named because it says how much was processed;
