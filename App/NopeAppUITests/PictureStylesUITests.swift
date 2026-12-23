@@ -104,6 +104,53 @@ extension NopeAppUITests {
         }
     }
 
+    /// In the menu a press and hold on a style opens, each icon has its word's color, and Delete's
+    /// is red: in Standard's dark appearance, where the icons were black, and in White, where
+    /// Delete's wasn't red. A UI test, because the system colors a menu's icons.
+    @MainActor
+    func testTheIconsOfAStylesMenuHaveTheirWordsColors() throws {
+        for (appearance, look) in [(XCUIDevice.Appearance.dark, []), (.light, Self.theme("white"))] {
+            useAppearance(appearance)
+            let app = launchOnSettingsPage(
+                "denied", page: "settings.pictureStyles", title: "Picture Styles",
+                extraArguments: ["-NopeSimulatedPictureStyles", "Dawn"] + look)
+            let row = element(app, containing: "Dawn")
+            XCTAssertTrue(row.appears(timeout: 5))
+            row.press(forDuration: 1.2)
+            for name in ["Rename", "Delete"] {
+                let item = app.buttons[name].firstMatch
+                XCTAssertTrue(item.appears(timeout: 5), "\(look), \(name)")
+                settle()
+                // The icon is in the item's first 58 points.
+                let parts = item.frame.divided(atDistance: 58, from: .minXEdge)
+                let icon = try XCTUnwrap(ink(app, in: parts.slice), "\(look), \(name)")
+                let word = try XCTUnwrap(ink(app, in: parts.remainder), "\(look), \(name)")
+                let apart = max(abs(icon.red - word.red), abs(icon.green - word.green), abs(icon.blue - word.blue))
+                // They measured at most 6 apart; the black icon was 247 from its white word.
+                XCTAssertLessThan(apart, 40, "\(look), \(name): icon \(icon), word \(word)")
+                if name == "Delete" {
+                    XCTAssertGreaterThan(icon.red - max(icon.green, icon.blue), 80, "not red: \(look), \(icon)")
+                }
+            }
+        }
+    }
+
+    /// The color drawn on a plain part of the screen: the pixel farthest from its first one, the
+    /// background.
+    ///
+    /// - Parameters:
+    ///   - app: The app.
+    ///   - frame: The part, in the window's points.
+    /// - Returns: The color, or `nil` when the screen couldn't be read.
+    @MainActor
+    private func ink(_ app: XCUIApplication, in frame: CGRect) -> (red: Int, green: Int, blue: Int)? {
+        guard let pixels = pixels(app, in: frame), let ground = pixels.first else { return nil }
+        func distance(_ pixel: (red: Int, green: Int, blue: Int)) -> Int {
+            abs(pixel.red - ground.red) + abs(pixel.green - ground.green) + abs(pixel.blue - ground.blue)
+        }
+        return pixels.max { distance($0) < distance($1) }
+    }
+
     /// Swipes a style's row open, from the middle of the row, left of its switch.
     ///
     /// - Parameters:

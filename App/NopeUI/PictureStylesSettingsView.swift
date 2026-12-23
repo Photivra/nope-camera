@@ -195,12 +195,12 @@ struct PictureStylesSettingsView: View {
                     }
                 })
                 .contextMenu {
-                    Button { startRenaming(style) } label: {
-                        Label { Text("Rename", bundle: .module, comment: "Renames a picture style.") } icon: { Image(systemName: "pencil") }
+                    NopeMenuButton(Text("Rename", bundle: .module, comment: "Renames a picture style."), systemImage: "pencil") {
+                        startRenaming(style)
                     }
-                    Button(role: .destructive) { styles.delete(style.id) } label: {
-                        Label { Text("Delete", bundle: .module, comment: "Deletes a picture style.") } icon: { Image(systemName: "trash") }
-                    }
+                    NopeMenuButton(
+                        Text("Delete", bundle: .module, comment: "Deletes a picture style."), systemImage: "trash", role: .destructive
+                    ) { styles.delete(style.id) }
                 }
             }
             .onMove { sources, destination in
