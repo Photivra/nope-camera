@@ -567,9 +567,55 @@ final class OverlapUITests: XCTestCase {
             return
         }
         let picture = viewfinder.frame
+        let corners = [
+            CGPoint(x: picture.minX, y: picture.minY), CGPoint(x: picture.maxX, y: picture.minY),
+            CGPoint(x: picture.minX, y: picture.maxY), CGPoint(x: picture.maxX, y: picture.maxY),
+        ]
+        // A press locks at its point and Lock stays, so Lock is unlocked before each press and
+        // must read Unlock after it: a press that landed on something else wouldn't lock. On the
+        // iPad Simulator a 1.2-second press arrives as a tap and a 2-second one locks
+        // (docs/TESTING.md, issue #146), as in testTapToFocusLocksWithTheButtonAndUnlocksWithThePill.
+        let lock = app.descendants(matching: .any)["focusLock"]
+        for corner in corners {
+            if lock.exists, lock.label == "Unlock Focus and Exposure" {
+                lock.tap()
+                waitUntil(timeout: .seconds(2)) { !lock.exists || lock.label != "Unlock Focus and Exposure" }
+            }
+            // Read before each press, not once for all four: while Lock shows, the picture's aids
+            // have less room and the false color legend can be hidden; it comes back when Lock
+            // goes, over picture that was free before.
+            guard let free = freePicturePoints(app, picture: picture, state) else { return }
+            // Not on Lock itself, which lingers after the unlock: a press there would lock
+            // without reaching the picture.
+            let lockArea = lock.exists ? lock.frame.insetBy(dx: -12, dy: -12) : .null
+            let candidates = free.filter { !lockArea.contains($0) }
+            guard let point = candidates.min(by: { hypot($0.x - corner.x, $0.y - corner.y) < hypot($1.x - corner.x, $1.y - corner.y) }) else {
+                XCTFail("\(state): no free picture to press")
+                return
+            }
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: point.x, dy: point.y)).press(forDuration: isPad ? 2 : 1.2)
+            // Lock reads Unlock once the press has locked, instead of a fixed 0.8 seconds (issue
+            // #334); the assertions below say what was missing if it never does.
+            waitUntil(timeout: .seconds(3)) { lock.exists && lock.label == "Unlock Focus and Exposure" }
+            XCTAssertTrue(lock.exists, "\(state): Lock at \(point), near \(corner), didn't show")
+            XCTAssertEqual(lock.label, "Unlock Focus and Exposure", "\(state): the press at \(point), near \(corner), didn't lock")
+            check(app, "\(state) Lock near \(corner)", expects: ["warningChip.battery"])
+        }
+    }
+
+    /// The points of the picture, 4 points apart and 30 in from its sides, that nothing drawn
+    /// over it covers now.
+    ///
+    /// - Parameters:
+    ///   - app: The app, on its camera.
+    ///   - picture: The viewfinder's frame.
+    ///   - state: The state's name, for the log and a failure's message.
+    /// - Returns: The points, or `nil` when the screen can't be read, which fails the test.
+    @MainActor
+    private func freePicturePoints(_ app: XCUIApplication, picture: CGRect, _ state: String) -> [CGPoint]? {
         guard let units = try? OverlapCheck.overlayFrames(app).units else {
             XCTFail("\(state): the screen couldn't be read")
-            return
+            return nil
         }
         // Lock itself moves with each press; a unit as large as half the picture is the layer
         // that holds the others, not something drawn over the picture.
@@ -600,36 +646,8 @@ final class OverlapUITests: XCTestCase {
             }
             y += step
         }
-        let corners = [
-            CGPoint(x: picture.minX, y: picture.minY), CGPoint(x: picture.maxX, y: picture.minY),
-            CGPoint(x: picture.minX, y: picture.maxY), CGPoint(x: picture.maxX, y: picture.maxY),
-        ]
-        NSLog("Lock %@: picture %@, %d units over it, %d free points", state, NSCoder.string(for: picture), blocked.count, free.count)
-        // A press locks at its point and Lock stays, so Lock is unlocked before each press and
-        // must read Unlock after it: a press that landed on something else wouldn't lock. On the
-        // iPad Simulator a 1.2-second press arrives as a tap and a 2-second one locks
-        // (docs/TESTING.md, issue #146), as in testTapToFocusLocksWithTheButtonAndUnlocksWithThePill.
-        let lock = app.descendants(matching: .any)["focusLock"]
-        for corner in corners {
-            if lock.exists, lock.label == "Unlock Focus and Exposure" {
-                lock.tap()
-                waitUntil(timeout: .seconds(2)) { !lock.exists || lock.label != "Unlock Focus and Exposure" }
-            }
-            // Not on Lock itself, which lingers after the unlock: a press there would lock
-            // without reaching the picture.
-            let lockArea = lock.exists ? lock.frame.insetBy(dx: -12, dy: -12) : .null
-            let candidates = free.filter { !lockArea.contains($0) }
-            guard let point = candidates.min(by: { hypot($0.x - corner.x, $0.y - corner.y) < hypot($1.x - corner.x, $1.y - corner.y) }) else {
-                XCTFail("\(state): no free picture to press")
-                return
-            }
-            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: point.x, dy: point.y)).press(forDuration: isPad ? 2 : 1.2)
-            // Lock reads Unlock once the press has locked, instead of a fixed 0.8 seconds (issue
-            // #334); the assertions below say what was missing if it never does.
-            waitUntil(timeout: .seconds(3)) { lock.exists && lock.label == "Unlock Focus and Exposure" }
-            XCTAssertTrue(lock.exists, "\(state): Lock at \(point), near \(corner), didn't show")
-            XCTAssertEqual(lock.label, "Unlock Focus and Exposure", "\(state): the press at \(point), near \(corner), didn't lock")
-            check(app, "\(state) Lock near \(corner)", expects: ["warningChip.battery"])
-        }
+        let legend = units.first { $0.identifier == "falseColorLegend" }.map { NSCoder.string(for: $0.frame) } ?? "hidden"
+        NSLog("Lock %@: picture %@, %d units over it, %d free points, legend %@", state, NSCoder.string(for: picture), blocked.count, free.count, legend)
+        return free
     }
 }
