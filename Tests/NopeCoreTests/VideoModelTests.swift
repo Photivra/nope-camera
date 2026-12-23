@@ -268,10 +268,12 @@ struct VideoModelTests {
         let backend = ScriptedVideoBackend()
         let (model, events) = await Self.recordingModel(backend)
         defer { events.cancel() }
+        #expect(model.canPressShutter, "it starts a recording")
+        #expect(!model.shutterUsesFlash)
         await model.send(.capture)
-        #expect(model.video.state.isActive)
+        #expect(model.video.state.isActive && model.canPressShutter, "it stops the recording")
         await model.send(.capture)
-        #expect(model.video.state == .stopping)
+        #expect(model.video.state == .stopping && !model.canPressShutter)
         #expect(await backend.recordingStarts == 1)
         #expect(await backend.recordingStops == 1)
     }

@@ -88,6 +88,10 @@ enum ShootingModesText {
 /// - Each mode's description wraps under its name, and the switch stays on the name's line, at
 ///   every text size and right to left.
 ///
+/// Where the camera can record video, the page starts with Camera: Photo and Video, Photo Only or
+/// Video Only (decision V29). The app passes the choice to the camera, which changes its mode once
+/// nothing is being taken or recorded.
+///
 /// VoiceOver reads each switch with the mode's name, its description as the hint, and its state;
 /// Single reads "Single, Always Shown".
 struct ShootingModesSettingsView: View {
@@ -112,9 +116,22 @@ struct ShootingModesSettingsView: View {
         self.camera = camera
     }
 
-    /// The list of modes, then the two sentences that explain it.
+    /// What the camera offers, the list of modes, then the two sentences that explain it.
     var body: some View {
         NopeForm {
+            if let camera, camera.video.isAvailable {
+                Section {
+                    SettingsChoiceGroup(
+                        title: VideoText.offerTitle,
+                        selection: Binding(get: { settings.cameraModeOffer }, set: { settings.setCameraModeOffer($0) }),
+                        choices: CameraModeOffer.allCases
+                    ) { offer in
+                        VideoText.name(of: offer)
+                    }
+                } header: {
+                    VideoText.offerTitle
+                }
+            }
             Section {
                 ForEach(offered) { mode in
                     row(for: mode)

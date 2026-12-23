@@ -1,0 +1,39 @@
+import Foundation
+
+// Where the lens row's four controls go while the camera offers Photo and Video (decisions V27 and
+// V28; docs/design/release-1.3.md, section 1, "Spacing"). App logic under the coverage gate
+// (App/NopeUI/Logic/).
+
+/// The lens row with the Photo and Video button: Manual Controls at the leading end, the lens
+/// buttons centered, then Switch Camera and the Photo and Video button at the trailing end.
+enum VideoLensRow {
+    /// The smallest gap between the lens buttons and their neighbors before the lens buttons leave
+    /// the middle: 6 points (docs/design/release-1.3.md, section 1, "Spacing", rule 3).
+    static let smallestGap: CGFloat = 6
+
+    /// The leading edge of each control, in points from the row's leading edge.
+    ///
+    /// The lens buttons are centered and the two gaps after them are equal. Where a gap would be
+    /// under ``smallestGap``, the lens buttons move until the three gaps in the row are equal. A
+    /// row too narrow for its controls has no gaps and runs past its trailing edge.
+    ///
+    /// - Parameters:
+    ///   - manual: The width of the Manual Controls button.
+    ///   - lenses: The width of the lens buttons.
+    ///   - flip: The width of Switch Camera, 0 on a device without it.
+    ///   - mode: The width of the Photo and Video button.
+    ///   - width: The row's width.
+    /// - Returns: The four leading edges, in the row's order.
+    static func origins(
+        manual: CGFloat, lenses: CGFloat, flip: CGFloat, mode: CGFloat, width: CGFloat
+    ) -> [CGFloat] {
+        let centered = (width - lenses) / 2
+        let gapAfter = (width - centered - lenses - flip - mode) / 2
+        if centered - manual >= smallestGap, gapAfter >= smallestGap {
+            return [0, centered, centered + lenses + gapAfter, width - mode]
+        }
+        let gap = max((width - manual - lenses - flip - mode) / 3, 0)
+        let start = manual + gap
+        return [0, start, start + lenses + gap, start + lenses + flip + 2 * gap]
+    }
+}

@@ -1,0 +1,36 @@
+---
+id: photo-and-video
+title: Photo and Video
+summary: Change the camera between photos and video, record, and choose which of the two it offers.
+kind: task
+keywords: video, record, recording, movie, film, switch, mode, photo only, video only, REC, microphone, sound
+index: Photo and Video; Video, recording > #record; Record a video > #record; Photo Only > #choose; Video Only > #choose
+since: 1.3.0
+related: shooting-modes, take-a-photo, camera-screen
+tests: VideoModelTests, VideoControlsTests, VideoUITests
+---
+
+On a device that can record video, the round button at the end of the lens row changes the camera.
+It is named for what it does: **{ui:Switch to Video}** or **{ui:Switch to Photo}**.
+
+## Record {#record}
+
+1. Tap **{ui:Switch to Video}**. The first time, iOS asks to use the microphone. If you say no,
+   videos have no sound.
+2. Read the line under the lens row: it says what is recorded.
+3. Press the shutter to start, and again to stop.
+
+While it records, a red dot, "{ui:REC}" and the time show, with a red frame around the picture.
+The lens and the mode can't change until you stop. Leaving the app stops the recording and saves
+it.
+
+## Choose what the camera offers {#choose}
+
+Open [Shooting Modes](settings:settings.shootingModes) in Settings. Under
+**{ui:Camera modes: Camera}**, choose **{ui:Photo and Video}**, **{ui:Photo Only}** or
+**{ui:Video Only}**. With one of them only, the button is not shown.
+
+## Good to know {#notes}
+
+- While the camera offers both, the Manual Controls button reads "A" for Auto or "M" for Manual.
+- Shooting modes such as Timer and Burst are for photos.

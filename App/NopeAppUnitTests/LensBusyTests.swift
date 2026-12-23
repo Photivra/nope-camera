@@ -11,10 +11,10 @@ struct LensBusyTests {
     /// Every reason the lens can't be changed.
     static let blockers: [LensChangeBlocker] = [.takingPhoto, .runningSeries, .comparing, .recording]
 
-    @Test func noBlockerDrawsTheControlsDimmed() {
+    @Test func onlyARecordingDrawsTheControlsDimmed() {
         #expect(!LensBusyState.free.isDrawnDimmed)
         for blocker in Self.blockers {
-            #expect(!LensBusyState(blocker: blocker).isDrawnDimmed)
+            #expect(LensBusyState(blocker: blocker).isDrawnDimmed == (blocker == .recording))
         }
     }
 
@@ -25,15 +25,16 @@ struct LensBusyTests {
         }
     }
 
-    @Test func aDisabledControlIsDrawnWithTheEnabledLook() {
+    @Test func aDisabledControlIsDrawnWithTheEnabledLookDuringPhotos() {
         // What the lens controls pass to their buttons' styles (`drawsDisabledDimmed`).
-        for blocker in Self.blockers {
+        for blocker in Self.blockers where blocker != .recording {
             let busy = LensBusyState(blocker: blocker)
             #expect(NopeDrawnEnabled.isDrawnEnabled(isEnabled: !busy.isDisabled, drawsDisabledDimmed: busy.isDrawnDimmed))
         }
     }
 
-    @Test func onlyASeriesGivesTheBusyHint() {
+    @Test func aSeriesAndARecordingGiveTheirHints() {
+        #expect(LensBusyState(blocker: .recording).hint == VideoText.lensHint)
         #expect(LensBusyState(blocker: .runningSeries).hint != nil)
         #expect(LensBusyState(blocker: .takingPhoto).hint == nil)
         #expect(LensBusyState(blocker: .comparing).hint == nil)

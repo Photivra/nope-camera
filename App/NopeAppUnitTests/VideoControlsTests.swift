@@ -1,0 +1,170 @@
+import Foundation
+import NopeCore
+import SwiftUI
+import Testing
+
+@testable import NopeUI
+
+/// Video's controls on the camera: their words, the row's layout, the clock and the result's banner
+/// (issue #22; docs/design/release-1.3.md, sections 1 to 3 and 8).
+@MainActor
+struct VideoControlsTests {
+    /// A plan for a format at 4K and 30 frames a second.
+    static func plan(_ format: VideoFormat, resolution: VideoResolution = .uhd4K, stabilizes: Bool = false) -> VideoPlan? {
+        var settings = VideoSettings.neutral
+        settings.stabilizes = stabilizes
+        settings.frameRate = 30
+        let option = VideoFormatOption(
+            format: format, resolution: resolution, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [30],
+            supportsStabilization: true)
+        return VideoPlan(settings: settings, options: [option], app: VideoConfig.options, hasDrive: true, microphoneIsAllowed: true)
+    }
+
+    /// A saved recording.
+    static func saved(_ end: RecordingEnd, _ signature: RecordingSignature = .off) throws -> RecordingState {
+        .saved(SavedRecording(duration: 3, byteCount: 10, plan: try #require(plan(.standard)), end: end, signature: signature))
+    }
+
+    // MARK: - The Photo and Video button
+
+    @Test func theButtonSaysWhatATapDoes() {
+        #expect(VideoText.switchName(in: .photo) == "Switch to Video")
+        #expect(VideoText.switchName(in: .video) == "Switch to Photo")
+        #expect(CameraModeButton.systemImage(in: .photo) == "video")
+        #expect(CameraModeButton.systemImage(in: .video) == "camera")
+        #expect(VideoText.name(of: .photo) == "Photo")
+        #expect(VideoText.name(of: .video) == "Video")
+    }
+
+    @Test func theDimmedButtonSaysWhy() {
+        #expect(VideoText.hint(for: .recording) != nil)
+        #expect(VideoText.hint(for: .runningSeries) == LensBusyState.takingPhotosHint)
+        #expect(VideoText.hint(for: .takingPhoto) == nil)
+        #expect(VideoText.hint(for: .comparing) == nil)
+        #expect(VideoText.hint(for: nil) == nil)
+    }
+
+    @Test func eachOfferHasAName() {
+        let names = CameraModeOffer.allCases.map { VideoText.name(of: $0) }
+        #expect(names.count == 3)
+        #expect(names[0] != names[1] && names[1] != names[2])
+    }
+
+    // MARK: - The lens row
+
+    @Test func theLensButtonsAreCenteredWithEqualGapsAfterThem() {
+        let origins = VideoLensRow.origins(manual: 44, lenses: 120, flip: 44, mode: 44, width: 366)
+        #expect(origins == [0, 123, 260.5, 322])
+        // The gap after the lens buttons, and the one after Switch Camera.
+        #expect(origins[2] - (origins[1] + 120) == 17.5)
+        #expect(origins[3] - (origins[2] + 44) == 17.5)
+    }
+
+    @Test func aNarrowRowSharesItsRoomEqually() {
+        let origins = VideoLensRow.origins(manual: 44, lenses: 132, flip: 44, mode: 44, width: 291)
+        #expect(origins == [0, 53, 194, 247], "three gaps of 9 points")
+    }
+
+    @Test func wideLensButtonsKeepClearOfManualControls() {
+        // Centered, they would be 4 points from Manual Controls.
+        let origins = VideoLensRow.origins(manual: 44, lenses: 200, flip: 0, mode: 20, width: 296)
+        #expect(origins[1] > 54 && origins[1] < 55, "three gaps of 10.7 points")
+    }
+
+    @Test func aRowThatIsTooNarrowHasNoGaps() {
+        #expect(VideoLensRow.origins(manual: 44, lenses: 200, flip: 44, mode: 44, width: 300) == [0, 44, 244, 288])
+    }
+
+    // MARK: - The record button
+
+    @Test func theRecordButtonHasItsOwnNames() {
+        #expect(VideoText.recordButtonName(.idle) == "Record")
+        #expect(VideoText.recordButtonName(.starting) == "Stop Recording")
+        #expect(ShutterButton.Face.record.records && ShutterButton.Face.stopRecording.records)
+        #expect(!ShutterButton.Face.photo.records && !ShutterButton.Face.stop.records && !ShutterButton.Face.timer(seconds: 3).records)
+        #expect(ShutterButton.name(for: .record) != ShutterButton.name(for: .stopRecording))
+        #expect(ShutterButton.name(for: .photo) == ShutterButton.name(for: .stop))
+    }
+
+    // MARK: - The clock and the frame
+
+    @Test func theClockCountsWholeSeconds() {
+        let start = ContinuousClock.now
+        let english = Locale(identifier: "en_US")
+        let elapsed = RecordingClockTime.elapsed(since: start, now: start + .milliseconds(65_900))
+        #expect(elapsed == .seconds(65))
+        #expect(RecordingClockTime.shown(elapsed, locale: english) == "0:01:05")
+        #expect(RecordingClockTime.spoken(elapsed, locale: english) == "1 minute, 5 seconds")
+        #expect(RecordingClockTime.elapsed(since: start, now: start - .seconds(2)) == .zero)
+    }
+
+    @Test func theFrameIsWiderOnIPadAndWithIncreaseContrast() {
+        #expect(RecordingFrame.width(isRegularSize: false, increaseContrast: false) == 4)
+        #expect(RecordingFrame.width(isRegularSize: false, increaseContrast: true) == 6)
+        #expect(RecordingFrame.width(isRegularSize: true, increaseContrast: false) == 6)
+        #expect(RecordingFrame.width(isRegularSize: true, increaseContrast: true) == 8)
+    }
+
+    // MARK: - The format line
+
+    @Test(arguments: [
+        (VideoFormat.proResRAW, "ProRes RAW · 4K · 30 fps"), (.appleLog2ProRes, "Apple Log 2 · ProRes · 4K · 30 fps"),
+        (.appleLog2HEVC, "Apple Log 2 · HEVC · 4K · 30 fps"), (.appleLogProRes, "Apple Log · ProRes · 4K · 30 fps"),
+        (.appleLogHEVC, "Apple Log · HEVC · 4K · 30 fps"), (.standard, "HEVC · Processed · 4K · 30 fps"),
+    ])
+    func theLineNamesWhatIsRecorded(format: VideoFormat, line: String) throws {
+        #expect(VideoText.formatLine(try #require(Self.plan(format))) == line)
+    }
+
+    @Test func theLineSaysStabilizedAndTheSize() throws {
+        #expect(VideoText.formatLine(try #require(Self.plan(.standard, stabilizes: true))).hasSuffix("30 fps · Stabilized"))
+        #expect(VideoText.name(of: .openGate) == "Open Gate")
+        #expect(VideoText.name(of: .hd1080) == "1080p")
+    }
+
+    // MARK: - Results
+
+    @Test(arguments: RecordingError.allCases)
+    func everyFailureHasABanner(error: RecordingError) throws {
+        let notice = try #require(RecordingNotice(.failed(error, nil)))
+        #expect(notice.severity == .failure)
+        #expect(["Nothing Recorded", "Video Not Saved"].contains(notice.title))
+        #expect(!notice.sentence.isEmpty)
+    }
+
+    @Test func aFailureThatHappensAfterRecordingSaysNotSaved() {
+        for error in [RecordingError.metadataNotAllowed, .photosAccessDenied, .saveFailed, .recordingFailed, .savingUnavailable] {
+            #expect(VideoText.title(for: error) == "Video Not Saved")
+        }
+        for error in [RecordingError.notRunning, .noFormat, .driveNotConnected, .storageFull, .startFailed] {
+            #expect(VideoText.title(for: error) == "Nothing Recorded")
+        }
+    }
+
+    @Test func aRecordingThePersonStoppedNeedsNoBanner() throws {
+        #expect(RecordingNotice(try Self.saved(.person)) == nil)
+        #expect(RecordingNotice(try Self.saved(.person, .signed)) == nil)
+        for state in [RecordingState.idle, .starting, .recording(since: .now), .stopping, .saving] {
+            #expect(RecordingNotice(state) == nil)
+        }
+        #expect(VideoText.saved(.off) == "Video saved.")
+        #expect(VideoText.saved(.signed) == "Video saved and signed.")
+    }
+
+    @Test(arguments: [
+        RecordingEnd.leftForeground, .interrupted(.inUseElsewhere), .tooHot, .storageFull, .driveDisconnected, .cameraStopped,
+    ])
+    func aRecordingThatEndedByItselfSaysWhy(end: RecordingEnd) throws {
+        let notice = try #require(RecordingNotice(try Self.saved(end)))
+        #expect(notice.severity == .warning && notice.title == "Recording Stopped")
+        #expect(notice.sentence.contains("What was recorded is"))
+    }
+
+    @Test func aMissingSignatureIsAlwaysSaid() throws {
+        let alone = try #require(RecordingNotice(try Self.saved(.person, .failed)))
+        #expect(alone.title == "Video Saved, Not Signed" && alone.sentence == VideoText.notSigned)
+        let both = try #require(RecordingNotice(try Self.saved(.tooHot, .failed)))
+        #expect(both.title == "Recording Stopped" && both.sentence.hasSuffix(VideoText.notSigned))
+        #expect(both.sentence.hasPrefix("The device is too hot."))
+    }
+}

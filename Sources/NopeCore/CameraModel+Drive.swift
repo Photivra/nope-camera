@@ -8,7 +8,11 @@ extension CameraModel {
     /// being saved: a new burst waits for them (docs/design/BURST.md, decision 9). In the
     /// Interval drive mode, not while the interval is as long as the series' time or longer
     /// (``IntervalBlocker/intervalNotShorterThanTime``): the shutter would start nothing.
+    ///
+    /// In Video the shutter records: enabled while a recording can start (``canStartRecording``) or
+    /// can be stopped, and not while one is being finished or saved.
     public var canPressShutter: Bool {
+        if video.isOn { return canStartRecording || (video.state.isActive && video.state != .stopping) }
         if drive.burstProgress?.isSaving == true { return false }
         if drive.isBusy || astro.isRunning || manual.intervalProgress != nil || bracketing.isRunning { return true }
         let startsNoSeries = drive.mode == .interval && intervalBlocker == .intervalNotShorterThanTime
@@ -19,13 +23,13 @@ extension CameraModel {
     /// 3.1: "No flash in Burst, for one photo or many"), not with a bracket on
     /// (`AVCapturePhotoBracketSettings` takes no flash; ``CaptureRequest/flashMode``), and not
     /// with the astro helper on, whose frames are taken without it as a burst's are
-    /// (`takeFrames`).
+    /// (`takeFrames`). Never in Video, where the shutter records.
     ///
     /// An interface shows the flash control and its state only while this is `true` (issue #92,
     /// docs/design/SETTING-SCOPE.md, 6). The person's choice (``LightModel/flashMode``) is kept
     /// and is used again in the other modes.
     public var shutterUsesFlash: Bool {
-        drive.mode != .burst && manual.bracket == nil && !bracketing.isFocusOn && !astro.isOn
+        !video.isOn && drive.mode != .burst && manual.bracket == nil && !bracketing.isFocusOn && !astro.isOn
     }
 
     /// The flash mode the shutter's next photo uses: ``LightModel/flashModeForCapture`` while

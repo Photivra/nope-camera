@@ -249,6 +249,22 @@
       "comment" : "Claim 15 in docs/research/privacy-claims.md. App Store is Apple's name. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "Apple Log 2 · HEVC" : {
+      "comment" : "Video format on the camera's format line: the Apple Log 2 curve in an HEVC file (issue #22). Names; don't translate them.",
+      "extractionState" : "manual"
+    },
+    "Apple Log 2 · ProRes" : {
+      "comment" : "Video format on the camera's format line: the Apple Log 2 curve in a ProRes file (issue #22). Apple's names; don't translate them.",
+      "extractionState" : "manual"
+    },
+    "Apple Log · HEVC" : {
+      "comment" : "Video format on the camera's format line: the Apple Log curve in an HEVC file (issue #22). Names; don't translate them.",
+      "extractionState" : "manual"
+    },
+    "Apple Log · ProRes" : {
+      "comment" : "Video format on the camera's format line: the Apple Log curve in a ProRes file (issue #22). Apple's names; don't translate them.",
+      "extractionState" : "manual"
+    },
     "Apple Watch Sends Only Commands" : {
       "comment" : "Honesty heading: the Apple Watch app exchanges only commands and short status with the phone. Apple Watch is Apple's product name.",
       "extractionState" : "manual"
@@ -548,6 +564,10 @@
     },
     "HEIF with some device processing" : {
       "comment" : "Format name of the next photo, spoken by VoiceOver in the viewfinder's value and the Photo Format chip's value and shown in the live readout, when the lens can't save RAW and the app saves the device's own HEIF instead (the no-RAW fallback). The device processes this photo, for example noise reduction and tone mapping, before the app gets it. HEIF is a file format name; it is not translated. Must not claim more than the English: say the photo is processed by the device; never call it RAW, unprocessed or one frame. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "HEVC · Processed" : {
+      "comment" : "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone) (issue #22). Never leave out \"Processed\". HEVC is a name; don't translate it.",
       "extractionState" : "manual"
     },
     "Hold the time since the device restarted and IDs for each photo, which can link your photos. Off: nothing visible changes." : {
@@ -850,6 +870,10 @@
       "comment" : "Processing note of a lens that can't save RAW: the app adds no processing to this lens's file, and what it does to copies developed from a RAW (no tone curve, issue #353). \"By default\": the Tone Curve with Styles setting can add a tone curve to styled copies. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-21. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "Nothing Recorded" : {
+      "comment" : "Title of the banner on the camera when a video recording didn't start (issue #22). A sentence under it says why. Honesty wording: says only that nothing was recorded.",
+      "extractionState" : "manual"
+    },
     "On: each photo keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below." : {
       "comment" : "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions and Standard File Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
@@ -874,6 +898,10 @@
       "comment" : "Sentence under \"Photo Not Saved\": a finished photo file contained a metadata detail that is not on the privacy list, or couldn't be checked, so the app saved nothing (issue #221). Honesty and privacy wording. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.",
       "extractionState" : "manual"
     },
+    "Photivra Nope Camera couldn't confirm that the video holds only the details you chose." : {
+      "comment" : "Sentence under \"Video Not Saved\": the finished video held a detail that is not on the privacy list, or couldn't be checked, so the app saved nothing (issue #22). Honesty and privacy wording. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.",
+      "extractionState" : "manual"
+    },
     "Photivra Nope Camera couldn't make a preview of this photo. The photo is saved in Photos." : {
       "comment" : "Sentence under No Preview in the Last Photo viewer when the app couldn't make a screen-size preview of the saved photo (the file couldn't be read for one), so only its small thumbnail is shown. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
@@ -884,6 +912,22 @@
     },
     "Photivra Nope Camera didn't change this file's picture." : {
       "comment" : "In the photo details, for a file the phone's camera processed (a lens without RAW): the app didn't change its picture. Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "Photivra Nope Camera isn't allowed to add videos to Photos. You can allow it in the Settings app." : {
+      "comment" : "Sentence under \"Video Not Saved\": the person hasn't allowed the app to add to their photo library (issue #22). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.",
+      "extractionState" : "manual"
+    },
+    "Photos couldn't add it." : {
+      "comment" : "Sentence under \"Video Not Saved\": the photo library reported an error while adding the video (issue #22). Photos is the name of the iOS app.",
+      "extractionState" : "manual"
+    },
+    "ProRes RAW" : {
+      "comment" : "Video format on the camera's format line (issue #22). ProRes RAW is Apple's name; don't translate it.",
+      "extractionState" : "manual"
+    },
+    "Recording Stopped" : {
+      "comment" : "Title of the banner on the camera when a video recording ended without the person stopping it (issue #22). Sentences under it say why and that what was recorded is saved.",
       "extractionState" : "manual"
     },
     "Removes the photos Photivra Nope Camera no longer holds from Last Photo. They stay in Photos." : {
@@ -1496,8 +1540,16 @@
       "comment" : "Format name of the next photo, spoken by VoiceOver and shown in the live readout, while RAW and both copies are saved. RAW, HEIF and JPEG are file format names. The copies are developed by the app from the same RAW frame. Must not claim more than the English: one frame; don't say the copies are RAW or unprocessed. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "Something else used the camera. What was recorded is saved." : {
+      "comment" : "Sentence under \"Recording Stopped\": iOS paused the camera, for example for a call or another app (issue #22, string VT22).",
+      "extractionState" : "manual"
+    },
     "Spread two fingers on the picture for the next longer lens, or pinch for the next wider one. Photivra Nope Camera never enlarges or crops the picture." : {
       "comment" : "Explains the Pinch setting. Longer and wider describe the phone's separate rear lenses, not a zoom range; never translate as zoom. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the photo and the picture on screen are never enlarged or cropped by a pinch.",
+      "extractionState" : "manual"
+    },
+    "Stabilized" : {
+      "comment" : "Last value on the camera's video format line while stabilization is on: the camera crops and warps each frame to steady it (issue #22, string VT15a).",
       "extractionState" : "manual"
     },
     "Standard File Tags" : {
@@ -1510,6 +1562,14 @@
     },
     "Stops the series before the next photo when the battery is at %@ or less and not charging." : {
       "comment" : "Explanation of the Stop When Battery Is Low switch in Interval Shooting (issue #213). The placeholder is the battery level formatted as a percentage, such as 10%. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "Storage is full. Free up space to record." : {
+      "comment" : "Sentence under \"Nothing Recorded\": the device has no room for a video (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Storage is full. What was recorded is saved. Free up space to record again." : {
+      "comment" : "Sentence under \"Recording Stopped\": the device ran out of room during the recording (issue #22, string VT19).",
       "extractionState" : "manual"
     },
     "Stored, not applied" : {
@@ -1588,6 +1648,14 @@
       "comment" : "Sentence under \"No Photo Taken\": the camera delivered a completely blank picture, so the app discarded it (issue #221, design string 406).",
       "extractionState" : "manual"
     },
+    "The camera stopped and left no video that can be played." : {
+      "comment" : "Sentence under \"Video Not Saved\": the camera reported an error and the file can't be played (issue #22).",
+      "extractionState" : "manual"
+    },
+    "The camera stopped by itself. What was recorded is saved." : {
+      "comment" : "Sentence under \"Recording Stopped\": the camera ended the recording without being asked to (issue #22).",
+      "extractionState" : "manual"
+    },
     "The camera wasn't ready for the bracket. Try again." : {
       "comment" : "Sentence under \"No Photos Taken\": the shutter was pressed with an exposure bracket on, but the camera had not yet measured the exposure the bracket's photos are planned around (for example just after switching lenses), so nothing was taken (issue #221, design string 410).",
       "extractionState" : "manual"
@@ -1598,6 +1666,18 @@
     },
     "The copy is not signed: a signature does not survive a change to the file." : {
       "comment" : "Under the summary's Signature row when the saved file was signed (issue #132, string 32). Must not claim more than the English. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "The device is too hot. What was recorded is saved. Let it cool before you record again." : {
+      "comment" : "Sentence under \"Recording Stopped\": the iPhone or iPad became too hot (issue #22, string VT21).",
+      "extractionState" : "manual"
+    },
+    "The drive isn't connected." : {
+      "comment" : "Sentence under \"Nothing Recorded\": the external drive chosen for recordings isn't connected (issue #22).",
+      "extractionState" : "manual"
+    },
+    "The drive was removed. What was recorded is on the drive." : {
+      "comment" : "Sentence under \"Recording Stopped\": the external drive the video was recorded to was disconnected (issue #22, string VT23).",
       "extractionState" : "manual"
     },
     "The files don't record the exposure." : {
@@ -1690,6 +1770,10 @@
       "comment" : "Footer of the first section of the About screen, under Built from Commit. GitHub is a product name; keep it unchanged. Must not claim more than the English: the commit is what the build recorded, not proof of what is installed. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "The video isn't signed: the signature couldn't be created." : {
+      "comment" : "Shown after a video was saved without a Content Credentials signature although signing is on (issue #22, string VT26). Honesty wording: never imply the video is signed.",
+      "extractionState" : "manual"
+    },
     "Themes change the app's colors only. Your photos are not changed. Night Mode keeps its own colors. Presets save the theme." : {
       "comment" : "Footer of the Appearance sheet. Night Mode is the switch that turns the screens red; Presets are the saved settings. Must not claim more than the English.",
       "extractionState" : "manual"
@@ -1726,6 +1810,10 @@
       "comment" : "Confirmation before sharing a photo as saved when its file holds where the photo was taken (issue #132, string 31b). Share and Cancel follow.",
       "extractionState" : "manual"
     },
+    "This lens can't record video." : {
+      "comment" : "Sentence under \"Nothing Recorded\": the lens in use has no video format the app offers (issue #22).",
+      "extractionState" : "manual"
+    },
     "This lens can't save RAW" : {
       "comment" : "Second line of the summary row Processed by this iPhone in the photo details: why the photo was processed. RAW is a file format name. Draft wording for the Honesty review.",
       "extractionState" : "manual"
@@ -1736,6 +1824,10 @@
     },
     "This version of the app can't save photos." : {
       "comment" : "Sentence under \"Photo Not Saved\": this build of the app has no way to save photos, for example a preview (issue #221).",
+      "extractionState" : "manual"
+    },
+    "This version of the app can't save videos." : {
+      "comment" : "Sentence under \"Video Not Saved\": this build of the app has no way to save videos, for example a preview (issue #22).",
       "extractionState" : "manual"
     },
     "This version of the app can't sign photos" : {
@@ -1776,6 +1868,22 @@
     },
     "Used only while Manual Controls are off. The camera keeps the shutter at least as fast as your choice while there is enough light, and uses a higher ISO to do it. In low light the shutter can be slower. Standard aims for a speed you can hold by hand." : {
       "comment" : "First paragraph of the Fast Shutter page in Settings. Manual Controls is the name of the app's button; use its translation. Standard is the name of the first choice. ISO is a standard name. Must not claim more than the English: the app sets a limit for the camera's auto exposure, which is lifted when there isn't enough light. Draft wording for the Honesty review (docs/design/SETTING-SCOPE.md). Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "Video Not Saved" : {
+      "comment" : "Title of the banner on the camera when a video was recorded but could not be saved (issue #22). A sentence under it says why. Honesty wording: says only that it was not saved.",
+      "extractionState" : "manual"
+    },
+    "Video saved and signed." : {
+      "comment" : "Announced by VoiceOver when a video was added to Photos with a Content Credentials signature (issue #22, string VT25). Honesty wording: says only that it was saved and signed.",
+      "extractionState" : "manual"
+    },
+    "Video Saved, Not Signed" : {
+      "comment" : "Title of the banner on the camera when a video was saved without the Content Credentials signature the person asked for (issue #22, string VT26). Honesty wording: never imply the video is signed.",
+      "extractionState" : "manual"
+    },
+    "Video saved." : {
+      "comment" : "Announced by VoiceOver when a video was added to Photos (issue #22, string VT24).",
       "extractionState" : "manual"
     },
     "Viewer status: Not signed" : {
@@ -1924,6 +2032,10 @@
     },
     "Without them, shadows and highlights come out wrong." : {
       "comment" : "Why the black and white levels are always saved. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "You left the camera. What was recorded is saved." : {
+      "comment" : "Sentence under \"Recording Stopped\": the app left the foreground, and nothing records in the background (issue #22, string VT22).",
       "extractionState" : "manual"
     },
     "Your Name and Copyright" : {

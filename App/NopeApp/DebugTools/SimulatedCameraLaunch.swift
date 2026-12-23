@@ -550,7 +550,8 @@ enum SimulatedCameraLaunch {
         case .manual, .astro, .manualFirstSaveOnly:
             guard stepsLight else {
                 return SimulatedCaptureBackend(
-                    permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses), capturePreference: NopeConfiguration.app.capture.preference)
+                    permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses),
+                    recordable: SimulatedVideo.recordable(manualLenses), capturePreference: NopeConfiguration.app.capture.preference)
             }
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses),

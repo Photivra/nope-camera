@@ -13,7 +13,8 @@ import SwiftUI
 /// The disc says what a press does (docs/design/BUILD-SPEC.md, 3.5): with the self-timer chosen
 /// and idle it shows the delay ("3" or "10") in black; while a series or countdown runs, the disc
 /// gives way to a stop square, because a press stops it. Its name stays "Take Photo"; the
-/// VoiceOver value says the mode (`shutterDriveValue(_:)`).
+/// VoiceOver value says the mode (`shutterDriveValue(_:)`). In Video it is the record button, with
+/// a name of its own (``name(for:)``).
 ///
 /// In burst mode it also reports when it goes down and comes up (`onPhase`), so holding it
 /// takes a burst (docs/design/BURST.md, 3.1). The disc shrinks while it is held, without
@@ -31,6 +32,19 @@ struct ShutterButton: View {
 
         /// A stop square: a series or countdown runs, and a press stops it.
         case stop
+
+        /// A red disc: in Video, a press starts a recording (docs/design/release-1.3.md,
+        /// section 2). In Night Mode it says "REC", since everything is red there.
+        case record
+
+        /// A red rounded square: a recording runs, and a press stops it.
+        case stopRecording
+
+        /// Whether the button records: its haptic is then the recording's own
+        /// (``RecordingFeedback``), not the press's.
+        var records: Bool {
+            self == .record || self == .stopRecording
+        }
     }
 
     /// Whether a photo can be taken now.
@@ -95,7 +109,7 @@ struct ShutterButton: View {
         Button {
             // The touch already reported its press, which took the photo or the burst.
             guard !pressWasReported else { return }
-            presses += 1
+            if !face.records { presses += 1 }
             action()
         } label: {
             // The style draws the ring and disc, since only it knows whether the shutter is held.
@@ -123,13 +137,28 @@ struct ShutterButton: View {
         // The shutter goes away with the finger down (a fold or unfold, a layout that rebuilds
         // it): its touch ends with it (issue #101).
         .onDisappear { endTouch(.cancelled) }
-        .accessibilityLabel(Text("Take Photo", bundle: .module, comment: "VoiceOver and Voice Control name of the shutter button."))
+        .accessibilityLabel(Self.name(for: face))
         .accessibilityShowsLargeContentViewer {
             Label {
-                Text("Take Photo", bundle: .module, comment: "VoiceOver and Voice Control name of the shutter button.")
+                Self.name(for: face)
             } icon: {
-                Image(systemName: "camera.circle")
+                Image(systemName: face.records ? "record.circle" : "camera.circle")
             }
+        }
+    }
+
+    /// The button's name for VoiceOver, Voice Control and the Large Content Viewer.
+    ///
+    /// - Parameter face: What the disc shows.
+    /// - Returns: "Take Photo", or in Video "Record" or "Stop Recording".
+    static func name(for face: Face) -> Text {
+        switch face {
+        case .photo, .timer, .stop:
+            Text("Take Photo", bundle: .module, comment: "VoiceOver and Voice Control name of the shutter button.")
+        case .record:
+            Text(verbatim: VideoText.recordButtonName(.idle))
+        case .stopRecording:
+            Text(verbatim: VideoText.recordButtonName(.starting))
         }
     }
 
@@ -298,6 +327,22 @@ struct ShutterStyle: ButtonStyle {
         case .stop:
             RoundedRectangle(cornerRadius: NopeRadius.small / 2)
                 .fill(color)
+                .frame(width: ShutterButton.stopSide, height: ShutterButton.stopSide)
+        case .record:
+            Circle().fill(isEnabled ? NopeColor.recording : color)
+                .frame(width: NopeSize.shutterDisc, height: NopeSize.shutterDisc)
+                .overlay {
+                    if isNightMode {
+                        Text(verbatim: VideoText.rec)
+                            .font(NopeFont.status)
+                            .foregroundStyle(NopeColor.nightInkDark)
+                            .minimumScaleFactor(0.5)
+                            .accessibilityHidden(true)
+                    }
+                }
+        case .stopRecording:
+            RoundedRectangle(cornerRadius: NopeRadius.small / 2)
+                .fill(isEnabled ? NopeColor.recording : color)
                 .frame(width: ShutterButton.stopSide, height: ShutterButton.stopSide)
         }
     }

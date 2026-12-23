@@ -1162,6 +1162,28 @@ complete protection makes a file unwritable and unreadable while the device is l
 would split every pair the Lock Screen camera takes, or that finishes saving after the screen
 locks, into two photos.
 
+### Video (issue #22)
+
+`CameraModel.video` (`VideoModel`) holds the mode, the settings, the plan and the recording's
+state; an interface sends `CameraIntent.video` and reads them. `VideoPlan` works out one recording
+from the person's settings, the lens and the storage; the camera is configured with it, the format
+line shows it, and the file is made with it.
+
+```
+ CameraModel ── VideoRequest(lens, plan) ──► VideoCaptureBackend
+   │                                          AVFoundationCaptureBackend / SystemVideo
+   │                                          (AVCaptureMovieFileOutput, tmp/NopeRecording)
+   ▼
+ recordingFinished(RecordedMovie) ──► RecordingSaver (NopeCore)
+   1. MovieReader reads every box of the file; MovieAllowlist says what may be there
+   2. MovieLibrary (PhotoKitMovieLibrary) moves the file into Photos, add-only
+   3. any failure: nothing is saved, the file is deleted and the reason is shown
+```
+
+The app passes `VideoConfig.options` and the saver in `NopeApp.makeModel()`, and
+`FollowsVideoSettings` sends the person's settings to the camera. The Lock Screen camera passes
+neither, so it has no Video.
+
 ### Picture styles (issue #362)
 
 The person's `.cube` styles (plan `docs/plans/1.2.0-picture-styles.md`) are package logic in

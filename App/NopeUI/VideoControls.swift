@@ -1,0 +1,359 @@
+import NopeCore
+import SwiftUI
+
+/// The Photo and Video button (decision V27; docs/design/release-1.3.md, section 1): round, in
+/// Switch Camera's size and style, after it in the lens row. Its symbol and name say what a tap
+/// does. Shown only while `VideoModel.offersModeButton` is `true`.
+///
+/// Dimmed while a recording, a series or a photo is under way
+/// (`CameraModel.cameraModeChangeBlocker`), with the reason as its VoiceOver hint.
+struct CameraModeButton: View {
+    /// How the button is drawn for its place on the camera.
+    enum Presentation: Equatable {
+        /// The symbol in a 44-point circle: the lens row and the column.
+        case icon
+
+        /// A full-width row with its name: the scrolling layout at accessibility text sizes.
+        case row
+    }
+
+    /// The camera.
+    let model: CameraModel
+
+    /// How the button is drawn.
+    let presentation: Presentation
+
+    /// Creates the button.
+    ///
+    /// - Parameters:
+    ///   - model: The camera.
+    ///   - presentation: How it is drawn for its place.
+    init(model: CameraModel, presentation: Presentation = .icon) {
+        self.model = model
+        self.presentation = presentation
+    }
+
+    /// The button's accessibility identifier.
+    static let identifier = "cameraModeButton"
+
+    /// The symbol: the mode a tap changes to.
+    ///
+    /// - Parameter mode: The mode the camera is in.
+    /// - Returns: An SF Symbol's name.
+    static func systemImage(in mode: CameraMode) -> String {
+        switch mode {
+        case .photo: "video"
+        case .video: "camera"
+        }
+    }
+
+    /// The button.
+    var body: some View {
+        let blocker = model.cameraModeChangeBlocker
+        styled
+            .disabled(blocker != nil)
+            .accessibilityHint(VideoText.hint(for: blocker) ?? Text(verbatim: ""))
+            .accessibilityIdentifier(Self.identifier)
+            .sensoryFeedback(NopeHaptic.cameraModeChanged, trigger: model.video.mode)
+            .onChange(of: model.video.mode) { _, mode in
+                AccessibilityNotification.Announcement(VideoText.name(of: mode)).post()
+            }
+    }
+
+    /// The button in the style of its presentation.
+    @ViewBuilder private var styled: some View {
+        let name = Text(verbatim: VideoText.switchName(in: model.video.mode))
+        let image = Self.systemImage(in: model.video.mode)
+        switch presentation {
+        case .icon:
+            Button(action: change) {
+                Label { name } icon: { Image(systemName: image) }
+                    .labelStyle(.iconOnly)
+                    .font(.title3)
+            }
+            .buttonStyle(NopeIconButtonStyle())
+            .accessibilityShowsLargeContentViewer {
+                Label { name } icon: { Image(systemName: image) }
+            }
+        case .row:
+            Button(action: change) {
+                CameraRowLabel(name: name, value: nil, systemImage: image)
+            }
+            .buttonStyle(NopeTileStyle(isOn: false, minHeight: NopeSize.scrollingRowButton))
+        }
+    }
+
+    /// Changes to the other mode.
+    private func change() {
+        let model = model
+        let mode: CameraMode = model.video.isOn ? .photo : .video
+        Task { await model.send(.video(.setMode(mode))) }
+    }
+}
+
+/// The lens row while the camera offers Photo and Video: Manual Controls, the lens buttons, Switch
+/// Camera and the Photo and Video button, placed by ``VideoLensRow``.
+struct VideoLensRowLayout: Layout {
+    /// Creates the layout. It holds no state.
+    init() {}
+
+    /// The row's size: the proposed width, or the controls' own with the smallest gaps when none is
+    /// proposed; the tallest control's height.
+    ///
+    /// - Parameters:
+    ///   - proposal: The proposed size.
+    ///   - subviews: The four controls.
+    ///   - cache: Unused.
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let natural = sizes.map(\.width).reduce(0, +) + VideoLensRow.smallestGap * CGFloat(max(sizes.count - 1, 0))
+        return CGSize(width: proposal.width ?? natural, height: sizes.map(\.height).max() ?? 0)
+    }
+
+    /// Places the controls.
+    ///
+    /// - Parameters:
+    ///   - bounds: The row's frame.
+    ///   - proposal: The proposed size.
+    ///   - subviews: The four controls.
+    ///   - cache: Unused.
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let widths = subviews.map { $0.sizeThatFits(.unspecified).width }
+        guard widths.count == 4 else { return }
+        let origins = VideoLensRow.origins(
+            manual: widths[0], lenses: widths[1], flip: widths[2], mode: widths[3], width: bounds.width)
+        for (subview, origin) in zip(subviews, origins) {
+            subview.place(at: CGPoint(x: bounds.minX + origin, y: bounds.midY), anchor: .leading, proposal: .unspecified)
+        }
+    }
+}
+
+/// The format line, in the shooting modes' place in Video (docs/design/release-1.3.md, section 3):
+/// what the camera is configured to record, from `VideoModel.plan`, so it always agrees with the
+/// file. It wraps rather than truncating.
+struct VideoFormatLine: View {
+    /// What the camera is configured to record, or `nil` before it runs.
+    let plan: VideoPlan?
+
+    /// Whether it lies on the picture, on a backing of its own.
+    let isOnPicture: Bool
+
+    /// Creates the line.
+    ///
+    /// - Parameters:
+    ///   - plan: What the camera is configured to record, or `nil`.
+    ///   - isOnPicture: Whether it lies on the picture.
+    init(plan: VideoPlan?, isOnPicture: Bool = false) {
+        self.plan = plan
+        self.isOnPicture = isOnPicture
+    }
+
+    /// The line, or nothing before the camera runs.
+    var body: some View {
+        if let plan {
+            if isOnPicture {
+                line(plan)
+                    .padding(.horizontal, NopeSpace.s)
+                    .frame(minHeight: NopeSize.pill)
+                    .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
+            } else {
+                line(plan)
+            }
+        }
+    }
+
+    /// The line's text.
+    ///
+    /// - Parameter plan: What the camera is configured to record.
+    private func line(_ plan: VideoPlan) -> some View {
+        Text(verbatim: VideoText.formatLine(plan))
+            .font(NopeFont.status)
+            .foregroundStyle(NopeColor.label)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("videoFormatLine")
+    }
+}
+
+/// Where a recording stands, in the format status's place in Video: a red dot, "REC" and the
+/// elapsed time while recording, "Saving video…" after it, otherwise nothing
+/// (docs/design/release-1.3.md, section 2).
+struct RecordingStatusView: View {
+    /// The recording.
+    let state: RecordingState
+
+    /// Creates the view.
+    ///
+    /// - Parameter state: The recording.
+    init(state: RecordingState) {
+        self.state = state
+    }
+
+    /// The status, on its solid backing.
+    var body: some View {
+        switch state {
+        case .recording(let start):
+            // The one second tick runs only while recording (AGENTS.md, "Battery").
+            TimelineView(.periodic(from: Self.firstTick(since: start), by: 1)) { _ in
+                clock(RecordingClockTime.elapsed(since: start, now: .now))
+            }
+        case .stopping, .saving:
+            VideoText.saving
+                .font(NopeFont.status)
+                .modifier(RecordingStatusBacking())
+                .accessibilityIdentifier("savingVideo")
+        case .idle, .starting, .saved, .failed:
+            EmptyView()
+        }
+    }
+
+    /// The date the recording started on the wall clock, so the ticks fall on its whole seconds.
+    ///
+    /// - Parameter start: When it started, on the monotonic clock.
+    /// - Returns: The date.
+    private static func firstTick(since start: ContinuousClock.Instant) -> Date {
+        let elapsed = start.duration(to: .now).components
+        return .now.addingTimeInterval(-(Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18))
+    }
+
+    /// The dot, "REC" and the time, one element for VoiceOver, which reads the time when asked and
+    /// not every second.
+    ///
+    /// - Parameter elapsed: The elapsed time.
+    private func clock(_ elapsed: Duration) -> some View {
+        HStack(spacing: NopeSpace.xs) {
+            Circle()
+                .fill(NopeColor.recording)
+                .frame(width: NopeSpace.s, height: NopeSpace.s)
+            Text(verbatim: VideoText.rec)
+            Text(verbatim: RecordingClockTime.shown(elapsed))
+                .monospacedDigit()
+        }
+        .font(NopeFont.status)
+        .modifier(RecordingStatusBacking())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(VideoText.recording)
+        .accessibilityValue(Text(verbatim: RecordingClockTime.spoken(elapsed)))
+        .accessibilityAddTraits(.updatesFrequently)
+        .accessibilityIdentifier("recordingClock")
+    }
+}
+
+/// The solid backing of ``RecordingStatusView``.
+private struct RecordingStatusBacking: ViewModifier {
+    /// The content on its backing.
+    ///
+    /// - Parameter content: The words.
+    func body(content: Content) -> some View {
+        content
+            .foregroundStyle(NopeColor.label)
+            .padding(.horizontal, NopeSpace.s)
+            .frame(minHeight: NopeSize.pill)
+            .nopeBackground(.backing, in: Capsule())
+    }
+}
+
+/// The red frame around the picture while recording, seen from a distance (decision V25;
+/// docs/design/release-1.3-ux.md, F6). Never part of the recording, and it doesn't blink.
+struct RecordingFrame: View {
+    /// Whether the window is a regular size, as on iPad.
+    let isRegularSize: Bool
+
+    /// Whether Increase Contrast is on.
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// Creates the frame.
+    ///
+    /// - Parameter isRegularSize: Whether the window is a regular size.
+    init(isRegularSize: Bool) {
+        self.isRegularSize = isRegularSize
+    }
+
+    /// The frame's width: 4 points on iPhone, 6 on iPad, 2 more with Increase Contrast.
+    ///
+    /// - Parameters:
+    ///   - isRegularSize: Whether the window is a regular size.
+    ///   - increaseContrast: Whether Increase Contrast is on.
+    /// - Returns: The width, in points.
+    static func width(isRegularSize: Bool, increaseContrast: Bool) -> CGFloat {
+        (isRegularSize ? 6 : 4) + (increaseContrast ? 2 : 0)
+    }
+
+    /// The frame, inside the picture's edge.
+    var body: some View {
+        Rectangle()
+            .strokeBorder(
+                NopeColor.recording, lineWidth: Self.width(isRegularSize: isRegularSize, increaseContrast: contrast == .increased))
+            .accessibilityIgnoresInvertColors()
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
+    }
+}
+
+/// The banner for a recording's result, where one is needed (``RecordingNotice``). It stays until
+/// it is dismissed or the next recording starts.
+struct RecordingBanner: View {
+    /// The camera.
+    let model: CameraModel
+
+    /// Creates the banner.
+    ///
+    /// - Parameter model: The camera.
+    init(model: CameraModel) {
+        self.model = model
+    }
+
+    /// The banner, or nothing.
+    var body: some View {
+        if let notice = RecordingNotice(model.video.state) {
+            NoticeBanner(severity: notice.severity, title: notice.title, sentence: notice.sentence) {
+                let model = model
+                Task { await model.send(.video(.dismissResult)) }
+            }
+            .accessibilityIdentifier("recordingBanner")
+        }
+    }
+}
+
+/// The haptics and announcements of a recording: its start, its stop and its save.
+struct RecordingFeedback: ViewModifier {
+    /// The recording.
+    let state: RecordingState
+
+    /// Creates the feedback.
+    ///
+    /// - Parameter state: The recording.
+    init(state: RecordingState) {
+        self.state = state
+    }
+
+    /// Whether the camera is recording now.
+    private var isRecording: Bool {
+        if case .recording = state { true } else { false }
+    }
+
+    /// The content with the feedback attached.
+    ///
+    /// - Parameter content: The camera.
+    func body(content: Content) -> some View {
+        content
+            .sensoryFeedback(NopeHaptic.recordingChanged, trigger: isRecording)
+            .onChange(of: isRecording) { _, isOn in
+                AccessibilityNotification.Announcement(isOn ? VideoText.started : VideoText.stopped).post()
+            }
+            .sensoryFeedback(trigger: state) { _, new in
+                switch new {
+                case .saved: NopeHaptic.saved
+                case .failed: NopeHaptic.notSaved
+                case .idle, .starting, .recording, .stopping, .saving: nil
+                }
+            }
+            .onChange(of: state) { _, new in
+                // A result with a banner is announced by the banner.
+                guard case .saved(let recording) = new, RecordingNotice(new) == nil else { return }
+                var announcement = AttributedString(VideoText.saved(recording.signature))
+                announcement.accessibilitySpeechAnnouncementPriority = .low
+                AccessibilityNotification.Announcement(announcement).post()
+            }
+    }
+}

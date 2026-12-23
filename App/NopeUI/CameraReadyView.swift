@@ -372,8 +372,13 @@ struct CameraReadyView: View {
 
     /// What the shutter's disc shows: a stop square while a series runs (not a burst the
     /// shutter holds, which ends when it comes up), the self-timer's delay while Timer is
-    /// chosen, otherwise the plain disc.
+    /// chosen, otherwise the plain disc. In Video, the record button's two states.
     private var shutterFace: ShutterButton.Face {
+        if model.video.isOn {
+            // While a recording is being finished the button is dimmed, and what it does next is
+            // start one.
+            return model.video.state.isActive && model.video.state != .stopping ? .stopRecording : .record
+        }
         if isSeriesRunning, model.drive.burstProgress?.start != .held { return .stop }
         if !model.astro.isOn, case .timer(let delay) = model.drive.mode { return .timer(seconds: delay.seconds) }
         return .photo
@@ -542,6 +547,7 @@ struct CameraReadyView: View {
         .onChange(of: presentsOwnSheet) { _, isPresenting in presentsSheet(isPresenting) }
         // Keep Screen On is used only while no sheet is over the camera (SeriesScreen).
         .preference(key: CameraCoveredPreference.self, value: presentsOwnSheet)
+        .modifier(RecordingFeedback(state: model.video.state))
         .task { await recordCaptureResults() }
         .task(id: model.pendingPhoto?.number) { await announceSlowSave() }
         // A failed photo goes with its message, whichever way the message closes (decision 9).
@@ -741,7 +747,7 @@ struct CameraReadyView: View {
             if LiveAidsPanel.isShown(model) {
                 LiveAidsPanel(model: model, settings: settings)
             }
-            modeCards
+            if !model.video.isOn { modeCards }
             CameraHints(model: model, showsSteadyHint: $showsSteadyHint)
             if showsControls, showsExposureDial {
                 AutoExposureDial(model: model) { showsExposureDial = false }
@@ -750,7 +756,14 @@ struct CameraReadyView: View {
             if showsControls {
                 manualControlsButton(.row)
                 LensRows(lenses: lenses, selectedID: model.selectedLensID) { select($0) }
-                driveStrip(.rows)
+                if model.video.offersModeButton {
+                    CameraModeButton(model: model, presentation: .row)
+                }
+                if model.video.isOn {
+                    VideoFormatLine(plan: model.video.plan)
+                } else {
+                    driveStrip(.rows)
+                }
                 if model.manual.isEnabled {
                     ManualControlsList(model: model)
                     ManualToolsButton(openControl: $openControl, showsManualTools: $showsManualTools, showsName: true)
@@ -810,6 +823,10 @@ struct CameraReadyView: View {
             VStack(spacing: NopeSpace.xs) {
                 thumbnailOrShowControls
                 Spacer(minLength: 0)
+                if showsControls, model.video.offersModeButton {
+                    CameraModeButton(model: model)
+                        .excludedFromCleanViewSwipe(in: swipeEdges)
+                }
                 if showsControls, let flip = flipTarget {
                     CameraFlipButton(isFrontInUse: isFrontInUse) { select(flip) }
                         .excludedFromCleanViewSwipe(in: swipeEdges)
@@ -855,8 +872,13 @@ struct CameraReadyView: View {
     /// The format status; in clean view only its warning, the "Processed" marker, stays. When the
     /// person turns the marker off in Settings (issue #80) it names the processed file instead,
     /// and VoiceOver still says it is processed (``FormatChip``).
+    ///
+    /// In Video its place shows the recording: the clock, or that the video is being saved
+    /// (``RecordingStatusView``); the format line says what is recorded.
     @ViewBuilder private var formatChip: some View {
-        if let format = model.captureFormat,
+        if model.video.isOn || model.video.state == .saving {
+            RecordingStatusView(state: model.video.state)
+        } else if let format = model.captureFormat,
             FormatChip.isShown(for: format, showsControls: showsControls, showsProcessedMarker: settings.showsProcessedMarker)
         {
             FormatChip(
@@ -891,7 +913,7 @@ struct CameraReadyView: View {
                     .padding(.horizontal, NopeSpace.m)
                     // The gap from the spare height, and the 2 points the lift took from above.
                     .padding(.bottom, stackedRowGap + lift)
-                driveStrip(rotation.isSideways ? .symbols : .words)
+                driveStripOrFormatLine
                     .frame(maxWidth: .infinity, minHeight: NopeSize.driveRow)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { driveStripHeight = $0 }
                     .padding(.horizontal, NopeSpace.m)
@@ -899,15 +921,60 @@ struct CameraReadyView: View {
         }
     }
 
+    /// The drive strip, or in Video the format line in its place. While the iPhone is on its side
+    /// the format line is on the picture, turned with the status (``pillsAndDriveMode``), and its
+    /// place stays empty.
+    @ViewBuilder private var driveStripOrFormatLine: some View {
+        if !model.video.isOn {
+            driveStrip(rotation.isSideways ? .symbols : .words)
+        } else if rotation.isSideways {
+            Color.clear.frame(height: 1)
+        } else {
+            VideoFormatLine(plan: model.video.plan)
+        }
+    }
+
     /// Manual Controls at the leading end, the lens group centered over the shutter, Switch
     /// Camera at the trailing end. When the words don't fit, as with larger text, Manual Controls
     /// shows its letter instead (A or M), as it does sideways.
-    private var lensRow: some View {
-        ViewThatFits(in: .horizontal) {
-            if !rotation.isSideways {
-                lensRow(manualPresentation: .capsule)
+    ///
+    /// While the camera offers Photo and Video, Manual Controls always shows its letter
+    /// (decision V28), and the Photo and Video button ends the row (decision V27).
+    @ViewBuilder private var lensRow: some View {
+        if model.video.offersModeButton {
+            VideoLensRowLayout {
+                manualControlsButton(.letter)
+                lensButtons
+                flipButtonOrNothing
+                CameraModeButton(model: model)
+                    .uprightUnit()
+                    .excludedFromCleanViewSwipe(in: swipeEdges)
             }
-            lensRow(manualPresentation: .letter)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                if !rotation.isSideways {
+                    lensRow(manualPresentation: .capsule)
+                }
+                lensRow(manualPresentation: .letter)
+            }
+        }
+    }
+
+    /// The lens buttons of the lens row.
+    private var lensButtons: some View {
+        LensButtons(lenses: LensButtons.shown(lenses, selected: model.selectedLens), selectedID: shownLensID) { select($0) }
+            .excludedFromCleanViewSwipe(in: swipeEdges)
+    }
+
+    /// Switch Camera in the lens row, or a view with no size on a device without it, so the row's
+    /// layout always has the same number of parts.
+    @ViewBuilder private var flipButtonOrNothing: some View {
+        if let flip = flipTarget {
+            CameraFlipButton(isFrontInUse: isFrontInUse) { select(flip) }
+                .uprightUnit()
+                .excludedFromCleanViewSwipe(in: swipeEdges)
+        } else {
+            Color.clear.frame(width: 0, height: 0)
         }
     }
 
@@ -917,15 +984,8 @@ struct CameraReadyView: View {
     private func lensRow(manualPresentation: ManualControlsButton.Presentation) -> some View {
         CenteredRowLayout(spacing: NopeSpace.xs) {
             manualControlsButton(manualPresentation)
-            LensButtons(lenses: LensButtons.shown(lenses, selected: model.selectedLens), selectedID: shownLensID) { select($0) }
-                .excludedFromCleanViewSwipe(in: swipeEdges)
-            if let flip = flipTarget {
-                CameraFlipButton(isFrontInUse: isFrontInUse) { select(flip) }
-                    .uprightUnit()
-                    .excludedFromCleanViewSwipe(in: swipeEdges)
-            } else {
-                Color.clear.frame(width: 0, height: 0)
-            }
+            lensButtons
+            flipButtonOrNothing
         }
     }
 
@@ -1241,7 +1301,9 @@ struct CameraReadyView: View {
                                 // While a series runs the switch can't change the mode, so it is
                                 // set aside and the running card takes its place, 8 points above
                                 // the picture's lower edge (decision 107 (a)).
-                                if showsControls, !isSeriesUnderWay {
+                                if showsControls, model.video.isOn {
+                                    VideoFormatLine(plan: model.video.plan, isOnPicture: true)
+                                } else if showsControls, !isSeriesUnderWay {
                                     driveStrip(.backedWords)
                                         .transition(.opacity)
                                 }
@@ -1305,7 +1367,9 @@ struct CameraReadyView: View {
             if showsStatePillsBesideQ {
                 StatePillRow(pills: showsControls ? StatePills.current(context) : StatePills.cleanView(context))
             }
-            if showsControls, rotation.isSideways {
+            if showsControls, rotation.isSideways, model.video.isOn {
+                VideoFormatLine(plan: model.video.plan, isOnPicture: true)
+            } else if showsControls, rotation.isSideways {
                 DriveModePill(
                     word: DriveWord.selected(mode: model.drive.mode, isAstroOn: model.astro.isOn, isBracketOn: model.isBracketOn),
                     isAstroOn: model.astro.isOn)
@@ -1330,7 +1394,7 @@ struct CameraReadyView: View {
                     AutoExposureDial(model: model) { showsExposureDial = false }
                 }
             }
-            modeCards
+            if !model.video.isOn { modeCards }
             pictureStyleHint
             guideCard
             if showsControls, model.manual.isEnabled, !hidesReadouts {
@@ -1381,7 +1445,8 @@ struct CameraReadyView: View {
     ///
     /// - Parameter step: The direction.
     private func stepPictureStyle(_ step: PictureStyleStep) {
-        guard let pictureStyles else { return }
+        // Not in Video, where no style is applied yet (docs/plans/1.3.0.md, group VP).
+        guard !model.video.isOn, let pictureStyles else { return }
         let library = pictureStyles.library
         switch PictureStyleSwipe.outcome(
             of: step, library: library, current: settings.save.chosenPictureStyle, showsHint: showsNoPictureStyleHint && settings.save.showsPictureStyleSwipeHint)
@@ -1441,6 +1506,7 @@ struct CameraReadyView: View {
                 tryAgain: { Task { await model.send(.capture) } },
                 dismiss: { self.bannerError = nil }, failedBracket: model.failedBracket, saveFailures: model.saveFailures)
         }
+        RecordingBanner(model: model)
         CameraPhotosNotOpenedBanner()  // Photos couldn't be opened (issue #148).
     }
 
@@ -1472,6 +1538,12 @@ struct CameraReadyView: View {
             }
         }
         .clipped()
+        .overlay {
+            if case .recording = model.video.state, model.video.settings.showsRedFrame {
+                RecordingFrame(
+                    isRegularSize: CameraLayout.isRegularSize(horizontal: horizontalSizeClass, vertical: verticalSizeClass))
+            }
+        }
         .contentShape(.rect)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { swipeEdges.pictureTop = $0 }
     }
@@ -1546,7 +1618,7 @@ struct CameraReadyView: View {
     /// in the middle and the lock button (issue #68, "VoiceOver viewfinder actions").
     @ViewBuilder private var viewfinderActions: some View {
         // The swipe's equal path (plan 4.4): Next Style and Previous Style, while a style is on.
-        if let pictureStyles, !pictureStyles.library.enabledStyles.isEmpty {
+        if !model.video.isOn, let pictureStyles, !pictureStyles.library.enabledStyles.isEmpty {
             Button { stepPictureStyle(.next) } label: { PictureStyleText.nextStyle }
             Button { stepPictureStyle(.previous) } label: { PictureStyleText.previousStyle }
         }
@@ -1619,6 +1691,12 @@ struct CameraReadyView: View {
     /// and how they are made (``FormatChip/spokenName(for:savedFormats:)``).
     private var viewfinderDescription: Text {
         guard let lens = model.selectedLens, let format = model.captureFormat else { return Text(verbatim: "") }
+        if model.video.isOn {
+            guard let plan = model.video.plan else { return Text(verbatim: "") }
+            return Text(
+                verbatim: Self.viewfinderSentence(
+                    lensName: LensName.string(for: lens), formatName: VideoText.formatValues(plan).joined(separator: ", ")))
+        }
         let formatName = FormatChip.spokenName(
             for: format, savedFormats: settings.selectedFormats(deviceSupportsBayerRAW: format.isBayerRAW))
         return Text(verbatim: Self.viewfinderSentence(lensName: LensName.string(for: lens), formatName: formatName))

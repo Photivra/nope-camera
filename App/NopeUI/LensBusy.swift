@@ -7,9 +7,10 @@ import SwiftUI
 ///
 /// While ``blocker`` is not `nil`, every lens control except the lens in use is disabled at once
 /// and stays where it is; nothing is hidden or moved. Since 1.2.0 the disabled controls keep
-/// their normal look (``isDrawnDimmed`` is `false` for every blocker; issue #303, the
-/// maintainer's decision of 2026-12-15): they ignore taps and are reported as unavailable to
-/// assistive technologies, and only the shutter shows that a photo or series is in progress.
+/// their normal look during a photo or a series (issue #303, the maintainer's decision of
+/// 2026-12-15): they ignore taps and are reported as unavailable to assistive technologies, and
+/// only the shutter shows that a photo or series is in progress. While a video is recorded, which
+/// can take minutes, they are drawn dimmed (decision V26).
 /// Switch Camera keeps its selected look while a front lens is in use (issue #295).
 struct LensBusyState: Equatable {
     /// Why the lens can't be changed (`CameraModel.lensChangeBlocker`), or `nil` when it can.
@@ -30,18 +31,21 @@ struct LensBusyState: Equatable {
         blocker != nil
     }
 
-    /// Whether the disabled controls are drawn with the disabled look: never, whatever the
-    /// blocker (issue #303). Before 1.2.0 a series dimmed them at once and a photo after half a
-    /// second.
+    /// Whether the disabled controls are drawn with the disabled look: only while a video is
+    /// recorded (decision V26), never for photos (issue #303).
     var isDrawnDimmed: Bool {
-        false
+        blocker == .recording
     }
 
     /// The VoiceOver hint of a disabled lens control: the reason during a countdown, burst,
-    /// interval series or astro run, the sentence presets use; `nil` otherwise (a single photo
-    /// is read as "dimmed" only).
+    /// interval series or astro run, the sentence presets use, and while a video is recorded;
+    /// `nil` otherwise (a single photo is read as "dimmed" only).
     var hint: Text? {
-        blocker == .runningSeries ? Self.takingPhotosHint : nil
+        switch blocker {
+        case .runningSeries: Self.takingPhotosHint
+        case .recording: VideoText.lensHint
+        case .takingPhoto, .comparing, nil: nil
+        }
     }
 
     /// "The camera is taking photos. Try again when it's done."
@@ -60,8 +64,8 @@ extension EnvironmentValues {
     /// Whether a disabled custom button is drawn with the disabled look: the disabled color on
     /// the dimmed fill (``NopeControlAppearance/disabled(isSelected:idleFill:isNightMode:increaseContrast:isOverPicture:)``),
     /// never an opacity. `true` by default; the lens controls set it to
-    /// ``LensBusyState/isDrawnDimmed``, `false`, so they are disabled but drawn as before
-    /// (``NopeDrawnEnabled``; issue #303).
+    /// ``LensBusyState/isDrawnDimmed``, so that they are disabled but drawn as before, except
+    /// while a video is recorded (``NopeDrawnEnabled``; issue #303).
     @Entry var drawsDisabledDimmed = true
 }
 

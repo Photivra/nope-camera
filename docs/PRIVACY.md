@@ -30,6 +30,16 @@ for any user-facing claim comes from
   access can't read the library. Location ("while using the app" only,
   `NSLocationWhenInUseUsageDescription`) is asked for only when the person turns on the Location
   switch, and never in the background (see "Location").
+  Microphone access (`NSMicrophoneUsageDescription`) is asked for only when the camera first
+  changes to Video with Sound on, never in Photo and never with Sound off; without it, videos are
+  recorded without sound (issue #22).
+- **Videos (1.3.0, in development; issue #22):** a recording is written to a file in the app's own
+  temporary folder `tmp/NopeRecording`, because a video doesn't fit in memory. The file can't be
+  opened by anything once it is closed and the device is locked (`completeUnlessOpen`). When the
+  recording ends, every box and metadata item of the file is read back against the video
+  allowlist (`MovieAllowlist`); a file that holds anything else, or can't be read, isn't saved and
+  the camera says so. A saved recording is moved into Photos with add-only access. Whatever
+  happens, no file is kept, and the folder is emptied when the app is next opened.
 - **Photos:** each photo's files are built in memory with metadata from the allowlist (below),
   read back and checked, and added to Photos with add-only access. A RAW and its HEIF (or JPEG)
   are one Photos asset: the DNG is the main resource and the processed file the alternate, as

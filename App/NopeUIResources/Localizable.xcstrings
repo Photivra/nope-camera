@@ -28,6 +28,10 @@
       "comment" : "A frame in Bracket Settings that the lens can't give: the exposure offset it will have, such as \"+2 EV\", then the one asked for, such as \"+4\".",
       "extractionState" : "manual"
     },
+    "%lld fps" : {
+      "comment" : "Frame rate on the camera's video format line, such as 30 fps: frames per second (issue #22).",
+      "extractionState" : "manual"
+    },
     "%lld frames were not at their planned focus" : {
       "comment" : "Focus bracket card after the series: how many frames the lens reported at a focus position other than the one planned. The frames are saved.",
       "extractionState" : "manual",
@@ -118,6 +122,14 @@
     },
     "%lld photos saved" : {
       "comment" : "Burst card on the camera after a burst: how many photos it saved, at least 2.\nCard on the camera after an exposure bracket or a burst: how many separate photos were saved to the photo library.",
+      "extractionState" : "manual"
+    },
+    "1080p" : {
+      "comment" : "Video size on the camera's format line: 1920 by 1080 pixels (issue #22).",
+      "extractionState" : "manual"
+    },
+    "4K" : {
+      "comment" : "Video size on the camera's format line: 3840 by 2160 pixels (issue #22).",
       "extractionState" : "manual"
     },
     "A preset holds every setting: photos, privacy, camera, the app's colors, and the lens, exposure and drive mode. A preset that includes Location still asks for location access." : {
@@ -403,6 +415,42 @@
     "Burst, slow." : {
       "comment" : "VoiceOver value of the shutter in burst mode at the Slow speed: up to 2 photos a second while the shutter is held.",
       "extractionState" : "manual"
+    },
+    "Camera mode: Photo" : {
+      "comment" : "Announced by VoiceOver when the camera has changed to taking photos (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo"
+          }
+        }
+      }
+    },
+    "Camera mode: Video" : {
+      "comment" : "Announced by VoiceOver when the camera has changed to recording video (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
+          }
+        }
+      }
+    },
+    "Camera modes: Camera" : {
+      "comment" : "Heading on the Shooting Modes page in Settings, over the choice of what the camera offers: Photo and Video, Photo Only or Video Only (issue #22, string VT94).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera"
+          }
+        }
+      }
     },
     "Camera paused to save battery. Tap to resume." : {
       "comment" : "Shown over the viewfinder when the camera paused after a while without a touch or a photo (design string 190). A touch anywhere resumes it and takes no photo. Must not claim more than the English: don't say a button resumes it.",
@@ -704,6 +752,10 @@
       "comment" : "Settings search: where a camera control is. Astro is a switch at the head of Interval Shooting, the sheet the Interval word in the row above the shutter opens.",
       "extractionState" : "manual"
     },
+    "Open Gate" : {
+      "comment" : "Video size on the camera's format line: the sensor's whole 4:3 picture (issue #22). The usual term in film making; keep it if your language does.",
+      "extractionState" : "manual"
+    },
     "Open Help" : {
       "comment" : "Link at the end of the Quick Start guide's last page: closes the guide and opens Help's home page. Help is the name of the app's user manual.",
       "extractionState" : "manual"
@@ -738,6 +790,14 @@
     },
     "Photo after %@" : {
       "comment" : "What the shutter will do with Timer selected; the placeholder is a duration such as \"3 seconds\", formatted by the system.",
+      "extractionState" : "manual"
+    },
+    "Photo and Video" : {
+      "comment" : "Choice on the Shooting Modes page in Settings: the camera takes photos and records video, with a button to switch (issue #22, string VT94).",
+      "extractionState" : "manual"
+    },
+    "Photo Only" : {
+      "comment" : "Choice on the Shooting Modes page in Settings: the camera only takes photos (issue #22, string VT94).",
       "extractionState" : "manual"
     },
     "Photos Couldn't Be Opened" : {
@@ -840,6 +900,26 @@
       "comment" : "Name of the short guide to the camera: its title, the rows in Settings and on Help's home page that open it, and the small card on the camera that offers it. Replaces \"How to Use nope.\" and the card's \"How to use nope.\".",
       "extractionState" : "manual"
     },
+    "REC" : {
+      "comment" : "Shown beside the elapsed time while a video is being recorded, and on the record button in Night Mode: the usual short mark for recording on cameras (issue #22). Keep it very short.",
+      "extractionState" : "manual"
+    },
+    "Record" : {
+      "comment" : "VoiceOver and Voice Control name of the shutter button in Video: a press starts recording a video (issue #22). A verb.",
+      "extractionState" : "manual"
+    },
+    "Recording" : {
+      "comment" : "VoiceOver name of the clock shown while a video is being recorded; its value is the elapsed time (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Recording started." : {
+      "comment" : "Announced by VoiceOver when a video recording has started (issue #22, string VT5).",
+      "extractionState" : "manual"
+    },
+    "Recording stopped." : {
+      "comment" : "Announced by VoiceOver when a video recording has stopped (issue #22, string VT6).",
+      "extractionState" : "manual"
+    },
     "Rename Style" : {
       "comment" : "Title of the alert that renames a picture style.",
       "extractionState" : "manual"
@@ -850,6 +930,10 @@
     },
     "Resumes the camera. Doesn't take a photo." : {
       "comment" : "VoiceOver hint of the message shown when the camera paused after a while without use (design string 190). Must not claim more than the English: the touch only resumes the camera.",
+      "extractionState" : "manual"
+    },
+    "Saving video…" : {
+      "comment" : "Shown on the camera after a recording stopped, while the video is checked and added to Photos (issue #22, string VT71).",
       "extractionState" : "manual"
     },
     "Search Help for “%@”" : {
@@ -1128,6 +1212,18 @@
       "comment" : "VoiceOver and Voice Control name of Stop while an interval series runs.",
       "extractionState" : "manual"
     },
+    "Stop Recording" : {
+      "comment" : "VoiceOver and Voice Control name of the shutter button while a video is being recorded: a press stops the recording (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Stop recording to change lenses." : {
+      "comment" : "VoiceOver hint of a dimmed lens button while a video is being recorded (issue #22, string VT4).",
+      "extractionState" : "manual"
+    },
+    "Stop recording to switch to Photo." : {
+      "comment" : "VoiceOver hint of the dimmed button that switches between Photo and Video, while a video is being recorded (issue #22, string VT3).",
+      "extractionState" : "manual"
+    },
     "Stop When Battery Is Low" : {
       "comment" : "Switch in Interval Shooting: the series stops before the next photo when the battery is nearly empty and not charging (issue #213).",
       "extractionState" : "manual"
@@ -1150,6 +1246,14 @@
     },
     "Switch Camera turns to the front cameras and back. On the front, tap a lens to choose between them." : {
       "comment" : "Page 4 of the Quick Start guide, on a device with one rear lens and two front cameras (such as some iPads). Switch Camera is the name of the round button with arrows; use its translation.",
+      "extractionState" : "manual"
+    },
+    "Switch to Photo" : {
+      "comment" : "VoiceOver and Voice Control name of the round button on the camera that changes from recording video to taking photos (issue #22, string VT1).",
+      "extractionState" : "manual"
+    },
+    "Switch to Video" : {
+      "comment" : "VoiceOver and Voice Control name of the round button on the camera that changes from taking photos to recording video (issue #22, string VT2).",
       "extractionState" : "manual"
     },
     "Table size not supported: %lld." : {
@@ -1414,6 +1518,10 @@
     },
     "Turn off Night Mode to choose custom colors." : {
       "comment" : "Shown under the two custom color rows of the Appearance sheet while Night Mode (the red screens) is on, when the rows can't be used.",
+      "extractionState" : "manual"
+    },
+    "Video Only" : {
+      "comment" : "Choice on the Shooting Modes page in Settings: the camera only records video (issue #22, string VT94).",
       "extractionState" : "manual"
     },
     "Viewer facts: Details" : {

@@ -259,7 +259,8 @@ final class SystemVideo: @unchecked Sendable {
     /// - Parameter reason: What was refused: a fixed text, never a value.
     /// - Returns: The error to throw.
     private func refused(_ reason: StaticString) -> CaptureError {
-        logger.error("Video: \(String(describing: reason), privacy: .private)")
+        let text = reason.description
+        logger.error("Video: \(text, privacy: .private)")
         return .configurationFailed
     }
 

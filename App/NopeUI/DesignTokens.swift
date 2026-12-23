@@ -672,6 +672,12 @@ enum NopeColor {
     /// nearest red that passes.
     static var destructive: Color { Color(.sRGB, red: 1, green: 0x71 / 255, blue: 0x69 / 255) }
 
+    /// System red (`#FF453A` in the dark appearance, 6.2:1 on black): the record button's disc, the
+    /// dot beside "REC" and the red frame, always with a shape or word that says the same
+    /// (docs/design/release-1.3.md, section 2). Red in every theme until the themes can recolor it
+    /// (docs/design/release-1.3-ux.md, F5).
+    static var recording: Color { .red }
+
     /// Pure sRGB red (`#FF0000`, 5.25:1 on black): night mode's one color.
     static var night: Color { Color(.sRGB, red: 1, green: 0, blue: 0) }
 
@@ -1269,6 +1275,12 @@ enum NopeHaptic {
 
     /// A photo wasn't saved.
     static var notSaved: SensoryFeedback { .error }
+
+    /// A recording started, or stopped.
+    static var recordingChanged: SensoryFeedback { .impact }
+
+    /// The camera changed between Photo and Video.
+    static var cameraModeChanged: SensoryFeedback { .selection }
 
     /// The lens changed.
     static var lensChanged: SensoryFeedback { .selection }

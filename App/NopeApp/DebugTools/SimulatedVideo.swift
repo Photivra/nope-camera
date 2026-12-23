@@ -1,0 +1,52 @@
+#if DEBUG
+// Debug-only: Video on the simulated camera, for the UI tests. Compiled only in the Debug
+// configuration.
+
+import Foundation
+import NopeCore
+
+/// Lets the simulated camera record (issue #22): launch with ``argument`` beside
+/// `-NopeSimulatedCamera manual`. Without it a simulated camera has no Video, so the other UI tests
+/// see the camera as it was.
+enum SimulatedVideo {
+    /// The launch argument: `-NopeSimulatedVideo`.
+    static let argument = "-NopeSimulatedVideo"
+
+    /// What the lenses can record: Apple Log in HEVC and standard video at 4K on the rear lenses,
+    /// standard video alone on a front one.
+    ///
+    /// - Parameter lenses: The scenario's lenses.
+    /// - Returns: The options, or none without the launch argument.
+    static func recordable(_ lenses: [Lens]) -> VideoCapabilities {
+        guard ProcessInfo.processInfo.arguments.contains(argument) else { return .none }
+        let size = PhotoDimensions(width: 3840, height: 2160)
+        let standard = VideoFormatOption(
+            format: .standard, resolution: .uhd4K, dimensions: size, frameRates: [24, 30, 60], supportsStabilization: true)
+        let log = VideoFormatOption(format: .appleLogHEVC, resolution: .uhd4K, dimensions: size, frameRates: [24, 30])
+        let options = lenses.map { ($0.id, $0.kind == .front ? [standard] : [log, standard]) }
+        return VideoCapabilities(options: Dictionary(uniqueKeysWithValues: options))
+    }
+}
+
+/// Saves a simulated recording: deletes its file and reports it saved. Nothing touches the
+/// Simulator's photo library.
+struct SimulatedRecordingSaver: RecordingSaving {
+    /// Creates the saver. It holds no state.
+    init() {}
+
+    /// Deletes the file and reports the recording as saved, unsigned as signing was off.
+    ///
+    /// - Parameters:
+    ///   - movie: The recording.
+    ///   - plan: What was recorded.
+    ///   - end: Why it ended.
+    ///   - settings: Unused.
+    /// - Returns: What was saved.
+    func save(_ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings)
+        async throws(RecordingError) -> SavedRecording
+    {
+        try? FileManager.default.removeItem(at: movie.url)
+        return SavedRecording(duration: movie.duration, byteCount: movie.byteCount, plan: plan, end: end, signature: .off)
+    }
+}
+#endif

@@ -1,0 +1,298 @@
+import Foundation
+import NopeCore
+import SwiftUI
+
+/// The words of Video on the camera and in Settings (issue #22; docs/design/release-1.3.md,
+/// sections 1 to 3 and 8). What a recording is and how it went are claims, so they live in
+/// `Honesty.xcstrings`.
+enum VideoText {
+    // MARK: - The mode
+
+    /// The Photo and Video button's name: what a tap does (strings VT1 and VT2).
+    ///
+    /// - Parameter mode: The mode the camera is in.
+    /// - Returns: "Switch to Video" in Photo, "Switch to Photo" in Video.
+    static func switchName(in mode: CameraMode) -> String {
+        switch mode {
+        case .photo:
+            String(localized: "Switch to Video", bundle: .module, comment: "VoiceOver and Voice Control name of the round button on the camera that changes from taking photos to recording video (issue #22, string VT2).")
+        case .video:
+            String(localized: "Switch to Photo", bundle: .module, comment: "VoiceOver and Voice Control name of the round button on the camera that changes from recording video to taking photos (issue #22, string VT1).")
+        }
+    }
+
+    /// The mode's name, announced after it changed.
+    ///
+    /// - Parameter mode: The mode the camera is in now.
+    /// - Returns: "Photo" or "Video".
+    static func name(of mode: CameraMode) -> String {
+        switch mode {
+        case .photo:
+            String(localized: "Camera mode: Photo", defaultValue: "Photo", bundle: .module, comment: "Announced by VoiceOver when the camera has changed to taking photos (issue #22).")
+        case .video:
+            String(localized: "Camera mode: Video", defaultValue: "Video", bundle: .module, comment: "Announced by VoiceOver when the camera has changed to recording video (issue #22).")
+        }
+    }
+
+    /// Why the Photo and Video button is dimmed, or `nil` when it isn't or a photo is only being
+    /// taken, which ends by itself in a moment.
+    ///
+    /// - Parameter blocker: Why the mode can't change.
+    /// - Returns: The hint.
+    static func hint(for blocker: CameraModeChangeBlocker?) -> Text? {
+        switch blocker {
+        case .recording:
+            Text("Stop recording to switch to Photo.", bundle: .module, comment: "VoiceOver hint of the dimmed button that switches between Photo and Video, while a video is being recorded (issue #22, string VT3).")
+        case .runningSeries: LensBusyState.takingPhotosHint
+        case .takingPhoto, .comparing, nil: nil
+        }
+    }
+
+    /// The title of Settings › Shooting Modes › Camera (string VT94).
+    static let offerTitle = Text(
+        LocalizedStringResource(
+            "Camera modes: Camera", defaultValue: "Camera", bundle: SettingsText.bundle,
+            comment: "Heading on the Shooting Modes page in Settings, over the choice of what the camera offers: Photo and Video, Photo Only or Video Only (issue #22, string VT94)."))
+
+    /// The name of one choice of what the camera offers (string VT94).
+    ///
+    /// - Parameter offer: The choice.
+    /// - Returns: Its name.
+    static func name(of offer: CameraModeOffer) -> Text {
+        switch offer {
+        case .photoAndVideo:
+            Text("Photo and Video", bundle: .module, comment: "Choice on the Shooting Modes page in Settings: the camera takes photos and records video, with a button to switch (issue #22, string VT94).")
+        case .photoOnly:
+            Text("Photo Only", bundle: .module, comment: "Choice on the Shooting Modes page in Settings: the camera only takes photos (issue #22, string VT94).")
+        case .videoOnly:
+            Text("Video Only", bundle: .module, comment: "Choice on the Shooting Modes page in Settings: the camera only records video (issue #22, string VT94).")
+        }
+    }
+
+    // MARK: - The record button and the clock
+
+    /// The record button's name.
+    ///
+    /// - Parameter state: The recording.
+    /// - Returns: "Record" or "Stop Recording".
+    static func recordButtonName(_ state: RecordingState) -> String {
+        state.isActive
+            ? String(localized: "Stop Recording", bundle: .module, comment: "VoiceOver and Voice Control name of the shutter button while a video is being recorded: a press stops the recording (issue #22).")
+            : String(localized: "Record", bundle: .module, comment: "VoiceOver and Voice Control name of the shutter button in Video: a press starts recording a video (issue #22). A verb.")
+    }
+
+    /// "REC", beside the elapsed time and on the record button in Night Mode.
+    static var rec: String {
+        String(localized: "REC", bundle: .module, comment: "Shown beside the elapsed time while a video is being recorded, and on the record button in Night Mode: the usual short mark for recording on cameras (issue #22). Keep it very short.")
+    }
+
+    /// "Recording", the clock's spoken name.
+    static var recording: Text {
+        Text("Recording", bundle: .module, comment: "VoiceOver name of the clock shown while a video is being recorded; its value is the elapsed time (issue #22).")
+    }
+
+    /// "Saving video…" (string VT71).
+    static var saving: Text {
+        Text("Saving video…", bundle: .module, comment: "Shown on the camera after a recording stopped, while the video is checked and added to Photos (issue #22, string VT71).")
+    }
+
+    /// Announced when a recording starts (string VT5).
+    static var started: String {
+        String(localized: "Recording started.", bundle: .module, comment: "Announced by VoiceOver when a video recording has started (issue #22, string VT5).")
+    }
+
+    /// Announced when a recording stops (string VT6).
+    static var stopped: String {
+        String(localized: "Recording stopped.", bundle: .module, comment: "Announced by VoiceOver when a video recording has stopped (issue #22, string VT6).")
+    }
+
+    /// Why a lens button is dimmed while recording (string VT4).
+    static var lensHint: Text {
+        Text("Stop recording to change lenses.", bundle: .module, comment: "VoiceOver hint of a dimmed lens button while a video is being recorded (issue #22, string VT4).")
+    }
+
+    // MARK: - The format line
+
+    /// A format's name on the format line. Standard video always says that it is processed (V39).
+    ///
+    /// - Parameter format: The format.
+    /// - Returns: The name with its codec.
+    static func name(of format: VideoFormat) -> String {
+        switch format {
+        case .proResRAW:
+            String(localized: "ProRes RAW", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line (issue #22). ProRes RAW is Apple's name; don't translate it.")
+        case .appleLog2ProRes:
+            String(localized: "Apple Log 2 · ProRes", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log 2 curve in a ProRes file (issue #22). Apple's names; don't translate them.")
+        case .appleLog2HEVC:
+            String(localized: "Apple Log 2 · HEVC", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log 2 curve in an HEVC file (issue #22). Names; don't translate them.")
+        case .appleLogProRes:
+            String(localized: "Apple Log · ProRes", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log curve in a ProRes file (issue #22). Apple's names; don't translate them.")
+        case .appleLogHEVC:
+            String(localized: "Apple Log · HEVC", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log curve in an HEVC file (issue #22). Names; don't translate them.")
+        case .standard:
+            String(localized: "HEVC · Processed", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone) (issue #22). Never leave out \"Processed\". HEVC is a name; don't translate it.")
+        }
+    }
+
+    /// A size's name on the format line.
+    ///
+    /// - Parameter resolution: The size.
+    /// - Returns: Its name.
+    static func name(of resolution: VideoResolution) -> String {
+        switch resolution {
+        case .openGate:
+            String(localized: "Open Gate", bundle: .module, comment: "Video size on the camera's format line: the sensor's whole 4:3 picture (issue #22). The usual term in film making; keep it if your language does.")
+        case .uhd4K:
+            String(localized: "4K", bundle: .module, comment: "Video size on the camera's format line: 3840 by 2160 pixels (issue #22).")
+        case .hd1080:
+            String(localized: "1080p", bundle: .module, comment: "Video size on the camera's format line: 1920 by 1080 pixels (issue #22).")
+        }
+    }
+
+    /// The values of the format line, in order: the format, the size, the frame rate, and
+    /// "Stabilized" only while stabilization is on (string VT15a).
+    ///
+    /// - Parameter plan: What the camera is configured to record.
+    /// - Returns: The values.
+    static func formatValues(_ plan: VideoPlan) -> [String] {
+        var values = [
+            name(of: plan.format), name(of: plan.option.resolution),
+            String(localized: "\(plan.frameRate) fps", bundle: .module, comment: "Frame rate on the camera's video format line, such as 30 fps: frames per second (issue #22)."),
+        ]
+        if plan.stabilizes {
+            values.append(
+                String(localized: "Stabilized", table: "Honesty", bundle: .module, comment: "Last value on the camera's video format line while stabilization is on: the camera crops and warps each frame to steady it (issue #22, string VT15a)."))
+        }
+        return values
+    }
+
+    /// The format line, such as "Apple Log · ProRes · 4K · 30 fps": a row of separate values, not a
+    /// sentence.
+    ///
+    /// - Parameter plan: What the camera is configured to record.
+    /// - Returns: The line.
+    static func formatLine(_ plan: VideoPlan) -> String {
+        formatValues(plan).joined(separator: " · ")
+    }
+
+    // MARK: - Results
+
+    /// The banner's title for a recording that didn't start or wasn't saved.
+    ///
+    /// - Parameter error: What went wrong.
+    /// - Returns: The title.
+    static func title(for error: RecordingError) -> String {
+        switch error {
+        case .notRunning, .noFormat, .driveNotConnected, .storageFull, .startFailed:
+            String(localized: "Nothing Recorded", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video recording didn't start (issue #22). A sentence under it says why. Honesty wording: says only that nothing was recorded.")
+        case .recordingFailed, .metadataNotAllowed, .photosAccessDenied, .saveFailed, .savingUnavailable:
+            String(localized: "Video Not Saved", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was recorded but could not be saved (issue #22). A sentence under it says why. Honesty wording: says only that it was not saved.")
+        }
+    }
+
+    /// Why a recording didn't start or wasn't saved, and what to do where something helps.
+    ///
+    /// - Parameter error: What went wrong.
+    /// - Returns: One or two sentences.
+    static func sentence(for error: RecordingError) -> String {
+        switch error {
+        case .notRunning: CaptureMessages.sentence(for: .notRunning)
+        case .startFailed: CaptureMessages.sentence(for: .captureFailed)
+        case .noFormat:
+            String(localized: "This lens can't record video.", table: "Honesty", bundle: .module, comment: "Sentence under \"Nothing Recorded\": the lens in use has no video format the app offers (issue #22).")
+        case .driveNotConnected:
+            String(localized: "The drive isn't connected.", table: "Honesty", bundle: .module, comment: "Sentence under \"Nothing Recorded\": the external drive chosen for recordings isn't connected (issue #22).")
+        case .storageFull:
+            String(localized: "Storage is full. Free up space to record.", table: "Honesty", bundle: .module, comment: "Sentence under \"Nothing Recorded\": the device has no room for a video (issue #22).")
+        case .recordingFailed:
+            String(localized: "The camera stopped and left no video that can be played.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": the camera reported an error and the file can't be played (issue #22).")
+        case .metadataNotAllowed:
+            String(localized: "Photivra Nope Camera couldn't confirm that the video holds only the details you chose.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": the finished video held a detail that is not on the privacy list, or couldn't be checked, so the app saved nothing (issue #22). Honesty and privacy wording. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
+        case .photosAccessDenied:
+            String(localized: "Photivra Nope Camera isn't allowed to add videos to Photos. You can allow it in the Settings app.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": the person hasn't allowed the app to add to their photo library (issue #22). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
+        case .saveFailed:
+            String(localized: "Photos couldn't add it.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": the photo library reported an error while adding the video (issue #22). Photos is the name of the iOS app.")
+        case .savingUnavailable:
+            String(localized: "This version of the app can't save videos.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": this build of the app has no way to save videos, for example a preview (issue #22).")
+        }
+    }
+
+    /// Why a saved recording ended, when the person didn't end it (strings VT19 to VT23).
+    ///
+    /// - Parameter end: Why it ended.
+    /// - Returns: The sentences under "Recording Stopped", or `nil` when the person stopped it.
+    static func sentence(for end: RecordingEnd) -> String? {
+        switch end {
+        case .person: nil
+        case .leftForeground:
+            String(localized: "You left the camera. What was recorded is saved.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the app left the foreground, and nothing records in the background (issue #22, string VT22).")
+        case .interrupted:
+            String(localized: "Something else used the camera. What was recorded is saved.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": iOS paused the camera, for example for a call or another app (issue #22, string VT22).")
+        case .tooHot:
+            String(localized: "The device is too hot. What was recorded is saved. Let it cool before you record again.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the iPhone or iPad became too hot (issue #22, string VT21).")
+        case .storageFull:
+            String(localized: "Storage is full. What was recorded is saved. Free up space to record again.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the device ran out of room during the recording (issue #22, string VT19).")
+        case .driveDisconnected:
+            String(localized: "The drive was removed. What was recorded is on the drive.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the external drive the video was recorded to was disconnected (issue #22, string VT23).")
+        case .cameraStopped:
+            String(localized: "The camera stopped by itself. What was recorded is saved.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the camera ended the recording without being asked to (issue #22).")
+        }
+    }
+
+    /// "The signature couldn't be created.": a video saved unsigned although signing is on.
+    static var notSigned: String {
+        String(localized: "The video isn't signed: the signature couldn't be created.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without a Content Credentials signature although signing is on (issue #22, string VT26). Honesty wording: never imply the video is signed.")
+    }
+
+    /// Announced when a video is saved and nothing needs a banner (strings VT24 and VT25).
+    ///
+    /// - Parameter signature: Whether it is signed.
+    /// - Returns: The announcement.
+    static func saved(_ signature: RecordingSignature) -> String {
+        switch signature {
+        case .signed:
+            String(localized: "Video saved and signed.", table: "Honesty", bundle: .module, comment: "Announced by VoiceOver when a video was added to Photos with a Content Credentials signature (issue #22, string VT25). Honesty wording: says only that it was saved and signed.")
+        case .off, .failed:
+            String(localized: "Video saved.", table: "Honesty", bundle: .module, comment: "Announced by VoiceOver when a video was added to Photos (issue #22, string VT24).")
+        }
+    }
+}
+
+/// The banner a finished recording needs, or none: for a failure, a recording the person didn't
+/// stop, and a missing signature, which is always stated (issue #1).
+struct RecordingNotice: Equatable {
+    /// How serious it is.
+    let severity: NoticeSeverity
+
+    /// What happened.
+    let title: String
+
+    /// Why, and what to do.
+    let sentence: String
+
+    /// Works out the notice.
+    ///
+    /// - Parameter state: The recording.
+    /// - Returns: `nil` while there is nothing to say.
+    init?(_ state: RecordingState) {
+        switch state {
+        case .failed(let error, _):
+            severity = .failure
+            title = VideoText.title(for: error)
+            sentence = VideoText.sentence(for: error)
+        case .saved(let recording):
+            let isUnsigned = recording.signature == .failed
+            let end = VideoText.sentence(for: recording.end)
+            guard end != nil || isUnsigned else { return nil }
+            severity = .warning
+            title =
+                end == nil
+                ? String(localized: "Video Saved, Not Signed", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved without the Content Credentials signature the person asked for (issue #22, string VT26). Honesty wording: never imply the video is signed.")
+                : String(localized: "Recording Stopped", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video recording ended without the person stopping it (issue #22). Sentences under it say why and that what was recorded is saved.")
+            // Two whole sentences, each complete on its own.
+            sentence = [end, isUnsigned ? VideoText.notSigned : nil].compactMap(\.self).joined(separator: " ")
+        case .idle, .starting, .recording, .stopping, .saving:
+            return nil
+        }
+    }
+}

@@ -1,0 +1,54 @@
+import NopeCore
+import SwiftUI
+
+/// Gives the camera the person's Photo or Video mode and their video settings, keeps the mode the
+/// camera was left in, and asks iOS for time to finish a recording when the app leaves the
+/// foreground (issue #22).
+///
+/// The camera waits for a photo, series or recording in progress before it applies a change
+/// (`VideoIntent`).
+struct FollowsVideoSettings: ViewModifier {
+    /// The camera model.
+    let model: CameraModel
+
+    /// The person's settings.
+    let settings: NopeSettings
+
+    /// Whether the mode is remembered: never for the Lock Screen camera, which leaves the app's
+    /// record alone.
+    let storesMode: Bool
+
+    /// Whether the app is in the foreground.
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// The time to finish a recording after leaving the foreground.
+    @State private var backgroundTime = SystemBackgroundTime()
+
+    /// Whether a recording still has to be finished, checked or saved.
+    private var isFinishing: Bool {
+        model.video.state.isActive || model.video.state == .saving
+    }
+
+    /// The camera screen, following the settings.
+    ///
+    /// - Parameter content: The camera screen.
+    func body(content: Content) -> some View {
+        content
+            // The offer first: it decides whether the remembered mode may be used.
+            .task(id: settings.cameraModeOffer) { await model.send(.video(.setOffer(settings.cameraModeOffer))) }
+            .task(id: settings.video) { await model.send(.video(.setSettings(settings.video))) }
+            .task(id: settings.cameraMode) { await model.send(.video(.setMode(settings.cameraMode))) }
+            .onChange(of: model.video.mode) { _, mode in
+                if storesMode, settings.cameraMode != mode { settings.setCameraMode(mode) }
+            }
+            // Leaving the camera stops the recording; what was recorded is still finished and
+            // saved, in the limited time iOS gives (not a background mode; AGENTS.md, "Battery").
+            .onChange(of: scenePhase == .background && isFinishing) { _, needsTime in
+                if needsTime {
+                    _ = backgroundTime.beginBackgroundTime {}
+                } else {
+                    backgroundTime.endBackgroundTime()
+                }
+            }
+    }
+}

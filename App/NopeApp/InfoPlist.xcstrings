@@ -49,6 +49,18 @@
         }
       }
     },
+    "NSMicrophoneUsageDescription" : {
+      "comment" : "Microphone permission prompt, shown the first time the camera changes to Video while Sound is on. Keep \"nope.\" unchanged: it is the app's name. Must not claim more than the English. Draft for the Honesty review.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nope. records sound with your videos. It is saved only in the video file."
+          }
+        }
+      }
+    },
     "NSPhotoLibraryAddUsageDescription" : {
       "comment" : "Photos add-only permission prompt. Keep \"nope.\" unchanged: it is the app's name.",
       "extractionState" : "manual",
