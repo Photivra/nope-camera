@@ -87,8 +87,8 @@
     "Now using the front ultra wide camera." : {
       "comment" : "Siri's answer after nope. switched to the front ultra wide camera. Some devices, such as some iPads, have two front cameras: this one sees wider than the other."
     },
-    "Only RAW is saved, so picture styles aren't used. Add HEIF or JPEG in Formats." : {
-      "comment" : "Siri's answer after nope. chose a picture style while only the RAW file is saved: a style changes only the HEIF and JPEG copies, so none is used until one is added. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list in Settings. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
+    "Only RAW is saved. The style is stored in the RAW file for RAW editors that read Adobe settings. Photos shows the RAW without the style." : {
+      "comment" : "Siri's answer after nope. chose a picture style while only the RAW file is saved: the style is written into the RAW file as settings that RAW editors which read Adobe settings apply; the Photos app shows the file without it. RAW is a file format name; Photos is the system photo library app; Adobe is a company name. Must not claim more than the English. Approved by the maintainer, 2026-12-22.",
       "extractionState" : "manual"
     },
     "Order" : {

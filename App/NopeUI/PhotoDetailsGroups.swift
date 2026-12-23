@@ -391,8 +391,9 @@ struct SensorSection: View {
 /// Files (group 4): one row for each file, with its size, pixels, bit depth and, for a developed
 /// copy, color space and quality; directly under a RAW file that holds one, its preview for file
 /// browsers, with the preview's share in the RAW file's size and the explanation as the group's
-/// footer (issue #131; docs/design/release-1.1.md, section 19); then how a RAW and a copy were
-/// added to Photos.
+/// footer (issue #131; docs/design/release-1.1.md, section 19); under a RAW file that holds the
+/// picture style as settings, a row that says so (issue #362); then how a RAW and a copy were added
+/// to Photos.
 struct FilesSection: View {
     /// The details.
     let details: PhotoDetails
@@ -417,6 +418,10 @@ struct FilesSection: View {
                         .accessibilityLabel(Self.spokenRow(of: preview))
                         .accessibilityIdentifier("details.preview")
                 }
+                if file.storesPictureStyle {
+                    DetailRow(title: Self.styleTitle, value: Self.styleValue, note: Self.styleNote)
+                        .accessibilityIdentifier("details.pictureStyle")
+                }
             }
             if let pairing = details.inPhotos {
                 DetailRow(title: Text("In Photos", tableName: "Honesty", bundle: .module, comment: "Row in the photo details: how the files were added to the Photos app. Photos is the system photo library app. Draft wording for the Honesty review."), value: Self.pairing(pairing))
@@ -432,6 +437,15 @@ struct FilesSection: View {
 
     /// The preview row's title (string 145).
     static let previewTitle = Text("Preview for file browsers", tableName: "Honesty", bundle: .module, comment: "Row in the photo details, under the RAW file: the small JPEG picture inside the RAW file that Finder, Files and other file browsers show as its thumbnail. Name it as a preview, never as the photo. Draft wording for the Honesty review (issue #131).")
+
+    /// The title of the row that says the RAW file holds the picture style (issue #362).
+    static let styleTitle = Text("Picture style", tableName: "Honesty", bundle: .module, comment: "Row in the photo details, under the RAW file: the RAW file holds the person's picture style (their own .cube color look) as settings. Draft, awaiting the maintainer's approval.")
+
+    /// How the RAW file holds it: as settings.
+    static let styleValue = Text("Stored as settings", tableName: "Honesty", bundle: .module, comment: "Value of the Picture style row in the photo details: the style is in the RAW file as settings for RAW editors, not applied to the RAW data. Draft, awaiting the maintainer's approval.")
+
+    /// What the settings do, and that the RAW data stays as it was.
+    static let styleNote = Text("A RAW editor can apply them or turn them off. The RAW data is not changed.", tableName: "Honesty", bundle: .module, comment: "Note under the Picture style row in the photo details. \"Them\" is the settings that hold the style. RAW is a file format name. Must not claim more than the English. Draft, awaiting the maintainer's approval.")
 
     /// The footer under the files when the RAW file holds a preview (string 146).
     static let previewExplanation = Text("The preview is a small processed picture that Photivra Nope Camera makes from the same RAW data, so Finder and Files can show a thumbnail. The RAW data is not changed by it.", tableName: "Honesty", bundle: .module, comment: "Footer in the photo details when the RAW file holds a preview for file browsers. the app makes the preview from the RAW data; the RAW data itself stays as the camera recorded it. Finder and Files are Apple app names. Draft wording for the Honesty review (issue #131).")

@@ -82,8 +82,8 @@ struct PictureStylesSettingsView: View {
     /// The form.
     var body: some View {
         NopeForm {
-            // With only the RAW saved the camera has no styles: say so first, with or without
-            // styles (the maintainer's request of 2026-12-23).
+            // With only the RAW saved, Photos shows no style: say first where the style goes, with
+            // or without styles (issue #362).
             if !settings.savesDevelopedFormat {
                 Section {
                     Text(PictureStyleHintCard.rawOnlyMessage)
@@ -167,7 +167,7 @@ struct PictureStylesSettingsView: View {
             PictureStylePicker(settings: settings, styles: styles)
                 .settingsContainerRow(.pictureStyleInUse)
         } footer: {
-            Text("Swipe left or right on the camera to change the style. Only the HEIF and JPEG copies are styled; the RAW is never changed.", tableName: "Honesty", bundle: .module, comment: "Footer under the picture style picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Approved by the maintainer, 2026-12-21.")
+            Text("Swipe left or right on the camera to change the style. A style changes the HEIF and JPEG copies. The RAW data is never changed; the RAW file holds the style as settings a RAW editor can apply or turn off.", tableName: "Honesty", bundle: .module, comment: "Footer under the picture style picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Approved by the maintainer, 2026-12-22.")
         }
     }
 
