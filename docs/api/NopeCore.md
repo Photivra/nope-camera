@@ -39495,6 +39495,21 @@ The sample entry codes of a codec.
   422 HQ and `aprn`/`aprh` for ProRes RAW and ProRes RAW HQ (Apple's ProRes sample types,
   `kCMVideoCodecType_AppleProResRAW` and `...RAWHQ`).
 
+## `MovieAllowlist/compressorNames`
+
+public (SPI, not promised), declared in `Sources/NopeCore/MovieAllowlist.swift`
+
+```swift
+var compressorNames: Set<String>
+```
+
+The names an encoder may write into a picture's sample entry
+(``MovieInventory/SampleEntry/compressorName``); an entry without a name always passes. The
+name is free text, so one that isn't listed fails the check.
+
+**Assumption:** these are the codecs' names as Core Media writes them, not yet read from a
+file an iPhone recorded; device check VS1 confirms or corrects them.
+
 ## `MovieAllowlist/entryExtensions`
 
 public (SPI, not promised), declared in `Sources/NopeCore/MovieAllowlist.swift`
@@ -39504,6 +39519,20 @@ var entryExtensions: Set<String>
 ```
 
 The boxes inside a sample entry.
+
+## `MovieAllowlist/handlerNames`
+
+public (SPI, not promised), declared in `Sources/NopeCore/MovieAllowlist.swift`
+
+```swift
+var handlerNames: Set<String>
+```
+
+The names a handler may carry (``MovieInventory/handlerNames``). A handler's name is free
+text, so one that isn't listed fails the check.
+
+**Assumption:** these are the names Core Media gives its handlers, not yet read from a file
+an iPhone recorded; device check VS1 confirms or corrects them.
 
 ## `MovieAllowlist/handlers`
 
@@ -41424,6 +41453,16 @@ case unexpectedItem(String)
 ```
 
 A metadata item that isn't on the list, by key.
+
+## `MovieViolation/unexpectedName(_:)`
+
+public (SPI, not promised), declared in `Sources/NopeCore/MovieAllowlist.swift`
+
+```swift
+case unexpectedName(String)
+```
+
+A handler or an encoder carries a name that isn't on the list, by that name.
 
 ## `MovieViolation/unexpectedText(_:)`
 
@@ -56042,6 +56081,20 @@ Creates the places for a recording's copies.
 
 - Parameter drive: The drive's identifier and storage, or `nil` on the device.
 
+## `RecordingFiles/mayHaveRoom(for:)`
+
+internal, declared in `Sources/NopeCore/RecordingSaver.swift`
+
+```swift
+func mayHaveRoom(for byteCount: Int) async -> Bool
+```
+
+Whether the drive has room for a copy, as far as it says.
+
+- Parameter byteCount: The copy's size, in bytes.
+- Returns: `false` only when the drive says that less is free. `true` on the device, and for a
+  drive that is gone or doesn't say.
+
 ## `RecordingFiles/newFile(beside:)`
 
 internal, declared in `Sources/NopeCore/RecordingSaver.swift`
@@ -56449,7 +56502,8 @@ public, declared in `Sources/NopeCore/Recording.swift`
 case failed(RecordingError, RecordingEnd?)
 ```
 
-Not saved, with why the recording ended when it had started. A new recording can start.
+Not saved, with why the recording ended, or `nil` when it never started: say then that nothing
+was recorded. A new recording can start.
 
 ## `RecordingState/idle`
 
