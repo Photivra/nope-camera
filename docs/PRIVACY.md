@@ -32,7 +32,11 @@ for any user-facing claim comes from
   switch, and never in the background (see "Location").
   Microphone access (`NSMicrophoneUsageDescription`) is asked for only when the camera first
   changes to Video with Sound on, never in Photo and never with Sound off; without it, videos are
-  recorded without sound (issue #22).
+  recorded without sound (issue #22). The microphone is used while the camera runs in Video with
+  Sound on, also before a recording starts, so the level meter can show the sound; that sound is
+  measured, played to headphones if Headphone Monitoring is on, and never kept. The names of
+  microphones are shown in Settings only. The chosen microphone's identifier is stored with the
+  app's settings, and in a preset; no name or identifier is written into a video or a log.
 - **Videos (1.3.0, in development; issue #22):** a recording is written to a file in the app's own
   temporary folder `tmp/NopeRecording`, because a video doesn't fit in memory. The file can't be
   opened by anything once it is closed and the device is locked (`completeUnlessOpen`). When the

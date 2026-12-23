@@ -203,6 +203,7 @@ extension CameraModel {
         sessionStatus = .pausedWhileIdle
         let stop = Task {
             await light.cameraDidPause()
+            video.sound.cameraChanges(recordsSound: false)
             await backend.stopSession()
         }
         idlePauseStop = stop

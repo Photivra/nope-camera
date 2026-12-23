@@ -33,10 +33,15 @@ extension CameraModel {
         case .setSettings(let settings):
             video.settings = settings.clamped
             await applyWaitingVideoChanges()
+            await applySoundControls()
         case .startRecording:
             await startRecording()
         case .stopRecording:
             await video.requestStop(.person)
+        case .clearClipping:
+            video.sound.clearClipping()
+        case .findMicrophones:
+            await findMicrophones()
         case .dismissResult:
             if case .saved = video.state { video.state = .idle }
             if case .failed = video.state { video.state = .idle }
@@ -136,6 +141,7 @@ extension CameraModel {
     ///   record nothing.
     func startBackend(for lens: Lens) async throws(CaptureError) {
         runningVideoRequest = nil
+        video.sound.cameraChanges(recordsSound: video.recordsSound)
         guard video.isOn else {
             try await backend.startSession(captureRequest(for: lens))
             return
@@ -143,6 +149,7 @@ extension CameraModel {
         guard let request = videoRequest(for: lens), let videoBackend = video.backend else { throw .configurationFailed }
         try await videoBackend.startVideoSession(request)
         runningVideoRequest = request
+        await applySoundControls()
     }
 
     /// Starts a recording, if one can start now.

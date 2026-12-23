@@ -18,11 +18,10 @@ struct VideoSessionConfiguration: Equatable, Sendable {
     let correctsDistortion: Bool
     /// The channels to record sound in, or `nil` for no sound: then no microphone is attached.
     let soundChannels: VideoSettings.SoundChannels?
+    /// The microphone to record with, or `nil` for iOS's choice. Never written into a file.
+    let microphoneID: String?
 
     /// Works out the configuration for a request.
-    ///
-    /// The chosen microphone (`VideoRequest.microphoneID`) isn't used yet: the system's own
-    /// choice records (docs/plans/1.3.0.md, group VI).
     ///
     /// - Parameters:
     ///   - request: The request.
@@ -37,6 +36,7 @@ struct VideoSessionConfiguration: Equatable, Sendable {
         stabilizes = request.plan.stabilizes
         correctsDistortion = request.correctsDistortion
         soundChannels = request.plan.recordsSound ? request.plan.soundChannels : nil
+        microphoneID = request.microphoneID
     }
 }
 

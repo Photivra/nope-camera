@@ -43,6 +43,9 @@ final class SystemVideo: @unchecked Sendable {
     /// Writes the movie.
     private let movieOutput = AVCaptureMovieFileOutput()
 
+    /// The audio session, the level meter and the headphones.
+    let sound: SystemSound
+
     /// The microphone, in the session only while a recording would have sound. Queue-confined.
     private var microphone: AVCaptureDeviceInput?
 
@@ -57,16 +60,18 @@ final class SystemVideo: @unchecked Sendable {
     ///   - queue: The session queue.
     ///   - rotation: The viewfinder's rotation.
     ///   - continuation: Where the recording's end is sent.
+    ///   - soundQueueLabel: The label of the queue the sound arrives on.
     ///   - logger: The capture's log.
     init(
         session: AVCaptureSession, queue: DispatchQueue, rotation: PreviewRotation,
-        continuation: AsyncStream<CaptureEvent>.Continuation, logger: Logger
+        continuation: AsyncStream<CaptureEvent>.Continuation, soundQueueLabel: String, logger: Logger
     ) {
         self.session = session
         self.queue = queue
         self.rotation = rotation
         self.continuation = continuation
         self.logger = logger
+        sound = SystemSound(session: session, queue: queue, soundQueueLabel: soundQueueLabel, logger: logger)
     }
 
     // MARK: - Formats
@@ -116,7 +121,7 @@ final class SystemVideo: @unchecked Sendable {
             guard session.canAddOutput(movieOutput) else { throw refused("the movie output was refused") }
             session.addOutput(movieOutput)
         }
-        try setMicrophone(configuration.soundChannels)
+        try setMicrophone(configuration.soundChannels, id: configuration.microphoneID)
         guard device.formats.indices.contains(configuration.formatIndex) else {
             throw refused("the video format is gone")
         }
@@ -189,6 +194,7 @@ final class SystemVideo: @unchecked Sendable {
         if session.outputs.contains(movieOutput) { session.removeOutput(movieOutput) }
         if let microphone { session.removeInput(microphone) }
         microphone = nil
+        sound.detach()
         session.automaticallyConfiguresCaptureDeviceForWideColor = true
     }
 
@@ -196,20 +202,25 @@ final class SystemVideo: @unchecked Sendable {
     /// `queue`.
     func sessionWasTornDown() {
         microphone = nil
+        sound.sessionWasTornDown()
         session.automaticallyConfiguresCaptureDeviceForWideColor = true
     }
 
     /// Adds, changes or removes the microphone. Call only on `queue`, inside a configuration
     /// transaction.
     ///
-    /// - Parameter channels: The channels to record, or `nil` for no sound.
+    /// - Parameters:
+    ///   - channels: The channels to record, or `nil` for no sound.
+    ///   - id: The chosen microphone, or `nil` for iOS's choice.
     /// - Throws: `CaptureError.configurationFailed` when the microphone is refused.
-    private func setMicrophone(_ channels: VideoSettings.SoundChannels?) throws(CaptureError) {
+    private func setMicrophone(_ channels: VideoSettings.SoundChannels?, id: String?) throws(CaptureError) {
         guard let channels else {
             if let microphone { session.removeInput(microphone) }
             microphone = nil
+            sound.detach()
             return
         }
+        sound.prepare(microphoneID: id)
         if microphone == nil {
             guard let device = AVCaptureDevice.default(for: .audio), let input = try? AVCaptureDeviceInput(device: device),
                 session.canAddInput(input)
@@ -223,6 +234,7 @@ final class SystemVideo: @unchecked Sendable {
         let mode: AVCaptureMultichannelAudioMode = channels == .stereo ? .stereo : .none
         microphone.multichannelAudioMode = microphone.isMultichannelAudioModeSupported(mode) ? mode : .none
         if microphone.isWindNoiseRemovalSupported { microphone.isWindNoiseRemovalEnabled = false }
+        sound.attach(stereoIsSupported: microphone.isMultichannelAudioModeSupported(.stereo))
     }
 
     /// The color space a format is recorded in.
@@ -286,9 +298,13 @@ final class SystemVideo: @unchecked Sendable {
         }
         let recording = FileRecording(started: started, continuation: continuation) { [weak self] in
             guard let self else { return }
-            self.queue.async { self.recording = nil }
+            self.queue.async {
+                self.recording = nil
+                self.sound.recordingChanged(false)
+            }
         }
         self.recording = recording
+        sound.recordingChanged(true)
         movieOutput.startRecording(to: url, recordingDelegate: recording)
     }
 

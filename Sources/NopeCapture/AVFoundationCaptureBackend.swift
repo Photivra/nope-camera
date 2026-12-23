@@ -43,6 +43,9 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     /// The video calls (issue #22), or `nil` when the hardware has none.
     nonisolated let videoHardware: (any VideoHardware)?
 
+    /// The sound calls of video, or `nil` when the hardware has none.
+    nonisolated let soundHardware: (any SoundHardware)?
+
     /// Camera permission.
     private let authorization: any CameraAuthorizing
 
@@ -79,6 +82,7 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
         comparisonHardware = hardware as? any ComparisonHardware
         previewRateHardware = hardware as? any PreviewRateHardware
         videoHardware = hardware as? any VideoHardware
+        soundHardware = hardware as? any SoundHardware
         events = hardware.events
         exposureReadings = hardware.exposureReadings
         previewSource = hardware.previewSource

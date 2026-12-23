@@ -148,6 +148,13 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     /// Feeds ``statsReadings``.
     let statsContinuation: AsyncStream<CameraStatsReading>.Continuation
 
+    /// The sound events: ``placeholderSoundStatus`` and ``placeholderSoundLevels`` each time the
+    /// camera starts with sound, and anything sent with ``emitSound(_:)``.
+    public let soundEvents: AsyncStream<SoundEvent>
+
+    /// Feeds ``soundEvents``.
+    let soundContinuation: AsyncStream<SoundEvent>.Continuation
+
     /// Creates a simulated backend.
     ///
     /// - Parameters:
@@ -227,6 +234,7 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
         (exposureReadings, readingsContinuation) = AsyncStream.makeStream(of: ExposureReading.self)
         (frameAnalyses, analysesContinuation) = AsyncStream.makeStream(of: FrameAnalysis.self)
         (statsReadings, statsContinuation) = AsyncStream.makeStream(of: CameraStatsReading.self)
+        (soundEvents, soundContinuation) = AsyncStream.makeStream(of: SoundEvent.self)
         previewSource = SimulatedPreviewSource()
     }
 
@@ -239,12 +247,13 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
 
     /// Ends ``events`` and ``exposureReadings``, so ``CameraModel/observeEvents()`` and
     /// ``ManualControlsModel/observeReadings()`` return once they have applied everything sent
-    /// so far. Also ends ``frameAnalyses`` and ``statsReadings``.
+    /// so far. Also ends ``frameAnalyses``, ``statsReadings`` and ``soundEvents``.
     public func finishEvents() {
         continuation.finish()
         readingsContinuation.finish()
         analysesContinuation.finish()
         statsContinuation.finish()
+        soundContinuation.finish()
     }
 
     /// Returns ``permission``.

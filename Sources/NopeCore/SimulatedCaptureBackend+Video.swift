@@ -24,12 +24,16 @@ extension SimulatedCaptureBackend {
         microphone
     }
 
-    /// Starts as ``startSession(_:)`` does.
+    /// Starts as ``startSession(_:)`` does, and with sound sends ``placeholderSoundStatus`` and
+    /// ``placeholderSoundLevels``.
     ///
-    /// - Parameter request: Its lens is used.
+    /// - Parameter request: Its lens and whether it records sound are used.
     /// - Throws: ``startError``.
     public func startVideoSession(_ request: VideoRequest) async throws(CaptureError) {
         try await startSession(CaptureRequest(lens: request.lens, preference: capturePreference))
+        guard request.plan.recordsSound else { return }
+        emitSound(.status(Self.placeholderSoundStatus))
+        emitSound(.levels(Self.placeholderSoundLevels))
     }
 
     /// Succeeds, or throws ``recordingError``.

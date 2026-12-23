@@ -17,6 +17,10 @@ Sources/NopeCapture/SystemLiveView.swift
 # decisions are in VideoCatalog, VideoSessionConfiguration and MovieOutputEnd, which are fully
 # tested.
 Sources/NopeCapture/SystemVideo.swift
+# The audio session, the level meter's audio output and the headphones need a microphone and an audio
+# route. Its decisions are in SoundSessionRules, PCMLayout, SoundPeaks, SoundAccumulator and
+# SoundMonitorQueue, which are fully tested.
+Sources/NopeCapture/SystemSound.swift
 # Adding to the photo library shows the add-only Photos prompt and changes the person's library,
 # as for PhotoKitLibrary below.
 Sources/NopeCapture/PhotoKitMovieLibrary.swift

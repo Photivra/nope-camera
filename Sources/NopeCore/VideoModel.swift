@@ -25,6 +25,14 @@ public enum VideoIntent: Equatable, Sendable {
     /// Stop recording. Ignored while nothing records.
     case stopRecording
 
+    /// Remove the level meter's clip mark (``SoundMeter/isClipped``).
+    case clearClipping
+
+    /// Look for every microphone, Bluetooth ones included, for ``SoundModel/status``. Send it when
+    /// the list of microphones opens. Ignored while recording and while the camera runs without
+    /// sound.
+    case findMicrophones
+
     /// The result's message closed: ``VideoModel/state`` returns to ``RecordingState/idle``.
     case dismissResult
 }
@@ -74,6 +82,9 @@ public final class VideoModel {
     /// What the camera is configured to record while it runs in Video, or `nil`: the format line
     /// shows it.
     public internal(set) var plan: VideoPlan?
+
+    /// The level meter, the microphones and the headphones.
+    public let sound = SoundModel()
 
     /// The app's own video choices, or `nil` in an app without Video: the mode then never leaves
     /// Photo. The app sets it once, before the camera starts.
@@ -183,6 +194,7 @@ public final class VideoModel {
         // The app's own reason comes first: a camera stopped for heat or a call also reports an end.
         let end = requestedEnd ?? movie.systemEnd ?? .cameraStopped
         requestedEnd = nil
+        sound.clearClipping()
         state = .saving
         let settings = saveSettings
         save = Task {
@@ -205,6 +217,7 @@ public final class VideoModel {
         guard state.isActive else { return }
         let end = requestedEnd
         requestedEnd = nil
+        sound.clearClipping()
         state = .failed(error, end)
     }
 }
