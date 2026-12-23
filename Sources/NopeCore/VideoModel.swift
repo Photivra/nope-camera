@@ -102,6 +102,9 @@ public final class VideoModel {
     /// The save in progress, which the camera's next event doesn't wait for.
     @ObservationIgnored var save: Task<Void, Never>?
 
+    /// The seconds there was room for when the recording started, or `nil` when unknown.
+    var secondsLeftAtStart: Double?
+
     /// Creates the model in Photo.
     ///
     /// - Parameter backend: The camera, or `nil` when it can't record.
@@ -134,9 +137,19 @@ public final class VideoModel {
     /// - Parameter lens: The lens.
     /// - Returns: The plan, or `nil` when it can record nothing.
     public func plan(for lens: Lens) -> VideoPlan? {
+        choices(for: lens, settings: settings)?.plan
+    }
+
+    /// What an interface offers for a lens, and what the lens records with some settings.
+    ///
+    /// - Parameters:
+    ///   - lens: The lens.
+    ///   - settings: The person's choices (``NopeSettings/video``).
+    /// - Returns: The choices, or `nil` in an app without Video.
+    public func choices(for lens: Lens, settings: VideoSettings) -> VideoChoices? {
         guard let options else { return nil }
         // Drives are group VX (issue #251): until they are read, no recording has one.
-        return VideoPlan(
+        return VideoChoices(
             settings: settings, options: capabilities.options(for: lens.id), app: options, hasDrive: false,
             microphoneIsAllowed: microphoneAccess == .allowed)
     }

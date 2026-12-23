@@ -149,6 +149,14 @@ enum VideoText {
         }
     }
 
+    /// A frame rate, on the format line and in Settings.
+    ///
+    /// - Parameter rate: The rate, in frames per second.
+    /// - Returns: Such as "30 fps".
+    static func frameRate(_ rate: Int) -> String {
+        String(localized: "\(rate) fps", bundle: .module, comment: "Frame rate on the camera's video format line, such as 30 fps: frames per second (issue #22).")
+    }
+
     /// The values of the format line, in order: the format, the size, the frame rate, and
     /// "Stabilized" only while stabilization is on (string VT15a).
     ///
@@ -157,7 +165,7 @@ enum VideoText {
     static func formatValues(_ plan: VideoPlan) -> [String] {
         var values = [
             name(of: plan.format), name(of: plan.option.resolution),
-            String(localized: "\(plan.frameRate) fps", bundle: .module, comment: "Frame rate on the camera's video format line, such as 30 fps: frames per second (issue #22)."),
+            frameRate(plan.frameRate),
         ]
         if plan.stabilizes {
             values.append(
@@ -166,13 +174,40 @@ enum VideoText {
         return values
     }
 
-    /// The format line, such as "Apple Log · ProRes · 4K · 30 fps": a row of separate values, not a
-    /// sentence.
+    /// The format line, such as "Apple Log · ProRes · 4K · 30 fps · 40 min left": a row of separate
+    /// values, not a sentence.
     ///
-    /// - Parameter plan: What the camera is configured to record.
+    /// - Parameters:
+    ///   - plan: What the camera is configured to record.
+    ///   - secondsLeft: About how long a recording can go on, or `nil` to leave it out.
     /// - Returns: The line.
-    static func formatLine(_ plan: VideoPlan) -> String {
-        formatValues(plan).joined(separator: " · ")
+    static func formatLine(_ plan: VideoPlan, secondsLeft: Double? = nil) -> String {
+        (formatValues(plan) + (secondsLeft.map { [timeLeft($0)] } ?? [])).joined(separator: " · ")
+    }
+
+    /// The time left on the format line, such as "3 hr, 10 min left", in whole minutes. Its spaces
+    /// don't break, so it stays whole when the line wraps (docs/design/release-1.3.md, section 3).
+    ///
+    /// - Parameters:
+    ///   - seconds: The seconds left (`CameraModel.recordingSecondsLeft(at:)`).
+    ///   - locale: The locale the time is written for.
+    /// - Returns: The time left.
+    static func timeLeft(_ seconds: Double, locale: Locale = .current) -> String {
+        let minutes = Int(min(seconds, 1e9) / 60)
+        let text: String
+        if minutes < 1 {
+            text = String(localized: "Less than 1 min left", bundle: .module, comment: "Last value on the camera's video format line when the free space holds under a minute of video (issue #22). Keep it short.")
+        } else {
+            let time = Duration.seconds(minutes * 60).formatted(
+                .units(allowed: [.hours, .minutes], width: .abbreviated).locale(locale))
+            text = String(localized: "Video time left: \(time)", defaultValue: "\(time) left", bundle: .module, comment: "Last value on the camera's video format line: about how long a recording can go on with the free space, such as \"40 min left\" (issue #22). The value is a time, written by the system. Keep it short.")
+        }
+        return text.replacing(" ", with: "\u{00A0}")
+    }
+
+    /// The format line's VoiceOver hint: what a tap does.
+    static var formatLineHint: Text {
+        Text("Opens the video formats in Settings.", bundle: .module, comment: "VoiceOver hint of the line on the camera that says what a video is recorded in; a tap opens Settings at the list of formats (issue #22).")
     }
 
     // MARK: - Results

@@ -77,19 +77,6 @@ struct TimecodeSettingRow: View {
     }
 }
 
-/// Settings › Video › Show Timecode: the timecode in place of the elapsed time.
-struct ShowTimecodeSettingRow: View {
-    /// The video settings.
-    @Binding var video: VideoSettings
-
-    /// The switch.
-    var body: some View {
-        ExplainedToggle(
-            isOn: $video.showsTimecode, title: Text(VideoTimecodeText.showTimecode),
-            explanation: VideoTimecodeText.showTimecodeExplanation)
-    }
-}
-
 /// Settings › Video › Clip Names: the switch, and while it is on the scene, the take and an example
 /// of the next name. For a form that offers external drives: only their recordings are named so.
 struct ClipNamesSettingRows: View {

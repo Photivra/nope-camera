@@ -750,6 +750,11 @@ public final class CameraModel {
             await applyHeat(level)
         case .recordingFinished(let movie):
             video.didFinish(movie)
+            // The free space the next recording has, once this one is saved.
+            Task {
+                await video.save?.value
+                deviceStatus.refresh()
+            }
         case .recordingFailed(let error):
             video.didFail(error)
         case .failed:

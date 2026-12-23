@@ -329,6 +329,10 @@
       "comment" : "Footer in the photo details: how the RAW clipping is defined and measured. A photosite is one sensor element. The white and black levels are the RAW file's own values. Must not claim more than the English.",
       "extractionState" : "manual"
     },
+    "Crops and steadies each frame. This is processing." : {
+      "comment" : "Explains the Stabilization switch on the Video page in Settings (issue #22, decision V4). Must not claim more, or admit less, than the English.",
+      "extractionState" : "manual"
+    },
     "Custom" : {
       "comment" : "Settings row value: the person chose the optional details one by one. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
@@ -1692,6 +1696,10 @@
       "comment" : "Shown in the photo details when the saved files hold no exposure values although the exposure settings item is on, because the camera didn't supply them.",
       "extractionState" : "manual"
     },
+    "The least processed standard video this device records." : {
+      "comment" : "Under \"HEVC · Processed\" in the list of video formats in Settings (issue #22, decision V39). The camera processes this video; this is the least it can. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
     "The Lock Screen camera has your settings." : {
       "comment" : "Said by VoiceOver when the app read back that the Lock Screen camera received the settings, after the notice in Settings said it hadn't (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
       "extractionState" : "manual"
@@ -1788,6 +1796,10 @@
     },
     "Themes change the app's colors only. Your photos are not changed. Night Mode keeps its own colors. Presets save the theme." : {
       "comment" : "Footer of the Appearance sheet. Night Mode is the switch that turns the screens red; Presets are the saved settings. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "These change what you see. They are never recorded." : {
+      "comment" : "Note under the group \"On the screen only\" on the Video page in Settings (issue #22, string VT70). Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "These files include their location." : {

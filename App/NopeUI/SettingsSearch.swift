@@ -132,6 +132,24 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The Shooting Modes row and page (issue #172), after Focus on Faces: which modes the
     /// camera's row shows.
     case shootingModes = "settings.shootingModes"
+    /// The Video row and page (issue #22), after Shooting Modes, where the camera records video.
+    case video = "settings.video"
+    /// The Format row, on Video, and its page.
+    case videoFormat = "settings.video.format"
+    /// Resolution, on Video.
+    case videoResolution = "settings.video.resolution"
+    /// Frame Rate, on Video.
+    case videoFrameRate = "settings.video.frameRate"
+    /// Stabilization, on Video, where the format supports it.
+    case videoStabilization = "settings.video.stabilization"
+    /// Timecode, on Video.
+    case videoTimecode = "settings.video.timecode"
+    /// Sound, on Video.
+    case videoSound = "settings.video.sound"
+    /// Show Timecode, on Video.
+    case videoShowTimecode = "settings.video.showTimecode"
+    /// Red Frame While Recording, on Video.
+    case videoRedFrame = "settings.video.redFrame"
     /// The Pinch menu (issue #95), on devices with two or more rear lenses.
     case pinch = "settings.pinch"
     /// The Show No RAW on Lens Buttons switch (issue #267), after Pinch, where a lens can't save
@@ -255,7 +273,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     var page: SettingsPage? {
         switch self {
         case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .copies, .pictureStyles, .photoSize,
-            .mirrorFrontCamera, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .focusOnFaces, .shootingModes, .pinch, .showNoRAWOnLensButtons, .shutterSound,
+            .mirrorFrontCamera, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .focusOnFaces, .shootingModes, .video, .pinch, .showNoRAWOnLensButtons, .shutterSound,
             .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro,
             .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity, .lightMeter, .matchYourMeter, .howToUse, .help,
             .accessibility, .honesty, .about:
@@ -278,6 +296,9 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysHistogram,
             .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
+        case .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoTimecode,
+            .videoSound, .videoShowTimecode, .videoRedFrame:
+            .video
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
         }
     }
@@ -301,7 +322,10 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsAppNameAndVersion, .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved,
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
-        case .camera, .fastShutter, .focusOnFaces, .shootingModes, .pinch, .showNoRAWOnLensButtons, .shutterSound: .camera
+        case .camera, .fastShutter, .focusOnFaces, .shootingModes, .video, .videoFormat, .videoResolution, .videoFrameRate,
+            .videoStabilization, .videoTimecode, .videoSound, .videoShowTimecode, .videoRedFrame, .pinch,
+            .showNoRAWOnLensButtons, .shutterSound:
+            .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
             .overlaysFocusPeaking, .overlaysHistogram, .overlaysLiveReadout, .overlaysZebras,
             .overlaysZebraLevel, .overlaysFalseColor,
@@ -316,12 +340,10 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         }
     }
 
-    /// The pages to push to show this item: its page, or the page it opens; none for a row on
-    /// the Settings list.
+    /// The pages to push to show this item: the page it is on, then the page it opens; none for a
+    /// switch on the Settings list.
     var navigationPath: [SettingsPage] {
-        if let page { return [page] }
-        if let opensPage { return [opensPage] }
-        return []
+        [page, opensPage].compactMap { $0 }
     }
 
     /// The row to scroll to once the item's page is shown: a group's first row, the item's own
@@ -339,7 +361,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     }
 }
 
-/// A page one level below Settings, pushed onto its navigation stack. Its raw value is the
+/// A page below Settings, one level down or, for a page a page opens, two; pushed onto its navigation stack. Its raw value is the
 /// identifier of the row that opens it (``SettingsID``).
 enum SettingsPage: String, Hashable, CaseIterable {
     /// Presets.
@@ -362,6 +384,10 @@ enum SettingsPage: String, Hashable, CaseIterable {
     case fastShutter = "settings.fastShutter"
     /// Shooting Modes (issue #172).
     case shootingModes = "settings.shootingModes"
+    /// Video (issue #22).
+    case video = "settings.video"
+    /// Format, above Video.
+    case videoFormat = "settings.video.format"
     /// Viewfinder Overlays.
     case overlays = "settings.overlays"
     /// Accessibility.
@@ -723,6 +749,20 @@ enum SettingsText {
     static let shutterSound = LocalizedStringResource("Shutter Sound", bundle: bundle, comment: "Switch in Settings › Camera, its Voice Control name, and the row on the Accessibility page that opens it: whether iOS plays its shutter sound for each photo (issue #128).")
     /// "Shooting Modes" (issue #172, string 169).
     static let shootingModes = LocalizedStringResource("Shooting Modes", bundle: bundle, comment: "Row in Settings › Camera, its page's title and its Voice Control name: chooses which shooting modes (Single, Timer, Burst and the others) the row above the shutter shows (issue #172).")
+    /// "Video".
+    static let video = LocalizedStringResource("Settings: Video", defaultValue: "Video", bundle: bundle, comment: "Row in Settings › Camera, its page's title and its Voice Control name: every choice for recording video (issue #22).")
+    /// "Format".
+    static let videoFormat = LocalizedStringResource("Video: Format", defaultValue: "Format", bundle: bundle, comment: "Row on the Video page in Settings, its page's title and its Voice Control name: the format videos are recorded in, such as Apple Log in ProRes (issue #22).")
+    /// "Resolution".
+    static let videoResolution = LocalizedStringResource("Resolution", bundle: bundle, comment: "Row on the Video page in Settings and its Voice Control name: the size videos are recorded in, such as 4K (issue #22).")
+    /// "Frame Rate".
+    static let videoFrameRate = LocalizedStringResource("Frame Rate", bundle: bundle, comment: "Row on the Video page in Settings and its Voice Control name: how many frames a second videos are recorded at (issue #22).")
+    /// "Stabilization".
+    static let videoStabilization = LocalizedStringResource("Stabilization", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: steadies the recorded picture (issue #22).")
+    /// "Sound".
+    static let videoSound = LocalizedStringResource("Video: Sound", defaultValue: "Sound", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: records sound with videos (issue #22).")
+    /// "Red Frame While Recording".
+    static let videoRedFrame = LocalizedStringResource("Red Frame While Recording", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: a red frame around the picture while a video is being recorded (issue #22, string VT32).")
     /// "Start in Clean View".
     static let startInCleanView = LocalizedStringResource("Start in Clean View", bundle: bundle, comment: "Switch: the camera opens with only the viewfinder and the shutter. Also the link on page 5 of the how-to-use guide, which closes the guide and opens Settings at this switch (issue #174).")
     /// "Last Photo Opens" (issue #263, string 517).
@@ -852,6 +892,15 @@ enum SettingsText {
         case .fastShutter: fastShutter
         case .focusOnFaces: focusOnFaces
         case .shootingModes: shootingModes
+        case .video: video
+        case .videoFormat: videoFormat
+        case .videoResolution: videoResolution
+        case .videoFrameRate: videoFrameRate
+        case .videoStabilization: videoStabilization
+        case .videoTimecode: VideoTimecodeText.timecode
+        case .videoSound: videoSound
+        case .videoShowTimecode: VideoTimecodeText.showTimecode
+        case .videoRedFrame: videoRedFrame
         case .pinch: pinch
         case .showNoRAWOnLensButtons: showNoRAWOnLensButtons
         case .shutterSound, .accessibilityShutterSound: shutterSound
@@ -945,6 +994,22 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: The Shutter Sound", defaultValue: "sound, silent, shutter, mute, country, region", bundle: bundle, comment: "Settings search keywords for the Honesty entry The Shutter Sound, separated by commas. Not shown on screen: list the words people in your language would type to find why the camera sometimes makes a sound (issue #128).")
         case .shootingModes:
             LocalizedStringResource("Search keywords: Shooting Modes", defaultValue: "modes, mode, hide, drive, Single, Timer, Burst, Bracket, Interval, Astro", bundle: bundle, comment: "Settings search keywords for Shooting Modes, separated by commas. Not shown on screen: list the words people in your language would type to hide or show modes in the row above the shutter, then the modes' names as the camera shows them (Single, Timer, Burst, Bracket, Interval, Astro; use the same translations) (issue #172).")
+        case .video:
+            LocalizedStringResource("Search keywords: Video", defaultValue: "video, record, recording, movie, film, clip", bundle: bundle, comment: "Settings search keywords for the Video page, separated by commas. Not shown on screen: list the words people in your language would type to find how videos are recorded (issue #22).")
+        case .videoFormat:
+            LocalizedStringResource("Search keywords: Video Format", defaultValue: "video, codec, Apple Log, ProRes, ProRes RAW, HEVC", bundle: bundle, comment: "Settings search keywords for the video Format, separated by commas. Not shown on screen (issue #22). Apple Log, ProRes, ProRes RAW and HEVC are names.")
+        case .videoResolution:
+            LocalizedStringResource("Search keywords: Video Resolution", defaultValue: "video, size, 4K, 1080p, HD, open gate", bundle: bundle, comment: "Settings search keywords for the video Resolution, separated by commas. Not shown on screen (issue #22).")
+        case .videoFrameRate:
+            LocalizedStringResource("Search keywords: Video Frame Rate", defaultValue: "video, fps, frames per second, 24, 25, 30, 60, 120", bundle: bundle, comment: "Settings search keywords for the video Frame Rate, separated by commas. Not shown on screen (issue #22).")
+        case .videoStabilization:
+            LocalizedStringResource("Search keywords: Video Stabilization", defaultValue: "video, steady, shake, stabilisation", bundle: bundle, comment: "Settings search keywords for video Stabilization, separated by commas. Not shown on screen: include other spellings (issue #22).")
+        case .videoTimecode, .videoShowTimecode:
+            LocalizedStringResource("Search keywords: Timecode", defaultValue: "video, time code, clock, frames, sync", bundle: bundle, comment: "Settings search keywords for Timecode and Show Timecode, separated by commas. Not shown on screen: include other spellings (issue #22).")
+        case .videoSound:
+            LocalizedStringResource("Search keywords: Video Sound", defaultValue: "video, audio, microphone, mute, silent", bundle: bundle, comment: "Settings search keywords for the Sound switch of videos, separated by commas. Not shown on screen (issue #22).")
+        case .videoRedFrame:
+            LocalizedStringResource("Search keywords: Red Frame While Recording", defaultValue: "video, tally, border, recording light", bundle: bundle, comment: "Settings search keywords for Red Frame While Recording, separated by commas. Not shown on screen (issue #22).")
         case .nightMode, .redViewfinder:
             LocalizedStringResource("Search keywords: Night Mode", defaultValue: "red, dark", bundle: bundle, comment: "Settings search keywords for Night Mode and Red Viewfinder: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .keepNightModeAfterAstro:
@@ -1227,6 +1292,13 @@ enum SettingsSearch {
         /// Whether the person has imported a picture style: Active Style is shown only then (the
         /// maintainer's request of 2026-12-22).
         var hasPictureStyles = true
+        /// Whether the camera records video, so Settings has the Video page (issue #22).
+        var offersVideo = false
+        /// Whether the lens Settings shows has a video format it can record now: without one there
+        /// is no size or frame rate to choose.
+        var hasVideoFormat = false
+        /// Whether the video format in use can be stabilized.
+        var offersVideoStabilization = false
 
         /// Creates the availability.
         ///
@@ -1252,6 +1324,9 @@ enum SettingsSearch {
         ///     and its settings apply.
         ///   - offersPictureStyles: Whether Settings has Picture Styles.
         ///   - hasPictureStyles: Whether the person has imported a picture style.
+        ///   - offersVideo: Whether the camera records video.
+        ///   - hasVideoFormat: Whether the lens Settings shows can record now.
+        ///   - offersVideoStabilization: Whether the video format in use can be stabilized.
         init(
             hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true,
             offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersDistortionCorrection: Bool = false,
@@ -1260,7 +1335,8 @@ enum SettingsSearch {
             offersPinch: Bool = false, offersAssistantAccessPage: Bool = true, offersRateOrReview: Bool = false,
             offersHelp: Bool = false, offersShutterSoundRow: Bool = true, offersLastPhotoOpens: Bool = true,
             offersLightMeter: Bool = true,
-            offersPictureStyles: Bool = true, hasPictureStyles: Bool = true
+            offersPictureStyles: Bool = true, hasPictureStyles: Bool = true, offersVideo: Bool = false,
+            hasVideoFormat: Bool = false, offersVideoStabilization: Bool = false
         ) {
             self.hasPresets = hasPresets
             self.offersPhotoSize = offersPhotoSize
@@ -1280,6 +1356,9 @@ enum SettingsSearch {
             self.offersLightMeter = offersLightMeter
             self.offersPictureStyles = offersPictureStyles
             self.hasPictureStyles = hasPictureStyles
+            self.offersVideo = offersVideo
+            self.hasVideoFormat = hasVideoFormat
+            self.offersVideoStabilization = offersVideoStabilization
         }
 
         /// Whether the Distortion Correction switch changes anything on these lenses: only on a
@@ -1316,6 +1395,9 @@ enum SettingsSearch {
             case .shutterSound: offersShutterSoundRow
             case .lastPhotoOpens: offersLastPhotoOpens
             case .lightMeter, .matchYourMeter: offersLightMeter
+            case .video, .videoFormat, .videoTimecode, .videoSound, .videoShowTimecode, .videoRedFrame: offersVideo
+            case .videoResolution, .videoFrameRate: hasVideoFormat
+            case .videoStabilization: offersVideoStabilization
             case .pictureStyleInUse: offersPictureStyles && hasPictureStyles
             case .pictureStyles, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles,
                 .alsoSaveUnmodified, .showStyleName, .showSwipeHint:
@@ -1455,6 +1537,9 @@ struct SettingsSearchResults: View {
     /// Opens an item.
     let open: (SettingsID) -> Void
 
+    /// What the camera offers, to say why a setting found changes nothing on it now.
+    let offer: CameraModeOffer
+
     /// Pushes Help's home page with the search, for "Search Help for".
     @Environment(\.openHelpHome) private var openHelpHome
 
@@ -1469,8 +1554,13 @@ struct SettingsSearchResults: View {
     /// - Parameters:
     ///   - query: The search text.
     ///   - availability: What this device and screen offer.
+    ///   - offer: What the camera offers (`NopeSettings.cameraModeOffer`).
     ///   - open: Opens an item.
-    init(query: String, availability: SettingsSearch.Availability, open: @escaping (SettingsID) -> Void) {
+    init(
+        query: String, availability: SettingsSearch.Availability, offer: CameraModeOffer = .photoAndVideo,
+        open: @escaping (SettingsID) -> Void
+    ) {
+        self.offer = offer
         self.query = query
         self.availability = availability
         self.open = open
@@ -1500,6 +1590,12 @@ struct SettingsSearchResults: View {
                 }
                 if !settings.isEmpty {
                     Section {
+                        if let note = SettingsSearch.offerToName(for: settings, offer: offer).flatMap(VideoSettingsText.searchNote) {
+                            note
+                                .font(.footnote)
+                                .foregroundStyle(CameraStyle.secondaryText)
+                                .accessibilityIdentifier("settings.search.offerNote")
+                        }
                         ForEach(settings, id: \.self) { id in
                             settingRow(id)
                         }

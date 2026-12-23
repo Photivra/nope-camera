@@ -488,6 +488,10 @@
       "comment" : "Label under the leading end of the focus bracket's track: the closest the lens focuses (position 0).",
       "extractionState" : "manual"
     },
+    "Connect an external drive to record %@." : {
+      "comment" : "Under a dimmed video format in Settings: the device records it only to an external drive, and none is connected (issue #22, string VT95). The value is the format's name, such as ProRes RAW.",
+      "extractionState" : "manual"
+    },
     "Continues when the camera is back" : {
       "comment" : "Focus bracket card while the series is paused: it goes on when the app is open and the camera runs again.",
       "extractionState" : "manual"
@@ -550,6 +554,10 @@
     },
     "Export Backup" : {
       "comment" : "Button on Picture Styles that saves every picture style, with their names, order and switches, as one ZIP file.",
+      "extractionState" : "manual"
+    },
+    "Frame Rate" : {
+      "comment" : "Row on the Video page in Settings and its Voice Control name: how many frames a second videos are recorded at (issue #22).",
       "extractionState" : "manual"
     },
     "Front Ultra Wide" : {
@@ -652,6 +660,10 @@
       "comment" : "VoiceOver label of the Learn More link: the placeholder is the title of the Help topic it opens.",
       "extractionState" : "manual"
     },
+    "Less than 1 min left" : {
+      "comment" : "Last value on the camera's video format line when the free space holds under a minute of video (issue #22). Keep it short.",
+      "extractionState" : "manual"
+    },
     "Lock Screen copy: Try Again" : {
       "comment" : "Button on the notice at the top of Settings while the Lock Screen camera hasn't received a change: hands the settings to it again (issue #134).",
       "extractionState" : "manual",
@@ -752,6 +764,10 @@
       "comment" : "Settings search: where a camera control is. Astro is a switch at the head of Interval Shooting, the sheet the Interval word in the row above the shutter opens.",
       "extractionState" : "manual"
     },
+    "On the screen only" : {
+      "comment" : "Heading on the Video page in Settings, over settings that change what the screen shows and never what is recorded (issue #22, string VT85).",
+      "extractionState" : "manual"
+    },
     "Open Gate" : {
       "comment" : "Video size on the camera's format line: the sensor's whole 4:3 picture (issue #22). The usual term in film making; keep it if your language does.",
       "extractionState" : "manual"
@@ -786,6 +802,14 @@
     },
     "Opens the Light Meter." : {
       "comment" : "VoiceOver hint of the Light Meter tile in the Quick Menu: a tap closes the menu and opens the Light Meter page.",
+      "extractionState" : "manual"
+    },
+    "Opens the video formats in Settings." : {
+      "comment" : "VoiceOver hint of the line on the camera that says what a video is recorded in; a tap opens Settings at the list of formats (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Other ways to record" : {
+      "comment" : "Heading on the Video page in Settings, over time-lapse, photos while recording and slow motion (issue #22, string VT85).",
       "extractionState" : "manual"
     },
     "Photo after %@" : {
@@ -920,8 +944,20 @@
       "comment" : "Announced by VoiceOver when a video recording has stopped (issue #22, string VT6).",
       "extractionState" : "manual"
     },
+    "Records sound with your videos." : {
+      "comment" : "Explains the Sound switch on the Video page in Settings (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Red Frame While Recording" : {
+      "comment" : "Switch on the Video page in Settings and its Voice Control name: a red frame around the picture while a video is being recorded (issue #22, string VT32).",
+      "extractionState" : "manual"
+    },
     "Rename Style" : {
       "comment" : "Title of the alert that renames a picture style.",
+      "extractionState" : "manual"
+    },
+    "Resolution" : {
+      "comment" : "Row on the Video page in Settings and its Voice Control name: the size videos are recorded in, such as 4K (issue #22).",
       "extractionState" : "manual"
     },
     "Retake Interrupted Photos" : {
@@ -1048,6 +1084,18 @@
         }
       }
     },
+    "Search keywords: Red Frame While Recording" : {
+      "comment" : "Settings search keywords for Red Frame While Recording, separated by commas. Not shown on screen (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, tally, border, recording light"
+          }
+        }
+      }
+    },
     "Search keywords: Shutter Sound" : {
       "comment" : "Settings search keywords for the Shutter Sound switch, separated by commas. Not shown on screen: list the words people in your language would type to make photos silent or to hear the shutter (issue #128).",
       "extractionState" : "manual",
@@ -1068,6 +1116,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "sound, silent, shutter, mute, country, region"
+          }
+        }
+      }
+    },
+    "Search keywords: Timecode" : {
+      "comment" : "Settings search keywords for Timecode and Show Timecode, separated by commas. Not shown on screen: include other spellings (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, time code, clock, frames, sync"
+          }
+        }
+      }
+    },
+    "Search keywords: Video" : {
+      "comment" : "Settings search keywords for the Video page, separated by commas. Not shown on screen: list the words people in your language would type to find how videos are recorded (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, record, recording, movie, film, clip"
+          }
+        }
+      }
+    },
+    "Search keywords: Video Format" : {
+      "comment" : "Settings search keywords for the video Format, separated by commas. Not shown on screen (issue #22). Apple Log, ProRes, ProRes RAW and HEVC are names.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, codec, Apple Log, ProRes, ProRes RAW, HEVC"
+          }
+        }
+      }
+    },
+    "Search keywords: Video Frame Rate" : {
+      "comment" : "Settings search keywords for the video Frame Rate, separated by commas. Not shown on screen (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, fps, frames per second, 24, 25, 30, 60, 120"
+          }
+        }
+      }
+    },
+    "Search keywords: Video Resolution" : {
+      "comment" : "Settings search keywords for the video Resolution, separated by commas. Not shown on screen (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, size, 4K, 1080p, HD, open gate"
+          }
+        }
+      }
+    },
+    "Search keywords: Video Sound" : {
+      "comment" : "Settings search keywords for the Sound switch of videos, separated by commas. Not shown on screen (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, audio, microphone, mute, silent"
+          }
+        }
+      }
+    },
+    "Search keywords: Video Stabilization" : {
+      "comment" : "Settings search keywords for video Stabilization, separated by commas. Not shown on screen: include other spellings (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, steady, shake, stabilisation"
           }
         }
       }
@@ -1148,6 +1280,18 @@
         }
       }
     },
+    "Settings: Video" : {
+      "comment" : "Row in Settings › Camera, its page's title and its Voice Control name: every choice for recording video (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
+          }
+        }
+      }
+    },
     "Share a Copy" : {
       "comment" : "Title of the share step, where the person chooses what to share (issue #132, string 108).",
       "extractionState" : "manual"
@@ -1170,6 +1314,10 @@
     },
     "Shows a hint when you swipe on the camera with no style turned on." : {
       "comment" : "Explains the Show Swipe Hint switch on Picture Styles: when on, a sideways swipe on the camera while no picture style is turned on shows a hint that leads to Picture Styles.",
+      "extractionState" : "manual"
+    },
+    "Shows a red frame around the picture while recording, so you can see it from a distance." : {
+      "comment" : "Explains the Red Frame While Recording switch on the Video page in Settings (issue #22, string VT33).",
       "extractionState" : "manual"
     },
     "Shows the active style's name beside the photo format at the top of the camera." : {
@@ -1207,6 +1355,10 @@
           }
         }
       }
+    },
+    "Stabilization" : {
+      "comment" : "Switch on the Video page in Settings and its Voice Control name: steadies the recorded picture (issue #22).",
+      "extractionState" : "manual"
     },
     "Stop Interval" : {
       "comment" : "VoiceOver and Voice Control name of Stop while an interval series runs.",
@@ -1286,6 +1438,14 @@
     },
     "The backup's settings file didn't match the picked styles, so it wasn't used." : {
       "comment" : "Import alert: a picture style settings file was picked but couldn't be applied.",
+      "extractionState" : "manual"
+    },
+    "The camera is set to Photo Only. Change Camera in Shooting Modes." : {
+      "comment" : "Settings search, over results that are video settings, while the camera is set to take only photos (issue #22, string VT65). Photo Only, Camera and Shooting Modes are names in Settings: use their translations.",
+      "extractionState" : "manual"
+    },
+    "The camera is set to Video Only. Change Camera in Shooting Modes." : {
+      "comment" : "Settings search, over results that are photo settings, while the camera is set to record only video (issue #22, string VT65). Video Only, Camera and Shooting Modes are names in Settings: use their translations.",
       "extractionState" : "manual"
     },
     "The last change couldn't be saved on this device. It applies until the app closes." : {
@@ -1523,6 +1683,66 @@
     "Video Only" : {
       "comment" : "Choice on the Shooting Modes page in Settings: the camera only records video (issue #22, string VT94).",
       "extractionState" : "manual"
+    },
+    "Video section: Apple Watch" : {
+      "comment" : "Heading on the Video page in Settings, over what the Apple Watch app plays when a recording changes (issue #22, string VT85). Apple's name; don't translate it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Watch"
+          }
+        }
+      }
+    },
+    "Video section: Sound" : {
+      "comment" : "Heading on the Video page in Settings, over the settings of a recording's sound (issue #22, string VT85).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sound"
+          }
+        }
+      }
+    },
+    "Video time left: %@" : {
+      "comment" : "Last value on the camera's video format line: about how long a recording can go on with the free space, such as \"40 min left\" (issue #22). The value is a time, written by the system. Keep it short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ left"
+          }
+        }
+      }
+    },
+    "Video: Format" : {
+      "comment" : "Row on the Video page in Settings, its page's title and its Voice Control name: the format videos are recorded in, such as Apple Log in ProRes (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Format"
+          }
+        }
+      }
+    },
+    "Video: Sound" : {
+      "comment" : "Switch on the Video page in Settings and its Voice Control name: records sound with videos (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sound"
+          }
+        }
+      }
     },
     "Viewer facts: Details" : {
       "comment" : "Short word at the end of the facts line in the Last Photo viewer (the formats, the signing status, the lens and the time); with the forward mark it opens Photo Details (design string 430).",
@@ -2503,6 +2723,14 @@
           }
         }
       }
+    },
+    "What is recorded" : {
+      "comment" : "Heading on the Video page in Settings, over the format, size, frame rate and stabilization of a recording (issue #22, string VT85).",
+      "extractionState" : "manual"
+    },
+    "Where it is saved" : {
+      "comment" : "Heading on the Video page in Settings, over where a recording is saved and how its file is named (issue #22, string VT85).",
+      "extractionState" : "manual"
     },
     "With Keep Screen On, the screen dims after this long without a touch or photo." : {
       "comment" : "Note under the Dim After menu in Settings › Screen. It begins with where the setting is used (Keep Screen On, the switch above it; use its translation). Draft wording for the Honesty review (issue #119).",
