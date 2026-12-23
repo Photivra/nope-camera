@@ -19,10 +19,10 @@ this topic shows how to check.
 ## Check the format of the next photo {#check}
 
 1. Look at the top of the camera. The status line names the format of the next photo,
-   such as **RAW**. If the controls are hidden (clean view), the status line is hidden too:
+   such as **RAW + HEIF**. If the controls are hidden (clean view), the status line is hidden too:
    tap **{ui:Controls}** first.
 
-   ![The top of the camera. The status line reads RAW.](shot:camera-format-status)
+   ![The top of the camera. The status line reads RAW + HEIF.](shot:camera-format-status)
    The format is at the top of the camera.
 
 2. Tap the format. **{ui:Formats}** opens.
