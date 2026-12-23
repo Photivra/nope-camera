@@ -13,10 +13,11 @@ extension NopeAppUITests {
     /// What the viewfinder says on the inner front camera.
     static let duoInnerFront = "Lens: Front. Format: HEIF with some device processing."
 
-    /// Launches the `duo` scenario with the displays given and waits for the camera.
+    /// Launches the `duo` scenario with the displays given and waits for the camera. Only the RAW
+    /// is saved: new installs save a HEIF copy too, and the viewfinder's format then names it.
     @MainActor
     private func launchDuo(displays: String) -> XCUIApplication {
-        let app = launch("duo", extraArguments: ["-NopeSimulatedDisplay", displays])
+        let app = launch("duo", extraArguments: ["-NopeSimulatedDisplay", displays] + Self.rawOnly)
         let shutter = app.buttons["Take Photo"]
         XCTAssertTrue(shutter.appears(timeout: 30))
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: shutter)
@@ -64,7 +65,7 @@ extension NopeAppUITests {
     @MainActor
     func testOnTheDuoSimulatorTheClosedHingeTakesTheOuterFrontCamera() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["NOPE_DUO_SIMULATOR"] == "1", "not the iPhone Duo Simulator")
-        let app = launch("duo")
+        let app = launch("duo", extraArguments: Self.rawOnly)
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 30))
         waitForViewfinder(app, "Lens: Wide. Format: single-frame RAW.")
         app.buttons["Switch Camera"].tap()
