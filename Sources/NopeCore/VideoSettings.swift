@@ -90,6 +90,9 @@ public struct VideoSettings: Equatable, Sendable {
         case asRecorded
         /// Through a table that makes Log look like normal contrast.
         case normalContrast
+        /// Through a table the person imported, ``VideoSettings/viewfinderTable``: a preview only
+        /// (decision V33).
+        case ownTable
     }
 
     /// The format, or `nil` for the app's own first choice on each lens
@@ -140,6 +143,9 @@ public struct VideoSettings: Equatable, Sendable {
     public var frameGuide = FrameGuide.off
     /// How the viewfinder shows Log and RAW video.
     public var viewfinderLook = ViewfinderLook.asRecorded
+    /// The imported table ``ViewfinderLook/ownTable`` shows Log video through, or `nil` for none.
+    /// It stays on the device and is never written into a file.
+    public var viewfinderTable: ViewfinderTableID? = nil
     /// Whether the picture has a red frame while recording.
     public var showsRedFrame = true
     /// Whether recordings on a drive are named by scene and take.
@@ -296,6 +302,8 @@ extension VideoSettings: Codable {
         case frameGuide
         /// ``VideoSettings/viewfinderLook``.
         case viewfinderLook
+        /// ``VideoSettings/viewfinderTable``.
+        case viewfinderTable
         /// ``VideoSettings/showsRedFrame``.
         case showsRedFrame
         /// ``VideoSettings/namesClips``.
@@ -358,6 +366,7 @@ extension VideoSettings: Codable {
         photoWhileRecording = value(.photoWhileRecording, base.photoWhileRecording)
         frameGuide = value(.frameGuide, base.frameGuide)
         viewfinderLook = value(.viewfinderLook, base.viewfinderLook)
+        viewfinderTable = value(.viewfinderTable, base.viewfinderTable)
         showsRedFrame = value(.showsRedFrame, base.showsRedFrame)
         namesClips = value(.namesClips, base.namesClips)
         clipScene = value(.clipScene, base.clipScene)
@@ -394,6 +403,7 @@ extension VideoSettings: Codable {
         try values.encode(photoWhileRecording, forKey: .photoWhileRecording)
         try values.encode(frameGuide, forKey: .frameGuide)
         try values.encode(viewfinderLook, forKey: .viewfinderLook)
+        try values.encode(viewfinderTable, forKey: .viewfinderTable)
         try values.encode(showsRedFrame, forKey: .showsRedFrame)
         try values.encode(namesClips, forKey: .namesClips)
         try values.encode(clipScene, forKey: .clipScene)

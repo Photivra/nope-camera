@@ -329,7 +329,7 @@ What `check-manual.sh` fails on:
   output, or one that is no `SettingsID` or is named by no topic; an app picture
   over 60 KB, or all of them over 2 MB, or more than 50 pictures. A picture that isn't captured
   yet is left out of the output.
-- **Size.** The app's file over 260 KB (266,240 bytes).
+- **Size.** The app's file over 320 KB (327,680 bytes).
 - **The app's file.** Missing, or not byte for byte what `manual/` builds.
 
 Options:

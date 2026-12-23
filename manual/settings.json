@@ -299,6 +299,10 @@
     "title": "Sound",
     "place": "Camera › Video"
   },
+  "settings.video.viewfinderLook": {
+    "title": "Viewfinder Look",
+    "place": "Camera › Video"
+  },
   "settings.video.showTimecode": {
     "title": "Show Timecode",
     "place": "Camera › Video"

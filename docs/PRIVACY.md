@@ -362,7 +362,7 @@ Shortcuts app and other assistants that run App Intents may use the app's action
 Picture styles (plan `docs/plans/1.2.0-picture-styles.md`, decisions PS1 to PS25) are `.cube`
 color tables the person imports. They change only the HEIF and JPEG copies, never the RAW.
 
-- **File import, the one exception.** The app reads a `.cube` file only when the person picks it
+- **File import, the one exception.** For picture styles, the app reads a `.cube` file only when the person picks it
   in Settings › Picture Styles › Import, through the system Files picker (`.fileImporter` in
   `App/NopeUI/PictureStylesSettingsView.swift`), or opens it in the app from another app ("Open
   in" or the share sheet; the maintainer's decision of 2026-12-22). For that, the app declares
@@ -404,6 +404,27 @@ color tables the person imports. They change only the HEIF and JPEG copies, neve
   Assistant Access is on, like preset names, and is a gated action.
 - **Colors.** The table is applied in sRGB; colors outside sRGB are clipped in the styled copy
   only (decision PS25).
+
+## Viewfinder tables for Log video (issue #393)
+
+A `.cube` table the person imports to preview Log video through (plan 1.3.0, decision V33). It
+changes the viewfinder only: no recording, photo or metadata carries it or its name.
+
+- **File import.** The app reads a `.cube` table only when the person picks it in Settings › Video ›
+  Viewfinder Look, through the system Files picker (`.fileImporter` in
+  `App/NopeUI/ViewfinderLookSettingsView.swift`; `scripts/check-security.sh` allows it there and on
+  Picture Styles only). A `.cube` file opened from another app goes to Picture Styles.
+- **Said on the screen.** While a table is drawn, the picture carries "Preview: (its name). Not
+  recorded." With the app's own Normal Contrast it says "Preview: normal contrast. Not recorded."
+- **Validated as picture styles are.** `ViewfinderTables` uses the picture styles' importer and
+  store: the size caps, the strict grammar, the cleaned name, the re-written table, the complete
+  file protection and the checks when it is read back (above). `ShapedCubeFile` adds DaVinci
+  Resolve's two tables in one file and its input ranges, under the same rules: exact entry counts,
+  one order, each keyword once, and ranges that are finite and rising. The grammar is fuzzed
+  (`ShapedCubeFileTests`).
+- **Kept apart.** The list has its own folder, and the picture styles' reader refuses these files.
+- **In settings.** The chosen table is stored by its random identifier, never by name. A preset
+  holds the identifier too.
 
 ## The Quick Start guide (issues #117, #237)
 

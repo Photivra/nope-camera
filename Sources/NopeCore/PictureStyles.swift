@@ -32,13 +32,29 @@ public final class PictureStyles {
     /// Where the styles are kept.
     private let store: any PictureStyleStoring
 
+    /// What the imported tables are for.
+    private let use: CubeTableUse
+
     /// Creates the model and reads the stored styles.
     ///
     /// - Parameters:
     ///   - store: Where the styles are kept.
     ///   - capacity: The most styles the library holds: the app's configuration (decision 211).
-    public init(store: any PictureStyleStoring, capacity: Int) {
+    public convenience init(store: any PictureStyleStoring, capacity: Int) {
+        self.init(store: store, capacity: capacity, use: .pictureStyle)
+    }
+
+    /// Creates the model for a use and reads the stored tables. ``ViewfinderTables`` keeps its
+    /// list with one of its own, so both kinds of file are imported and stored under the same
+    /// checks.
+    ///
+    /// - Parameters:
+    ///   - store: Where the tables are kept.
+    ///   - capacity: The most tables the library holds.
+    ///   - use: What the tables are for.
+    init(store: any PictureStyleStoring, capacity: Int, use: CubeTableUse) {
         self.store = store
+        self.use = use
         let isReadable = store.isReadable
         isLoaded = isReadable
         library = PictureStyleLibrary(styles: isReadable ? store.load() : [], capacity: capacity)
@@ -99,16 +115,17 @@ public final class PictureStyles {
         guard cubeCount <= room else { return .notEnoughRoom(selected: cubeCount, room: room) }
         isImporting = true
         defer { isImporting = false }
-        let limits = Self.readLimits(fileNames)
+        let use = use
+        let limits = Self.readLimits(fileNames, use: use)
         let readFiles = await Task.detached(priority: .userInitiated) {
             fileNames.indices.map { index in
                 guard let limit = limits[index] else {
                     // Not read: a later settings file is refused, any other file isn't a style.
                     let content: PictureStyleLibrary.ReadFile.Content =
-                        PictureStyleBackup.isSettingsFile(fileNames[index]) ? .settings(Data()) : .refused(.notCubeFile)
+                        use.readsSettingsFile(fileNames[index]) ? .settings(Data()) : .refused(.notCubeFile)
                     return PictureStyleLibrary.ReadFile(fileName: fileNames[index], content: content)
                 }
-                return PictureStyleLibrary.read(read(index, limit))
+                return PictureStyleLibrary.read(read(index, limit), use: use)
             }
         }.value
         let result = library.add(readFiles, newID: newID)
@@ -133,12 +150,14 @@ public final class PictureStyles {
     /// file's limit is ``CubeFile/maximumFileSize`` plus one byte, the first settings file's
     /// ``PictureStyleBackup/maximumSettingsFileSize`` plus one byte.
     ///
-    /// - Parameter fileNames: The files' names, in the order picked.
+    /// - Parameters:
+    ///   - fileNames: The files' names, in the order picked.
+    ///   - use: What the tables are for.
     /// - Returns: One limit or `nil` per file.
-    static func readLimits(_ fileNames: [String]) -> [Int?] {
+    static func readLimits(_ fileNames: [String], use: CubeTableUse = .pictureStyle) -> [Int?] {
         var sawSettings = false
         return fileNames.map { name in
-            if PictureStyleBackup.isSettingsFile(name) {
+            if use.readsSettingsFile(name) {
                 defer { sawSettings = true }
                 return sawSettings ? nil : PictureStyleBackup.maximumSettingsFileSize + 1
             }

@@ -126,6 +126,9 @@ public struct SettingsScreen: View {
     /// (plan decision PS22): the Picture Styles row is then not shown.
     @Environment(\.pictureStyles) private var pictureStyles
 
+    /// The person's tables for previewing Log video, or `nil` where they aren't offered.
+    @Environment(\.viewfinderTables) private var viewfinderTables
+
     /// Where the picture style backup is made, or `nil`.
     @Environment(\.pictureStyleStaging) private var pictureStyleStaging
 
@@ -392,6 +395,10 @@ public struct SettingsScreen: View {
         case .videoFormat:
             if let camera {
                 VideoFormatSettingsView(settings: settings, camera: camera)
+            }
+        case .videoViewfinderLook:
+            if let viewfinderTables {
+                ViewfinderLookSettingsView(settings: settings, tables: viewfinderTables)
             }
         case .overlays:
             OverlaySettingsView(settings: settings)

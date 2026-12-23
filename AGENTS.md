@@ -221,7 +221,9 @@ test, and the Honesty wording is then reviewed. Another app built on the package
   - one exception to file import: picture styles (issue #362). The person picks `.cube` files,
     or a style backup's settings file, in Settings > Picture Styles with the system Files picker,
     or opens a `.cube` file in the app from another app ("Open in" or the share sheet; the
-    maintainer's decision of 2026-12-22), and nowhere else. The app declares one document type,
+    maintainer's decision of 2026-12-22), or picks `.cube` tables for previewing Log video in
+    Settings > Video > Viewfinder Look with the same picker (issue #393; the maintainer's decision
+    of 2026-12-22), and nowhere else. The app declares one document type,
     its `.cube` type, copied in rather than opened in place, and one opened-URL handler, which
     takes only local `.cube` files; no share extension and no other type. Each file is read as
     data, at most the parser's size limit plus one byte, and validated by the package before
@@ -438,8 +440,9 @@ and need no build.
   - puts an interpolation, error text or variable in a crash or assertion message;
   - shows system error text, or an error, path, file name or identifier, in interface text;
   - builds a `mailto:` link anywhere but `Sources/NopeCore/FeedbackMessage.swift`.
-  - imports files anywhere but Picture Styles' Files picker
-    (`App/NopeUI/PictureStylesSettingsView.swift`) and the `.cube` "Open in" (one opened-URL
+  - imports files anywhere but the Files pickers of Picture Styles
+    (`App/NopeUI/PictureStylesSettingsView.swift`) and Viewfinder Look
+    (`App/NopeUI/ViewfinderLookSettingsView.swift`), and the `.cube` "Open in" (one opened-URL
     handler in `App/NopeApp/NopeApp.swift`, one `.cube` document type in
     `App/NopeApp-Info.plist`, never opened in place), or declares any other document type,
     opened URL or drop target;

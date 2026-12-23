@@ -341,6 +341,16 @@ struct PictureStylesSettingsView: View {
         if summary.refusedSettings {
             sentences.append(String(localized: "The backup's settings file didn't match the picked styles, so it wasn't used.", bundle: .module, comment: "Import alert: a picture style settings file was picked but couldn't be applied."))
         }
+        return (sentences + refusals(in: summary)).joined(separator: " ")
+    }
+
+    /// The import alert's sentences about files that couldn't be used, one per reason; Viewfinder
+    /// Look's alert shows them too.
+    ///
+    /// - Parameter summary: The import's outcome.
+    /// - Returns: The sentences.
+    static func refusals(in summary: PictureStyleImportSummary) -> [String] {
+        var sentences: [String] = []
         if summary.notCubeFiles > 0 {
             sentences.append(String(localized: "Not .cube files: \(summary.notCubeFiles).", bundle: .module, comment: "Import alert: how many picked files weren't .cube files. .cube is a file name extension; keep it unchanged."))
         }
@@ -353,7 +363,7 @@ struct PictureStylesSettingsView: View {
         if summary.malformed > 0 {
             sentences.append(String(localized: "Not a .cube table the app can read: \(summary.malformed). The file may be damaged, or written in a way the app doesn't support; see Help.", bundle: .module, comment: "Import alert: how many picked files couldn't be read as a .cube color table, with what may be wrong. .cube is a file name extension; keep it unchanged. Help is the app's Help, opened with the question mark button."))
         }
-        return sentences.joined(separator: " ")
+        return sentences
     }
 
     /// The Settings row's value: the style in use, None, or Add when no style has been imported

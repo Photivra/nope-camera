@@ -146,6 +146,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoTimecode = "settings.video.timecode"
     /// Sound, on Video.
     case videoSound = "settings.video.sound"
+    /// The Viewfinder Look row, on Video while it records Log, and its page (issue #393).
+    case videoViewfinderLook = "settings.video.viewfinderLook"
     /// Show Timecode, on Video.
     case videoShowTimecode = "settings.video.showTimecode"
     /// Red Frame While Recording, on Video.
@@ -297,7 +299,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
         case .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoTimecode,
-            .videoSound, .videoShowTimecode, .videoRedFrame:
+            .videoSound, .videoViewfinderLook, .videoShowTimecode, .videoRedFrame:
             .video
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
         }
@@ -323,7 +325,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
         case .camera, .fastShutter, .focusOnFaces, .shootingModes, .video, .videoFormat, .videoResolution, .videoFrameRate,
-            .videoStabilization, .videoTimecode, .videoSound, .videoShowTimecode, .videoRedFrame, .pinch,
+            .videoStabilization, .videoTimecode, .videoSound, .videoViewfinderLook, .videoShowTimecode, .videoRedFrame, .pinch,
             .showNoRAWOnLensButtons, .shutterSound:
             .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
@@ -388,6 +390,8 @@ enum SettingsPage: String, Hashable, CaseIterable {
     case video = "settings.video"
     /// Format, above Video.
     case videoFormat = "settings.video.format"
+    /// Viewfinder Look, above Video (issue #393).
+    case videoViewfinderLook = "settings.video.viewfinderLook"
     /// Viewfinder Overlays.
     case overlays = "settings.overlays"
     /// Accessibility.
@@ -761,6 +765,8 @@ enum SettingsText {
     static let videoStabilization = LocalizedStringResource("Stabilization", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: steadies the recorded picture (issue #22).")
     /// "Sound".
     static let videoSound = LocalizedStringResource("Video: Sound", defaultValue: "Sound", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: records sound with videos (issue #22).")
+    /// "Viewfinder Look".
+    static let videoViewfinderLook = LocalizedStringResource("Viewfinder Look", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, a menu in Manual Tools and its Voice Control name: how the camera shows Log video, as recorded or through a color table (issues #22 and #393, string VT86).")
     /// "Red Frame While Recording".
     static let videoRedFrame = LocalizedStringResource("Red Frame While Recording", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: a red frame around the picture while a video is being recorded (issue #22, string VT32).")
     /// "Start in Clean View".
@@ -899,6 +905,7 @@ enum SettingsText {
         case .videoStabilization: videoStabilization
         case .videoTimecode: VideoTimecodeText.timecode
         case .videoSound: videoSound
+        case .videoViewfinderLook: videoViewfinderLook
         case .videoShowTimecode: VideoTimecodeText.showTimecode
         case .videoRedFrame: videoRedFrame
         case .pinch: pinch
@@ -1008,6 +1015,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Timecode", defaultValue: "video, time code, clock, frames, sync", bundle: bundle, comment: "Settings search keywords for Timecode and Show Timecode, separated by commas. Not shown on screen: include other spellings (issue #22).")
         case .videoSound:
             LocalizedStringResource("Search keywords: Video Sound", defaultValue: "video, audio, microphone, mute, silent", bundle: bundle, comment: "Settings search keywords for the Sound switch of videos, separated by commas. Not shown on screen (issue #22).")
+        case .videoViewfinderLook:
+            LocalizedStringResource("Search keywords: Viewfinder Look", defaultValue: "video, LUT, table, .cube, DaVinci Resolve, Log, Rec. 709, contrast, flat, preview", bundle: bundle, comment: "Settings search keywords for Viewfinder Look, separated by commas. Not shown on screen (issue #393). LUT, .cube, DaVinci Resolve, Log and Rec. 709 are names.")
         case .videoRedFrame:
             LocalizedStringResource("Search keywords: Red Frame While Recording", defaultValue: "video, tally, border, recording light", bundle: bundle, comment: "Settings search keywords for Red Frame While Recording, separated by commas. Not shown on screen (issue #22).")
         case .nightMode, .redViewfinder:
@@ -1299,6 +1308,8 @@ enum SettingsSearch {
         var hasVideoFormat = false
         /// Whether the video format in use can be stabilized.
         var offersVideoStabilization = false
+        /// Whether the camera records Log video, which Viewfinder Look is for (issue #393).
+        var offersViewfinderLook = false
 
         /// Creates the availability.
         ///
@@ -1327,6 +1338,7 @@ enum SettingsSearch {
         ///   - offersVideo: Whether the camera records video.
         ///   - hasVideoFormat: Whether the lens Settings shows can record now.
         ///   - offersVideoStabilization: Whether the video format in use can be stabilized.
+        ///   - offersViewfinderLook: Whether the camera records Log video.
         init(
             hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true,
             offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersDistortionCorrection: Bool = false,
@@ -1336,7 +1348,7 @@ enum SettingsSearch {
             offersHelp: Bool = false, offersShutterSoundRow: Bool = true, offersLastPhotoOpens: Bool = true,
             offersLightMeter: Bool = true,
             offersPictureStyles: Bool = true, hasPictureStyles: Bool = true, offersVideo: Bool = false,
-            hasVideoFormat: Bool = false, offersVideoStabilization: Bool = false
+            hasVideoFormat: Bool = false, offersVideoStabilization: Bool = false, offersViewfinderLook: Bool = false
         ) {
             self.hasPresets = hasPresets
             self.offersPhotoSize = offersPhotoSize
@@ -1359,6 +1371,7 @@ enum SettingsSearch {
             self.offersVideo = offersVideo
             self.hasVideoFormat = hasVideoFormat
             self.offersVideoStabilization = offersVideoStabilization
+            self.offersViewfinderLook = offersViewfinderLook
         }
 
         /// Whether the Distortion Correction switch changes anything on these lenses: only on a
@@ -1398,6 +1411,7 @@ enum SettingsSearch {
             case .video, .videoFormat, .videoTimecode, .videoSound, .videoShowTimecode, .videoRedFrame: offersVideo
             case .videoResolution, .videoFrameRate: hasVideoFormat
             case .videoStabilization: offersVideoStabilization
+            case .videoViewfinderLook: offersViewfinderLook
             case .pictureStyleInUse: offersPictureStyles && hasPictureStyles
             case .pictureStyles, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles,
                 .alsoSaveUnmodified, .showStyleName, .showSwipeHint:

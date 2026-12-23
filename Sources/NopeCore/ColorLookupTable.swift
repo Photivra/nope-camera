@@ -405,7 +405,8 @@ public enum ColorLookupTableError: Error, Equatable, Sendable {
     case repeatedKeyword(line: Int)
     /// A keyword appears after table data; all keywords come first.
     case keywordAfterTableData(line: Int)
-    /// The file declares both a one-dimensional and a three-dimensional table.
+    /// The file declares both a one-dimensional and a three-dimensional table, which only
+    /// ``ShapedCubeFile`` reads, and only with the one-dimensional size first.
     case conflictingTableKinds(line: Int)
     /// Table data appears before the table's size is declared.
     case tableDataBeforeSize(line: Int)
@@ -415,7 +416,9 @@ public enum ColorLookupTableError: Error, Equatable, Sendable {
     /// three-dimensional table, ``OneDimensionalColorLookupTable/sizeRange`` for a
     /// one-dimensional one.
     case sizeOutOfRange(size: Int)
-    /// A lower bound of the input domain is not below its upper bound, or a bound isn't allowed.
+    /// A lower bound of the input domain or range is not below its upper bound, a bound isn't
+    /// allowed, a range is given for a table the file doesn't have, or both a domain and a range
+    /// are given.
     case invalidDomain
     /// The file has more lines of table data than its size declares; the first extra one is at
     /// `line`.
@@ -467,7 +470,7 @@ public enum ColorLookupTableError: Error, Equatable, Sendable {
 ///   everywhere.
 /// - DaVinci Resolve's `LUT_3D_INPUT_RANGE` is accepted only as `0 1`, the default domain, in
 ///   a three-dimensional table without `DOMAIN_MIN` or `DOMAIN_MAX`; any other range is
-///   refused.
+///   refused. ``ShapedCubeFile`` reads the other files Resolve describes.
 public enum CubeFile: Sendable, Equatable {
     /// A three-dimensional table.
     case threeDimensional(ColorLookupTable)
@@ -495,21 +498,10 @@ public enum CubeFile: Sendable, Equatable {
     /// - Throws: A ``ColorLookupTableError`` for the first problem found; nothing of the file is
     ///   kept.
     public init(data: Data) throws(ColorLookupTableError) {
-        guard data.count <= Self.maximumFileSize else { throw .fileTooLarge(byteCount: data.count) }
-        var reader = CubeReader()
-        var lineNumber = 0
-        var lineStart = data.startIndex
-        // A UTF-8 byte order mark, which some editors write at the start, is skipped.
-        if data.starts(with: Self.byteOrderMark) { lineStart = data.index(lineStart, offsetBy: Self.byteOrderMark.count) }
-        while lineStart < data.endIndex {
-            lineNumber += 1
-            let newline = data[lineStart...].firstIndex(of: Self.newline) ?? data.endIndex
-            var line = data[lineStart..<newline]
-            if line.last == Self.carriageReturn, newline < data.endIndex { line = line.dropLast() }
-            try reader.read(Array(line.prefix(Self.maximumLineLength + 1)), number: lineNumber)
-            lineStart = newline < data.endIndex ? data.index(after: newline) : data.endIndex
+        switch try CubeReader.read(data, grammar: .specification) {
+        case .cube(let table, shaper: _): self = .threeDimensional(table)
+        case .curves(let table): self = .oneDimensional(table)
         }
-        self = try reader.finish()
     }
 
     /// The newline byte, 0x0A.
@@ -524,6 +516,17 @@ public enum CubeFile: Sendable, Equatable {
 
 /// The state of a `.cube` file being read, one line at a time.
 struct CubeReader {
+    /// Which files are read.
+    enum Grammar {
+        /// The Cube LUT Specification 1.0's, one table a file (``CubeFile``).
+        case specification
+        /// That one's, and DaVinci Resolve's: a one-dimensional table before a three-dimensional
+        /// one, and input ranges (``ShapedCubeFile``).
+        case shaped
+    }
+
+    /// Which files are read.
+    private let grammar: Grammar
     /// The keywords read so far.
     private var seen: Set<String> = []
     /// The title, if any.
@@ -532,17 +535,56 @@ struct CubeReader {
     private var domainMinimum = ColorLookupTable.defaultDomainMinimum
     /// The input domain's upper bounds.
     private var domainMaximum = ColorLookupTable.defaultDomainMaximum
-    /// The declared size and whether the table is three-dimensional, once declared.
-    private var shape: (size: Int, isThreeDimensional: Bool)?
-    /// The entries read so far.
+    /// The declared size of the one-dimensional table, if any.
+    private var curveSize: Int?
+    /// The declared size of the three-dimensional table, if any.
+    private var cubeSize: Int?
+    /// The entries read so far: the one-dimensional table's, then the three-dimensional one's.
     private var entries: [ColorLookupTable.Color] = []
-    /// The number of entries the size declares.
+    /// The number of entries the sizes declare.
     private var expectedCount = 0
-    /// Whether the file gave Resolve's input range, which allows the default domain only.
-    private var hasInputRange = false
+    /// The one-dimensional table's input range, if the file gives one.
+    private var curveRange: InputRange?
+    /// The three-dimensional table's input range, if the file gives one. In a file of the
+    /// specification's grammar it is always 0 to 1.
+    private var cubeRange: InputRange?
+
+    /// The lower and upper bound of every component of a table's input.
+    typealias InputRange = (minimum: ColorLookupTable.Color, maximum: ColorLookupTable.Color)
 
     /// Creates a reader that has read nothing.
-    init() {}
+    ///
+    /// - Parameter grammar: Which files are read.
+    init(grammar: Grammar) {
+        self.grammar = grammar
+    }
+
+    /// Reads and checks a whole file: its size before anything else, then line by line.
+    ///
+    /// - Parameters:
+    ///   - data: The file's bytes.
+    ///   - grammar: Which files are read.
+    /// - Returns: The file's tables. With the specification's grammar there is never a shaper.
+    /// - Throws: A ``ColorLookupTableError`` for the first problem found.
+    static func read(_ data: Data, grammar: Grammar) throws(ColorLookupTableError) -> ShapedCubeFile {
+        guard data.count <= CubeFile.maximumFileSize else { throw .fileTooLarge(byteCount: data.count) }
+        var reader = CubeReader(grammar: grammar)
+        var lineNumber = 0
+        var lineStart = data.startIndex
+        // A UTF-8 byte order mark, which some editors write at the start, is skipped.
+        if data.starts(with: CubeFile.byteOrderMark) {
+            lineStart = data.index(lineStart, offsetBy: CubeFile.byteOrderMark.count)
+        }
+        while lineStart < data.endIndex {
+            lineNumber += 1
+            let newline = data[lineStart...].firstIndex(of: CubeFile.newline) ?? data.endIndex
+            var line = data[lineStart..<newline]
+            if line.last == CubeFile.carriageReturn, newline < data.endIndex { line = line.dropLast() }
+            try reader.read(Array(line.prefix(CubeFile.maximumLineLength + 1)), number: lineNumber)
+            lineStart = newline < data.endIndex ? data.index(after: newline) : data.endIndex
+        }
+        return try reader.finish()
+    }
 
     /// The keyword of a title.
     static let titleKeyword = "TITLE"
@@ -555,8 +597,12 @@ struct CubeReader {
     /// The keyword of a three-dimensional table's size.
     static let threeDimensionalKeyword = "LUT_3D_SIZE"
     /// DaVinci Resolve's keyword of a three-dimensional table's input range: two numbers, the
-    /// lower and upper bound of every component. Accepted only as 0 to 1, the default domain.
+    /// lower and upper bound of every component. In the specification's grammar it is accepted
+    /// only as 0 to 1, the default domain.
     static let inputRangeKeyword = "LUT_3D_INPUT_RANGE"
+    /// DaVinci Resolve's keyword of a one-dimensional table's input range; read only in the
+    /// shaped grammar.
+    static let curveRangeKeyword = "LUT_1D_INPUT_RANGE"
 
     /// Reads one line.
     ///
@@ -596,10 +642,11 @@ struct CubeReader {
         let keyword = String(decoding: fields[0], as: UTF8.self)
         let values = Array(fields.dropFirst())
         guard entries.isEmpty else { throw .keywordAfterTableData(line: number) }
-        let known = [
+        var known = [
             Self.titleKeyword, Self.domainMinimumKeyword, Self.domainMaximumKeyword, Self.oneDimensionalKeyword,
             Self.threeDimensionalKeyword, Self.inputRangeKeyword,
         ]
+        if grammar == .shaped { known.append(Self.curveRangeKeyword) }
         guard known.contains(keyword) else { throw .unsupportedKeyword(line: number) }
         guard seen.insert(keyword).inserted else { throw .repeatedKeyword(line: number) }
         switch keyword {
@@ -610,20 +657,34 @@ struct CubeReader {
         case Self.domainMaximumKeyword:
             domainMaximum = try Self.color(values, number: number)
         case Self.inputRangeKeyword:
-            // Only the standard range, 0 to 1, is the default domain; any other is refused.
-            guard try Self.numbers(values, number: number) == [0, 1] else { throw .unsupportedKeyword(line: number) }
-            hasInputRange = true
-        default:
-            let isThreeDimensional = keyword == Self.threeDimensionalKeyword
-            guard shape == nil else { throw .conflictingTableKinds(line: number) }
+            let range = try Self.numbers(values, number: number)
+            // The specification knows no input range; 0 to 1 is its own default domain.
+            guard grammar == .shaped || range == [0, 1] else { throw .unsupportedKeyword(line: number) }
+            cubeRange = try Self.inputRange(range, number: number)
+        case Self.curveRangeKeyword:
+            curveRange = try Self.inputRange(try Self.numbers(values, number: number), number: number)
+        case Self.oneDimensionalKeyword:
+            // The one-dimensional table's entries come first, so its size does too.
+            guard cubeSize == nil else { throw .conflictingTableKinds(line: number) }
             let size = try Self.size(values, number: number)
-            let range = isThreeDimensional ? ColorLookupTable.sizeRange : OneDimensionalColorLookupTable.sizeRange
-            guard range.contains(size) else { throw .sizeOutOfRange(size: size) }
-            shape = (size, isThreeDimensional)
-            expectedCount = isThreeDimensional ? size * size * size : size
-            // Bounded by the size check above: at most 65³ or 65,536 entries.
-            entries.reserveCapacity(expectedCount)
+            guard OneDimensionalColorLookupTable.sizeRange.contains(size) else { throw .sizeOutOfRange(size: size) }
+            curveSize = size
+            expect(size)
+        default:
+            guard grammar == .shaped || curveSize == nil else { throw .conflictingTableKinds(line: number) }
+            let size = try Self.size(values, number: number)
+            guard ColorLookupTable.sizeRange.contains(size) else { throw .sizeOutOfRange(size: size) }
+            cubeSize = size
+            expect(size * size * size)
         }
+    }
+
+    /// Makes room for a table's entries, whose size has been checked: at most 65,536 and 65³.
+    ///
+    /// - Parameter count: The number of entries.
+    private mutating func expect(_ count: Int) {
+        expectedCount += count
+        entries.reserveCapacity(expectedCount)
     }
 
     /// Reads a line of table data.
@@ -634,38 +695,58 @@ struct CubeReader {
     /// - Throws: A ``ColorLookupTableError`` for data before the size, an extra entry or a bad
     ///   value.
     private mutating func readEntry(_ fields: [ArraySlice<UInt8>], number: Int) throws(ColorLookupTableError) {
-        guard shape != nil else { throw .tableDataBeforeSize(line: number) }
+        guard expectedCount > 0 else { throw .tableDataBeforeSize(line: number) }
         guard entries.count < expectedCount else { throw .tooManyEntries(line: number) }
         entries.append(try Self.color(fields, number: number))
     }
 
-    /// Ends the file and returns its table.
+    /// Ends the file and returns its tables.
     ///
-    /// - Returns: The table.
+    /// - Returns: The tables.
     /// - Throws: ``ColorLookupTableError/missingSize``,
     ///   ``ColorLookupTableError/wrongEntryCount(expected:found:)`` or
     ///   ``ColorLookupTableError/invalidDomain``.
-    func finish() throws(ColorLookupTableError) -> CubeFile {
-        guard let shape else { throw .missingSize }
+    private func finish() throws(ColorLookupTableError) -> ShapedCubeFile {
+        guard expectedCount > 0 else { throw .missingSize }
         guard entries.count == expectedCount else { throw .wrongEntryCount(expected: expectedCount, found: entries.count) }
         guard ColorLookupTable.isValidDomain(minimum: domainMinimum, maximum: domainMaximum) else { throw .invalidDomain }
-        // Resolve's input range is 0 to 1: it can't stand beside another domain or a curve.
-        if hasInputRange {
-            guard shape.isThreeDimensional,
-                domainMinimum == ColorLookupTable.defaultDomainMinimum,
-                domainMaximum == ColorLookupTable.defaultDomainMaximum
-            else { throw .invalidDomain }
-        }
-        if shape.isThreeDimensional {
-            return .threeDimensional(
-                try ColorLookupTable(
-                    size: shape.size, entries: entries, domainMinimum: domainMinimum, domainMaximum: domainMaximum,
-                    title: title))
-        }
-        return .oneDimensional(
+        // An input range belongs to a table the file has.
+        guard curveRange == nil || curveSize != nil, cubeRange == nil || cubeSize != nil else { throw .invalidDomain }
+        // The specification's domain can't stand beside Resolve's ranges or two tables: nothing
+        // says which table it would belong to.
+        let isResolves = curveRange != nil || cubeRange != nil || (curveSize != nil && cubeSize != nil)
+        let hasDefaultDomain =
+            domainMinimum == ColorLookupTable.defaultDomainMinimum
+            && domainMaximum == ColorLookupTable.defaultDomainMaximum
+        guard !isResolves || hasDefaultDomain else { throw .invalidDomain }
+        func curves(_ size: Int) -> OneDimensionalColorLookupTable {
             OneDimensionalColorLookupTable(
-                size: shape.size, entries: entries, domainMinimum: domainMinimum, domainMaximum: domainMaximum,
-                title: title))
+                size: size, entries: Array(entries.prefix(size)), domainMinimum: curveRange?.minimum ?? domainMinimum,
+                domainMaximum: curveRange?.maximum ?? domainMaximum, title: title)
+        }
+        // Without a three-dimensional table, every entry is a curve's.
+        guard let cubeSize else { return .curves(curves(expectedCount)) }
+        let table = try ColorLookupTable(
+            size: cubeSize, entries: Array(entries.dropFirst(curveSize ?? 0)),
+            domainMinimum: cubeRange?.minimum ?? domainMinimum, domainMaximum: cubeRange?.maximum ?? domainMaximum,
+            title: title)
+        return .cube(table, shaper: curveSize.map(curves))
+    }
+
+    /// The bounds an input range line gives, the same for every component.
+    ///
+    /// - Parameters:
+    ///   - values: The line's numbers.
+    ///   - number: The line's number.
+    /// - Returns: The bounds.
+    /// - Throws: ``ColorLookupTableError/malformedLine(line:)`` for a count other than two,
+    ///   ``ColorLookupTableError/invalidDomain`` when the lower bound isn't below the upper one,
+    ///   as 32-bit floats.
+    private static func inputRange(_ values: [Double], number: Int) throws(ColorLookupTableError) -> InputRange {
+        guard values.count == 2 else { throw .malformedLine(line: number) }
+        let bounds = values.map { ColorLookupTable.Color(red: Float($0), green: Float($0), blue: Float($0)) }
+        guard ColorLookupTable.isValidDomain(minimum: bounds[0], maximum: bounds[1]) else { throw .invalidDomain }
+        return (bounds[0], bounds[1])
     }
 
     /// The text of a `TITLE` line: `TITLE`, spaces, then the text in double quotes, with no

@@ -44,6 +44,24 @@ enum PictureStyleFileReader {
         return result
     }
 
+    /// Imports picked files into the list of viewfinder tables, as
+    /// ``importFiles(at:into:opened:read:)`` does into the picture styles.
+    ///
+    /// - Parameters:
+    ///   - urls: The files, in the order picked.
+    ///   - tables: The person's viewfinder tables.
+    ///   - read: Reads at most a number of bytes from a file; tests pass a fake.
+    /// - Returns: The import's result.
+    @MainActor
+    static func importFiles(
+        at urls: [URL], into tables: ViewfinderTables,
+        read: @escaping @Sendable (URL, Int) throws -> Data = Self.readPrefix
+    ) async -> PictureStyleImportResult {
+        await tables.importFiles(named: urls.map(\.lastPathComponent)) { index, limit in
+            file(at: urls[index], limit: limit, read: read)
+        }
+    }
+
     /// Reads each picked file, in the order picked (``file(at:limit:read:)``).
     ///
     /// - Parameters:

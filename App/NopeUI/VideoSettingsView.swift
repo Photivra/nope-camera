@@ -93,6 +93,9 @@ struct VideoSettingsView: View {
     /// Where Settings is, to scroll to a row search opened, or `nil`.
     @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
 
+    /// The person's tables for previewing Log video, to name the one in use.
+    @Environment(\.viewfinderTables) private var viewfinderTables
+
     /// Creates the page.
     ///
     /// - Parameters:
@@ -170,6 +173,9 @@ struct VideoSettingsView: View {
                 .settingsContainerRow(id)
         case .videoSound:
             toggle(id, \.recordsSound, explanation: VideoSettingsText.soundExplanation)
+        case .videoViewfinderLook:
+            SettingsPageRow(
+                page: .videoViewfinderLook, value: ViewfinderLookText.value(of: settings.video, tables: viewfinderTables))
         case .videoShowTimecode:
             toggle(id, \.showsTimecode, explanation: VideoTimecodeText.showTimecodeExplanation)
         case .videoRedFrame:
