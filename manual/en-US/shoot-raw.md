@@ -12,8 +12,9 @@ claims: C1, C2
 tests: CaptureSettingsTests, CaptureSettingsUITests, PhotoSaverTests
 ---
 
-RAW is on from the start. On a lens that can save it, each photo is one RAW file (DNG)
-from a single exposure. You don't need to set anything up; this topic shows how to check.
+RAW is on from the start, with a HEIF copy. On a lens that can save it, each photo is one
+RAW file (DNG) from a single exposure, plus the copy. You don't need to set anything up;
+this topic shows how to check.
 
 ## Check the format of the next photo {#check}
 
@@ -39,8 +40,8 @@ See [When a lens says Processed](topic:processed-marker).
 
 - A RAW file holds the sensor's data, not a finished picture. The app you open it in
   decides how it looks.
-- To get a picture you can send right away, also
-  [save a HEIF or JPEG copy](topic:save-copies).
+- The HEIF copy is a picture you can send right away. To change it, or to save RAW only,
+  see [save a HEIF or JPEG copy](topic:save-copies).
 - While a copy is saved and you have [picture styles](topic:picture-styles),
   **{ui:Formats}** also shows **{ui:Active Style}**.
 - The RAW file is one frame, never several frames merged into one.
