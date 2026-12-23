@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 
 /// Video in the camera model: the mode, the microphone, the video session and a recording's life.
 @Suite(.timeLimit(.minutes(1)))
@@ -227,6 +227,27 @@ struct VideoModelTests {
         backend.emit(.recordingFailed(.recordingFailed))
         await waitUntil { model.runningVideoRequest?.correctsDistortion == true }
         #expect(await backend.videoStarts.map(\.correctsDistortion) == [false, true])
+    }
+
+    /// The person's choice of the file's protection reaches the camera with each recording, and a
+    /// recording and its save ask for time when the app leaves the foreground.
+    @Test func aSaveCanGoOnOnceTheDeviceLocks() async {
+        let backend = ScriptedVideoBackend()
+        let (model, events) = await Self.recordingModel(backend)
+        defer { events.cancel() }
+        for isOn in [true, false] {
+            var settings = VideoSettings()
+            settings.finishesSavingWhileLocked = isOn
+            await model.send(.video(.setSettings(settings)))
+            #expect(!model.isFinishingPhotos)
+            await model.send(.video(.startRecording))
+            #expect(model.isFinishingPhotos)
+            backend.emit(.recordingFailed(.recordingFailed))
+            await waitUntil { !model.video.state.isActive }
+        }
+        #expect(await backend.recordingsReadableWhileLocked == [true, false])
+        model.video.state = .saving
+        #expect(model.isFinishingPhotos)
     }
 
     @Test func eachLensRecordsWhatItCan() async {

@@ -141,7 +141,8 @@ struct AppConfigurationTests {
         #expect(options.timecodeWithoutDate == .fromZero)
     }
 
-    /// Every video setting starts with the least processing and the least added
+    /// Every video setting starts with the least processing and the least added, and a save can end
+    /// while the device is locked (the maintainer's decision of 2026-12-23)
     /// (docs/design/release-1.3.md, section 5).
     @Test func theVideoSettingsAddNothing() {
         let video = VideoConfig.settings
@@ -157,6 +158,7 @@ struct AppConfigurationTests {
         #expect(video.monitorVolume == nil)
         #expect(video.driveID == nil)
         #expect(!video.alsoSavesUnmodified)
+        #expect(video.finishesSavingWhileLocked)
         #expect(video.timecode == .timeOfDay)
         #expect(!video.showsTimecode)
         #expect(video.slowMotionPlayback == .atRateRecorded)

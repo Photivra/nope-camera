@@ -35,6 +35,12 @@ enum VideoSettingsText {
         "Crops and steadies each frame. This is processing.", tableName: "Honesty", bundle: .module,
         comment: "Explains the Stabilization switch on the Video page in Settings (issue #22, decision V4). Must not claim more, or admit less, than the English.")
 
+    /// The line under the Finish Saving While Locked switch.
+    static let finishSavingWhileLockedExplanation = Text(
+        "If the device locks while a video is saving, the app can go on saving it for a short time. Until it is saved, the app can still read its temporary file. Off, the video may be lost.",
+        tableName: "Honesty", bundle: .module,
+        comment: "Explains the Finish Saving While Locked switch on the Video page in Settings (issue #22). The temporary file is the app's own copy, deleted after the save. Privacy wording: must not claim more than the English. Draft for the Honesty review.")
+
     /// The line under Frame Guides.
     static let frameGuidesExplanation = LocalizedStringResource(
         "Lines on the picture that show the shape of another frame.", bundle: SettingsText.bundle,
@@ -192,6 +198,8 @@ struct VideoSettingsView: View {
             SettingsPageRow(page: .videoRecordTo, value: Text(verbatim: ExternalDriveText.name(of: camera.video.drives.place(for: settings.video))))
         case .videoClipNames:
             ClipNamesSettingRows(video: Binding(get: { settings.video }, set: { video in settings.changeVideo { $0 = video } }))
+        case .videoFinishSavingWhileLocked:
+            toggle(id, \.finishesSavingWhileLocked, explanation: VideoSettingsText.finishSavingWhileLockedExplanation)
         case .videoTimeLapse:
             SettingsPageRow(page: .videoTimeLapse, value: TimeLapseText.value(of: settings.video))
         case .videoViewfinderLook:

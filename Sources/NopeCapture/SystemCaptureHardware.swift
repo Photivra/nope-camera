@@ -1334,9 +1334,12 @@ extension SystemCaptureHardware: VideoHardware {
     /// - Parameters:
     ///   - metadata: The items to write into the file.
     ///   - file: Where to write, or `nil` for a new temporary file.
-    func startRecording(metadata: [MovieMetadataItem], to file: URL?) async throws(RecordingError) {
+    ///   - readableWhileLocked: Whether that temporary file can be opened while the device is locked.
+    func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool) async throws(RecordingError) {
         let error: RecordingError? = await withCheckedContinuation { continuation in
-            queue.async { self.video.start(metadata: metadata, to: file) { continuation.resume(returning: $0) } }
+            queue.async {
+                self.video.start(metadata: metadata, to: file, readableWhileLocked: readableWhileLocked) { continuation.resume(returning: $0) }
+            }
         }
         if let error { throw error }
     }

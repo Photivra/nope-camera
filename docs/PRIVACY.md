@@ -49,8 +49,15 @@ for any user-facing claim comes from
   was removed and that the video wasn't checked. The drive's identifier is stored with the app's
   settings, and in a preset; neither it nor the drive's name is written into a video or a log.
 - **Videos (1.3.0, in development; issue #22):** a recording is written to a file in the app's own
-  temporary folder `tmp/NopeRecording`, because a video doesn't fit in memory. The file can't be
-  opened by anything once it is closed and the device is locked (`completeUnlessOpen`). When the
+  temporary folder, because a video doesn't fit in memory. Settings › Video › Finish Saving While
+  Locked decides the file's protection. On, the default (the maintainer's decision of 2026-12-23), it
+  is in `tmp/NopeRecordingWhileLocked` and is encrypted until the device is first unlocked after it
+  starts (`completeUntilFirstUserAuthentication`), as the second file of a RAW pair is: if the device
+  locks while the video is still being saved, the app can read the file and go on, for as long as iOS
+  lets it run. Off, it is in `tmp/NopeRecording` and can't be opened by anything once it is closed and
+  the device is locked (`completeUnlessOpen`), so a video still being saved then may be lost.
+  **Assumption:** this is Apple's description of the protection classes; it isn't checked on a device
+  yet (VS4). The same protection covers the copies below. When the
   recording ends, every box and metadata item of the file is read back against the video
   allowlist (`MovieAllowlist`; see "Videos" under "Metadata plan"). If it holds anything else, or
   needs its timecode, the system's movie writer copies the same picture and sound into a new file

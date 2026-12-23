@@ -154,6 +154,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoRecordTo = "settings.video.recordTo"
     /// Clip Names, on Video, for recordings to a drive.
     case videoClipNames = "settings.video.clipNames"
+    /// Finish Saving While Locked, on the Video page.
+    case videoFinishSavingWhileLocked = "settings.video.finishSavingWhileLocked"
     /// The Time-lapse row, on Video, and its page.
     case videoTimeLapse = "settings.video.timeLapse"
     /// The Viewfinder Look row, on Video while it records Log, and its page (issue #393).
@@ -315,7 +317,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
         case .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoTimecode,
-            .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoTimeLapse,
+            .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoFinishSavingWhileLocked, .videoTimeLapse,
             .videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoWatchHaptics:
             .video
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
@@ -343,7 +345,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .privacy
         case .camera, .fastShutter, .focusOnFaces, .shootingModes, .video, .videoFormat, .videoResolution, .videoFrameRate,
             .videoStabilization, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo,
-            .videoClipNames, .videoTimeLapse, .videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode,
+            .videoClipNames, .videoFinishSavingWhileLocked, .videoTimeLapse, .videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode,
             .videoRedFrame, .videoWatchHaptics, .pinch, .showNoRAWOnLensButtons, .shutterSound:
             .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
@@ -799,6 +801,8 @@ enum SettingsText {
     static let videoMonitoring = LocalizedStringResource("Headphone Monitoring", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, and the switch there: hear the sound being recorded in headphones (issue #22, string VT52).")
     /// "Record To".
     static let videoRecordTo = LocalizedStringResource("Record To", bundle: bundle, comment: "Row on the Video page in Settings, its page's title and its Voice Control name: where videos are recorded to, this iPhone or an external drive (issue #251).")
+    /// "Finish Saving While Locked".
+    static let videoFinishSavingWhileLocked = LocalizedStringResource("Finish Saving While Locked", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: when the device locks, a video that is still being saved can finish (issue #22).")
     /// "Time-lapse".
     static let videoTimeLapse = LocalizedStringResource("Time-lapse", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, the page's switch and their Voice Control name: records one frame every few seconds, so the video plays faster than life (issue #22).")
     /// "Viewfinder Look".
@@ -949,6 +953,7 @@ enum SettingsText {
         case .videoMonitoring: videoMonitoring
         case .videoRecordTo: videoRecordTo
         case .videoClipNames: VideoTimecodeText.clipNames
+        case .videoFinishSavingWhileLocked: videoFinishSavingWhileLocked
         case .videoTimeLapse: videoTimeLapse
         case .videoViewfinderLook: videoViewfinderLook
         case .videoFrameGuides: videoFrameGuides
@@ -1070,6 +1075,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Record To", defaultValue: "video, save, storage, external drive, SSD, disk, USB-C", bundle: bundle, comment: "Settings search keywords for Record To, separated by commas. Not shown on screen: list the words people in your language would type to record videos to an external drive (issue #251). USB-C is a name.")
         case .videoClipNames:
             LocalizedStringResource("Search keywords: Clip Names", defaultValue: "video, file name, scene, take, external drive", bundle: bundle, comment: "Settings search keywords for Clip Names, separated by commas. Not shown on screen: list the words people in your language would type to name video files (issue #22).")
+        case .videoFinishSavingWhileLocked:
+            LocalizedStringResource("Search keywords: Finish Saving While Locked", defaultValue: "video, lock, screen, protection, privacy, background, save", bundle: bundle, comment: "Settings search keywords for Finish Saving While Locked, separated by commas. Not shown on screen (issue #22).")
         case .videoTimeLapse:
             LocalizedStringResource("Search keywords: Time-lapse", defaultValue: "video, timelapse, time lapse, interval, speed up, fast motion", bundle: bundle, comment: "Settings search keywords for Time-lapse, separated by commas. Not shown on screen: include other spellings (issue #22).")
         case .videoViewfinderLook:
@@ -1480,7 +1487,7 @@ enum SettingsSearch {
             case .shutterSound: offersShutterSoundRow
             case .lastPhotoOpens: offersLastPhotoOpens
             case .lightMeter, .matchYourMeter: offersLightMeter
-            case .video, .videoFormat, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoTimeLapse,
+            case .video, .videoFormat, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoFinishSavingWhileLocked, .videoTimeLapse,
                 .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame:
                 offersVideo
             case .videoResolution, .videoFrameRate: hasVideoFormat

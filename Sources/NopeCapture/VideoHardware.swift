@@ -79,9 +79,10 @@ protocol VideoHardware: Sendable {
     /// - Parameters:
     ///   - metadata: The items to write into the file.
     ///   - file: Where to write, or `nil` for a new temporary file.
+    ///   - readableWhileLocked: Whether that temporary file can be opened while the device is locked.
     /// - Throws: `RecordingError.notRunning` when the session isn't configured for video, or
     ///   `RecordingError.storageFull` or `.startFailed` when no file was started.
-    func startRecording(metadata: [MovieMetadataItem], to file: URL?) async throws(RecordingError)
+    func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool) async throws(RecordingError)
 
     /// Asks the recording to end. Does nothing when none is in progress.
     func stopRecording() async
@@ -133,11 +134,12 @@ extension AVFoundationCaptureBackend: VideoCaptureBackend {
     ///   - metadata: The items to write into the file.
     ///   - file: Where to write, on an external drive the app has access to, or `nil` for a
     ///     temporary file of the app's own.
+    ///   - readableWhileLocked: Whether that temporary file can be opened while the device is locked.
     /// - Throws: `RecordingError.notRunning` unless ``startVideoSession(_:)`` succeeded last, or
     ///   the hardware's error.
-    public func startRecording(metadata: [MovieMetadataItem], to file: URL?) async throws(RecordingError) {
+    public func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool) async throws(RecordingError) {
         guard isVideoSession, let videoHardware else { throw .notRunning }
-        try await videoHardware.startRecording(metadata: metadata, to: file)
+        try await videoHardware.startRecording(metadata: metadata, to: file, readableWhileLocked: readableWhileLocked)
     }
 
     /// Asks the recording to end; the file arrives as an event.

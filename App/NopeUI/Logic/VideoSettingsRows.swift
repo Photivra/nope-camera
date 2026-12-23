@@ -29,7 +29,7 @@ enum VideoSettingsRows {
         case whatIsRecorded
         /// Sound: Sound, Microphone, Headphone Monitoring.
         case sound
-        /// Where it is saved: Record To, Clip Names.
+        /// Where it is saved: Record To, Clip Names, Finish Saving While Locked.
         case whereItIsSaved
         /// Other ways to record: Time-lapse, Photo While Recording, Slow Motion Playback.
         case otherWays
@@ -48,7 +48,7 @@ enum VideoSettingsRows {
         switch group {
         case .whatIsRecorded: [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoTimecode]
         case .sound: [.videoSound, .videoMicrophone, .videoMonitoring]
-        case .whereItIsSaved: [.videoRecordTo, .videoClipNames]
+        case .whereItIsSaved: [.videoRecordTo, .videoClipNames, .videoFinishSavingWhileLocked]
         case .otherWays: [.videoTimeLapse]
         case .onTheScreenOnly: [.videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame]
         case .appleWatch: [.videoWatchHaptics]

@@ -632,6 +632,10 @@
       "comment" : "Settings row and screen title: what the app does and doesn't do, and what it can't control. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "If the device locks while a video is saving, the app can go on saving it for a short time. Until it is saved, the app can still read its temporary file. Off, the video may be lost." : {
+      "comment" : "Explains the Finish Saving While Locked switch on the Video page in Settings (issue #22). The temporary file is the app's own copy, deleted after the save. Privacy wording: must not claim more than the English. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "Input gain makes the recorded sound louder or quieter. It changes the file." : {
       "comment" : "Explanation of Input Gain in Settings › Video › Microphone. Honesty wording: it must say that the file changes.",
       "extractionState" : "manual"
