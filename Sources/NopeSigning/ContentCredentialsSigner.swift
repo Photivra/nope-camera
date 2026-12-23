@@ -65,14 +65,16 @@ public struct ContentCredentialsSigner: PhotoSigning {
         do {
             let manifest = ContentCredentialsManifest(
                 file: kind, sourceType: DigitalSourceType(file), generator: generator, instanceID: UUID(),
-                pictureStyle: file.pictureStyle)
+                pictureStyle: file.pictureStyle, storesPictureStyle: file.storesPictureStyle)
             let signed = try Self.embed(
                 file.data, as: kind, manifest: manifest, key: key, certificateName: certificateName)
-            return PhotoFile(
+            let result = PhotoFile(
                 format: file.format, data: signed.file, isProcessedByDevice: file.isProcessedByDevice,
                 isProcessedByChoice: file.isProcessedByChoice, mayMergeFrames: file.mayMergeFrames,
-                contentCredentials: summary(of: kind, manifestStore: signed.manifestStore),
+                contentCredentials: summary(
+                    of: kind, manifestStore: signed.manifestStore, storesPictureStyle: file.storesPictureStyle),
                 pictureStyle: file.pictureStyle)
+            return file.storesPictureStyle ? result.storingPictureStyle() : result
         } catch {
             throw .signingFailed
         }
@@ -84,12 +86,17 @@ public struct ContentCredentialsSigner: PhotoSigning {
     /// - Parameters:
     ///   - file: What the file is.
     ///   - manifestStore: The signed manifest store's bytes.
+    ///   - storesPictureStyle: Whether the DNG holds a picture style as develop settings, as its
+    ///     manifest says. Defaults to `false`.
     /// - Returns: The summary.
-    func summary(of file: SignableFile, manifestStore: Data) -> ContentCredentialsSummary {
+    func summary(
+        of file: SignableFile, manifestStore: Data, storesPictureStyle: Bool = false
+    ) -> ContentCredentialsSummary {
         let hash = SHA256.hash(data: manifestStore).map { String(format: "%02x", $0) }.joined()
         return ContentCredentialsSummary(
             generatorName: generator.name, generatorVersion: generator.version,
-            actionDescription: ContentCredentialsManifest.description(of: file, by: generator.name),
+            actionDescription: ContentCredentialsManifest.description(
+                of: file, by: generator.name, storesPictureStyle: storesPictureStyle),
             manifestSHA256: hash)
     }
 

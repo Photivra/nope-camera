@@ -1740,7 +1740,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `-NopeSimulatedHandOff <behavior>` | Runs the Lock Screen camera's settings hand-off in a UI test, with a simulated result: `succeeds`, `fails`, `failsOnce`, `tooLarge`, `differs`, `empty`, `damaged`, `noCopy`, `tooLargeNoCopy` or `slow` (issue #134; `SimulatedHandOff.swift`; `LockScreenCopyUITests.swift`). Nothing reaches the real Lock Screen camera. The card is the first group of the Settings list and scrolls with it (issue #221); `testLockScreenCopyNoticeAtTheLargestTextSize` allows the card up to the whole window's height in landscape, not half: its stacked actions and one touch target of words are taller than half the page, and the card scrolls with the list, which is weaker than design 3.5's rule of half the page |
 | `-NopeSimulatedDriveChange` | Sets the camera's drive mode to Single each time the UI test posts `com.photivra.nope.debug.simulatedDriveChange` with `notify_post`, as Siri, Shortcuts or a preset would, while a sheet covers the camera (issue #225; `SimulatedDriveChange.swift`; `ModeOptionsUITests.swift`, `testOptionsSheetsCloseWhenTheModeChangesElsewhere`) |
 | `-NopeSimulatedMailOpen <answers>` | Send Feedback's link (issue #144; `SimulatedMailOpen.swift`; `FeedbackUITests.swift`): a comma-separated list of `fail` and `open`, one per tap, the last repeated. `fail` reports that the link didn't open; `open` reports that it opened and opens nothing |
-| `-NopeSimulatedPictureStyles <names>` | Starts with a picture style for each name in a comma-separated list, each with a table that changes no color (issue #362; `SimulatedPictureStyles.swift`; `testRenamingAndDeletingASwipedStyle`, `testWithOnlyRAWTheCameraHasNoStyles`). Without it the library is empty |
+| `-NopeSimulatedPictureStyles <names>` | Starts with a picture style for each name in a comma-separated list, each with a table that changes no color (issue #362; `SimulatedPictureStyles.swift`; `testRenamingAndDeletingASwipedStyle`, `testWithOnlyRAWASwipeChangesTheStyle`). Without it the library is empty |
 | `-NopeSimulatedPhotosOpen <answers>` | The same for opening Photos (`SimulatedPhotosOpen.swift`; `PhotoDetailsPhotosNotOpenedUITests.swift`): `fail` reports that Photos didn't open |
 | `-NopeSimulatedKeepSettings` | Keeps the UI test settings store as the previous launch left it instead of emptying it (`SimulatedCameraLaunch.swift`), so a test can relaunch and check what the app remembered: `testTimerAndBurstAreRememberedAfterARelaunch` (issue #265) |
 | `-NopeSimulatedLastPhotoInstall new\|update` | Runs the first-launch choice of Last Photo Opens on the emptied UI test store (`SimulatedCameraLaunch.swift`; `LastPhotoOpensUITests.swift`): `new` gives Photos, `update` puts 1.0.0's marker in first and gives Viewer. Without it the store holds Viewer, so the tests that open the viewer from Last Photo keep doing so (issue #263) |
@@ -6564,6 +6564,29 @@ the control has none, the tag set is the allowlist's, the signature verifies, th
 upright, and the burst rate drops by less than a tenth. **Fail:** fixed, or the preview removed.
 If Finder ignores the preview, there is no preview in 1.1.0. If only Files or only Finder shows
 it, the Photo Details footer, the Honesty entry and `docs/PRIVACY.md` say only what was seen.
+
+### A picture style inside a RAW file on a device (issue #362)
+
+Not done yet. The unit tests cover the packet, its place in the file and the read-back
+(`DNGLookSettingsTests`, `DNGLookLayoutTests`, `DNGLookSaveTests`); one package-made DNG was rendered
+in a RAW editor on a Mac (`docs/research/dng-look-settings.md`). On a device, with a style in use
+and Tone Curve with Styles off, take: RAW alone; RAW and HEIF; a burst; a signed RAW; and a control
+with no style. Export the originals from Photos.
+
+1. Each RAW is saved, and What's in This Photo says under Files that the RAW file holds the style.
+   The control says nothing about a style.
+2. `exiftool -a -G1 -u` lists, beside the allowlist of `docs/PRIVACY.md`, only `XMLPacket` and the
+   packet's `XMP-crs` properties, whose look is named "Picture Style". The control has neither. With
+   Picture Style Name on, the look has the style's name.
+3. Photos on the iPhone and the Mac opens each file and shows it without the style.
+4. A RAW editor that reads Adobe settings, on the Mac and on the iPhone from Photos, opens the file
+   with the style applied, close to the app's HEIF copy, and the look can be turned off. Note the
+   editor and its version.
+5. The signed file is valid in `c2patool`, its description ends "The file also holds a picture style
+   the person chose, as settings a RAW editor can apply. The RAW data is unchanged.", and
+   `dng_validate` reports no error. A signed control ends with "as the device allows."
+6. The copy shared without optional details holds no `XMLPacket`.
+7. The burst rate with a style drops by less than a tenth against the control.
 
 ### Processing disclosure and new defaults on a device (issue #80)
 

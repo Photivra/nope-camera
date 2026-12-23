@@ -3,7 +3,7 @@ import Foundation
 import NopeCore
 
 /// "Choose Picture Style" for Siri and the Shortcuts app (issue #362, plan 4.4): chooses one of
-/// the person's enabled picture styles, or None, for the HEIF and JPEG copies, as the picker in
+/// the person's enabled picture styles, or None, for the photos, as the picker in
 /// Settings › Picture Styles and the swipe on the camera do.
 ///
 /// It holds no rules (AGENTS.md, "Siri and Shortcuts"): it calls
@@ -13,13 +13,13 @@ import NopeCore
 struct ChoosePictureStyleIntent: AppIntent {
     /// The action's name in the Shortcuts app.
     static let title = LocalizedStringResource(
-        "Choose Picture Style", comment: "The name of nope.'s action that chooses a picture style (a color look the person added) for the HEIF and JPEG copies, in the Shortcuts app.")
+        "Choose Picture Style", comment: "The name of nope.'s action that chooses a picture style (a color look the person added) for the photos, in the Shortcuts app.")
 
     /// What the action does, in the Shortcuts app.
     static let description = IntentDescription(
         LocalizedStringResource(
-            "Chooses one of your picture styles for nope.'s HEIF and JPEG copies, or none. Needs Assistant Access, in nope. › Settings › Privacy.",
-            comment: "Describes nope.'s Choose Picture Style action in the Shortcuts app. HEIF and JPEG are file format names. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera."))
+            "Chooses one of your picture styles for nope.'s photos, or none. Needs Assistant Access, in nope. › Settings › Privacy.",
+            comment: "Describes nope.'s Choose Picture Style action in the Shortcuts app. The style is used for the HEIF and JPEG copies, and stored as settings in the RAW file. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera. Approved by the maintainer, 2026-12-23."))
 
     /// The style; none chooses no style.
     @Parameter(
@@ -62,13 +62,13 @@ struct ChoosePictureStyleIntent: AppIntent {
                         comment: "Siri's answer when the chosen picture style was deleted or turned off in nope.'s Settings."))
             }
             settings.setChosenPictureStyle(chosen)
-            // With only the RAW saved the camera has no styles; the choice applies once a copy is
-            // saved (the maintainer's decision of 2026-12-23).
+            // With only the RAW saved, the style is in the RAW file as settings and nothing that
+            // Photos shows is styled: say so (issue #362).
             if chosen != nil, !settings.savesDevelopedFormat {
                 return AssistantAnswer(
                     LocalizedStringResource(
-                        "Only RAW is saved, so picture styles aren't used. Add HEIF or JPEG in Formats.",
-                        comment: "Siri's answer after nope. chose a picture style while only the RAW file is saved: a style changes only the HEIF and JPEG copies, so none is used until one is added. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list in Settings. Must not claim more than the English. Approved by the maintainer, 2026-12-23."))
+                        "Only RAW is saved. The style is stored in the RAW file for RAW editors that read Adobe settings. Photos shows the RAW without the style.",
+                        comment: "Siri's answer after nope. chose a picture style while only the RAW file is saved: the style is written into the RAW file as settings that RAW editors which read Adobe settings apply; the Photos app shows the file without it. RAW is a file format name; Photos is the system photo library app; Adobe is a company name. Must not claim more than the English. Approved by the maintainer, 2026-12-22."))
             }
             return AssistantAnswer(
                 chosen == nil

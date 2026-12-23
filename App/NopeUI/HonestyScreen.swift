@@ -123,15 +123,15 @@ struct HonestyScreen: View {
             HonestyStatement(
                 title: Text("The RAW Is Never Changed", tableName: "Honesty", bundle: .module, comment: "Honesty heading: developing the HEIF and JPEG copies doesn't alter the RAW. RAW is a file format name. Honesty wording: a fluent speaker must review every translation before release."),
                 text: Text(
-                    "Photivra Nope Camera develops the HEIF and JPEG copies from the RAW, by default with no tone curve. The RAW itself is never changed.",
+                    "Photivra Nope Camera develops the HEIF and JPEG copies from the RAW, by default with no tone curve. The RAW data itself is never changed.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. No tone curve: issue #353; \"by default\" because the Tone Curve with Styles setting can add one to styled copies. Must not claim more than the English. Approved by the maintainer, 2026-12-21."))
+                    comment: "Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. No tone curve: issue #353; \"by default\" because the Tone Curve with Styles setting can add one to styled copies. Must not claim more than the English. Approved by the maintainer, 2026-12-23."))
             HonestyStatement(
                 title: Text("Picture Styles Only When You Choose", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the app applies a picture style (a .cube color table the person imports) only when the person chooses one (issue #362). Approved by the maintainer, 2026-12-21."),
                 text: Text(
-                    "Photivra Nope Camera comes with no picture styles and applies none unless you add one and choose it. A style changes only the HEIF and JPEG copies; the RAW is never changed. Its colors are applied in sRGB, so colors outside sRGB are clipped in the styled copy.",
+                    "Photivra Nope Camera comes with no picture styles and applies none unless you add one and choose it. A style changes the HEIF and JPEG copies. The RAW data is never changed; the RAW file holds the style as settings a RAW editor can apply or turn off. Its colors are applied in sRGB, so colors outside sRGB are clipped in the styled copy.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Issue #362, plan decisions PS1, PS2 and PS25; docs/PRIVACY.md, \"Picture styles\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF, JPEG and sRGB are names of file formats and a color space. Must not claim more than the English. Approved by the maintainer, 2026-12-21."))
+                    comment: "Issue #362, plan decisions PS1, PS2 and PS25; docs/PRIVACY.md, \"Picture styles\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF, JPEG and sRGB are names of file formats and a color space. Must not claim more than the English. Approved by the maintainer, 2026-12-22."))
             HonestyStatement(title: Text(SettingsText.honestyCloseUpFocus), text: closeUpFocusText)
                 .settingsRow(.honestyCloseUpFocus)
                 .accessibilityFocused($isCloseUpEntryFocused)

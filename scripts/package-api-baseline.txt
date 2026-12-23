@@ -685,6 +685,7 @@ NopeCore	CameraModel/runIdleRules(pauseAfter:)	@MainActor func runIdleRules(paus
 NopeCore	CameraModel/saveFailures	@MainActor var saveFailures: SaveFailureCount? { get set }
 NopeCore	CameraModel/saveQueue	@MainActor let saveQueue: SaveQueue
 NopeCore	CameraModel/saveSettings	@MainActor var saveSettings: SaveSettings { get set }
+NopeCore	CameraModel/savesStyleInRAW	@MainActor var savesStyleInRAW: Bool { get }
 NopeCore	CameraModel/sceneDidChange(isInBackground:)	@MainActor func sceneDidChange(isInBackground: Bool) async
 NopeCore	CameraModel/screenPixelSize	@MainActor var screenPixelSize: Int?
 NopeCore	CameraModel/selectedLens	@MainActor var selectedLens: Lens? { get }
@@ -1169,6 +1170,35 @@ NopeCore	CubeFile/maximumFileSize	static let maximumFileSize: Int
 NopeCore	CubeFile/maximumLineLength	static let maximumLineLength: Int
 NopeCore	CubeFile/oneDimensional(_:)	case oneDimensional(OneDimensionalColorLookupTable)
 NopeCore	CubeFile/threeDimensional(_:)	case threeDimensional(ColorLookupTable)
+NopeCore	DNGLookBaseCurve	: Equatable
+NopeCore	DNGLookBaseCurve	: Sendable
+NopeCore	DNGLookBaseCurve	: SendableMetatype
+NopeCore	DNGLookBaseCurve	struct DNGLookBaseCurve
+NopeCore	DNGLookBaseCurve/blue	let blue: [Double]
+NopeCore	DNGLookBaseCurve/green	let green: [Double]
+NopeCore	DNGLookBaseCurve/init(red:green:blue:)	init?(red: [Double], green: [Double], blue: [Double])
+NopeCore	DNGLookBaseCurve/minimumSampleCount	static let minimumSampleCount: Int
+NopeCore	DNGLookBaseCurve/red	let red: [Double]
+NopeCore	DNGLookOptions	: Equatable
+NopeCore	DNGLookOptions	: Sendable
+NopeCore	DNGLookOptions	: SendableMetatype
+NopeCore	DNGLookOptions	struct DNGLookOptions
+NopeCore	DNGLookOptions/baseCurve	var baseCurve: DNGLookBaseCurve?
+NopeCore	DNGLookOptions/genericName	var genericName: String
+NopeCore	DNGLookOptions/groupName	var groupName: String
+NopeCore	DNGLookOptions/init(baseCurve:groupName:genericName:)	init(baseCurve: DNGLookBaseCurve?, groupName: String, genericName: String)
+NopeCore	DNGLookSettings	: Equatable
+NopeCore	DNGLookSettings	: Sendable
+NopeCore	DNGLookSettings	: SendableMetatype
+NopeCore	DNGLookSettings	struct DNGLookSettings
+NopeCore	DNGLookSettings/init(table:name:group:baseCurve:)	init(table: ColorLookupTable, name: String, group: String, baseCurve: DNGLookBaseCurve?)
+NopeCore	DNGLookSettings/maximumTableSize	static let maximumTableSize: Int
+NopeCore	DNGLookSettings/packet	let packet: Data
+NopeCore	DNGLookSettings/tag	static let tag: UInt16
+NopeCore	DNGLookWriting	: Sendable
+NopeCore	DNGLookWriting	: SendableMetatype
+NopeCore	DNGLookWriting	protocol DNGLookWriting : Sendable
+NopeCore	DNGLookWriting/addingLook(_:to:)	func addingLook(_ look: DNGLookSettings, to dng: PhotoFile) -> PhotoFile?
 NopeCore	DNGPreviewOptions	: Equatable
 NopeCore	DNGPreviewOptions	: Sendable
 NopeCore	DNGPreviewOptions	: SendableMetatype
@@ -3003,10 +3033,11 @@ NopeCore	MetadataAllowlist/allows(_:)	func allows(_ key: ImageIOKey) -> Bool
 NopeCore	MetadataAllowlist/allowsSubSecondDates	let allowsSubSecondDates: Bool
 NopeCore	MetadataAllowlist/allowsTimeZoneDates	let allowsTimeZoneDates: Bool
 NopeCore	MetadataAllowlist/blocks	let blocks: Set<String>
+NopeCore	MetadataAllowlist/developSettings	let developSettings: Data?
 NopeCore	MetadataAllowlist/dngPreview	let dngPreview: DNGPreviewOptions
 NopeCore	MetadataAllowlist/format	let format: PhotoFormat
 NopeCore	MetadataAllowlist/imageIOKeys	let imageIOKeys: Set<ImageIOKey>
-NopeCore	MetadataAllowlist/init(format:tags:wildcardDirectories:blocks:xmpProperties:imageIOKeys:wildcardImageIODictionaries:requiredTags:textRules:dngPreview:xmpTextRules:allowsSubSecondDates:allowsTimeZoneDates:)	init(format: PhotoFormat, tags: Set<TagID>, wildcardDirectories: Set<TIFFDirectory>, blocks: Set<String>, xmpProperties: Set<XMPName>, imageIOKeys: Set<ImageIOKey>, wildcardImageIODictionaries: Set<String>, requiredTags: Set<TagID>, textRules: [TagID : TextRule], dngPreview: DNGPreviewOptions, xmpTextRules: [XMPName : TextRule], allowsSubSecondDates: Bool, allowsTimeZoneDates: Bool)
+NopeCore	MetadataAllowlist/init(format:tags:wildcardDirectories:blocks:xmpProperties:imageIOKeys:wildcardImageIODictionaries:requiredTags:textRules:dngPreview:developSettings:xmpTextRules:allowsSubSecondDates:allowsTimeZoneDates:)	init(format: PhotoFormat, tags: Set<TagID>, wildcardDirectories: Set<TIFFDirectory>, blocks: Set<String>, xmpProperties: Set<XMPName>, imageIOKeys: Set<ImageIOKey>, wildcardImageIODictionaries: Set<String>, requiredTags: Set<TagID>, textRules: [TagID : TextRule], dngPreview: DNGPreviewOptions, developSettings: Data? = nil, xmpTextRules: [XMPName : TextRule], allowsSubSecondDates: Bool, allowsTimeZoneDates: Bool)
 NopeCore	MetadataAllowlist/requiredTags	let requiredTags: Set<TagID>
 NopeCore	MetadataAllowlist/tags	let tags: Set<TagID>
 NopeCore	MetadataAllowlist/textRules	let textRules: [TagID : TextRule]
@@ -3095,7 +3126,8 @@ NopeCore	MetadataFileReader/Result	: Equatable
 NopeCore	MetadataFileReader/Result	: Sendable
 NopeCore	MetadataFileReader/Result	: SendableMetatype
 NopeCore	MetadataFileReader/Result	struct Result
-NopeCore	MetadataFileReader/Result/init(inventory:rawImageData:)	init(inventory: MetadataInventory, rawImageData: Data?)
+NopeCore	MetadataFileReader/Result/developSettings	let developSettings: [Data]
+NopeCore	MetadataFileReader/Result/init(inventory:rawImageData:developSettings:)	init(inventory: MetadataInventory, rawImageData: Data?, developSettings: [Data] = [])
 NopeCore	MetadataFileReader/Result/inventory	let inventory: MetadataInventory
 NopeCore	MetadataFileReader/Result/rawImageData	let rawImageData: Data?
 NopeCore	MetadataFileReader/rawImageData(ofDNG:)	static func rawImageData(ofDNG data: Data) -> Data?
@@ -3173,7 +3205,7 @@ NopeCore	MetadataPlan	: Equatable
 NopeCore	MetadataPlan	: Sendable
 NopeCore	MetadataPlan	: SendableMetatype
 NopeCore	MetadataPlan	struct MetadataPlan
-NopeCore	MetadataPlan/allowlist(for:signed:)	func allowlist(for format: PhotoFormat, signed: Bool) -> MetadataAllowlist
+NopeCore	MetadataPlan/allowlist(for:signed:developSettings:)	func allowlist(for format: PhotoFormat, signed: Bool, developSettings: Data? = nil) -> MetadataAllowlist
 NopeCore	MetadataPlan/appVersion	let appVersion: String
 NopeCore	MetadataPlan/dngPreview	let dngPreview: DNGPreviewOptions
 NopeCore	MetadataPlan/dublinCoreNamespace	static let dublinCoreNamespace: String
@@ -3806,7 +3838,7 @@ NopeCore	PhotoDetails/File/contents	let contents: [String]
 NopeCore	PhotoDetails/File/entries	let entries: [TagEntry]
 NopeCore	PhotoDetails/File/entries(in:)	func entries(in place: TagEntry.Place) -> [TagEntry]
 NopeCore	PhotoDetails/File/format	let format: PhotoFormat
-NopeCore	PhotoDetails/File/init(format:byteCount:pixelWidth:pixelHeight:bitDepth:colorFilterPattern:blackLevels:whiteLevels:storesLensCorrections:processing:contentCredentials:contents:entries:rawStructure:colorSpace:quality:preview:)	init(format: PhotoFormat, byteCount: Int, pixelWidth: Int?, pixelHeight: Int?, bitDepth: Int?, colorFilterPattern: String?, blackLevels: [Double], whiteLevels: [Double], storesLensCorrections: Bool, processing: Processing, contentCredentials: ContentCredentialsSummary?, contents: [String], entries: [TagEntry] = [], rawStructure: RAWStructure? = nil, colorSpace: OutputColorSpace? = nil, quality: CompressionQuality? = nil, preview: Preview? = nil)
+NopeCore	PhotoDetails/File/init(format:byteCount:pixelWidth:pixelHeight:bitDepth:colorFilterPattern:blackLevels:whiteLevels:storesLensCorrections:processing:contentCredentials:contents:entries:rawStructure:colorSpace:quality:preview:storesPictureStyle:)	init(format: PhotoFormat, byteCount: Int, pixelWidth: Int?, pixelHeight: Int?, bitDepth: Int?, colorFilterPattern: String?, blackLevels: [Double], whiteLevels: [Double], storesLensCorrections: Bool, processing: Processing, contentCredentials: ContentCredentialsSummary?, contents: [String], entries: [TagEntry] = [], rawStructure: RAWStructure? = nil, colorSpace: OutputColorSpace? = nil, quality: CompressionQuality? = nil, preview: Preview? = nil, storesPictureStyle: Bool = false)
 NopeCore	PhotoDetails/File/megapixels	var megapixels: Double? { get }
 NopeCore	PhotoDetails/File/pixelHeight	let pixelHeight: Int?
 NopeCore	PhotoDetails/File/pixelWidth	let pixelWidth: Int?
@@ -3816,6 +3848,7 @@ NopeCore	PhotoDetails/File/processing	let processing: Processing
 NopeCore	PhotoDetails/File/quality	let quality: CompressionQuality?
 NopeCore	PhotoDetails/File/rawStructure	let rawStructure: RAWStructure?
 NopeCore	PhotoDetails/File/storesLensCorrections	let storesLensCorrections: Bool
+NopeCore	PhotoDetails/File/storesPictureStyle	let storesPictureStyle: Bool
 NopeCore	PhotoDetails/File/whiteLevels	let whiteLevels: [Double]
 NopeCore	PhotoDetails/ItemReceipt	: Equatable
 NopeCore	PhotoDetails/ItemReceipt	: Sendable
@@ -4005,6 +4038,8 @@ NopeCore	PhotoFile/isProcessedByChoice	let isProcessedByChoice: Bool
 NopeCore	PhotoFile/isProcessedByDevice	let isProcessedByDevice: Bool
 NopeCore	PhotoFile/mayMergeFrames	let mayMergeFrames: Bool
 NopeCore	PhotoFile/pictureStyle	let pictureStyle: AppliedPictureStyle?
+NopeCore	PhotoFile/storesPictureStyle	var storesPictureStyle: Bool { get }
+NopeCore	PhotoFile/storingPictureStyle()	func storingPictureStyle() -> PhotoFile
 NopeCore	PhotoFormat	: CaseIterable
 NopeCore	PhotoFormat	: Decodable
 NopeCore	PhotoFormat	: Encodable
@@ -4067,14 +4102,16 @@ NopeCore	PhotoSaver	: Sendable
 NopeCore	PhotoSaver	: SendableMetatype
 NopeCore	PhotoSaver	struct PhotoSaver
 NopeCore	PhotoSaver/appVersion	let appVersion: String
+NopeCore	PhotoSaver/dngLook	let dngLook: DNGLookOptions?
 NopeCore	PhotoSaver/dngPreview	let dngPreview: DNGPreviewOptions
-NopeCore	PhotoSaver/init(developer:signer:reader:library:appVersion:softwareName:thumbnailer:previewer:now:makesPreviews:shareStaging:copyImageDataCheck:metadataPolicy:metadataText:dngPreview:viewer:pictureStyleOptions:)	init(developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading, library: any PhotoLibrary, appVersion: String, softwareName: String, thumbnailer: (any PhotoThumbnailing)? = nil, previewer: (any PhotoPreviewing)? = nil, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true, shareStaging: (any SharedFileStaging)? = nil, copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool = ShareWithoutDetails.imageDataMatches, metadataPolicy: MetadataPolicy, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits, pictureStyleOptions: PictureStyleRenderingOptions? = nil)
+NopeCore	PhotoSaver/init(developer:signer:reader:library:appVersion:softwareName:thumbnailer:previewer:now:makesPreviews:shareStaging:copyImageDataCheck:metadataPolicy:metadataText:dngPreview:viewer:pictureStyleOptions:dngLook:)	init(developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading, library: any PhotoLibrary, appVersion: String, softwareName: String, thumbnailer: (any PhotoThumbnailing)? = nil, previewer: (any PhotoPreviewing)? = nil, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true, shareStaging: (any SharedFileStaging)? = nil, copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool = ShareWithoutDetails.imageDataMatches, metadataPolicy: MetadataPolicy, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits, pictureStyleOptions: PictureStyleRenderingOptions? = nil, dngLook: DNGLookOptions? = nil)
 NopeCore	PhotoSaver/makesPreviews	let makesPreviews: Bool
 NopeCore	PhotoSaver/metadataPolicy	let metadataPolicy: MetadataPolicy
 NopeCore	PhotoSaver/metadataText	let metadataText: MetadataTextOptions
 NopeCore	PhotoSaver/pictureStyleOptions	let pictureStyleOptions: PictureStyleRenderingOptions?
 NopeCore	PhotoSaver/plan(for:)	func plan(for settings: MetadataSettings) -> MetadataPlan
 NopeCore	PhotoSaver/save(_:settings:captureDuration:distortionCorrection:)	func save(_ photo: CapturedPhoto, settings: SaveSettings, captureDuration: Duration? = nil, distortionCorrection: DistortionCorrection? = nil) async throws(CaptureError) -> SavedPhoto
+NopeCore	PhotoSaver/savesStyleInRAW	var savesStyleInRAW: Bool { get }
 NopeCore	PhotoSaver/shareStaging	let shareStaging: (any SharedFileStaging)?
 NopeCore	PhotoSaver/signposted(by:)	func signposted(by signposter: any SaveSignposting) -> PhotoSaver
 NopeCore	PhotoSaver/softwareName	let softwareName: String
@@ -5574,6 +5611,7 @@ NopeDevelop	ImageIOThumbnailer	struct ImageIOThumbnailer
 NopeDevelop	ImageIOThumbnailer/init(maximumPixelSize:)	init(maximumPixelSize: Int)
 NopeDevelop	ImageIOThumbnailer/thumbnail(of:)	func thumbnail(of file: PhotoFile) -> PhotoThumbnail?
 NopeDevelop	RAWDeveloper	: Copyable
+NopeDevelop	RAWDeveloper	: DNGLookWriting
 NopeDevelop	RAWDeveloper	: DNGPreviewing
 NopeDevelop	RAWDeveloper	: DetailFreeCopying
 NopeDevelop	RAWDeveloper	: Escapable
@@ -5582,6 +5620,7 @@ NopeDevelop	RAWDeveloper	: PhotoDeveloping
 NopeDevelop	RAWDeveloper	: Sendable
 NopeDevelop	RAWDeveloper	: SendableMetatype
 NopeDevelop	RAWDeveloper	struct RAWDeveloper
+NopeDevelop	RAWDeveloper/addingLook(_:to:)	func addingLook(_ look: DNGLookSettings, to dng: PhotoFile) -> PhotoFile?
 NopeDevelop	RAWDeveloper/addingPreview(to:jpeg:)	func addingPreview(to dng: PhotoFile, jpeg: DNGPreviewOptions.JPEG) -> PhotoFile?
 NopeDevelop	RAWDeveloper/detailFreeCopy(of:plan:)	func detailFreeCopy(of file: PhotoFile, plan: MetadataPlan) -> PhotoFile?
 NopeDevelop	RAWDeveloper/develop(_:to:metadata:)	func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile

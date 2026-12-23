@@ -63,6 +63,10 @@ public struct PhotoDetails: Equatable, Sendable {
         /// A DNG's preview for file browsers, as the read-back found it (issue #131); `nil` for
         /// a DNG saved without one, and for HEIF and JPEG.
         public let preview: Preview?
+        /// Whether a DNG holds the photo's picture style as develop settings (tag 700,
+        /// ``DNGLookSettings``), as the read-back found it; `false` for HEIF and JPEG, whose
+        /// pixels are styled instead.
+        public let storesPictureStyle: Bool
 
         /// Creates a file's details.
         ///
@@ -84,12 +88,14 @@ public struct PhotoDetails: Equatable, Sendable {
         ///   - colorSpace: A developed copy's color space, or `nil`.
         ///   - quality: A developed copy's compression quality, or `nil`.
         ///   - preview: A DNG's preview, or `nil`.
+        ///   - storesPictureStyle: Whether a DNG holds a picture style as develop settings.
+        ///     Defaults to `false`.
         public init(
             format: PhotoFormat, byteCount: Int, pixelWidth: Int?, pixelHeight: Int?, bitDepth: Int?,
             colorFilterPattern: String?, blackLevels: [Double], whiteLevels: [Double], storesLensCorrections: Bool,
             processing: Processing, contentCredentials: ContentCredentialsSummary?, contents: [String],
             entries: [TagEntry] = [], rawStructure: RAWStructure? = nil, colorSpace: OutputColorSpace? = nil,
-            quality: CompressionQuality? = nil, preview: Preview? = nil
+            quality: CompressionQuality? = nil, preview: Preview? = nil, storesPictureStyle: Bool = false
         ) {
             self.format = format
             self.byteCount = byteCount
@@ -108,6 +114,7 @@ public struct PhotoDetails: Equatable, Sendable {
             self.colorSpace = colorSpace
             self.quality = quality
             self.preview = preview
+            self.storesPictureStyle = storesPictureStyle
         }
 
         /// The image's size in megapixels, as cameras state it: whole megapixels from 10 up
@@ -601,7 +608,10 @@ extension PhotoDetails {
             entries: entries(of: inventory, appName: appName, genericCameraModel: genericCameraModel), rawStructure: isRAW ? rawStructure(in: inventory) : nil,
             colorSpace: isDeveloped ? options.colorSpace : nil,
             quality: isDeveloped ? options.quality(for: file.format) : nil,
-            preview: isRAW ? Preview(inventory.previews.first) : nil)
+            preview: isRAW ? Preview(inventory.previews.first) : nil,
+            storesPictureStyle: isRAW && inventory.tags.contains {
+                MetadataAllowlist.TagID($0.directory, $0.tag) == MetadataPlan.developSettingsTag
+            })
     }
 
     /// The values of a tag in a directory, or none if the file doesn't have it.
@@ -694,7 +704,7 @@ extension PhotoDetails {
     }
 
     /// A tag's specification name from the metadata policy's fields, `C2PA manifest` for the
-    /// Content Credentials tag, or its directory and hexadecimal number.
+    /// Content Credentials tag, `XMLPacket` for a DNG's develop settings, or its directory and hexadecimal number.
     ///
     /// - Parameters:
     ///   - tag: The tag.
@@ -706,6 +716,7 @@ extension PhotoDetails {
             return field.name
         }
         if tag.directory == .primary && tag.tag == Tag.contentCredentials { return "C2PA manifest" }
+        if tag.directory == .primary && tag.tag == DNGLookSettings.tag { return "XMLPacket" }
         let number = String(tag.tag, radix: 16, uppercase: true)
         return "\(tag.directory.rawValue) 0x\(String(repeating: "0", count: max(0, 4 - number.count)))\(number)"
     }

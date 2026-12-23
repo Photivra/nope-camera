@@ -41,13 +41,13 @@ struct PictureStyleHintCard: View {
             comment: "Hint on the camera after a sideways swipe on the picture while no picture style is turned on. Picture Styles is the name of the Settings page.")
     }
 
-    /// The note at the top of Picture Styles, and Siri's answer, while only the RAW is saved: the
-    /// camera then has no styles (the maintainer's decisions of 2026-12-23).
+    /// The note at the top of Picture Styles, and Siri's answer, while only the RAW is saved:
+    /// the RAW file then holds the style, and Photos doesn't show it (issue #362).
     static var rawOnlyMessage: LocalizedStringResource {
         LocalizedStringResource(
-            "Only RAW is saved, so picture styles aren't used. Add HEIF or JPEG in Formats.", table: "Honesty",
+            "Only RAW is saved. The style is stored in the RAW file for RAW editors that read Adobe settings. Photos shows the RAW without the style.", table: "Honesty",
             bundle: SettingsText.bundle,
-            comment: "Shown at the top of the Picture Styles page while only the RAW file is saved: a style changes only the HEIF and JPEG copies, so the camera uses none. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list. Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
+            comment: "Shown at the top of the Picture Styles page while only the RAW file is saved: the style in use is written into the RAW file as settings that RAW editors which read Adobe settings apply; the Photos app shows the file without it. RAW is a file format name; Photos is the system photo library app; Adobe is a company name. Must not claim more than the English. Approved by the maintainer, 2026-12-22.")
     }
 
     /// The card.
