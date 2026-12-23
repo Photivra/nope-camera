@@ -87,7 +87,6 @@ struct PictureStyleHintCard: View {
         .modifier(ModeCardBackground())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("PictureStyleHint")
-        .onAppear { AccessibilityNotification.Announcement(String(localized: Self.message)).post() }
     }
 
     /// The sentence.

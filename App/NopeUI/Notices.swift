@@ -502,6 +502,9 @@ struct NoticeArrival: ViewModifier {
     /// What makes a new arrival of the same notice: its text.
     let identity: String
 
+    /// The camera's memory of announced notices, which outlasts this view, or `nil` elsewhere.
+    @Environment(\.noticeArrivals) private var arrivals
+
     /// Whether VoiceOver focus is on the notice's text.
     @AccessibilityFocusState private var isFocused: Bool
 
@@ -541,16 +544,30 @@ struct NoticeArrival: ViewModifier {
         content
             .accessibilityFocused($isFocused)
             .onAppear(perform: arrive)
-            .onChange(of: identity) { arrive() }
+            .onDisappear { leave(identity) }
+            .onChange(of: identity) { old, _ in
+                leave(old)
+                arrive()
+            }
     }
 
-    /// Takes focus for a failure, or posts the low-priority announcement, once per identity.
+    /// Records that a notice's view, or its text, left.
+    ///
+    /// - Parameter identity: The notice's identity.
+    private func leave(_ identity: String) {
+        if announces { arrivals?.leave(identity) }
+    }
+
+    /// Takes focus for a failure, or posts the low-priority announcement, once per identity. On the
+    /// camera a notice whose view was rebuilt (``NoticeArrivals``) isn't announced again; a failure
+    /// takes focus again, because the focused element left with the old view.
     private func arrive() {
+        let isNew = announces ? arrivals?.appear(identity) ?? true : false
         guard Self.arrives(identity: identity, lastArrived: lastArrived, announces: announces) else { return }
         lastArrived = identity
         if severity.takesFocus {
             isFocused = true
-        } else {
+        } else if isNew {
             var words = AttributedString(announcement)
             words.accessibilitySpeechAnnouncementPriority = .low
             AccessibilityNotification.Announcement(words).post()
@@ -559,6 +576,10 @@ struct NoticeArrival: ViewModifier {
 }
 
 extension EnvironmentValues {
+    /// The camera's memory of announced notices, or `nil` elsewhere: a notice then announces each
+    /// time its view is made.
+    @Entry var noticeArrivals: NoticeArrivals?
+
     /// Whether the notice parts draw Increase Contrast's look (the outlines in the text color, the
     /// mark's square outlined) whatever the system setting is. The Debug gallery's Increase
     /// Contrast samples set it, because the UI tests can't turn the system setting on: it has no

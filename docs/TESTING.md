@@ -1878,7 +1878,8 @@ removes the legend in portrait, the iPad Air 11-inch (M4) Simulator, where every
 portrait, the readout in landscape; each comes back) and
 `testADialAndACardAtXXXLKeepTheStatusAndTheShutterOnScreen`. Two more check the 375-point
 iPhone's own steps and skip on wider screens, so CI's devices never run them:
-`testAnAidThatDoesNotFitIsRemovedAndComesBack` and `testADialAndACardKeepTheShutterOnScreen`.
+`testAnAidThatDoesNotFitIsRemovedAndComesBack`, `testADialAndACardKeepTheShutterOnScreen` and
+`testABurstSummaryStaysWhenTheStackStartsAndStopsScrolling`.
 There the bottom stack is taller than its room and scrolls (`ScrollingWhenTaller`). Run them on
 the iPhone 13 mini Simulator (iOS 27.2) before a release and after a change to the camera's
 layout:
@@ -1909,9 +1910,13 @@ taller than its room, so the stack is rebuilt as it starts or stops scrolling: a
 for both cases (with scrolling turned off, or with no scroll axis, while the stack fits) took the
 taps on the picture between the status chips, and without an axis it didn't size to its content
 (iPhone 18 Pro Simulator, iOS 27.2, `testMatrixPortrait` and `testFailureBannerOnThePicture`).
-Whether a card keeps its state across that point is not tested; check it on the iPhone 13 mini
-Simulator at the Extra Extra Extra Large text size: open the Interval card, change its count,
-then open and close the White Balance dial, and record whether the count stays.
+The views' own state is lost at that point, so what a card or a hint must keep is held by the camera
+screen: a mode card's end message (`EndedRunsPresence`, `EndedRunsTests`) and which hints VoiceOver
+has heard (`NoticeArrivals`, `NoticeArrivalsTests`; issue #275).
+`testABurstSummaryStaysWhenTheStackStartsAndStopsScrolling` opens and closes a dial under a burst's
+summary on the iPhone 13 mini Simulator and expects the summary to stay. The other UI tests of
+`OverlapUITests` show that the layout is unchanged. Not run yet: the test and these changes are
+written without a compiler for Apple's platforms.
 
 ### The audit finding on the iPhone 13 mini Simulator (issue #290)
 

@@ -318,6 +318,31 @@ final class OverlapUITests: XCTestCase {
         assertNoOverlaps(app, "dial and Timer card at XXXL")
     }
 
+    /// A burst's summary stays when opening a dial makes the bottom stack scroll, and when closing
+    /// it ends that (issue #275): the stack's views are rebuilt at both points. Only a 375-point
+    /// iPhone crosses them (docs/TESTING.md, "The 375-point overlap checks"). A UI test, because
+    /// only the running app rebuilds the views; what clears a summary is unit-tested
+    /// (`EndedRunsTests`).
+    @MainActor
+    func testABurstSummaryStaysWhenTheStackStartsAndStopsScrolling() throws {
+        let app = launch(
+            ["-NopeSimulatedCamera", "burst", "-NopeSettings.showsManualControls", "YES"] + Self.everyOverlayWithFalseColor
+                + Self.extraLargeText)
+        try XCTSkipUnless(!isPad && app.windows.firstMatch.frame.width <= 380, "a 375-point iPhone")
+        XCTAssertTrue(tap(app, "Burst"))
+        app.buttons["Take Photo"].press(forDuration: 3.5)
+        let isSummary = NSPredicate(format: "label MATCHES %@", "(?s)[0-9]+ photos saved.*")
+        let summary = app.descendants(matching: .any).matching(isSummary).firstMatch
+        XCTAssertTrue(summary.appears(timeout: 15))
+        let scrolling = app.scrollViews.containing(isSummary).firstMatch
+        XCTAssertFalse(scrolling.exists, "the stack fits before the dial opens")
+        XCTAssertTrue(tap(app, "White Balance"))
+        XCTAssertTrue(scrolling.appears(timeout: 5), "the dial makes the stack scroll, with the summary in it")
+        XCTAssertTrue(tap(app, "White Balance"))
+        XCTAssertTrue(scrolling.waitForNonExistence(timeout: 5), "the stack fits again")
+        XCTAssertTrue(summary.exists, "the summary stays")
+    }
+
     // MARK: Matrix
 
     /// One way the screen is set up for the matrix.

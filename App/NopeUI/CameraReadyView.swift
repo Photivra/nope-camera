@@ -194,6 +194,12 @@ struct CameraReadyView: View {
     /// Whether "Hold it steady or use a tripod." shows now (``SteadyHintPresence``).
     @State private var showsSteadyHint = false
 
+    /// The ends the mode cards still show (``EndedRunsPresence``).
+    @State private var endedRuns = EndedRuns()
+
+    /// The notices VoiceOver has heard, which outlast a rebuild of the picture's rows.
+    @State private var noticeArrivals = NoticeArrivals()
+
     /// Whether the presets sheet is shown (issue #72).
     @State private var showsPresets = false
 
@@ -405,6 +411,9 @@ struct CameraReadyView: View {
         // When "Hold it steady or use a tripod." shows, decided here, on a view that is always
         // there (``SteadyHintPresence``).
         .modifier(SteadyHintPresence(isWanted: model.showsSteadyHint, isShown: $showsSteadyHint))
+        // The mode cards' end messages and the bracket's feedback, kept here for the same reason.
+        .modifier(EndedRunsPresence(model: model, ended: $endedRuns))
+        .environment(\.noticeArrivals, noticeArrivals)
         // The records were cleared (issue #327): by Clear, or when the app left the foreground.
         // Last Photo is empty until the next photo.
         .onChange(of: model.sessionPhotos.newest == nil) { _, isEmpty in
@@ -1490,6 +1499,11 @@ struct CameraReadyView: View {
             let name = id.flatMap { library.style($0)?.name }
             AccessibilityNotification.Announcement(PictureStyleText.announcement(name: name)).post()
         case .showHint:
+            // Announced here, once: the card's view is rebuilt when the picture's bottom stack
+            // starts or stops scrolling (``ScrollingWhenTaller``).
+            if !showsPictureStyleHint {
+                AccessibilityNotification.Announcement(String(localized: PictureStyleHintCard.message)).post()
+            }
             showsPictureStyleHint = true
         case .none:
             break
@@ -1499,7 +1513,7 @@ struct CameraReadyView: View {
     /// The running or chosen mode's card (BUILD-SPEC.md, 3.5, ``ModeCards``).
     private var modeCards: some View {
         ModeCards(
-            model: model, showsControls: showsControls, openIntervalSettings: { showsIntervalSettings = true },
+            model: model, showsControls: showsControls, ended: endedRuns, openIntervalSettings: { showsIntervalSettings = true },
             openBracketSettings: { showsBracketSettings = true }, openTimerOptions: { showsTimerOptions = true },
             openBurstOptions: { showsBurstOptions = true })
     }

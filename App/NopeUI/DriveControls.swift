@@ -949,18 +949,10 @@ struct ModeCards: View {
     /// than one speed.
     let openBurstOptions: () -> Void
 
-    /// A burst whose summary or end message the card shows until the next action.
-    @State private var endedBurst: BurstResult?
-
-    /// An interval series whose end message the card shows until the next action (issue #213).
-    @State private var endedInterval: IntervalResult?
-
-    /// An astro run whose end message Astro's card shows until the next action (owner decision,
-    /// 2026-12-06).
-    @State private var endedAstro: BurstResult?
-
-    /// The last bracket saved, whose card shows until the next action.
-    @State private var savedBracket: BracketCardState?
+    /// The ends the cards still show. They are kept by the camera screen (``EndedRunsPresence``),
+    /// not here: these cards are rebuilt when the picture's bottom stack starts or stops scrolling
+    /// (``ScrollingWhenTaller``), and an end message would be gone after that (issue #275).
+    let ended: EndedRuns
 
     /// The guard of bursts the Apple Watch starts, or `nil` where there is no watch link (the
     /// Lock Screen camera, previews): it says when the phone ended a watch burst for a lost link.
@@ -971,17 +963,19 @@ struct ModeCards: View {
     /// - Parameters:
     ///   - model: The camera model.
     ///   - showsControls: Whether the controls are shown.
+    ///   - ended: The ends the cards still show.
     ///   - openIntervalSettings: Opens Interval Settings.
     ///   - openBracketSettings: Opens Bracket Settings.
     ///   - openTimerOptions: Opens the Self-Timer sheet.
     ///   - openBurstOptions: Opens the Burst sheet.
     init(
-        model: CameraModel, showsControls: Bool, openIntervalSettings: @escaping () -> Void,
+        model: CameraModel, showsControls: Bool, ended: EndedRuns, openIntervalSettings: @escaping () -> Void,
         openBracketSettings: @escaping () -> Void = {}, openTimerOptions: @escaping () -> Void = {},
         openBurstOptions: @escaping () -> Void = {}
     ) {
         self.model = model
         self.showsControls = showsControls
+        self.ended = ended
         self.openIntervalSettings = openIntervalSettings
         self.openBracketSettings = openBracketSettings
         self.openTimerOptions = openTimerOptions
@@ -991,73 +985,15 @@ struct ModeCards: View {
     /// The card for now.
     private var state: ModeCardState? {
         ModeCardState.current(
-            model, isCountdownToBurst: watchBurstGuard?.isCountingDownToBurst == true, endedBurst: endedBurst,
-            showsControls: showsControls, savedBracket: savedBracket, endedInterval: endedInterval, endedAstro: endedAstro)
+            model, isCountdownToBurst: watchBurstGuard?.isCountingDownToBurst == true, endedBurst: ended.burst,
+            showsControls: showsControls, savedBracket: ended.bracket, endedInterval: ended.interval, endedAstro: ended.astro)
     }
 
     /// The card, or nothing.
     var body: some View {
-        // A stack, not a group: a group's modifiers go to each card, so its change handlers
-        // would start again with each new card and miss the change that brought it.
+        // A stack, also while there is no card, so the rows around it keep their spacing.
         VStack(spacing: 0) {
             if let state { card(for: state) }
-        }
-        .onChange(of: model.drive.lastBurst) { _, result in
-            endedBurst = result.flatMap { ModeCardState.showsEnd($0) ? $0 : nil }
-        }
-        // A watch burst the phone ended for a lost link keeps its card to say so (string 168),
-        // also when it took fewer photos than a summary needs. The guard records it just after
-        // the burst ends.
-        .onChange(of: watchBurstGuard?.lastEndedBurst) { _, ended in
-            if let ended, ended == model.drive.lastBurst { endedBurst = ended }
-        }
-        // The next action clears a burst's end message.
-        .onChange(of: model.drive.mode) { endedBurst = nil }
-        .onChange(of: model.selectedLensID) { endedBurst = nil }
-        .onChange(of: model.astro.isOn) { endedBurst = nil }
-        .onChange(of: model.captureStatus == .capturing) { _, isCapturing in
-            if isCapturing, model.drive.burstProgress == nil { endedBurst = nil }
-        }
-        // A saved bracket's card shows until the next action: another photo, a change to the
-        // bracket, the mode, the lens or Astro.
-        .onChange(of: model.captureStatus) { _, status in
-            savedBracket = BracketCardState.saved(from: status, focusRun: model.bracketing.lastRun)
-        }
-        .onChange(of: model.manual.bracket) { savedBracket = nil }
-        .onChange(of: model.bracketing.focus) { savedBracket = nil }
-        .onChange(of: model.bracketing.isFocusOn) { savedBracket = nil }
-        .onChange(of: model.drive.mode) { savedBracket = nil }
-        .onChange(of: model.selectedLensID) { savedBracket = nil }
-        .onChange(of: model.astro.isOn) { savedBracket = nil }
-        .bracketFeedback(model)
-        // VoiceOver hears once that photos take longer than the interval, when it first applies
-        // (docs/design/finish-1.0.md, section 7); the card's line says it while it lasts.
-        .onChange(of: model.manual.intervalProgress?.isBehindSchedule == true) { _, isBehind in
-            if isBehind { AccessibilityNotification.Announcement(ModeCardText.behindScheduleString).post() }
-        }
-        // A series that missed photos, or stopped for the battery or the storage, says so on its
-        // card until the next action, and VoiceOver hears it once (issue #213).
-        .onChange(of: model.manual.lastIntervalResult) { _, result in
-            let message = result.flatMap(ModeCardText.intervalEndMessage)
-            endedInterval = message == nil ? nil : result
-            if let message { AccessibilityNotification.Announcement(message).post() }
-        }
-        .onChange(of: model.drive.mode) { endedInterval = nil }
-        .onChange(of: model.selectedLensID) { endedInterval = nil }
-        .onChange(of: model.astro.isOn) { endedInterval = nil }
-        .onChange(of: model.manual.interval) { endedInterval = nil }
-        // An astro run that ended by itself says so on Astro's card until the next action, as an
-        // interval series does (owner decision, 2026-12-06). VoiceOver hears it from
-        // ``AstroFeedback``, which announces the same sentence.
-        .onChange(of: model.astro.lastRun) { _, result in
-            endedAstro = result.flatMap { AstroText.endMessage($0) == nil ? nil : $0 }
-        }
-        .onChange(of: model.astro.isOn) { endedAstro = nil }
-        .onChange(of: model.selectedLensID) { endedAstro = nil }
-        .onChange(of: model.astro.frameCount) { endedAstro = nil }
-        .onChange(of: model.astro.startDelay) { endedAstro = nil }
-        .onChange(of: model.drive.countdown.isRunning) { _, isRunning in
-            if isRunning { endedAstro = nil }
         }
     }
 
