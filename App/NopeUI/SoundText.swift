@@ -157,9 +157,9 @@ enum SoundText {
     /// - Returns: `nil` when nothing needs saying.
     static func note(for headphones: Headphones?, monitors: Bool) -> Text? {
         switch headphones {
-        case Headphones.none where monitors: connectHeadphones
+        case .some(.none) where monitors: connectHeadphones
         case .wireless: wireless
-        case Headphones.none, .wired, nil: nil
+        case .some(.none), .wired, nil: nil
         }
     }
 }

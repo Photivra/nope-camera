@@ -1,4 +1,5 @@
 import Foundation
+import NopeCore
 import Testing
 
 @testable import NopeUI

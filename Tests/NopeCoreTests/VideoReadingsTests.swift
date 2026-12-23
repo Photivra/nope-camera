@@ -7,7 +7,12 @@ import Testing
 /// (issue #22; docs/design/release-1.3.md, section 4b).
 @MainActor
 struct VideoReadingsTests {
-    @Test(arguments: [(1.0 / 60, 30, 180.0), (1.0 / 50, 25, 180), (1.0 / 24, 24, 360), (1.0 / 50, 24, 172.8)])
+    /// Exposure times, frame rates and their angles, with a written type: it isn't inferred in time.
+    nonisolated static let angles: [(Double, Int, Double)] = [
+        (1.0 / 60, 30, 180), (1.0 / 50, 25, 180), (1.0 / 24, 24, 360), (1.0 / 50, 24, 172.8),
+    ]
+
+    @Test(arguments: angles)
     func theAngleIsTheShareOfTheFrame(exposure: Double, rate: Int, angle: Double) throws {
         let degrees = try #require(ShutterAngle.degrees(exposureDuration: exposure, frameRate: rate))
         #expect(abs(degrees - angle) < 0.0001)

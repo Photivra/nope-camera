@@ -1,6 +1,6 @@
 import AVFoundation
 import CoreImage
-@testable import NopeCapture
+@_spi(NopeInternals) @testable import NopeCapture
 import NopeCore
 import SwiftUI
 import Testing
