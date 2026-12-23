@@ -162,8 +162,12 @@ public final class SimulatedExternalStorage: ExternalStorage {
     /// - Parameters:
     ///   - file: The file.
     ///   - name: The name wanted, without an extension.
-    /// - Returns: The name the file has afterwards: its old one when it can't be renamed.
+    /// - Returns: The name the file has afterwards: its old one when it can't be renamed, or when
+    ///   the name wanted isn't the name of one file in that folder.
     public static func rename(_ file: URL, to name: String) -> String {
+        // The app writes to the one file iOS gave it (AGENTS.md, "Prevention first"): a name that
+        // could lead out of that file's folder, or hide the file, is not used.
+        guard isOneVisibleName(name) else { return file.lastPathComponent }
         let folder = file.deletingLastPathComponent()
         let target = { (name: String) in folder.appendingPathComponent("\(name).mov") }
         let free = ClipName.free(name) { FileManager.default.fileExists(atPath: target($0).path) }
@@ -174,5 +178,14 @@ public final class SimulatedExternalStorage: ExternalStorage {
         } catch {
             return file.lastPathComponent
         }
+    }
+
+    /// Whether a text names one file that shows in its folder: not empty, no path separator or NUL,
+    /// and no dot first, which also rules out `.` and `..`.
+    ///
+    /// - Parameter name: The name wanted, without an extension.
+    /// - Returns: `false` for a name that could lead to another folder or hide the file.
+    static func isOneVisibleName(_ name: String) -> Bool {
+        !name.isEmpty && !name.hasPrefix(".") && !name.contains { $0 == "/" || $0 == "\\" || $0 == "\0" }
     }
 }

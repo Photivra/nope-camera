@@ -64,8 +64,10 @@ public enum ClipName {
         // stay, because emoji and some scripts are written with them.
         let controls = CharacterSet.controlCharacters.subtracting(CharacterSet(charactersIn: "\u{200C}\u{200D}"))
         let refused = CharacterSet(charactersIn: "/\\:*?\"<>|").union(controls).union(.newlines)
-        var result = text.components(separatedBy: refused).joined(separator: "-")
-        result = String(result.trimmingCharacters(in: .whitespaces).drop { $0 == "." })
+        let joined = text.components(separatedBy: refused).joined(separator: "-")
+        // Spaces and dots are dropped together, so that a dot behind a space isn't left to lead the
+        // name and hide the file.
+        var result = String(joined.drop { $0 == "." || $0.isWhitespace })
         while result.utf8.count > maximumSceneBytes { result.removeLast() }
         return result.trimmingCharacters(in: .whitespaces)
     }
