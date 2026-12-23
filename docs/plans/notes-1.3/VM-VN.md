@@ -28,11 +28,11 @@ and their tests was written without a compiler for Apple's platforms: build it, 
 - **VS4.** A copy reads the recording again, which the file's protection may refuse while the
   device is locked.
 
-## One value to switch
+## Timecode while Date and Time Taken is off
 
-`VideoConfig.metadata(appVersion:)` sets `timecodeWithoutDate`: what a time-of-day timecode does
-while Date and Time Taken is off. It is `.fromZero` until the maintainer decides; decision V15 as
-written is `.timeOfDay`. The text beside it is `VideoTimecodeText.timecodeExplanation`.
+It counts from zero, whichever source is chosen: the maintainer's decision of 2026-12-23, which
+narrows V15. `VideoConfig.metadata(appVersion:)` sets it as `timecodeWithoutDate`, and
+`VideoTimecodeText.timecodeExplanation` describes it.
 
 ## Left for other groups
 
