@@ -334,7 +334,7 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
                 // Slots: ``MovableOverlaysLayer`` draws the legend, the histogram and the readout on
                 // them, so a drag can move each one (issue #259).
                 if arrangement.showsLegend {
-                    FalseColorLegend(map: model.live.analysis?.falseColor)
+                    FalseColorLegend(map: model.live.analysis?.falseColor, isApproximate: model.falseColorIsApproximate)
                         .movableOverlaySlot(.falseColorLegend)
                 }
                 Spacer(minLength: NopeSpace.xs)

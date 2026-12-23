@@ -224,19 +224,24 @@ enum VideoText {
         return values
     }
 
-    /// The format line, such as "Apple Log · ProRes · 4K · 30 fps · 40 min left": a row of separate
-    /// values, not a sentence. Where a recording goes is first, while that is an external drive.
+    /// The format line, such as "Apple Log · ProRes · 4K · 30 fps · Guide 2.39:1 · 40 min left": a row
+    /// of separate values, not a sentence. Where a recording goes is first, while that is an external
+    /// drive.
     ///
     /// - Parameters:
     ///   - plan: What the camera is configured to record.
     ///   - place: Where the recording goes.
     ///   - isRecording: Whether it is being recorded.
+    ///   - guide: The frame guide drawn on the picture.
     ///   - secondsLeft: About how long a recording can go on, or `nil` to leave it out.
     /// - Returns: The line.
     static func formatLine(
-        _ plan: VideoPlan, place: RecordingPlace = .device, isRecording: Bool = false, secondsLeft: Double? = nil
+        _ plan: VideoPlan, place: RecordingPlace = .device, isRecording: Bool = false,
+        guide: VideoSettings.FrameGuide = .off, secondsLeft: Double? = nil
     ) -> String {
-        ((DriveText.indicator(for: place, isRecording: isRecording).map { [$0] } ?? []) + formatValues(plan) + (secondsLeft.map { [timeLeft($0)] } ?? [])).joined(separator: " · ")
+        let before = [DriveText.indicator(for: place, isRecording: isRecording)].compactMap { $0 }
+        let after = [FrameGuideText.lineValue(guide), secondsLeft.map { timeLeft($0) }].compactMap { $0 }
+        return (before + formatValues(plan) + after).joined(separator: " · ")
     }
 
     /// The time left on the format line, such as "3 hr, 10 min left", in whole minutes. Its spaces
@@ -254,7 +259,7 @@ enum VideoText {
         } else {
             let time = Duration.seconds(minutes * 60).formatted(
                 .units(allowed: [.hours, .minutes], width: .abbreviated).locale(locale))
-            text = String(localized: "Video time left: \(time)", defaultValue: "\(time) left", bundle: .module, comment: "Last value on the camera's video format line: about how long a recording can go on with the free space, such as \"40 min left\" (issue #22). The value is a time, written by the system. Keep it short.")
+            text = String(localized: "Video time left: %@", defaultValue: "\(time) left", bundle: .module, comment: "Last value on the camera's video format line: about how long a recording can go on with the free space, such as \"40 min left\" (issue #22). The value is a time, written by the system. Keep it short.")
         }
         return text.replacing(" ", with: "\u{00A0}")
     }

@@ -1374,7 +1374,7 @@ extension SystemCaptureHardware: VideoHardware {
             session.commitConfiguration()
             throw error
         }
-        live.enterVideo(device)
+        live.enterVideo(device, signal: configuration.format.liveSignal)
         live.updateVideoOutput()
         session.commitConfiguration()
         try video.prepareOutput(configuration)

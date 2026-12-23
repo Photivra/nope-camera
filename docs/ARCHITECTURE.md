@@ -1287,6 +1287,16 @@ headphones. A `VideoCaptureBackend` that also conforms to `SoundCaptureBackend` 
 - **What the histogram measures.** `CameraModel.histogramSignal` is `.log` while the plan's format
   has a log curve and `.preview` otherwise, and the caption says which (decision V19).
   `LumaSampler` reads 8-bit and 10-bit frames (`LumaFormat`).
+- **On the video's picture.** The picture area has a photo's 4:3 shape, and a 16:9 video fills only
+  part of it (decision V30). `FrameGuideGeometry.picture` says which part; `VideoPictureArea` keeps
+  the grid, zebras, false color, focus peaking and the frame guide on it.
+- **Frame guides.** `FrameGuideGeometry.guide` works out the rectangle and `FrameGuideLayer` draws it.
+  A guide lies as the file does: `RecordedOrientation` follows the way the device is held until a
+  recording starts, and then keeps it.
+- **False color in Log.** The frames hold the Log signal (`VideoFormat.liveSignal`), so
+  `ExposureBand.lumaRange(in: .log)` has the preview's bands moved through the sRGB curve and
+  `AppleLogCurve` to where the same light is. Each cell is still compared with the bounds, with no
+  table. The legend says "Approximate" while `CameraModel.falseColorIsApproximate`.
 - **Readout and status line.** The readout adds the format, the timecode and the shutter angle
   (`ShutterAngle`), which Manual Controls show beside the shutter's value (`CameraModel.shutterAngle`).
   The status line starts with the short format name, and `VideoPill`

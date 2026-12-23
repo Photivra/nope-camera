@@ -584,12 +584,44 @@
       "comment" : "Live readout line in Video: what is recorded, such as Apple Log · ProRes · 4K · 30 fps (issue #22).",
       "extractionState" : "manual"
     },
+    "Frame guide ratio: %1$@, %2$@" : {
+      "comment" : "The shape of a frame guide, its width and its height, such as 2.39:1 or 16:9 (issue #22). The numbers are written by the system.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@:%2$@"
+          }
+        }
+      }
+    },
+    "Frame Guides" : {
+      "comment" : "Row on the Video page in Settings, a menu in Manual Tools, the name of its pill on the camera, and their Voice Control name: lines on the picture that show the shape of another frame, such as 2.39:1 (issue #22, string VT57).",
+      "extractionState" : "manual"
+    },
+    "Frame Guides: Off" : {
+      "comment" : "Choice of Frame Guides on the Video page in Settings and in Manual Tools: no guide is drawn on the picture (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
     "Frame Rate" : {
       "comment" : "Row on the Video page in Settings and its Voice Control name: how many frames a second videos are recorded at (issue #22).",
       "extractionState" : "manual"
     },
     "Front Ultra Wide" : {
       "comment" : "Name of the front ultra wide camera. Some devices, such as some iPads, have two front cameras: this one sees wider than the one called Front.",
+      "extractionState" : "manual"
+    },
+    "Guide %@" : {
+      "comment" : "On the camera's video format line, and on its pill, while a frame guide is drawn on the picture (issue #22, string VT57). The value is the guide's shape, such as 2.39:1. A guide is thin lines on the screen that show another picture shape; it is never recorded. Keep it short.",
       "extractionState" : "manual"
     },
     "Guide: Hide the Controls" : {
@@ -706,6 +738,10 @@
     },
     "Let iOS Choose the Microphone" : {
       "comment" : "Action of the Microphone pill on the camera in Video: returns the Microphone setting to Automatic (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Lines on the picture that show the shape of another frame." : {
+      "comment" : "Explains Frame Guides on the Video page in Settings: thin lines, with the picture darker outside them (issue #22). Nothing is cropped.",
       "extractionState" : "manual"
     },
     "Live readout: Recording" : {
@@ -1137,13 +1173,25 @@
       }
     },
     "Search keywords: False Color" : {
-      "comment" : "Settings search keywords for False Color on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the overlay that shows the preview's brightness as colors with a legend (issue #207). Keep both spellings of colour where your language has them.",
+      "comment" : "Settings search keywords for False Color on Viewfinder Overlays and on Video, separated by commas. Not shown on screen: list the words people in your language would type to find the overlay that shows the preview's brightness as colors with a legend (issue #207). Keep both spellings of colour where your language has them.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "false colour, exposure, brightness, colors, bands, legend, middle gray, highlights, shadows"
+          }
+        }
+      }
+    },
+    "Search keywords: Frame Guides" : {
+      "comment" : "Settings search keywords for Frame Guides, separated by commas. Not shown on screen (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, aspect ratio, crop, letterbox, widescreen, cinema, 2.39, 1.85, 16:9, 9:16, 4:5, 1:1, square, vertical"
           }
         }
       }
@@ -1494,6 +1542,10 @@
     },
     "Shows the active style's name beside the photo format at the top of the camera." : {
       "comment" : "Explains the Show Style Name switch on Picture Styles: when on, the camera shows the name of the picture style in use next to the photo format, such as RAW + HEIF.",
+      "extractionState" : "manual"
+    },
+    "Shows the picture's brightness as colors, with a legend. Photos use this setting too." : {
+      "comment" : "Explains the False Color switch on the Video page in Settings (issue #22). The same switch is on Viewfinder Overlays.",
       "extractionState" : "manual"
     },
     "Shows what's in this photo." : {
@@ -1980,6 +2032,10 @@
     },
     "Try again. If there isn't enough free space on this device, free some first." : {
       "comment" : "Message of the alert when the picture style backup couldn't be made.",
+      "extractionState" : "manual"
+    },
+    "Turn Off Frame Guides" : {
+      "comment" : "Action of the frame guide's pill on the camera in Video: the lines of the guide are no longer drawn on the picture (issue #22).",
       "extractionState" : "manual"
     },
     "Turn Off Headphone Monitoring" : {

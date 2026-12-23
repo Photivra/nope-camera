@@ -1,6 +1,7 @@
 import Foundation
 
-/// What the live histogram measures (docs/plans/1.3.0.md, decision V19).
+/// What a live frame holds, so what the histogram, zebras and false color measure
+/// (docs/plans/1.3.0.md, decision V19).
 ///
 /// Stability: stable since 1.3.
 public enum HistogramSignal: Equatable, Sendable, CaseIterable {
@@ -36,7 +37,22 @@ extension CameraModel {
     /// ProRes RAW counts as the preview: which signal iOS delivers beside it isn't known until
     /// device check VS1, so nothing more is claimed.
     public var histogramSignal: HistogramSignal {
-        video.isOn && video.plan?.format.logCurve != nil ? .log : .preview
+        video.isOn ? video.plan?.format.liveSignal ?? .preview : .preview
+    }
+
+    /// The size of what the camera records now, or `nil` in Photo and before the camera is ready.
+    /// What is drawn on the video's picture is fitted to it (``FrameGuideGeometry``).
+    public var videoDimensions: PhotoDimensions? {
+        video.isOn ? video.plan?.option.dimensions : nil
+    }
+
+    /// Whether false color's bands are approximate for what the camera records now, for its legend:
+    /// in Log, whose bands are worked out from the log curve
+    /// (docs/design/release-1.3.md, section 4a), and in ProRes RAW, whose live frames
+    /// aren't the RAW values.
+    public var falseColorIsApproximate: Bool {
+        guard video.isOn, let format = video.plan?.format else { return false }
+        return format != .standard
     }
 
     /// The shutter angle of the exposure in use, in degrees, for an interface to show beside the
@@ -49,5 +65,13 @@ extension CameraModel {
         guard video.isOn, let plan = video.plan, manual.availability(of: .shutter).isAdjustable, let duration = manual.value(of: .shutter)
         else { return nil }
         return ShutterAngle.degrees(exposureDuration: duration, frameRate: plan.frameRate)
+    }
+}
+
+extension VideoFormat {
+    /// What the live frames hold while the camera records this format (an assumption until device
+    /// check VS1).
+    public var liveSignal: HistogramSignal {
+        logCurve == nil ? .preview : .log
     }
 }

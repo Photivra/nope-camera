@@ -12,7 +12,7 @@ extension EnvironmentValues {
     @Entry var cameraIsCovered = false
 }
 
-/// The guides drawn over the viewfinder, the grid and the level, and the live analysis that
+/// The guides drawn over the viewfinder, the grid, the level and a video's frame guide, and the live analysis that
 /// the aids show. The histogram, the live camera readout, the zebra line (``LiveAidsPanel``) and
 /// the false-color legend (``FalseColorLegend``) are laid out with everything else over the
 /// picture by ``PictureOverlay``, so they never lie on another part (docs/design/BUILD-SPEC.md,
@@ -32,6 +32,9 @@ struct ViewfinderOverlays: View {
     /// The person's settings.
     let settings: NopeSettings
 
+    /// Which way a recording lies, which the frame guide follows.
+    let recordedOrientation: RecordedOrientation
+
     /// Where the level's readings come from, or `nil` without motion sensors.
     @Environment(\.cameraGravitySource) private var gravitySource
 
@@ -50,9 +53,12 @@ struct ViewfinderOverlays: View {
     /// - Parameters:
     ///   - model: The camera model.
     ///   - settings: The person's settings.
-    init(model: CameraModel, settings: NopeSettings) {
+    ///   - recordedOrientation: Which way a recording lies. The camera screen keeps it, so a layout
+    ///     change, which replaces these overlays, doesn't lose it while recording.
+    init(model: CameraModel, settings: NopeSettings, recordedOrientation: RecordedOrientation) {
         self.model = model
         self.settings = settings
+        self.recordedOrientation = recordedOrientation
     }
 
     /// The overlay options.
@@ -87,8 +93,12 @@ struct ViewfinderOverlays: View {
             // hidden made SwiftUI expose an unlabeled element instead.) The clear layer keeps the
             // overlays the picture's size when no guide is on.
             Color.clear
+            if let dimensions = model.videoDimensions, settings.video.frameGuide != .off {
+                FrameGuideLayer(guide: settings.video.frameGuide, dimensions: dimensions, orientation: recordedOrientation)
+            }
             if options.showsGrid {
                 GridOverlay(style: options.gridStyle)
+                    .modifier(VideoPictureArea(dimensions: model.videoDimensions))
                     .allowsHitTesting(false)
             }
             if options.showsLevel, let gravitySource {
@@ -131,6 +141,7 @@ struct FocusPeakingLayer: View {
                     .allowsHitTesting(false)
             }
         }
+        .modifier(VideoPictureArea(dimensions: model.videoDimensions))
     }
 }
 

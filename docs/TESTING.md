@@ -7320,7 +7320,17 @@ Not run yet: every line is an open question or an assumption until it is (spikes
 6. **The readout** shows the angle for the shutter in use, and its timecode matches the file's at the
    start and at the end.
 7. **Focus and exposure** change in the recording no faster with the histogram on than off.
-8. **Energy** in Video with every aid off (the output attached, its connection off) and with the
+8. **The aids lie on the picture.** With a 16:9 format, held upright and on its side, on iPhone and
+   iPad: the grid's outer edges, false color, zebras and focus peaking end where the video's picture
+   does, and mark the things they cover.
+9. **Frame guides.** Each guide, held upright and on its side, on iPhone and iPad: its shape is right
+   in the finished video, and turning the device while recording doesn't change which part of the
+   video it marks. The shade is dark enough to see and light enough to see through.
+10. **False color in Log.** A gray card exposed as the camera meters is "Middle gray" in Apple Log and
+    Apple Log 2, and a covered lens is "Shadows clipped". Note whether "Near clipping" and "Highlights
+    clipped" ever show on a clipped light; if the signal stops below 233 or 252 of 255, their bounds
+    must change.
+11. **Energy** in Video with every aid off (the output attached, its connection off) and with the
    histogram on.
 
 ### Slow motion and time-lapse on a device (issue #22, to be run)

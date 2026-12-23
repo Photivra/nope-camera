@@ -302,12 +302,13 @@ public struct FrameAnalysis: Equatable, Sendable {
     /// - Parameters:
     ///   - frame: The frame, as the viewfinder shows it.
     ///   - needs: What to measure.
-    public init(frame: LumaFrame, needs: LiveAnalysisNeeds) {
+    ///   - signal: What the frame holds, which false color's bands follow.
+    public init(frame: LumaFrame, needs: LiveAnalysisNeeds, signal: HistogramSignal = .preview) {
         self.init(
             histogram: needs.contains(.histogram) ? Histogram(luma: frame.luma) : nil,
             focusPeaking: needs.contains(.focusPeaking) ? FocusPeakingMap(frame: frame) : nil,
             zebras: needs.contains(.zebras) ? ZebraMap(frame: frame) : nil,
-            falseColor: needs.contains(.falseColor) ? FalseColorMap(frame: frame) : nil)
+            falseColor: needs.contains(.falseColor) ? FalseColorMap(frame: frame, signal: signal) : nil)
     }
 
     /// The analysis without the parts that are no longer needed, or `nil` if nothing is left.

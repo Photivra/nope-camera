@@ -2,8 +2,8 @@ import NopeCore
 import SwiftUI
 
 /// The false-color legend (issue #207; docs/design/release-1.1-final.md, 12.3 and 12.6): the six
-/// bands' swatches and names, brightest first, then "Preview · other areas in gray", on a solid dark
-/// backing.
+/// bands' swatches and names, brightest first, then "Preview · other areas in gray" or, for Log and
+/// ProRes RAW video, "Approximate · other areas in gray", on a solid dark backing.
 ///
 /// The camera shows it over the picture's edge opposite the histogram, and, at accessibility
 /// text sizes, as a full-width block under the picture (``LiveAidsPanel``), so it is readable
@@ -16,6 +16,10 @@ import SwiftUI
 struct FalseColorLegend: View {
     /// The map, for the spoken shares, or `nil` before the first analysis.
     let map: FalseColorMap?
+
+    /// Whether the bands are approximate for what the camera records
+    /// (`CameraModel.falseColorIsApproximate`), which the last line then says.
+    let isApproximate: Bool
 
     /// Whether the legend spans the width it is given (the scrolling layout's block).
     let isFullWidth: Bool
@@ -34,9 +38,11 @@ struct FalseColorLegend: View {
     ///
     /// - Parameters:
     ///   - map: The map, or `nil` before the first analysis.
+    ///   - isApproximate: Whether the bands are approximate for what the camera records.
     ///   - isFullWidth: Whether the legend spans the width it is given.
-    init(map: FalseColorMap?, isFullWidth: Bool = false) {
+    init(map: FalseColorMap?, isApproximate: Bool, isFullWidth: Bool = false) {
         self.map = map
+        self.isApproximate = isApproximate
         self.isFullWidth = isFullWidth
     }
 
@@ -51,7 +57,7 @@ struct FalseColorLegend: View {
                 }
             }
             // Full strength: at 85% the night red measured "Contrast nearly passed" on black.
-            Text(isNightMode ? FalseColorText.nightCaption : FalseColorText.caption)
+            Text(FalseColorText.lastLine(isApproximate: isApproximate, isNightMode: isNightMode))
                 .foregroundStyle(NopeColor.label)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -119,6 +125,33 @@ enum FalseColorText {
     /// as dark red (string 470, its Night Mode variant, Honesty).
     static var nightCaption: LocalizedStringResource {
         LocalizedStringResource("Preview · other areas plain", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Last line of the false-color legend in Night Mode: the map measures the live preview, and brightness outside the six bands is shown plain, without a pattern. Must not claim more than the English.")
+    }
+
+    /// "Approximate · other areas in gray": the legend's last line while the camera records Log or
+    /// ProRes RAW, whose bands are worked out from a curve (string VT58, Honesty).
+    static var approximateCaption: LocalizedStringResource {
+        LocalizedStringResource("Approximate · other areas in gray", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Last line of the false-color legend while the camera records Apple Log or ProRes RAW video: the bands are not exact, and brightness outside the six bands is shown in gray (issue #22, string VT58). Must not claim more than the English.")
+    }
+
+    /// "Approximate · other areas plain": ``approximateCaption`` in Night Mode (string VT58, its
+    /// Night Mode variant, Honesty).
+    static var approximateNightCaption: LocalizedStringResource {
+        LocalizedStringResource("Approximate · other areas plain", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Last line of the false-color legend in Night Mode while the camera records Apple Log or ProRes RAW video: the bands are not exact, and brightness outside the six bands is shown plain, without a pattern (issue #22, string VT58). Must not claim more than the English.")
+    }
+
+    /// The legend's last line.
+    ///
+    /// - Parameters:
+    ///   - isApproximate: Whether the bands are approximate for what the camera records.
+    ///   - isNightMode: Whether Night Mode is on.
+    /// - Returns: The line.
+    static func lastLine(isApproximate: Bool, isNightMode: Bool) -> LocalizedStringResource {
+        switch (isApproximate, isNightMode) {
+        case (false, false): caption
+        case (false, true): nightCaption
+        case (true, false): approximateCaption
+        case (true, true): approximateNightCaption
+        }
     }
 
     /// A band's name (string 468). "Highlights clipped" and "Shadows clipped" are the histogram's

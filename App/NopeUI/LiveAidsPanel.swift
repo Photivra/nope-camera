@@ -116,7 +116,7 @@ struct LiveAidsPanel: View {
                 }
             }
             if dynamicTypeSize.isAccessibilitySize, Self.showsLegend(model) {
-                FalseColorLegend(map: model.live.analysis?.falseColor, isFullWidth: true)
+                FalseColorLegend(map: model.live.analysis?.falseColor, isApproximate: model.falseColorIsApproximate, isFullWidth: true)
             }
         }
     }

@@ -206,8 +206,11 @@ final class SystemLiveView: @unchecked Sendable {
     /// out first, because its frames' size must match the format's aspect ratio; ``updateVideoOutput()``
     /// puts it back. Call only on `queue`, inside a configuration transaction.
     ///
-    /// - Parameter device: The attached camera.
-    func enterVideo(_ device: AVCaptureDevice) {
+    /// - Parameters:
+    ///   - device: The attached camera.
+    ///   - signal: What the frames hold (`VideoFormat.liveSignal`), which false color's bands follow.
+    func enterVideo(_ device: AVCaptureDevice, signal: HistogramSignal) {
+        delegate.update(signal: signal)
         if session.outputs.contains(videoOutput) { session.removeOutput(videoOutput) }
         let size = CMVideoFormatDescriptionGetDimensions(device.activeFormat.formatDescription)
         videoFrameSize = LiveVideoFrameSize.size(for: PhotoDimensions(width: Int(size.width), height: Int(size.height)))
@@ -222,6 +225,7 @@ final class SystemLiveView: @unchecked Sendable {
         guard videoFrameSize != nil else { return }
         if session.outputs.contains(videoOutput) { session.removeOutput(videoOutput) }
         videoFrameSize = nil
+        delegate.update(signal: .preview)
         applyFrameSettings()
         videoOutput.automaticallyConfiguresOutputBufferDimensions = true
     }
@@ -378,13 +382,15 @@ final class SystemLiveView: @unchecked Sendable {
 /// `@unchecked Sendable`: frames arrive one at a time on the video queue, and the state set from
 /// the session queue is behind a lock.
 final class FrameAnalysisDelegate: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
-    /// What the analysis needs, whether the viewfinder mirrors, and when the last frame was let
-    /// through.
+    /// What the analysis needs, whether the viewfinder mirrors, what the frames hold, and when the
+    /// last frame was let through.
     private struct State {
         /// What to measure.
         var needs: LiveAnalysisNeeds = []
         /// Whether the viewfinder mirrors the picture (the front camera).
         var mirrored = false
+        /// What the frames hold.
+        var signal = HistogramSignal.preview
         /// Limits the analyses.
         var limiter = RateLimiter()
     }
@@ -427,6 +433,13 @@ final class FrameAnalysisDelegate: NSObject, AVCaptureVideoDataOutputSampleBuffe
         state.withLock { $0.mirrored = mirrored }
     }
 
+    /// Changes what the frames hold.
+    ///
+    /// - Parameter signal: The preview, or the Log signal while the camera records Log.
+    func update(signal: HistogramSignal) {
+        state.withLock { $0.signal = signal }
+    }
+
     /// Ends the analyses.
     func finish() {
         continuation.finish()
@@ -443,14 +456,16 @@ final class FrameAnalysisDelegate: NSObject, AVCaptureVideoDataOutputSampleBuffe
         let interval = LiveUpdateRate.interval(
             isLowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled,
             heat: HeatLevel(ProcessInfo.processInfo.thermalState))
-        let due = state.withLock { state -> (LiveAnalysisNeeds, Bool)? in
+        let due = state.withLock { state -> State? in
             guard !state.needs.isEmpty, state.limiter.shouldPass(at: now, interval: interval) else { return nil }
-            return (state.needs, state.mirrored)
+            return state
         }
-        guard let (needs, mirrored) = due, let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        guard let due, let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         guard let frame = Self.sample(pixelBuffer) else { return }
         let quarterTurns = Int(((rotation.previewAngle ?? 0) / 90).rounded())
-        continuation.yield(FrameAnalysis(frame: frame.oriented(quarterTurns: quarterTurns, mirrored: mirrored), needs: needs))
+        continuation.yield(
+            FrameAnalysis(
+                frame: frame.oriented(quarterTurns: quarterTurns, mirrored: due.mirrored), needs: due.needs, signal: due.signal))
     }
 
     /// Samples the brightness plane of a frame.

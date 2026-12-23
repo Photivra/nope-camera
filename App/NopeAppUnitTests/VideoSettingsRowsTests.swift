@@ -31,8 +31,8 @@ struct VideoSettingsRowsTests {
         #expect(
             Self.shown(Self.choices()) == [
                 [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoTimecode],
-                [.videoSound, .videoMicrophone, .videoMonitoring], [.videoTimeLapse], [.videoShowTimecode, .videoRedFrame],
-                [.videoWatchHaptics],
+                [.videoSound, .videoMicrophone, .videoMonitoring], [.videoTimeLapse],
+                [.videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame], [.videoWatchHaptics],
             ])
     }
 
@@ -45,9 +45,9 @@ struct VideoSettingsRowsTests {
     /// Viewfinder Look is for Log video only (issue #393, decision V33), first in its group.
     @Test func viewfinderLookIsOfferedForLog() {
         for format in [VideoFormat.appleLogProRes, .appleLogHEVC, .appleLog2ProRes, .appleLog2HEVC] {
-            #expect(Self.shown(Self.choices(format)).dropLast().last == [.videoViewfinderLook, .videoShowTimecode, .videoRedFrame], "\(format)")
+            #expect(Self.shown(Self.choices(format)).dropLast().last?.first == .videoViewfinderLook, "\(format)")
         }
-        #expect(Self.shown(Self.choices(.proResRAW)).dropLast().last == [.videoShowTimecode, .videoRedFrame])
+        #expect(Self.shown(Self.choices(.proResRAW)).dropLast().last?.first == .videoFrameGuides)
         #expect(SettingsID.videoViewfinderLook.navigationPath == [.video, .videoViewfinderLook])
         #expect(SettingsID.videoViewfinderLook.scrollTarget == nil)
         let log = SettingsSearch.Availability().withVideo(Self.choices(.appleLogProRes), canPairAppleWatch: true)
@@ -108,6 +108,7 @@ struct VideoSettingsRowsTests {
             ("ProRes", SettingsID.videoFormat), ("4K", .videoResolution), ("fps", .videoFrameRate), ("shake", .videoStabilization),
             ("audio", .videoSound), ("Bluetooth", .videoMicrophone), ("headphone", .videoMonitoring), ("tally", .videoRedFrame),
             ("vibration", .videoWatchHaptics), ("timelapse", .videoTimeLapse), ("slow motion", .videoFrameRate),
+            ("letterbox", .videoFrameGuides), ("false colour", .videoFalseColor),
             ("time code", .videoTimecode), ("sync", .videoShowTimecode), ("movie", .video),
         ] {
             #expect(SettingsSearch.settings(matching: word, availability: video).contains(id), "\(word)")

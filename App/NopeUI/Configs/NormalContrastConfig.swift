@@ -7,8 +7,8 @@ import NopeCore
 //
 // The app bundles no table made by anyone else. These are built in code from published values:
 // - The log curve is Apple's (Apple Log Profile, September 22, 2023). The document needs an Apple
-//   developer sign-in and was not read here: the constants are those colour-science 0.4.7
-//   publishes from it.
+//   developer sign-in and was not read here: the constants, in the package's `AppleLogCurve`, are
+//   those colour-science 0.4.7 publishes from it.
 // - Apple Log is in ITU-R BT.2020 primaries, and Apple Log 2 in Apple Gamut with the same curve
 //   (Apple Log 2 Profile, 2025, as OpenColorIO-Config-ACES publishes it).
 // - An Apple engineer names this way, the papers' curve and primaries, for want of a system
@@ -38,22 +38,6 @@ enum NormalContrastConfig {
     /// The BT.709 signal above which highlights are rolled off: 0.7, light of about half a white
     /// card. A white card then shows at 0.85.
     static let knee = 0.7
-
-    /// Apple's log curve (Apple Log Profile). Its names there: R0, Rt, c, β, γ and δ.
-    enum Curve {
-        /// The light at the signal 0.
-        static let lowestLight = -0.05641088
-        /// The light where the curve changes from a square to a logarithm.
-        static let joinLight = 0.01
-        /// The scale of the square part.
-        static let squareScale = 47.28711236
-        /// Added to the light inside the logarithm.
-        static let logOffset = 0.00964052
-        /// The scale of the logarithm.
-        static let logScale = 0.08550479
-        /// Added to the logarithm.
-        static let logShift = 0.69336945
-    }
 
     /// The matrices from linear light in a log format's primaries to Rec. 709's, one row for each
     /// output. All have the white point D65, so white stays white. Derived from the primaries
@@ -132,9 +116,7 @@ enum NormalContrastConfig {
     /// - Parameter value: The recorded value, 0 to 1.
     /// - Returns: The linear light, 0.18 for an 18% gray card; slightly below 0 for the darkest.
     static func linear(_ value: Double) -> Double {
-        let join = Curve.squareScale * pow(Curve.joinLight - Curve.lowestLight, 2)
-        if value >= join { return exp2((value - Curve.logShift) / Curve.logScale) - Curve.logOffset }
-        return (value / Curve.squareScale).squareRoot() + Curve.lowestLight
+        AppleLogCurve.light(forSignal: value)
     }
 
     /// The BT.709 curve from linear light to signal (ITU-R BT.709-6, item 1.2), which goes on above

@@ -122,7 +122,7 @@ struct MovableOverlayContent: View {
                 }
             }
         case .falseColorLegend:
-            FalseColorLegend(map: model.live.analysis?.falseColor)
+            FalseColorLegend(map: model.live.analysis?.falseColor, isApproximate: model.falseColorIsApproximate)
         }
     }
 

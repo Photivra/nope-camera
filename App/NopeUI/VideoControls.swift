@@ -130,7 +130,7 @@ struct VideoLensRowLayout: Layout {
 
 /// The format line, in the shooting modes' place in Video (docs/design/release-1.3.md, section 3):
 /// what the camera is configured to record, from `VideoModel.plan`, so it always agrees with the
-/// file, and about how much time the free space holds. It wraps rather than truncating.
+/// file, the frame guide on the picture, and about how much time the free space holds. It wraps rather than truncating.
 ///
 /// A tap opens Settings at the Format page. While a recording is under way, when the format can't
 /// change, it is only text.
@@ -199,7 +199,7 @@ struct VideoFormatLine: View {
             Text(
                 verbatim: VideoText.formatLine(
                     plan, place: model.video.place, isRecording: isRecording,
-                    secondsLeft: model.recordingSecondsLeft(at: .now)))
+                    guide: model.video.settings.frameGuide, secondsLeft: model.recordingSecondsLeft(at: .now)))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
