@@ -7,7 +7,8 @@ import NopeCore
 /// - one `c2pa.created` action, with an IPTC digital source type (``DigitalSourceType``):
 ///   `digitalCapture` for a single-frame capture, `computationalCapture` for a processed photo
 ///   whose capture let the camera merge several frames; and a plain description of what happened
-///   to the file, which for a DNG that holds a picture style as develop settings also says that
+///   to the file, which for a DNG that holds a picture style as develop settings also says that,
+///   and names the style in the action's parameters only when the person's switch allows
 ///   (issue #362);
 /// - for a copy with a picture style the person chose, a `c2pa.color_adjustments` action after
 ///   it, which names the style only when the person's switch allows (plan decisions PS8 and PS9);
@@ -161,9 +162,12 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     ///   - pictureStyle: The picture style applied to the copy, or `nil` for none (the default).
     ///   - storesPictureStyle: Whether the DNG holds a picture style as develop settings
     ///     (`PhotoFile.storesPictureStyle`). Defaults to `false`.
+    ///   - storedPictureStyleName: That style's name, when the person's switch puts it in the file
+    ///     (`PhotoFile.storedPictureStyleName`). Defaults to `nil`, no name.
     init(
         file: SignableFile, sourceType: DigitalSourceType, generator: ClaimGenerator, instanceID: UUID,
-        pictureStyle: AppliedPictureStyle? = nil, storesPictureStyle: Bool = false
+        pictureStyle: AppliedPictureStyle? = nil, storesPictureStyle: Bool = false,
+        storedPictureStyleName: String? = nil
     ) {
         self.format = file.mediaType
         self.instanceID = "xmp:iid:\(instanceID.uuidString.lowercased())"
@@ -172,7 +176,8 @@ struct ContentCredentialsManifest: Encodable, Equatable {
             Action(
                 action: Self.createdAction, digitalSourceType: sourceType.uri,
                 description: Self.description(
-                    of: file, by: generator.name, storesPictureStyle: storesPictureStyle))
+                    of: file, by: generator.name, storesPictureStyle: storesPictureStyle),
+                parameters: storedPictureStyleName.map(Parameters.init(name:)))
         ]
         if let pictureStyle {
             actions.append(
@@ -194,7 +199,9 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     /// The sentence that follows a DNG's description when the file holds a picture style as develop
     /// settings (issue #362). Its wording was approved by the maintainer on 2026-12-23. It isn't a
     /// `c2pa.color_adjustments` action, because the RAW data isn't adjusted, and like
-    /// ``pictureStyleDescription`` it never holds the style's name.
+    /// ``pictureStyleDescription`` it never holds the style's name: with the person's switch on
+    /// (PS8) the name goes in the action's `name` parameter, as a copy's does (the maintainer's
+    /// decision of 2026-12-23).
     static let storedPictureStyleDescription =
         "The file also holds a picture style the person chose, as settings a RAW editor can apply. "
         + "The RAW data is unchanged."

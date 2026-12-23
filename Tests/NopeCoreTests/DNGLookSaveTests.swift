@@ -302,15 +302,47 @@ struct DNGLookSaveTests {
         #expect(try await signed(LookDeveloper(), style: nil).map(\.storesPictureStyle) == [false, false])
     }
 
+    /// The signer gets the style's name exactly when the DNG holds the settings and Picture Style
+    /// Name is on; a copy's name follows the same switch, in its own mark.
+    @Test(arguments: [false, true])
+    func theSignerGetsTheNameOnlyWithTheSwitch(namesStyle: Bool) async throws {
+        let style = try PhotoSaverStyleTests.style()
+        func signed(_ developer: LookDeveloper, style: PictureStyle?) async throws -> [PhotoFile] {
+            let signer = LookSigner()
+            var settings = Self.settings([.raw, .heif], style: style, signs: true)
+            settings.metadata.namesPictureStyle = namesStyle
+            _ = try await Self.saver(developer: developer, signer: signer, library: FakeLibrary()).save(
+                DNGPreviewTests.Save.rawPhoto(), settings: settings)
+            return signer.log.recorded
+        }
+        let name = namesStyle ? style.name : nil
+        let stored = try await signed(LookDeveloper(makesPreview: true), style: style)
+        #expect(stored.map(\.format) == [.raw, .heif])
+        #expect(stored.map(\.storesPictureStyle) == [true, false])
+        #expect(stored.map(\.storedPictureStyleName) == [name, nil])
+        #expect(stored.map(\.pictureStyle?.name) == [nil, name])
+        // Left out, or no style: the DNG has no mark and no name; the styled copy keeps its own.
+        let leftOut = try await signed(LookDeveloper(makes: { _ in nil }), style: style)
+        #expect(leftOut.map(\.storedPictureStyleName) == [nil, nil])
+        #expect(leftOut.map(\.storesPictureStyle) == [false, false])
+        #expect(leftOut.map(\.pictureStyle?.name) == [nil, name])
+        let unstyled = try await signed(LookDeveloper(), style: nil)
+        #expect(unstyled.allSatisfy { !$0.storesPictureStyle && $0.storedPictureStyleName == nil && $0.pictureStyle == nil })
+    }
+
     /// Only a DNG can be marked, and the mark changes nothing else.
     @Test func onlyADNGStoresAStyle() {
         let raw = PhotoFile(format: .raw, data: Data([1]))
         #expect(!raw.storesPictureStyle)
-        #expect(raw.storingPictureStyle().storesPictureStyle)
-        #expect(raw.storingPictureStyle().data == raw.data)
+        for name in [nil, "Warm"] {
+            let marked = raw.storingPictureStyle(name: name)
+            #expect(marked.storesPictureStyle)
+            #expect(marked.storedPictureStyleName == name)
+            #expect(marked.data == raw.data)
+        }
         for format in [PhotoFormat.heif, .jpeg] {
             let copy = PhotoFile(format: format, data: Data([1]))
-            #expect(copy.storingPictureStyle() == copy)
+            #expect(copy.storingPictureStyle(name: "Warm") == copy)
         }
     }
 

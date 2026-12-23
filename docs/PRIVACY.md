@@ -390,7 +390,8 @@ holds with a style" below).
   same, so text from an imported file never becomes part of a signed sentence. The name is the
   person's own text, so it is off by default. The RAW and an unmodified
   copy (Also Save Unmodified) carry no style action. A signed RAW that holds the style as settings
-  says so in its description, without the name ("Content Credentials (signing)" below).
+  says so in its description, and with Picture Style Name on its `c2pa.created` action carries the
+  name in the same `name` parameter ("Content Credentials (signing)" below).
 - **What a RAW file holds with a style.** One more tag in IFD0, `XMLPacket` (700): an XMP packet
   with develop settings that a RAW editor can apply or turn off
   (`docs/research/dng-look-settings.md`). It holds the style's color table (with a fixed curve of
@@ -482,7 +483,8 @@ Descriptions (written into the file in English; owner-approved wording pending):
   maintainer, 2026-12-23): "The file also holds a picture style the person chose, as settings a RAW
   editor can apply. The RAW data is unchanged." It is added only when the read-back found the
   settings in the file; a RAW without a style, or saved without its settings, has the first
-  sentence alone. The style's name is never in it.
+  sentence alone. The style's name is never in the sentence. With Picture Style Name on it is the
+  action's `name` parameter, as in a styled copy's claim (the maintainer's decision of 2026-12-23).
 - HEIF or JPEG developed from the RAW: "Developed by Photivra Nope Camera on the device from a single frame of
   RAW sensor data."
 - HEIF or JPEG from a lens without Bayer RAW: "Captured by Photivra Nope Camera and processed by the device's

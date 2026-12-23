@@ -35,10 +35,15 @@ public struct PhotoFile: Equatable, Sendable {
     /// PS9). The signer records it in the Content Credentials as a color adjustment.
     public let pictureStyle: AppliedPictureStyle?
     /// Whether this DNG holds a picture style as develop settings (``DNGLookSettings``).
-    /// ``PhotoSaver`` marks the DNG (``storingPictureStyle()``) only after the read-back found
+    /// ``PhotoSaver`` marks the DNG (``storingPictureStyle(name:)``) only after the read-back found
     /// exactly the settings it wrote. The signer then says so in the claim, so a DNG without the
     /// settings is never described as holding them (issue #362). Always `false` for a HEIF or JPEG.
     public private(set) var storesPictureStyle = false
+    /// The name of the picture style this DNG holds, when the person's Picture Style Name switch is
+    /// on (``MetadataSettings/namesPictureStyle``, PS8); otherwise `nil`. The signer writes it in the
+    /// claim as it does a copy's (``AppliedPictureStyle/name``). Never set unless
+    /// ``storesPictureStyle`` is `true`.
+    public private(set) var storedPictureStyleName: String?
 
     /// Creates a file.
     ///
@@ -83,11 +88,13 @@ public struct PhotoFile: Equatable, Sendable {
     /// The same file, marked as a DNG that holds a picture style as develop settings
     /// (``storesPictureStyle``). The bytes stay as they are.
     ///
+    /// - Parameter name: The style's name, or `nil` when the person's switch leaves it out.
     /// - Returns: The marked DNG, or the file itself for a HEIF or JPEG, which never holds them.
-    public func storingPictureStyle() -> PhotoFile {
+    public func storingPictureStyle(name: String?) -> PhotoFile {
         guard format == .raw else { return self }
         var file = self
         file.storesPictureStyle = true
+        file.storedPictureStyleName = name
         return file
     }
 }

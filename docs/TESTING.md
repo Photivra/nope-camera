@@ -6584,7 +6584,8 @@ with no style. Export the originals from Photos.
    editor and its version.
 5. The signed file is valid in `c2patool`, its description ends "The file also holds a picture style
    the person chose, as settings a RAW editor can apply. The RAW data is unchanged.", and
-   `dng_validate` reports no error. A signed control ends with "as the device allows."
+   `dng_validate` reports no error. With Picture Style Name on, the action's `name` parameter is the
+   style's name; with it off there is none. A signed control ends with "as the device allows."
 6. The copy shared without optional details holds no `XMLPacket`.
 7. The burst rate with a style drops by less than a tenth against the control.
 
