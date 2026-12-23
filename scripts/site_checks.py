@@ -42,6 +42,7 @@ ALLOWED_EXTERNAL = [
     re.compile(r"^https://github\.com/Photivra/nope-camera(/[A-Za-z0-9/_.\-]*)?$"),
     re.compile(r"^https://docs\.github\.com/site-policy/privacy-policies/github-general-privacy-statement$"),
     re.compile(r"^https://apps\.apple\.com/us/app/id[0-9]+$"),
+    re.compile(r"^https://apps\.apple\.com/app/id[0-9]+\?action=write-review$"),
     re.compile(r"^https://photivra\.com/$"),
     re.compile(r"^https://www\.gnu\.org/licenses/gpl-3\.0\.html$"),
     re.compile(r"^mailto:hello@photivra\.com$"),
