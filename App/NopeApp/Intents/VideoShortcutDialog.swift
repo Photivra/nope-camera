@@ -102,7 +102,7 @@ enum VideoShortcutDialog {
     /// - Returns: The sentence.
     private static func saved(_ signature: RecordingSignature, lacksMicrophone: Bool) -> LocalizedStringResource {
         switch (signature, lacksMicrophone) {
-        case (.failed, _):
+        case (.failed, _), (.noRoom, _):
             LocalizedStringResource(
                 "Video saved, not signed.", table: "Honesty",
                 comment: "Siri's answer after a video was saved without a signature although signing is on: signing failed (issue #22, string VT80). Must not claim more than the English.")

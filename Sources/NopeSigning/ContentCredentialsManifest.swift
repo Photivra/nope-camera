@@ -219,6 +219,65 @@ struct ContentCredentialsManifest: Encodable, Equatable {
         }
     }
 
+    /// The media type of a recording, a QuickTime movie: the C2PA library then keeps the manifest in
+    /// a top-level `uuid` box, as in a HEIF (C2PA 2.2, appendix A.5).
+    static let recordingMediaType = "video/quicktime"
+
+    /// Creates the manifest for one recording.
+    ///
+    /// - Parameters:
+    ///   - plan: What was recorded.
+    ///   - generator: The app's name and version.
+    ///   - instanceID: A UUID made for this file alone.
+    init(recording plan: VideoPlan, generator: ClaimGenerator, instanceID: UUID) {
+        format = Self.recordingMediaType
+        self.instanceID = "xmp:iid:\(instanceID.uuidString.lowercased())"
+        claimGeneratorInfo = [GeneratorInfo(name: generator.name, version: generator.version)]
+        let created = Action(
+            action: Self.createdAction, digitalSourceType: DigitalSourceType(plan.format).uri,
+            description: Self.description(of: plan, by: generator.name))
+        assertions = [Assertion(label: Self.actionsLabel, data: Actions(actions: [created]))]
+    }
+
+    /// The description of a recording: its format, what the device's camera did to the picture in
+    /// that format (the Honesty rows VT11 to VT14 of docs/design/release-1.3.md), and
+    /// stabilization when it was on (docs/plans/1.3.0.md, 3.1).
+    ///
+    /// As the description of a photo, it isn't localized and claims no more than is true.
+    ///
+    /// - Parameters:
+    ///   - plan: What was recorded.
+    ///   - app: The app's name.
+    /// - Returns: One to three plain sentences.
+    static func description(of plan: VideoPlan, by app: String) -> String {
+        let recorded =
+            switch plan.format {
+            case .proResRAW:
+                "Recorded by \(app) in ProRes RAW: the sensor's data, one frame at a time, with as little "
+                    + "processing as the device allows."
+            case .appleLog2ProRes: logDescription("Apple Log 2", codec: "ProRes", by: app)
+            case .appleLog2HEVC: logDescription("Apple Log 2", codec: "HEVC", by: app)
+            case .appleLogProRes: logDescription("Apple Log", codec: "ProRes", by: app)
+            case .appleLogHEVC: logDescription("Apple Log", codec: "HEVC", by: app)
+            case .standard:
+                "Recorded by \(app) in HEVC and processed by the device's camera: noise reduction, sharpening "
+                    + "and tone."
+            }
+        guard plan.stabilizes else { return recorded }
+        return recorded + " Stabilization was on: the camera cropped and warped each frame."
+    }
+
+    /// The description of a Log recording.
+    ///
+    /// - Parameters:
+    ///   - curve: The curve's name.
+    ///   - codec: The codec's name.
+    ///   - app: The app's name.
+    /// - Returns: Two plain sentences.
+    private static func logDescription(_ curve: String, codec: String, by app: String) -> String {
+        "Recorded by \(app) in \(curve), \(codec). The device's camera reduced noise and developed each frame."
+    }
+
     /// The manifest as JSON, for `Builder(context:manifestJSON:)`.
     ///
     /// - Returns: The JSON text, with sorted keys.

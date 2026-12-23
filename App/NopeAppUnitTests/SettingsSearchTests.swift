@@ -23,14 +23,14 @@ struct SettingsSearchTests {
         for page in SettingsPage.allCases {
             #expect(page.id.rawValue == page.rawValue)
             #expect(page.id.opensPage == page)
-            // Format and Watch Haptics are the pages a page opens (issue #22), on Settings › Video.
-            #expect(page.id.page == ([.videoFormat, .videoWatchHaptics].contains(page) ? .video : nil), "\(page)")
+            // Format, Watch Haptics (issue #22) and Viewfinder Look (issue #393) are pages of Settings › Video.
+            #expect(page.id.page == ([.videoFormat, .videoViewfinderLook, .videoWatchHaptics].contains(page) ? .video : nil), "\(page)")
         }
     }
 
     @Test func nothingIsDeeperThanTwoLevels() {
         for id in SettingsID.allCases {
-            #expect(id.navigationPath.count <= ([.videoFormat, .videoWatchHaptics].contains(id) ? 2 : 1), "\(id)")
+            #expect(id.navigationPath.count <= ([.videoFormat, .videoViewfinderLook, .videoWatchHaptics].contains(id) ? 2 : 1), "\(id)")
             if let page = id.page {
                 #expect(page.id.page == nil)
             }
@@ -340,7 +340,7 @@ struct SettingsSearchTests {
             hasPresets: true, offersPhotoSize: true, hasFrontCamera: true, offersLocation: true,
             offersProcessedMarker: true, offersDistortionCorrection: true, offersLiveActivity: true, offersAstro: true,
             offersPinch: true, offersRateOrReview: true, offersHelp: true, offersVideo: true, hasVideoFormat: true,
-            offersVideoStabilization: true, offersWatchHaptics: true)
+            offersVideoStabilization: true, offersViewfinderLook: true, offersWatchHaptics: true)
         for id in SettingsSearch.searchable {
             let title = String(localized: SettingsText.title(of: id))
             #expect(SettingsSearch.settings(matching: title, availability: all).contains(id), "\(id): \(title)")

@@ -106,7 +106,7 @@ struct WatchRecordingEvent: Equatable {
                 switch recording.signature {
                 case .signed: nil
                 case .off: .turnedOff
-                case .failed: .failed
+                case .failed, .noRoom: .failed
                 }
             haptic = haptics.pattern(for: \.saved)
         case .saved, .failed(_, .some):

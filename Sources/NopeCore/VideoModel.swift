@@ -71,6 +71,9 @@ public final class VideoModel {
     /// The recording.
     public internal(set) var state: RecordingState = .idle
 
+    /// What is being done with the recording while ``state`` is ``RecordingState/saving``.
+    public internal(set) var saveStep: RecordingSaveStep = .saving
+
     /// What the camera is configured to record while it runs in Video, or `nil`: the format line
     /// shows it.
     public internal(set) var plan: VideoPlan?
@@ -224,17 +227,27 @@ public final class VideoModel {
         let end = requestedEnd ?? movie.systemEnd ?? .cameraStopped
         requestedEnd = nil
         state = .saving
+        saveStep = .saving
         let settings = saveSettings
+        // Only the newest step matters; an interface that is behind skips the others.
+        let (steps, progress) = AsyncStream.makeStream(of: RecordingSaveStep.self, bufferingPolicy: .bufferingNewest(1))
+        let following = Task { for await step in steps { saveStep = step } }
         save = Task {
+            let result: RecordingState
             do throws(RecordingError) {
                 guard let saver else {
                     try? FileManager.default.removeItem(at: movie.url)
                     throw .savingUnavailable
                 }
-                state = .saved(try await saver.save(movie, plan: plan, end: end, settings: settings, details: details))
+                result = .saved(
+                    try await saver.save(movie, plan: plan, end: end, settings: settings, details: details) { progress.yield($0) })
             } catch {
-                state = .failed(error, end)
+                result = .failed(error, end)
             }
+            progress.finish()
+            // The last step is taken before the result, so none arrives during the next save.
+            await following.value
+            state = result
         }
     }
 

@@ -47,6 +47,21 @@ struct VideoSettingsRowsTests {
         #expect(iPad.offers(.videoRedFrame))
     }
 
+    /// Viewfinder Look is for Log video only (issue #393, decision V33), first in its group, which
+    /// is above Apple Watch.
+    @Test func viewfinderLookIsOfferedForLog() {
+        for format in [VideoFormat.appleLogProRes, .appleLogHEVC, .appleLog2ProRes, .appleLog2HEVC] {
+            #expect(Self.shown(Self.choices(format)).dropLast().last == [.videoViewfinderLook, .videoShowTimecode, .videoRedFrame], "\(format)")
+        }
+        #expect(Self.shown(Self.choices(.proResRAW)).dropLast().last == [.videoShowTimecode, .videoRedFrame])
+        #expect(SettingsID.videoViewfinderLook.navigationPath == [.video, .videoViewfinderLook])
+        #expect(SettingsID.videoViewfinderLook.scrollTarget == nil)
+        let log = SettingsSearch.Availability().withVideo(Self.choices(.appleLogProRes), canPairAppleWatch: true)
+        #expect(SettingsSearch.settings(matching: "LUT", availability: log).contains(.videoViewfinderLook))
+        let standard = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true)
+        #expect(!SettingsSearch.settings(matching: "LUT", availability: standard).contains(.videoViewfinderLook))
+    }
+
     @Test func withoutVideoThereIsNoPage() {
         #expect(Self.shown(nil).isEmpty)
         #expect(!SettingsSearch.Availability().withVideo(nil, canPairAppleWatch: true).offers(.video))

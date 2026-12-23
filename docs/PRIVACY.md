@@ -40,8 +40,11 @@ for any user-facing claim comes from
   allowlist (`MovieAllowlist`; see "Videos" under "Metadata plan"). If it holds anything else, or
   needs its timecode, the system's movie writer copies the same picture and sound into a new file
   without it, and the copy is read back in the same way. If neither passes, nothing is saved and
-  the camera says so. A saved recording is moved into Photos with add-only access. Whatever
-  happens, no file is kept, and the folder is emptied when the app is next opened.
+  the camera says so. With Sign Each Photo on, a signed copy is then written to the same folder and
+  read back; it may add the Content Credentials box and nothing else, or the unsigned video is saved
+  and the camera says so (see "Content Credentials"). The file to save is moved into Photos with
+  add-only access, and any other is deleted. Whatever happens, no file is kept, and the folder is
+  emptied when the app is next opened.
 - **Photos:** each photo's files are built in memory with metadata from the allowlist (below),
   read back and checked, and added to Photos with add-only access. A RAW and its HEIF (or JPEG)
   are one Photos asset: the DNG is the main resource and the processed file the alternate, as
@@ -363,7 +366,7 @@ Shortcuts app and other assistants that run App Intents may use the app's action
 Picture styles (plan `docs/plans/1.2.0-picture-styles.md`, decisions PS1 to PS25) are `.cube`
 color tables the person imports. They change only the HEIF and JPEG copies, never the RAW.
 
-- **File import, the one exception.** The app reads a `.cube` file only when the person picks it
+- **File import, the one exception.** For picture styles, the app reads a `.cube` file only when the person picks it
   in Settings › Picture Styles › Import, through the system Files picker (`.fileImporter` in
   `App/NopeUI/PictureStylesSettingsView.swift`), or opens it in the app from another app ("Open
   in" or the share sheet; the maintainer's decision of 2026-12-22). For that, the app declares
@@ -406,6 +409,27 @@ color tables the person imports. They change only the HEIF and JPEG copies, neve
 - **Colors.** The table is applied in sRGB; colors outside sRGB are clipped in the styled copy
   only (decision PS25).
 
+## Viewfinder tables for Log video (issue #393)
+
+A `.cube` table the person imports to preview Log video through (plan 1.3.0, decision V33). It
+changes the viewfinder only: no recording, photo or metadata carries it or its name.
+
+- **File import.** The app reads a `.cube` table only when the person picks it in Settings › Video ›
+  Viewfinder Look, through the system Files picker (`.fileImporter` in
+  `App/NopeUI/ViewfinderLookSettingsView.swift`; `scripts/check-security.sh` allows it there and on
+  Picture Styles only). A `.cube` file opened from another app goes to Picture Styles.
+- **Said on the screen.** While a table is drawn, the picture carries "Preview: (its name). Not
+  recorded." With the app's own Normal Contrast it says "Preview: normal contrast. Not recorded."
+- **Validated as picture styles are.** `ViewfinderTables` uses the picture styles' importer and
+  store: the size caps, the strict grammar, the cleaned name, the re-written table, the complete
+  file protection and the checks when it is read back (above). `ShapedCubeFile` adds DaVinci
+  Resolve's two tables in one file and its input ranges, under the same rules: exact entry counts,
+  one order, each keyword once, and ranges that are finite and rising. The grammar is fuzzed
+  (`ShapedCubeFileTests`).
+- **Kept apart.** The list has its own folder, and the picture styles' reader refuses these files.
+- **In settings.** The chosen table is stored by its random identifier, never by name. A preset
+  holds the identifier too.
+
 ## The Quick Start guide (issues #117, #237)
 
 Whether the guide's invitation card on the camera was answered (Open, Dismiss, or the guide
@@ -417,7 +441,7 @@ stored otherwise.
 
 ## Content Credentials (signing)
 
-The app signs each saved file (DNG, HEIF, JPEG) with C2PA Content Credentials
+The app signs each saved file (DNG, HEIF, JPEG, and a recording's MOV) with C2PA Content Credentials
 (`ContentCredentialsSigner` in `NopeSigning`, called by `PhotoSaver` before the read-back).
 Signing has its own switch (Settings › Privacy › Sign Each Photo, `MetadataSettings.signsPhotos`),
 outside the "Remove all optional details" master switch. It is **off by default** (owner
@@ -463,7 +487,7 @@ random and made for that file alone.
 | Claim generator | "Photivra Nope Camera" and the app version (for example `0.1.0`); the C2PA library adds its own name and version (`org.contentauth.c2pa_rs`) | Same for everyone on that version |
 | Action | One `c2pa.created` action, an IPTC digital source type (below), and a fixed description (below) | Same for every file of that kind |
 | Instance ID | `xmp:iid:` and a random UUID | Random, per file |
-| Hash binding | A SHA-256 hash of the file's bytes, excluding the manifest itself (`c2pa.hash.data` for DNG and JPEG, `c2pa.hash.bmff.v3` for HEIF) | Depends only on the file |
+| Hash binding | A SHA-256 hash of the file's bytes, excluding the manifest itself (`c2pa.hash.data` for DNG and JPEG, `c2pa.hash.bmff.v3` for HEIF and MOV) | Depends only on the file |
 | Signature | ES256 by the file's own key | Per file |
 | Certificate subject and issuer | Common name "Photivra Nope Camera anonymous signer" only: no organization, email, location or device | Same for everyone |
 | Certificate validity | 2000-01-01 to 2099-12-31 | Same for everyone, so it doesn't reveal the capture time |
@@ -482,6 +506,12 @@ Descriptions (written into the file in English; owner-approved wording pending):
 - HEIF or JPEG from a lens without Bayer RAW: "Captured by Photivra Nope Camera and processed by the device's
   camera, because this lens can't save RAW."
 
+- A recording (1.3.0, in development; draft wording): what was recorded and what the camera did to
+  it, for example "Recorded by Photivra Nope Camera in Apple Log, ProRes. The device's camera reduced
+  noise and developed each frame." With stabilization on, it ends with "Stabilization was on: the
+  camera cropped and warped each frame." The format is named because it says how much was processed;
+  the size, frame rate, length and sound are not.
+
 The digital source type (`DigitalSourceType` in `NopeSigning`, decision 211, question 9) comes
 from what the capture asked for, carried with the file as `PhotoFile.mayMergeFrames`, and is one of
 two values of the IPTC Digital Source Type vocabulary:
@@ -496,6 +526,10 @@ two values of the IPTC Digital Source Type vocabulary:
   multi-image fusion techniques" (`AVCapturePhotoOutput.h`). No public API reports whether a
   given photo was merged, so this follows the request. Whether a `.speed` processed photo can
   itself be merged from several frames isn't stated in the header, and isn't checked on a device.
+
+A recording in ProRes RAW carries `digitalCapture`, and one in any other format
+`computationalCapture`. **Assumption:** the camera's video noise reduction uses neighbouring frames; the
+1.3.0 plan's device check VS1 settles it.
 
 The value only replaces the value of the existing field: no other part of the manifest changes,
 and nothing about the Distortion Correction setting is written into the manifest.
@@ -514,6 +548,7 @@ read-back exactly as its unsigned original does:
 |---|---|---|
 | DNG | TIFF tag 52545 (`0xCD41`), type `UNDEFINED`, in IFD0, and the store at the end of the file | The app inserts the entry into IFD0 where it is, at its tag-number position, and moves every later byte (and every offset that points to it) 12 bytes on (`DNGManifestSlot`); no tag is removed or rewritten. The C2PA library then signs with its data-hash workflow, and the hash excludes only the store. (The library's own DNG writer moves IFD0 to the end of the file, and iOS can't open that file as a DNG: issue #66, `docs/TESTING.md`, "Signed DNG and ImageIO") |
 | HEIF | One top-level `uuid` box, UUID `D8FEC3D6-1B0E-483C-9297-5828877EC481`, after `ftyp` | No other box changes type or order. The hash excludes `/uuid`, `/ftyp`, `/mfra`, `/free` and `/skip`, the C2PA default exclusions for this format |
+| MOV (a recording) | The same `uuid` box, after `ftyp` | The media offsets (`stco`, `co64`) move by the box's length (`MovieManifestSlot`); no other byte changes. The hash has the same exclusions as HEIF |
 | JPEG | APP11 (`0xFFEB`) segments with JUMBF (common identifier `JP`), after APP0 | No other segment changes. The hash excludes only the APP11 segments |
 
 ImageIO reports no new property for the signed HEIF and JPEG (only the file size changes).

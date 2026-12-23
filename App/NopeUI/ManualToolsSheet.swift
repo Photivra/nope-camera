@@ -71,6 +71,7 @@ struct ManualToolsSheet: View {
                 if let settings {
                     Section {
                         LiveAidToggles(settings: settings, showsZebraLevel: $showsZebraLevel)
+                        ViewfinderLookPicker(model: model, settings: settings)
                     } header: {
                         Text("Live Aids", bundle: .module, comment: "Settings section header above focus peaking, the histogram, the live camera readout, zebras and false color.")
                     }

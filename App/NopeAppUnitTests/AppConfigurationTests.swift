@@ -125,6 +125,10 @@ struct AppConfigurationTests {
     @Test func videoStartsInAppleLog() {
         #expect(VideoConfig.options.offeredFormats == Set(VideoFormat.allCases))
         #expect(VideoConfig.options.preferredFormats == [.appleLogProRes, .appleLogHEVC, .standard])
+        // The tables for previewing Log video are kept apart from the picture styles (V33).
+        #expect(VideoConfig.viewfinderTablesCapacity == 25)
+        #expect(VideoConfig.viewfinderTablesFolderName == "Viewfinder Tables")
+        #expect(VideoConfig.viewfinderTablesFolderName != PictureStylesConfig.folderName)
     }
 
     /// The documented video allowlist, and a timecode that never tells the time while Date and Time
@@ -161,7 +165,7 @@ struct AppConfigurationTests {
         #expect(video.timeLapsePlaybackRate == 30)
         #expect(video.photoWhileRecording == .leastProcessed)
         #expect(video.frameGuide == .off)
-        #expect(video.viewfinderLook == .asRecorded)
+        #expect(video.viewfinderLook == .asRecorded && video.viewfinderTable == nil)
         #expect(video.showsRedFrame)
         #expect(!video.namesClips)
         #expect(video.clipScene.isEmpty)

@@ -151,7 +151,7 @@ struct WatchVideoTests {
     @Test func aSavedRecordingSaysWhetherItIsSigned() throws {
         let haptics = WatchRecordingHaptics()
         let signatures: [(RecordingSignature, SignatureStatus.UnsignedReason?)] = [
-            (.signed, nil), (.off, .turnedOff), (.failed, .failed),
+            (.signed, nil), (.off, .turnedOff), (.failed, .failed), (.noRoom, .failed),
         ]
         for (signature, reason) in signatures {
             let event = try #require(WatchRecordingEvent(from: .saving, to: Self.saved(signature), haptics: haptics))

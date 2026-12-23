@@ -13,6 +13,26 @@ extension EnvironmentValues {
     /// The color table the viewfinder draws the live picture through, or `nil` for the preview
     /// layer as it is. Set it with ``SwiftUICore/View/viewfinderColorTable(_:)``.
     @Entry var viewfinderColorTable: ColorLookupTable? = nil
+
+    /// What the color table reads. Set it with
+    /// ``SwiftUICore/View/viewfinderColorTable(_:input:)``.
+    @Entry var viewfinderColorTableInput: ViewfinderTableInput = .displayedColor
+}
+
+/// What a viewfinder's color table reads from the live picture.
+///
+/// Stability: stable since 1.3.
+public enum ViewfinderTableInput: Equatable, Sendable {
+    /// The color the viewfinder would show, sRGB-encoded: for a table made for ordinary pictures.
+    case displayedColor
+    /// The values the camera records, with no color conversion before the table: for a table made
+    /// for log video, which reads the log signal itself. The table's output is drawn as Rec. 709
+    /// video.
+    ///
+    /// **Assumptions,** to be checked on a device (docs/plans/1.3.0.md, VS2 and VS13): while the
+    /// camera records Log, its live frames hold the log signal too; and the table was made for
+    /// Rec. 709 output, which the file doesn't say.
+    case recordedSignal
 }
 
 extension View {
@@ -39,7 +59,23 @@ extension View {
     /// - Parameter table: The table, or `nil` for none.
     /// - Returns: The view with the table set for its viewfinders.
     public func viewfinderColorTable(_ table: ColorLookupTable?) -> some View {
-        environment(\.viewfinderColorTable, table)
+        viewfinderColorTable(table, input: .displayedColor)
+    }
+
+    /// Draws the live picture through a color lookup table, as ``viewfinderColorTable(_:)`` does,
+    /// with a choice of what the table reads (issue #393).
+    ///
+    /// ```swift
+    /// Viewfinder(source: model.previewSource)
+    ///     .viewfinderColorTable(logTable, input: .recordedSignal)
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - table: The table, or `nil` for none.
+    ///   - input: What the table reads.
+    /// - Returns: The view with the table set for its viewfinders.
+    public func viewfinderColorTable(_ table: ColorLookupTable?, input: ViewfinderTableInput) -> some View {
+        environment(\.viewfinderColorTable, table).environment(\.viewfinderColorTableInput, input)
     }
 }
 
@@ -60,8 +96,10 @@ extension CaptureSessionPreviewSource: PreviewFrameSource {}
 protocol TableFrameReceiving: AnyObject, Sendable {
     /// Uses a new table, or none.
     ///
-    /// - Parameter table: The table.
-    func setTable(_ table: ColorLookupTable?)
+    /// - Parameters:
+    ///   - table: The table.
+    ///   - input: What the table reads.
+    func setTable(_ table: ColorLookupTable?, input: ViewfinderTableInput)
 
     /// Draws a frame, if one is due. Called on the video queue.
     ///
@@ -85,6 +123,9 @@ final class TableMode {
     /// The table in use, or `nil`.
     private(set) var table: ColorLookupTable?
 
+    /// What the table reads.
+    private(set) var input = ViewfinderTableInput.displayedColor
+
     /// Whether the mode is on: the frames are drawn and the preview layer is hidden.
     private(set) var isActive = false
 
@@ -105,13 +146,17 @@ final class TableMode {
     ///
     /// - Parameters:
     ///   - table: The table set on the viewfinder, or `nil`.
+    ///   - input: What the table reads.
     ///   - isOnScreen: Whether the viewfinder is on screen.
     /// - Returns: Whether the mode is on afterwards.
     @discardableResult
-    func update(table: ColorLookupTable?, isOnScreen: Bool) -> Bool {
-        if table != self.table {
+    func update(
+        table: ColorLookupTable?, input: ViewfinderTableInput = .displayedColor, isOnScreen: Bool
+    ) -> Bool {
+        if table != self.table || input != self.input {
             self.table = table
-            receiver.setTable(table)
+            self.input = input
+            receiver.setTable(table, input: input)
         }
         let shouldBeActive = table != nil && isOnScreen
         guard shouldBeActive != isActive else { return isActive }
@@ -215,22 +260,63 @@ enum TableFrameGeometry {
     /// - Parameters:
     ///   - frame: The frame.
     ///   - cube: The table's size and Core Image data (``TableCubeData``).
+    ///   - input: What the table reads.
     ///   - area: The drawing area's size, in pixels.
     /// - Returns: The picture, with the drawing area as its extent.
-    static func image(for frame: PreviewFrame, cube: (size: Int, data: Data), area: CGSize) -> CIImage {
-        var picture = CIImage(cvPixelBuffer: frame.pixelBuffer)
+    static func image(
+        for frame: PreviewFrame, cube: (size: Int, data: Data), input: ViewfinderTableInput = .displayedColor,
+        area: CGSize
+    ) -> CIImage {
+        var picture = Self.picture(of: frame.pixelBuffer, input: input)
             .oriented(forExifOrientation: exifOrientation(rotationAngle: frame.rotationAngle))
         if frame.isMirrored { picture = picture.oriented(forExifOrientation: mirroredOrientation) }
-        let filter = CIFilter.colorCubeWithColorSpace()
-        filter.inputImage = picture
-        filter.cubeDimension = Float(cube.size)
-        filter.cubeData = cube.data
-        // The table works on sRGB-encoded values: Core Image converts into this space before the
-        // lookup and back after it ("colorSpace", CIColorCubeWithColorSpace).
-        filter.colorSpace = CGColorSpace(name: CGColorSpace.sRGB)
-        let looked = filter.outputImage ?? picture
+        let looked = Self.looked(picture, cube: cube, input: input) ?? picture
         let bounds = CGRect(origin: .zero, size: area)
         let fitted = looked.transformed(by: aspectFit(picture.extent, in: area))
         return fitted.composited(over: CIImage(color: .black).cropped(to: bounds)).cropped(to: bounds)
+    }
+
+    /// A frame as Core Image reads it for a table.
+    ///
+    /// - Parameters:
+    ///   - pixelBuffer: The frame's pixels.
+    ///   - input: What the table reads.
+    /// - Returns: The picture, in the sensor's orientation.
+    static func picture(of pixelBuffer: CVPixelBuffer, input: ViewfinderTableInput) -> CIImage {
+        switch input {
+        case .displayedColor: CIImage(cvPixelBuffer: pixelBuffer)
+        // A null color space asks Core Image not to convert the image's colors
+        // (`CIImageOption.colorSpace`), so the table gets the signal's own values.
+        case .recordedSignal: CIImage(cvPixelBuffer: pixelBuffer, options: [.colorSpace: NSNull()])
+        }
+    }
+
+    /// A picture through a table.
+    ///
+    /// - Parameters:
+    ///   - picture: The picture, read for the same input (``picture(of:input:)``).
+    ///   - cube: The table's size and Core Image data (``TableCubeData``).
+    ///   - input: What the table reads.
+    /// - Returns: The picture, in Core Image's working color space, or `nil` when Core Image
+    ///   can't make it.
+    static func looked(_ picture: CIImage, cube: (size: Int, data: Data), input: ViewfinderTableInput) -> CIImage? {
+        switch input {
+        case .displayedColor:
+            let filter = CIFilter.colorCubeWithColorSpace()
+            filter.inputImage = picture
+            filter.cubeDimension = Float(cube.size)
+            filter.cubeData = cube.data
+            // The table works on sRGB-encoded values: Core Image converts into this space before
+            // the lookup and back after it ("colorSpace", CIColorCubeWithColorSpace).
+            filter.colorSpace = CGColorSpace(name: CGColorSpace.sRGB)
+            return filter.outputImage
+        case .recordedSignal:
+            // CIColorCube looks the values up as they are; its output is then read as Rec. 709.
+            let filter = CIFilter.colorCube()
+            filter.inputImage = picture
+            filter.cubeDimension = Float(cube.size)
+            filter.cubeData = cube.data
+            return CGColorSpace(name: CGColorSpace.itur_709).flatMap { filter.outputImage?.matchedToWorkingSpace(from: $0) }
+        }
     }
 }

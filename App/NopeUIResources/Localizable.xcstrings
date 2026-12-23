@@ -3095,7 +3095,7 @@
       "extractionState" : "manual"
     },
     "Delete" : {
-      "comment" : "Action in a saved preset's More menu, swipe actions and VoiceOver actions: deletes the preset after asking.\nDeletes a picture style.",
+      "comment" : "Action in a saved preset's More menu, swipe actions and VoiceOver actions: deletes the preset after asking.\nDeletes a picture style.\nDeletes an imported color table.",
       "extractionState" : "manual"
     },
     "Delete “%@”?" : {
@@ -3655,7 +3655,7 @@
       "extractionState" : "manual"
     },
     "Name" : {
-      "comment" : "Label of the field for a settings preset's name.\nPlaceholder of the text field that renames a picture style.",
+      "comment" : "Label of the field for a settings preset's name.\nPlaceholder of the text field that renames a picture style.\nPlaceholder of the text field that renames an imported color table.",
       "extractionState" : "manual"
     },
     "Near" : {
@@ -4048,7 +4048,7 @@
       "extractionState" : "manual"
     },
     "Rename" : {
-      "comment" : "Action in a saved preset's More menu, swipe actions and VoiceOver actions: opens the page that renames the preset.\nRenames a picture style.\nRenames the picture style to the typed name.",
+      "comment" : "Action in a saved preset's More menu, swipe actions and VoiceOver actions: opens the page that renames the preset.\nRenames a picture style.\nRenames the picture style to the typed name.\nRenames an imported color table.",
       "extractionState" : "manual"
     },
     "Rename Preset" : {
@@ -4531,6 +4531,10 @@
     },
     "Signing" : {
       "comment" : "Timing in the photo details: creating the Content Credentials signatures.",
+      "extractionState" : "manual"
+    },
+    "Signing video…" : {
+      "comment" : "Shown on the camera with a progress bar after a recording stopped, while the video gets its Content Credentials signature, before it is added to Photos (issue #22, string VT72).",
       "extractionState" : "manual"
     },
     "Single" : {
@@ -6267,6 +6271,114 @@
       "comment" : "A place in the picture, the bottom trailing corner (bottom right in English), read in \"Moved to %@\".",
       "extractionState" : "manual"
     },
+    "Table" : {
+      "comment" : "Name given to a color table whose own name was lost, followed by a number, such as \"Table 2\" (issue #393).",
+      "extractionState" : "manual"
+    },
+    "As Recorded" : {
+      "comment" : "Choice of Viewfinder Look on the Video page in Settings: the camera shows Log video as it is recorded, flat (issue #22, string VT86).",
+      "extractionState" : "manual"
+    },
+    "You picked %lld files, but there is room for %lld more tables. Nothing was imported." : {
+      "comment" : "Import alert on Viewfinder Look: the person picked more color table files than the list has room for (issue #393). The first number is how many files, the second how many more tables fit.",
+      "extractionState" : "manual"
+    },
+    "Tables added: %lld." : {
+      "comment" : "Import alert on Viewfinder Look: how many color tables were added (issue #393).",
+      "extractionState" : "manual"
+    },
+    "Rename Table" : {
+      "comment" : "Title of the alert that renames an imported color table (issue #393).",
+      "extractionState" : "manual"
+    },
+    "Import .cube Tables" : {
+      "comment" : "Button on Viewfinder Look in Settings: opens the system Files picker to import color tables (issue #393). .cube is a file name extension; keep it unchanged.",
+      "extractionState" : "manual"
+    },
+    "Importing Tables…" : {
+      "comment" : "Shown under Import .cube Tables while the picked files are read and checked (issue #393).",
+      "extractionState" : "manual"
+    },
+    "Viewfinder Look" : {
+      "comment" : "Row on the Video page in Settings, its page's title, a menu in Manual Tools and its Voice Control name: how the camera shows Log video, as recorded or through a color table (issues #22 and #393, string VT86).",
+      "extractionState" : "manual"
+    },
+    "Search keywords: Viewfinder Look" : {
+      "comment" : "Settings search keywords for Viewfinder Look, separated by commas. Not shown on screen (issue #393). LUT, .cube, DaVinci Resolve, Log and Rec. 709 are names.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, LUT, table, .cube, DaVinci Resolve, Log, Rec. 709, contrast, flat, preview"
+          }
+        }
+      }
+    },
+    "Normal Contrast" : {
+      "comment" : "Choice of Viewfinder Look on the Video page in Settings: the camera shows Log video with the contrast and colors of ordinary video (issue #22, string VT86).",
+      "extractionState" : "manual"
+    },
+    "Assistant action: Start Recording" : {
+      "comment" : "The name of the app's Start Recording action, in the This Session list on its Assistant Access page and in Help. The same name as in the Shortcuts app (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Recording"
+          }
+        }
+      }
+    },
+    "Assistant action: Stop Recording" : {
+      "comment" : "The name of the app's Stop Recording action, in the This Session list on its Assistant Access page and in Help. The same name as in the Shortcuts app (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop Recording"
+          }
+        }
+      }
+    },
+    "Assistant action: Set Camera Mode" : {
+      "comment" : "The name of the app's Set Camera Mode action, in the This Session list on its Assistant Access page and in Help. The same name as in the Shortcuts app (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set Camera Mode"
+          }
+        }
+      }
+    },
+    "Assistant action: Set Sound" : {
+      "comment" : "The name of the app's Set Sound action, in the This Session list on its Assistant Access page and in Help. The same name as in the Shortcuts app (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set Sound"
+          }
+        }
+      }
+    },
+    "Assistant action: Set Video Option" : {
+      "comment" : "The name of the app's Set Video Option action, in the This Session list on its Assistant Access page and in Help. The same name as in the Shortcuts app (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set Video Option"
+          }
+        }
+      }
+    },
     "Video Is Off" : {
       "comment" : "Title of the alert after the person pressed the Open nope. in Video control while the camera is set to take only photos (issue #22).",
       "extractionState" : "manual"
@@ -6326,6 +6438,18 @@
     "Recording Failed" : {
       "comment" : "Switch on the Watch Haptics page in Settings: the Apple Watch taps when a video recording fails or its drive is disconnected (issue #22, string VT40).",
       "extractionState" : "manual"
+    },
+    "Haptic: Pattern" : {
+      "comment" : "Row on the Watch Haptics page in Settings, under a switch such as Recording Started: which of the Apple Watch's taps it plays (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pattern"
+          }
+        }
+      }
     },
     "Haptic: Start" : {
       "comment" : "Name of one of the Apple Watch's own taps, in a list of patterns (issue #22, string VT41).",
@@ -6415,6 +6539,10 @@
       "comment" : "Button on the Watch Haptics page in Settings: plays the chosen tap on the Apple Watch now (issue #22, string VT48).",
       "extractionState" : "manual"
     },
+    "Open Photivra Nope Camera on your Apple Watch to feel it." : {
+      "comment" : "Under the dimmed Try on Apple Watch button in Settings: the app isn't open on the watch (issue #22, string VT49). Photivra Nope Camera is the app's full name: keep it.",
+      "extractionState" : "manual"
+    },
     "Changes with the same pattern feel the same." : {
       "comment" : "Note on the Watch Haptics page in Settings, while two switches such as Recording Started and Recording Saved have the same pattern (issue #22).",
       "extractionState" : "manual"
@@ -6422,82 +6550,6 @@
     "Reset Watch Haptics" : {
       "comment" : "Button on the Watch Haptics page in Settings: returns its switches and patterns to the ones the app came with (issue #22, string VT50).",
       "extractionState" : "manual"
-    },
-    "Haptic: Pattern" : {
-      "comment" : "Row on the Watch Haptics page in Settings, under a switch such as Recording Started: which of the Apple Watch's taps it plays (issue #22).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pattern"
-          }
-        }
-      }
-    },
-    "Open Photivra Nope Camera on your Apple Watch to feel it." : {
-      "comment" : "Under the dimmed Try on Apple Watch button in Settings: the app isn't open on the watch (issue #22, string VT49). Photivra Nope Camera is the app's full name: keep it.",
-      "extractionState" : "manual"
-    },
-    "Assistant action: Start Recording" : {
-      "comment" : "The name of the app's Start Recording action, in the This Session list on its Assistant Access page and in Help. The same name as in the Shortcuts app (issue #22).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start Recording"
-          }
-        }
-      }
-    },
-    "Assistant action: Stop Recording" : {
-      "comment" : "The name of the app's Stop Recording action, in the This Session list on its Assistant Access page and in Help. The same name as in the Shortcuts app (issue #22).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop Recording"
-          }
-        }
-      }
-    },
-    "Assistant action: Set Camera Mode" : {
-      "comment" : "The name of the app's Set Camera Mode action, in the This Session list on its Assistant Access page and in Help. The same name as in the Shortcuts app (issue #22).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set Camera Mode"
-          }
-        }
-      }
-    },
-    "Assistant action: Set Sound" : {
-      "comment" : "The name of the app's Set Sound action, in the This Session list on its Assistant Access page and in Help. The same name as in the Shortcuts app (issue #22).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set Sound"
-          }
-        }
-      }
-    },
-    "Assistant action: Set Video Option" : {
-      "comment" : "The name of the app's Set Video Option action, in the This Session list on its Assistant Access page and in Help. The same name as in the Shortcuts app (issue #22).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set Video Option"
-          }
-        }
-      }
     }
   },
   "version" : "1.0"

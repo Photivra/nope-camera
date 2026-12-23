@@ -6,7 +6,8 @@ kind: task
 keywords: video, record, recording, movie, film, switch, mode, photo only, video only, REC, microphone, sound
 index: Photo and Video; Video, recording > #record; Record a video > #record; Photo Only > #choose; Video Only > #choose
 since: 1.3.0
-related: video-settings, watch-video, siri-video, shooting-modes, take-a-photo, camera-screen
+claims: C9
+related: video-settings, watch-video, siri-video, sign-each-photo, shooting-modes, take-a-photo, camera-screen
 tests: VideoModelTests, VideoControlsTests, VideoUITests
 ---
 
@@ -24,6 +25,11 @@ While it records, a red dot, "{ui:REC}" and the time show, with a red frame arou
 The lens and the mode can't change until you stop. Leaving the app stops the recording and saves
 it.
 
+After a recording, the camera says "{ui:Saving video…}" until the video is in Photos. With
+[Sign Each Photo](topic:sign-each-photo) on, it is signed first: "{ui:Signing video…}" shows how
+much is done. Signing writes a second copy, so it needs as much free storage again as the video. If
+there isn't enough, the video is saved without a signature and the camera says so.
+
 ## Choose what the camera offers {#choose}
 
 Open [Shooting Modes](settings:settings.shootingModes) in Settings. Under
@@ -33,6 +39,5 @@ Open [Shooting Modes](settings:settings.shootingModes) in Settings. Under
 ## Good to know {#notes}
 
 - While the camera offers both, the Manual Controls button reads "A" for Auto or "M" for Manual.
-- The [Apple Watch](topic:watch-video) and [Siri](topic:siri-video) can start and stop a
-  recording too.
-- Shooting modes such as Timer and Burst are for photos.
+- Record from your [Apple Watch](topic:watch-video) or with [Siri](topic:siri-video).
+- Modes such as Timer and Burst are for photos.

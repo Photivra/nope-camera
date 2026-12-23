@@ -32,11 +32,17 @@ final class FakeFrameSource: PreviewFrameSource, @unchecked Sendable {
 
 /// A receiver that records the tables and frames it was given.
 final class FakeReceiver: TableFrameReceiving, @unchecked Sendable {
-    private let state = OSAllocatedUnfairLock(initialState: (tables: [ColorLookupTable?](), frames: 0))
+    private let state = OSAllocatedUnfairLock(
+        initialState: (tables: [ColorLookupTable?](), inputs: [ViewfinderTableInput](), frames: 0))
 
-    func setTable(_ table: ColorLookupTable?) {
-        state.withLock { $0.tables.append(table) }
+    func setTable(_ table: ColorLookupTable?, input: ViewfinderTableInput) {
+        state.withLock {
+            $0.tables.append(table)
+            $0.inputs.append(input)
+        }
     }
+
+    var inputs: [ViewfinderTableInput] { state.withLock { $0.inputs } }
 
     func receive(_ frame: PreviewFrame) {
         state.withLock { $0.frames += 1 }
@@ -127,6 +133,59 @@ struct ColorTableModeTests {
         #expect(source.history == [true])
     }
 
+    /// The same table read another way is given to the renderer again (issue #393).
+    @Test func aNewInputReachesTheReceiver() async throws {
+        let receiver = FakeReceiver()
+        let mode = TableMode(source: FakeFrameSource(), receiver: receiver)
+        let table = try identityTable()
+        mode.update(table: table, isOnScreen: true)
+        mode.update(table: table, input: .recordedSignal, isOnScreen: true)
+        mode.update(table: table, input: .recordedSignal, isOnScreen: true)
+        await mode.settled()
+        #expect(receiver.inputs == [.displayedColor, .recordedSignal])
+        #expect(receiver.tables == [table, table] && mode.input == .recordedSignal)
+    }
+
+    /// The bytes of the one color a frame of a single color is drawn in, blue, green, red, alpha.
+    func drawnColor(_ color: [UInt8], input: ViewfinderTableInput, space: CFString, table: ColorLookupTable) throws -> [UInt8] {
+        let frame = try testFrame()
+        CVPixelBufferLockBaseAddress(frame.pixelBuffer, [])
+        let base = try #require(CVPixelBufferGetBaseAddress(frame.pixelBuffer))
+        for row in 0..<2 {
+            for column in 0..<4 {
+                for (index, value) in color.enumerated() {
+                    base.storeBytes(
+                        of: value, toByteOffset: row * CVPixelBufferGetBytesPerRow(frame.pixelBuffer) + column * 4 + index,
+                        as: UInt8.self)
+                }
+            }
+        }
+        CVPixelBufferUnlockBaseAddress(frame.pixelBuffer, [])
+        // Tagged with a color space of its own, as a camera's frame is.
+        CVBufferSetAttachment(
+            frame.pixelBuffer, kCVImageBufferCGColorSpaceKey, try #require(CGColorSpace(name: CGColorSpace.displayP3)),
+            .shouldPropagate)
+        let image = TableFrameGeometry.image(
+            for: frame, cube: TableCubeData.make(from: table), input: input, area: CGSize(width: 4, height: 2))
+        var pixel = [UInt8](repeating: 0, count: 4)
+        CIContext().render(
+            image, toBitmap: &pixel, rowBytes: 4, bounds: CGRect(x: 1, y: 1, width: 1, height: 1), format: .BGRA8,
+            colorSpace: CGColorSpace(name: space))
+        return pixel
+    }
+
+    /// A table for the recorded signal gets the frame's own values, whatever color space the frame
+    /// is tagged with, and its output is Rec. 709: with the identity table and a Rec. 709 output
+    /// the values come back. The displayed color is converted from the frame's space first.
+    @Test func aRecordedSignalReachesTheTableUnconverted() throws {
+        let color: [UInt8] = [40, 90, 200, 255]
+        let table = try identityTable(size: 33)
+        let recorded = try drawnColor(color, input: .recordedSignal, space: CGColorSpace.itur_709, table: table)
+        #expect(zip(recorded, color).allSatisfy { abs(Int($0) - Int($1)) <= 1 }, "\(recorded)")
+        let displayed = try drawnColor(color, input: .displayedColor, space: CGColorSpace.sRGB, table: table)
+        #expect(zip(displayed, color).contains { abs(Int($0) - Int($1)) > 1 }, "\(displayed)")
+    }
+
     @Test func theFrameRateIsCapped() {
         #expect(TableFrameRate.interval(isLowPowerMode: false, heat: .nominal) == 1.0 / 30)
         #expect(TableFrameRate.interval(isLowPowerMode: false, heat: .fair) == 1.0 / 30)
@@ -196,7 +255,11 @@ struct ColorTableModeTests {
         #expect(values.viewfinderColorTable == nil)
         values.viewfinderColorTable = table
         #expect(values.viewfinderColorTable == table)
+        #expect(values.viewfinderColorTableInput == .displayedColor)
+        values.viewfinderColorTableInput = .recordedSignal
+        #expect(values.viewfinderColorTableInput == .recordedSignal)
         _ = Color.clear.viewfinderColorTable(table)
+        _ = Color.clear.viewfinderColorTable(table, input: .recordedSignal)
     }
 
     @Test func aHostSwitchesBetweenTheLayerAndTheDrawnFrames() async throws {
@@ -311,7 +374,7 @@ struct ColorTableModeTests {
         #expect(!view.metalLayer.framebufferOnly)
         let frame = try testFrame()
         renderer.receive(frame)
-        renderer.setTable(try identityTable())
+        renderer.setTable(try identityTable(), input: .displayedColor)
         renderer.receive(frame)
         var sizes: [CGSize] = []
         view.onResize = { sizes.append($0) }
@@ -322,7 +385,7 @@ struct ColorTableModeTests {
         // With a table and an area, a frame is drawn; a second one at once is over the cap.
         renderer.receive(frame)
         renderer.receive(frame)
-        renderer.setTable(nil)
+        renderer.setTable(nil, input: .displayedColor)
         renderer.receive(frame)
     }
 
@@ -330,7 +393,22 @@ struct ColorTableModeTests {
         let source = CaptureSessionPreviewSource(session: AVCaptureSession())
         let table = try identityTable()
         let host = PreviewHost(source: source, colorTable: table)
-        #expect(host.colorTable == table)
+        #expect(host.colorTable == table && host.tableInput == .displayedColor)
+        #expect(PreviewHost(source: source, colorTable: table, tableInput: .recordedSignal).tableInput == .recordedSignal)
         _ = CameraPreviewView(source: source).body
+    }
+
+    @Test func aHostGivesTheModeTheTableAndItsInput() async throws {
+        let host = ScreenHost(source: CaptureSessionPreviewSource(session: AVCaptureSession()))
+        host.show(true)
+        let table = try identityTable()
+        host.setTable(table, input: .recordedSignal)
+        let mode = try #require(host.tableMode)
+        #expect(mode.table == table && mode.input == .recordedSignal)
+        host.setTable(table, input: .displayedColor)
+        #expect(mode.table == table && mode.input == .displayedColor)
+        host.setTable(nil, input: .displayedColor)
+        #expect(!host.isTableModeActive)
+        await mode.settled()
     }
 }
