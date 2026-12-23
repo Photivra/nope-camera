@@ -1,6 +1,15 @@
 {
-  "originHash" : "f5e157ff9160af507ec931f6a0b94ee01ef9ef5ca47cdd6e3ef3ee516b9e8b82",
+  "originHash" : "93d0cb2a6ae06e78167af420ec46346298745042435ff2a6946e81448fde15e8",
   "pins" : [
+    {
+      "identity" : "c2pa-swift-offline",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Shackelford-Creative/c2pa-swift-offline.git",
+      "state" : {
+        "revision" : "51e4e9b557f922f80863ea7e84a4242511fdee16",
+        "version" : "1.0.0"
+      }
+    },
     {
       "identity" : "swift-asn1",
       "kind" : "remoteSourceControl",
