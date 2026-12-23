@@ -48,13 +48,15 @@ enum PictureStyleSwipe: Equatable {
 
     /// Whether the camera says that a chosen style isn't used: a style is chosen while only the
     /// RAW is saved, which a style never changes (PS2; the maintainer's decision of 2026-12-23).
+    /// A lens without RAW saves a processed file instead, so there the note would be untrue.
     ///
     /// - Parameters:
     ///   - chosen: The chosen style, or `nil` for None.
     ///   - savesCopy: Whether a HEIF or JPEG copy is saved.
+    ///   - lensSavesRAW: Whether the lens in use saves RAW; `true` where no lens is in use.
     /// - Returns: Whether to show the note.
-    static func showsRAWOnlyNote(chosen: PictureStyleID?, savesCopy: Bool) -> Bool {
-        chosen != nil && !savesCopy
+    static func showsRAWOnlyNote(chosen: PictureStyleID?, savesCopy: Bool, lensSavesRAW: Bool = true) -> Bool {
+        chosen != nil && !savesCopy && lensSavesRAW
     }
 }
 

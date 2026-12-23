@@ -1,7 +1,8 @@
 import XCTest
 
 /// UI tests for picture styles (issue #362): Settings › Picture Styles with no style imported, and
-/// the hint a sideways swipe on the picture shows while no style is turned on.
+/// the hint a sideways swipe on the picture shows while no style is turned on, or when it chooses
+/// one while only the RAW is saved.
 ///
 /// Only the wiring and the accessibility audits are here. Importing, naming, ordering, the backup,
 /// what a swipe chooses and the format status are logic, unit tested in the package
@@ -155,5 +156,50 @@ extension NopeAppUITests {
         closeSettingsToCamera(app)
         swipePictureSideways(app, dx: -160)
         XCTAssertFalse(hint.appears(timeout: 2), "the hint is turned off")
+    }
+
+    /// A swipe that chooses a style while only the RAW is saved says that the style isn't used, as
+    /// Picture Styles does. A lens without RAW saves a processed file, so the note goes there and a
+    /// swipe shows none. Formats opens the list of formats, and with HEIF on a swipe shows no note.
+    @MainActor
+    func testSwipedStyleWithOnlyRAWShowsTheNote() throws {
+        let app = launch("allow", extraArguments: ["-NopeSimulatedPictureStyles", "Dawn"])
+        continuePastFirstRun(app)
+        let note = app.descendants(matching: .any).matching(identifier: "PictureStyleHint").firstMatch
+        let words = "Only RAW is saved, so the style isn't used."
+        swipePictureSideways(app, dx: -160)
+        XCTAssertTrue(note.appears(timeout: 5), "the swipe to Dawn shows the note")
+        XCTAssertTrue(element(app, containing: words).exists)
+        try audit(app)
+
+        app.buttons["Telephoto"].tap()
+        XCTAssertTrue(note.waitForNonExistence(timeout: 5), "a lens without RAW saves no RAW")
+        // To None, and back to Dawn.
+        for _ in 1...2 {
+            swipePictureSideways(app, dx: -160)
+            XCTAssertFalse(note.appears(timeout: 2), "no note on a lens without RAW")
+        }
+
+        app.buttons["Wide"].tap()
+        swipePictureSideways(app, dx: -160)
+        XCTAssertFalse(note.appears(timeout: 2), "None needs no note")
+        swipePictureSideways(app, dx: -160)
+        XCTAssertTrue(note.appears(timeout: 5), "Dawn with only the RAW again")
+
+        openSettingsScreen(app)
+        settingsElement(app, "settings.pictureStyles").tap()
+        XCTAssertTrue(app.navigationBars["Picture Styles"].appears(timeout: 10))
+        XCTAssertTrue(settingsElement(app, "settings.pictureStyles.rawOnly").label.contains(words), "the note on the page")
+        closeSettingsToCamera(app)
+
+        app.buttons["pictureStyleHint.open"].tap()
+        let heif = app.buttons["HEIF"]
+        XCTAssertTrue(heif.appears(timeout: 5), "Formats opens the list of formats")
+        heif.tap()
+        app.buttons["Done"].tap()
+        for _ in 1...2 {
+            swipePictureSideways(app, dx: -160)
+            XCTAssertFalse(note.appears(timeout: 2), "a HEIF copy gets the style")
+        }
     }
 }

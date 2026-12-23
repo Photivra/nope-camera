@@ -101,11 +101,14 @@ struct PictureStyleStatusTests {
         #expect(PictureStyleStatus.of(applied: "Warm", showsName: false) == PictureStyleStatus.none)
     }
 
-    /// A chosen style while only the RAW is saved gets the note; None, or a saved copy, doesn't.
+    /// A chosen style while only the RAW is saved gets the note; None, a saved copy, or a lens
+    /// without RAW, which saves a processed file, doesn't.
     @Test func aStyleWithOnlyRAWGetsTheNote() {
         let id = PictureStyleID(rawValue: UUID())
         #expect(PictureStyleSwipe.showsRAWOnlyNote(chosen: id, savesCopy: false))
         #expect(!PictureStyleSwipe.showsRAWOnlyNote(chosen: id, savesCopy: true))
         #expect(!PictureStyleSwipe.showsRAWOnlyNote(chosen: nil, savesCopy: false))
+        #expect(PictureStyleSwipe.showsRAWOnlyNote(chosen: id, savesCopy: false, lensSavesRAW: true))
+        #expect(!PictureStyleSwipe.showsRAWOnlyNote(chosen: id, savesCopy: false, lensSavesRAW: false))
     }
 }

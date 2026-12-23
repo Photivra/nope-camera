@@ -1363,12 +1363,26 @@ struct CameraReadyView: View {
     private var showsOtherBottomCard: Bool {
         ModeCardState.current(model, endedBurst: nil, showsControls: showsControls) != nil
             || openControl != nil || showsExposureDial || model.showsSteadyHint || model.closeUpLens != nil
-            || model.comparisonAppliesToNextPhoto || assistantSession?.notice != nil || showsPictureStyleHint
+            || model.comparisonAppliesToNextPhoto || assistantSession?.notice != nil || isPictureStyleHintCurrent
     }
 
-    /// The hint a sideways swipe shows while no picture style is turned on (PS19).
+    /// Whether a style chosen now isn't used, as only the RAW is saved with this lens.
+    private var isPictureStyleUnused: Bool {
+        PictureStyleSwipe.showsRAWOnlyNote(
+            chosen: settings.save.chosenPictureStyle, savesCopy: settings.savesDevelopedFormat,
+            lensSavesRAW: model.captureFormat?.isBayerRAW ?? false)
+    }
+
+    /// Whether the hint shows and is still true: the RAW-only note goes when a copy is turned on,
+    /// or a lens without RAW is chosen, some other way than its button.
+    private var isPictureStyleHintCurrent: Bool {
+        showsPictureStyleHint && (!pictureStyleHintIsRAWOnly || isPictureStyleUnused)
+    }
+
+    /// The hint a sideways swipe shows while no picture style is turned on (PS19), or when it
+    /// chooses a style while only the RAW is saved.
     @ViewBuilder private var pictureStyleHint: some View {
-        if showsPictureStyleHint, pictureStyles != nil {
+        if isPictureStyleHintCurrent, pictureStyles != nil {
             PictureStyleHintCard(kind: pictureStyleHintIsRAWOnly ? .rawOnly : .noStyle) {
                 showsPictureStyleHint = false
                 if pictureStyleHintIsRAWOnly { showsFormats = true } else { openSettingsAt?(.pictureStyles) }
@@ -1392,7 +1406,7 @@ struct CameraReadyView: View {
         case .choose(let id):
             settings.setChosenPictureStyle(id)
             // A style does nothing to a RAW-only photo: say so, and how to add a copy.
-            pictureStyleHintIsRAWOnly = PictureStyleSwipe.showsRAWOnlyNote(chosen: id, savesCopy: settings.savesDevelopedFormat)
+            pictureStyleHintIsRAWOnly = isPictureStyleUnused
             showsPictureStyleHint = pictureStyleHintIsRAWOnly
             pictureStyleChanges += 1
             let name = id.flatMap { library.style($0)?.name }
