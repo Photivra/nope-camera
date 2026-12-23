@@ -7060,7 +7060,10 @@ internal, declared in `Sources/NopeCore/CameraModel+PictureStyles.swift`
 ```
 
 Sets ``SaveSettings/pictureStyle`` from the chosen style and the library, so the next photo
-is saved with that style's table. Assigning only on a change keeps observers quiet.
+is saved with that style's table. While only the RAW is saved, which a style never
+changes, no style applies, so neither the viewfinder nor the format status shows one; the
+choice is kept and applies again once a HEIF or JPEG copy is saved (the maintainer's
+decision of 2026-12-23). Assigning only on a change keeps observers quiet.
 
 ## `CameraModel/restoreCamera(from:)`
 
