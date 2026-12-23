@@ -15,6 +15,18 @@ struct ThemeRow: Hashable, Sendable {
     /// The theme in the Dark column, or `nil` for a theme with no dark version (White).
     let dark: NopeTheme.Identifier?
 
+    /// Creates a row.
+    ///
+    /// - Parameters:
+    ///   - name: The theme whose name the row shows.
+    ///   - color: The theme in the Color column, or `nil`.
+    ///   - dark: The theme in the Dark column, or `nil`.
+    init(name: NopeTheme.Identifier, color: NopeTheme.Identifier?, dark: NopeTheme.Identifier?) {
+        self.name = name
+        self.color = color
+        self.dark = dark
+    }
+
     /// The row's only theme, or `nil` when it has two.
     var onlyTheme: NopeTheme.Identifier? {
         guard color == nil || dark == nil else { return nil }

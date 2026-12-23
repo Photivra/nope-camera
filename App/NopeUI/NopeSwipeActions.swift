@@ -8,13 +8,20 @@ import SwiftUI
 /// Before iOS 27 a view can't tell that its row is swiped, and the edge stays square.
 struct NopeSwipeActions<Buttons: View>: ViewModifier {
     /// The buttons, the outermost first.
-    @ViewBuilder let buttons: () -> Buttons
+    let buttons: () -> Buttons
 
     /// Whether the row's buttons are uncovered.
     @State private var isOpen = false
 
     /// Whether night mode is on.
     @Environment(\.isNightMode) private var isNightMode
+
+    /// Creates the swipe buttons.
+    ///
+    /// - Parameter buttons: The buttons, the outermost first.
+    init(@ViewBuilder buttons: @escaping () -> Buttons) {
+        self.buttons = buttons
+    }
 
     /// The row with its buttons.
     ///
