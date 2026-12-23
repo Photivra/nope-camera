@@ -573,7 +573,8 @@ public final class WatchRemote {
     ///
     /// - Parameter update: The phone's update.
     private func followRecording(_ update: PhoneUpdate) {
-        recordingStart = update.recordingSeconds.map { clock.now() - .seconds($0) }
+        // The number comes from the other device: it is limited before it becomes a time.
+        recordingStart = update.recordingSeconds.map { clock.now() - .seconds(RecordingLength.limited($0)) }
         if let pattern = update.haptic, isActive { hapticCue = HapticCue(id: (hapticCue?.id ?? 0) + 1, pattern: pattern) }
         switch update.status {
         case .videoReady(let video):
@@ -705,7 +706,7 @@ public struct WatchResultPresentation: Equatable, Sendable {
             burst = nil
         case .savedVideo(let summary):
             mark = summary.isSigned ? .seal : unsignedMark
-            lines = [.videoLength(summary.seconds)] + (mark == .warning ? [.videoNotSigned] : [])
+            lines = [.videoLength(RecordingLength.limited(summary.seconds))] + (mark == .warning ? [.videoNotSigned] : [])
             burst = nil
         case .cancelled, .recordingCancelled:
             mark = .timer
