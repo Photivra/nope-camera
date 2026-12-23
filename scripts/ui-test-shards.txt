@@ -25,6 +25,7 @@
 1 1 NopeAppUITests/testABurstShowsTheNeutralTile 14 34
 2 - NopeAppUITests/testACancelledQuestionChangesNothing 88 -
 3 - NopeAppUITests/testACloseUpSweepBringsTheHint 17 -
+3 1 NopeAppUITests/testFormatSheetTextsGrowAtEveryTextSize 400e 1e
 6 1 NopeAppUITests/testAFailedSaveIsMarkedUntilTheMessageIsDismissed 22 22
 8 5 NopeAppUITests/testAMetadataFailureKeepsNoPreview 20 16
 3 4 NopeAppUITests/testARealisticSimulatedRAWSize 25 23
@@ -871,4 +872,5 @@
 6 3 NopeAppUITests/testPictureStylesPageWithNoStyles 116e 121e
 5 5 NopeAppUITests/testSidewaysSwipeWithNoStylesShowsTheHint 29e 30e
 2 6 NopeAppUITests/testRenamingAndDeletingASwipedStyle 40e 40e
+8 5 NopeAppUITests/testTheIconsOfAStylesMenuHaveTheirWordsColors 48e 46e
 3 7 NopeAppUITests/testWithOnlyRAWASwipeChangesTheStyle 80e 80e

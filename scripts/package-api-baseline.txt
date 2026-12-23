@@ -4038,6 +4038,8 @@ NopeCore	PhotoFile/isProcessedByChoice	let isProcessedByChoice: Bool
 NopeCore	PhotoFile/isProcessedByDevice	let isProcessedByDevice: Bool
 NopeCore	PhotoFile/mayMergeFrames	let mayMergeFrames: Bool
 NopeCore	PhotoFile/pictureStyle	let pictureStyle: AppliedPictureStyle?
+NopeCore	PhotoFile/storesPictureStyle	var storesPictureStyle: Bool { get }
+NopeCore	PhotoFile/storingPictureStyle()	func storingPictureStyle() -> PhotoFile
 NopeCore	PhotoFormat	: CaseIterable
 NopeCore	PhotoFormat	: Decodable
 NopeCore	PhotoFormat	: Encodable
@@ -4911,9 +4913,11 @@ NopeCore	SharedSettingsStore/controlKindPrefix(infoDictionary:)	static func cont
 NopeCore	SharedSettingsStore/controlKindPrefixInfoKey	static let controlKindPrefixInfoKey: String
 NopeCore	SharedSettingsStore/decideLastPhotoOpens(in:)	@discardableResult static func decideLastPhotoOpens(in shared: UserDefaults) -> LastPhotoOpens?
 NopeCore	SharedSettingsStore/defaults(groupIdentifier:)	static func defaults(groupIdentifier: String) -> UserDefaults?
+NopeCore	SharedSettingsStore/earlierFormatsKey	static let earlierFormatsKey: String
 NopeCore	SharedSettingsStore/groupIdentifier(infoDictionary:)	static func groupIdentifier(infoDictionary: [String : Any]?) -> String?
 NopeCore	SharedSettingsStore/groupIdentifierInfoKey	static let groupIdentifierInfoKey: String
 NopeCore	SharedSettingsStore/isSettingsKey(_:)	static func isSettingsKey(_ key: String) -> Bool
+NopeCore	SharedSettingsStore/keepEarlierFormats(_:of:in:isUpdate:)	@discardableResult static func keepEarlierFormats(_ formats: Set<PhotoFormat>, of factory: SaveSettings, in shared: UserDefaults, isUpdate: Bool) -> Bool
 NopeCore	SharedSettingsStore/keyPrefix	static let keyPrefix: String
 NopeCore	SharedSettingsStore/migrate(from:domainName:to:)	@discardableResult static func migrate(from old: UserDefaults, domainName: String, to shared: UserDefaults) -> Bool
 NopeCore	SharedSettingsStore/migrationKey	static let migrationKey: String

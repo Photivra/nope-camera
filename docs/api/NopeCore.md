@@ -45816,6 +45816,32 @@ let pictureStyle: AppliedPictureStyle?
 The picture style applied to this copy, or `nil` for a file without one (plan decision
 PS9). The signer records it in the Content Credentials as a color adjustment.
 
+## `PhotoFile/storesPictureStyle`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+var storesPictureStyle: Bool { get }
+```
+
+Whether this DNG holds a picture style as develop settings (``DNGLookSettings``).
+``PhotoSaver`` marks the DNG (``storingPictureStyle()``) only after the read-back found
+exactly the settings it wrote. The signer then says so in the claim, so a DNG without the
+settings is never described as holding them (issue #362). Always `false` for a HEIF or JPEG.
+
+## `PhotoFile/storingPictureStyle()`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+func storingPictureStyle() -> PhotoFile
+```
+
+The same file, marked as a DNG that holds a picture style as develop settings
+(``storesPictureStyle``). The bytes stay as they are.
+
+- Returns: The marked DNG, or the file itself for a HEIF or JPEG, which never holds them.
+
 ## `PhotoFormat`
 
 public, declared in `Sources/NopeCore/PhotoFormat.swift`
@@ -55539,6 +55565,17 @@ Opens the App Group's settings store.
   ``groupIdentifier(infoDictionary:)``.
 - Returns: The store, or `nil` when `UserDefaults` refuses the name.
 
+## `SharedSettingsStore/earlierFormatsKey`
+
+public, declared in `Sources/NopeCore/SharedSettings.swift`
+
+```swift
+static let earlierFormatsKey: String
+```
+
+The key that records, in the shared store, that ``keepEarlierFormats(_:of:in:isUpdate:)``
+ran. Not a settings key, so Factory Defaults and presets leave it.
+
 ## `SharedSettingsStore/groupIdentifier(infoDictionary:)`
 
 public, declared in `Sources/NopeCore/SharedSettings.swift`
@@ -55578,6 +55615,31 @@ Whether a `UserDefaults` key belongs to ``NopeSettings``: shared, migrated and p
 - Parameter key: A key.
 - Returns: `true` for keys starting with ``keyPrefix`` and for the "Manual controls" key
   used before `NopeSettings` existed, which `NopeSettings` migrates itself.
+
+## `SharedSettingsStore/keepEarlierFormats(_:of:in:isUpdate:)`
+
+public, declared in `Sources/NopeCore/SharedSettings.swift`
+
+```swift
+@discardableResult static func keepEarlierFormats(_ formats: Set<PhotoFormat>, of factory: SaveSettings, in shared: UserDefaults, isUpdate: Bool) -> Bool
+```
+
+Keeps the formats an earlier version saved by default for a person who updates, once,
+when an app's factory formats change: an app whose new installs start on RAW and HEIF can
+let someone updating who never chose formats keep RAW only.
+
+The first call records that it ran (``earlierFormatsKey``). On an update, and only when
+the store holds no save settings (the person never changed any), it stores `factory` with
+`formats`, so that the person's photos are saved as before; on a new install, or when save
+settings are stored, it stores nothing more. Later calls change nothing.
+
+- Parameters:
+  - formats: The formats the earlier version saved by default, such as RAW only.
+  - factory: The app's factory save settings, which every other value is taken from.
+  - shared: The app's store.
+  - isUpdate: Whether an earlier version used the store: read ``migrationKey`` before
+    ``prepareAppStore(from:domainName:to:)`` writes it.
+- Returns: `true` when this call stored the earlier formats.
 
 ## `SharedSettingsStore/keyPrefix`
 

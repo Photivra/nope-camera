@@ -1511,6 +1511,21 @@ other finding fails the test:
     the maintainer's decision of 2026-12-22). GitHub's iPhone runner (Xcode 27.2) reported it in
     all three rounds of build run 51038575635; a Mac (Xcode 27.3) with the page at the same place
     did not. `testHonestyHeadingsGrowWithTheTextSize` measures the page's first six headings;
+  - in the Photo Format sheet after it was scrolled, a Dynamic Type finding with no element. The
+    audit steps through the text sizes; at the small ones the list goes back to its top, and at
+    the largest again the text it was measuring is off the screen. An iPhone SE (3rd generation)
+    Simulator (iOS 27.2) reported it at the largest text size with RAW alone and with RAW and
+    HEIF chosen, while the recording shows the text at each size. A finding on an element still
+    fails. Set aside by the maintainer's decision of 2026-12-23, on condition that
+    `testFormatSheetTextsGrowAtEveryTextSize` passes; it is withdrawn if that test fails.
+    `testFormatSheetTextsGrowAtEveryTextSize` (iPhone) measures the sheet's eleven texts
+    on a lens without RAW at all nine text sizes: each can be scrolled into view, is larger than
+    at the size before, stays inside the window's sides, and leaves the room around its lines
+    that a one-line row or header has. On that Simulator all 99 measurements passed (2026-12-23):
+    from the default size to the largest, the first text's row grew from 94.5 to 775.5 points,
+    the row "HEIF" from 52 to 93.5, and the switch with its explanation from 88.5 to 548.5. The
+    check can't see one lost line where the app wraps a text onto more lines than the test's
+    estimate (16 of the other 90 measurements there);
   - on iPad, the Dynamic Type check of the Photo Format popover after it was scrolled, an open
     finding: at the largest text size the audit reported the Show Processed Marker switch's
     title, scrolled to the popover's top edge, as "Dynamic Type font sizes are unsupported",
@@ -3938,7 +3953,7 @@ that commit. For a pull request the job checks out the merge with the base branc
 stops matching when the base branch changes a UI test input: update the branch and make a new
 proof.
 
-To make a proof, on the owner's Mac with Xcode 27.2 and the iOS and watchOS 27.2 Simulators
+To make a proof, on the owner's Mac with the newest Xcode installed there (27.2, the version CI uses, or later; an older Xcode is never kept just for the proof) and the iOS and watchOS 27.2 Simulators
 named in `build.yml`, in a clean checkout of the pull request's head commit, pushed:
 
 ```sh

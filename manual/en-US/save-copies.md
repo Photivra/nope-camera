@@ -25,7 +25,8 @@ sharpening and local tone mapping turned off.
 
 ## Good to know {#notes}
 
-- By default only {fact:formats.rawName} is on.
+- A new install saves {fact:formats.rawName} and HEIF. If you updated from an earlier version
+  without choosing formats, only {fact:formats.rawName} stays on.
 - {ui:At least one format is required.} The last format that is on can't be turned off.
 - The copies have no tone curve, and their color space and size are set in
   [HEIF and JPEG Copies](settings:settings.copies). See

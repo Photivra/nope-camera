@@ -17,7 +17,7 @@ extension NopeAppUITests {
         + "Photos shows the RAW without the style."
 
     /// Checks the empty library's page from its top to its foot, and audits both: the note that
-    /// only the RAW is saved (the launch's formats) at the top, the empty note,
+    /// only the RAW is saved (launch with ``rawOnly``) at the top, the empty note,
     /// Import available, Export Backup unavailable, and the three switches at the foot.
     ///
     /// - Parameters:
@@ -85,7 +85,7 @@ extension NopeAppUITests {
     func testPictureStylesPageWithNoStyles() throws {
         for appearance in [XCUIDevice.Appearance.light, .dark] {
             useAppearance(appearance)
-            let app = launch("denied")
+            let app = launch("denied", extraArguments: Self.rawOnly)
             openSettingsScreen(app)
             let row = settingsElement(app, "settings.pictureStyles")
             XCTAssertTrue(row.exists, "Picture Styles is in Settings")
@@ -101,7 +101,7 @@ extension NopeAppUITests {
     func testPictureStylesPageAtTheLargestTextSizeAndRightToLeft() throws {
         for arguments in [Self.largestTextSize, Self.rightToLeft] {
             let app = launchOnSettingsPage(
-                "denied", page: "settings.pictureStyles", title: "Picture Styles", extraArguments: arguments)
+                "denied", page: "settings.pictureStyles", title: "Picture Styles", extraArguments: arguments + Self.rawOnly)
             try checkEmptyPictureStyles(app, checksDynamicType: arguments == Self.largestTextSize)
         }
     }
@@ -129,6 +129,59 @@ extension NopeAppUITests {
             XCTAssertTrue(element(app, containing: name).waitForNonExistence(timeout: 5), "\(name) is deleted")
             XCTAssertEqual(empty.appears(timeout: isLast ? 5 : 1), isLast, "the empty note after \(name)")
         }
+    }
+
+    /// In the menu a press and hold on a style opens, each icon has its word's color, and Delete's
+    /// is red: in Standard's dark appearance, where the icons were black, and in White, where
+    /// Delete's wasn't red. A UI test, because the system colors a menu's icons.
+    @MainActor
+    func testTheIconsOfAStylesMenuHaveTheirWordsColors() throws {
+        for (appearance, look) in [(XCUIDevice.Appearance.dark, []), (.light, Self.theme("white"))] {
+            useAppearance(appearance)
+            let app = launchOnSettingsPage(
+                "denied", page: "settings.pictureStyles", title: "Picture Styles",
+                extraArguments: ["-NopeSimulatedPictureStyles", "Dawn"] + look)
+            let row = element(app, containing: "Dawn")
+            XCTAssertTrue(row.appears(timeout: 5))
+            // Through SpringBoard: the app isn't idle while a menu is open, and XCTest waits a minute
+            // for the app it presses.
+            XCUIApplication(bundleIdentifier: "com.apple.springboard").coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: row.frame.midX, dy: row.frame.midY)).press(forDuration: 1.2)
+            for name in ["Rename", "Delete"] {
+                let item = app.buttons[name].firstMatch
+                XCTAssertTrue(item.appears(timeout: 5), "\(look), \(name)")
+                settle()
+                // The icon is in the item's first 58 points. The item reaches the menu's edge, where
+                // the page's own black text shows, so the edges are left out.
+                let parts = item.frame.insetBy(dx: 14, dy: 8).divided(atDistance: 44, from: .minXEdge)
+                let icon = try XCTUnwrap(ink(app, in: parts.slice), "\(look), \(name)")
+                let word = try XCTUnwrap(ink(app, in: parts.remainder), "\(look), \(name)")
+                let apart = max(abs(icon.red - word.red), abs(icon.green - word.green), abs(icon.blue - word.blue))
+                // They measured at most 6 apart; the black icon was 247 from its white word.
+                XCTAssertLessThan(apart, 40, "\(look), \(name): icon \(icon), word \(word)")
+                if name == "Delete" {
+                    XCTAssertGreaterThan(icon.red - max(icon.green, icon.blue), 80, "not red: \(look), \(icon)")
+                }
+            }
+            // Setting the next appearance would wait for the open menu too.
+            app.terminate()
+        }
+    }
+
+    /// The color drawn on a plain part of the screen: the pixel farthest from its first one, the
+    /// background.
+    ///
+    /// - Parameters:
+    ///   - app: The app.
+    ///   - frame: The part, in the window's points.
+    /// - Returns: The color, or `nil` when the screen couldn't be read.
+    @MainActor
+    private func ink(_ app: XCUIApplication, in frame: CGRect) -> (red: Int, green: Int, blue: Int)? {
+        guard let pixels = pixels(app, in: frame), let ground = pixels.first else { return nil }
+        func distance(_ pixel: (red: Int, green: Int, blue: Int)) -> Int {
+            abs(pixel.red - ground.red) + abs(pixel.green - ground.green) + abs(pixel.blue - ground.blue)
+        }
+        return pixels.max { distance($0) < distance($1) }
     }
 
     /// Swipes a style's row open, from the middle of the row, left of its switch.
@@ -192,7 +245,7 @@ extension NopeAppUITests {
     /// (`PictureStyleSwipeTests`, `FormatChipStyleNameTests`, `PictureStyleStoreTests`).
     @MainActor
     func testWithOnlyRAWASwipeChangesTheStyle() throws {
-        let app = launch("manual", extraArguments: ["-NopeSimulatedPictureStyles", "Dawn,Dusk"])
+        let app = launch("manual", extraArguments: ["-NopeSimulatedPictureStyles", "Dawn,Dusk"] + Self.rawOnly)
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         let dawn = formatStatus(app, naming: "Dawn")
         let dusk = formatStatus(app, naming: "Dusk")

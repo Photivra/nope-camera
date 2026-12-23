@@ -31,9 +31,12 @@ extension NopeAppUITests {
     /// The search doesn't count drags. At the largest text size the list is many screens long
     /// (the Pinch row alone is about 1,000 points high), and an audit's text size changes can
     /// leave it scrolled anywhere, so a fixed number of drags stopped short of rows near the top.
-    /// The list has stopped moving when its first visible row and that row's frame are the same
-    /// before and after a drag (``settingsListPosition(_:)``). ``maximumSettingsDrags`` only
-    /// bounds a list that never reports a position.
+    /// The list has stopped moving when its first visible part and that part's frame are the same
+    /// before and after a drag (``settingsListPosition(_:)``), for two drags in a row. One drag is
+    /// not enough: in CI (run 51140403445, iPad, the largest text size) the position read the same
+    /// after a drag that the recording shows moved the list by about 450 points, and the search
+    /// ended far from the list's top. ``maximumSettingsDrags`` only bounds a list that never
+    /// reports a position.
     @MainActor @discardableResult
     func settingsElement(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
         scrollSettings(app, to: app.descendants(matching: .any).matching(identifier: identifier).firstMatch)
@@ -58,6 +61,7 @@ extension NopeAppUITests {
         }
         for towardEnd in [true, false] {
             var drags = 0
+            var unmovedDrags = 0
             var position = settingsListPosition(list)
             // Below the navigation bar, which the iPad popover's list runs under.
             while !isSettledInSettingsView(element, in: app, list: frame, listElement: list)
@@ -78,7 +82,14 @@ extension NopeAppUITests {
                 }
                 drags += 1
                 let next = settingsListPosition(list)
-                if let next, next == position { break }
+                if let next, next == position {
+                    unmovedDrags += 1
+                    // The position is logged, so a search that ends early shows what it read.
+                    XCTContext.runActivity(named: "Settings list read as not moved, \(unmovedDrags) in a row: \(next)") { _ in }
+                    if unmovedDrags == Self.unmovedDragsAtTheEnd { break }
+                } else {
+                    unmovedDrags = 0
+                }
                 position = next
             }
         }
@@ -116,8 +127,13 @@ extension NopeAppUITests {
     /// reports no position, and a bound against a list that never stops moving.
     static let maximumSettingsDrags = 80
 
-    /// Where a list is scrolled to: the identifier, label and frame of its first visible row, read
-    /// in one snapshot. `nil` when there is no list or it can't be read.
+    /// How many drags in a row must leave the list where it was before ``settingsElement(_:_:)``
+    /// takes it to be at its end.
+    static let unmovedDragsAtTheEnd = 2
+
+    /// Where a list is scrolled to: the identifier, label and frame of its first visible part, read
+    /// in one snapshot. On iPad that part can be a whole section, thousands of points tall. `nil`
+    /// when there is no list or it can't be read.
     @MainActor
     func settingsListPosition(_ list: XCUIElement?) -> String? {
         guard let list, let snapshot = try? list.snapshot() else { return nil }
@@ -188,7 +204,7 @@ extension NopeAppUITests {
 
     @MainActor
     func testCopiesPageWithRAWOnly() throws {
-        let app = launch("denied")
+        let app = launch("denied", extraArguments: Self.rawOnly)
         openSettingsScreen(app)
         let row = settingsElement(app, "settings.copies")
         XCTAssertTrue(row.label.contains("Not Saved"), row.label)

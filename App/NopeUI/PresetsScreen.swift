@@ -257,14 +257,8 @@ struct PresetRow: View {
                 Button(action: { confirmsDelete = true }) { PresetText.delete }
             }
             Menu {
-                Button(action: rename) {
-                    Label { PresetText.rename } icon: { Image(systemName: "pencil") }
-                }
-                Button(role: .destructive) {
-                    confirmsDelete = true
-                } label: {
-                    Label { PresetText.delete } icon: { Image(systemName: "trash") }
-                }
+                NopeMenuButton(PresetText.rename, systemImage: "pencil") { rename() }
+                NopeMenuButton(PresetText.delete, systemImage: "trash", role: .destructive) { confirmsDelete = true }
             } label: {
                 Image(systemName: "ellipsis")
                     .frame(minWidth: NopeSize.minTarget, minHeight: NopeSize.minTarget)

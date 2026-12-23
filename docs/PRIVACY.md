@@ -35,9 +35,12 @@ for any user-facing claim comes from
   are one Photos asset: the DNG is the main resource and the processed file the alternate, as
   Apple documents ("Capturing Photos in RAW and Apple ProRAW Formats"). With RAW, HEIF and JPEG
   all selected, Settings › Formats › Paired with RAW chooses which copy is the alternate (HEIF by
-  default); the other is its own asset (issue #50). Pairing changes nothing in any file. The format is RAW only by
-  default (`SaveSettings`, issue #80); HEIF and JPEG copies are added in Settings › Formats, and
-  settings a person saved before keep their formats. A lens without RAW saves its labeled
+  default); the other is its own asset (issue #50). Pairing changes nothing in any file. The package's built-in
+  format is RAW only (`SaveSettings`, issue #80). From 1.2, Photivra Nope Camera's factory settings
+  add a HEIF copy (`FactorySettingsConfig`, the maintainer's decision of 2026-12-23); a person
+  updating from an earlier version who never chose formats keeps RAW only
+  (`SharedSettingsStore.keepEarlierFormats`), and settings a person saved before keep their
+  formats. Formats are changed in Settings › Formats. A lens without RAW saves its labeled
   processed fallback (see "Processing"). If a
   file fails the check, nothing is saved and the screen says "Not saved: Photivra Nope Camera
   couldn't confirm that the photo holds only the details you chose." Files aren't written to disk,
@@ -559,7 +562,8 @@ and zoom 1.0.
   captures never have GDC applied, regardless of the value of
   AVCaptureDevice.geometricDistortionCorrectionEnabled" (`AVCaptureDevice.h`). HEIF and JPEG
   copies are developed by the app from the RAW with no tone curve (issue #353), and with noise
-  reduction, sharpening, local tone mapping and lens correction turned off. The default is RAW only (issue #80).
+  reduction, sharpening, local tone mapping and lens correction turned off. A new install saves RAW and a HEIF copy (from 1.2; RAW only before,
+  issue #80).
 - **A lens without Bayer RAW (the processed fallback):** the phone's camera makes the HEIF (or
   JPEG, on a lens without HEVC). AVFoundation offers apps no switch for how it turns the sensor
   data into that image (its colors, tone and any noise reduction and sharpening). The app saves
