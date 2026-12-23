@@ -110,7 +110,7 @@ public struct SystemMovieRewriter: MovieRewriting {
                 input.mediaTimeScale = CMTimeScale(selection.playbackRate)
                 let selector = FrameSelector(selection) { output.copyNextSampleBuffer() }
                 selectors.append(selector)
-                copies.append(TrackCopy(to: input, next: selector.next))
+                copies.append(TrackCopy(to: input) { try? selector.next() })
             } else {
                 copies.append(TrackCopy(to: input) { output.copyNextSampleBuffer() })
             }

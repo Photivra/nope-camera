@@ -47,24 +47,10 @@ enum TimecodeSample {
     /// - Returns: The sample, or `nil` when Core Media refuses the values or the frame rate doesn't
     ///   fit the one byte a file has for it, which Core Media doesn't check.
     static func make(_ timecode: MovieTimecode, duration: CMTime) -> CMSampleBuffer? {
-        guard timecode.frameRate <= UInt8.max else { return nil }
-        var format: CMTimeCodeFormatDescription?
-        CMTimeCodeFormatDescriptionCreate(
-            allocator: kCFAllocatorDefault, timeCodeFormatType: kCMTimeCodeFormatType_TimeCode32,
-            frameDuration: CMTime(value: 1, timescale: CMTimeScale(timecode.frameRate)),
-            frameQuanta: UInt32(timecode.frameRate), flags: kCMTimeCodeFlag_24HourMax, extensions: nil,
-            formatDescriptionOut: &format)
-        // A 32-bit frame number in the file's byte order.
-        var number = Int32(timecode.frameNumber).bigEndian
-        var size = MemoryLayout<Int32>.size
-        var block: CMBlockBuffer?
-        CMBlockBufferCreateWithMemoryBlock(
-            allocator: kCFAllocatorDefault, memoryBlock: nil, blockLength: size, blockAllocator: kCFAllocatorDefault,
-            customBlockSource: nil, offsetToData: 0, dataLength: size, flags: kCMBlockBufferAssureMemoryNowFlag,
-            blockBufferOut: &block)
-        guard let block, let format,
-            CMBlockBufferReplaceDataBytes(with: &number, blockBuffer: block, offsetIntoDestination: 0, dataLength: size) == noErr
+        guard timecode.frameRate <= UInt8.max, let format = format(rate: timecode.frameRate),
+            let block = try? block(holding: Int32(timecode.frameNumber))
         else { return nil }
+        var size = block.dataLength
         var timing = CMSampleTimingInfo(duration: duration, presentationTimeStamp: .zero, decodeTimeStamp: .invalid)
         var sample: CMSampleBuffer?
         CMSampleBufferCreateReady(
@@ -72,5 +58,32 @@ enum TimecodeSample {
             sampleTimingEntryCount: 1, sampleTimingArray: &timing, sampleSizeEntryCount: 1, sampleSizeArray: &size,
             sampleBufferOut: &sample)
         return sample
+    }
+
+    /// The description of a timecode track that counts 32-bit frame numbers and starts again after
+    /// 24 hours.
+    ///
+    /// - Parameter rate: The frames counted in each second.
+    /// - Returns: The description, or `nil` when Core Media refuses it.
+    private static func format(rate: Int) -> CMTimeCodeFormatDescription? {
+        var format: CMTimeCodeFormatDescription?
+        CMTimeCodeFormatDescriptionCreate(
+            allocator: kCFAllocatorDefault, timeCodeFormatType: kCMTimeCodeFormatType_TimeCode32,
+            frameDuration: CMTime(value: 1, timescale: CMTimeScale(rate)), frameQuanta: UInt32(rate),
+            flags: kCMTimeCodeFlag_24HourMax, extensions: nil, formatDescriptionOut: &format)
+        return format
+    }
+
+    /// The sample's data: a frame number in the file's byte order.
+    ///
+    /// - Parameter number: The frame number.
+    /// - Returns: The data.
+    /// - Throws: Core Media's error when it can't hold it.
+    private static func block(holding number: Int32) throws -> CMBlockBuffer {
+        try withUnsafeBytes(of: number.bigEndian) { bytes in
+            let block = try CMBlockBuffer(length: bytes.count, flags: .assureMemoryNow)
+            try block.replaceDataBytes(with: bytes)
+            return block
+        }
     }
 }

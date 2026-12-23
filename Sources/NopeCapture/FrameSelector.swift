@@ -34,15 +34,16 @@ final class FrameSelector {
 
     /// The next chosen frame with its new time.
     ///
-    /// - Returns: `nil` after the last sample of the movie, or when a frame can't be given a new
-    ///   time; ``isComplete`` then says whether any is missing.
-    func next() -> CMSampleBuffer? {
+    /// - Returns: `nil` after the last sample of the movie; ``isComplete`` then says whether any is
+    ///   missing.
+    /// - Throws: Core Media's error when a frame can't be given a new time.
+    func next() throws -> CMSampleBuffer? {
         while let sample = source() {
             // A buffer without samples only marks a place in the movie.
             guard sample.numSamples > 0 else { continue }
             readCount += 1
             guard keptCount < selection.frames.count, selection.frames[keptCount] == readCount - 1 else { continue }
-            guard let timed = sample.timed(asFrame: keptCount, rate: selection.playbackRate) else { return nil }
+            let timed = try sample.timed(asFrame: keptCount, rate: selection.playbackRate)
             keptCount += 1
             return timed
         }
@@ -56,12 +57,13 @@ extension CMSampleBuffer {
     /// - Parameters:
     ///   - number: The frame's number in the file, from 0.
     ///   - rate: The file's frame rate.
-    /// - Returns: A copy that shares the frame's data, or `nil` when Core Media refuses it.
-    func timed(asFrame number: Int, rate: Int) -> CMSampleBuffer? {
+    /// - Returns: A copy that shares the frame's data.
+    /// - Throws: Core Media's error when it refuses the copy.
+    func timed(asFrame number: Int, rate: Int) throws -> CMSampleBuffer {
         let timescale = CMTimeScale(rate)
         let timing = CMSampleTimingInfo(
             duration: CMTime(value: 1, timescale: timescale),
             presentationTimeStamp: CMTime(value: CMTimeValue(number), timescale: timescale), decodeTimeStamp: .invalid)
-        return try? CMSampleBuffer(copying: self, withNewTiming: [timing])
+        return try CMSampleBuffer(copying: self, withNewTiming: [timing])
     }
 }

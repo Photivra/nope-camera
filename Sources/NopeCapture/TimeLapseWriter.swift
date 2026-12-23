@@ -59,16 +59,16 @@ final class TimeLapseWriter: @unchecked Sendable {
         metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?
     ) {
         guard let writer = try? AVAssetWriter(outputURL: url, fileType: .mov),
-            writer.canApply(outputSettings: settings, forMediaType: .video)
+            // Asked first, because an input for settings AVFoundation refuses is an exception.
+            writer.canApply(outputSettings: settings, forMediaType: .video),
+            case let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings), writer.canAdd(input)
         else { return nil }
-        let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
         input.expectsMediaDataInRealTime = true
         input.mediaTimeScale = CMTimeScale(timeLapse.playbackRate)
         // The way the phone is held is the track's transform, as in every other recording
         // (docs/plans/1.3.0.md, 3.2): the frames are written as the camera gave them.
         input.transform = CGAffineTransform(rotationAngle: rotation * .pi / 180)
         writer.metadata = MovieMetadataMapping.items(metadata)
-        guard writer.canAdd(input) else { return nil }
         writer.add(input)
         guard writer.startWriting() else { return nil }
         writer.startSession(atSourceTime: .zero)
@@ -109,15 +109,22 @@ final class TimeLapseWriter: @unchecked Sendable {
     /// - Parameter frame: The frame.
     /// - Returns: What became of it.
     func append(_ frame: CMSampleBuffer) -> Step {
-        guard writer.status == .writing else { return .full(nil) }
+        guard writer.status == .writing, let step = try? take(frame) else { return .full(nil) }
+        return step
+    }
+
+    /// Writes a frame of the camera if one is due and the encoder is ready.
+    ///
+    /// - Parameter frame: The frame.
+    /// - Returns: What became of it.
+    /// - Throws: An error when the frame is due and can't be written.
+    private func take(_ frame: CMSampleBuffer) throws -> Step {
         let time = frame.presentationTimeStamp
         let seconds = (time - (start ?? time)).seconds
         guard seconds.isFinite, schedule.isDue(at: seconds) else { return .skipped }
         if let free = freeBytes(), free < Self.reservedBytes { return .full(.storageFull) }
         guard input.isReadyForMoreMediaData else { return .skipped }
-        guard let timed = frame.timed(asFrame: schedule.count, rate: playbackRate), input.append(timed) else {
-            return .full(nil)
-        }
+        try SystemMovieRewriter.require(input.append(frame.timed(asFrame: schedule.count, rate: playbackRate)))
         start = start ?? time
         schedule.take(at: seconds)
         return .written
@@ -140,11 +147,11 @@ final class TimeLapseWriter: @unchecked Sendable {
         input.markAsFinished()
         writer.endSession(atSourceTime: duration)
         writer.finishWriting { [self] in
-            guard writer.status == .completed else {
+            // A file that is no longer there is no recording, although the writer completed it.
+            guard writer.status == .completed, let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize else {
                 finished(.failure(Self.error(for: writer.error)))
                 return
             }
-            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
             finished(
                 .success(
                     RecordedMovie(
