@@ -18,7 +18,7 @@ tests: FileLocationMirrorTests, MetadataPlanTests, SettingsUITests/testSettingsS
 ## Where it is {#where}
 
 Under **{ui:Details in each photo: Location}** on
-[Details in Each Photo](settings:settings.details.location).
+[Details in Each File](settings:settings.details.location).
 
 ## Choices {#choices}
 
@@ -33,9 +33,9 @@ It is {fact:location.default} until you turn it on.
 The first time you turn Location on, iOS asks whether the app may use your location while
 you use the app. If you don't allow it, the switch stays off.
 
-- {ui:Location access is off for nope., so photos can't include a location. To add one, allow location access in Settings.}
+- {ui:Location access is off for nope., so photos and videos can't include a location. To add one, allow location access in Settings.}
   Tap **{ui:Open Settings}** to go there.
-- {ui:Location access isn't allowed on this device, so photos can't include a location.}
+- {ui:Location access isn't allowed on this device, so photos and videos can't include a location.}
 
 ## Good to know {#notes}
 

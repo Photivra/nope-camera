@@ -1328,9 +1328,11 @@ extension SystemCaptureHardware: VideoHardware {
     }
 
     /// Starts recording; returns once the output reports that it writes the file.
-    func startRecording() async throws(RecordingError) {
+    ///
+    /// - Parameter metadata: The items to write into the file.
+    func startRecording(metadata: [MovieMetadataItem]) async throws(RecordingError) {
         let error: RecordingError? = await withCheckedContinuation { continuation in
-            queue.async { self.video.start { continuation.resume(returning: $0) } }
+            queue.async { self.video.start(metadata: metadata) { continuation.resume(returning: $0) } }
         }
         if let error { throw error }
     }

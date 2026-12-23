@@ -55,7 +55,7 @@ public struct NopeConfiguration: Equatable, Sendable {
     /// (``SharedSettingsStore/isSettingsKey(_:)``); any other key is ignored.
     ///
     /// The privacy switches' starting values are part of it, under the save settings' key: an app
-    /// that wants other starting values for Details in Each Photo, Location or Sign Each Photo
+    /// that wants other starting values for Details in Each File, Location or Sign Each Photo
     /// puts them here.
     public var factorySettings: NopeSettingsSnapshot
 

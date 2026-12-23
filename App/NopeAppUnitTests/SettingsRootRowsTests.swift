@@ -138,7 +138,7 @@ struct SettingsRootRowsTests {
         for row in rows {
             #expect(row.page == nil, "\(row) belongs to a page")
         }
-        // The master switch is only on Details in Each Photo; Manual Controls left Settings
+        // The master switch is only on Details in Each File; Manual Controls left Settings
         // (issue #77) and has no identifier there.
         #expect(!rows.contains(.detailsRemoveAll))
         #expect(!SettingsID.allCases.contains { $0.rawValue.localizedCaseInsensitiveContains("manualControls") })

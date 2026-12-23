@@ -423,7 +423,7 @@ public final class SettingsPresets {
     /// Assistant Access is never stored in a preset and never changed by one; Factory Defaults
     /// applied in the app (`keepsPrivacySettings` false) returns it to its defaults, off and
     /// Every Action, and removes the tip's counter (``AssistantSession/tipCounter``). Applied through an assistant (`keepsPrivacySettings` true), the Privacy
-    /// settings (``NopeSettings/metadata``: Details in Each Photo, Location, Sign Each Photo) and
+    /// settings (``NopeSettings/metadata``: Details in Each File, Location, Sign Each Photo) and
     /// Assistant Access stay as they are, and everything else applies
     /// (`docs/design/assistant-access.md`, 7.4).
     ///

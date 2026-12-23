@@ -76,11 +76,11 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
 
     // Privacy.
 
-    /// The Details in Each Photo row and page.
+    /// The Details in Each File row and page.
     case details = "settings.details"
-    /// Remove All Optional Details, on Details in Each Photo.
+    /// Remove All Optional Details, on Details in Each File.
     case detailsRemoveAll = "settings.details.removeAll"
-    /// The Location switch, on Details in Each Photo.
+    /// The Location switch, on Details in Each File.
     case detailsLocation = "settings.details.location"
     /// Date and Time Taken.
     case detailsDateAndTime = "settings.details.dateAndTime"
@@ -228,7 +228,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// Store ID (`docs/store/STORE-PAGE-PLAN.md`, section 12).
     case rateOrReview = "settings.about.rateOrReview"
 
-    /// The identifier of an optional detail's switch on Details in Each Photo, or `nil` for an
+    /// The identifier of an optional detail's switch on Details in Each File, or `nil` for an
     /// item Settings doesn't offer (`MetadataItem/isOfferedInSettings`).
     ///
     /// - Parameter item: The detail.
@@ -352,7 +352,7 @@ enum SettingsPage: String, Hashable, CaseIterable {
     case pictureStyles = "settings.pictureStyles"
     /// Photo Size.
     case photoSize = "settings.photoSize"
-    /// Details in Each Photo.
+    /// Details in Each File.
     case details = "settings.details"
     /// When Sharing (issue #132).
     case whenSharing = "settings.whenSharing"
@@ -636,7 +636,7 @@ enum SettingsText {
     /// "Photos", the group header (its own key: "Photos" alone is a count).
     static let photos = LocalizedStringResource("Settings section: Photos", defaultValue: "Photos", bundle: bundle, comment: "Settings section header for the formats and look each photo is saved with (a heading, not a count).")
     /// "Privacy".
-    static let privacy = LocalizedStringResource("Privacy", bundle: bundle, comment: "Settings row and screen title: which details are saved in each photo, and signing.")
+    static let privacy = LocalizedStringResource("Privacy", bundle: bundle, comment: "Settings row and screen title: which details are saved in each photo and video, and signing.")
     /// "Camera".
     static let camera = LocalizedStringResource("Camera", bundle: bundle, comment: "Settings section header for how the camera screen looks and works. Also the name of the menu with camera commands in the iPad menu bar.")
     /// "Screen".
@@ -686,16 +686,16 @@ enum SettingsText {
     static let showStyleName = LocalizedStringResource("Show Style Name", bundle: bundle, comment: "Switch on Picture Styles: whether the camera shows the name of the picture style in use next to the photo format.")
     /// "Show Swipe Hint", the switch for the hint a swipe shows with no picture style turned on.
     static let showSwipeHint = LocalizedStringResource("Show Swipe Hint", bundle: bundle, comment: "Switch on Picture Styles: whether a sideways swipe on the camera with no picture style turned on shows a hint that leads to Picture Styles.")
-    /// "Picture Style Name", on Details in Each Photo.
-    static let pictureStyleName = LocalizedStringResource("Picture Style Name", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each Photo: whether a photo saved with a picture style names the style in its Content Credentials. Approved by the maintainer, 2026-12-21.")
+    /// "Picture Style Name", on Details in Each File.
+    static let pictureStyleName = LocalizedStringResource("Picture Style Name", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each File: whether a photo saved with a picture style names the style in its Content Credentials. Approved by the maintainer, 2026-12-21.")
     /// "Photo Size".
     static let photoSize = LocalizedStringResource("Photo Size", bundle: bundle, comment: "Settings row and screen title: the size of photos from lenses that offer more than one.")
     /// "Mirror Front Camera".
     static let mirrorFrontCamera = LocalizedStringResource("Mirror Front Camera", bundle: bundle, comment: "Switch: front camera photos are saved mirrored, as the viewfinder shows them.")
     /// "Distortion Correction".
     static let distortionCorrection = LocalizedStringResource("Distortion Correction", bundle: bundle, comment: "Switch: lets the camera correct lens distortion (the bending of straight lines near the edges) in processed photos, on lenses that allow it. RAW files are never corrected.")
-    /// "Details in Each Photo".
-    static let details = LocalizedStringResource("Details in Each Photo", table: "Honesty", bundle: bundle, comment: "Settings row and screen title: which optional details, such as the location, date or camera model, are saved in each photo. Replaces Choose Details. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.")
+    /// "Details in Each File".
+    static let details = LocalizedStringResource("Details in Each File", table: "Honesty", bundle: bundle, comment: "Settings row and screen title: which optional details, such as the location, date or camera model, are saved in each photo and video. Replaces Choose Details. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.")
     /// "Remove All Optional Details".
     static let removeAll = LocalizedStringResource("Remove All Optional Details", table: "Honesty", bundle: bundle, comment: "Master switch: when on, photos keep only the details they need to open. Honesty wording: a fluent speaker must review every translation before release.")
     /// "Standard File Tags".
@@ -707,7 +707,7 @@ enum SettingsText {
     /// "When Sharing" (string 101).
     static let whenSharing = LocalizedStringResource("When Sharing", bundle: bundle, comment: "Settings › Privacy row, its page title and its Voice Control name: what Share… in the app shares, the file as saved or a copy without optional details (issue #132). A name in the app's Settings. Draft wording for the string review.")
     /// "Neutral File Names" (string 110).
-    static let neutralFileNames = LocalizedStringResource("Neutral File Names", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each Photo, under Date and Time: when on, every name the app gives a file is random, also when the file holds its date and time (issue #133). A name in the app's Settings. Draft wording for the Honesty review.")
+    static let neutralFileNames = LocalizedStringResource("Neutral File Names", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each File, under Date and Time: when on, every name the app gives a file is random, also when the file holds its date and time (issue #133). A name in the app's Settings. Draft wording for the Honesty review.")
     /// "Assistant Access" (issue #82).
     static let assistantAccess = LocalizedStringResource("Assistant Access", table: "Honesty", bundle: bundle, comment: "Settings row, page title and switch: whether Siri, Shortcuts and other assistants can use the app's actions. A name in the app's Settings.")
     /// "Ask First", on the Assistant Access page.
@@ -918,7 +918,7 @@ enum SettingsText {
         case .distortionCorrection:
             LocalizedStringResource("Search keywords: Distortion Correction", defaultValue: "lens correction, geometric, barrel, straight lines, wide angle", bundle: bundle, comment: "Settings search keywords for Distortion Correction, the lens distortion setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .details:
-            LocalizedStringResource("Search keywords: Details in Each Photo", defaultValue: "metadata, EXIF, GPS, privacy", bundle: bundle, comment: "Settings search keywords for Details in Each Photo: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. EXIF and GPS are standard names.")
+            LocalizedStringResource("Search keywords: Details in Each File", defaultValue: "metadata, EXIF, GPS, privacy", bundle: bundle, comment: "Settings search keywords for Details in Each File: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. EXIF and GPS are standard names.")
         case .detailsLocation:
             LocalizedStringResource("Search keywords: Location", defaultValue: "GPS, place, geotag, metadata", bundle: bundle, comment: "Settings search keywords for the Location switch: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. GPS is a standard name.")
         case .detailsRemoveAll:
@@ -1001,7 +1001,7 @@ enum SettingsText {
     /// - Parameters:
     ///   - group: The group's name.
     ///   - page: The page's name.
-    /// - Returns: For example "Privacy › Details in Each Photo".
+    /// - Returns: For example "Privacy › Details in Each File".
     static func path(_ group: String, _ page: String) -> String {
         String(localized: "\(group) › \(page)", bundle: .module, comment: "Settings search result: where a setting is, a group name, then a page name. Keep the order and separator that read naturally in the language.")
     }
@@ -1011,7 +1011,7 @@ enum SettingsText {
     /// - Parameters:
     ///   - title: The setting's name.
     ///   - place: Where it is, from ``spokenPath(_:_:)`` or a group name.
-    /// - Returns: For example "Location, in Privacy, Details in Each Photo".
+    /// - Returns: For example "Location, in Privacy, Details in Each File".
     static func spokenResult(_ title: String, _ place: String) -> String {
         String(localized: "\(title), in \(place)", bundle: .module, comment: "VoiceOver: a Settings search result, the setting's name, then where it is.")
     }
@@ -1021,7 +1021,7 @@ enum SettingsText {
     /// - Parameters:
     ///   - group: The group's name.
     ///   - page: The page's name.
-    /// - Returns: For example "Privacy, Details in Each Photo".
+    /// - Returns: For example "Privacy, Details in Each File".
     static func spokenPath(_ group: String, _ page: String) -> String {
         // The same two-item format as the Viewfinder Overlays row's value ("Grid, Level").
         String(localized: "\(group), \(page)", bundle: .module, comment: "Two names joined, as a list of two: the two overlays that are on (the Viewfinder Overlays row's value, such as Grid, Level), and where a Settings search result is (a group, then a page) as VoiceOver reads it.")

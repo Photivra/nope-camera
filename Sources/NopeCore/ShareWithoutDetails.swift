@@ -185,7 +185,7 @@ extension ShareWithoutDetails {
         }
 
         /// One row for every optional detail, in ``MetadataItem`` order; an interface puts them
-        /// in the order of the Details in Each Photo page.
+        /// in the order of the Details in Each File page.
         public let rows: [Row]
         /// Whether the saved file was signed, so the summary says the copy is not (string 32).
         public let savedWasSigned: Bool

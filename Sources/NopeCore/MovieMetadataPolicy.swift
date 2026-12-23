@@ -1,0 +1,177 @@
+import Foundation
+
+/// One metadata item a recording may carry: its QuickTime key, and what controls it.
+///
+/// Stability: stable since 1.3.
+///
+/// The video counterpart of ``MetadataField``, with the same switches (``MetadataItem``):
+/// ``catalog`` lists every one of the documented policy (``MovieMetadataPolicy/documented``), and
+/// nothing outside an app's policy is ever written or accepted.
+public struct MovieMetadataField: Hashable, Sendable {
+    /// What controls a field.
+    public enum Group: Hashable, Sendable {
+        /// Kept while any of these optional details is on.
+        case optional(Set<MetadataItem>)
+        /// Always kept in a recording of this codec, which can't be developed without it.
+        case needed(VideoFormat.Codec)
+    }
+
+    /// The key without its namespace, such as `com.apple.quicktime.make`.
+    public let key: String
+
+    /// The switch or the codec that controls the field.
+    public let group: Group
+
+    /// Creates a field, for an app's own ``MovieMetadataPolicy``.
+    ///
+    /// - Parameters:
+    ///   - key: The key in QuickTime's `mdta` namespace.
+    ///   - group: What controls it.
+    public init(_ key: String, _ group: Group) {
+        self.key = key
+        self.group = group
+    }
+
+    /// The key as the read-back names it (``MovieInventory/Item/key``): with the `mdta` namespace.
+    var inventoryKey: String { "mdta:\(key)" }
+}
+
+extension MovieMetadataField {
+    /// Where the recording started, as ISO 6709 text (Apple's QuickTime File Format, "QuickTime
+    /// metadata keys"). One point, never a path.
+    public static let location = MovieMetadataField("com.apple.quicktime.location.ISO6709", .optional([.location]))
+    /// When the recording started.
+    public static let creationDate = MovieMetadataField("com.apple.quicktime.creationdate", .optional([.dateAndTime]))
+    /// The device's maker, as iOS writes it.
+    public static let make = MovieMetadataField("com.apple.quicktime.make", .optional([.cameraMakeAndModel]))
+    /// The device's model, as iOS writes it.
+    public static let model = MovieMetadataField("com.apple.quicktime.model", .optional([.cameraMakeAndModel]))
+    /// The app and system that made the file.
+    public static let software = MovieMetadataField(
+        "com.apple.quicktime.software", .optional([.systemVersion, .appNameAndVersion]))
+    /// The person's name, written only when they entered it.
+    public static let author = MovieMetadataField("com.apple.quicktime.author", .optional([.nameAndCopyright]))
+    /// The person's copyright notice, written only when they entered it.
+    public static let copyright = MovieMetadataField("com.apple.quicktime.copyright", .optional([.nameAndCopyright]))
+
+    /// The fields whose text the app writes and the read-back compares; every other field's value
+    /// is iOS's own, kept or removed.
+    static let writtenByTheApp: Set<MovieMetadataField> = [location, creationDate, software, author, copyright]
+
+    /// Every field the documented policy holds (docs/plans/1.3.0.md, 3.2, "The starting video
+    /// allowlist").
+    ///
+    /// **Assumption:** which of these iOS writes, and where, is not documented; device check VS1
+    /// dumps a recording of each format. The names of the ISO, shutter, white balance and matrix
+    /// keys follow the pattern of the documented ones: `MovieMetadataKeyTests` in
+    /// `NopeCaptureTests` compares every name with AVFoundation's constant. A wrong name can only
+    /// remove an item, never let one through.
+    public static let catalog: [MovieMetadataField] = [
+        location, creationDate, make, model, software, author, copyright,
+        MovieMetadataField("com.apple.quicktime.camera.lens_model", .optional([.lensMakeAndModel])),
+        exposure("focal_length.35mm_equivalent"), exposure("lens_irisfnumber"), exposure("framereadouttimeinmicroseconds"),
+        exposure("iso_sensitivity"), exposure("shutter_speed_time"), exposure("shutter_speed_angle"),
+        exposure("white_balance"),
+        MovieMetadataField("com.apple.quicktime.white_balance_by_cct.color_matrices", .needed(.proResRAW)),
+        MovieMetadataField("com.apple.quicktime.white_balance_by_cct.white_balance_factors", .needed(.proResRAW)),
+    ]
+
+    /// A camera value kept with the exposure settings.
+    ///
+    /// - Parameter name: The key after `com.apple.quicktime.camera.`.
+    /// - Returns: The field.
+    private static func exposure(_ name: String) -> MovieMetadataField {
+        MovieMetadataField("com.apple.quicktime.camera.\(name)", .optional([.exposureSettings]))
+    }
+}
+
+/// The metadata a recording may carry: the fields, and the switch of each one (AGENTS.md,
+/// "Metadata is allowlisted and verified"). The video counterpart of ``MetadataPolicy``.
+///
+/// Stability: stable since 1.3.
+///
+/// What a file needs to play, and the read-back itself, are fixed whatever a policy holds.
+public struct MovieMetadataPolicy: Equatable, Sendable {
+    /// The fields.
+    public var fields: [MovieMetadataField]
+
+    /// Creates a policy.
+    ///
+    /// - Parameter fields: The fields a recording may carry.
+    public init(fields: [MovieMetadataField]) {
+        self.fields = fields
+    }
+
+    /// The documented allowlist: ``MovieMetadataField/catalog``, listed in `docs/PRIVACY.md`.
+    public static let documented = MovieMetadataPolicy(fields: MovieMetadataField.catalog)
+}
+
+/// What an app decides about the details of its recordings, for everyone (principle 211).
+///
+/// Stability: stable since 1.3.
+///
+/// ```swift
+/// model.video.metadataOptions = MovieMetadataOptions(
+///     policy: .documented, softwareName: "Example Camera", appVersion: "1.3.0", timecodeWithoutDate: .fromZero)
+/// ```
+public struct MovieMetadataOptions: Equatable, Sendable {
+    /// What a recording's timecode does when the person chose the time of day and their Date and
+    /// Time detail is off, since the timecode would then say when the video was recorded.
+    public enum TimecodeWithoutDate: Equatable, Sendable, CaseIterable {
+        /// It counts from zero.
+        case fromZero
+        /// The recording has none.
+        case omitted
+        /// It is the time of day all the same.
+        case timeOfDay
+    }
+
+    /// The fields a recording may carry.
+    public let policy: MovieMetadataPolicy
+    /// The app's name as written while ``MetadataItem/appNameAndVersion`` is on; empty for none.
+    public let softwareName: String
+    /// The app's version, written with its name.
+    public let appVersion: String
+    /// The system's version, written while ``MetadataItem/systemVersion`` is on.
+    public let systemVersion: String
+    /// See ``TimecodeWithoutDate``.
+    public let timecodeWithoutDate: TimecodeWithoutDate
+
+    /// Creates options.
+    ///
+    /// - Parameters:
+    ///   - policy: See ``policy``.
+    ///   - softwareName: See ``softwareName``.
+    ///   - appVersion: See ``appVersion``.
+    ///   - systemVersion: See ``systemVersion``. Defaults to the version of the running system.
+    ///   - timecodeWithoutDate: See ``timecodeWithoutDate-swift.property``.
+    public init(
+        policy: MovieMetadataPolicy, softwareName: String, appVersion: String,
+        systemVersion: String = Self.runningSystemVersion, timecodeWithoutDate: TimecodeWithoutDate
+    ) {
+        self.policy = policy
+        self.softwareName = softwareName
+        self.appVersion = appVersion
+        self.systemVersion = systemVersion
+        self.timecodeWithoutDate = timecodeWithoutDate
+    }
+
+    /// Nothing but what a file needs to play: what a camera uses until the app sets its own.
+    public static let nothing = MovieMetadataOptions(
+        policy: MovieMetadataPolicy(fields: []), softwareName: "", appVersion: "", systemVersion: "",
+        timecodeWithoutDate: .omitted)
+
+    /// The running system's version, such as `27.2.1`, or `27.2` without a patch number.
+    public static var runningSystemVersion: String {
+        text(of: ProcessInfo.processInfo.operatingSystemVersion)
+    }
+
+    /// A system version as text.
+    ///
+    /// - Parameter version: The version.
+    /// - Returns: The text, without a patch number of zero.
+    static func text(of version: OperatingSystemVersion) -> String {
+        let short = "\(version.majorVersion).\(version.minorVersion)"
+        return version.patchVersion == 0 ? short : "\(short).\(version.patchVersion)"
+    }
+}

@@ -29,7 +29,7 @@ So the same DNG can look different in each app, and different from the copy the 
 
 ## Help an editor read it {#editors}
 
-Two switches on [Details in Each Photo](settings:settings.details) help RAW editors:
+Two switches on [Details in Each File](settings:settings.details) help RAW editors:
 
 - [Exact Model for RAW Editors](settings:settings.details.exactCameraModel).
   {ui:Off: some RAW editors can't choose their color profile for this camera and use the file's own color data instead. The DNG standard requires this item, so Photivra Nope Camera writes a generic value instead.}

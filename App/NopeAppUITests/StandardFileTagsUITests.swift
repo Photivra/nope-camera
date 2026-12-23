@@ -1,13 +1,13 @@
 import XCTest
 
-/// UI test for the Standard File Tags switch in Details in Each Photo (owner decision
+/// UI test for the Standard File Tags switch in Details in Each File (owner decision
 /// 2026-11-16): on by default, outside "Remove All Optional Details", with an accessibility audit.
 extension NopeAppUITests {
     @MainActor
     func testStandardFileTagsAreOnByDefaultAndCanBeTurnedOff() throws {
         let app = launch("denied")
         openSettings(app)
-        let details = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Details in Each Photo")).firstMatch
+        let details = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Details in Each File")).firstMatch
         XCTAssertTrue(details.appears(timeout: 10))
         details.tap()
         let tags = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Standard File Tags")).firstMatch
