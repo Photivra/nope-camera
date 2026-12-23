@@ -289,6 +289,15 @@ struct SharedSettingsStoreTests {
         #expect(!SharedSettingsStore.keepEarlierFormats([.raw], of: factory, in: fresh.defaults, isUpdate: true))
         #expect(fresh.defaults.object(forKey: NopeSettings.Key.save) == nil)
 
+        // An update from 1.1.0 with stored save settings, RAW only, keeps RAW only: the stored
+        // formats are read, not the factory's RAW and HEIF.
+        let stored = ScratchDefaults()
+        stored.defaults.set(true, forKey: SharedSettingsStore.migrationKey)
+        NopeSettings(defaults: stored.defaults).setSignsPhotos(true)
+        #expect(!SharedSettingsStore.keepEarlierFormats([.raw], of: factory, in: stored.defaults, isUpdate: true))
+        let kept = NopeSettings(defaults: stored.defaults).save
+        #expect(kept.formats == [.raw] && kept.metadata.signsPhotos)
+
         let chosen = ScratchDefaults()
         NopeSettings(defaults: chosen.defaults).setFormat(.jpeg, isSelected: true)
         #expect(!SharedSettingsStore.keepEarlierFormats([.raw], of: factory, in: chosen.defaults, isUpdate: true))
