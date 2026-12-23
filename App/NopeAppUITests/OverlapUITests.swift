@@ -322,18 +322,20 @@ final class OverlapUITests: XCTestCase {
     /// it ends that (issue #275): the stack's views are rebuilt at both points. Only a 375-point
     /// iPhone crosses them (docs/TESTING.md, "The 375-point overlap checks"). A UI test, because
     /// only the running app rebuilds the views; what clears a summary is unit-tested
-    /// (`EndedRunsTests`).
+    /// (`EndedRunsTests`). It uses the manual camera, whose White Balance dial is full height, and
+    /// the Battery Low chip, which takes room from the stack: on the `burst` camera, whose lens has
+    /// no white balance, the dial only says so and the stack still fits (iPhone 13 mini Simulator).
     @MainActor
     func testABurstSummaryStaysWhenTheStackStartsAndStopsScrolling() throws {
         let app = launch(
-            ["-NopeSimulatedCamera", "burst", "-NopeSettings.showsManualControls", "YES"] + Self.everyOverlayWithFalseColor
-                + Self.extraLargeText)
+            Self.manual + Self.everyOverlayWithFalseColor + ["-NopeSimulatedDeviceStatus", "lowBattery"] + Self.extraLargeText)
         try XCTSkipUnless(!isPad && app.windows.firstMatch.frame.width <= 380, "a 375-point iPhone")
         XCTAssertTrue(tap(app, "Burst"))
-        app.buttons["Take Photo"].press(forDuration: 3.5)
-        let isSummary = NSPredicate(format: "label MATCHES %@", "(?s)[0-9]+ photos saved.*")
+        // The simulated manual camera reaches a burst's limit at once, so the card says why it ended.
+        app.buttons["Take Photo"].press(forDuration: 1.5)
+        let isSummary = NSPredicate(format: "label CONTAINS %@", "Burst stopped at 50 photos")
         let summary = app.descendants(matching: .any).matching(isSummary).firstMatch
-        XCTAssertTrue(summary.appears(timeout: 15))
+        XCTAssertTrue(summary.appears(timeout: 15), "the burst ends with a message")
         let scrolling = app.scrollViews.containing(isSummary).firstMatch
         XCTAssertFalse(scrolling.exists, "the stack fits before the dial opens")
         XCTAssertTrue(tap(app, "White Balance"))
