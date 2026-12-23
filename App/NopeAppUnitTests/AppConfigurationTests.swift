@@ -151,7 +151,7 @@ struct AppConfigurationTests {
         #expect(video.timeLapsePlaybackRate == 30)
         #expect(video.photoWhileRecording == .leastProcessed)
         #expect(video.frameGuide == .off)
-        #expect(video.viewfinderLook == .asRecorded)
+        #expect(video.viewfinderLook == .asRecorded && video.viewfinderTable == nil)
         #expect(video.showsRedFrame)
         #expect(!video.namesClips)
         #expect(video.clipScene.isEmpty)

@@ -43,6 +43,7 @@ enum VideoConfig {
         settings.photoWhileRecording = .leastProcessed
         settings.frameGuide = .off
         settings.viewfinderLook = .asRecorded
+        settings.viewfinderTable = nil
         settings.showsRedFrame = true
         settings.namesClips = false
         settings.clipScene = ""

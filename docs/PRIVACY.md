@@ -403,6 +403,21 @@ color tables the person imports. They change only the HEIF and JPEG copies, neve
 - **Colors.** The table is applied in sRGB; colors outside sRGB are clipped in the styled copy
   only (decision PS25).
 
+## Viewfinder tables for Log video (issue #393)
+
+A `.cube` table the person imports to preview Log video through (plan 1.3.0, decision V33). It
+changes the viewfinder only: no recording, photo or metadata carries it or its name.
+
+- **Validated as picture styles are.** `ViewfinderTables` uses the picture styles' importer and
+  store: the size caps, the strict grammar, the cleaned name, the re-written table, the complete
+  file protection and the checks when it is read back (above). `ShapedCubeFile` adds DaVinci
+  Resolve's two tables in one file and its input ranges, under the same rules: exact entry counts,
+  one order, each keyword once, and ranges that are finite and rising. The grammar is fuzzed
+  (`ShapedCubeFileTests`).
+- **Kept apart.** The list has its own folder, and the picture styles' reader refuses these files.
+- **In settings.** The chosen table is stored by its random identifier, never by name. A preset
+  holds the identifier too.
+
 ## The Quick Start guide (issues #117, #237)
 
 Whether the guide's invitation card on the camera was answered (Open, Dismiss, or the guide

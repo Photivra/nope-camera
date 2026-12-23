@@ -1211,6 +1211,30 @@ The person's `.cube` styles (plan `docs/plans/1.2.0-picture-styles.md`) are pack
 - **Viewfinder.** `ViewfinderTableChoice` gives the viewfinder the style's table, unless the red
   viewfinder's table is on, which wins. The Lock Screen camera applies no style.
 
+### Viewfinder tables for Log video (issue #393)
+
+A table the person imports to preview Log video through, such as DaVinci Resolve's, is not a
+picture style (plan 1.3.0, decision V33): it changes the viewfinder only and is never recorded.
+
+- **Reading.** `ShapedCubeFile` reads Resolve's `.cube` files: a 1D "shaper" table before a 3D
+  table in one file, and input ranges other than 0 to 1. It shares `CubeReader` with `CubeFile`,
+  which still refuses those files, so none can become a picture style. The layout is the one
+  Blackmagic Design's product manager for DaVinci Resolve described on 2015-09-30
+  (<https://forum.blackmagicdesign.com/viewtopic.php?p=232952>); it isn't in the Cube LUT
+  Specification.
+- **One table.** `viewfinderTable()` folds a file into one 65-step table over 0 to 1, so the
+  viewfinder draws it as it draws any table. Measured on 2026-12-23 against the exact two-step
+  lookup, for six files (a LogC to video table, and five others generated or taken from a test
+  set), with 20,000 random colors each and values clipped to 0 to 1: the mean error is under 0.6
+  steps of 10-bit video, on the gray axis at most 4 steps, for 99 colors in 100 at most 14 steps,
+  and at worst 163 steps (16%), in saturated colors where a table clips. The two-step lookup
+  itself was compared with colour-science 0.4.7 on the same files: within 0.00001 for tables with
+  a shaper. The frame rate on a device is not measured yet.
+- **Keeping.** `ViewfinderTables` keeps the list through the picture styles' importer and store,
+  in a folder and with an identifier type of its own.
+- **Choosing.** `VideoSettings.viewfinderLook` and `viewfinderTable` hold the choice;
+  `ViewfinderTables.preview(for:recording:)` gives a table only while the camera records Log.
+
 ### Signing
 
 `NopeCore` defines the signing hook, `PhotoSigning.sign(_:)`, which takes and returns a
