@@ -187,6 +187,15 @@ struct VideoControlsTests {
         #expect(!notice.sentence.isEmpty)
     }
 
+    /// Full storage that ends a recording without a file that plays says so; before a recording
+    /// it says only that there is no room.
+    @Test func fullStorageSaysWhetherAVideoWasLost() {
+        let lost = "Storage filled up while recording, and the video can't be played. Free up space to record."
+        #expect(RecordingNotice(.failed(.storageFull, .storageFull))?.sentence == lost)
+        #expect(RecordingNotice(.failed(.storageFull, nil))?.sentence == "Storage is full. Free up space to record.")
+        #expect(VideoText.sentence(for: .recordingFailed, hasStarted: true) == VideoText.sentence(for: .recordingFailed))
+    }
+
     @Test func aFailureThatHappensAfterRecordingSaysNotSaved() {
         for error in [
             RecordingError.metadataNotAllowed, .photosAccessDenied, .saveFailed, .recordingFailed, .savingUnavailable, .driveFull,

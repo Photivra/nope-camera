@@ -292,9 +292,12 @@ enum VideoText {
 
     /// Why a recording didn't start or wasn't saved, and what to do where something helps.
     ///
-    /// - Parameter error: What went wrong.
+    /// - Parameters:
+    ///   - error: What went wrong.
+    ///   - hasStarted: Whether something was recorded: full storage ends a recording differently
+    ///     from how it keeps one from starting.
     /// - Returns: One or two sentences.
-    static func sentence(for error: RecordingError) -> String {
+    static func sentence(for error: RecordingError, hasStarted: Bool = false) -> String {
         switch error {
         case .notRunning: CaptureMessages.sentence(for: .notRunning)
         case .startFailed: CaptureMessages.sentence(for: .captureFailed)
@@ -307,6 +310,8 @@ enum VideoText {
             String(localized: "The drive is full. Free up space on it, or choose This iPhone in Record To.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": the external drive has no room for a video (issue #251). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad. Draft for the Honesty review.")
         case .driveDisconnected:
             String(localized: "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This iPhone in Record To.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the external drive was disconnected during a recording or before the video was finished, so the app can't say whether the file on it is complete (issue #251, string VT23). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad. Honesty wording: never say that the video is saved. Draft for the Honesty review.")
+        case .storageFull where hasStarted:
+            String(localized: "Storage filled up while recording, and the video can't be played. Free up space to record.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": the device's storage became full during a recording, and the camera left no file that can be played (issue #22). Honesty wording: says only that the video can't be played and wasn't saved. Approved by the maintainer, 2026-12-23.")
         case .storageFull:
             String(localized: "Storage is full. Free up space to record.", table: "Honesty", bundle: .module, comment: "Sentence under \"Nothing Recorded\": the device has no room for a video (issue #22).")
         case .recordingFailed:
@@ -439,7 +444,7 @@ struct RecordingNotice: Equatable {
         case .failed(let error, let end):
             severity = .failure
             title = VideoText.title(for: error, hasStarted: end != nil)
-            sentence = VideoText.sentence(for: error)
+            sentence = VideoText.sentence(for: error, hasStarted: end != nil)
         case .saved(let recording):
             let unsigned = VideoText.notSigned(recording.signature)
             let end = VideoText.sentence(for: recording.end, savedTo: recording.place)
