@@ -62,8 +62,9 @@ enum ThemeSwatchMetrics {
 /// for its dark version, each in its column.
 ///
 /// Every theme is one tap. A row with two themes has a button for each swatch, named with the
-/// theme's full name ("Dark Pink"), so VoiceOver doesn't read the row's name by itself; a row
-/// with one theme is a button as a whole.
+/// theme's full name ("Dark Pink"); a row with one theme is a button as a whole. The name of a
+/// row with two themes is an element of its own for VoiceOver: hidden, the accessibility audit
+/// reported it as text on the screen that no element holds.
 struct ThemeRowView: View {
     /// The row.
     let row: ThemeRow
@@ -96,7 +97,6 @@ struct ThemeRowView: View {
         } else {
             HStack(spacing: 0) {
                 name
-                    .accessibilityHidden(true)
                 ForEach(row.themes, id: \.self) { identifier in
                     ThemeButton(identifier: identifier, settings: settings) { $0 }
                 }
