@@ -100,7 +100,7 @@ public final class CoreLocationProvider: LocationProviding {
     /// The oldest reading that may tag a photo, in seconds. Core Location can deliver a reading
     /// it made earlier, and `CLLocation`'s `timestamp` is how an app tells ("the time at which
     /// this location was determined"). Apple names no limit; 60 seconds is this project's choice.
-    static let maximumFixAge: Double = 60
+    nonisolated static let maximumFixAge: Double = 60
 
     /// The photo's location for a fix (`CLLocation` documentation: a negative accuracy means the
     /// value is invalid).
