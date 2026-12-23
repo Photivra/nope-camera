@@ -49,6 +49,9 @@ struct ChoosePictureStyleIntent: AppIntent {
     /// - Returns: The outcome, said by Siri or shown by Shortcuts.
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        // Styles that couldn't be read when the app started, as while the device was locked,
+        // are read now: the action runs on an unlocked device.
+        styles.reloadIfNeeded()
         let chosen = style.map { PictureStyleID(rawValue: $0.id) }
         // The name shown is the entity's: the person's own text.
         let name = style.map { String(localized: $0.name) }
@@ -142,6 +145,7 @@ struct PictureStyleQuery: EntityQuery {
     /// The styles assistants may see.
     @MainActor
     private func all() -> [PictureStyleEntity] {
-        gate.access.offeredPictureStyles(styles.library).map(PictureStyleEntity.init)
+        styles.reloadIfNeeded()
+        return gate.access.offeredPictureStyles(styles.library).map(PictureStyleEntity.init)
     }
 }

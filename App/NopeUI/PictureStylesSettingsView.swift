@@ -107,7 +107,9 @@ struct PictureStylesSettingsView: View {
             guard case .success(let urls) = result else { return }
             Task { importSummary = PictureStyleImportSummary(await PictureStyleFileReader.importFiles(at: urls, into: styles)) }
         }
-        .fileMover(isPresented: $isExporting, file: exportFile) { _ in finishExport() }
+        // The ZIP is deleted when the person cancels too: `onCompletion` isn't called then
+        // (`fileMover(isPresented:file:onCompletion:onCancellation:)`).
+        .fileMover(isPresented: $isExporting, file: exportFile, onCompletion: { _ in finishExport() }, onCancellation: { finishExport() })
         // .cube files another app opened in this one (issue #362): imported as picked files are,
         // with the same summary, then the copies iOS made are deleted. Files that arrive during
         // an import wait for it to end.

@@ -97,14 +97,22 @@ public final class CoreLocationProvider: LocationProviding {
         }
     }
 
+    /// The oldest reading that may tag a photo, in seconds. Core Location can deliver a reading
+    /// it made earlier, and `CLLocation`'s `timestamp` is how an app tells ("the time at which
+    /// this location was determined"). Apple names no limit; 60 seconds is this project's choice.
+    static let maximumFixAge: Double = 60
+
     /// The photo's location for a fix (`CLLocation` documentation: a negative accuracy means the
     /// value is invalid).
     ///
+    /// Privacy and honesty: a reading older than ``maximumFixAge`` is skipped, so a photo is not
+    /// tagged with a place the device was at earlier.
+    ///
     /// - Parameter fix: The fix.
     /// - Returns: The location, without an altitude when the vertical accuracy is invalid, or
-    ///   `nil` when the position itself is invalid.
+    ///   `nil` when the position itself is invalid or the reading is too old.
     nonisolated static func photoLocation(_ fix: LocationFix) -> PhotoLocation? {
-        guard fix.horizontalAccuracy >= 0 else { return nil }
+        guard fix.horizontalAccuracy >= 0, fix.age <= maximumFixAge else { return nil }
         return PhotoLocation(
             latitude: fix.latitude, longitude: fix.longitude,
             altitude: fix.verticalAccuracy >= 0 ? fix.altitude : nil)
@@ -137,6 +145,9 @@ struct LocationFix: Equatable, Sendable {
     let horizontalAccuracy: Double
     /// The vertical accuracy in meters; negative when the altitude is invalid.
     let verticalAccuracy: Double
+    /// How old the reading was when it arrived, in seconds: the time from its `CLLocation`
+    /// timestamp to its delivery.
+    let age: Double
 
     /// Creates a fix from one Core Location reading.
     ///
@@ -148,17 +159,21 @@ struct LocationFix: Equatable, Sendable {
     ///     invalid.
     ///   - verticalAccuracy: The vertical accuracy in meters; negative when the altitude is
     ///     invalid.
+    ///   - age: How old the reading was when it arrived, in seconds. Defaults to 0, a reading
+    ///     made now.
     init(
         latitude: Double,
         longitude: Double,
         altitude: Double,
         horizontalAccuracy: Double,
-        verticalAccuracy: Double
+        verticalAccuracy: Double,
+        age: Double = 0
     ) {
         self.latitude = latitude
         self.longitude = longitude
         self.altitude = altitude
         self.horizontalAccuracy = horizontalAccuracy
         self.verticalAccuracy = verticalAccuracy
+        self.age = age
     }
 }

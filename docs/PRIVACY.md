@@ -746,7 +746,9 @@ details" turns it off like every other item.
   camera is running (`LocationTagging.update(isOn:cameraIsRunning:)`); they stop on any
   interruption, in the background and when the camera stops, and the last location is then
   forgotten, so a photo never gets a location from an earlier session. A photo taken before the
-  first location arrives has none. Core Location's `CLLocationUpdate.liveUpdates()` delivers
+  first location arrives has none. A reading that Core Location made more than 60 seconds before
+  it delivered it is skipped (`CoreLocationProvider.maximumFixAge`, from the reading's
+  `timestamp`), so a place the device was at earlier isn't written either. Core Location's `CLLocationUpdate.liveUpdates()` delivers
   updates only while it is iterated.
 - **What is written:** exactly the GPS tags `GPSLatitudeRef`, `GPSLatitude`, `GPSLongitudeRef`,
   `GPSLongitude` and, when the system reports a valid altitude, `GPSAltitudeRef` and
