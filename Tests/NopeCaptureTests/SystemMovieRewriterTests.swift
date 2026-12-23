@@ -42,6 +42,15 @@ struct SystemMovieRewriterTests {
         return url
     }
 
+    /// The names the system's movie writer gives its handlers and its encoder are the ones the
+    /// read-back allows, so a copy never fails for its names.
+    static func expectListedNames(in inventory: MovieInventory) {
+        let list = MovieAllowlist.playable(.hevc)
+        #expect(Set(inventory.handlerNames).isSubset(of: list.handlerNames), "\(inventory.handlerNames)")
+        let encoders = inventory.tracks.flatMap(\.entries).map(\.compressorName).filter { !$0.isEmpty }
+        #expect(Set(encoders).isSubset(of: list.compressorNames), "\(encoders)")
+    }
+
     /// The bytes of a movie's picture samples.
     static func samples(_ url: URL) async throws -> [Data] {
         let asset = AVURLAsset(url: url)
@@ -74,6 +83,7 @@ struct SystemMovieRewriterTests {
             #expect(inventory.problems.isEmpty)
             #expect(inventory.tracks.map(\.handler) == ["vide"])
             #expect(Set(inventory.items.map(\.key)) == Set(keys))
+            Self.expectListedNames(in: inventory)
             #expect(try await Self.samples(copy) == Self.samples(source))
         }
     }
@@ -92,6 +102,7 @@ struct SystemMovieRewriterTests {
         let found = inventory.tracks.compactMap(\.timecode)
         #expect(found.map(\.frameRate) == [30] && found.map(\.sampleCount) == [1] && found.map(\.firstFrame) == [108_005])
         #expect(inventory.boxes.contains("moov/trak/tref/tmcd"), "the picture refers to it")
+        Self.expectListedNames(in: inventory)
     }
 
     @Test func aFileThatIsNoMovieIsNotCopied() async throws {
