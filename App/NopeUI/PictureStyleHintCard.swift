@@ -18,7 +18,18 @@ extension EnvironmentValues {
 /// VoiceOver announces it when it appears. When the sentence and buttons don't fit on one line,
 /// the buttons move under the sentence.
 struct PictureStyleHintCard: View {
-    /// Opens Settings at Picture Styles.
+    /// What the card says.
+    enum Kind: Equatable {
+        /// No style is turned on; the button opens Picture Styles.
+        case noStyle
+        /// A style is chosen while only the RAW is saved; the button opens Formats.
+        case rawOnly
+    }
+
+    /// What the card says.
+    let kind: Kind
+
+    /// Opens Settings at Picture Styles, or the Formats sheet.
     let open: () -> Void
 
     /// Closes the hint.
@@ -27,9 +38,11 @@ struct PictureStyleHintCard: View {
     /// Creates the card.
     ///
     /// - Parameters:
-    ///   - open: Opens Settings at Picture Styles.
+    ///   - kind: What the card says.
+    ///   - open: Opens Settings at Picture Styles, or the Formats sheet.
     ///   - close: Closes the hint.
-    init(open: @escaping () -> Void, close: @escaping () -> Void) {
+    init(kind: Kind = .noStyle, open: @escaping () -> Void, close: @escaping () -> Void) {
+        self.kind = kind
         self.open = open
         self.close = close
     }
@@ -39,6 +52,20 @@ struct PictureStyleHintCard: View {
         LocalizedStringResource(
             "No picture style is turned on. Add or turn on styles in Picture Styles.", bundle: SettingsText.bundle,
             comment: "Hint on the camera after a sideways swipe on the picture while no picture style is turned on. Picture Styles is the name of the Settings page.")
+    }
+
+    /// The note that a chosen style isn't used while only the RAW is saved, on the camera and on
+    /// Picture Styles (the maintainer's decision of 2026-12-23).
+    static var rawOnlyMessage: LocalizedStringResource {
+        LocalizedStringResource(
+            "Only RAW is saved, so the style isn't used. Add HEIF or JPEG in Formats.", table: "Honesty",
+            bundle: SettingsText.bundle,
+            comment: "Shown on the camera after a swipe chooses a picture style, and on the Picture Styles page, while only the RAW file is saved: a style changes only the HEIF and JPEG copies. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list. Must not claim more than the English.")
+    }
+
+    /// The sentence for this card.
+    private var message: LocalizedStringResource {
+        kind == .rawOnly ? Self.rawOnlyMessage : Self.message
     }
 
     /// The card.
@@ -68,20 +95,20 @@ struct PictureStyleHintCard: View {
         .modifier(ModeCardBackground())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("PictureStyleHint")
-        .onAppear { AccessibilityNotification.Announcement(String(localized: Self.message)).post() }
+        .onAppear { AccessibilityNotification.Announcement(String(localized: message)).post() }
     }
 
     /// The sentence.
     private var sentence: some View {
-        Text(Self.message)
+        Text(message)
             .font(NopeFont.status)
             .foregroundStyle(NopeColor.label)
     }
 
-    /// Picture Styles, a capsule.
+    /// Picture Styles, or Formats, a capsule.
     private var openButton: some View {
         Button(action: open) {
-            Text(SettingsText.pictureStyles)
+            Text(kind == .rawOnly ? SettingsText.formats : SettingsText.pictureStyles)
                 .lineLimit(1)
                 .fixedSize()
         }

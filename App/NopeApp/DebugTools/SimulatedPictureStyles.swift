@@ -15,17 +15,9 @@ enum SimulatedPictureStyles {
     static let argument = "-NopeSimulatedPictureStyles"
 
     /// The smallest table, with every corner of the color cube left where it is.
-    static let unchangedTable = """
-        LUT_3D_SIZE 2
-        0 0 0
-        1 0 0
-        0 1 0
-        1 1 0
-        0 0 1
-        1 0 1
-        0 1 1
-        1 1 1
-        """
+    static let unchangedTable = [
+        "LUT_3D_SIZE 2", "0 0 0", "1 0 0", "0 1 0", "1 1 0", "0 0 1", "1 0 1", "0 1 1", "1 1 1",
+    ].joined(separator: "\n")
 
     /// Imports the styles the launch arguments name; does nothing without the argument.
     ///

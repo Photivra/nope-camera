@@ -100,4 +100,12 @@ struct PictureStyleStatusTests {
     @Test func showStyleNameOffHidesTheName() {
         #expect(PictureStyleStatus.of(applied: "Warm", showsName: false) == PictureStyleStatus.none)
     }
+
+    /// A chosen style while only the RAW is saved gets the note; None, or a saved copy, doesn't.
+    @Test func aStyleWithOnlyRAWGetsTheNote() {
+        let id = PictureStyleID(rawValue: UUID())
+        #expect(PictureStyleSwipe.showsRAWOnlyNote(chosen: id, savesCopy: false))
+        #expect(!PictureStyleSwipe.showsRAWOnlyNote(chosen: id, savesCopy: true))
+        #expect(!PictureStyleSwipe.showsRAWOnlyNote(chosen: nil, savesCopy: false))
+    }
 }

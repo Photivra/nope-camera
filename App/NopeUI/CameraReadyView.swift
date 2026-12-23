@@ -225,6 +225,9 @@ struct CameraReadyView: View {
 
     /// Whether the picture style hint shows (PS19): until it is closed.
     @State private var showsPictureStyleHint = false
+    /// Whether the picture style hint says that only the RAW is saved, rather than that no
+    /// style is turned on (the maintainer's decision of 2026-12-23).
+    @State private var pictureStyleHintIsRAWOnly = false
 
     /// How many times a swipe or action changed the picture style, for the haptic.
     @State private var pictureStyleChanges = 0
@@ -1366,9 +1369,9 @@ struct CameraReadyView: View {
     /// The hint a sideways swipe shows while no picture style is turned on (PS19).
     @ViewBuilder private var pictureStyleHint: some View {
         if showsPictureStyleHint, pictureStyles != nil {
-            PictureStyleHintCard {
+            PictureStyleHintCard(kind: pictureStyleHintIsRAWOnly ? .rawOnly : .noStyle) {
                 showsPictureStyleHint = false
-                openSettingsAt?(.pictureStyles)
+                if pictureStyleHintIsRAWOnly { showsFormats = true } else { openSettingsAt?(.pictureStyles) }
             } close: {
                 showsPictureStyleHint = false
             }
@@ -1388,10 +1391,14 @@ struct CameraReadyView: View {
         {
         case .choose(let id):
             settings.setChosenPictureStyle(id)
+            // A style does nothing to a RAW-only photo: say so, and how to add a copy.
+            pictureStyleHintIsRAWOnly = PictureStyleSwipe.showsRAWOnlyNote(chosen: id, savesCopy: settings.savesDevelopedFormat)
+            showsPictureStyleHint = pictureStyleHintIsRAWOnly
             pictureStyleChanges += 1
             let name = id.flatMap { library.style($0)?.name }
             AccessibilityNotification.Announcement(PictureStyleText.announcement(name: name)).post()
         case .showHint:
+            pictureStyleHintIsRAWOnly = false
             showsPictureStyleHint = true
         case .none:
             break

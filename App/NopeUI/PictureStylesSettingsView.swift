@@ -159,7 +159,13 @@ struct PictureStylesSettingsView: View {
             PictureStylePicker(settings: settings, styles: styles)
                 .settingsContainerRow(.pictureStyleInUse)
         } footer: {
-            Text("Swipe left or right on the camera to change the style. Only the HEIF and JPEG copies are styled; the RAW is never changed.", tableName: "Honesty", bundle: .module, comment: "Footer under the picture style picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Approved by the maintainer, 2026-12-21.")
+            VStack(alignment: .leading, spacing: NopeSpace.xs) {
+                if PictureStyleSwipe.showsRAWOnlyNote(chosen: settings.save.chosenPictureStyle, savesCopy: settings.savesDevelopedFormat) {
+                    Text(PictureStyleHintCard.rawOnlyMessage)
+                        .accessibilityIdentifier("settings.pictureStyles.rawOnly")
+                }
+                Text("Swipe left or right on the camera to change the style. Only the HEIF and JPEG copies are styled; the RAW is never changed.", tableName: "Honesty", bundle: .module, comment: "Footer under the picture style picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Approved by the maintainer, 2026-12-21.")
+            }
         }
     }
 
