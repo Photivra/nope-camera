@@ -98,7 +98,7 @@
       "extractionState" : "manual"
     },
     "A copy's name includes the date and time only when the file itself holds them. With this on, every shared copy gets a random name, and the app gives each photo and video it saves to Photos a random name too. Photos may show or keep a name of its own." : {
-      "comment" : "Explains the Neutral File Names switch (issue #133, string 292). Photos is the system photo library app. Must not claim more than the English: the app gives the name; Photos may show or keep its own. Draft for the Honesty review.",
+      "comment" : "Explains the Neutral File Names switch (issue #133, string 292). Photos is the system photo library app. Must not claim more than the English: the app gives the name; Photos may show or keep its own. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "A photo can't be opened or shown correctly without these. They describe the camera's sensor and color, not you." : {
@@ -286,11 +286,11 @@
       "extractionState" : "manual"
     },
     "Approximate · other areas in gray" : {
-      "comment" : "Last line of the false-color legend while the camera records Apple Log or ProRes RAW video: the bands are not exact, and brightness outside the six bands is shown in gray (issue #22, string VT58). Must not claim more than the English.",
+      "comment" : "Last line of the false-color legend while the camera records Apple Log or ProRes RAW video: the bands are not exact, and brightness outside the six bands is shown in gray (issue #22, string VT58). Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Approximate · other areas plain" : {
-      "comment" : "Last line of the false-color legend in Night Mode while the camera records Apple Log or ProRes RAW video: the bands are not exact, and brightness outside the six bands is shown plain, without a pattern (issue #22, string VT58). Must not claim more than the English.",
+      "comment" : "Last line of the false-color legend in Night Mode while the camera records Apple Log or ProRes RAW video: the bands are not exact, and brightness outside the six bands is shown plain, without a pattern (issue #22, string VT58). Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "As Saved shares the file as it is, with every detail in it and its signature. Without Optional Details shares a copy with those details removed. The copy has no date and no signature, so it suits publishing, not a record. Every camera sensor also leaves a faint, unique noise pattern in the picture. With enough of your photos, forensic tools can match them to the same camera. No app can fully remove it. This applies to Share in Photivra Nope Camera, not to sharing from the Photos app." : {
@@ -306,7 +306,7 @@
       "extractionState" : "manual"
     },
     "Bluetooth: lower sound quality" : {
-      "comment" : "Under the name of a Bluetooth microphone in Settings › Video › Microphone: it records in lower quality than the device's own microphones.",
+      "comment" : "Under the name of a Bluetooth microphone in Settings › Video › Microphone: it records in lower quality than the device's own microphones. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Camera Make and Model" : {
@@ -641,7 +641,7 @@
       "extractionState" : "manual"
     },
     "Input gain makes the recorded sound louder or quieter. It changes the file." : {
-      "comment" : "Explanation of Input Gain in Settings › Video › Microphone. Honesty wording: it must say that the file changes.",
+      "comment" : "Explanation of Input Gain in Settings › Video › Microphone. Honesty wording: it must say that the file changes. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Lets the camera correct lens distortion in processed photos, on lenses that allow it. RAW files are never corrected. With Lens Correction Instructions on, they keep the instructions editors use to correct them." : {
@@ -705,7 +705,7 @@
       "extractionState" : "manual"
     },
     "iOS may detect faces in the viewfinder to decide where to focus. Focus on Faces in Photivra Nope Camera's settings decides only whether the app's autofocus and auto exposure follow them. The app doesn't read or save which faces it found. With Exposure Settings on in Details in Each File, the files can record the area the camera focused on." : {
-      "comment" : "Honesty statement under Faces and Autofocus. Claim 18 in docs/research/privacy-claims.md (AVCaptureDevice face-driven autofocus and auto exposure); issue #80. Focus on Faces is the name of the app's own switch; use its translation. Must not say that the switch turns face detection off. Exposure Settings and Details in Each File are the app's own names; use their translations. The last sentence is the EXIF SubjectArea tag (docs/PRIVACY.md); final review of 1.0.0, S22. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Honesty statement under Faces and Autofocus. Claim 18 in docs/research/privacy-claims.md (AVCaptureDevice face-driven autofocus and auto exposure); issue #80. Focus on Faces is the name of the app's own switch; use its translation. Must not say that the switch turns face detection off. Exposure Settings and Details in Each File are the app's own names; use their translations. The last sentence is the EXIF SubjectArea tag (docs/PRIVACY.md); final review of 1.0.0, S22. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23 (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "iOS Version" : {
@@ -803,11 +803,11 @@
       "extractionState" : "manual"
     },
     "Location access is off for nope., so photos and videos can't include a location. To add one, allow location access in Settings." : {
-      "comment" : "Shown under the Location switch when the person declined location access. Must not claim more than the English.",
+      "comment" : "Shown under the Location switch when the person declined location access. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Location access isn't allowed on this device, so photos and videos can't include a location." : {
-      "comment" : "Shown under the Location switch when a restriction, such as Screen Time, doesn't allow location access. Must not claim more than the English.",
+      "comment" : "Shown under the Location switch when a restriction, such as Screen Time, doesn't allow location access. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Location is in the files" : {
@@ -815,7 +815,7 @@
       "extractionState" : "manual"
     },
     "Location is off unless you turn it on under Details in Each File in Photivra Nope Camera's settings. Then the app uses your location only while the camera is open, and each photo gets its latitude and longitude, and its altitude when iOS reports one. A photo taken before iOS has a position, or from the Lock Screen, gets none. No direction, speed or GPS time is written, and the app never sends your location anywhere." : {
-      "comment" : "Issue #43; docs/PRIVACY.md, \"Location\". Honesty statement under Location Only If You Turn It On. Details in Each File is the name of the app's own settings page; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release. \"the app never sends\": iOS itself may contact Apple to find the position (see Finding Your Location). Draft for the Honesty review.",
+      "comment" : "Issue #43; docs/PRIVACY.md, \"Location\". Honesty statement under Location Only If You Turn It On. Details in Each File is the name of the app's own settings page; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Approved by the maintainer, 2026-12-23 (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release. \"the app never sends\": iOS itself may contact Apple to find the position (see Finding Your Location).",
       "extractionState" : "manual"
     },
     "Location is on, but location access is off, so photos are saved without a location." : {
@@ -867,7 +867,7 @@
       "extractionState" : "manual"
     },
     "Names videos recorded to a drive by scene and take. The scene is only in the file's name, never inside the file." : {
-      "comment" : "Explains the Clip Names switch in the video settings (issue #22). A drive is an external drive connected to the device. Privacy wording: must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Explains the Clip Names switch in the video settings (issue #22). A drive is an external drive connected to the device. Privacy wording: must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Neutral File Names" : {
@@ -905,7 +905,7 @@
       }
     },
     "New photos and videos include where they were taken: latitude, longitude and altitude. You can turn Location off under Details in Each File in Settings." : {
-      "comment" : "Explanation of the Location On chip on the camera: new photos include their location. Details in Each File is the name of the app's own settings page; use its translation. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Explanation of the Location On chip on the camera: new photos include their location. Details in Each File is the name of the app's own settings page; use its translation. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "No Data Collected" : {
@@ -953,7 +953,7 @@
       "extractionState" : "manual"
     },
     "Nothing Recorded" : {
-      "comment" : "Title of the banner on the camera when a video recording didn't start (issue #22). A sentence under it says why. Honesty wording: says only that nothing was recorded.",
+      "comment" : "Title of the banner on the camera when a video recording didn't start (issue #22). A sentence under it says why. Honesty wording: says only that nothing was recorded. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Off: microphone access is off" : {
@@ -961,7 +961,7 @@
       "extractionState" : "manual"
     },
     "On: each photo and video keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below." : {
-      "comment" : "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions and Standard File Tags, which are outside it. Must not claim more than the English. Draft for the Honesty review: it now names videos too (1.3).",
+      "comment" : "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions and Standard File Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-23: it now names videos too (1.3).",
       "extractionState" : "manual"
     },
     "Only RAW is saved, so picture styles aren't used. Add HEIF or JPEG in Formats, or turn on Picture Style in RAW Files." : {
@@ -993,7 +993,7 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera couldn't confirm that the video holds only the details you chose." : {
-      "comment" : "Sentence under \"Video Not Saved\": the finished video held a detail that is not on the privacy list, or couldn't be checked, so the app saved nothing (issue #22). Honesty and privacy wording. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.",
+      "comment" : "Sentence under \"Video Not Saved\": the finished video held a detail that is not on the privacy list, or couldn't be checked, so the app saved nothing (issue #22). Honesty and privacy wording. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera couldn't make a preview of this photo. The photo is saved in Photos." : {
@@ -1009,7 +1009,7 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera isn't allowed to add videos to Photos. You can allow it in the Settings app." : {
-      "comment" : "Sentence under \"Video Not Saved\": the person hasn't allowed the app to add to their photo library (issue #22). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.",
+      "comment" : "Sentence under \"Video Not Saved\": the person hasn't allowed the app to add to their photo library (issue #22). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera isn't allowed to use drives. You can allow it in the Settings app." : {
@@ -1017,7 +1017,7 @@
       "extractionState" : "manual"
     },
     "Photos couldn't add it." : {
-      "comment" : "Sentence under \"Video Not Saved\": the photo library reported an error while adding the video (issue #22). Photos is the name of the iOS app.",
+      "comment" : "Sentence under \"Video Not Saved\": the photo library reported an error while adding the video (issue #22). Photos is the name of the iOS app. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Picture style" : {
@@ -1037,7 +1037,7 @@
       "extractionState" : "manual"
     },
     "Recording Stopped" : {
-      "comment" : "Title of the banner on the camera when a video recording ended without the person stopping it (issue #22). Sentences under it say why and what became of the recording.",
+      "comment" : "Title of the banner on the camera when a video recording ended without the person stopping it (issue #22). Sentences under it say why and what became of the recording. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Removes the photos Photivra Nope Camera no longer holds from Last Photo. They stay in Photos." : {
@@ -1341,7 +1341,7 @@
       "extractionState" : "manual"
     },
     "Photos and videos aren't signed unless you turn on Sign Each File in Photivra Nope Camera's settings. A cryptographically signed file lets anyone check that it hasn't changed since it was signed. The signature names the app and its version as the maker. It is not proof: anyone could make a file that says the same. It doesn't identify you or your device." : {
-      "comment" : "Issue #80 and #139 (string 132); docs/PRIVACY.md, \"Content Credentials\"; claim 22. Sign Each File is the name of the app's own switch; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"Cryptographically\" says the signature is a cryptographic one; it does not say who took the photo. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Issue #80 and #139 (string 132); docs/PRIVACY.md, \"Content Credentials\"; claim 22. Sign Each File is the name of the app's own switch; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"Cryptographically\" says the signature is a cryptographic one; it does not say who took the photo. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Photos as the camera took them" : {
@@ -1511,7 +1511,7 @@
       "extractionState" : "manual"
     },
     "Records single frames, one at each interval, into one video that plays faster than life. It records no sound." : {
-      "comment" : "Explains the Time-lapse switch in Settings (issue #22, decisions V17 and V36). Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Explains the Time-lapse switch in Settings (issue #22, decisions V17 and V36). Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Red on black, to keep your eyes used to the dark. Night Mode doesn't change the screen's brightness." : {
@@ -1590,8 +1590,8 @@
       "comment" : "In the photo details, the value of the Exposure Settings detail: its values are listed in the Exposure group. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
-    "Shows the brightness of the processed live preview, not of the RAW." : {
-      "comment" : "Explains the Histogram switch. RAW is a file format name. Must not claim more than the English.",
+    "Shows the brightness of the processed live preview, not of the RAW. For Apple Log video, it shows the Log signal as recorded." : {
+      "comment" : "Explains the Histogram switch. RAW is a file format name; Apple Log is Apple's name, and Log is the usual term in film making: keep them. Must not claim more than the English. Approved by the maintainer, 2026-12-23. The second sentence stays only if a check on a device confirms it (docs/TESTING.md, Live aids in Video on a device, 3).",
       "extractionState" : "manual"
     },
     "Shows a series' progress on the Lock Screen, and in the Dynamic Island on iPhones that have one, when you leave Photivra Nope Camera. Counts only; the app sends nothing." : {
@@ -1607,11 +1607,11 @@
       "extractionState" : "manual"
     },
     "Sign Each File" : {
-      "comment" : "Switch that adds a Content Credentials signature to each photo and video. Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Switch that adds a Content Credentials signature to each photo and video. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Sign Each File is off in Settings, so these files have no signature." : {
-      "comment" : "In the photo details: the photo isn't signed because the person turned the Sign Each File setting off. Not a warning. Draft wording for the Honesty review.",
+      "comment" : "In the photo details: the photo isn't signed because the person turned the Sign Each File setting off. Not a warning. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Signature" : {
@@ -1655,7 +1655,7 @@
       "extractionState" : "manual"
     },
     "Something else used the camera. What was recorded is saved." : {
-      "comment" : "Sentence under \"Recording Stopped\": iOS paused the camera, for example for a call or another app (issue #22, string VT22).",
+      "comment" : "Sentence under \"Recording Stopped\": iOS paused the camera, for example for a call or another app (issue #22, string VT22). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Sound is recorded as the microphones give it, with no noise or wind removal." : {
@@ -1663,7 +1663,7 @@
       "extractionState" : "manual"
     },
     "Spaces the frames by how long you record. A recording longer than 10 minutes plays for 20 to 50 seconds." : {
-      "comment" : "Under the interval of a time-lapse in Settings while it is Automatic (issue #22). The times follow from how many frames the app keeps. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Under the interval of a time-lapse in Settings while it is Automatic (issue #22). The times follow from how many frames the app keeps. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Spread two fingers on the picture for the next longer lens, or pinch for the next wider one. Photivra Nope Camera never enlarges or crops the picture." : {
@@ -1691,11 +1691,11 @@
       "extractionState" : "manual"
     },
     "Storage is full. Free up space to record." : {
-      "comment" : "Sentence under \"Nothing Recorded\": the device has no room for a video (issue #22).",
+      "comment" : "Sentence under \"Nothing Recorded\": the device has no room for a video (issue #22). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Storage is full. What was recorded is saved. Free up space to record again." : {
-      "comment" : "Sentence under \"Recording Stopped\": the device ran out of room during the recording (issue #22, string VT19).",
+      "comment" : "Sentence under \"Recording Stopped\": the device ran out of room during the recording (issue #22, string VT19). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Stored as settings" : {
@@ -1783,11 +1783,11 @@
       "extractionState" : "manual"
     },
     "The camera stopped and left no video that can be played." : {
-      "comment" : "Sentence under \"Video Not Saved\": the camera reported an error and the file can't be played (issue #22).",
+      "comment" : "Sentence under \"Video Not Saved\": the camera reported an error and the file can't be played (issue #22). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "The camera stopped by itself. What was recorded is saved." : {
-      "comment" : "Sentence under \"Recording Stopped\": the camera ended the recording without being asked to (issue #22).",
+      "comment" : "Sentence under \"Recording Stopped\": the camera ended the recording without being asked to (issue #22). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "The camera wasn't ready for the bracket. Try again." : {
@@ -1803,11 +1803,11 @@
       "extractionState" : "manual"
     },
     "The device is too hot. What was recorded is saved. Let it cool before you record again." : {
-      "comment" : "Sentence under \"Recording Stopped\": the iPhone or iPad became too hot (issue #22, string VT21).",
+      "comment" : "Sentence under \"Recording Stopped\": the iPhone or iPad became too hot (issue #22, string VT21). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "The drive is full. Free up space on it, or choose This iPhone in Record To." : {
-      "comment" : "Sentence under \"Video Not Saved\": the external drive has no room for a video (issue #251). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad. Draft for the Honesty review.",
+      "comment" : "Sentence under \"Video Not Saved\": the external drive has no room for a video (issue #251). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1837,11 +1837,11 @@
       }
     },
     "The drive is full. What was recorded is saved. Free up space on it to record again." : {
-      "comment" : "Sentence under \"Recording Stopped\": the external drive ran out of room during the recording (issue #251). Draft for the Honesty review.",
+      "comment" : "Sentence under \"Recording Stopped\": the external drive ran out of room during the recording (issue #251). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This iPhone in Record To." : {
-      "comment" : "Sentence under \"Recording Stopped\": the external drive was disconnected during a recording or before the video was finished, so the app can't say whether the file on it is complete (issue #251, string VT23). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad. Honesty wording: never say that the video is saved. Draft for the Honesty review.",
+      "comment" : "Sentence under \"Recording Stopped\": the external drive was disconnected during a recording or before the video was finished, so the app can't say whether the file on it is complete (issue #251, string VT23). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad. Honesty wording: never say that the video is saved. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1871,11 +1871,11 @@
       }
     },
     "The drive was removed. What was recorded is on the drive." : {
-      "comment" : "Sentence under \"Recording Stopped\": the external drive the video was recorded to was disconnected (issue #22, string VT23).",
+      "comment" : "Sentence under \"Recording Stopped\": the external drive the video was recorded to was disconnected (issue #22, string VT23). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "The file couldn't get its clip name. It has the name the device gave it." : {
-      "comment" : "Shown after a video was saved to an external drive, when iOS refused the name chosen under Clip Names (issue #251). Never show the file's name. Draft for the Honesty review.",
+      "comment" : "Shown after a video was saved to an external drive, when iOS refused the name chosen under Clip Names (issue #251). Never show the file's name. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "The files don't record the exposure." : {
@@ -1895,7 +1895,7 @@
       "extractionState" : "manual"
     },
     "The microphone you chose isn't connected. Until it is, iOS chooses one." : {
-      "comment" : "In Settings › Video › Microphone, while the chosen microphone isn't connected: another one records.",
+      "comment" : "In Settings › Video › Microphone, while the chosen microphone isn't connected: another one records. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "The Moment of the Press" : {
@@ -1977,19 +1977,19 @@
       "extractionState" : "manual"
     },
     "The time-lapse isn't evenly spaced: its beginning plays slower than its end. The copy that evens it out couldn't be made." : {
-      "comment" : "Shown after a time-lapse with the Automatic interval was saved with all its frames, for example because there was no room for the evenly spaced copy (issue #22). Draft for the Honesty review.",
+      "comment" : "Shown after a time-lapse with the Automatic interval was saved with all its frames, for example because there was no room for the evenly spaced copy (issue #22). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "The video has no timecode: it couldn't be added." : {
-      "comment" : "Shown after a video was saved without its timecode, for example because there was no room for the copy that adds it (issue #22). The video itself is complete. Draft for the Honesty review.",
+      "comment" : "Shown after a video was saved without its timecode, for example because there was no room for the copy that adds it (issue #22). The video itself is complete. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "The video isn't signed: the signature couldn't be created." : {
-      "comment" : "Shown after a video was saved without a Content Credentials signature although signing is on (issue #22, string VT26). Honesty wording: never imply the video is signed.",
+      "comment" : "Shown after a video was saved without a Content Credentials signature although signing is on (issue #22, string VT26). Honesty wording: never imply the video is signed. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "The video isn't signed: there was no room for the signed copy. Free up space to sign the next one." : {
-      "comment" : "Shown after a video was saved without a Content Credentials signature although signing is on: signing writes a second copy of the video, and the device's storage had no room for it (issue #22, string VT26). Honesty wording: never imply the video is signed.",
+      "comment" : "Shown after a video was saved without a Content Credentials signature although signing is on: signing writes a second copy of the video, and the device's storage had no room for it (issue #22, string VT26). Honesty wording: never imply the video is signed. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Themes change the app's colors only. Your photos are not changed. Night Mode keeps its own colors. Presets save the theme." : {
@@ -2033,7 +2033,7 @@
       "extractionState" : "manual"
     },
     "This lens can't record video." : {
-      "comment" : "Sentence under \"Nothing Recorded\": the lens in use has no video format the app offers (issue #22).",
+      "comment" : "Sentence under \"Nothing Recorded\": the lens in use has no video format the app offers (issue #22). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "This lens can't save RAW" : {
@@ -2053,7 +2053,7 @@
       "extractionState" : "manual"
     },
     "This version of the app can't save videos." : {
-      "comment" : "Sentence under \"Video Not Saved\": this build of the app has no way to save videos, for example a preview (issue #22).",
+      "comment" : "Sentence under \"Video Not Saved\": this build of the app has no way to save videos, for example a preview (issue #22). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "This version of the app can't sign photos" : {
@@ -2061,7 +2061,7 @@
       "extractionState" : "manual"
     },
     "Time of Day writes the time you recorded into the video. While Date and Time Taken is off, timecode starts at zero instead." : {
-      "comment" : "Explains the Timecode row in the video settings (issue #22). Time of Day is a choice of that row, and Date and Time Taken is a switch in Settings; use their translations. Privacy wording: must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Explains the Timecode row in the video settings (issue #22). Time of Day is a choice of that row, and Date and Time Taken is a switch in Settings; use their translations. Privacy wording: must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Time Zone" : {
@@ -2073,7 +2073,7 @@
       "extractionState" : "manual"
     },
     "Time-lapse Saved Unevenly Spaced" : {
-      "comment" : "Title of the banner on the camera when a time-lapse with the Automatic interval was saved with all its frames, not evenly spaced (issue #22). A sentence under it says why. Draft for the Honesty review.",
+      "comment" : "Title of the banner on the camera when a time-lapse with the Automatic interval was saved with all its frames, not evenly spaced (issue #22). A sentence under it says why. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Time-lapse, 1 frame every %@" : {
@@ -2081,11 +2081,11 @@
       "extractionState" : "manual"
     },
     "Time-lapse, automatic interval" : {
-      "comment" : "First value on the camera's video format line while Time-lapse is on and the app chooses how far apart the frames are (issue #22). Keep it short.",
+      "comment" : "First value on the camera's video format line while Time-lapse is on and the app chooses how far apart the frames are (issue #22). Keep it short. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "To change what the next photos hold, open Details in Each File in Settings. The files of this photo stay as they are." : {
-      "comment" : "Footer of Details in This Photo in the photo details. Details in Each File is the name of the Settings page. Draft wording for the Honesty review.",
+      "comment" : "Footer of Details in This Photo in the photo details. Details in Each File is the name of the Settings page. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "To check a file, open it in a Content Credentials checker. Each photo is signed with its own one-time key, so a checker should report the file as unchanged and the signer as unknown or untrusted. Checkers word this differently." : {
@@ -2117,31 +2117,31 @@
       "extractionState" : "manual"
     },
     "Video Not Saved" : {
-      "comment" : "Title of the banner on the camera when a video was recorded but could not be saved (issue #22). A sentence under it says why. Honesty wording: says only that it was not saved.",
+      "comment" : "Title of the banner on the camera when a video was recorded but could not be saved (issue #22). A sentence under it says why. Honesty wording: says only that it was not saved. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Video saved and signed." : {
-      "comment" : "Announced by VoiceOver when a video was added to Photos with a Content Credentials signature (issue #22, string VT25). Honesty wording: says only that it was saved and signed.",
+      "comment" : "Announced by VoiceOver when a video was added to Photos with a Content Credentials signature (issue #22, string VT25). Honesty wording: says only that it was saved and signed. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Video saved to %@ and signed." : {
-      "comment" : "Announced by VoiceOver when a video was saved to an external drive with a Content Credentials signature (issue #251, string VT31). The value is the drive's name. Honesty wording: says only that it was saved and signed. Draft for the Honesty review.",
+      "comment" : "Announced by VoiceOver when a video was saved to an external drive with a Content Credentials signature (issue #251, string VT31). The value is the drive's name. Honesty wording: says only that it was saved and signed. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Video saved to %@." : {
-      "comment" : "Announced by VoiceOver when a video was saved to an external drive (issue #251, string VT31). The value is the drive's name. Draft for the Honesty review.",
+      "comment" : "Announced by VoiceOver when a video was saved to an external drive (issue #251, string VT31). The value is the drive's name. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Video Saved Under Another Name" : {
-      "comment" : "Title of the banner on the camera when a video was saved to an external drive, but the file couldn't get the name chosen under Clip Names (issue #251). A sentence under it says so. Draft for the Honesty review.",
+      "comment" : "Title of the banner on the camera when a video was saved to an external drive, but the file couldn't get the name chosen under Clip Names (issue #251). A sentence under it says so. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Video Saved Without Timecode" : {
-      "comment" : "Title of the banner on the camera when a video was saved but its timecode couldn't be added (issue #22). A sentence under it says so. Draft for the Honesty review.",
+      "comment" : "Title of the banner on the camera when a video was saved but its timecode couldn't be added (issue #22). A sentence under it says so. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Video Saved, Not Signed" : {
-      "comment" : "Title of the banner on the camera when a video was saved without the Content Credentials signature the person asked for (issue #22, string VT26). Honesty wording: never imply the video is signed.",
+      "comment" : "Title of the banner on the camera when a video was saved without the Content Credentials signature the person asked for (issue #22, string VT26). Honesty wording: never imply the video is signed. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Video saved." : {
@@ -2149,7 +2149,7 @@
       "extractionState" : "manual"
     },
     "Videos recorded to a drive are saved only there, not in Photos. Keep the drive connected until the video is saved." : {
-      "comment" : "Explains Record To in the video settings (issue #251, decision V7). Photos is the name of the iOS app. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Explains Record To in the video settings (issue #251, decision V7). Photos is the name of the iOS app. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Viewer status: Not signed" : {
@@ -2301,7 +2301,7 @@
       "extractionState" : "manual"
     },
     "You left the camera. What was recorded is saved." : {
-      "comment" : "Sentence under \"Recording Stopped\": the app left the foreground, and nothing records in the background (issue #22, string VT22).",
+      "comment" : "Sentence under \"Recording Stopped\": the app left the foreground, and nothing records in the background (issue #22, string VT22). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Your Name and Copyright" : {
@@ -2757,7 +2757,7 @@
       "extractionState" : "manual"
     },
     "Adds a cryptographic signature to each photo and video. It lets anyone check that the file hasn't changed since it was signed. The signature names Photivra Nope Camera and its version as the maker. It is not proof: anyone could make a file that says the same." : {
-      "comment" : "Explains the signing switch (issue #139). Photivra Nope Camera is the app's full name; keep it unchanged. \"Cryptographic\" is the first mention of signing on the screen. Must not claim more than the English: the signature shows changes, it doesn't prove who took the photo; it names the app and its version.",
+      "comment" : "Explains the signing switch (issue #139). Photivra Nope Camera is the app's full name; keep it unchanged. \"Cryptographic\" is the first mention of signing on the screen. Must not claim more than the English: the signature shows changes, it doesn't prove who took the photo; it names the app and its version. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "The burst ended because the watch lost its connection." : {
@@ -3011,19 +3011,19 @@
       "extractionState" : "manual"
     },
     "Import picks .cube tables, such as those of DaVinci Resolve. Choose one made for the Log format you record, with Rec. 709 output. The file doesn't say what it was made for, so the app can't check it." : {
-      "comment" : "Footer under Import .cube Tables on Viewfinder Look in Settings (issue #393). .cube is a file name extension; DaVinci Resolve, Log and Rec. 709 are names: keep them unchanged. Must not claim more than the English.",
+      "comment" : "Footer under Import .cube Tables on Viewfinder Look in Settings (issue #393). .cube is a file name extension; DaVinci Resolve, Log and Rec. 709 are names: keep them unchanged. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Preview: %@. Not recorded." : {
-      "comment" : "On the camera's picture while Log video is shown through a color table the person imported: only the picture on the screen is changed (issue #393). The value is the table's name. Must not claim more than the English.",
+      "comment" : "On the camera's picture while Log video is shown through a color table the person imported: only the picture on the screen is changed (issue #393). The value is the table's name. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "This changes only what the camera shows while it records Log. The recording stays as the camera made it." : {
-      "comment" : "Footer under the choices of Viewfinder Look in Settings: the look is only a preview, and is never recorded (issue #393). Must not claim more than the English.",
+      "comment" : "Footer under the choices of Viewfinder Look in Settings: the look is only a preview, and is never recorded (issue #393). Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Normal Contrast converts Apple Log to Rec. 709 and softens the highlights. It is an approximation: an editor may show the video differently." : {
-      "comment" : "Explains Normal Contrast on Viewfinder Look in Settings: the app's own conversion of Apple Log to Rec. 709, for the screen only (issue #22). Highlights are the brightest parts of the picture. Rec. 709 is a name. Must not claim more than the English.",
+      "comment" : "Explains Normal Contrast on Viewfinder Look in Settings: the app's own conversion of Apple Log to Rec. 709, for the screen only (issue #22). Highlights are the brightest parts of the picture. Rec. 709 is a name. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Preview: normal contrast. Not recorded." : {
@@ -3031,7 +3031,7 @@
       "extractionState" : "manual"
     },
     "Taps on your Apple Watch when recording starts, stops or fails. The watch can only tap while Photivra Nope Camera is open on it and your wrist is raised." : {
-      "comment" : "Explains the Watch Haptics switch in Settings (issue #22, string VT37). watchOS plays an app's haptics only while the app is active. Photivra Nope Camera is the app's full name: keep it. Must not claim more than the English.",
+      "comment" : "Explains the Watch Haptics switch in Settings (issue #22, string VT37). watchOS plays an app's haptics only while the app is active. Photivra Nope Camera is the app's full name: keep it. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     }
   },

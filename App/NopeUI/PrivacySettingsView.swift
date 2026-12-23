@@ -105,7 +105,7 @@ struct PrivacySettingsView: View {
                 severity: .warning,
                 sentence: String(
                     localized: "Location access isn't allowed on this device, so photos and videos can't include a location.", table: "Honesty",
-                    bundle: .module, comment: "Shown under the Location switch when a restriction, such as Screen Time, doesn't allow location access. Must not claim more than the English."))
+                    bundle: .module, comment: "Shown under the Location switch when a restriction, such as Screen Time, doesn't allow location access. Must not claim more than the English. Approved by the maintainer, 2026-12-23."))
             .accessibilityIdentifier("settings.details.locationAccess")
         } else {
             NoticeLine(
@@ -113,7 +113,7 @@ struct PrivacySettingsView: View {
                 sentence: String(
                     localized: "Location access is off for nope., so photos and videos can't include a location. To add one, allow location access in Settings.",
                     table: "Honesty", bundle: .module,
-                    comment: "Shown under the Location switch when the person declined location access. Must not claim more than the English."))
+                    comment: "Shown under the Location switch when the person declined location access. Must not claim more than the English. Approved by the maintainer, 2026-12-23."))
             .accessibilityIdentifier("settings.details.locationAccess")
             if let openAppSettings {
                 Button {
@@ -147,7 +147,7 @@ struct PrivacySettingsView: View {
         } footer: {
             Text(
                 "On: each photo and video keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below.", tableName: "Honesty", bundle: .module,
-                comment: "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions and Standard File Tags, which are outside it. Must not claim more than the English. Draft for the Honesty review: it now names videos too (1.3).")
+                comment: "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions and Standard File Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-23: it now names videos too (1.3).")
         }
     }
 
@@ -214,7 +214,7 @@ struct PrivacySettingsView: View {
             explanation: Text(
                 "A copy's name includes the date and time only when the file itself holds them. With this on, every shared copy gets a random name, and the app gives each photo and video it saves to Photos a random name too. Photos may show or keep a name of its own.",
                 tableName: "Honesty", bundle: .module,
-                comment: "Explains the Neutral File Names switch (issue #133, string 292). Photos is the system photo library app. Must not claim more than the English: the app gives the name; Photos may show or keep its own. Draft for the Honesty review."))
+                comment: "Explains the Neutral File Names switch (issue #133, string 292). Photos is the system photo library app. Must not claim more than the English: the app gives the name; Photos may show or keep its own. Approved by the maintainer, 2026-12-23."))
         .settingsRow(.detailsNeutralFileNames)
     }
 

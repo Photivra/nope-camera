@@ -767,7 +767,7 @@ enum SettingsText {
     /// "Always Saved".
     static let alwaysSaved = LocalizedStringResource("Always Saved", table: "Honesty", bundle: bundle, comment: "Section header above the details every photo keeps. Honesty wording: a fluent speaker must review every translation before release.")
     /// "Sign Each File".
-    static let signEachPhoto = LocalizedStringResource("Sign Each File", table: "Honesty", bundle: bundle, comment: "Switch that adds a Content Credentials signature to each photo and video. Honesty wording: a fluent speaker must review every translation before release.")
+    static let signEachPhoto = LocalizedStringResource("Sign Each File", table: "Honesty", bundle: bundle, comment: "Switch that adds a Content Credentials signature to each photo and video. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-23.")
     /// "When Sharing" (string 101).
     static let whenSharing = LocalizedStringResource("When Sharing", bundle: bundle, comment: "Settings › Privacy row, its page title and its Voice Control name: what Share… in the app shares, the file as saved or a copy without optional details (issue #132). A name in the app's Settings. Draft wording for the string review.")
     /// "Neutral File Names" (string 110).

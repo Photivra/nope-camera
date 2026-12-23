@@ -21,13 +21,13 @@ enum VideoTimecodeText {
 
     /// What the timecode says, and what happens while the date detail is off. It describes
     /// `VideoConfig.metadata(appVersion:)`'s `timecodeWithoutDate`; change both together.
-    static let timecodeExplanation = LocalizedStringResource("Time of Day writes the time you recorded into the video. While Date and Time Taken is off, timecode starts at zero instead.", table: "Honesty", bundle: SettingsText.bundle, comment: "Explains the Timecode row in the video settings (issue #22). Time of Day is a choice of that row, and Date and Time Taken is a switch in Settings; use their translations. Privacy wording: must not claim more than the English. Draft for the Honesty review.")
+    static let timecodeExplanation = LocalizedStringResource("Time of Day writes the time you recorded into the video. While Date and Time Taken is off, timecode starts at zero instead.", table: "Honesty", bundle: SettingsText.bundle, comment: "Explains the Timecode row in the video settings (issue #22). Time of Day is a choice of that row, and Date and Time Taken is a switch in Settings; use their translations. Privacy wording: must not claim more than the English. Approved by the maintainer, 2026-12-23.")
 
     /// What Show Timecode changes.
     static let showTimecodeExplanation = Text("In place of the elapsed time, while recording.", bundle: .module, comment: "Explains the Show Timecode switch in the video settings (issue #22).")
 
     /// Where a clip's name goes, and where it doesn't.
-    static let clipNamesExplanation = Text("Names videos recorded to a drive by scene and take. The scene is only in the file's name, never inside the file.", tableName: "Honesty", bundle: .module, comment: "Explains the Clip Names switch in the video settings (issue #22). A drive is an external drive connected to the device. Privacy wording: must not claim more than the English. Draft for the Honesty review.")
+    static let clipNamesExplanation = Text("Names videos recorded to a drive by scene and take. The scene is only in the file's name, never inside the file.", tableName: "Honesty", bundle: .module, comment: "Explains the Clip Names switch in the video settings (issue #22). A drive is an external drive connected to the device. Privacy wording: must not claim more than the English. Approved by the maintainer, 2026-12-23.")
 
     /// A timecode source's name.
     ///

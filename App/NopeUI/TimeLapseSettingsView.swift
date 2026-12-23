@@ -19,7 +19,7 @@ enum TimeLapseText {
     static let explanation = Text(
         "Records single frames, one at each interval, into one video that plays faster than life. It records no sound.",
         tableName: "Honesty", bundle: .module,
-        comment: "Explains the Time-lapse switch in Settings (issue #22, decisions V17 and V36). Must not claim more than the English. Draft for the Honesty review.")
+        comment: "Explains the Time-lapse switch in Settings (issue #22, decisions V17 and V36). Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
 
     /// "Interval".
     static let intervalTitle = LocalizedStringResource(
@@ -62,7 +62,7 @@ enum TimeLapseText {
     static let automaticNote = LocalizedStringResource(
         "Spaces the frames by how long you record. A recording longer than 10 minutes plays for 20 to 50 seconds.",
         table: "Honesty", bundle: SettingsText.bundle,
-        comment: "Under the interval of a time-lapse in Settings while it is Automatic (issue #22). The times follow from how many frames the app keeps. Must not claim more than the English. Draft for the Honesty review.")
+        comment: "Under the interval of a time-lapse in Settings while it is Automatic (issue #22). The times follow from how many frames the app keeps. Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
 
     /// Why Frame Rate is dimmed on the Video page.
     static let frameRateNote = LocalizedStringResource(

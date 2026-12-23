@@ -201,7 +201,7 @@ enum VideoText {
     /// - Returns: Such as "Time-lapse, 1 frame every 2 sec", or "Time-lapse, automatic interval".
     static func name(of timeLapse: TimeLapse, locale: Locale = .current) -> String {
         guard let interval = timeLapse.interval else {
-            return String(localized: "Time-lapse, automatic interval", table: "Honesty", bundle: .module, comment: "First value on the camera's video format line while Time-lapse is on and the app chooses how far apart the frames are (issue #22). Keep it short.")
+            return String(localized: "Time-lapse, automatic interval", table: "Honesty", bundle: .module, comment: "First value on the camera's video format line while Time-lapse is on and the app chooses how far apart the frames are (issue #22). Keep it short. Approved by the maintainer, 2026-12-23.")
         }
         let time = TimeLapseText.interval(interval, locale: locale)
         return String(localized: "Time-lapse, 1 frame every \(time)", table: "Honesty", bundle: .module, comment: "First value on the camera's video format line while Time-lapse is on, such as \"Time-lapse, 1 frame every 2 s\" (issue #22, string VT60). The value is a time, written by the system. Keep it short.")
@@ -282,9 +282,9 @@ enum VideoText {
         switch error {
         case .notRunning, .noFormat, .driveNotConnected, .driveAccessDenied, .startFailed,
             .storageFull where !hasStarted, .driveFull where !hasStarted:
-            String(localized: "Nothing Recorded", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video recording didn't start (issue #22). A sentence under it says why. Honesty wording: says only that nothing was recorded.")
+            String(localized: "Nothing Recorded", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video recording didn't start (issue #22). A sentence under it says why. Honesty wording: says only that nothing was recorded. Approved by the maintainer, 2026-12-23.")
         case .storageFull, .driveFull, .recordingFailed, .metadataNotAllowed, .photosAccessDenied, .saveFailed, .savingUnavailable:
-            String(localized: "Video Not Saved", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was recorded but could not be saved (issue #22). A sentence under it says why. Honesty wording: says only that it was not saved.")
+            String(localized: "Video Not Saved", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was recorded but could not be saved (issue #22). A sentence under it says why. Honesty wording: says only that it was not saved. Approved by the maintainer, 2026-12-23.")
         case .driveDisconnected:
             stoppedTitle
         }
@@ -302,28 +302,28 @@ enum VideoText {
         case .notRunning: CaptureMessages.sentence(for: .notRunning)
         case .startFailed: CaptureMessages.sentence(for: .captureFailed)
         case .noFormat:
-            String(localized: "This lens can't record video.", table: "Honesty", bundle: .module, comment: "Sentence under \"Nothing Recorded\": the lens in use has no video format the app offers (issue #22).")
+            String(localized: "This lens can't record video.", table: "Honesty", bundle: .module, comment: "Sentence under \"Nothing Recorded\": the lens in use has no video format the app offers (issue #22). Approved by the maintainer, 2026-12-23.")
         case .driveNotConnected:
             String(localized: "Drive not connected. Connect it, or choose This iPhone in Record To.", table: "Honesty", bundle: .module, comment: "Sentence under \"Nothing Recorded\", and in Settings under the chosen drive: the external drive chosen for videos isn't connected (issue #251, string VT30). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad.")
         case .driveAccessDenied: ExternalDriveText.accessDenied
         case .driveFull:
-            String(localized: "The drive is full. Free up space on it, or choose This iPhone in Record To.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": the external drive has no room for a video (issue #251). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad. Draft for the Honesty review.")
+            String(localized: "The drive is full. Free up space on it, or choose This iPhone in Record To.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": the external drive has no room for a video (issue #251). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad. Approved by the maintainer, 2026-12-23.")
         case .driveDisconnected:
-            String(localized: "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This iPhone in Record To.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the external drive was disconnected during a recording or before the video was finished, so the app can't say whether the file on it is complete (issue #251, string VT23). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad. Honesty wording: never say that the video is saved. Draft for the Honesty review.")
+            String(localized: "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This iPhone in Record To.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the external drive was disconnected during a recording or before the video was finished, so the app can't say whether the file on it is complete (issue #251, string VT23). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad. Honesty wording: never say that the video is saved. Approved by the maintainer, 2026-12-23.")
         case .storageFull where hasStarted:
             String(localized: "Storage filled up while recording, and the video can't be played. Free up space to record.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": the device's storage became full during a recording, and the camera left no file that can be played (issue #22). Honesty wording: says only that the video can't be played and wasn't saved. Approved by the maintainer, 2026-12-23.")
         case .storageFull:
-            String(localized: "Storage is full. Free up space to record.", table: "Honesty", bundle: .module, comment: "Sentence under \"Nothing Recorded\": the device has no room for a video (issue #22).")
+            String(localized: "Storage is full. Free up space to record.", table: "Honesty", bundle: .module, comment: "Sentence under \"Nothing Recorded\": the device has no room for a video (issue #22). Approved by the maintainer, 2026-12-23.")
         case .recordingFailed:
-            String(localized: "The camera stopped and left no video that can be played.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": the camera reported an error and the file can't be played (issue #22).")
+            String(localized: "The camera stopped and left no video that can be played.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": the camera reported an error and the file can't be played (issue #22). Approved by the maintainer, 2026-12-23.")
         case .metadataNotAllowed:
-            String(localized: "Photivra Nope Camera couldn't confirm that the video holds only the details you chose.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": the finished video held a detail that is not on the privacy list, or couldn't be checked, so the app saved nothing (issue #22). Honesty and privacy wording. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
+            String(localized: "Photivra Nope Camera couldn't confirm that the video holds only the details you chose.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": the finished video held a detail that is not on the privacy list, or couldn't be checked, so the app saved nothing (issue #22). Honesty and privacy wording. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23.")
         case .photosAccessDenied:
-            String(localized: "Photivra Nope Camera isn't allowed to add videos to Photos. You can allow it in the Settings app.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": the person hasn't allowed the app to add to their photo library (issue #22). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
+            String(localized: "Photivra Nope Camera isn't allowed to add videos to Photos. You can allow it in the Settings app.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": the person hasn't allowed the app to add to their photo library (issue #22). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23.")
         case .saveFailed:
-            String(localized: "Photos couldn't add it.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": the photo library reported an error while adding the video (issue #22). Photos is the name of the iOS app.")
+            String(localized: "Photos couldn't add it.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": the photo library reported an error while adding the video (issue #22). Photos is the name of the iOS app. Approved by the maintainer, 2026-12-23.")
         case .savingUnavailable:
-            String(localized: "This version of the app can't save videos.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": this build of the app has no way to save videos, for example a preview (issue #22).")
+            String(localized: "This version of the app can't save videos.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": this build of the app has no way to save videos, for example a preview (issue #22). Approved by the maintainer, 2026-12-23.")
         }
     }
 
@@ -337,19 +337,19 @@ enum VideoText {
         switch end {
         case .person: nil
         case .storageFull where place.drive != nil:
-            String(localized: "The drive is full. What was recorded is saved. Free up space on it to record again.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the external drive ran out of room during the recording (issue #251). Draft for the Honesty review.")
+            String(localized: "The drive is full. What was recorded is saved. Free up space on it to record again.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the external drive ran out of room during the recording (issue #251). Approved by the maintainer, 2026-12-23.")
         case .leftForeground:
-            String(localized: "You left the camera. What was recorded is saved.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the app left the foreground, and nothing records in the background (issue #22, string VT22).")
+            String(localized: "You left the camera. What was recorded is saved.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the app left the foreground, and nothing records in the background (issue #22, string VT22). Approved by the maintainer, 2026-12-23.")
         case .interrupted:
-            String(localized: "Something else used the camera. What was recorded is saved.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": iOS paused the camera, for example for a call or another app (issue #22, string VT22).")
+            String(localized: "Something else used the camera. What was recorded is saved.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": iOS paused the camera, for example for a call or another app (issue #22, string VT22). Approved by the maintainer, 2026-12-23.")
         case .tooHot:
-            String(localized: "The device is too hot. What was recorded is saved. Let it cool before you record again.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the iPhone or iPad became too hot (issue #22, string VT21).")
+            String(localized: "The device is too hot. What was recorded is saved. Let it cool before you record again.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the iPhone or iPad became too hot (issue #22, string VT21). Approved by the maintainer, 2026-12-23.")
         case .storageFull:
-            String(localized: "Storage is full. What was recorded is saved. Free up space to record again.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the device ran out of room during the recording (issue #22, string VT19).")
+            String(localized: "Storage is full. What was recorded is saved. Free up space to record again.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the device ran out of room during the recording (issue #22, string VT19). Approved by the maintainer, 2026-12-23.")
         case .driveDisconnected:
-            String(localized: "The drive was removed. What was recorded is on the drive.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the external drive the video was recorded to was disconnected (issue #22, string VT23).")
+            String(localized: "The drive was removed. What was recorded is on the drive.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the external drive the video was recorded to was disconnected (issue #22, string VT23). Approved by the maintainer, 2026-12-23.")
         case .cameraStopped:
-            String(localized: "The camera stopped by itself. What was recorded is saved.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the camera ended the recording without being asked to (issue #22).")
+            String(localized: "The camera stopped by itself. What was recorded is saved.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the camera ended the recording without being asked to (issue #22). Approved by the maintainer, 2026-12-23.")
         }
     }
 
@@ -362,9 +362,9 @@ enum VideoText {
         switch signature {
         case .off, .signed: nil
         case .noRoom:
-            String(localized: "The video isn't signed: there was no room for the signed copy. Free up space to sign the next one.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without a Content Credentials signature although signing is on: signing writes a second copy of the video, and the device's storage had no room for it (issue #22, string VT26). Honesty wording: never imply the video is signed.")
+            String(localized: "The video isn't signed: there was no room for the signed copy. Free up space to sign the next one.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without a Content Credentials signature although signing is on: signing writes a second copy of the video, and the device's storage had no room for it (issue #22, string VT26). Honesty wording: never imply the video is signed. Approved by the maintainer, 2026-12-23.")
         case .failed:
-            String(localized: "The video isn't signed: the signature couldn't be created.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without a Content Credentials signature although signing is on (issue #22, string VT26). Honesty wording: never imply the video is signed.")
+            String(localized: "The video isn't signed: the signature couldn't be created.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without a Content Credentials signature although signing is on (issue #22, string VT26). Honesty wording: never imply the video is signed. Approved by the maintainer, 2026-12-23.")
         }
     }
 
@@ -384,7 +384,7 @@ enum VideoText {
     /// "The video has no timecode: it couldn't be added.": a video saved without the timecode it
     /// should have.
     static var noTimecode: String {
-        String(localized: "The video has no timecode: it couldn't be added.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without its timecode, for example because there was no room for the copy that adds it (issue #22). The video itself is complete. Draft for the Honesty review.")
+        String(localized: "The video has no timecode: it couldn't be added.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without its timecode, for example because there was no room for the copy that adds it (issue #22). The video itself is complete. Approved by the maintainer, 2026-12-23.")
     }
 
     /// Announced when a video is saved and nothing needs a banner: that it is in Photos, or on which
@@ -399,13 +399,13 @@ enum VideoText {
 
     /// "Recording Stopped", over why.
     static var stoppedTitle: String {
-        String(localized: "Recording Stopped", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video recording ended without the person stopping it (issue #22). Sentences under it say why and what became of the recording.")
+        String(localized: "Recording Stopped", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video recording ended without the person stopping it (issue #22). Sentences under it say why and what became of the recording. Approved by the maintainer, 2026-12-23.")
     }
 
     /// Said of an automatic time-lapse saved with every frame, because the evenly spaced copy
     /// couldn't be made.
     static var unevenTimeLapse: String {
-        String(localized: "The time-lapse isn't evenly spaced: its beginning plays slower than its end. The copy that evens it out couldn't be made.", table: "Honesty", bundle: .module, comment: "Shown after a time-lapse with the Automatic interval was saved with all its frames, for example because there was no room for the evenly spaced copy (issue #22). Draft for the Honesty review.")
+        String(localized: "The time-lapse isn't evenly spaced: its beginning plays slower than its end. The copy that evens it out couldn't be made.", table: "Honesty", bundle: .module, comment: "Shown after a time-lapse with the Automatic interval was saved with all its frames, for example because there was no room for the evenly spaced copy (issue #22). Approved by the maintainer, 2026-12-23.")
     }
 
     /// Announced when a video is saved to Photos and nothing needs a banner (strings VT24 and VT25).
@@ -415,7 +415,7 @@ enum VideoText {
     static func saved(_ signature: RecordingSignature) -> String {
         switch signature {
         case .signed:
-            String(localized: "Video saved and signed.", table: "Honesty", bundle: .module, comment: "Announced by VoiceOver when a video was added to Photos with a Content Credentials signature (issue #22, string VT25). Honesty wording: says only that it was saved and signed.")
+            String(localized: "Video saved and signed.", table: "Honesty", bundle: .module, comment: "Announced by VoiceOver when a video was added to Photos with a Content Credentials signature (issue #22, string VT25). Honesty wording: says only that it was saved and signed. Approved by the maintainer, 2026-12-23.")
         case .off, .failed, .noRoom:
             String(localized: "Video saved.", table: "Honesty", bundle: .module, comment: "Announced by VoiceOver when a video was added to Photos (issue #22, string VT24).")
         }
@@ -455,13 +455,13 @@ struct RecordingNotice: Equatable {
             severity = .warning
             title =
                 end == nil && unsigned == nil && recording.isUnevenlySpaced
-                ? String(localized: "Time-lapse Saved Unevenly Spaced", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a time-lapse with the Automatic interval was saved with all its frames, not evenly spaced (issue #22). A sentence under it says why. Draft for the Honesty review.")
+                ? String(localized: "Time-lapse Saved Unevenly Spaced", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a time-lapse with the Automatic interval was saved with all its frames, not evenly spaced (issue #22). A sentence under it says why. Approved by the maintainer, 2026-12-23.")
                 : end == nil && unsigned == nil && !recording.isMissingTimecode
                 ? ExternalDriveText.otherNameTitle
                 : end == nil && unsigned == nil
-                ? String(localized: "Video Saved Without Timecode", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved but its timecode couldn't be added (issue #22). A sentence under it says so. Draft for the Honesty review.")
+                ? String(localized: "Video Saved Without Timecode", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved but its timecode couldn't be added (issue #22). A sentence under it says so. Approved by the maintainer, 2026-12-23.")
                 : end == nil
-                ? String(localized: "Video Saved, Not Signed", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved without the Content Credentials signature the person asked for (issue #22, string VT26). Honesty wording: never imply the video is signed.")
+                ? String(localized: "Video Saved, Not Signed", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved without the Content Credentials signature the person asked for (issue #22, string VT26). Honesty wording: never imply the video is signed. Approved by the maintainer, 2026-12-23.")
                 : VideoText.stoppedTitle
             // Whole sentences, each complete on its own.
             sentence = [

@@ -112,7 +112,7 @@ extension CameraWarnings {
             explanation = String(
                 localized: "New photos and videos include where they were taken: latitude, longitude and altitude. You can turn Location off under Details in Each File in Settings.",
                 table: "Honesty", bundle: .module,
-                comment: "Explanation of the Location On chip on the camera: new photos include their location. Details in Each File is the name of the app's own settings page; use its translation. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.")
+                comment: "Explanation of the Location On chip on the camera: new photos include their location. Details in Each File is the name of the app's own settings page; use its translation. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-23.")
         } else {
             explanation = String(
                 localized: "Location is on, but location access is off, so photos are saved without a location.", table: "Honesty",

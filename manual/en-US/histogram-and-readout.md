@@ -18,7 +18,7 @@ on.
 
 ## Histogram {#histogram}
 
-{ui:Shows the brightness of the processed live preview, not of the RAW.}
+{ui:Shows the brightness of the processed live preview, not of the RAW. For Apple Log video, it shows the Log signal as recorded.}
 It reads **{ui:Preview}** under the graph, and **{ui:Highlights clipped}** or
 **{ui:Shadows clipped}** when part of the preview is pure white or pure black.
 

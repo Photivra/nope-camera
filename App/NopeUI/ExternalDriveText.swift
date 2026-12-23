@@ -90,13 +90,13 @@ enum ExternalDriveText {
     /// - Returns: The sentence.
     static func saved(to drive: ExternalDrive, isSigned: Bool) -> String {
         isSigned
-            ? String(localized: "Video saved to \(name(of: drive)) and signed.", table: "Honesty", bundle: .module, comment: "Announced by VoiceOver when a video was saved to an external drive with a Content Credentials signature (issue #251, string VT31). The value is the drive's name. Honesty wording: says only that it was saved and signed. Draft for the Honesty review.")
-            : String(localized: "Video saved to \(name(of: drive)).", table: "Honesty", bundle: .module, comment: "Announced by VoiceOver when a video was saved to an external drive (issue #251, string VT31). The value is the drive's name. Draft for the Honesty review.")
+            ? String(localized: "Video saved to \(name(of: drive)) and signed.", table: "Honesty", bundle: .module, comment: "Announced by VoiceOver when a video was saved to an external drive with a Content Credentials signature (issue #251, string VT31). The value is the drive's name. Honesty wording: says only that it was saved and signed. Approved by the maintainer, 2026-12-23.")
+            : String(localized: "Video saved to \(name(of: drive)).", table: "Honesty", bundle: .module, comment: "Announced by VoiceOver when a video was saved to an external drive (issue #251, string VT31). The value is the drive's name. Approved by the maintainer, 2026-12-23.")
     }
 
     /// "Video Saved Under Another Name".
     static var otherNameTitle: String {
-        String(localized: "Video Saved Under Another Name", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved to an external drive, but the file couldn't get the name chosen under Clip Names (issue #251). A sentence under it says so. Draft for the Honesty review.")
+        String(localized: "Video Saved Under Another Name", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved to an external drive, but the file couldn't get the name chosen under Clip Names (issue #251). A sentence under it says so. Approved by the maintainer, 2026-12-23.")
     }
 
     /// That a file couldn't get the person's clip name. The file's name isn't shown: no interface text
@@ -106,7 +106,7 @@ enum ExternalDriveText {
     /// - Returns: The sentence, or `nil` when it has the name or none was asked for.
     static func otherName(_ place: SavedRecordingPlace) -> String? {
         guard place.isMissingClipName else { return nil }
-        return String(localized: "The file couldn't get its clip name. It has the name the device gave it.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved to an external drive, when iOS refused the name chosen under Clip Names (issue #251). Never show the file's name. Draft for the Honesty review.")
+        return String(localized: "The file couldn't get its clip name. It has the name the device gave it.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved to an external drive, when iOS refused the name chosen under Clip Names (issue #251). Never show the file's name. Approved by the maintainer, 2026-12-23.")
     }
 
     /// That the app may not use drives (string VT69).
@@ -133,7 +133,7 @@ enum ExternalDriveText {
 
     /// Where a recording to a drive is kept, and what stays there when a drive is removed.
     static var explanation: Text {
-        Text("Videos recorded to a drive are saved only there, not in Photos. Keep the drive connected until the video is saved.", tableName: "Honesty", bundle: .module, comment: "Explains Record To in the video settings (issue #251, decision V7). Photos is the name of the iOS app. Must not claim more than the English. Draft for the Honesty review.")
+        Text("Videos recorded to a drive are saved only there, not in Photos. Keep the drive connected until the video is saved.", tableName: "Honesty", bundle: .module, comment: "Explains Record To in the video settings (issue #251, decision V7). Photos is the name of the iOS app. Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
     }
 }
 

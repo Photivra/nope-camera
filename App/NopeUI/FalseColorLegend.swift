@@ -130,13 +130,13 @@ enum FalseColorText {
     /// "Approximate · other areas in gray": the legend's last line while the camera records Log or
     /// ProRes RAW, whose bands are worked out from a curve (string VT58, Honesty).
     static var approximateCaption: LocalizedStringResource {
-        LocalizedStringResource("Approximate · other areas in gray", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Last line of the false-color legend while the camera records Apple Log or ProRes RAW video: the bands are not exact, and brightness outside the six bands is shown in gray (issue #22, string VT58). Must not claim more than the English.")
+        LocalizedStringResource("Approximate · other areas in gray", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Last line of the false-color legend while the camera records Apple Log or ProRes RAW video: the bands are not exact, and brightness outside the six bands is shown in gray (issue #22, string VT58). Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
     }
 
     /// "Approximate · other areas plain": ``approximateCaption`` in Night Mode (string VT58, its
     /// Night Mode variant, Honesty).
     static var approximateNightCaption: LocalizedStringResource {
-        LocalizedStringResource("Approximate · other areas plain", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Last line of the false-color legend in Night Mode while the camera records Apple Log or ProRes RAW video: the bands are not exact, and brightness outside the six bands is shown plain, without a pattern (issue #22, string VT58). Must not claim more than the English.")
+        LocalizedStringResource("Approximate · other areas plain", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Last line of the false-color legend in Night Mode while the camera records Apple Log or ProRes RAW video: the bands are not exact, and brightness outside the six bands is shown plain, without a pattern (issue #22, string VT58). Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
     }
 
     /// The legend's last line.

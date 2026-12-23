@@ -94,12 +94,12 @@ enum SoundText {
 
     /// A Bluetooth microphone's note.
     static var bluetoothQuality: Text {
-        Text("Bluetooth: lower sound quality", tableName: "Honesty", bundle: .module, comment: "Under the name of a Bluetooth microphone in Settings › Video › Microphone: it records in lower quality than the device's own microphones.")
+        Text("Bluetooth: lower sound quality", tableName: "Honesty", bundle: .module, comment: "Under the name of a Bluetooth microphone in Settings › Video › Microphone: it records in lower quality than the device's own microphones. Approved by the maintainer, 2026-12-23.")
     }
 
     /// Said while the chosen microphone is gone.
     static var missing: Text {
-        Text("The microphone you chose isn't connected. Until it is, iOS chooses one.", tableName: "Honesty", bundle: .module, comment: "In Settings › Video › Microphone, while the chosen microphone isn't connected: another one records.")
+        Text("The microphone you chose isn't connected. Until it is, iOS chooses one.", tableName: "Honesty", bundle: .module, comment: "In Settings › Video › Microphone, while the chosen microphone isn't connected: another one records. Approved by the maintainer, 2026-12-23.")
     }
 
     /// Said while the microphones aren't known.
@@ -114,7 +114,7 @@ enum SoundText {
 
     /// What the gain does to the file.
     static var inputGainNote: Text {
-        Text("Input gain makes the recorded sound louder or quieter. It changes the file.", tableName: "Honesty", bundle: .module, comment: "Explanation of Input Gain in Settings › Video › Microphone. Honesty wording: it must say that the file changes.")
+        Text("Input gain makes the recorded sound louder or quieter. It changes the file.", tableName: "Honesty", bundle: .module, comment: "Explanation of Input Gain in Settings › Video › Microphone. Honesty wording: it must say that the file changes. Approved by the maintainer, 2026-12-23.")
     }
 
     /// Gives the gain back to the microphone.

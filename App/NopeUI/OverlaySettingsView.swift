@@ -196,7 +196,7 @@ struct LiveAidToggles: View {
         Toggle(isOn: Binding(get: { options.showsHistogram }, set: { settings.setShowsHistogram($0) })) {
             SettingLabel(
                 title: Text("Histogram", bundle: .module, comment: "Name of the live brightness histogram over the picture, and of its switch."),
-                explanation: Text("Shows the brightness of the processed live preview, not of the RAW.", tableName: "Honesty", bundle: .module, comment: "Explains the Histogram switch. RAW is a file format name. Must not claim more than the English."))
+                explanation: Text("Shows the brightness of the processed live preview, not of the RAW. For Apple Log video, it shows the Log signal as recorded.", tableName: "Honesty", bundle: .module, comment: "Explains the Histogram switch. RAW is a file format name; Apple Log is Apple's name, and Log is the usual term in film making: keep them. Must not claim more than the English. Approved by the maintainer, 2026-12-23. The second sentence stays only if a check on a device confirms it (docs/TESTING.md, Live aids in Video on a device, 3)."))
         }
         .settingsRow(.overlaysHistogram)
         Toggle(isOn: Binding(get: { options.showsLiveReadout }, set: { settings.setShowsLiveReadout($0) })) {

@@ -74,7 +74,7 @@ struct MetadataItemsSection: View {
         } header: {
             Text("Details in This Photo", tableName: "Honesty", bundle: .module, comment: "Heading in the photo details: which metadata details the saved files hold and which they don't. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         } footer: {
-            Text("To change what the next photos hold, open Details in Each File in Settings. The files of this photo stay as they are.", tableName: "Honesty", bundle: .module, comment: "Footer of Details in This Photo in the photo details. Details in Each File is the name of the Settings page. Draft wording for the Honesty review.")
+            Text("To change what the next photos hold, open Details in Each File in Settings. The files of this photo stay as they are.", tableName: "Honesty", bundle: .module, comment: "Footer of Details in This Photo in the photo details. Details in Each File is the name of the Settings page. Approved by the maintainer, 2026-12-23.")
         }
     }
 
