@@ -130,48 +130,91 @@ struct VideoLensRowLayout: Layout {
 
 /// The format line, in the shooting modes' place in Video (docs/design/release-1.3.md, section 3):
 /// what the camera is configured to record, from `VideoModel.plan`, so it always agrees with the
-/// file. It wraps rather than truncating.
+/// file, and about how much time the free space holds. It wraps rather than truncating.
+///
+/// A tap opens Settings at the Format page. While a recording is under way, when the format can't
+/// change, it is only text.
 struct VideoFormatLine: View {
-    /// What the camera is configured to record, or `nil` before it runs.
-    let plan: VideoPlan?
+    /// The camera.
+    let model: CameraModel
 
     /// Whether it lies on the picture, on a backing of its own.
     let isOnPicture: Bool
 
+    /// Opens Settings, or `nil` where it can't be opened.
+    @Environment(\.openSettingsAt) private var openSettingsAt
+
     /// Creates the line.
     ///
     /// - Parameters:
-    ///   - plan: What the camera is configured to record, or `nil`.
+    ///   - model: The camera.
     ///   - isOnPicture: Whether it lies on the picture.
-    init(plan: VideoPlan?, isOnPicture: Bool = false) {
-        self.plan = plan
+    init(model: CameraModel, isOnPicture: Bool = false) {
+        self.model = model
         self.isOnPicture = isOnPicture
     }
 
+    /// The seconds between two readings of the time left while recording: it is shown in minutes.
+    private static let refreshInterval: TimeInterval = 15
+
     /// The line, or nothing before the camera runs.
     var body: some View {
-        if let plan {
-            if isOnPicture {
-                line(plan)
-                    .padding(.horizontal, NopeSpace.s)
-                    .frame(minHeight: NopeSize.pill)
-                    .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
+        if let plan = model.video.plan {
+            if case .recording = model.video.state {
+                // The tick runs only while recording (AGENTS.md, "Battery").
+                TimelineView(.periodic(from: .now, by: Self.refreshInterval)) { _ in
+                    line(plan)
+                }
+            } else if let openSettingsAt, !model.video.state.isActive {
+                Button {
+                    openSettingsAt(.videoFormat)
+                } label: {
+                    line(plan)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(VideoText.formatLineHint)
+                .accessibilityIdentifier(Self.identifier)
             } else {
                 line(plan)
             }
         }
     }
 
-    /// The line's text.
+    /// The line's accessibility identifier.
+    static let identifier = "videoFormatLine"
+
+    /// The line's text, on its backing where it lies on the picture, in a 44-point target.
     ///
     /// - Parameter plan: What the camera is configured to record.
     private func line(_ plan: VideoPlan) -> some View {
-        Text(verbatim: VideoText.formatLine(plan))
+        Text(verbatim: VideoText.formatLine(plan, secondsLeft: model.recordingSecondsLeft(at: .now)))
             .font(NopeFont.status)
             .foregroundStyle(NopeColor.label)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
-            .accessibilityIdentifier("videoFormatLine")
+            .modifier(VideoFormatLineBacking(isShown: isOnPicture))
+            .nopeHitTarget()
+            .accessibilityIdentifier(Self.identifier)
+    }
+}
+
+/// The solid backing of ``VideoFormatLine`` on the picture.
+private struct VideoFormatLineBacking: ViewModifier {
+    /// Whether the line has the backing.
+    let isShown: Bool
+
+    /// The content, on its backing or as it is.
+    ///
+    /// - Parameter content: The line.
+    func body(content: Content) -> some View {
+        if isShown {
+            content
+                .padding(.horizontal, NopeSpace.s)
+                .frame(minHeight: NopeSize.pill)
+                .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
+        } else {
+            content
+        }
     }
 }
 
