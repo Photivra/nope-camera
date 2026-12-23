@@ -432,7 +432,8 @@ struct CameraReadyView: View {
                     settings: settings, format: format,
                     deviceSupportsBayerRAW: model.capabilities?.supportsBayerRAW ?? true,
                     distortionCorrection: model.selectedLensDistortionCorrection ?? .notSwitchable,
-                    appliesPictureStyle: model.saveSettings.pictureStyle != nil,
+                    // The note is about the copies, so not with the RAW alone.
+                    appliesPictureStyle: settings.savesDevelopedFormat && model.saveSettings.pictureStyle != nil,
                     savesStyleInRAW: model.savesStyleInRAW)
                     .nightModeStyle(isNightMode)
                     .frame(idealWidth: 420, idealHeight: 560)
