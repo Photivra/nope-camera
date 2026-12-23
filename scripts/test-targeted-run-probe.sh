@@ -20,7 +20,7 @@ printf 'tests App/NopeAppUITests/* @self\nfull *\n' >"$repo/scripts/affected-tes
 echo "struct App {}" >"$repo/App/NopeApp/App.swift"
 printf 'final class ViewerUITests: XCTestCase {\n    func testCloses() { XCTAssert(false) }\n}\n' >"$repo/App/NopeAppUITests/ViewerUITests.swift"
 g() { git -C "$repo" -c user.name=t -c user.email=t@example.invalid "$@"; }
-g init -q; g add -A; g commit -qm base
+g init -q -b start; g add -A; g commit -qm base
 base=$(g rev-parse HEAD)
 sed -i.orig 's/false/true/' "$repo/App/NopeAppUITests/ViewerUITests.swift"; rm -f "$repo/App/NopeAppUITests/"*.orig
 g commit -qam fix

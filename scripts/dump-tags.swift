@@ -558,7 +558,7 @@ func locationRedactionFailures() -> [String] {
     let url = folder.appendingPathComponent("location.jpg")
     let metadata = CGImageMetadataCreateMutable()
     let values = [
-        ("exif:GPSLatitude", "12,34.5N"), ("exif:GPSLongitude", "98,76.5W"),
+        ("exif:GPSLatitude", "12,34.5N"), ("exif:GPSLongitude", "98,45.5W"),
         ("photoshop:City", "Testville"), ("photoshop:Country", "Testland"), ("tiff:Make", "TestMaker"),
     ]
     guard (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil,
