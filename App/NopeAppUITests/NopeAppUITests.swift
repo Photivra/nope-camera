@@ -89,8 +89,15 @@ final class NopeAppUITests: XCTestCase {
     /// predicate that queries the app from inside the waiter stalled the test runner on CI.
     @MainActor
     func rotate(_ app: XCUIApplication, to orientation: UIDeviceOrientation, file: StaticString = #filePath, line: UInt = #line) {
+        let previous = XCUIDevice.shared.orientation
         XCUIDevice.shared.orientation = orientation
         if isPad {
+            // From one landscape to the other the window keeps its shape, so nothing below shows
+            // that the turn has begun: two equal readings taken before it passed for a still
+            // layout, and the frames were read mid-turn. The turn gets this long to begin.
+            if previous.isLandscape, orientation.isLandscape, previous != orientation {
+                Thread.sleep(forTimeInterval: 0.5)
+            }
             let window = app.windows.firstMatch
             let shaped = waitUntil(timeout: .seconds(10)) {
                 let frame = window.frame
