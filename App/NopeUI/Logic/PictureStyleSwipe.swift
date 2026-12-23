@@ -50,17 +50,6 @@ enum PictureStyleSwipe: Equatable {
         return .choose(library.step(step, from: current))
     }
 
-    /// Whether Picture Styles says that the chosen style isn't used: a style is chosen while only
-    /// the RAW is saved, which a style never changes (PS2; the maintainer's decision of
-    /// 2026-12-23).
-    ///
-    /// - Parameters:
-    ///   - chosen: The chosen style, or `nil` for None.
-    ///   - savesCopy: Whether a HEIF or JPEG copy is saved.
-    /// - Returns: Whether to show the note.
-    static func showsRAWOnlyNote(chosen: PictureStyleID?, savesCopy: Bool) -> Bool {
-        chosen != nil && !savesCopy
-    }
 }
 
 /// Which picture style name the format status shows (issue #362).

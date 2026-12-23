@@ -67,8 +67,8 @@ struct ChoosePictureStyleIntent: AppIntent {
             if chosen != nil, !settings.savesDevelopedFormat {
                 return AssistantAnswer(
                     LocalizedStringResource(
-                        "Only RAW is saved, so the style isn't used. Add HEIF or JPEG in Formats.",
-                        comment: "Siri's answer after nope. chose a picture style while only the RAW file is saved: a style changes only the HEIF and JPEG copies, and applies once one is added. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list in Settings. Must not claim more than the English. Approved by the maintainer, 2026-12-23."))
+                        "Only RAW is saved, so picture styles aren't used. Add HEIF or JPEG in Formats.",
+                        comment: "Siri's answer after nope. chose a picture style while only the RAW file is saved: a style changes only the HEIF and JPEG copies, so none is used until one is added. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list in Settings. Must not claim more than the English. Approved by the maintainer, 2026-12-23."))
             }
             return AssistantAnswer(
                 chosen == nil

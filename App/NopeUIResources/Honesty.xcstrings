@@ -854,8 +854,8 @@
       "comment" : "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions and Standard File Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
-    "Only RAW is saved, so the style isn't used. Add HEIF or JPEG in Formats." : {
-      "comment" : "Shown on the Picture Styles page under the style picker while a style is chosen and only the RAW file is saved: a style changes only the HEIF and JPEG copies. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
+    "Only RAW is saved, so picture styles aren't used. Add HEIF or JPEG in Formats." : {
+      "comment" : "Shown at the top of the Picture Styles page while only the RAW file is saved: a style changes only the HEIF and JPEG copies, so the camera uses none. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera asks to add photos, never to read them. With that permission, iOS doesn't let the app see or change what is in your library. The small pictures the app shows of the photos you just took are kept in memory only, until the app closes. So each time the app opens, the Last Photo spot starts with a button that opens the Photos app." : {

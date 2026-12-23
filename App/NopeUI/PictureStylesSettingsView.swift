@@ -82,6 +82,14 @@ struct PictureStylesSettingsView: View {
     /// The form.
     var body: some View {
         NopeForm {
+            // With only the RAW saved the camera has no styles: say so first, with or without
+            // styles (the maintainer's request of 2026-12-23).
+            if !settings.savesDevelopedFormat {
+                Section {
+                    Text(PictureStyleHintCard.rawOnlyMessage)
+                        .accessibilityIdentifier("settings.pictureStyles.rawOnly")
+                }
+            }
             // Nothing to choose until a style is imported (the maintainer's request of 2026-12-22).
             if !styles.library.styles.isEmpty { inUseSection }
             stylesSection
@@ -159,13 +167,7 @@ struct PictureStylesSettingsView: View {
             PictureStylePicker(settings: settings, styles: styles)
                 .settingsContainerRow(.pictureStyleInUse)
         } footer: {
-            VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                if PictureStyleSwipe.showsRAWOnlyNote(chosen: settings.save.chosenPictureStyle, savesCopy: settings.savesDevelopedFormat) {
-                    Text(PictureStyleHintCard.rawOnlyMessage)
-                        .accessibilityIdentifier("settings.pictureStyles.rawOnly")
-                }
-                Text("Swipe left or right on the camera to change the style. Only the HEIF and JPEG copies are styled; the RAW is never changed.", tableName: "Honesty", bundle: .module, comment: "Footer under the picture style picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Approved by the maintainer, 2026-12-21.")
-            }
+            Text("Swipe left or right on the camera to change the style. Only the HEIF and JPEG copies are styled; the RAW is never changed.", tableName: "Honesty", bundle: .module, comment: "Footer under the picture style picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Approved by the maintainer, 2026-12-21.")
         }
     }
 
