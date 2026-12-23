@@ -31,7 +31,7 @@ struct VideoSettingsRowsTests {
         #expect(
             Self.shown(Self.choices()) == [
                 [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoTimecode],
-                [.videoSound, .videoMicrophone, .videoMonitoring], [.videoTimeLapse],
+                [.videoSound, .videoMicrophone, .videoMonitoring], [.videoFinishSavingWhileLocked], [.videoTimeLapse],
                 [.videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame], [.videoWatchHaptics],
             ])
     }
@@ -65,7 +65,7 @@ struct VideoSettingsRowsTests {
     /// Record To and Clip Names are only for a device that can record to a drive (issue #251).
     @Test func whereItIsSavedNeedsADevicesDrives() {
         let video = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true, offersDrives: true)
-        #expect(VideoSettingsRows.rows(in: .whereItIsSaved, availability: video) == [.videoRecordTo, .videoClipNames])
+        #expect(VideoSettingsRows.rows(in: .whereItIsSaved, availability: video) == [.videoRecordTo, .videoClipNames, .videoFinishSavingWhileLocked])
         for (word, id) in [("SSD", SettingsID.videoRecordTo), ("take", .videoClipNames)] {
             #expect(SettingsSearch.settings(matching: word, availability: video).contains(id))
         }
@@ -107,7 +107,7 @@ struct VideoSettingsRowsTests {
         for (word, id) in [
             ("ProRes", SettingsID.videoFormat), ("4K", .videoResolution), ("fps", .videoFrameRate), ("shake", .videoStabilization),
             ("audio", .videoSound), ("Bluetooth", .videoMicrophone), ("headphone", .videoMonitoring), ("tally", .videoRedFrame),
-            ("vibration", .videoWatchHaptics), ("timelapse", .videoTimeLapse), ("slow motion", .videoFrameRate),
+            ("vibration", .videoWatchHaptics), ("lock", .videoFinishSavingWhileLocked), ("timelapse", .videoTimeLapse), ("slow motion", .videoFrameRate),
             ("letterbox", .videoFrameGuides), ("false colour", .videoFalseColor),
             ("time code", .videoTimecode), ("sync", .videoShowTimecode), ("movie", .video),
         ] {

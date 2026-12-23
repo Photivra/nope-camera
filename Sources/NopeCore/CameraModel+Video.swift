@@ -228,7 +228,7 @@ extension CameraModel {
         do throws(RecordingError) {
             let file = try await video.newRecordingFile()
             video.secondsLeftAtStart = estimatedRecordingSeconds
-            try await backend.startRecording(metadata: details.items, to: file)
+            try await backend.startRecording(metadata: details.items, to: file, readableWhileLocked: video.settings.finishesSavingWhileLocked)
         } catch {
             if video.driveFile != nil { await video.readDrives() }
             video.didFailToStart(error)

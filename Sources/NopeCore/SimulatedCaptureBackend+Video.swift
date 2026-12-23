@@ -41,8 +41,9 @@ extension SimulatedCaptureBackend {
     /// - Parameters:
     ///   - metadata: Unused.
     ///   - file: Where ``stopRecording()`` writes, or `nil` for a new temporary file.
+    ///   - readableWhileLocked: Unused.
     /// - Throws: ``recordingError``.
-    public func startRecording(metadata: [MovieMetadataItem], to file: URL?) async throws(RecordingError) {
+    public func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool) async throws(RecordingError) {
         if let recordingError { throw recordingError }
         recordingFile.withLock { $0 = file }
     }

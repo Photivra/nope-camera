@@ -7276,6 +7276,19 @@ Not run yet: every line is an open question or an assumption until it is (spikes
    records them.
 10. **Energy** in Video with Sound on, with and without monitoring.
 
+## Saving a video while the device locks (issue #22)
+
+Not run yet (check VS4 of the 1.3.0 plan). On an iPhone with a passcode, with a timecode and Sign Each
+File on, so that the save copies the file twice:
+
+1. **Finish Saving While Locked on.** Record about a minute, stop, and lock the phone at once. Unlock
+   it after a minute: the video is in Photos and signed. Repeat by locking while it records, which ends
+   the recording. Then repeat with a recording too long to be saved in the time iOS gives, and note what
+   the camera says and what is in Photos after unlocking.
+2. **Off.** The same: note whether the video is saved, saved after unlocking, or lost, and that the
+   camera says so.
+3. In both, the container scan after the next launch shows nothing left behind.
+
 ### External drives (issue #251, to be run)
 
 Not run yet: every line is an open question or an assumption until it is (checks VS4, VS6 and VD3 of
@@ -7369,9 +7382,10 @@ plan). Use an iPhone with the app in Video.
 
 ### Container scan (issue #135)
 
-Photivra Nope Camera writes temporary files in three folders of its own inside its temporary
+Photivra Nope Camera writes temporary files in four folders of its own inside its temporary
 directory, `tmp/NopeStaging` (the second file of a RAW pair while Photos adds it),
-`tmp/NopeShare` (copies handed to the share sheet) and `tmp/NopeRecording` (a video while it is
+`tmp/NopeShare` (copies handed to the share sheet), and `tmp/NopeRecordingWhileLocked` or, with
+Finish Saving While Locked off, `tmp/NopeRecording` (a video while it is
 recorded, checked and saved). The app and the Lock Screen camera empty them
 at launch, before the camera starts (`TemporaryFiles.sweep()`), and delete the files Photivra
 Nope Camera 1.0.0 staged in `tmp` itself. `LeftBehindTests` covers the folders, the sweep and a

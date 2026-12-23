@@ -124,6 +124,10 @@ public struct VideoSettings: Equatable, Sendable {
     /// Whether a recording with a picture style also saves the unmodified one, as a second file
     /// (decision V11).
     public var alsoSavesUnmodified = false
+    /// Whether a recording's temporary file on the device stays readable to the app once the device
+    /// locks, so that its save can go on then. While `false`, a recording still being saved when the
+    /// device locks may be lost. ``neutral`` is `false`, the more private choice.
+    public var finishesSavingWhileLocked = false
     /// What the timecode counts from.
     public var timecode = TimecodeSource.timeOfDay
     /// Whether the camera shows the timecode in place of the elapsed time.
@@ -284,6 +288,8 @@ extension VideoSettings: Codable {
         case driveID
         /// ``VideoSettings/alsoSavesUnmodified``.
         case alsoSavesUnmodified
+        /// ``VideoSettings/finishesSavingWhileLocked``.
+        case finishesSavingWhileLocked
         /// ``VideoSettings/timecode``.
         case timecode
         /// ``VideoSettings/showsTimecode``.
@@ -357,6 +363,7 @@ extension VideoSettings: Codable {
         monitorVolume = value(.monitorVolume, base.monitorVolume)
         driveID = value(.driveID, base.driveID)
         alsoSavesUnmodified = value(.alsoSavesUnmodified, base.alsoSavesUnmodified)
+        finishesSavingWhileLocked = value(.finishesSavingWhileLocked, base.finishesSavingWhileLocked)
         timecode = value(.timecode, base.timecode)
         showsTimecode = value(.showsTimecode, base.showsTimecode)
         slowMotionPlayback = value(.slowMotionPlayback, base.slowMotionPlayback)
@@ -394,6 +401,7 @@ extension VideoSettings: Codable {
         try values.encode(monitorVolume, forKey: .monitorVolume)
         try values.encode(driveID, forKey: .driveID)
         try values.encode(alsoSavesUnmodified, forKey: .alsoSavesUnmodified)
+        try values.encode(finishesSavingWhileLocked, forKey: .finishesSavingWhileLocked)
         try values.encode(timecode, forKey: .timecode)
         try values.encode(showsTimecode, forKey: .showsTimecode)
         try values.encode(slowMotionPlayback, forKey: .slowMotionPlayback)

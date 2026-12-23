@@ -35,10 +35,11 @@ struct LeftBehindTests {
         let root = try Self.root()
         defer { try? FileManager.default.removeItem(at: root) }
         let files = TemporaryFiles(root: root)
-        #expect(TemporaryFiles.Folder.allCases == [.staging, .share, .recording])
+        #expect(TemporaryFiles.Folder.allCases == [.staging, .share, .recording, .recordingWhileLocked])
         #expect(files.url(of: .staging).lastPathComponent == "NopeStaging")
         #expect(files.url(of: .share).lastPathComponent == "NopeShare")
         #expect(files.url(of: .recording).lastPathComponent == "NopeRecording")
+        #expect(files.url(of: .recordingWhileLocked).lastPathComponent == "NopeRecordingWhileLocked")
         for folder in TemporaryFiles.Folder.allCases {
             #expect(files.url(of: folder).deletingLastPathComponent().standardizedFileURL == root.standardizedFileURL)
         }
@@ -54,11 +55,12 @@ struct LeftBehindTests {
 
     /// The staging folder can be written while the device is locked (a RAW pair from the Lock
     /// Screen camera); the share folder has complete protection; a recording can be finished once the
-    /// screen has locked.
+    /// screen has locked, and read back then where the person lets a save go on.
     @Test func eachFolderHasItsProtection() throws {
         #expect(TemporaryFiles.Folder.staging.protection == .completeUntilFirstUserAuthentication)
         #expect(TemporaryFiles.Folder.share.protection == .complete)
-        #expect(TemporaryFiles.Folder.recording.protection == .completeUnlessOpen)
+        #expect(TemporaryFiles.Folder.recording(readableWhileLocked: false).protection == .completeUnlessOpen)
+        #expect(TemporaryFiles.Folder.recording(readableWhileLocked: true).protection == .completeUntilFirstUserAuthentication)
         let root = try Self.root()
         defer { try? FileManager.default.removeItem(at: root) }
         let files = TemporaryFiles(root: root)
@@ -180,7 +182,7 @@ struct LeftBehindTests {
         for name in others { #expect(remaining.contains(name)) }
         #expect(remaining.contains("NopeStaging"))
         #expect(remaining.contains("NopeShare"))
-        #expect(remaining.contains("NopeRecording"))
+        #expect(remaining.contains("NopeRecording") && remaining.contains("NopeRecordingWhileLocked"))
     }
 
     @Test func only100sStagedFilesCountAsLegacy() throws {

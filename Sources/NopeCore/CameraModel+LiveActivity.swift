@@ -2,11 +2,13 @@ import Foundation
 
 /// What the Live Activity shows (issue #64): see ``LiveActivityCoordinator``.
 extension CameraModel {
-    /// Whether photos are being taken or saved: a photo, single photos still waiting in
+    /// Whether photos or a video are being taken or saved: a recording and its save, a photo, single photos still waiting in
     /// ``saveQueue`` (also after an earlier one's result), a bracket, a burst or astro frames that
     /// aren't paused. When the app leaves the foreground then, it asks iOS for time to finish
     /// saving them (``BackgroundTimeRequesting``); a paused astro run has saved every frame taken.
     @_spi(NopeInternals) public var isFinishingPhotos: Bool {
+        // Leaving the app ends a recording, and what was recorded is then checked, signed and saved.
+        if video.state.isActive || video.state == .saving { return true }
         guard !astro.isPaused, bracketing.progress?.isPaused != true else { return false }
         return captureStatus == .capturing || captureStatus == .saving || !saveQueue.isEmpty || drive.burstProgress != nil
             || astro.isRunning

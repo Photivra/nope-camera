@@ -1184,7 +1184,7 @@ line shows it, and the file is made with it.
 ```
  CameraModel ── VideoRequest(lens, plan) ──► VideoCaptureBackend
    │                                          AVFoundationCaptureBackend / SystemVideo
-   │                                          (AVCaptureMovieFileOutput, tmp/NopeRecording or a drive)
+   │                                          (AVCaptureMovieFileOutput, a temporary folder or a drive)
    ▼
  recordingFinished(RecordedMovie) ──► RecordingSaver (NopeCore)
    1. MovieReader reads every box of the file; MovieAllowlist, from the recording's

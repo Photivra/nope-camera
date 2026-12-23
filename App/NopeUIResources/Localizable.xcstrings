@@ -580,6 +580,10 @@
       "comment" : "Stands for the name of a connected external drive that has none (issue #251).",
       "extractionState" : "manual"
     },
+    "Finish Saving While Locked" : {
+      "comment" : "Switch on the Video page in Settings and its Voice Control name: when the device locks, a video that is still being saved can finish (issue #22).",
+      "extractionState" : "manual"
+    },
     "Format" : {
       "comment" : "Live readout line in Video: what is recorded, such as Apple Log · ProRes · 4K · 30 fps (issue #22).",
       "extractionState" : "manual"
@@ -1180,6 +1184,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "false colour, exposure, brightness, colors, bands, legend, middle gray, highlights, shadows"
+          }
+        }
+      }
+    },
+    "Search keywords: Finish Saving While Locked" : {
+      "comment" : "Settings search keywords for Finish Saving While Locked, separated by commas. Not shown on screen (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, lock, screen, protection, privacy, background, save"
           }
         }
       }

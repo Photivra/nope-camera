@@ -21,6 +21,7 @@ struct VideoSettingsTests {
         video.monitorVolume = 0.25
         video.driveID = "drive"
         video.alsoSavesUnmodified = true
+        video.finishesSavingWhileLocked = true
         video.timecode = .fromZero
         video.showsTimecode = true
         video.slowMotionPlayback = .markedAsSlowMotion

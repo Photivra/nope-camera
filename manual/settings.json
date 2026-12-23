@@ -315,6 +315,10 @@
     "title": "Clip Names",
     "place": "Camera › Video"
   },
+  "settings.video.finishSavingWhileLocked": {
+    "title": "Finish Saving While Locked",
+    "place": "Camera › Video"
+  },
   "settings.video.timeLapse": {
     "title": "Time-lapse",
     "place": "Camera › Video"

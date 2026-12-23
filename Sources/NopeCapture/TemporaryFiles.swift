@@ -42,19 +42,35 @@ public final class TemporaryFiles: Sendable {
         /// The movie being recorded, and until it is saved (issue #22).
         @_spi(NopeInternals) case recording = "NopeRecording"
 
+        /// The same as ``recording``, while the person lets a save go on once the device is locked
+        /// (`VideoSettings.finishesSavingWhileLocked`). A folder of its own, because a file takes the
+        /// protection of the folder it is made in, and the signed or cleaned copy is made beside it.
+        @_spi(NopeInternals) case recordingWhileLocked = "NopeRecordingWhileLocked"
+
+        /// The folder for a recording.
+        ///
+        /// - Parameter readableWhileLocked: Whether its files can be opened while the device is locked.
+        /// - Returns: The folder.
+        static func recording(readableWhileLocked: Bool) -> Folder {
+            readableWhileLocked ? .recordingWhileLocked : .recording
+        }
+
         /// The file protection the folder is created with, which new files in it take unless
         /// they are written with their own.
         ///
         /// The staging folder uses protection until first unlock, as each staged file does
         /// (``ResourceStaging/protection``): a RAW pair taken with the Lock Screen camera is
         /// staged while the device is locked. The share folder uses complete protection
-        /// (AGENTS.md, "Photos never linger"), because a share needs an unlocked device. The recording folder uses complete protection
-        /// unless open: a movie is too large for memory, and the camera must be able to finish
-        /// writing the file when the screen locks (docs/plans/1.3.0.md, 3.2; an assumption until
-        /// spike VS4, which also checks that the finished file can still be read back and saved).
+        /// (AGENTS.md, "Photos never linger"), because a share needs an unlocked device. A recording is too
+        /// large for memory, and the camera must be able to finish writing it when the screen locks.
+        /// Privacy: ``recording`` uses complete protection unless open, so a finished file can't be
+        /// read back, copied or saved until the device is unlocked. ``recordingWhileLocked`` uses
+        /// protection until first unlock, as the staging folder does, so that the save can end. That
+        /// is Apple's description of the classes; spike VS4 checks both on a device
+        /// (docs/plans/1.3.0.md, 3.2).
         @_spi(NopeInternals) public var protection: FileProtectionType {
             switch self {
-            case .staging: .completeUntilFirstUserAuthentication
+            case .staging, .recordingWhileLocked: .completeUntilFirstUserAuthentication
             case .share: .complete
             case .recording: .completeUnlessOpen
             }

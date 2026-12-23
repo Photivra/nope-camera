@@ -358,9 +358,12 @@ public protocol VideoCaptureBackend: CaptureBackend {
     ///   system may add its own; what isn't allowed is removed before the file is saved.
     /// - Parameter file: Where to write, on an external drive (``ExternalStorage/newFile(on:)``), or
     ///   `nil` for a file of the camera's own on the device.
+    /// - Parameter readableWhileLocked: Whether the camera's own file, and a copy beside it, can still
+    ///   be opened once the device locks (``VideoSettings/finishesSavingWhileLocked``). It says
+    ///   nothing about a file on a drive.
     /// - Throws: ``RecordingError/startFailed``, ``RecordingError/notRunning`` or
     ///   ``RecordingError/storageFull``; no end arrives as an event then.
-    func startRecording(metadata: [MovieMetadataItem], to file: URL?) async throws(RecordingError)
+    func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool) async throws(RecordingError)
 
     /// Asks the camera to stop recording. The file arrives as an event. Does nothing when nothing
     /// records.

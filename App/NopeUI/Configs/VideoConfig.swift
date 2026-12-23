@@ -57,6 +57,8 @@ enum VideoConfig {
         settings.monitorVolume = nil
         settings.driveID = nil
         settings.alsoSavesUnmodified = false
+        // A video still saving when the device locks isn't lost (the maintainer's decision of 2026-12-23).
+        settings.finishesSavingWhileLocked = true
         settings.timecode = .timeOfDay
         settings.showsTimecode = false
         settings.slowMotionPlayback = .atRateRecorded
