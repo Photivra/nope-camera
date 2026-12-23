@@ -123,9 +123,9 @@ struct HonestyScreen: View {
             HonestyStatement(
                 title: Text("The RAW Is Never Changed", tableName: "Honesty", bundle: .module, comment: "Honesty heading: developing the HEIF and JPEG copies doesn't alter the RAW. RAW is a file format name. Honesty wording: a fluent speaker must review every translation before release."),
                 text: Text(
-                    "Photivra Nope Camera develops the HEIF and JPEG copies from the RAW, by default with no tone curve. The RAW itself is never changed.",
+                    "Photivra Nope Camera develops the HEIF and JPEG copies from the RAW, by default with no tone curve. The RAW data itself is never changed.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. No tone curve: issue #353; \"by default\" because the Tone Curve with Styles setting can add one to styled copies. Must not claim more than the English. Approved by the maintainer, 2026-12-21."))
+                    comment: "Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. No tone curve: issue #353; \"by default\" because the Tone Curve with Styles setting can add one to styled copies. Must not claim more than the English. Approved by the maintainer, 2026-12-23."))
             HonestyStatement(
                 title: Text("Picture Styles Only When You Choose", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the app applies a picture style (a .cube color table the person imports) only when the person chooses one (issue #362). Approved by the maintainer, 2026-12-21."),
                 text: Text(

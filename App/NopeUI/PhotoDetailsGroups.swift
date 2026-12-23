@@ -439,13 +439,13 @@ struct FilesSection: View {
     static let previewTitle = Text("Preview for file browsers", tableName: "Honesty", bundle: .module, comment: "Row in the photo details, under the RAW file: the small JPEG picture inside the RAW file that Finder, Files and other file browsers show as its thumbnail. Name it as a preview, never as the photo. Draft wording for the Honesty review (issue #131).")
 
     /// The title of the row that says the RAW file holds the picture style (issue #362).
-    static let styleTitle = Text("Picture style", tableName: "Honesty", bundle: .module, comment: "Row in the photo details, under the RAW file: the RAW file holds the person's picture style (their own .cube color look) as settings. Draft, awaiting the maintainer's approval.")
+    static let styleTitle = Text("Picture style", tableName: "Honesty", bundle: .module, comment: "Row in the photo details, under the RAW file: the RAW file holds the person's picture style (their own .cube color look) as settings. Approved by the maintainer, 2026-12-23.")
 
     /// How the RAW file holds it: as settings.
-    static let styleValue = Text("Stored as settings", tableName: "Honesty", bundle: .module, comment: "Value of the Picture style row in the photo details: the style is in the RAW file as settings for RAW editors, not applied to the RAW data. Draft, awaiting the maintainer's approval.")
+    static let styleValue = Text("Stored as settings", tableName: "Honesty", bundle: .module, comment: "Value of the Picture style row in the photo details: the style is in the RAW file as settings for RAW editors, not applied to the RAW data. Approved by the maintainer, 2026-12-23.")
 
     /// What the settings do, and that the RAW data stays as it was.
-    static let styleNote = Text("A RAW editor can apply them or turn them off. The RAW data is not changed.", tableName: "Honesty", bundle: .module, comment: "Note under the Picture style row in the photo details. \"Them\" is the settings that hold the style. RAW is a file format name. Must not claim more than the English. Draft, awaiting the maintainer's approval.")
+    static let styleNote = Text("A RAW editor can apply them or turn them off. The RAW data is not changed.", tableName: "Honesty", bundle: .module, comment: "Note under the Picture style row in the photo details. \"Them\" is the settings that hold the style. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
 
     /// The footer under the files when the RAW file holds a preview (string 146).
     static let previewExplanation = Text("The preview is a small processed picture that Photivra Nope Camera makes from the same RAW data, so Finder and Files can show a thumbnail. The RAW data is not changed by it.", tableName: "Honesty", bundle: .module, comment: "Footer in the photo details when the RAW file holds a preview for file browsers. the app makes the preview from the RAW data; the RAW data itself stays as the camera recorded it. Finder and Files are Apple app names. Draft wording for the Honesty review (issue #131).")

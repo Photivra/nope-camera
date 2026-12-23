@@ -3,7 +3,7 @@ import Foundation
 import NopeCore
 
 /// "Choose Picture Style" for Siri and the Shortcuts app (issue #362, plan 4.4): chooses one of
-/// the person's enabled picture styles, or None, for the HEIF and JPEG copies, as the picker in
+/// the person's enabled picture styles, or None, for the photos, as the picker in
 /// Settings › Picture Styles and the swipe on the camera do.
 ///
 /// It holds no rules (AGENTS.md, "Siri and Shortcuts"): it calls
@@ -13,13 +13,13 @@ import NopeCore
 struct ChoosePictureStyleIntent: AppIntent {
     /// The action's name in the Shortcuts app.
     static let title = LocalizedStringResource(
-        "Choose Picture Style", comment: "The name of nope.'s action that chooses a picture style (a color look the person added) for the HEIF and JPEG copies, in the Shortcuts app.")
+        "Choose Picture Style", comment: "The name of nope.'s action that chooses a picture style (a color look the person added) for the photos, in the Shortcuts app.")
 
     /// What the action does, in the Shortcuts app.
     static let description = IntentDescription(
         LocalizedStringResource(
-            "Chooses one of your picture styles for nope.'s HEIF and JPEG copies, or none. Needs Assistant Access, in nope. › Settings › Privacy.",
-            comment: "Describes nope.'s Choose Picture Style action in the Shortcuts app. HEIF and JPEG are file format names. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera."))
+            "Chooses one of your picture styles for nope.'s photos, or none. Needs Assistant Access, in nope. › Settings › Privacy.",
+            comment: "Describes nope.'s Choose Picture Style action in the Shortcuts app. The style is used for the HEIF and JPEG copies, and stored as settings in the RAW file. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera. Approved by the maintainer, 2026-12-23."))
 
     /// The style; none chooses no style.
     @Parameter(

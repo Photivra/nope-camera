@@ -226,7 +226,7 @@ enum AssistantQuestions {
             if let name {
                 LocalizedStringResource(
                     "Use the picture style \(name)?",
-                    comment: "Question Siri asks before nope. chooses a picture style for the HEIF and JPEG copies. The placeholder is the style's name, which the person gave.")
+                    comment: "Question Siri asks before nope. chooses a picture style for the photos. The placeholder is the style's name, which the person gave.")
             } else {
                 LocalizedStringResource(
                     "Stop using a picture style?",

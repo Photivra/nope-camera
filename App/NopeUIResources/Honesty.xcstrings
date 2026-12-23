@@ -162,7 +162,7 @@
       "extractionState" : "manual"
     },
     "A RAW editor can apply them or turn them off. The RAW data is not changed." : {
-      "comment" : "Note under the Picture style row in the photo details. \"Them\" is the settings that hold the style. RAW is a file format name. Must not claim more than the English. Draft, awaiting the maintainer's approval.",
+      "comment" : "Note under the Picture style row in the photo details. \"Them\" is the settings that hold the style. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "A screen-size preview, not the full photo." : {
@@ -886,8 +886,8 @@
       "comment" : "Sentence under No Preview in the Last Photo viewer when the app couldn't make a screen-size preview of the saved photo (the file couldn't be read for one), so only its small thumbnail is shown. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
-    "Photivra Nope Camera develops the HEIF and JPEG copies from the RAW, by default with no tone curve. The RAW itself is never changed." : {
-      "comment" : "Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. No tone curve: issue #353; \"by default\" because the Tone Curve with Styles setting can add one to styled copies. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
+    "Photivra Nope Camera develops the HEIF and JPEG copies from the RAW, by default with no tone curve. The RAW data itself is never changed." : {
+      "comment" : "Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. No tone curve: issue #353; \"by default\" because the Tone Curve with Styles setting can add one to styled copies. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera didn't change this file's picture." : {
@@ -1257,7 +1257,7 @@
       "extractionState" : "manual"
     },
     "Picture style" : {
-      "comment" : "Row in the photo details, under the RAW file: the RAW file holds the person's picture style (their own .cube color look) as settings. Draft, awaiting the maintainer's approval.",
+      "comment" : "Row in the photo details, under the RAW file: the RAW file holds the person's picture style (their own .cube color look) as settings. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Picture Style Name" : {
@@ -1525,7 +1525,7 @@
       "extractionState" : "manual"
     },
     "Stored as settings" : {
-      "comment" : "Value of the Picture style row in the photo details: the style is in the RAW file as settings for RAW editors, not applied to the RAW data. Draft, awaiting the maintainer's approval.",
+      "comment" : "Value of the Picture style row in the photo details: the style is in the RAW file as settings for RAW editors, not applied to the RAW data. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Stored, not applied" : {
