@@ -290,10 +290,10 @@ struct PresetRow: View {
         // around a row's content: with it the row measured 52 points, as Save Current
         // Settings' does (iPhone 18 Pro Max Simulator, iOS 27.2).
         .padding(.vertical, -Self.targetOverhang(nameHeight: nameHeight))
-        .swipeActions(edge: .trailing) {
+        .modifier(NopeSwipeActions {
             NopeSwipeButton(PresetText.delete, systemImage: "trash", role: .destructive, keepsRow: true) { confirmsDelete = true }
             NopeSwipeButton(PresetText.rename, systemImage: "pencil") { rename() }
-        }
+        })
         .accessibilityIdentifier("settings.presets.saved.\(preset.name)")
     }
 
