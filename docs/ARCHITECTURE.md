@@ -1203,6 +1203,23 @@ the texts the app writes, the keys of iOS's own items it keeps, and the first fr
 `MovieTimecode`, which the camera screen counts on from with Show Timecode. A recording that needs
 only its timecode is saved without it when the copy can't be made (`SavedRecording.isMissingTimecode`).
 
+**Slow motion and time-lapse.** Slow motion is only a frame rate: `VideoCatalog` offers 100, 120 and
+240 fps where the camera has them, and the file plays at the rate recorded (decision V16).
+
+A time-lapse (`VideoPlan.timeLapse`, decision V17) replaces the movie output, which writes every
+frame, with a video data output (`SystemTimeLapse`). The camera runs at its rate nearest the playback
+rate, `TimeLapseSchedule` says which frames are due, and `TimeLapseWriter` gives each to an
+`AVAssetWriter` as the camera made it, with its new time. `VideoPlan.fileFrameRate` is the rate the
+file plays at, which the format line and the timecode use.
+
+With the Automatic interval the schedule starts at two frames a second and doubles the spacing each
+time it has 1,200 evenly spaced frames. The extra frames taken earlier are left out at the end:
+`RecordedMovie.selection` names the frames to keep, and `SystemMovieRewriter` leaves the others out
+of its copy without decoding any (`FrameSelector`), which is why each HEVC frame of such a recording is
+encoded on its own. When the copy can't be made, every frame is saved and the camera says so
+(`SavedRecording.isUnevenlySpaced`). A time-lapse counts as a series for the screen, which stays on
+and dims (`CameraModel.keepsScreenForSeries`).
+
 **Signing a recording.** A signed copy is written, not the checked file changed, so a signature that
 fails leaves that file as it was; it is then saved unsigned, and the camera says why
 (`RecordingSignature`). The copy may differ from it by the Content Credentials box and

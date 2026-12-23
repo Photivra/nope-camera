@@ -98,6 +98,44 @@ struct VideoPlanTests {
         #expect(!(try #require(Self.plan(Self.settings { $0.isTimeLapse = true })).recordsSound))
     }
 
+    /// Slow motion is a frame rate: the file plays at the rate recorded (V16).
+    @Test(arguments: [120, 240]) func slowMotionPlaysAtTheRateRecorded(_ rate: Int) throws {
+        let options = [VideoFixture.option(.appleLogHEVC, rates: [24, 30, 60, 120, 240])]
+        let plan = try #require(Self.plan(Self.settings { $0.frameRate = rate }, options: options))
+        #expect(plan.frameRate == rate && plan.fileFrameRate == rate && plan.timeLapse == nil)
+        #expect(plan.recordsSound)
+    }
+
+    /// The camera runs near the playback rate, whatever the frame rate setting is.
+    @Test func aTimeLapseHasItsOwnRate() throws {
+        let settings = Self.settings {
+            $0.isTimeLapse = true
+            $0.frameRate = 60
+            $0.timeLapsePlaybackRate = 25
+        }
+        let plan = try #require(Self.plan(settings))
+        #expect(plan.timeLapse == TimeLapse(interval: 2, playbackRate: 25))
+        #expect(plan.frameRate == 24, "the camera has 24 and 30")
+        #expect(plan.fileFrameRate == 25)
+    }
+
+    /// One frame's bytes each interval; an automatic time-lapse has no fixed rate.
+    @Test func aTimeLapseUsesOneFrameEachInterval() throws {
+        func rate(_ interval: Double?, isTimeLapse: Bool = true) throws -> Double? {
+            try #require(
+                Self.plan(
+                    Self.settings {
+                        $0.isTimeLapse = isTimeLapse
+                        $0.timeLapseInterval = interval
+                    })
+            ).estimatedBytesPerSecond
+        }
+        let everyFrame = try #require(try rate(2, isTimeLapse: false))
+        let everyTwoSeconds = try #require(try rate(2))
+        #expect(abs(everyTwoSeconds - everyFrame / 60) < 1)
+        #expect(try rate(nil) == nil)
+    }
+
     /// The manual controls offer the video format's ranges, no longer than a frame.
     @Test func theLensTakesTheVideoRanges() throws {
         let lens = Lens(

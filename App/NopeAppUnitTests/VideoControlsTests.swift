@@ -10,8 +10,13 @@ import Testing
 @MainActor
 struct VideoControlsTests {
     /// A plan for a format at 4K and 30 frames a second.
-    static func plan(_ format: VideoFormat, resolution: VideoResolution = .uhd4K, stabilizes: Bool = false) -> VideoPlan? {
+    static func plan(
+        _ format: VideoFormat, resolution: VideoResolution = .uhd4K, stabilizes: Bool = false, timeLapse: TimeLapse? = nil
+    ) -> VideoPlan? {
         var settings = VideoSettings.neutral
+        settings.isTimeLapse = timeLapse != nil
+        settings.timeLapseInterval = timeLapse?.interval
+        settings.timeLapsePlaybackRate = timeLapse?.playbackRate ?? 30
         settings.stabilizes = stabilizes
         settings.frameRate = 30
         let option = VideoFormatOption(
@@ -88,9 +93,12 @@ struct VideoControlsTests {
     @Test func theRecordButtonHasItsOwnNames() {
         #expect(VideoText.recordButtonName(.idle) == "Record")
         #expect(VideoText.recordButtonName(.starting) == "Stop Recording")
-        #expect(ShutterButton.Face.record.records && ShutterButton.Face.stopRecording.records)
+        #expect(VideoText.recordButtonName(.idle, isTimeLapse: true) == "Record time-lapse")
+        #expect(VideoText.recordButtonName(.starting, isTimeLapse: true) == "Stop Recording")
+        #expect(ShutterButton.name(for: .record(isTimeLapse: true)) != ShutterButton.name(for: .record(isTimeLapse: false)))
+        #expect(ShutterButton.Face.record(isTimeLapse: false).records && ShutterButton.Face.stopRecording.records)
         #expect(!ShutterButton.Face.photo.records && !ShutterButton.Face.stop.records && !ShutterButton.Face.timer(seconds: 3).records)
-        #expect(ShutterButton.name(for: .record) != ShutterButton.name(for: .stopRecording))
+        #expect(ShutterButton.name(for: .record(isTimeLapse: false)) != ShutterButton.name(for: .stopRecording))
         #expect(ShutterButton.name(for: .photo) == ShutterButton.name(for: .stop))
     }
 
@@ -140,6 +148,33 @@ struct VideoControlsTests {
         #expect(!VideoText.timeLeft(.infinity, locale: english).isEmpty)
         let plan = try #require(Self.plan(.appleLogProRes))
         #expect(VideoText.formatLine(plan, secondsLeft: 0).hasPrefix("Apple Log · ProRes · 4K · 30 fps · Less"))
+    }
+
+    /// A time-lapse is named first, with the rate its file plays at (V22).
+    @Test func theLineStartsWithTheTimeLapse() throws {
+        let english = Locale(identifier: "en_US")
+        #expect(VideoText.name(of: TimeLapse(interval: 2, playbackRate: 25), locale: english) == "Time-lapse, 1 frame every 2 sec")
+        #expect(VideoText.name(of: TimeLapse(interval: nil, playbackRate: 25)) == "Time-lapse, automatic interval")
+        let plan = try #require(Self.plan(.appleLogHEVC, timeLapse: TimeLapse(interval: nil, playbackRate: 25)))
+        #expect(VideoText.formatLine(plan) == "Time-lapse, automatic interval · Apple Log · HEVC · 4K · 25 fps")
+    }
+
+    @Test func theTimeLapseRowSaysItsInterval() {
+        var settings = VideoSettings.neutral
+        let off = TimeLapseText.value(of: settings)
+        settings.isTimeLapse = true
+        #expect(TimeLapseText.value(of: settings) != off)
+        #expect(TimeLapseText.value(of: settings) == Text(verbatim: TimeLapseText.interval(2)))
+        #expect(TimeLapseText.name(ofInterval: nil) == "Automatic")
+        #expect(TimeLapseText.interval(0.5, locale: Locale(identifier: "en_US")) == "0.5 sec")
+    }
+
+    /// Every interval offered is one the package keeps, and the first value is among them.
+    @Test func theIntervalsAreThoseOfThePlan() {
+        let intervals = TimeLapseText.intervals.flatMap(\.self)
+        #expect(intervals == [0.5, 1, 2, 5, 10, 30, 60, nil])
+        #expect(intervals.compactMap(\.self).allSatisfy(VideoSettings.timeLapseIntervalRange.contains))
+        #expect(intervals.contains(VideoConfig.settings.timeLapseInterval))
     }
 
     // MARK: - Results
@@ -226,6 +261,23 @@ struct VideoControlsTests {
         #expect(unsigned.sentence == "\(try #require(VideoText.notSigned(.failed))) \(VideoText.noTimecode)")
         let stopped = try #require(RecordingNotice(try Self.untimed(.tooHot)))
         #expect(stopped.title == "Recording Stopped" && stopped.sentence.hasSuffix(VideoText.noTimecode))
+    }
+
+    @Test func anUnevenTimeLapseIsAlwaysSaid() throws {
+        func notice(_ end: RecordingEnd, missesTimecode: Bool = false) throws -> RecordingNotice {
+            let plan = try #require(Self.plan(.standard, timeLapse: TimeLapse(interval: nil, playbackRate: 30)))
+            return try #require(
+                RecordingNotice(
+                    .saved(
+                        SavedRecording(
+                            duration: 3, byteCount: 10, plan: plan, end: end, signature: .off, isMissingTimecode: missesTimecode,
+                            isUnevenlySpaced: true))))
+        }
+        let alone = try notice(.person)
+        #expect(alone.title == "Time-lapse Saved Unevenly Spaced" && alone.sentence == VideoText.unevenTimeLapse)
+        let untimed = try notice(.person, missesTimecode: true)
+        #expect(untimed.title == alone.title && untimed.sentence == "\(VideoText.unevenTimeLapse) \(VideoText.noTimecode)")
+        #expect(try notice(.tooHot).title == "Recording Stopped")
     }
 
     // MARK: - Timecode and clip names

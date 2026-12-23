@@ -1008,6 +1008,10 @@
       "comment" : "VoiceOver and Voice Control name of the shutter button in Video: a press starts recording a video (issue #22). A verb.",
       "extractionState" : "manual"
     },
+    "Record time-lapse" : {
+      "comment" : "VoiceOver and Voice Control name of the shutter button in Video while Time-lapse is on: a press starts recording a time-lapse (issue #22, string VT89). Starts with a verb.",
+      "extractionState" : "manual"
+    },
     "Recording" : {
       "comment" : "VoiceOver name of the clock shown while a video is being recorded; its value is the elapsed time (issue #22).",
       "extractionState" : "manual"
@@ -1212,6 +1216,18 @@
         }
       }
     },
+    "Search keywords: Time-lapse" : {
+      "comment" : "Settings search keywords for Time-lapse, separated by commas. Not shown on screen: include other spellings (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, timelapse, time lapse, interval, speed up, fast motion"
+          }
+        }
+      }
+    },
     "Search keywords: Timecode" : {
       "comment" : "Settings search keywords for Timecode and Show Timecode, separated by commas. Not shown on screen: include other spellings (issue #22).",
       "extractionState" : "manual",
@@ -1249,13 +1265,13 @@
       }
     },
     "Search keywords: Video Frame Rate" : {
-      "comment" : "Settings search keywords for the video Frame Rate, separated by commas. Not shown on screen (issue #22).",
+      "comment" : "Settings search keywords for the video Frame Rate, separated by commas. Not shown on screen: include the words people use for slow motion (issue #22).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "video, fps, frames per second, 24, 25, 30, 60, 120"
+            "value" : "video, fps, frames per second, 24, 25, 30, 60, 120, 240, slow motion, slo-mo"
           }
         }
       }
@@ -1815,6 +1831,62 @@
     "This preset's picture style was deleted or is turned off, so no style is in use." : {
       "comment" : "Shown after applying a settings preset whose picture style (a .cube color look the person imported) was deleted or is turned off in Picture Styles; the copies are then saved without a style.",
       "extractionState" : "manual"
+    },
+    "Time-lapse" : {
+      "comment" : "Row on the Video page in Settings, its page's title, the page's switch and their Voice Control name: records one frame every few seconds, so the video plays faster than life (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Time-lapse has its own playback rate." : {
+      "comment" : "In Settings › Video, under the dimmed Frame Rate row while Time-lapse is on (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Time-lapse interval: Automatic" : {
+      "comment" : "Choice of a time-lapse's interval in Settings: the app spaces the frames by how long the recording gets (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic"
+          }
+        }
+      }
+    },
+    "Time-lapse: Interval" : {
+      "comment" : "Row on the Time-lapse page in Settings: the time between two frames of a time-lapse (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interval"
+          }
+        }
+      }
+    },
+    "Time-lapse: Off" : {
+      "comment" : "Value of the Time-lapse row in Settings: videos are recorded with every frame (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "Time-lapse: Playback" : {
+      "comment" : "Row on the Time-lapse page in Settings: how many frames a second a time-lapse plays at (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playback"
+          }
+        }
+      }
     },
     "Timer Settings" : {
       "comment" : "Name of the Timer card's button, which opens the Self-Timer sheet.",

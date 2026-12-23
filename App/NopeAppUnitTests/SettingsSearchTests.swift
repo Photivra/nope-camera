@@ -30,7 +30,7 @@ struct SettingsSearchTests {
 
     /// The rows of Settings › Video that open a page of their own.
     private static let videoPages: Set<SettingsID> = [
-        .videoFormat, .videoMicrophone, .videoMonitoring, .videoViewfinderLook, .videoWatchHaptics,
+        .videoFormat, .videoMicrophone, .videoMonitoring, .videoTimeLapse, .videoViewfinderLook, .videoWatchHaptics,
     ]
 
     @Test func nothingIsDeeperThanTwoLevels() {

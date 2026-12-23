@@ -178,7 +178,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             analysisQueueLabel: brand.label("live-analysis"), frameFeed: preview.frameFeed)
         video = SystemVideo(
             session: session, queue: queue, rotation: preview.rotation, continuation: continuation,
-            soundQueueLabel: brand.label("sound"), logger: logger)
+            soundQueueLabel: brand.label("sound"), framesQueueLabel: brand.label("time-lapse"), logger: logger)
         observeNotifications()
         continuation.yield(.heat(HeatLevel(ProcessInfo.processInfo.thermalState)))
     }

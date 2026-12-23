@@ -49,7 +49,7 @@ enum VideoSettingsRows {
         case .whatIsRecorded: [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoTimecode]
         case .sound: [.videoSound, .videoMicrophone, .videoMonitoring]
         case .whereItIsSaved: []
-        case .otherWays: []
+        case .otherWays: [.videoTimeLapse]
         case .onTheScreenOnly: [.videoViewfinderLook, .videoShowTimecode, .videoRedFrame]
         case .appleWatch: [.videoWatchHaptics]
         }
