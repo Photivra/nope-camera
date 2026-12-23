@@ -51,6 +51,10 @@ struct ViewfinderLookTests {
         #expect(ViewfinderLookChoice(video, tables: tables) == .table(table.id))
         #expect(ViewfinderLookText.value(of: video, tables: tables) == Text(verbatim: table.name))
         #expect(ViewfinderLookText.value(of: video, tables: nil) == ViewfinderLookText.asRecorded)
+        ViewfinderLookChoice.normalContrast.apply(to: &video)
+        #expect(video.viewfinderLook == .normalContrast && video.viewfinderTable == nil)
+        #expect(ViewfinderLookChoice(video, tables: tables) == .normalContrast)
+        #expect(ViewfinderLookText.value(of: video, tables: tables) == ViewfinderLookText.normalContrast)
         ViewfinderLookChoice.asRecorded.apply(to: &video)
         #expect(video == VideoConfig.settings)
         #expect(ViewfinderLookText.value(of: video, tables: tables) == ViewfinderLookText.asRecorded)
@@ -72,23 +76,32 @@ struct ViewfinderLookTests {
         let (tables, table) = try await Self.oneTable()
         let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
         let log = VideoControlsTests.plan(.appleLogProRes)
-        #expect(tables.preview(settings: settings, isInVideo: true, plan: log) == nil)
+        let preview = { LogPreview(settings: settings, tables: $0, isInVideo: $1, plan: $2) }
+        #expect(preview(tables, true, log) == nil)
         settings.changeVideo { ViewfinderLookChoice.table(table.id).apply(to: &$0) }
-        #expect(tables.preview(settings: settings, isInVideo: true, plan: log)?.id == table.id)
-        #expect(tables.preview(settings: settings, isInVideo: false, plan: log) == nil)
-        #expect(tables.preview(settings: settings, isInVideo: true, plan: nil) == nil)
-        #expect(tables.preview(settings: settings, isInVideo: true, plan: VideoControlsTests.plan(.standard)) == nil)
+        #expect(preview(tables, true, log) == .table(table))
+        #expect(preview(nil, true, log) == nil)
+        settings.changeVideo { ViewfinderLookChoice.normalContrast.apply(to: &$0) }
+        #expect(preview(tables, true, log) == .normalContrast(.appleLog))
+        #expect(preview(nil, true, VideoControlsTests.plan(.appleLog2HEVC)) == .normalContrast(.appleLog2))
+        #expect(preview(tables, false, log) == nil)
+        #expect(preview(tables, true, nil) == nil)
+        for format in [VideoFormat.standard, .proResRAW] {
+            #expect(preview(tables, true, VideoControlsTests.plan(format)) == nil)
+        }
     }
 
     @Test func redViewfinderWinsOverTheTable() async throws {
         let (_, table) = try await Self.oneTable()
-        #expect(ViewfinderTableChoice.showsPreview(drawsInRed: false, preview: table))
-        #expect(!ViewfinderTableChoice.showsPreview(drawsInRed: true, preview: table))
+        #expect(ViewfinderTableChoice.showsPreview(drawsInRed: false, preview: .table(table)))
+        #expect(!ViewfinderTableChoice.showsPreview(drawsInRed: true, preview: .table(table)))
         #expect(!ViewfinderTableChoice.showsPreview(drawsInRed: false, preview: nil))
     }
 
-    @Test func theLabelSaysItIsNotRecorded() {
-        #expect(String(localized: ViewfinderLookText.label("Film")) == "Preview: Film. Not recorded.")
+    @Test func theLabelSaysItIsNotRecorded() async throws {
+        let (_, table) = try await Self.oneTable()
+        #expect(String(localized: ViewfinderLookText.label(.table(table))) == "Preview: \(table.name). Not recorded.")
+        #expect(String(localized: ViewfinderLookText.label(.normalContrast(.appleLog))) == "Preview: normal contrast. Not recorded.")
         #expect(ViewfinderLookText.recoveredName == "Table")
     }
 

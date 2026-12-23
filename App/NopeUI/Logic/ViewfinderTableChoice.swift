@@ -23,15 +23,14 @@ public enum ViewfinderTableChoice {
         return style?.table
     }
 
-    /// Whether the viewfinder draws Log video through the person's own table (issue #393,
-    /// decision V33): one applies, and Red Viewfinder's table, which wins, isn't on (PS18).
+    /// Whether the viewfinder draws Log video through a table for it (issue #393): one applies,
+    /// and Red Viewfinder's table, which wins, isn't on (PS18).
     ///
     /// - Parameters:
     ///   - drawsInRed: Whether the camera screen asks for the red picture.
-    ///   - preview: The person's table while the camera records Log
-    ///     (`ViewfinderTables.preview(for:recording:)`), or `nil`.
+    ///   - preview: The preview (``LogPreview``), or `nil`.
     /// - Returns: Whether the table is drawn, on the signal as recorded.
-    public static func showsPreview(drawsInRed: Bool, preview: ViewfinderTable?) -> Bool {
-        !drawsInRed && preview?.table != nil
+    public static func showsPreview(drawsInRed: Bool, preview: LogPreview?) -> Bool {
+        !drawsInRed && preview != nil
     }
 }

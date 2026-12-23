@@ -1242,6 +1242,12 @@ picture style (plan 1.3.0, decision V33): it changes the viewfinder only and is 
   `ViewfinderTables.preview(for:recording:)` gives a table only while the camera records Log.
   Settings › Video › Viewfinder Look (`ViewfinderLookSettingsView`) and a menu in Manual Tools
   change it; `ViewfinderPreviewLabel` says on the picture that it isn't recorded.
+- **Normal Contrast.** The app's own choice beside the person's tables: `NormalContrastConfig` builds
+  one 65-step table for each log curve, from Apple's log curve and the BT.2020 or Apple Gamut
+  primaries, to Rec. 709, with the highlights rolled off. The curve and primaries match
+  OpenColorIO 2.6.0 within 0.002% (2026-12-23); the roll-off is the app's choice. Apple's papers
+  need a sign-in and were not read; the values come from colour-science and OpenColorIO, which
+  cite them. `LogPreview` says which preview the camera shows.
 - **Drawing.** The app gives the table to the viewfinder with
   `viewfinderColorTable(_:input: .recordedSignal)`: the frame's values reach the table with no
   color conversion, and its output is read as Rec. 709. Red Viewfinder's table wins, as over a

@@ -325,9 +325,9 @@ struct NopeApp: App {
         model.video.isOn ? nil : model.saveSettings.pictureStyle
     }
 
-    /// The person's table the viewfinder shows Log video through, or `nil` (issue #393).
-    private var viewfinderPreview: ViewfinderTable? {
-        viewfinderTables.preview(settings: settings, isInVideo: model.video.isOn, plan: model.video.plan)
+    /// How the viewfinder shows Log video, or `nil` for as recorded (issue #393).
+    private var viewfinderPreview: LogPreview? {
+        LogPreview(settings: settings, tables: viewfinderTables, isInVideo: model.video.isOn, plan: model.video.plan)
     }
 
     /// The camera model, with the app's video choices and the saver of its recordings.

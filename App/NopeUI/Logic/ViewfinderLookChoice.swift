@@ -5,11 +5,11 @@ import NopeCore
 // decisions V25 and V33). App logic under the coverage gate (App/NopeUI/Logic/).
 
 /// One choice of Viewfinder Look.
-///
-/// `VideoSettings.ViewfinderLook.normalContrast` isn't among them yet: the app has no table for it.
 enum ViewfinderLookChoice: Hashable {
     /// The picture as recorded.
     case asRecorded
+    /// The picture with the contrast of ordinary video, through the app's own table.
+    case normalContrast
     /// The picture through one of the person's tables.
     case table(ViewfinderTableID)
 
@@ -21,7 +21,9 @@ enum ViewfinderLookChoice: Hashable {
     ///   - tables: The person's tables.
     @MainActor
     init(_ settings: VideoSettings, tables: ViewfinderTables) {
-        if let selected = tables.selected(in: settings), selected.table != nil {
+        if settings.viewfinderLook == .normalContrast {
+            self = .normalContrast
+        } else if let selected = tables.selected(in: settings), selected.table != nil {
             self = .table(selected.id)
         } else {
             self = .asRecorded
@@ -36,6 +38,9 @@ enum ViewfinderLookChoice: Hashable {
         case .asRecorded:
             settings.viewfinderLook = .asRecorded
             settings.viewfinderTable = nil
+        case .normalContrast:
+            settings.viewfinderLook = .normalContrast
+            settings.viewfinderTable = nil
         case .table(let id):
             settings.viewfinderLook = .ownTable
             settings.viewfinderTable = id
@@ -43,16 +48,31 @@ enum ViewfinderLookChoice: Hashable {
     }
 }
 
-extension ViewfinderTables {
-    /// The table the camera draws the video through now, or `nil`: the chosen one, while the
-    /// camera is in Video and records Log.
+/// How the camera shows Log video now, when it isn't as recorded. Only the screen changes: the
+/// recording never does (decision V9).
+public enum LogPreview: Equatable, Sendable {
+    /// Through the app's own table for the log format being recorded (decision V25).
+    case normalContrast(VideoFormat.LogCurve)
+    /// Through one of the person's tables (issue #393, decision V33).
+    case table(ViewfinderTable)
+
+    /// The preview the camera shows, or `nil` for the picture as recorded: only while the camera is
+    /// in Video and records Log.
     ///
     /// - Parameters:
     ///   - settings: The person's settings.
+    ///   - tables: The person's tables, or `nil` where they aren't offered.
     ///   - isInVideo: Whether the camera is in Video (`VideoModel.isOn`).
     ///   - plan: What the camera is configured to record (`VideoModel.plan`).
-    /// - Returns: The table, or `nil`.
-    public func preview(settings: NopeSettings, isInVideo: Bool, plan: VideoPlan?) -> ViewfinderTable? {
-        preview(for: settings.video, recording: isInVideo ? plan?.format : nil)
+    @MainActor
+    public init?(settings: NopeSettings, tables: ViewfinderTables?, isInVideo: Bool, plan: VideoPlan?) {
+        guard isInVideo, let format = plan?.format, let curve = format.logCurve else { return nil }
+        if settings.video.viewfinderLook == .normalContrast {
+            self = .normalContrast(curve)
+        } else if let table = tables?.preview(for: settings.video, recording: format) {
+            self = .table(table)
+        } else {
+            return nil
+        }
     }
 }

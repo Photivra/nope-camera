@@ -6254,6 +6254,10 @@
           }
         }
       }
+    },
+    "Normal Contrast" : {
+      "comment" : "Choice of Viewfinder Look on the Video page in Settings: the camera shows Log video with the contrast and colors of ordinary video (issue #22, string VT86).",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

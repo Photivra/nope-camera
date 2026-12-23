@@ -413,7 +413,7 @@ changes the viewfinder only: no recording, photo or metadata carries it or its n
   `App/NopeUI/ViewfinderLookSettingsView.swift`; `scripts/check-security.sh` allows it there and on
   Picture Styles only). A `.cube` file opened from another app goes to Picture Styles.
 - **Said on the screen.** While a table is drawn, the picture carries "Preview: (its name). Not
-  recorded."
+  recorded." With the app's own Normal Contrast it says "Preview: normal contrast. Not recorded."
 - **Validated as picture styles are.** `ViewfinderTables` uses the picture styles' importer and
   store: the size caps, the strict grammar, the cleaned name, the re-written table, the complete
   file protection and the checks when it is read back (above). `ShapedCubeFile` adds DaVinci
