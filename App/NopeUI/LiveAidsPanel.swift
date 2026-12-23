@@ -237,7 +237,7 @@ enum HistogramText {
         case .preview:
             Text("Preview", bundle: .module, comment: "Caption under the live histogram: it measures the live preview, not the RAW file.")
         case .log:
-            Text("Log signal", tableName: "Honesty", bundle: .module, comment: "Caption under the live histogram while the camera records Apple Log video: it measures the Log picture as it is recorded, not the look the viewfinder shows (issue #22, string VT61). Log is the usual term in film making; keep it.")
+            Text("Log signal", tableName: "Honesty", bundle: .module, comment: "Caption under the live histogram while the camera records Apple Log video: it measures the Log picture as it is recorded, not the look the viewfinder shows (issue #22, string VT61). Log is the usual term in film making; keep it. Approved by the maintainer, 2026-12-23.")
         }
     }
 

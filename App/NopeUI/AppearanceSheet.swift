@@ -350,9 +350,9 @@ enum AppearanceText {
     static var footer: Text {
         Text(
             LocalizedStringResource(
-                "Themes change the app's colors only. Your photos are not changed. Night Mode keeps its own colors. Presets save the theme.",
+                "Themes change the app's colors only. Your photos and videos are not changed. Night Mode keeps its own colors. Presets save the theme.",
                 table: "Honesty", bundle: bundle,
-                comment: "Footer of the Appearance sheet. Night Mode is the switch that turns the screens red; Presets are the saved settings. Must not claim more than the English."))
+                comment: "Footer of the Appearance sheet. Night Mode is the switch that turns the screens red; Presets are the saved settings. Must not claim more than the English. Approved by the maintainer, 2026-12-23."))
     }
 
     /// The footer's first line while night mode is on (string 128).

@@ -254,27 +254,27 @@
       "extractionState" : "manual"
     },
     "Apple Log" : {
-      "comment" : "Short video format name on the camera's status line: the Apple Log curve (issue #22, string VT62). Apple's name; don't translate it.",
+      "comment" : "Short video format name on the camera's status line: the Apple Log curve (issue #22, string VT62). Apple's name; don't translate it. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Apple Log 2" : {
-      "comment" : "Short video format name on the camera's status line: the Apple Log 2 curve (issue #22, string VT62). Apple's name; don't translate it.",
+      "comment" : "Short video format name on the camera's status line: the Apple Log 2 curve (issue #22, string VT62). Apple's name; don't translate it. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Apple Log 2 · HEVC" : {
-      "comment" : "Video format on the camera's format line: the Apple Log 2 curve in an HEVC file (issue #22). Names; don't translate them.",
+      "comment" : "Video format on the camera's format line: the Apple Log 2 curve in an HEVC file (issue #22). Names; don't translate them. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Apple Log 2 · ProRes" : {
-      "comment" : "Video format on the camera's format line: the Apple Log 2 curve in a ProRes file (issue #22). Apple's names; don't translate them.",
+      "comment" : "Video format on the camera's format line: the Apple Log 2 curve in a ProRes file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Apple Log · HEVC" : {
-      "comment" : "Video format on the camera's format line: the Apple Log curve in an HEVC file (issue #22). Names; don't translate them.",
+      "comment" : "Video format on the camera's format line: the Apple Log curve in an HEVC file (issue #22). Names; don't translate them. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Apple Log · ProRes" : {
-      "comment" : "Video format on the camera's format line: the Apple Log curve in a ProRes file (issue #22). Apple's names; don't translate them.",
+      "comment" : "Video format on the camera's format line: the Apple Log curve in a ProRes file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Apple Watch Sends Only Commands" : {
@@ -354,7 +354,7 @@
       "extractionState" : "manual"
     },
     "Crops and steadies each frame. This is processing." : {
-      "comment" : "Explains the Stabilization switch on the Video page in Settings (issue #22, decision V4). Must not claim more, or admit less, than the English.",
+      "comment" : "Explains the Stabilization switch on the Video page in Settings (issue #22, decision V4). Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Custom" : {
@@ -417,7 +417,7 @@
       "extractionState" : "manual"
     },
     "Drive not connected. Connect it, or choose This iPhone in Record To." : {
-      "comment" : "Sentence under \"Nothing Recorded\", and in Settings under the chosen drive: the external drive chosen for videos isn't connected (issue #251, string VT30). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad.",
+      "comment" : "Sentence under \"Nothing Recorded\", and in Settings under the chosen drive: the external drive chosen for videos isn't connected (issue #251, string VT30). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -625,7 +625,7 @@
       "extractionState" : "manual"
     },
     "HEVC · Processed" : {
-      "comment" : "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone) (issue #22). Never leave out \"Processed\". HEVC is a name; don't translate it.",
+      "comment" : "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone) (issue #22). Never leave out \"Processed\". HEVC is a name; don't translate it. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Hold the time since the device restarted and IDs for each photo, which can link your photos. Off: nothing visible changes." : {
@@ -644,12 +644,12 @@
       "comment" : "Explanation of Input Gain in Settings › Video › Microphone. Honesty wording: it must say that the file changes. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "Lets the camera correct lens distortion in processed photos, on lenses that allow it. RAW files are never corrected. With Lens Correction Instructions on, they keep the instructions editors use to correct them." : {
-      "comment" : "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW), where the lens lets apps turn it off. RAW (DNG) files are never corrected, but keep the instructions editors use to correct them, when Lens Correction Instructions is on in Details in Each File. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.",
+    "Lets the camera correct lens distortion in processed photos and in videos, on lenses that allow it. RAW files are never corrected. With Lens Correction Instructions on, they keep the instructions editors use to correct them." : {
+      "comment" : "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW) and in videos, where the lens lets apps turn it off. RAW (DNG) files are never corrected, but keep the instructions editors use to correct them, when Lens Correction Instructions is on in Details in Each File. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Log signal" : {
-      "comment" : "Caption under the live histogram while the camera records Apple Log video: it measures the Log picture as it is recorded, not the look the viewfinder shows (issue #22, string VT61). Log is the usual term in film making; keep it.",
+      "comment" : "Caption under the live histogram while the camera records Apple Log video: it measures the Log picture as it is recorded, not the look the viewfinder shows (issue #22, string VT61). Log is the usual term in film making; keep it. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Most of the app's code and documentation was written with Claude, an AI model made by Anthropic, following the maintainer's planning direction and rules. Each change is checked by the project's automated tests before it is merged, and the history on GitHub shows which changes Claude helped write. The app itself adds no AI image processing to your photos." : {
@@ -668,8 +668,8 @@
       "comment" : "Locked metadata item: image size, bit depth, compression and data layout. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
-    "In Night Mode, shows the live picture in red too. Only the screen changes; photos keep their colors." : {
-      "comment" : "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release.",
+    "In Night Mode, shows the live picture in red too. Only the screen changes; photos and videos keep their colors." : {
+      "comment" : "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English. Approved by the maintainer, 2026-12-23. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "In Photos" : {
@@ -814,12 +814,12 @@
       "comment" : "Summary line in the photo details: the saved files hold the location where the photo was taken (GPS). Shown with a warning symbol. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
-    "Location is off unless you turn it on under Details in Each File in Photivra Nope Camera's settings. Then the app uses your location only while the camera is open, and each photo gets its latitude and longitude, and its altitude when iOS reports one. A photo taken before iOS has a position, or from the Lock Screen, gets none. No direction, speed or GPS time is written, and the app never sends your location anywhere." : {
-      "comment" : "Issue #43; docs/PRIVACY.md, \"Location\". Honesty statement under Location Only If You Turn It On. Details in Each File is the name of the app's own settings page; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Approved by the maintainer, 2026-12-23 (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release. \"the app never sends\": iOS itself may contact Apple to find the position (see Finding Your Location).",
+    "Location is off unless you turn it on under Details in Each File in Photivra Nope Camera's settings. Then the app uses your location only while the camera is open, and each photo gets its latitude and longitude, and its altitude when iOS reports one. A photo taken before iOS has a position, or from the Lock Screen, gets none. A video gets one point, where the recording started, never your path. No direction, speed or GPS time is written, and the app never sends your location anywhere." : {
+      "comment" : "Issue #43; docs/PRIVACY.md, \"Location\". Honesty statement under Location Only If You Turn It On. Details in Each File is the name of the app's own settings page; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Approved by the maintainer, 2026-12-23 (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release. \"the app never sends\": iOS itself may contact Apple to find the position (see Finding Your Location). One point, never a path: docs/PRIVACY.md, \"Videos\".",
       "extractionState" : "manual"
     },
-    "Location is on, but location access is off, so photos are saved without a location." : {
-      "comment" : "Explanation of the Location On chip when the person turned Location on but location access is off in the system settings. Must not claim more than the English.",
+    "Location is on, but location access is off, so photos and videos are saved without a location." : {
+      "comment" : "Explanation of the Location On chip when the person turned Location on but location access is off in the system settings. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Location On" : {
@@ -941,7 +941,7 @@
       "extractionState" : "manual"
     },
     "No sound" : {
-      "comment" : "On the camera in Video, in place of the sound level meter, with a struck-through microphone: videos are recorded without sound. Honesty wording: must be shown whenever no sound is recorded.",
+      "comment" : "On the camera in Video, in place of the sound level meter, with a struck-through microphone: videos are recorded without sound. Honesty wording: must be shown whenever no sound is recorded. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "No tone curve, noise reduction, sharpening or local tone mapping." : {
@@ -957,7 +957,7 @@
       "extractionState" : "manual"
     },
     "Off: microphone access is off" : {
-      "comment" : "In Settings › Video, under Sound: the person hasn't allowed the app to use the microphone, so videos have no sound (string VT67). A button that opens the Settings app follows.",
+      "comment" : "In Settings › Video, under Sound: the person hasn't allowed the app to use the microphone, so videos have no sound (string VT67). A button that opens the Settings app follows. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "On: each photo and video keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below." : {
@@ -972,8 +972,8 @@
       "comment" : "Shown at the top of the Picture Styles page while only the RAW file is saved: the style in use is written into the RAW file as settings that RAW editors which read Adobe settings apply; the Photos app shows the file without it. RAW is a file format name; Photos is the system photo library app; Adobe is a company name. Must not claim more than the English. Approved by the maintainer, 2026-12-22.",
       "extractionState" : "manual"
     },
-    "Photivra Nope Camera asks to add photos, never to read them. With that permission, iOS doesn't let the app see or change what is in your library. The small pictures the app shows of the photos you just took are kept in memory only, until the app closes. So each time the app opens, the Last Photo spot starts with a button that opens the Photos app." : {
-      "comment" : "Claim 29 in docs/research/privacy-claims.md (PHAccessLevel.addOnly); docs/PRIVACY.md, \"Last photo and its details\"; docs/design/device-feedback-1.0.md, section 1. Last Photo is the name of the spot beside the shutter; Photos and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
+    "Photivra Nope Camera asks to add photos and videos, never to read them. With that permission, iOS doesn't let the app see or change what is in your library. The small pictures the app shows of the photos and videos you just took are kept in memory only, until the app closes. So each time the app opens, the Last Photo spot starts with a button that opens the Photos app." : {
+      "comment" : "Claim 29 in docs/research/privacy-claims.md (PHAccessLevel.addOnly); docs/PRIVACY.md, \"Last photo and its details\"; docs/design/device-feedback-1.0.md, section 1. Last Photo is the name of the spot beside the shutter; Photos and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera comes with no picture styles and applies none unless you add one and choose it. A style changes the HEIF and JPEG copies. The RAW data is never changed. With Picture Style in RAW Files on, the RAW file holds the style as settings a RAW editor can apply or turn off. Its colors are applied in sRGB, so colors outside sRGB are clipped in the styled copy." : {
@@ -1013,7 +1013,7 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera isn't allowed to use drives. You can allow it in the Settings app." : {
-      "comment" : "In Settings under Record To, and under \"Nothing Recorded\" on the camera: the person hasn't allowed the app to use external drives (issue #251, string VT69). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.",
+      "comment" : "In Settings under Record To, and under \"Nothing Recorded\" on the camera: the person hasn't allowed the app to use external drives (issue #251, string VT69). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Photos couldn't add it." : {
@@ -1029,11 +1029,11 @@
       "extractionState" : "manual"
     },
     "Plays the sound being recorded to your headphones. Wired or USB-C headphones play it right away; wireless headphones play it late." : {
-      "comment" : "Explanation of Headphone Monitoring in Settings › Video (string VT55). No delay is stated in numbers.",
+      "comment" : "Explanation of Headphone Monitoring in Settings › Video (string VT55). No delay is stated in numbers. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "ProRes RAW" : {
-      "comment" : "Video format on the camera's format line (issue #22). ProRes RAW is Apple's name; don't translate it.",
+      "comment" : "Video format on the camera's format line (issue #22). ProRes RAW is Apple's name; don't translate it. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Recording Stopped" : {
@@ -1060,8 +1060,8 @@
       "comment" : "First-run statement 3 of 3. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. \"Collects\" matches the Honesty heading No Data Collected: the app keeps settings and presets on the device, but sends nothing. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
-    "Photivra Nope Camera never connects to the internet, and you choose which details each photo keeps." : {
-      "comment" : "Page 3 of the Quick Start guide. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the app makes no network connections, and the person chooses the photo's optional details in Details in Each File. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
+    "Photivra Nope Camera never connects to the internet, and you choose which details each photo and video keeps." : {
+      "comment" : "Page 3 of the Quick Start guide. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the app makes no network connections, and the person chooses the files' optional details in Details in Each File. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera never writes this." : {
@@ -1072,8 +1072,8 @@
       "comment" : "Note line on the photo in the Last Photo viewer while Share… is dimmed, and Share…'s VoiceOver hint (issue #132, string 106). Photos is the system photo library app; When Sharing is the setting's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.\nUnder the Last Photo viewer's controls while Share… is dimmed, and its VoiceOver hint (issue #132, string 106). Photos is the system photo library app; When Sharing is the setting's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
-    "Photivra Nope Camera on Apple Watch sends only your commands, such as the shutter and the delay, to the app on your iPhone, and gets back only short status, such as \"Saved and signed\". No photos or photo details go to the watch. watchOS and iOS carry these messages between your paired devices in their own way; the app opens no network connection." : {
-      "comment" : "Claim 19 in docs/research/privacy-claims.md; issue #63. Apple Watch, iPhone, watchOS and iOS are Apple's names. \"Saved and signed\" is the watch app's own result text; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Don't name a transport: Apple doesn't document how the system carries these messages. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
+    "Photivra Nope Camera on Apple Watch sends only your commands, such as the shutter and the delay, to the app on your iPhone, and gets back only short status, such as \"Saved and signed\". No photos, videos or photo details go to the watch. Of a video, it gets only the length and whether it is signed. watchOS and iOS carry these messages between your paired devices in their own way; the app opens no network connection." : {
+      "comment" : "Claim 19 in docs/research/privacy-claims.md; issue #63. Apple Watch, iPhone, watchOS and iOS are Apple's names. \"Saved and signed\" is the watch app's own result text; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Don't name a transport: Apple doesn't document how the system carries these messages. Approved by the maintainer, 2026-12-23. The length and the signature state are WatchVideoSummary.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera saves each photo with as little processing as the camera allows, so it can look flatter or noisier at first." : {
@@ -1176,8 +1176,8 @@
       "comment" : "What turning off the exact model costs. RAW and DNG are file format names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
-    "Off: the photo's local time can't be converted to other time zones." : {
-      "comment" : "What turning off the time zone costs. Honesty wording: a fluent speaker must review every translation before release.",
+    "Off: the file's local time can't be converted to other time zones." : {
+      "comment" : "What turning off the time zone costs. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "On a lens that can't save RAW, the phone processes the photo before Photivra Nope Camera receives it, and the app can't turn that processing off. The camera marks these lenses Processed, unless you turn off Show Processed Marker in the app's settings, and the photo's details always say so." : {
@@ -1658,8 +1658,8 @@
       "comment" : "Sentence under \"Recording Stopped\": iOS paused the camera, for example for a call or another app (issue #22, string VT22). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "Sound is recorded as the microphones give it, with no noise or wind removal." : {
-      "comment" : "Explanation of the Sound switch in Settings › Video (string VT16). Honesty wording: says only what the app leaves off, never that the sound is unprocessed. Must not claim more than the English.",
+    "Records sound with no effects added by the app and, where iOS allows it, without wind noise removal." : {
+      "comment" : "Explanation of the Sound switch in Settings › Video (string VT16). Honesty wording: says only what the app leaves off, never that the sound is unprocessed. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Spaces the frames by how long you record. A recording longer than 10 minutes plays for 20 to 50 seconds." : {
@@ -1671,7 +1671,7 @@
       "extractionState" : "manual"
     },
     "Stabilized" : {
-      "comment" : "Last value on the camera's video format line while stabilization is on: the camera crops and warps each frame to steady it (issue #22, string VT15a).",
+      "comment" : "Last value on the camera's video format line while stabilization is on: the camera crops and warps each frame to steady it (issue #22, string VT15a). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Standard File Tags" : {
@@ -1883,7 +1883,7 @@
       "extractionState" : "manual"
     },
     "The least processed standard video this device records." : {
-      "comment" : "Under \"HEVC · Processed\" in the list of video formats in Settings (issue #22, decision V39). The camera processes this video; this is the least it can. Must not claim more than the English.",
+      "comment" : "Under \"HEVC · Processed\" in the list of video formats in Settings (issue #22, decision V39). The camera processes this video; this is the least it can. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "The Lock Screen camera has your settings." : {
@@ -1992,12 +1992,12 @@
       "comment" : "Shown after a video was saved without a Content Credentials signature although signing is on: signing writes a second copy of the video, and the device's storage had no room for it (issue #22, string VT26). Honesty wording: never imply the video is signed. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "Themes change the app's colors only. Your photos are not changed. Night Mode keeps its own colors. Presets save the theme." : {
-      "comment" : "Footer of the Appearance sheet. Night Mode is the switch that turns the screens red; Presets are the saved settings. Must not claim more than the English.",
+    "Themes change the app's colors only. Your photos and videos are not changed. Night Mode keeps its own colors. Presets save the theme." : {
+      "comment" : "Footer of the Appearance sheet. Night Mode is the switch that turns the screens red; Presets are the saved settings. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "These change what you see. They are never recorded." : {
-      "comment" : "Note under the group \"On the screen only\" on the Video page in Settings (issue #22, string VT70). Must not claim more than the English.",
+      "comment" : "Note under the group \"On the screen only\" on the Video page in Settings (issue #22, string VT70). Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "These files include their location." : {
@@ -2045,7 +2045,7 @@
       "extractionState" : "manual"
     },
     "This microphone sets its own level." : {
-      "comment" : "In Settings › Video › Microphone, in place of the Input Gain slider: the app can't change this microphone's gain (string VT59).",
+      "comment" : "In Settings › Video › Microphone, in place of the Input Gain slider: the app can't change this microphone's gain (string VT59). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "This version of the app can't save photos." : {
@@ -2069,7 +2069,7 @@
       "extractionState" : "manual"
     },
     "Time-lapse records no sound." : {
-      "comment" : "In Settings › Video, under Sound while Time-lapse is on (string VT90).",
+      "comment" : "In Settings › Video, under Sound while Time-lapse is on (string VT90). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Time-lapse Saved Unevenly Spaced" : {
@@ -2077,7 +2077,7 @@
       "extractionState" : "manual"
     },
     "Time-lapse, 1 frame every %@" : {
-      "comment" : "First value on the camera's video format line while Time-lapse is on, such as \"Time-lapse, 1 frame every 2 s\" (issue #22, string VT60). The value is a time, written by the system. Keep it short.",
+      "comment" : "First value on the camera's video format line while Time-lapse is on, such as \"Time-lapse, 1 frame every 2 s\" (issue #22, string VT60). The value is a time, written by the system. Keep it short. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Time-lapse, automatic interval" : {
@@ -2145,7 +2145,7 @@
       "extractionState" : "manual"
     },
     "Video saved." : {
-      "comment" : "Announced by VoiceOver when a video was added to Photos (issue #22, string VT24).",
+      "comment" : "Announced by VoiceOver when a video was added to Photos (issue #22, string VT24). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Videos recorded to a drive are saved only there, not in Photos. Keep the drive connected until the video is saved." : {
@@ -2235,7 +2235,7 @@
       "extractionState" : "manual"
     },
     "Wireless headphones play the sound late." : {
-      "comment" : "In Settings › Video › Headphone Monitoring, while Bluetooth headphones are connected (string VT56).",
+      "comment" : "In Settings › Video › Headphone Monitoring, while Bluetooth headphones are connected (string VT56). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "With a style in use, also saves the copy without the style, as a separate photo." : {
@@ -2342,8 +2342,8 @@
       "comment" : "Explains the Never choice of Ask First on the app's Assistant Access page. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.",
       "extractionState" : "manual"
     },
-    "After an action, the assistant gets one sentence about what happened, such as “Photo saved.” It never gets a photo, a location or a photo’s details from Photivra Nope Camera." : {
-      "comment" : "On the app's Assistant Access page. \"Photo saved.\" quotes Siri's answer; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English: \"from nope.\" is part of the claim.",
+    "After an action, the assistant gets one sentence about what happened, such as “Photo saved.” It never gets a photo, a video, a location or a file’s details from Photivra Nope Camera." : {
+      "comment" : "On the app's Assistant Access page. \"Photo saved.\" quotes Siri's answer; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23. Must not claim more than the English: \"from nope.\" is part of the claim.",
       "extractionState" : "manual"
     },
     "An automation that runs with no one there can’t answer, so it stops at the question." : {
@@ -2426,8 +2426,8 @@
         }
       }
     },
-    "Changes run without asking. Photivra Nope Camera asks before an action that takes photos." : {
-      "comment" : "Explains the Only Before a Photo choice of Ask First on the app's Assistant Access page. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.",
+    "Changes run without asking. Photivra Nope Camera asks before an action that takes photos or records video." : {
+      "comment" : "Explains the Only Before a Photo choice of Ask First on the app's Assistant Access page. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "Every Action" : {
@@ -2474,8 +2474,8 @@
       "comment" : "Honesty heading: what Siri, Shortcuts and other assistants can do with the app and learn from it (issue #82). Siri and Shortcuts are Apple's names.",
       "extractionState" : "manual"
     },
-    "Siri, Shortcuts and other assistants can use Photivra Nope Camera only if you turn on Assistant Access, and the app asks before each action unless you choose otherwise. An assistant gets one sentence about what happened. It never gets a photo, a location or a photo’s details from the app. This covers the app’s own actions; photos you save to Photos, and what you let an assistant see on your screen, are up to iOS." : {
-      "comment" : "Issue #82; docs/design/assistant-access.md, text 25. Assistant Access is the name of the app's setting. Siri, Shortcuts, Photos and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.",
+    "Siri, Shortcuts and other assistants can use Photivra Nope Camera only if you turn on Assistant Access, and the app asks before each action unless you choose otherwise. An assistant gets one sentence about what happened. It never gets a photo, a video, a location or a file’s details from the app. This covers the app’s own actions; photos and videos you save to Photos, and what you let an assistant see on your screen, are up to iOS." : {
+      "comment" : "Issue #82; docs/design/assistant-access.md, text 25. Assistant Access is the name of the app's setting. Siri, Shortcuts, Photos and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "Siri, the Shortcuts app and the question asked before an action are drawn by iOS, so they aren’t red. Only Before a Photo or Never in Assistant Access asks less often, or use the shutter." : {
@@ -2566,8 +2566,8 @@
       "comment" : "Honesty heading: what the Photos app records about each photo outside the file. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
-    "Photos keeps its own record of when each photo was added and which app added it. That record isn't in the file, and Photivra Nope Camera can't change it." : {
-      "comment" : "Claim 21 in docs/research/privacy-claims.md; to confirm on a device (Photos' info panel for a photo saved with every detail off). Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
+    "Photos keeps its own record of when each photo or video was added and which app added it. That record isn't in the file, and Photivra Nope Camera can't change it." : {
+      "comment" : "Claim 21 in docs/research/privacy-claims.md; to confirm on a device (Photos' info panel for a photo saved with every detail off). Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Signatures and Sharing" : {
@@ -2710,8 +2710,8 @@
       "comment" : "VoiceOver name and Large Content Viewer words of the small picture beside the shutter while several photos just taken are still being checked and added to the photo library; the number, at least 2, is how many. None of them can be opened yet. Honesty wording: never says they are saved (issue #129, design string 10).",
       "extractionState" : "manual"
     },
-    "You can cryptographically sign each photo, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on." : {
-      "comment" : "First-run statement 2 of 3: signing is the person's choice and off by default. \"Cryptographically\" is said here, at the first mention of signing on the screen. Must not claim more than the English: the signature shows whether the file changed after it was signed, not who took the photo. Honesty wording: a fluent speaker must review every translation before release.",
+    "You can cryptographically sign each photo and video, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on." : {
+      "comment" : "First-run statement 2 of 3: signing is the person's choice and off by default. \"Cryptographically\" is said here, at the first mention of signing on the screen. Must not claim more than the English: the signature shows whether the file changed after it was signed, not who took the photo. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Help is part of the app. It works without a connection. It describes version %@." : {
@@ -2772,8 +2772,8 @@
       "comment" : "Honesty heading: the app adds no AI image processing (issue #216, string 328). AI is the common abbreviation for artificial intelligence; use the usual term in this language.",
       "extractionState" : "manual"
     },
-    "Photivra Nope Camera adds no AI image processing. It has no machine-learning models, no AI enhancement and no generated pixels. A RAW photo is one frame from the sensor. A HEIF or JPEG copy is developed by the app from that same single frame, with no frames merged. On a lens that can't save RAW, the phone processes the photo before the app receives it; the app can't turn that off or say what it includes. The comparison shot is the phone's fully processed photo, on purpose." : {
-      "comment" : "Issue #216, string 328 (decision 88): claim 34 in docs/research/privacy-claims.md, kept true by scripts/check-no-ai.sh and scripts/check-archive.sh. The site shows this text word for word. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. Must not claim more than the English: never that a HEIF or JPEG from a lens that can't save RAW is free of AI processing, and nothing about the phone's own processing beyond that the app can't turn it off. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
+    "Photivra Nope Camera adds no AI image processing. It has no machine-learning models, no AI enhancement and no generated pixels. A RAW photo is one frame from the sensor. A HEIF or JPEG copy is developed by the app from that same single frame, with no frames merged. On a lens that can't save RAW, the phone processes the photo before the app receives it; the app can't turn that off or say what it includes. The camera also processes video before the app receives it. The comparison shot is the phone's fully processed photo, on purpose." : {
+      "comment" : "Issue #216, string 328 (decision 88): claim 34 in docs/research/privacy-claims.md, kept true by scripts/check-no-ai.sh and scripts/check-archive.sh. The site shows this text word for word. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. Must not claim more than the English: never that a HEIF or JPEG from a lens that can't save RAW is free of AI processing, and nothing about the phone's own processing beyond that the app can't turn it off. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "A Preview Inside RAW Files" : {
@@ -2822,8 +2822,8 @@
         }
       }
     },
-    "Photivra Nope Camera keeps your settings. It adds nothing about your photos to system search or the clipboard, and removes its temporary files after each save and share." : {
-      "comment" : "Issue #135, string 121; claim 38 in docs/research/privacy-claims.md. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: it says what the app itself adds and removes, not what iOS records. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
+    "Photivra Nope Camera keeps your settings. It adds nothing about your photos and videos to system search or the clipboard, and removes its temporary files after each save and share, or the next time it opens if it was closed before that." : {
+      "comment" : "Issue #135, string 121; claim 38 in docs/research/privacy-claims.md. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: it says what the app itself adds and removes, not what iOS records. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "The Lock Screen Camera's Settings" : {
@@ -2964,8 +2964,8 @@
       "comment" : "Last line of the false-color legend: the map measures the live preview, not the RAW, and brightness outside the six bands is shown in gray. Must not claim more than the English.",
       "extractionState" : "manual"
     },
-    "Live aids measure the preview on the screen, not the RAW file. They change nothing in a saved photo." : {
-      "comment" : "Note under the live aids switches (focus peaking, histogram, readout, zebras, false color): they measure the on-screen preview, not the RAW file, and change nothing in a saved photo. RAW is a file format name. Must not claim more than the English.",
+    "Live aids measure the preview on the screen, not the RAW file. They change nothing in a saved photo or video. While Apple Log is the video format, the histogram shows the Log signal." : {
+      "comment" : "Note under the live aids switches (focus peaking, histogram, readout, zebras, false color): they measure the on-screen preview, not the RAW file, and change nothing in a saved photo or video. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-23. The last sentence stays only if a check on a device confirms it (docs/TESTING.md, Live aids in Video on a device, 3).",
       "extractionState" : "manual"
     },
     "Calibration: page line" : {
@@ -3027,7 +3027,7 @@
       "extractionState" : "manual"
     },
     "Preview: normal contrast. Not recorded." : {
-      "comment" : "On the camera's picture while Log video is shown with the contrast of ordinary video: only the picture on the screen is changed (issue #22, string VT87). Must not claim more than the English.",
+      "comment" : "On the camera's picture while Log video is shown with the contrast of ordinary video: only the picture on the screen is changed (issue #22, string VT87). Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Taps on your Apple Watch when recording starts, stops or fails. The watch can only tap while Photivra Nope Camera is open on it and your wrist is raised." : {

@@ -38,14 +38,14 @@ enum SoundText {
 
     /// "No sound", in the meter's place.
     static var noSound: Text {
-        Text("No sound", tableName: "Honesty", bundle: .module, comment: "On the camera in Video, in place of the sound level meter, with a struck-through microphone: videos are recorded without sound. Honesty wording: must be shown whenever no sound is recorded.")
+        Text("No sound", tableName: "Honesty", bundle: .module, comment: "On the camera in Video, in place of the sound level meter, with a struck-through microphone: videos are recorded without sound. Honesty wording: must be shown whenever no sound is recorded. Approved by the maintainer, 2026-12-23.")
     }
 
     // MARK: - The Sound setting
 
     /// What Sound records (string VT16).
     static var explanation: Text {
-        Text("Sound is recorded as the microphones give it, with no noise or wind removal.", tableName: "Honesty", bundle: .module, comment: "Explanation of the Sound switch in Settings › Video (string VT16). Honesty wording: says only what the app leaves off, never that the sound is unprocessed. Must not claim more than the English.")
+        Text("Records sound with no effects added by the app and, where iOS allows it, without wind noise removal.", tableName: "Honesty", bundle: .module, comment: "Explanation of the Sound switch in Settings › Video (string VT16). Honesty wording: says only what the app leaves off, never that the sound is unprocessed. Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
     }
 
     /// Why no sound is recorded, where Sound isn't simply off.
@@ -55,9 +55,9 @@ enum SoundText {
     static func explanation(of reason: NoSoundReason?) -> Text? {
         switch reason {
         case .timeLapse:
-            Text("Time-lapse records no sound.", tableName: "Honesty", bundle: .module, comment: "In Settings › Video, under Sound while Time-lapse is on (string VT90).")
+            Text("Time-lapse records no sound.", tableName: "Honesty", bundle: .module, comment: "In Settings › Video, under Sound while Time-lapse is on (string VT90). Approved by the maintainer, 2026-12-23.")
         case .microphoneDenied:
-            Text("Off: microphone access is off", tableName: "Honesty", bundle: .module, comment: "In Settings › Video, under Sound: the person hasn't allowed the app to use the microphone, so videos have no sound (string VT67). A button that opens the Settings app follows.")
+            Text("Off: microphone access is off", tableName: "Honesty", bundle: .module, comment: "In Settings › Video, under Sound: the person hasn't allowed the app to use the microphone, so videos have no sound (string VT67). A button that opens the Settings app follows. Approved by the maintainer, 2026-12-23.")
         case .turnedOff, nil: nil
         }
     }
@@ -124,7 +124,7 @@ enum SoundText {
 
     /// A microphone without a gain (string VT59).
     static var ownLevel: Text {
-        Text("This microphone sets its own level.", tableName: "Honesty", bundle: .module, comment: "In Settings › Video › Microphone, in place of the Input Gain slider: the app can't change this microphone's gain (string VT59).")
+        Text("This microphone sets its own level.", tableName: "Honesty", bundle: .module, comment: "In Settings › Video › Microphone, in place of the Input Gain slider: the app can't change this microphone's gain (string VT59). Approved by the maintainer, 2026-12-23.")
     }
 
     // MARK: - The headphones
@@ -141,12 +141,12 @@ enum SoundText {
 
     /// What monitoring does (string VT55).
     static var monitoringExplanation: Text {
-        Text("Plays the sound being recorded to your headphones. Wired or USB-C headphones play it right away; wireless headphones play it late.", tableName: "Honesty", bundle: .module, comment: "Explanation of Headphone Monitoring in Settings › Video (string VT55). No delay is stated in numbers.")
+        Text("Plays the sound being recorded to your headphones. Wired or USB-C headphones play it right away; wireless headphones play it late.", tableName: "Honesty", bundle: .module, comment: "Explanation of Headphone Monitoring in Settings › Video (string VT55). No delay is stated in numbers. Approved by the maintainer, 2026-12-23.")
     }
 
     /// Said while wireless headphones are connected (string VT56).
     static var wireless: Text {
-        Text("Wireless headphones play the sound late.", tableName: "Honesty", bundle: .module, comment: "In Settings › Video › Headphone Monitoring, while Bluetooth headphones are connected (string VT56).")
+        Text("Wireless headphones play the sound late.", tableName: "Honesty", bundle: .module, comment: "In Settings › Video › Headphone Monitoring, while Bluetooth headphones are connected (string VT56). Approved by the maintainer, 2026-12-23.")
     }
 
     /// What is said about the headphones connected.

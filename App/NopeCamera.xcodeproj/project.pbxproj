@@ -1001,10 +1001,10 @@
 				INFOPLIST_FILE = "NopeApp-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "$(NOPE_DISPLAY_NAME)";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_NSCameraUsageDescription = "nope. uses the camera to take the photos you ask for.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "nope. adds where each photo was taken, only while Location is on in nope.'s settings. nope. never sends your location anywhere.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "nope. uses the camera to take the photos and videos you ask for.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "nope. adds where each photo and video was taken, only while Location is on in nope.'s settings. nope. never sends your location anywhere.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "nope. records sound with your videos. It is saved only in the video file.";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "nope. adds the photos you take to your photo library. It can't see your existing photos.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "nope. adds the photos and videos you take to your photo library. It can't see your existing photos or videos.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = NO;
@@ -1026,10 +1026,10 @@
 				INFOPLIST_FILE = "NopeApp-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "$(NOPE_DISPLAY_NAME)";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_NSCameraUsageDescription = "nope. uses the camera to take the photos you ask for.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "nope. adds where each photo was taken, only while Location is on in nope.'s settings. nope. never sends your location anywhere.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "nope. uses the camera to take the photos and videos you ask for.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "nope. adds where each photo and video was taken, only while Location is on in nope.'s settings. nope. never sends your location anywhere.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "nope. records sound with your videos. It is saved only in the video file.";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "nope. adds the photos you take to your photo library. It can't see your existing photos.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "nope. adds the photos and videos you take to your photo library. It can't see your existing photos or videos.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = NO;

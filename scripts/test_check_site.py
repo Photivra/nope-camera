@@ -325,6 +325,7 @@ PAGE_CASES = [
     ("api: another Apple address", "developers/api/index.html", "</main>", '<a href="https://developer.apple.com/account">x</a></main>', "not on the allowed list"),
     ("api: llms.txt without a module", "llms.txt", "/developers/api/nopedevelop/)", "/developers/api/nopecore/)", "isn't listed with its page's own title"),
     ("api: big declaration", "developers/api/nopedevelop/detailfreecopywriter/index.html", "</main>", noise(16000), "HTML"),
+    ("api: big module page", "developers/api/nopecapture/index.html", "</main>", noise(28000), "over 28672"),
     ("api: big guide", "developers/api/building-an-interface/index.html", "</main>", noise(140000), "bytes, over 133120"),
     # The manual's pages (scripts/site_checks.py, "manual"; docs/design/manual-1.1.md, section 10).
     ("help: long title", "help/shoot-raw/index.html", "<title>Shoot RAW · ", "<title>Shoot RAW " + "x" * 80 + " · ", "at most 90"),

@@ -116,7 +116,7 @@ struct GuideTests {
                 == "Photivra Nope Camera saves each photo with as little processing as the camera allows, so it can look flatter or noisier at first.")
         #expect(
             String(localized: GuidePage.privacy.text(lenses: lenses))
-                == "Photivra Nope Camera never connects to the internet, and you choose which details each photo keeps.")
+                == "Photivra Nope Camera never connects to the internet, and you choose which details each photo and video keeps.")
         #expect(GuidePage.unprocessed.link(offersHelp: true)?.destination == .honesty)
         #expect(GuidePage.unprocessed.link(offersHelp: true).map { String(localized: $0.title) } == "About processing")
         #expect(GuidePage.privacy.link(offersHelp: true)?.destination == .details)

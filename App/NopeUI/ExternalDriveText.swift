@@ -111,7 +111,7 @@ enum ExternalDriveText {
 
     /// That the app may not use drives (string VT69).
     static var accessDenied: String {
-        String(localized: "Photivra Nope Camera isn't allowed to use drives. You can allow it in the Settings app.", table: "Honesty", bundle: .module, comment: "In Settings under Record To, and under \"Nothing Recorded\" on the camera: the person hasn't allowed the app to use external drives (issue #251, string VT69). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
+        String(localized: "Photivra Nope Camera isn't allowed to use drives. You can allow it in the Settings app.", table: "Honesty", bundle: .module, comment: "In Settings under Record To, and under \"Nothing Recorded\" on the camera: the person hasn't allowed the app to use external drives (issue #251, string VT69). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23.")
     }
 
     // MARK: - Settings
