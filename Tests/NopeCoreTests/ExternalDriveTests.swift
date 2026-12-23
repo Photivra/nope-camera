@@ -245,7 +245,7 @@ struct ExternalDriveTests {
         _ = FileManager.default.createFile(atPath: file.path, contents: Data([1]))
         backend.emit(.recordingFailed(.storageFull))
         await waitUntil { !model.video.state.isActive }
-        #expect(model.video.state == .failed(.driveFull, nil))
+        #expect(model.video.state == .failed(.driveFull, .storageFull))
         await waitUntil { !FileManager.default.fileExists(atPath: file.path) }
         #expect(storage.openFileCount == 0)
     }

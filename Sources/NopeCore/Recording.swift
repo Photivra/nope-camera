@@ -259,7 +259,8 @@ public enum RecordingState: Equatable, Sendable {
     case saving
     /// Saved. A new recording can start.
     case saved(SavedRecording)
-    /// Not saved, with why the recording ended when it had started. A new recording can start.
+    /// Not saved, with why the recording ended, or `nil` when it never started: say then that nothing
+    /// was recorded. A new recording can start.
     case failed(RecordingError, RecordingEnd?)
 
     /// Whether a recording is under way: the camera is starting, recording or finishing one. The

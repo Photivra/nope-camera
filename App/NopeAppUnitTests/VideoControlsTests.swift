@@ -190,13 +190,14 @@ struct VideoControlsTests {
     @Test func aFailureThatHappensAfterRecordingSaysNotSaved() {
         for error in [
             RecordingError.metadataNotAllowed, .photosAccessDenied, .saveFailed, .recordingFailed, .savingUnavailable, .driveFull,
+            .storageFull,
         ] {
-            #expect(VideoText.title(for: error) == "Video Not Saved")
+            #expect(RecordingNotice(.failed(error, .cameraStopped))?.title == "Video Not Saved")
         }
         for error in [
-            RecordingError.notRunning, .noFormat, .driveNotConnected, .driveAccessDenied, .storageFull, .startFailed,
+            RecordingError.notRunning, .noFormat, .driveNotConnected, .driveAccessDenied, .storageFull, .driveFull, .startFailed,
         ] {
-            #expect(VideoText.title(for: error) == "Nothing Recorded")
+            #expect(RecordingNotice(.failed(error, nil))?.title == "Nothing Recorded")
         }
     }
 

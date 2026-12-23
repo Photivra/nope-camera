@@ -167,7 +167,7 @@ struct WatchVideoTests {
             #expect(event.result == .recordingStopped && event.unsignedReason == nil && event.haptic == .error)
         }
         let camera = try #require(
-            WatchRecordingEvent(from: .recording(since: .now), to: .failed(.recordingFailed, nil), haptics: haptics))
+            WatchRecordingEvent(from: .recording(since: .now), to: .failed(.recordingFailed, .cameraStopped), haptics: haptics))
         #expect(camera.result == .recordingStopped)
         let start = try #require(WatchRecordingEvent(from: .starting, to: .failed(.storageFull, nil), haptics: haptics))
         #expect(start.result == .notRecorded && start.haptic == nil)

@@ -293,7 +293,10 @@ public final class VideoModel {
     /// - Parameter error: Why.
     func didFail(_ error: RecordingError) {
         guard state.isActive else { return }
-        let end = hasLostDrive ? .driveDisconnected : requestedEnd
+        // A camera that ended it by itself gives no reason. Something was recorded all the same, and
+        // the end is what tells an interface so.
+        let camera: RecordingEnd? = state == .starting ? nil : error == .storageFull ? .storageFull : .cameraStopped
+        let end = hasLostDrive ? .driveDisconnected : requestedEnd ?? camera
         requestedEnd = nil
         sound.clearClipping()
         state = .failed(driveError(error, hasStarted: true), end)

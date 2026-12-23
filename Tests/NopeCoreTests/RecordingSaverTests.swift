@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import os
 
 @testable import NopeCore
 
@@ -363,6 +364,28 @@ struct RecordingSaverTests {
         #expect(try unsigned.result.get().signature == .noRoom)
     }
 
+    /// A drive that gives no file for the signed copy is full only when it says so.
+    @Test(arguments: [(Int64?.some(1), RecordingSignature.noRoom), (.some(1_000_000), .failed), (nil, .failed)])
+    func aDriveWithoutAFileForTheSignedCopy(freeBytes: Int64?, signature: RecordingSignature) async throws {
+        let drive = ExternalDrive(id: "ssd", name: "T7", freeBytes: freeBytes)
+        let storage = OneFileStorage(drive)
+        defer { try? FileManager.default.removeItem(at: storage.base.root) }
+        let url = try await storage.newFile(on: drive.id)
+        try Data(B.clean).write(to: url)
+        let plan = try #require(
+            VideoPlan(
+                settings: .neutral, options: [VideoFixture.option(.appleLogHEVC)], app: VideoFixture.app, hasDrive: true,
+                microphoneIsAllowed: true))
+        var settings = SaveSettings()
+        settings.metadata.signsPhotos = true
+        let saver = RecordingSaver(library: FakeMovieLibrary(), rewriter: nil, signer: FakeSigner(), storage: storage)
+        let saved = try await saver.save(
+            RecordedMovie(url: url, duration: 2, byteCount: 5), plan: plan, end: .person, settings: settings,
+            details: MovieMetadataPlanTests.plan([], codec: .hevc), to: .drive(drive, clipName: "A")) { _ in }
+        #expect(saved.signature == signature && saved.byteCount == Int64(B.clean.count))
+        #expect(storage.base.openFileCount == 0)
+    }
+
     /// An automatic time-lapse is evened out on the drive, or kept there with every frame.
     @Test func aTimeLapseOnADriveIsEvenedOutThere() async throws {
         for (rewriter, isUneven) in [(FakeRewriter(Self.dated("2026-12-23T14:03:07")), false), (FakeRewriter(nil), true)] {
@@ -399,4 +422,27 @@ struct RecordingSaverTests {
         }
         #expect(!FileManager.default.fileExists(atPath: url.path))
     }
+}
+
+/// A drive that gives the recording's file and then no other, as one without room may.
+private struct OneFileStorage: ExternalStorage {
+    let base: SimulatedExternalStorage
+    /// The files asked for so far.
+    private let asked = OSAllocatedUnfairLock(initialState: 0)
+
+    init(_ drive: ExternalDrive) { base = SimulatedExternalStorage(drives: [drive]) }
+
+    var isSupported: Bool { base.isSupported }
+    func changes() -> AsyncStream<Void> { base.changes() }
+    func access() async -> DriveAccess { await base.access() }
+    func requestAccess() async -> DriveAccess { await base.requestAccess() }
+    func drives() async -> [ExternalDrive] { await base.drives() }
+    func newFile(on driveID: String) async throws(RecordingError) -> URL {
+        let count = asked.withLock { $0 += 1; return $0 }
+        guard count == 1 else { throw .startFailed }
+        return try await base.newFile(on: driveID)
+    }
+    func finish(_ file: URL, named name: String) async -> String { await base.finish(file, named: name) }
+    func discard(_ file: URL) { base.discard(file) }
+    func leave(_ file: URL) { base.leave(file) }
 }

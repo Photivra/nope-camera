@@ -114,17 +114,9 @@ struct WatchRecordingEvent: Equatable {
             unsignedReason = nil
             haptic = haptics.pattern(for: \.failed)
         case .failed(_, nil):
-            // A recording the camera itself ended has no reason either, so the state before tells
-            // whether anything was recorded.
-            switch old {
-            case .recording, .stopping, .saving:
-                result = .recordingStopped
-                haptic = haptics.pattern(for: \.failed)
-            case .idle, .starting, .saved, .failed:
-                // Nothing ended: the watch warns as for a photo that wasn't taken.
-                result = .notRecorded
-                haptic = nil
-            }
+            // Nothing was recorded, so nothing ended: the watch warns as for a photo that wasn't taken.
+            result = .notRecorded
+            haptic = nil
             unsignedReason = nil
         case .idle, .starting, .stopping, .saving:
             return nil

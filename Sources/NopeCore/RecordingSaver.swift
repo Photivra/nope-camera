@@ -43,6 +43,17 @@ struct RecordingFiles: Sendable {
             .appendingPathExtension(url.pathExtension)
     }
 
+    /// Whether the drive has room for a copy, as far as it says.
+    ///
+    /// - Parameter byteCount: The copy's size, in bytes.
+    /// - Returns: `false` only when the drive says that less is free. `true` on the device, and for a
+    ///   drive that is gone or doesn't say.
+    func mayHaveRoom(for byteCount: Int) async -> Bool {
+        guard let drive, let free = await drive.storage.drives().first(where: { $0.id == drive.id })?.freeBytes
+        else { return true }
+        return free >= Int64(byteCount)
+    }
+
     /// Deletes a file, if it is still there.
     ///
     /// - Parameter url: The file.
@@ -145,8 +156,9 @@ public struct RecordingSaver: RecordingSaving {
         if settings.metadata.signsPhotos {
             var copy: URL?
             do throws(RecordingSigningError) {
-                copy = try? await files.newFile(beside: prepared.url)
-                byteCount = try await sign(prepared, to: copy, plan: plan, progress: progress)
+                let place = try await signedCopyPlace(for: prepared, in: files)
+                copy = place
+                byteCount = try await sign(prepared, to: place, plan: plan, progress: progress)
                 signature = .signed
             } catch {
                 signature = error == .storageFull ? .noRoom : .failed
@@ -175,20 +187,38 @@ public struct RecordingSaver: RecordingSaving {
             place: place)
     }
 
+    /// Chooses where the signed copy goes.
+    ///
+    /// - Parameters:
+    ///   - movie: The checked file.
+    ///   - files: The files the save works with.
+    /// - Returns: Where to write.
+    /// - Throws: ``RecordingSigningError/storageFull`` when a drive gives no file and says it has less
+    ///   free than the copy needs, otherwise ``RecordingSigningError/signingFailed``.
+    private func signedCopyPlace(
+        for movie: MoviePreparer.Prepared, in files: RecordingFiles
+    ) async throws(RecordingSigningError) -> URL {
+        do throws(RecordingError) {
+            return try await files.newFile(beside: movie.url)
+        } catch {
+            throw await files.mayHaveRoom(for: movie.byteCount) ? .signingFailed : .storageFull
+        }
+    }
+
     /// Writes the signed copy and checks it.
     ///
     /// - Parameters:
     ///   - movie: The checked file.
-    ///   - copy: Where the copy goes, or `nil` when there is no place for one.
+    ///   - copy: Where the copy goes.
     ///   - plan: What was recorded.
     ///   - progress: Called as signing goes on.
     /// - Returns: The copy's size, in bytes.
     /// - Throws: Why there is no copy that may be saved.
     private func sign(
-        _ movie: MoviePreparer.Prepared, to copy: URL?, plan: VideoPlan,
+        _ movie: MoviePreparer.Prepared, to copy: URL, plan: VideoPlan,
         progress: @escaping @Sendable (RecordingSaveStep) -> Void
     ) async throws(RecordingSigningError) -> Int {
-        guard let signer, let copy else { throw .signingFailed }
+        guard let signer else { throw .signingFailed }
         progress(.signing(0))
         try await signer.sign(movie.url, to: copy, plan: plan) { progress(.signing($0)) }
         guard let signed = try? MovieFile(url: copy),

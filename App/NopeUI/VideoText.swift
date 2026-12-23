@@ -273,13 +273,17 @@ enum VideoText {
 
     /// The banner's title for a recording that didn't start or wasn't saved.
     ///
-    /// - Parameter error: What went wrong.
+    /// - Parameters:
+    ///   - error: What went wrong.
+    ///   - hasStarted: Whether something was recorded. Storage or a drive can be full before a
+    ///     recording and during one.
     /// - Returns: The title.
-    static func title(for error: RecordingError) -> String {
+    static func title(for error: RecordingError, hasStarted: Bool) -> String {
         switch error {
-        case .notRunning, .noFormat, .driveNotConnected, .driveAccessDenied, .storageFull, .startFailed:
+        case .notRunning, .noFormat, .driveNotConnected, .driveAccessDenied, .startFailed,
+            .storageFull where !hasStarted, .driveFull where !hasStarted:
             String(localized: "Nothing Recorded", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video recording didn't start (issue #22). A sentence under it says why. Honesty wording: says only that nothing was recorded.")
-        case .recordingFailed, .driveFull, .metadataNotAllowed, .photosAccessDenied, .saveFailed, .savingUnavailable:
+        case .storageFull, .driveFull, .recordingFailed, .metadataNotAllowed, .photosAccessDenied, .saveFailed, .savingUnavailable:
             String(localized: "Video Not Saved", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was recorded but could not be saved (issue #22). A sentence under it says why. Honesty wording: says only that it was not saved.")
         case .driveDisconnected:
             stoppedTitle
@@ -432,9 +436,9 @@ struct RecordingNotice: Equatable {
     /// - Returns: `nil` while there is nothing to say.
     init?(_ state: RecordingState) {
         switch state {
-        case .failed(let error, _):
+        case .failed(let error, let end):
             severity = .failure
-            title = VideoText.title(for: error)
+            title = VideoText.title(for: error, hasStarted: end != nil)
             sentence = VideoText.sentence(for: error)
         case .saved(let recording):
             let unsigned = VideoText.notSigned(recording.signature)
