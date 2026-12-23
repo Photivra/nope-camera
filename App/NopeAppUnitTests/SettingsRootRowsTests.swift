@@ -126,7 +126,7 @@ struct SettingsRootRowsTests {
     @Test("The rows depend on what the device and screen offer, never on a setting")
     func noSettingChangesTheRows() {
         // The rows are a function of the availability alone (``SettingsRootRows/groups(availability:)``),
-        // so a switch such as Night Mode or Sign Each Photo can't make a row appear or disappear.
+        // so a switch such as Night Mode or Sign Each File can't make a row appear or disappear.
         // The availability holds only what the device and screen offer.
         let names = Mirror(reflecting: SettingsSearch.Availability()).children.compactMap(\.label)
         #expect(!names.isEmpty)

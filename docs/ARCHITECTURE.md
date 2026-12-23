@@ -1333,7 +1333,7 @@ page or row through `openSettingsAt` (`SettingsID`, `SettingsNavigation`). Setti
 grouped list with a search field (`SettingsSearch.swift`): Presets (see "Settings presets"),
 Photos (Formats with the RAW pairing, HEIF and JPEG Copies with the look and the file options,
 Photo Size, Mirror Front Camera), Privacy (Details in Each File, with the master switch, and
-Sign Each Photo), Camera (Fast Shutter, Focus on Faces, and Pinch with two or more rear lenses), Screen (Start in Clean View, Viewfinder
+Sign Each File), Camera (Fast Shutter, Focus on Faces, and Pinch with two or more rear lenses), Screen (Start in Clean View, Viewfinder
 Overlays, Show Processed Marker, Night Mode, Keep Night Mode After Astro where the device offers
 Astro, Red Viewfinder, Live Activity) and More
 (Accessibility, Honesty, About). Manual controls are turned on and off on the camera, with the

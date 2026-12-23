@@ -33,7 +33,7 @@ added to Photos. {ui:Only for photos taken since Photivra Nope Camera opened: th
 - **{ui:Details in This Photo}**: which optional details the files hold, which were left
   out, and what is always saved. To see the hidden location, tap **{ui:Show Value}**.
 - **{ui:Content Credentials}**: whether the files are signed. See
-  [Sign Each Photo](topic:sign-each-photo).
+  [Sign Each File](topic:sign-each-photo).
 - **{ui:Timing}**: how long each step of taking and saving the photo took.
 
 For a photo of an exposure bracket, choose the frame in **{ui:Photo}**.

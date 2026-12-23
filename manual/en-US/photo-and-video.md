@@ -26,7 +26,7 @@ The lens and the mode can't change until you stop. Leaving the app stops the rec
 it.
 
 After a recording, the camera says "{ui:Saving video…}" until the video is in Photos. With
-[Sign Each Photo](topic:sign-each-photo) on, it is signed first: "{ui:Signing video…}" shows how
+[Sign Each File](topic:sign-each-photo) on, it is signed first: "{ui:Signing video…}" shows how
 much is done. Signing writes a second copy, so it needs as much free storage again as the video. If
 there isn't enough, the video is saved without a signature and the camera says so.
 

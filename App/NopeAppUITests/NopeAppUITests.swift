@@ -1548,7 +1548,7 @@ final class NopeAppUITests: XCTestCase {
 
         // The master switch is on and signing off by default (issue #80); turning on one detail
         // makes it "Custom". The master switch is on the Details in Each File page.
-        let sign = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Sign Each Photo")).firstMatch
+        let sign = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Sign Each File")).firstMatch
         var swipes = 0
         while !(sign.exists && sign.isHittable) && swipes < 6 {
             app.swipeUp()
@@ -2018,7 +2018,7 @@ final class NopeAppUITests: XCTestCase {
         try audit(app)
         // Turned on in Settings, the next photo is signed.
         openSettings(app)
-        let sign = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Sign Each Photo")).firstMatch
+        let sign = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Sign Each File")).firstMatch
         XCTAssertTrue(sign.appears(timeout: 5))
         scrollUntilHittable(app, sign)
         XCTAssertEqual(sign.value as? String, "0")

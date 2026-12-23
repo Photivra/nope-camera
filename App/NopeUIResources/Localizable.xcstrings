@@ -4413,8 +4413,8 @@
         }
       }
     },
-    "Search keywords: Sign Each Photo" : {
-      "comment" : "Settings search keywords for Sign Each Photo: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. Content Credentials and C2PA are names; keep them unchanged.",
+    "Search keywords: Sign Each File" : {
+      "comment" : "Settings search keywords for Sign Each File: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. Content Credentials and C2PA are names; keep them unchanged.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

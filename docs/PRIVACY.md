@@ -40,7 +40,7 @@ for any user-facing claim comes from
   allowlist (`MovieAllowlist`; see "Videos" under "Metadata plan"). If it holds anything else, or
   needs its timecode, the system's movie writer copies the same picture and sound into a new file
   without it, and the copy is read back in the same way. If neither passes, nothing is saved and
-  the camera says so. With Sign Each Photo on, a signed copy is then written to the same folder and
+  the camera says so. With Sign Each File on, a signed copy is then written to the same folder and
   read back; it may add the Content Credentials box and nothing else, or the unsigned video is saved
   and the camera says so (see "Content Credentials"). The file to save is moved into Photos with
   add-only access, and any other is deleted. Whatever happens, no file is kept, and the folder is
@@ -348,7 +348,7 @@ Shortcuts app and other assistants that run App Intents may use the app's action
   camera's state or the Privacy settings' values.
 - **Preset names.** Apply Preset offers the names of saved presets, the person's own text, only
   while access is on; Factory Defaults is always offered. Through an assistant a preset applies
-  everything except the Privacy settings (Details in Each File, Location, Sign Each Photo) and
+  everything except the Privacy settings (Details in Each File, Location, Sign Each File) and
   Assistant Access, and the answer says so.
 - **Nothing indexed or donated.** No Core Spotlight or indexed entity, no
   `IntentDonationManager`, no `NSUserActivity`, no URL scheme and no on-screen content described
@@ -395,7 +395,7 @@ color tables the person imports. They change only the HEIF and JPEG copies, neve
   saves where the person chooses; the temporary file is deleted afterwards and at the next
   launch.
 - **What a styled copy carries.** The same metadata as any copy: the style adds no EXIF, XMP or
-  other tag. With Sign Each Photo on, the Content Credentials add a `c2pa.color_adjustments`
+  other tag. With Sign Each File on, the Content Credentials add a `c2pa.color_adjustments`
   action after `c2pa.created` (wording approved by the maintainer, 2026-12-21): "A picture
   style the person chose was applied to this copy." With
   Settings › Privacy › Details in Each File › Picture Style Name on (off by default), the
@@ -421,7 +421,7 @@ stored otherwise.
 
 The app signs each saved file (DNG, HEIF, JPEG, and a recording's MOV) with C2PA Content Credentials
 (`ContentCredentialsSigner` in `NopeSigning`, called by `PhotoSaver` before the read-back).
-Signing has its own switch (Settings › Privacy › Sign Each Photo, `MetadataSettings.signsPhotos`),
+Signing has its own switch (Settings › Privacy › Sign Each File, `MetadataSettings.signsPhotos`),
 outside the "Remove all optional details" master switch. It is **off by default** (owner
 decision, issue #80): a signed file shows that it was made by Photivra Nope Camera and which
 version (the claim generator, below), so signing is the person's choice, and the switch's

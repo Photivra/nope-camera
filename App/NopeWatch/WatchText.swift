@@ -440,7 +440,7 @@ enum WatchText {
     static func text(for reason: SignatureStatus.UnsignedReason) -> String {
         switch reason {
         case .turnedOff:
-            String(localized: "Sign Each Photo is off in the app's settings on your phone.", comment: "Watch, the Last Photo sheet: the photo isn't signed because the person turned signing off. \"Sign Each Photo\" is the setting's name in the app. Draft wording for the Honesty review.")
+            String(localized: "Sign Each File is off in the app's settings on your phone.", comment: "Watch, the Last Photo sheet: the photo isn't signed because the person turned signing off. \"Sign Each File\" is the setting's name in the app. Draft wording for the Honesty review.")
         case .unavailable:
             String(localized: "Signing wasn't available for this photo. Open the photo on your phone for details.", comment: "Watch, the Last Photo sheet: signing was on but couldn't be used for this photo. Says no more than the phone reported. Draft wording for the Honesty review.")
         case .failed, .signedFileFailedCheck:

@@ -51,7 +51,7 @@ extension NopeAppUITests {
         XCTAssertTrue(row.label.contains("Assistant Access"), row.label)
         XCTAssertTrue(row.label.contains("Off"), row.label)
         XCTAssertTrue(row.label.hasSuffix(Self.assistantRowNote), row.label)
-        // Last in the Privacy group: after Sign Each Photo, before the Camera group.
+        // Last in the Privacy group: after Sign Each File, before the Camera group.
         let sign = settingsElement(app, "settings.signEachPhoto")
         XCTAssertLessThan(sign.frame.minY, row.frame.minY)
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
