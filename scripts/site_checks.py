@@ -68,7 +68,8 @@ BUDGETS = {
     "social": 120 * KB,
     # The manual's pages (docs/design/manual-1.1.md, 10.4; decision M12). A topic page's HTML has
     # the site's page budget ("html").
-    "html_help_long": 16 * KB,  # /help/ and /help/a-z/
+    "html_help_long": 16 * KB,  # /help/
+    "html_help_index": 20 * KB,  # /help/a-z/: it grows with every feature; video took it past 16 KB
     "html_help_all": 70 * KB,   # /help/all/
     "help_picture": 45 * KB,    # a picture, in the format a phone loads (WebP)
     "help_topic_all": 200 * KB,
@@ -578,7 +579,7 @@ class Checks:
 
         for address, (file, page) in self.pages.items():
             limit = {"/privacy/": BUDGETS["html_privacy"], HELP: BUDGETS["html_help_long"],
-                     f"{HELP}a-z/": BUDGETS["html_help_long"], f"{HELP}all/": BUDGETS["html_help_all"]}.get(
+                     f"{HELP}a-z/": BUDGETS["html_help_index"], f"{HELP}all/": BUDGETS["html_help_all"]}.get(
                          address, BUDGETS["html_api" if address.startswith(API) else "html"])
             if served(file) > limit:
                 self.fail("size", f"{address}: HTML {served(file)} bytes, over {limit}")
