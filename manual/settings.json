@@ -311,6 +311,14 @@
     "title": "Viewfinder Look",
     "place": "Camera › Video"
   },
+  "settings.video.frameGuides": {
+    "title": "Frame Guides",
+    "place": "Camera › Video"
+  },
+  "settings.video.falseColor": {
+    "title": "False Color",
+    "place": "Camera › Video"
+  },
   "settings.video.showTimecode": {
     "title": "Show Timecode",
     "place": "Camera › Video"

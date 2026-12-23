@@ -130,6 +130,7 @@ The rules for the maintainer and coding agents are in AGENTS.md. Read it before 
 - [Notes on groups VA and VI, sound for video](docs/plans/notes-1.3/VA-VI.md): what isn't compiled yet, wording for the Honesty review, and what is left open.
 - [docs/plans/notes-1.3/VM-VN.md](docs/plans/notes-1.3/VM-VN.md): groups VM and VN of release 1.3.0 (#22): what a video's metadata, timecode and clip names are built from, what was tested where, what each device check must confirm and what is left for other groups; removed before the release pull request
 - [Nope 1.3 notes: histogram and readout in Video](docs/plans/notes-1.3/VO.md): what group VO still has to compile and check on a device, wording to review and what is left for other groups
+- [Notes on group VG, frame guides and false color in Video](docs/plans/notes-1.3/VG.md): what isn't compiled yet, faults fixed, the choices behind the bands, the band colors and color vision, and wording for the Honesty review
 - [manual/FORMAT.md](manual/FORMAT.md): the format of the user manual's topics in `manual/`, from which the app's Help and the site's `/help/` are built (`scripts/build-manual.py`, checked by `scripts/check-manual.sh`)
 - [store/accessibility-status.json](store/accessibility-status.json): the manual accessibility pass and the declared Accessibility Nutrition Labels, per device; the source for the site's accessibility page
 - [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md): threat model, every pre-release security check with how to run it and pass criteria, and the sign-off checklist

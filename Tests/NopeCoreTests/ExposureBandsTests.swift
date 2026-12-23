@@ -66,6 +66,59 @@ struct ExposureBandsTests {
         #expect(ExposureBand.allCases.map(\.lowestLuma) == ExposureBand.allCases.map(\.lowestLuma).sorted(by: >))
     }
 
+    // MARK: Bands in Log
+
+    /// Where a preview code's light is in the Log signal, 0 to 255: undoes the sRGB curve
+    /// (IEC 61966-2-1), then applies Apple's log curve.
+    static func logCode(ofPreview code: UInt8) -> UInt8 {
+        let signal = Double(code) / 255
+        let light = signal <= 0.04045 ? signal / 12.92 : pow((signal + 0.055) / 1.055, 2.4)
+        return UInt8((AppleLogCurve.signal(forLight: light) * 255).rounded())
+    }
+
+    @Test func theLogBandsHoldTheSameLightAsThePreviews() {
+        for band in [ExposureBand.bright, .middleGray] {
+            #expect(band.lumaRange(in: .log).lowerBound == Self.logCode(ofPreview: band.lowestLuma))
+            #expect(band.lumaRange(in: .log).upperBound == Self.logCode(ofPreview: band.highestLuma))
+        }
+        #expect(ExposureBand.shadowsClipped.lumaRange(in: .log) == 0...Self.logCode(ofPreview: 3))
+        // Just above clipped, as in the preview.
+        #expect(ExposureBand.deepShadows.lumaRange(in: .log) == (Self.logCode(ofPreview: 3) + 1)...Self.logCode(ofPreview: 26))
+        // No light at all is clipped, and an 18% gray card is middle gray.
+        #expect(ExposureBand.band(forLuma: UInt8(AppleLogCurve.signal(forLight: 0) * 255), in: .log) == .shadowsClipped)
+        #expect(ExposureBand.band(forLuma: UInt8((AppleLogCurve.signal(forLight: 0.18) * 255).rounded()), in: .log) == .middleGray)
+    }
+
+    @Test func theLogBandsAtTheTop() {
+        // Near clipping starts one stop below the brightest light the curve holds.
+        let oneStopDown = AppleLogCurve.signal(forLight: AppleLogCurve.light(forSignal: 1) / 2) * 255
+        #expect(ExposureBand.nearClipping.lumaRange(in: .log) == UInt8(oneStopDown.rounded())...251)
+        #expect(ExposureBand.highlightsClipped.lumaRange(in: .log) == Histogram.highlightThreshold...255)
+    }
+
+    @Test(arguments: HistogramSignal.allCases)
+    func everyCodeIsInAtMostOneBandOfEachSignal(signal: HistogramSignal) {
+        for value in Self.allLuma {
+            let containing = ExposureBand.allCases.filter { $0.lumaRange(in: signal).contains(value) }
+            #expect(containing.count <= 1)
+            #expect(ExposureBand.band(forLuma: value, in: signal) == containing.first)
+        }
+        let lowest = ExposureBand.allCases.map { $0.lumaRange(in: signal).lowerBound }
+        #expect(lowest == lowest.sorted(by: >))
+    }
+
+    @Test func aFrameIsClassifiedByWhatItHolds() {
+        // The preview's middle gray is outside Log's, and an 18% gray card in Log is in the middle
+        // of both.
+        let frame = LumaFrame(width: 4, height: 1, luma: [110, 125, 165, 20], edges: [0, 0, 0, 0])
+        #expect(FalseColorMap(frame: frame).bands == [.middleGray, .middleGray, nil, .deepShadows])
+        let log = FalseColorMap(frame: frame, signal: .log)
+        #expect(log.bands == [nil, .middleGray, .bright, .shadowsClipped])
+        #expect(log.shares == [.middleGray: 0.25, .bright: 0.25, .shadowsClipped: 0.25])
+        #expect(FrameAnalysis(frame: frame, needs: .falseColor, signal: .log).falseColor == log)
+        #expect(FrameAnalysis(frame: frame, needs: .falseColor).falseColor == FalseColorMap(frame: frame))
+    }
+
     // MARK: Zebras
 
     @Test(arguments: [

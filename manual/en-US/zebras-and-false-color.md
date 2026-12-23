@@ -8,7 +8,7 @@ index: Zebras = settings.overlays.zebras; Zebra Level = settings.overlays.zebraL
 settings: settings.overlays.zebras, settings.overlays.zebraLevel, settings.overlays.falseColor
 since: 1.1.0
 gate: exposure-aids
-related: histogram-and-readout, viewfinder-overlays, manual-tools, move-overlays
+related: histogram-and-readout, viewfinder-overlays, manual-tools, move-overlays, frame-guides-false-color
 tests: ExposureAidsUITests, ExposureBandsTests, ManualFactsTests
 ---
 

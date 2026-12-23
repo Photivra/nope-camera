@@ -4,11 +4,11 @@ import NopeCore
 // section 4b). The pills themselves are drawn by `VideoStatePills`. App logic under the coverage gate
 // (App/NopeUI/Logic/).
 
-/// One Video setting that isn't at its default and takes effect on the next recording.
+/// One Video setting that isn't at its default and changes the next recording or the picture on the screen.
 ///
 /// The format has the status line's first place, so it has no pill. A setting that the camera
 /// already shows has none either: Sound off is the meter's "No sound", and the Viewfinder Look has
-/// its label on the picture.
+/// its label on the picture, and False Color its legend.
 ///
 /// To add a setting: add its case here, say in ``canChangeWhileRecording`` whether a recording fixes
 /// it, and draw it in `VideoStatePills`.
@@ -21,6 +21,8 @@ enum VideoPill: Equatable {
     case stabilization
     /// The timecode counts from something else.
     case timecode(VideoSettings.TimecodeSource)
+    /// A frame guide is drawn on the picture.
+    case frameGuide(VideoSettings.FrameGuide)
     /// The sound is recorded in other channels.
     case soundChannels(VideoSettings.SoundChannels)
     /// A microphone was chosen, by its identifier.
@@ -33,7 +35,7 @@ enum VideoPill: Equatable {
     /// Whether the setting can change while the camera records. The others are fixed in the file.
     var canChangeWhileRecording: Bool {
         switch self {
-        case .inputGain, .monitoring: true
+        case .frameGuide, .inputGain, .monitoring: true
         case .resolution, .frameRate, .stabilization, .timecode, .soundChannels, .microphone: false
         }
     }
@@ -71,6 +73,7 @@ enum VideoPill: Equatable {
         if plan.frameRate != referencePlan.frameRate { pills.append(.frameRate(plan.frameRate)) }
         if plan.stabilizes, !referencePlan.stabilizes { pills.append(.stabilization) }
         if settings.timecode != defaults.timecode { pills.append(.timecode(settings.timecode)) }
+        if settings.frameGuide != defaults.frameGuide { pills.append(.frameGuide(settings.frameGuide)) }
         // The sound's choices change nothing while no sound is recorded.
         guard plan.recordsSound else { return pills }
         if plan.soundChannels != defaults.soundChannels { pills.append(.soundChannels(plan.soundChannels)) }

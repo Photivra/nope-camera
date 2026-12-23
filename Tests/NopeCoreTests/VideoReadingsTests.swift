@@ -38,4 +38,21 @@ struct VideoReadingsTests {
         await model.send(.video(.setMode(.photo)))
         #expect(model.histogramSignal == .preview)
     }
+
+    @Test(arguments: VideoFormat.allCases)
+    func falseColorIsApproximateForEveryVideoButStandard(format: VideoFormat) async {
+        let model = await model(format)
+        #expect(!model.falseColorIsApproximate, "a photo")
+        #expect(model.videoDimensions == nil)
+        await model.send(.video(.setMode(.video)))
+        #expect(model.falseColorIsApproximate == (format != .standard))
+        #expect(model.videoDimensions == model.video.plan?.option.dimensions)
+        model.video.plan = nil
+        #expect(!model.falseColorIsApproximate, "the camera isn't ready")
+        #expect(model.histogramSignal == .preview)
+    }
+
+    @Test func aFormatsLiveFramesHoldLogOnlyWithALogCurve() {
+        #expect(VideoFormat.allCases.filter { $0.liveSignal == .log } == VideoFormat.allCases.filter { $0.logCurve != nil })
+    }
 }

@@ -249,6 +249,9 @@ struct CameraReadyView: View {
     /// The viewfinder's size, to turn a touch into a point in the picture.
     @State private var viewfinderSize = CGSize.zero
 
+    /// Which way a recording lies, for the frame guide: as the device is held, kept while recording.
+    @State private var recordedOrientation = RecordedOrientation()
+
     /// Where the clean-view swipe of the empty area may start (``CleanViewSwipeArea``): read only
     /// when a swipe ends, so measuring it never draws the screen again.
     @State private var swipeEdges = CleanViewSwipeEdges()
@@ -1547,7 +1550,7 @@ struct CameraReadyView: View {
     private func picture(isScrolling: Bool) -> some View {
         ZStack {
             viewfinderLayer
-            ViewfinderOverlays(model: model, settings: settings)
+            ViewfinderOverlays(model: model, settings: settings, recordedOrientation: recordedOrientation)
                 .transformEnvironment(\.cameraIsCovered) { $0 = $0 || presentsOwnSheet }
             if model.video.isOn, showsControls {
                 SoundStatusView(video: model.video) { Task { await model.send(.video(.clearClipping)) } }
@@ -1564,6 +1567,16 @@ struct CameraReadyView: View {
         .clipped()
         .contentShape(.rect)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { swipeEdges.pictureTop = $0 }
+        .onChange(of: viewfinderSize, initial: true) { followRecordedOrientation() }
+        .onChange(of: rotation) { followRecordedOrientation() }
+        .onChange(of: model.video.state.isActive) { followRecordedOrientation() }
+    }
+
+    /// Follows the way the device is held, for the frame guide, except while recording.
+    private func followRecordedOrientation() {
+        recordedOrientation.update(
+            areaIsLandscape: viewfinderSize.aspectRatio > 1, isHeldAcross: rotation.isSideways,
+            isRecording: model.video.state.isActive)
     }
 
     /// The live picture, magnified when the focus magnifier is on, with the focus square. It

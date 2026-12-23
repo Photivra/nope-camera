@@ -281,6 +281,14 @@
       "comment" : "In the photo details, under a styled copy that also got the decoder's global tone curve because the person's Tone Curve with Styles setting was on (issues #353, #362). \"Tone Curve with Styles\" is the setting's name. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
+    "Approximate · other areas in gray" : {
+      "comment" : "Last line of the false-color legend while the camera records Apple Log or ProRes RAW video: the bands are not exact, and brightness outside the six bands is shown in gray (issue #22, string VT58). Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "Approximate · other areas plain" : {
+      "comment" : "Last line of the false-color legend in Night Mode while the camera records Apple Log or ProRes RAW video: the bands are not exact, and brightness outside the six bands is shown plain, without a pattern (issue #22, string VT58). Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
     "As Saved shares the file as it is, with every detail in it and its signature. Without Optional Details shares a copy with those details removed. The copy has no date and no signature, so it suits publishing, not a record. Every camera sensor also leaves a faint, unique noise pattern in the picture. With enough of your photos, forensic tools can match them to the same camera. No app can fully remove it. This applies to Share in Photivra Nope Camera, not to sharing from the Photos app." : {
       "comment" : "Footer of the When Sharing page (issue #132, string 103). As Saved and Without Optional Details are the names of the choices; use their translations. The sensor sentences are the Honesty screen's wording of the same claim; translate them the same way. Share is the name of the app's button. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the copy has no date and no signature; the sensor pattern can't be removed by any app; the setting doesn't change sharing from the Photos app. Draft for the Honesty review.",
       "extractionState" : "manual"

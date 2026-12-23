@@ -40,6 +40,7 @@ struct VideoPillTests {
             $0.frameRate = 60
             $0.stabilizes = true
             $0.timecode = .fromZero
+            $0.frameGuide = .scope
             $0.soundChannels = .mono
             $0.microphoneID = "usb"
             $0.inputGain = 0.5
@@ -47,10 +48,10 @@ struct VideoPillTests {
         }
         #expect(
             pills == [
-                .resolution(.hd1080), .frameRate(60), .stabilization, .timecode(.fromZero), .soundChannels(.mono),
-                .microphone(id: "usb"), .inputGain(0.5), .monitoring,
+                .resolution(.hd1080), .frameRate(60), .stabilization, .timecode(.fromZero), .frameGuide(.scope),
+                .soundChannels(.mono), .microphone(id: "usb"), .inputGain(0.5), .monitoring,
             ])
-        #expect(pills.map(\.canChangeWhileRecording) == [false, false, false, false, false, false, true, true])
+        #expect(pills.map(\.canChangeWhileRecording) == [false, false, false, false, true, false, false, true, true])
     }
 
     @Test func aRateTheLensCannotRecordShowsNoPill() {
@@ -88,6 +89,7 @@ struct VideoPillTests {
             $0.frameRate = 60
             $0.stabilizes = true
             $0.timecode = .fromZero
+            $0.frameGuide = .scope
             $0.soundChannels = .mono
             $0.microphoneID = "usb"
             $0.inputGain = 0.5
@@ -119,8 +121,8 @@ struct VideoPillTests {
         let ids = StatePills.current(context).map(\.id)
         #expect(
             ids == [
-                "videoResolution", "videoFrameRate", "videoStabilization", "videoTimecode", "videoChannels", "videoMicrophone",
-                "videoInputGain", "videoMonitoring",
+                "videoResolution", "videoFrameRate", "videoStabilization", "videoTimecode", "videoFrameGuide", "videoChannels",
+                "videoMicrophone", "videoInputGain", "videoMonitoring",
             ])
         #expect(StatePills.cleanView(context).isEmpty)
     }
@@ -145,7 +147,7 @@ struct VideoPillTests {
         await context.model.send(.video(.startRecording))
         #expect(context.model.video.state.isActive)
         let enabled = StatePills.current(context).filter { $0.blockedHint == nil }.map(\.id)
-        #expect(enabled == ["videoInputGain", "videoMonitoring"])
+        #expect(enabled == ["videoFrameGuide", "videoInputGain", "videoMonitoring"])
         // Every pill draws, dimmed or not.
         #expect(ImageRenderer(content: StatePillRow(pills: StatePills.current(context))).uiImage != nil)
         for pill in StatePills.current(context) {

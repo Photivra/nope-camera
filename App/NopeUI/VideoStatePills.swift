@@ -77,6 +77,16 @@ enum VideoStatePills {
                         $0.timecode = defaults.timecode
                     }
                 ])
+        case .frameGuide(let guide):
+            return make(
+                "videoFrameGuide", "rectangle.center.inset.filled",
+                text: Text(verbatim: FrameGuideText.lineValue(guide) ?? FrameGuideText.name(of: guide)),
+                label: Text(SettingsText.videoFrameGuides),
+                actions: [
+                    action("reset", Text("Turn Off Frame Guides", bundle: .module, comment: "Action of the frame guide's pill on the camera in Video: the lines of the guide are no longer drawn on the picture (issue #22).")) {
+                        $0.frameGuide = defaults.frameGuide
+                    }
+                ])
         case .soundChannels(let channels):
             return make(
                 "videoChannels", "speaker.wave.1", text: SoundText.name(of: channels), label: SoundText.channels,

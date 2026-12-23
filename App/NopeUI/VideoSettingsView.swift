@@ -35,6 +35,16 @@ enum VideoSettingsText {
         "Crops and steadies each frame. This is processing.", tableName: "Honesty", bundle: .module,
         comment: "Explains the Stabilization switch on the Video page in Settings (issue #22, decision V4). Must not claim more, or admit less, than the English.")
 
+    /// The line under Frame Guides.
+    static let frameGuidesExplanation = LocalizedStringResource(
+        "Lines on the picture that show the shape of another frame.", bundle: SettingsText.bundle,
+        comment: "Explains Frame Guides on the Video page in Settings: thin lines, with the picture darker outside them (issue #22). Nothing is cropped.")
+
+    /// The line under the False Color switch.
+    static let falseColorExplanation = Text(
+        "Shows the picture's brightness as colors, with a legend. Photos use this setting too.", bundle: .module,
+        comment: "Explains the False Color switch on the Video page in Settings (issue #22). The same switch is on Viewfinder Overlays.")
+
     /// The line under the Red Frame While Recording switch (string VT33).
     static let redFrameExplanation = Text(
         "Shows a red frame around the picture while recording, so you can see it from a distance.", bundle: .module,
@@ -108,7 +118,7 @@ struct VideoSettingsView: View {
         NopeForm {
             if let plan = camera.videoChoices(settings.video)?.plan {
                 Section {
-                    Text(verbatim: VideoText.formatLine(plan))
+                    Text(verbatim: VideoText.formatLine(plan, guide: settings.video.frameGuide))
                         .accessibilityIdentifier("settings.video.formatLine")
                 }
             }
@@ -175,6 +185,20 @@ struct VideoSettingsView: View {
         case .videoViewfinderLook:
             SettingsPageRow(
                 page: .videoViewfinderLook, value: ViewfinderLookText.value(of: settings.video, tables: viewfinderTables))
+        case .videoFrameGuides:
+            SettingsChoiceRow(
+                title: SettingsText.videoFrameGuides,
+                selection: Binding(
+                    get: { settings.video.frameGuide }, set: { guide in settings.changeVideo { $0.frameGuide = guide } }),
+                choices: [VideoSettings.FrameGuide.allCases], details: [VideoSettingsText.frameGuidesExplanation],
+                menuName: { FrameGuideText.name(of: $0) })
+            .settingsContainerRow(id)
+        case .videoFalseColor:
+            // The switch of Viewfinder Overlays, which photos use too.
+            ExplainedToggle(
+                isOn: Binding(get: { settings.overlays.showsFalseColor }, set: { settings.setShowsFalseColor($0) }),
+                title: Text(SettingsText.title(of: id)), explanation: VideoSettingsText.falseColorExplanation)
+            .settingsRow(id)
         case .videoShowTimecode:
             toggle(id, \.showsTimecode, explanation: VideoTimecodeText.showTimecodeExplanation)
         case .videoRedFrame:

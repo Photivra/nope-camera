@@ -152,6 +152,10 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoMonitoring = "settings.video.monitoring"
     /// The Viewfinder Look row, on Video while it records Log, and its page (issue #393).
     case videoViewfinderLook = "settings.video.viewfinderLook"
+    /// The Frame Guides row, on Video.
+    case videoFrameGuides = "settings.video.frameGuides"
+    /// False Color, on Video: the same setting as ``overlaysFalseColor``.
+    case videoFalseColor = "settings.video.falseColor"
     /// Show Timecode, on Video.
     case videoShowTimecode = "settings.video.showTimecode"
     /// Red Frame While Recording, on Video.
@@ -305,8 +309,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
         case .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoTimecode,
-            .videoSound, .videoMicrophone, .videoMonitoring, .videoViewfinderLook, .videoShowTimecode, .videoRedFrame,
-            .videoWatchHaptics:
+            .videoSound, .videoMicrophone, .videoMonitoring, .videoViewfinderLook, .videoFrameGuides,
+            .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoWatchHaptics:
             .video
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
         }
@@ -333,7 +337,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .privacy
         case .camera, .fastShutter, .focusOnFaces, .shootingModes, .video, .videoFormat, .videoResolution, .videoFrameRate,
             .videoStabilization, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoViewfinderLook,
-            .videoShowTimecode, .videoRedFrame, .videoWatchHaptics, .pinch, .showNoRAWOnLensButtons, .shutterSound:
+            .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoWatchHaptics, .pinch, .showNoRAWOnLensButtons, .shutterSound:
             .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
             .overlaysFocusPeaking, .overlaysHistogram, .overlaysLiveReadout, .overlaysZebras,
@@ -784,6 +788,8 @@ enum SettingsText {
     static let videoMonitoring = LocalizedStringResource("Headphone Monitoring", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, and the switch there: hear the sound being recorded in headphones (issue #22, string VT52).")
     /// "Viewfinder Look".
     static let videoViewfinderLook = LocalizedStringResource("Viewfinder Look", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, a menu in Manual Tools and its Voice Control name: how the camera shows Log video, as recorded or through a color table (issues #22 and #393, string VT86).")
+    /// "Frame Guides".
+    static let videoFrameGuides = LocalizedStringResource("Frame Guides", bundle: bundle, comment: "Row on the Video page in Settings, a menu in Manual Tools, the name of its pill on the camera, and their Voice Control name: lines on the picture that show the shape of another frame, such as 2.39:1 (issue #22, string VT57).")
     /// "Red Frame While Recording".
     static let videoRedFrame = LocalizedStringResource("Red Frame While Recording", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: a red frame around the picture while a video is being recorded (issue #22, string VT32).")
     /// "Watch Haptics".
@@ -927,6 +933,7 @@ enum SettingsText {
         case .videoMicrophone: videoMicrophone
         case .videoMonitoring: videoMonitoring
         case .videoViewfinderLook: videoViewfinderLook
+        case .videoFrameGuides: videoFrameGuides
         case .videoShowTimecode: VideoTimecodeText.showTimecode
         case .videoRedFrame: videoRedFrame
         case .videoWatchHaptics: videoWatchHaptics
@@ -944,7 +951,7 @@ enum SettingsText {
         case .overlaysLiveReadout: liveReadout
         case .overlaysZebras: FalseColorText.zebrasTitle
         case .overlaysZebraLevel: FalseColorText.zebraLevelTitle
-        case .overlaysFalseColor: FalseColorText.falseColorTitle
+        case .overlaysFalseColor, .videoFalseColor: FalseColorText.falseColorTitle
         case .showProcessedMarker: showProcessedMarker
         case .showSteadyHint: showSteadyHint
         case .nightMode: nightMode
@@ -1043,6 +1050,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Headphone Monitoring", defaultValue: "video, audio, sound, listen, monitor, volume, earphones, AirPods", bundle: bundle, comment: "Settings search keywords for Headphone Monitoring, separated by commas. Not shown on screen (issue #22). AirPods is a name.")
         case .videoViewfinderLook:
             LocalizedStringResource("Search keywords: Viewfinder Look", defaultValue: "video, LUT, table, .cube, DaVinci Resolve, Log, Rec. 709, contrast, flat, preview", bundle: bundle, comment: "Settings search keywords for Viewfinder Look, separated by commas. Not shown on screen (issue #393). LUT, .cube, DaVinci Resolve, Log and Rec. 709 are names.")
+        case .videoFrameGuides:
+            LocalizedStringResource("Search keywords: Frame Guides", defaultValue: "video, aspect ratio, crop, letterbox, widescreen, cinema, 2.39, 1.85, 16:9, 9:16, 4:5, 1:1, square, vertical", bundle: bundle, comment: "Settings search keywords for Frame Guides, separated by commas. Not shown on screen (issue #22).")
         case .videoWatchHaptics:
             LocalizedStringResource("Search keywords: Watch Haptics", defaultValue: "video, Apple Watch, vibration, tap, buzz", bundle: bundle, comment: "Settings search keywords for Watch Haptics, separated by commas. Not shown on screen (issue #22).")
         case .videoRedFrame:
@@ -1082,8 +1091,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Zebras", defaultValue: "stripes, zebra stripes, clipping, highlights, overexposed, blown, exposure", bundle: bundle, comment: "Settings search keywords for Zebras on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the stripes over the brightest parts of the preview (issue #207).")
         case .overlaysZebraLevel:
             LocalizedStringResource("Search keywords: Zebra Level", defaultValue: "stripes, threshold, clipping, percent, brightness", bundle: bundle, comment: "Settings search keywords for Zebra Level on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find how bright a part of the preview must be to get stripes (issue #207).")
-        case .overlaysFalseColor:
-            LocalizedStringResource("Search keywords: False Color", defaultValue: "false colour, exposure, brightness, colors, bands, legend, middle gray, highlights, shadows", bundle: bundle, comment: "Settings search keywords for False Color on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the overlay that shows the preview's brightness as colors with a legend (issue #207). Keep both spellings of colour where your language has them.")
+        case .overlaysFalseColor, .videoFalseColor:
+            LocalizedStringResource("Search keywords: False Color", defaultValue: "false colour, exposure, brightness, colors, bands, legend, middle gray, highlights, shadows", bundle: bundle, comment: "Settings search keywords for False Color on Viewfinder Overlays and on Video, separated by commas. Not shown on screen: list the words people in your language would type to find the overlay that shows the preview's brightness as colors with a legend (issue #207). Keep both spellings of colour where your language has them.")
         case .matchYourMeter:
             LocalizedStringResource("Search keywords: Calibration", defaultValue: "light meter, exposure meter, calibrate, calibration, match your meter, match, offset, adjust, compare, film", bundle: bundle, comment: "Settings search keywords for Calibration, separated by commas. Not shown on screen: list the words people in your language would type to make the Light Meter agree with a light meter of their own. Calibrate is listed because people search for it, although the app never calls the setting a calibration.")
         case .showProcessedMarker:
@@ -1442,8 +1451,8 @@ enum SettingsSearch {
             case .shutterSound: offersShutterSoundRow
             case .lastPhotoOpens: offersLastPhotoOpens
             case .lightMeter, .matchYourMeter: offersLightMeter
-            case .video, .videoFormat, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoShowTimecode,
-                .videoRedFrame:
+            case .video, .videoFormat, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoFrameGuides,
+                .videoFalseColor, .videoShowTimecode, .videoRedFrame:
                 offersVideo
             case .videoResolution, .videoFrameRate: hasVideoFormat
             case .videoStabilization: offersVideoStabilization

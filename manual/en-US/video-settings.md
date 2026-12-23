@@ -9,7 +9,7 @@ settings: settings.video, settings.video.format, settings.video.resolution, sett
 screens: settings.video, settings.video.format
 needs: offersVideo
 since: 1.3.0
-related: viewfinder-look, photo-and-video, video-sound, timecode-clip-names, watch-haptics, shooting-modes, presets
+related: viewfinder-look, frame-guides-false-color, photo-and-video, video-sound, timecode-clip-names, watch-haptics, shooting-modes, presets
 tests: VideoSettingsRowsTests, VideoChoicesTests, VideoControlsTests, VideoUITests
 ---
 
@@ -44,6 +44,8 @@ The **{ui:Video: Sound}** switch, the [Microphone](topic:video-sound) and
 [Headphone Monitoring](topic:headphone-monitoring).
 
 ## On the screen only {#screen}
+
+[Frame Guides and False Color](topic:frame-guides-false-color).
 
 **{ui:Red Frame While Recording}**: {ui:Shows a red frame around the picture while recording, so you can see it from a distance.}
 {ui:These change what you see. They are never recorded.}
