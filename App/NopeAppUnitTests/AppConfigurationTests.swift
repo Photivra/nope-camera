@@ -63,10 +63,12 @@ struct AppConfigurationTests {
     @Test func everyFactoryValueIs110s() {
         let values = FactorySettingsConfig.values
         var save = SaveSettings()
+        save.setFormat(.heif, isSelected: true)
         save.metadata.set(.lensCorrections, isOn: true, outsideRemoveAll: [.lensCorrections])
         #expect(values.save == save)
         #expect(values.save.metadata.removesAllOptionalDetails && values.save.metadata.isOn(.lensCorrections))
-        #expect(values.save.formats == [.raw])
+        // RAW and HEIF from 1.2 (the maintainer's decision of 2026-12-23).
+        #expect(values.save.formats == [.raw, .heif])
         #expect(values.save.metadata.removesAllOptionalDetails)
         #expect(values.save.metadata.enabledItems == [.lensCorrections])
         #expect(!values.save.metadata.signsPhotos)
@@ -161,8 +163,9 @@ struct AppConfigurationTests {
     }
 
     /// A fresh install reads every setting as the package's built-in values gave 1.1.0, and the
-    /// appearance as 1.1.0's Standard, but Lens Correction Instructions is on (the maintainer's
-    /// decision of 2026-12-21); nothing is written to the store.
+    /// appearance as 1.1.0's Standard, but a HEIF copy is saved beside the RAW (the maintainer's
+    /// decision of 2026-12-23) and Lens Correction Instructions is on (the decision of
+    /// 2026-12-21); nothing is written to the store.
     @Test func aFreshInstallReadsAs110() {
         let store = InMemorySettingsStore()
         let app = NopeSettings(store: store, configuration: .app)
@@ -171,6 +174,7 @@ struct AppConfigurationTests {
         let builtIn = NopeSettings(store: InMemorySettingsStore(), configuration: builtInConfiguration)
         var expected = FactorySettings(builtIn)
         expected.appearance = "standard"  // 1.1.0's identifier was never empty: Standard
+        expected.save.setFormat(.heif, isSelected: true)
         expected.save.metadata.set(.lensCorrections, isOn: true, outsideRemoveAll: [.lensCorrections])
         #expect(FactorySettings(app) == expected)
         #expect(FactorySettings(app) == FactorySettingsConfig.values)

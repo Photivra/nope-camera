@@ -9,6 +9,10 @@ extension NopeAppUITests {
     /// The VoiceOver value of the format status on the simulated lenses without RAW.
     private static let processedValue = "Processed: no RAW on this lens, HEIF"
 
+    /// The VoiceOver value of the format status on a lens with RAW at the factory formats, RAW and
+    /// HEIF (from 1.2).
+    private static let factoryValue = "single-frame RAW with a HEIF copy, RAW + HEIF"
+
     /// Night mode on at launch.
     private static let statusNightMode = ["-NopeSettings.isNightModeOn", "YES"]
 
@@ -100,6 +104,13 @@ extension NopeAppUITests {
     /// the popover's top, as "Dynamic Type font sizes are unsupported" while the failing run's
     /// screenshot shows it at the largest size. The same rows pass the Dynamic Type check on
     /// iPhone, in the same tests.
+    ///
+    /// A Dynamic Type finding with no element is skipped after scrolling. The audit steps through
+    /// the text sizes; at the small ones the whole sheet nearly fits, so the list goes back to its
+    /// top, and at the largest again the text it was measuring is off the screen. On an iPhone SE
+    /// (3rd generation) Simulator (iOS 27.2) that was reported in each run, with RAW alone and
+    /// with RAW and HEIF chosen, while the recording shows the text at every size. A finding on
+    /// an element still fails.
     @MainActor
     private func auditFormatSheet(_ app: XCUIApplication, afterScrolling: Bool = false, checksDynamicType: Bool = false) throws {
         if afterScrolling {
@@ -107,7 +118,7 @@ extension NopeAppUITests {
             let checksDynamicType = checksDynamicType && !isPad
             try app.performCompleteAccessibilityAudit { issue in
                 issue.auditType == .textClipped || issue.auditType == .contrast
-                    || (!checksDynamicType && issue.auditType == .dynamicType)
+                    || (issue.auditType == .dynamicType && (!checksDynamicType || issue.element == nil))
                     || Self.isTextCutByAPopover(issue, in: app)
             }
             return
@@ -157,7 +168,7 @@ extension NopeAppUITests {
     func testStatusLineFormatLeadingPillsTrailing() throws {
         let app = launch("aids", extraArguments: Self.fastShutterPill + ["-NopeSimulatedDeviceStatus", "lowBattery"])
         let status = formatStatus(app)
-        XCTAssertTrue(waitForStatusValue(status, "single-frame RAW, RAW"))
+        XCTAssertTrue(waitForStatusValue(status, Self.factoryValue))
         XCTAssertTrue(app.buttons["FormatStatus.raw"].exists)
         let pill = app.buttons["Fast Shutter"]
         XCTAssertTrue(pill.appears(timeout: 5))
@@ -296,7 +307,7 @@ extension NopeAppUITests {
             let app = launch("allow", extraArguments: arguments)
             continuePastFirstRun(app)
             let status = formatStatus(app)
-            XCTAssertTrue(waitForStatusValue(status, "single-frame RAW, RAW"))
+            XCTAssertTrue(waitForStatusValue(status, Self.factoryValue))
             let telephoto = app.buttons["Telephoto"]
             XCTAssertTrue(telephoto.appears(timeout: 5))
             telephoto.tap()
@@ -351,13 +362,13 @@ extension NopeAppUITests {
     func testFormatSheetOpensSettings() throws {
         let app = launch("aids")
         openFormatSheet(app)
-        app.buttons["HEIF"].tap()
+        // The factory formats hold a HEIF copy (from 1.2).
         XCTAssertTrue(app.buttons["HEIF"].isSelected)
         let look = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Look")).firstMatch
         XCTAssertFalse(look.exists, "The Look setting is removed")
         try auditFormatSheet(app)
         app.terminate()
-        // A fresh launch (RAW only again): All Photo Settings opens Settings at the Photos group.
+        // A fresh launch: All Photo Settings opens Settings at the Photos group.
         app.launch()
         openFormatSheet(app)
         let all = app.buttons["All Photo Settings"]

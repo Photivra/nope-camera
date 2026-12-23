@@ -7060,7 +7060,10 @@ internal, declared in `Sources/NopeCore/CameraModel+PictureStyles.swift`
 ```
 
 Sets ``SaveSettings/pictureStyle`` from the chosen style and the library, so the next photo
-is saved with that style's table. Assigning only on a change keeps observers quiet.
+is saved with that style's table. While only the RAW is saved, which a style never
+changes, no style applies, so neither the viewfinder nor the format status shows one; the
+choice is kept and applies again once a HEIF or JPEG copy is saved (the maintainer's
+decision of 2026-12-23). Assigning only on a change keeps observers quiet.
 
 ## `CameraModel/restoreCamera(from:)`
 
@@ -54883,6 +54886,17 @@ Opens the App Group's settings store.
   ``groupIdentifier(infoDictionary:)``.
 - Returns: The store, or `nil` when `UserDefaults` refuses the name.
 
+## `SharedSettingsStore/earlierFormatsKey`
+
+public, declared in `Sources/NopeCore/SharedSettings.swift`
+
+```swift
+static let earlierFormatsKey: String
+```
+
+The key that records, in the shared store, that ``keepEarlierFormats(_:of:in:isUpdate:)``
+ran. Not a settings key, so Factory Defaults and presets leave it.
+
 ## `SharedSettingsStore/groupIdentifier(infoDictionary:)`
 
 public, declared in `Sources/NopeCore/SharedSettings.swift`
@@ -54922,6 +54936,31 @@ Whether a `UserDefaults` key belongs to ``NopeSettings``: shared, migrated and p
 - Parameter key: A key.
 - Returns: `true` for keys starting with ``keyPrefix`` and for the "Manual controls" key
   used before `NopeSettings` existed, which `NopeSettings` migrates itself.
+
+## `SharedSettingsStore/keepEarlierFormats(_:of:in:isUpdate:)`
+
+public, declared in `Sources/NopeCore/SharedSettings.swift`
+
+```swift
+@discardableResult static func keepEarlierFormats(_ formats: Set<PhotoFormat>, of factory: SaveSettings, in shared: UserDefaults, isUpdate: Bool) -> Bool
+```
+
+Keeps the formats an earlier version saved by default for a person who updates, once,
+when an app's factory formats change: an app whose new installs start on RAW and HEIF can
+let someone updating who never chose formats keep RAW only.
+
+The first call records that it ran (``earlierFormatsKey``). On an update, and only when
+the store holds no save settings (the person never changed any), it stores `factory` with
+`formats`, so that the person's photos are saved as before; on a new install, or when save
+settings are stored, it stores nothing more. Later calls change nothing.
+
+- Parameters:
+  - formats: The formats the earlier version saved by default, such as RAW only.
+  - factory: The app's factory save settings, which every other value is taken from.
+  - shared: The app's store.
+  - isUpdate: Whether an earlier version used the store: read ``migrationKey`` before
+    ``prepareAppStore(from:domainName:to:)`` writes it.
+- Returns: `true` when this call stored the earlier formats.
 
 ## `SharedSettingsStore/keyPrefix`
 

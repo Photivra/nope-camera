@@ -82,6 +82,14 @@ struct PictureStylesSettingsView: View {
     /// The form.
     var body: some View {
         NopeForm {
+            // With only the RAW saved the camera has no styles: say so first, with or without
+            // styles (the maintainer's request of 2026-12-23).
+            if !settings.savesDevelopedFormat {
+                Section {
+                    Text(PictureStyleHintCard.rawOnlyMessage)
+                        .accessibilityIdentifier("settings.pictureStyles.rawOnly")
+                }
+            }
             // Nothing to choose until a style is imported (the maintainer's request of 2026-12-22).
             if !styles.library.styles.isEmpty { inUseSection }
             stylesSection
@@ -187,12 +195,12 @@ struct PictureStylesSettingsView: View {
                     }
                 })
                 .contextMenu {
-                    Button { startRenaming(style) } label: {
-                        Label { Text("Rename", bundle: .module, comment: "Renames a picture style.") } icon: { Image(systemName: "pencil") }
+                    NopeMenuButton(Text("Rename", bundle: .module, comment: "Renames a picture style."), systemImage: "pencil") {
+                        startRenaming(style)
                     }
-                    Button(role: .destructive) { styles.delete(style.id) } label: {
-                        Label { Text("Delete", bundle: .module, comment: "Deletes a picture style.") } icon: { Image(systemName: "trash") }
-                    }
+                    NopeMenuButton(
+                        Text("Delete", bundle: .module, comment: "Deletes a picture style."), systemImage: "trash", role: .destructive
+                    ) { styles.delete(style.id) }
                 }
             }
             .onMove { sources, destination in

@@ -202,6 +202,14 @@ struct PictureStyleStoreTests {
         #expect(model.saveSettings.pictureStyle == nil)
         var settings = model.saveSettings
         settings.chosenPictureStyle = style.id
+        // With only the RAW saved, no style applies; the choice is kept.
+        settings.setFormat(.raw, isSelected: true)
+        settings.setFormat(.heif, isSelected: false)
+        settings.setFormat(.jpeg, isSelected: false)
+        model.saveSettings = settings
+        #expect(model.saveSettings.pictureStyle == nil)
+        #expect(model.saveSettings.chosenPictureStyle == style.id)
+        settings.setFormat(.heif, isSelected: true)
         model.saveSettings = settings
         #expect(model.saveSettings.pictureStyle == style)
         var library = model.pictureStyles

@@ -1449,7 +1449,7 @@ struct CameraReadyView: View {
         guard !model.video.isOn, let pictureStyles else { return }
         let library = pictureStyles.library
         switch PictureStyleSwipe.outcome(
-            of: step, library: library, current: settings.save.chosenPictureStyle, showsHint: showsNoPictureStyleHint && settings.save.showsPictureStyleSwipeHint)
+            of: step, library: library, current: settings.save.chosenPictureStyle, savesCopy: settings.savesDevelopedFormat, showsHint: showsNoPictureStyleHint && settings.save.showsPictureStyleSwipeHint)
         {
         case .choose(let id):
             settings.setChosenPictureStyle(id)
@@ -1617,8 +1617,9 @@ struct CameraReadyView: View {
     /// The viewfinder's VoiceOver, Voice Control and Switch Control actions: the same as a tap
     /// in the middle and the lock button (issue #68, "VoiceOver viewfinder actions").
     @ViewBuilder private var viewfinderActions: some View {
-        // The swipe's equal path (plan 4.4): Next Style and Previous Style, while a style is on.
-        if !model.video.isOn, let pictureStyles, !pictureStyles.library.enabledStyles.isEmpty {
+        // The swipe's equal path (plan 4.4): Next Style and Previous Style, while a style is on
+        // and a copy is saved (with only the RAW, the camera has no styles).
+        if !model.video.isOn, let pictureStyles, !pictureStyles.library.enabledStyles.isEmpty, settings.savesDevelopedFormat {
             Button { stepPictureStyle(.next) } label: { PictureStyleText.nextStyle }
             Button { stepPictureStyle(.previous) } label: { PictureStyleText.previousStyle }
         }

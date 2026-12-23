@@ -6,10 +6,14 @@ import NopeCore
 
 /// Photivra Nope Camera's factory settings and factory camera.
 enum FactorySettingsConfig {
-    /// The save settings: the package's built-in ones, with Lens Correction Instructions on
+    /// The save settings: the package's built-in ones, with a HEIF copy beside the RAW (the
+    /// maintainer's decision of 2026-12-23: a picture style shows on the copies only, so new
+    /// installs start with one; a person updating from 1.1 who never chose formats keeps RAW
+    /// only, `SharedSettingsStore.keepEarlierFormats`), and Lens Correction Instructions on
     /// outside Remove All Optional Details (`MetadataConfig.itemsOutsideRemoveAll`).
     static var save: SaveSettings {
         var save = SaveSettings()
+        save.setFormat(.heif, isSelected: true)
         save.metadata.set(.lensCorrections, isOn: true, outsideRemoveAll: MetadataConfig.itemsOutsideRemoveAll)
         return save
     }
@@ -19,7 +23,7 @@ enum FactorySettingsConfig {
     /// each, such as night mode on or JPEG added to the formats.
     static var values: FactorySettings {
         FactorySettings(
-            // RAW only, every optional detail removed but Lens Correction Instructions, which has
+            // RAW and HEIF, every optional detail removed but Lens Correction Instructions, which has
             // its own switch and starts on (the maintainer's decision of 2026-12-21), signing
             // off; the RAW pairing, front-camera mirroring and the copies' file options unset, so
             // each reads as its built-in value and is stored only once the person changes it.

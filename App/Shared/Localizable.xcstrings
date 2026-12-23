@@ -87,6 +87,10 @@
     "Now using the front ultra wide camera." : {
       "comment" : "Siri's answer after nope. switched to the front ultra wide camera. Some devices, such as some iPads, have two front cameras: this one sees wider than the other."
     },
+    "Only RAW is saved, so picture styles aren't used. Add HEIF or JPEG in Formats." : {
+      "comment" : "Siri's answer after nope. chose a picture style while only the RAW file is saved: a style changes only the HEIF and JPEG copies, so none is used until one is added. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list in Settings. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
     "Order" : {
       "comment" : "A setting of nope.'s Take Bracket action: the order in which the photos are taken.",
       "extractionState" : "manual"
