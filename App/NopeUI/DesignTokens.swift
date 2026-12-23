@@ -1164,6 +1164,15 @@ extension View {
 /// .transition(NopeMotion.panelTransition(reduceMotion: reduceMotion))
 /// ```
 enum NopeMotion {
+    /// No animation, also where the system would add its own, as it does for what a button's
+    /// release changes: Night Mode's switch in the Quick Menu, which goes straight from the theme
+    /// to red and back. Not in tokens.md.
+    static var instant: Transaction {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        return transaction
+    }
+
     /// Snappy, 0.3 seconds: the Q panel, cards and dials appearing.
     static var panel: Animation { .snappy(duration: 0.3) }
 
