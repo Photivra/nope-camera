@@ -132,7 +132,8 @@ extension NopeAppUITests {
     static let unmovedDragsAtTheEnd = 2
 
     /// Where a list is scrolled to: the identifier, label and frame of its first visible part, read
-    /// in one snapshot. On iPad that part can be a whole section, thousands of points tall. `nil` when there is no list or it can't be read.
+    /// in one snapshot. On iPad that part can be a whole section, thousands of points tall. `nil`
+    /// when there is no list or it can't be read.
     @MainActor
     func settingsListPosition(_ list: XCUIElement?) -> String? {
         guard let list, let snapshot = try? list.snapshot() else { return nil }

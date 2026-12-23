@@ -1520,7 +1520,9 @@ other finding fails the test:
     the largest again the text it was measuring is off the screen. An iPhone SE (3rd generation)
     Simulator (iOS 27.2) reported it at the largest text size with RAW alone and with RAW and
     HEIF chosen, while the recording shows the text at each size. A finding on an element still
-    fails. `testFormatSheetTextsGrowAtEveryTextSize` (iPhone) measures the sheet's eleven texts
+    fails. Set aside by the maintainer's decision of 2026-12-23, on condition that
+    `testFormatSheetTextsGrowAtEveryTextSize` passes; it is withdrawn if that test fails.
+    `testFormatSheetTextsGrowAtEveryTextSize` (iPhone) measures the sheet's eleven texts
     on a lens without RAW at all nine text sizes: each can be scrolled into view, is larger than
     at the size before, stays inside the window's sides, and leaves the room around its lines
     that a one-line row or header has. On that Simulator all 99 measurements passed (2026-12-23):
