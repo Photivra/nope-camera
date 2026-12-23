@@ -1,0 +1,140 @@
+import AVFoundation
+@_spi(NopeInternals) import NopeCore
+import os
+
+// Hardware adapter: every call here needs a drive on a device, so this file is listed in
+// scripts/coverage-exclusions.txt and verified on a device (docs/TESTING.md, "External drives").
+// Decisions are made in tested files: ExternalDrive (which drive, and what its loss means),
+// DriveFileName (the file's name) and DriveAccess+AVFoundation (the access).
+
+/// The external drives iOS lets a camera app record to (`AVExternalStorageDevice`).
+///
+/// Stability: stable since 1.3.
+///
+/// iOS chooses where a new file goes, in the drive's `DCIM` folder, and gives the app access to that
+/// file alone (`AVExternalStorageDevice.nextAvailableURLs(withPathExtensions:)`): the app can't
+/// list or read anything else on the drive.
+///
+/// **Assumptions** (docs/TESTING.md, "External drives"): that iOS allows the file to be renamed in
+/// its folder, and that a drive's `uuid` stays the same when it is connected again. A file that
+/// can't be renamed keeps iOS's name, and the interface says so.
+public final class SystemExternalStorage: ExternalStorage {
+    /// The files handed out whose access hasn't ended, so each access ends exactly once.
+    private let open = OSAllocatedUnfairLock(initialState: Set<URL>())
+
+    /// Logs failures, never a drive's or a file's name.
+    private let logger: Logger
+
+    /// Creates the adapter. It asks for nothing.
+    ///
+    /// - Parameter brand: The app's brand; its `NopeBrand.logSubsystem` is the subsystem of the
+    ///   failure log.
+    public init(brand: NopeBrand) {
+        logger = Logger(subsystem: brand.logSubsystem, category: "Drives")
+    }
+
+    /// Whether iOS supports recording to drives on this device.
+    public var isSupported: Bool {
+        AVExternalStorageDeviceDiscoverySession.isSupported
+    }
+
+    /// Follows the discovery session's list of drives.
+    ///
+    /// - Returns: A stream with a value for each change, until its reader stops.
+    public func changes() -> AsyncStream<Void> {
+        AsyncStream { continuation in
+            guard let session = AVExternalStorageDeviceDiscoverySession.shared else { return continuation.finish() }
+            let observation = OSAllocatedUnfairLock<NSKeyValueObservation?>(
+                uncheckedState: session.observe(\.externalStorageDevices) { _, _ in _ = continuation.yield() })
+            // The observation lives as long as the stream.
+            continuation.onTermination = { _ in
+                observation.withLockUnchecked { observation in
+                    observation?.invalidate()
+                    observation = nil
+                }
+            }
+        }
+    }
+
+    /// Reads the access, without asking.
+    public func access() async -> DriveAccess {
+        DriveAccess(AVExternalStorageDevice.authorizationStatus)
+    }
+
+    /// Asks for access. Side effect: iOS shows its prompt the first time only.
+    ///
+    /// - Returns: The access afterwards.
+    public func requestAccess() async -> DriveAccess {
+        _ = await AVExternalStorageDevice.requestAccess()
+        return await access()
+    }
+
+    /// Reads the connected drives.
+    ///
+    /// - Returns: The drives; none without access, so that a drive the app can't write to is never
+    ///   offered.
+    public func drives() async -> [ExternalDrive] {
+        guard await access() == .allowed else { return [] }
+        return Self.devices().map { id, device in
+            ExternalDrive(
+                id: id, name: device.displayName ?? "", freeBytes: Int64(device.freeSize),
+                isRecommended: !device.isNotRecommendedForCaptureUse)
+        }
+    }
+
+    /// Asks iOS for the next file on a drive and starts the access to it.
+    ///
+    /// - Parameter driveID: The drive.
+    /// - Returns: Where to write.
+    /// - Throws: `RecordingError.driveNotConnected` when the drive is gone or access was taken
+    ///   back, or `RecordingError.startFailed` when iOS gives no file.
+    public func newFile(on driveID: String) async throws(RecordingError) -> URL {
+        guard await access() == .allowed, let device = Self.devices().first(where: { $0.id == driveID })?.device else {
+            throw .driveNotConnected
+        }
+        guard let file = try? device.nextAvailableURLs(withPathExtensions: ["mov"]).first,
+            file.startAccessingSecurityScopedResource()
+        else {
+            logger.error("Drives: iOS gave no file to write")
+            throw .startFailed
+        }
+        open.withLock { _ = $0.insert(file) }
+        return file
+    }
+
+    /// Renames the finished file and ends the access to it.
+    ///
+    /// - Parameters:
+    ///   - file: The file.
+    ///   - name: The name wanted, without an extension.
+    /// - Returns: The name the file has.
+    public func finish(_ file: URL, named name: String) async -> String {
+        defer { leave(file) }
+        return DriveFileName.rename(file, to: name)
+    }
+
+    /// Deletes a file the app made and ends the access to it.
+    ///
+    /// - Parameter file: The file.
+    public func discard(_ file: URL) {
+        guard open.withLock({ $0.contains(file) }) else { return }
+        try? FileManager.default.removeItem(at: file)
+        leave(file)
+    }
+
+    /// Ends the access to a file.
+    ///
+    /// - Parameter file: The file.
+    public func leave(_ file: URL) {
+        if open.withLock({ $0.remove(file) }) != nil { file.stopAccessingSecurityScopedResource() }
+    }
+
+    /// The connected drives with their identifiers. A drive without any identifier can't be chosen
+    /// again, so it is left out.
+    private static func devices() -> [(id: String, device: AVExternalStorageDevice)] {
+        (AVExternalStorageDeviceDiscoverySession.shared?.externalStorageDevices ?? []).compactMap { device in
+            guard device.isConnected, let id = device.uuid?.uuidString ?? device.displayName else { return nil }
+            return (id, device)
+        }
+    }
+}

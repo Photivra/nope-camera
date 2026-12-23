@@ -92,19 +92,27 @@ public enum RecordingError: Error, Equatable, Sendable, CaseIterable {
     case noFormat
     /// The chosen external drive isn't connected. Nothing is recorded to the device instead.
     case driveNotConnected
-    /// There is no room for a recording. Say so.
+    /// The person hasn't allowed the app to use drives, so the one chosen can't be written to.
+    case driveAccessDenied
+    /// There is no room for a recording on the device. Say so.
     case storageFull
+    /// There is no room for a recording on the external drive. Say so.
+    case driveFull
     /// The camera couldn't start recording. Say that the person can try again.
     case startFailed
     /// The camera reported an error, and no playable file is left.
     case recordingFailed
+    /// The external drive was disconnected during the recording or its save. What was written is
+    /// still on the drive, out of the app's reach: it wasn't checked, signed or named. Say all of
+    /// that, and never that the video is saved.
+    case driveDisconnected
     /// The file holds an item that isn't on the allowlist, or couldn't be read, so it wasn't saved
     /// (AGENTS.md, "Fail closed"). Say plainly that the video wasn't saved because its details
     /// couldn't be confirmed.
     case metadataNotAllowed
     /// The app has no permission to add to Photos.
     case photosAccessDenied
-    /// Photos or the drive reported an error.
+    /// Photos reported an error.
     case saveFailed
     /// The app has no way to save recordings (previews and some tests).
     case savingUnavailable
@@ -164,6 +172,9 @@ public struct SavedRecording: Equatable, Sendable {
     /// saved without it. An interface says so.
     public let isMissingTimecode: Bool
 
+    /// Where it was saved.
+    public let place: SavedRecordingPlace
+
     /// Describes a saved recording.
     ///
     /// - Parameters:
@@ -173,9 +184,10 @@ public struct SavedRecording: Equatable, Sendable {
     ///   - end: Why it ended.
     ///   - signature: Whether it is signed.
     ///   - isMissingTimecode: Whether the timecode couldn't be added. Defaults to `false`.
+    ///   - place: Where it was saved. Defaults to Photos.
     public init(
         duration: Double, byteCount: Int64, plan: VideoPlan, end: RecordingEnd, signature: RecordingSignature,
-        isMissingTimecode: Bool = false
+        isMissingTimecode: Bool = false, place: SavedRecordingPlace = .photos
     ) {
         self.duration = duration
         self.byteCount = byteCount
@@ -183,6 +195,7 @@ public struct SavedRecording: Equatable, Sendable {
         self.end = end
         self.signature = signature
         self.isMissingTimecode = isMissingTimecode
+        self.place = place
     }
 }
 
@@ -321,13 +334,18 @@ public protocol VideoCaptureBackend: CaptureBackend {
     /// - Throws: ``CaptureError/configurationFailed`` if the lens can't be configured so.
     func startVideoSession(_ request: VideoRequest) async throws(CaptureError)
 
-    /// Starts recording into a new file of the app's own, and returns once the camera confirms it.
+    /// Starts recording into a new file, and returns once the camera confirms it.
+    ///
+    /// A file on a drive belongs to the caller, which deletes it when the start or the recording
+    /// fails (``ExternalStorage/discard(_:)``).
     ///
     /// - Parameter metadata: The items the file is to hold (``MovieMetadataPlan/items``). The
     ///   system may add its own; what isn't allowed is removed before the file is saved.
+    /// - Parameter file: Where to write, on an external drive (``ExternalStorage/newFile(on:)``), or
+    ///   `nil` for a file of the camera's own on the device.
     /// - Throws: ``RecordingError/startFailed``, ``RecordingError/notRunning`` or
     ///   ``RecordingError/storageFull``; no end arrives as an event then.
-    func startRecording(metadata: [MovieMetadataItem]) async throws(RecordingError)
+    func startRecording(metadata: [MovieMetadataItem], to file: URL?) async throws(RecordingError)
 
     /// Asks the camera to stop recording. The file arrives as an event. Does nothing when nothing
     /// records.
@@ -346,11 +364,12 @@ public protocol RecordingSaving: Sendable {
     ///   - end: Why it ended.
     ///   - settings: The person's signing and naming choices when the recording started.
     ///   - details: What the file may say about the recording: nothing else is saved.
+    ///   - destination: Where to keep it. A recording on a drive stays there.
     ///   - progress: Called when the step changes; it starts as ``RecordingSaveStep/saving``.
     /// - Returns: What was saved.
     /// - Throws: Why it wasn't saved.
     func save(
         _ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan,
-        progress: @escaping @Sendable (RecordingSaveStep) -> Void
+        to destination: RecordingDestination, progress: @escaping @Sendable (RecordingSaveStep) -> Void
     ) async throws(RecordingError) -> SavedRecording
 }

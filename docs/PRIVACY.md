@@ -37,6 +37,17 @@ for any user-facing claim comes from
   measured, played to headphones if Headphone Monitoring is on, and never kept. The names of
   microphones are shown in Settings only. The chosen microphone's identifier is stored with the
   app's settings, and in a preset; no name or identifier is written into a video or a log.
+- **External drives (1.3.0, in development; issue #251):** with Settings › Video › Record To set to a
+  drive, a recording is written to that drive and nowhere else: not to the device, and not to Photos.
+  iOS asks for access to drives only after a tap on Record to a Drive… there. iOS chooses the file's
+  place in the drive's `DCIM` folder and gives the app access to that file alone; the app can't list
+  or read anything else on the drive. The same check, copy and signing as for every video happen on
+  the drive, and a file that fails its check is deleted from it. **What the app can't do:** when the
+  drive is removed during a recording or its save, the unfinished file, or a copy being made, stays on
+  the drive. It wasn't checked, so it may hold details that are switched off, and the app can't reach
+  it again. The same holds when iOS closes the app during a recording. The camera says that the drive
+  was removed and that the video wasn't checked. The drive's identifier is stored with the app's
+  settings, and in a preset; neither it nor the drive's name is written into a video or a log.
 - **Videos (1.3.0, in development; issue #22):** a recording is written to a file in the app's own
   temporary folder `tmp/NopeRecording`, because a video doesn't fit in memory. The file can't be
   opened by anything once it is closed and the device is locked (`completeUnlessOpen`). When the
@@ -912,7 +923,8 @@ Sub-second time, the exact model for RAW editors and maker notes have no counter
 - **File names.** A video saved to Photos is named like a photo: by its date only when the file
   holds it and Neutral File Names is off, otherwise at random. Clip Names, for recordings on an
   external drive, puts the scene and take the person typed in the file's name, never inside the
-  file.
+  file. iOS gives a new file on a drive a name of its own (`IMG_0001.MOV`); the app renames it once
+  the file has passed its check. If iOS refuses, the camera says which name the file has.
 
 ## How each file's metadata is built and checked
 

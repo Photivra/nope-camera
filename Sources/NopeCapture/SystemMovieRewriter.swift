@@ -12,8 +12,8 @@ import os
 /// bytes, and the new file is made from what is allowed. Whether it worked is not decided here: the
 /// caller reads the copy back (``RecordingSaver``).
 ///
-/// The copy is a new file in the app's recording folder, so while it is made the recording takes
-/// twice its room.
+/// The copy is a new file beside the recording, on the device or on an external drive, so while it is
+/// made the recording takes twice its room there.
 ///
 /// **Assumption** (docs/plans/1.3.0.md, VS1 and VS10): that every format a camera records passes
 /// through `AVAssetWriter` unchanged. Device checks confirm it for each format.
@@ -35,23 +35,20 @@ public struct SystemMovieRewriter: MovieRewriting {
         logger = Logger(subsystem: brand.logSubsystem, category: "Movies")
     }
 
-    /// Copies a recording into a new file in the app's recording folder.
+    /// Copies a recording into a new file.
     ///
     /// - Parameters:
     ///   - source: The recording, which is only read.
+    ///   - target: Where the new file is written. No file is there yet.
     ///   - rewrite: What the new file holds.
-    /// - Returns: The new file.
     /// - Throws: `RecordingError.storageFull` when there is no room for the copy, or
-    ///   `RecordingError.saveFailed`. No new file is left then.
-    public func rewrite(_ source: URL, as rewrite: MovieRewrite) async throws(RecordingError) -> URL {
-        guard let target = try? TemporaryFiles.app.reserve(in: .recording, pathExtension: "mov") else { throw .saveFailed }
+    ///   `RecordingError.saveFailed`. The caller deletes what is left at `target` then.
+    public func rewrite(_ source: URL, to target: URL, as rewrite: MovieRewrite) async throws(RecordingError) {
         do {
             try await Self.copy(source, to: target, as: rewrite)
-            return target
         } catch {
             let reason = PhotoKitMapping.logDescription(of: error)
             logger.error("Copying a video failed: \(reason, privacy: .private)")
-            TemporaryFiles.app.release(target)
             throw Self.recordingError(for: error as NSError)
         }
     }

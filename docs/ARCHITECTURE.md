@@ -1184,7 +1184,7 @@ line shows it, and the file is made with it.
 ```
  CameraModel ── VideoRequest(lens, plan) ──► VideoCaptureBackend
    │                                          AVFoundationCaptureBackend / SystemVideo
-   │                                          (AVCaptureMovieFileOutput, tmp/NopeRecording)
+   │                                          (AVCaptureMovieFileOutput, tmp/NopeRecording or a drive)
    ▼
  recordingFinished(RecordedMovie) ──► RecordingSaver (NopeCore)
    1. MovieReader reads every box of the file; MovieAllowlist, from the recording's
@@ -1193,7 +1193,8 @@ line shows it, and the file is made with it.
       samples into a new file, which is read back in the same way
    3. RecordingSigning (ContentCredentialsSigner) when signing is on: a signed copy of the
       checked file is written beside it and read back; the file that isn't used is deleted
-   4. MovieLibrary (PhotoKitMovieLibrary) moves the file into Photos, add-only, named by ClipName
+   4. MovieLibrary (PhotoKitMovieLibrary) moves the file into Photos, add-only, named by ClipName;
+      on an external drive the file stays there and gets its name
    5. any other failure: nothing is saved, the files are deleted and the reason is shown
 ```
 
@@ -1224,6 +1225,21 @@ Settings › Video (`VideoSettingsView`) draws the groups and rows of `VideoSett
 `VideoModel.choices(for:settings:)`, worked out with the plan, so the page, search and the format
 line agree. The time left on the format line is `CameraModel.recordingSecondsLeft(at:)`: an estimate
 from the free space and the format's published data rate, and nothing for a format without one.
+
+**External drives (issue #251).** `VideoModel.storage` is the app's `ExternalStorage`
+(`SystemExternalStorage` in `NopeCapture`; none in the Lock Screen camera). `VideoModel.drives` holds
+the access and the connected drives, and `VideoModel.place` says where recordings go: the device, a
+drive, or a chosen drive that is missing, with which nothing is recorded. `CameraModel.observeDrives()`,
+which the interface runs beside `observeEvents()`, follows drives as they come and go; a recording
+whose drive is gone stops.
+
+- **The file.** `ExternalStorage.newFile(on:)` gives the place of each new file, which iOS chooses, and
+  starts the app's access to it. The camera writes there, and `RecordingSaver` makes its copies there
+  too (`RecordingFiles`). Every file ends with `finish(_:named:)`, `discard(_:)` or, on a drive that is
+  gone, `leave(_:)`, each of which ends the access.
+- **The result.** A `RecordingDestination.drive` skips Photos. `SavedRecording.place` says which drive
+  and which name the file has; `FollowsVideoSettings` raises the take when it is the clip's name.
+- **Access** is asked for only by `VideoIntent.findDrives`, which the Record To page sends.
 
 **Sound.** `VideoModel.sound` (`SoundModel`) holds the level meter, the microphones and the
 headphones. A `VideoCaptureBackend` that also conforms to `SoundCaptureBackend` feeds it through

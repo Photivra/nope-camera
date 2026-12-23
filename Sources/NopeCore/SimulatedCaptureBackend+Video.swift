@@ -38,16 +38,19 @@ extension SimulatedCaptureBackend {
 
     /// Succeeds, or throws ``recordingError``.
     ///
-    /// - Parameter metadata: Unused.
+    /// - Parameters:
+    ///   - metadata: Unused.
+    ///   - file: Where ``stopRecording()`` writes, or `nil` for a new temporary file.
     /// - Throws: ``recordingError``.
-    public func startRecording(metadata: [MovieMetadataItem]) async throws(RecordingError) {
+    public func startRecording(metadata: [MovieMetadataItem], to file: URL?) async throws(RecordingError) {
         if let recordingError { throw recordingError }
+        recordingFile.withLock { $0 = file }
     }
 
-    /// Writes ``placeholderMovieData`` to a new temporary file and sends it as the finished
+    /// Writes ``placeholderMovieData`` to the recording's file and sends it as the finished
     /// recording. The receiver deletes the file.
     public func stopRecording() async {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).mov")
+        let url = recordingFile.withLock { $0 } ?? FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).mov")
         _ = FileManager.default.createFile(atPath: url.path, contents: Self.placeholderMovieData)
         emit(
             .recordingFinished(

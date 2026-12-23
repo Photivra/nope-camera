@@ -16,8 +16,36 @@ public protocol MovieLibrary: Sendable {
     func add(_ url: URL, named fileName: String) async throws(RecordingError)
 }
 
+/// The files a save works with, beside the recording: the app's own on the device, or the drive's.
+///
+/// A recording on a drive never touches the device's storage: its copies are made on the drive too
+/// (issue #251).
+struct RecordingFiles: Sendable {
+    /// The drive's identifier and the storage it is reached through, or `nil` on the device.
+    let drive: (id: String, storage: any ExternalStorage)?
+
+    /// A new place for a copy of a file. On the device it is in the same folder, so it has the same
+    /// protection and the same clean-up at the next launch.
+    ///
+    /// - Parameter url: The file to be copied.
+    /// - Returns: Where to write.
+    /// - Throws: The drive's error.
+    func newFile(beside url: URL) async throws(RecordingError) -> URL {
+        if let drive { return try await drive.storage.newFile(on: drive.id) }
+        return url.deletingLastPathComponent().appendingPathComponent(UUID().uuidString)
+            .appendingPathExtension(url.pathExtension)
+    }
+
+    /// Deletes a file, if it is still there.
+    ///
+    /// - Parameter url: The file.
+    func discard(_ url: URL) {
+        if let drive { drive.storage.discard(url) } else { try? FileManager.default.removeItem(at: url) }
+    }
+}
+
 /// Makes each recording hold only what the person's details allow, signs it when signing is on, and
-/// adds it to Photos.
+/// adds it to Photos, or keeps it on the external drive it was recorded to.
 ///
 /// Stability: stable since 1.3.
 ///
@@ -29,12 +57,12 @@ public protocol MovieLibrary: Sendable {
 ///   back too: it must hold what the checked file held plus one Content Credentials box. One that
 ///   doesn't is deleted; the video is saved unsigned, and says so (AGENTS.md, "Honesty").
 /// - **Photos never linger.** The recording's file, and any copy, is gone when
-///   ``save(_:plan:end:settings:details:progress:)`` returns or throws: moved into Photos, or
-///   deleted.
+///   ``save(_:plan:end:settings:details:to:progress:)`` returns or throws: moved into Photos, or
+///   deleted. On a drive only the finished file is left.
 ///
-/// The signed copy is written in the checked file's own folder, so it has the same file protection
-/// and the same clean-up at the next launch if the app is closed meanwhile. For that time both files
-/// take space, which ``RecordingTimeLeft`` keeps free.
+/// A copy is written in the recording's own folder, so it has the same file protection and the same
+/// clean-up at the next launch if the app is closed meanwhile; a copy of a recording on a drive is
+/// written on that drive. For that time both files take space, which ``RecordingTimeLeft`` keeps free.
 ///
 /// ```swift
 /// model.video.saver = RecordingSaver(
@@ -49,6 +77,9 @@ public struct RecordingSaver: RecordingSaving {
     /// Signs recordings, or `nil` in an app that has no signer.
     private let signer: (any RecordingSigning)?
 
+    /// The external drives, or `nil` in an app that records to none.
+    private let storage: (any ExternalStorage)?
+
     /// Creates a saver.
     ///
     /// - Parameters:
@@ -57,14 +88,19 @@ public struct RecordingSaver: RecordingSaving {
     ///     to save only recordings that already pass, without a timecode.
     ///   - signer: Signs recordings. With `nil`, a recording made with signing on is saved unsigned
     ///     and says so.
-    public init(library: any MovieLibrary, rewriter: (any MovieRewriting)?, signer: (any RecordingSigning)?) {
+    ///   - storage: The external drives, the same as ``VideoModel/storage``, or `nil`.
+    public init(
+        library: any MovieLibrary, rewriter: (any MovieRewriting)?, signer: (any RecordingSigning)?,
+        storage: (any ExternalStorage)? = nil
+    ) {
         self.library = library
+        self.storage = storage
         self.signer = signer
         preparer = MoviePreparer(rewriter: rewriter)
     }
 
-    /// Prepares a recording, signs it if signing was on, adds it to Photos and deletes what is left of
-    /// its files.
+    /// Prepares a recording, signs it if signing was on, adds it to Photos or names it on its drive,
+    /// and deletes what is left of its files.
     ///
     /// - Parameters:
     ///   - movie: The recording.
@@ -72,53 +108,78 @@ public struct RecordingSaver: RecordingSaving {
     ///   - end: Why it ended.
     ///   - settings: The person's signing and naming choices when the recording started.
     ///   - details: What the file may hold: its codec is the only one it may use.
+    ///   - destination: Where to keep it.
     ///   - progress: Called when the step changes.
     /// - Returns: What was saved.
-    /// - Throws: ``RecordingError/metadataNotAllowed`` when the file didn't pass, or the library's
-    ///   error.
+    /// - Throws: ``RecordingError/metadataNotAllowed`` when the file didn't pass,
+    ///   ``RecordingError/savingUnavailable`` for a drive without ``ExternalStorage``, or the
+    ///   library's error.
     public func save(
         _ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan,
-        progress: @escaping @Sendable (RecordingSaveStep) -> Void
+        to destination: RecordingDestination, progress: @escaping @Sendable (RecordingSaveStep) -> Void
     ) async throws(RecordingError) -> SavedRecording {
-        defer { try? FileManager.default.removeItem(at: movie.url) }
-        let prepared = try await preparer.prepare(movie.url, plan: details)
-        defer { try? FileManager.default.removeItem(at: prepared.url) }
+        let files: RecordingFiles
+        switch destination {
+        case .photos:
+            files = RecordingFiles(drive: nil)
+        case .drive(let drive, _):
+            guard let storage else {
+                try? FileManager.default.removeItem(at: movie.url)
+                throw .savingUnavailable
+            }
+            files = RecordingFiles(drive: (drive.id, storage))
+        }
+        // The one file a drive keeps; discarding never touches it.
+        var kept: URL?
+        defer { if kept != movie.url { files.discard(movie.url) } }
+        let prepared = try await preparer.prepare(movie.url, plan: details, files: files)
         var file = prepared.url, byteCount = prepared.byteCount, signature = RecordingSignature.off
-        let copy = prepared.url.deletingLastPathComponent()
-            .appendingPathComponent(UUID().uuidString).appendingPathExtension(prepared.url.pathExtension)
-        defer { try? FileManager.default.removeItem(at: copy) }
+        defer { if kept != file { files.discard(file) } }
         if settings.metadata.signsPhotos {
+            var copy: URL?
             do throws(RecordingSigningError) {
+                copy = try? await files.newFile(beside: prepared.url)
                 byteCount = try await sign(prepared, to: copy, plan: plan, progress: progress)
-                (file, signature) = (copy, .signed)
+                signature = .signed
             } catch {
                 signature = error == .storageFull ? .noRoom : .failed
             }
             // Only one of the two is saved. The other goes now: Photos may need the room.
-            try? FileManager.default.removeItem(at: file == copy ? prepared.url : copy)
+            if let copy {
+                files.discard(signature == .signed ? prepared.url : copy)
+                if signature == .signed { file = copy }
+            }
             progress(.saving)
         }
         let name = ClipName.base(for: prepared.inventory, neutral: settings.neutralFileNames)
-        try await library.add(file, named: "\(name).mov")
+        let place: SavedRecordingPlace
+        if case .drive(let drive, let clipName) = destination, let storage {
+            kept = file
+            let fileName = await storage.finish(file, named: clipName ?? name)
+            place = .drive(drive, fileName: fileName, clipName: clipName)
+        } else {
+            try await library.add(file, named: "\(name).mov")
+            place = .photos
+        }
         return SavedRecording(
             duration: movie.duration, byteCount: Int64(byteCount), plan: plan, end: end, signature: signature,
-            isMissingTimecode: !prepared.hasPlannedTimecode)
+            isMissingTimecode: !prepared.hasPlannedTimecode, place: place)
     }
 
     /// Writes the signed copy and checks it.
     ///
     /// - Parameters:
     ///   - movie: The checked file.
-    ///   - copy: Where the copy goes.
+    ///   - copy: Where the copy goes, or `nil` when there is no place for one.
     ///   - plan: What was recorded.
     ///   - progress: Called as signing goes on.
     /// - Returns: The copy's size, in bytes.
     /// - Throws: Why there is no copy that may be saved.
     private func sign(
-        _ movie: MoviePreparer.Prepared, to copy: URL, plan: VideoPlan,
+        _ movie: MoviePreparer.Prepared, to copy: URL?, plan: VideoPlan,
         progress: @escaping @Sendable (RecordingSaveStep) -> Void
     ) async throws(RecordingSigningError) -> Int {
-        guard let signer else { throw .signingFailed }
+        guard let signer, let copy else { throw .signingFailed }
         progress(.signing(0))
         try await signer.sign(movie.url, to: copy, plan: plan) { progress(.signing($0)) }
         guard let signed = try? MovieFile(url: copy),

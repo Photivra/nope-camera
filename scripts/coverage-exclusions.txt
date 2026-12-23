@@ -24,6 +24,10 @@ Sources/NopeCapture/SystemSound.swift
 # Adding to the photo library shows the add-only Photos prompt and changes the person's library,
 # as for PhotoKitLibrary below.
 Sources/NopeCapture/PhotoKitMovieLibrary.swift
+# External drives need a device with a drive connected; the Simulator has none, and access shows a
+# system prompt. The decisions are in ExternalDrive, DriveFileName and DriveAccess+AVFoundation,
+# which are fully tested.
+Sources/NopeCapture/SystemExternalStorage.swift
 # The rotation coordinator needs a camera device; the Simulator has none. The layer hookup is in
 # CaptureSessionPreviewSource, which is fully tested.
 Sources/NopeCapture/PreviewRotation.swift

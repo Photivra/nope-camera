@@ -36,9 +36,7 @@ extension CameraModel {
         switch video.state {
         case .starting: return .startingRecording
         case .recording:
-            // Drives are group VX (issue #251): until they are read, no recording has one
-            // (``VideoModel/plan(for:)``).
-            return .recording(WatchRecording(isOnDrive: false, isNightMode: false))
+            return .recording(WatchRecording(isOnDrive: video.place.drive != nil, isNightMode: false))
         case .stopping, .saving: return .savingVideo
         case .idle, .saved, .failed: break
         }

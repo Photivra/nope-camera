@@ -754,9 +754,12 @@ public final class CameraModel {
             // The free space the next recording has, once this one is saved.
             Task {
                 await video.save?.value
+                await video.readDrives()
                 deviceStatus.refresh()
             }
         case .recordingFailed(let error):
+            // The camera may notice a drive pulled out before the list of drives does.
+            if video.driveFile != nil { await video.readDrives() }
             video.didFail(error)
         case .failed:
             await video.requestStop(.cameraStopped)

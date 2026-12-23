@@ -88,6 +88,7 @@ struct ClipNamesSettingRows: View {
         ExplainedToggle(
             isOn: $video.namesClips, title: Text(VideoTimecodeText.clipNames),
             explanation: VideoTimecodeText.clipNamesExplanation)
+        .settingsRow(.videoClipNames)
         if video.namesClips {
             // The name stays visible beside what was typed; a long scene wraps.
             LabeledContent {

@@ -50,4 +50,49 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         XCTAssertFalse(line.exists)
     }
+
+    /// Record To asks for drives only from its button, then lists the drive; with it chosen, the
+    /// format line names it, before and while recording (issue #251). The rules are unit tested
+    /// (`ExternalDriveTests`, `DriveTextTests`); this checks that the page, the camera and the
+    /// recording are wired together.
+    @MainActor
+    func testVideoRecordsToADrive() throws {
+        let app = launch("manual", extraArguments: ["-NopeSimulatedVideo", "-NopeSimulatedDrive"])
+        let mode = app.buttons["cameraModeButton"]
+        XCTAssertTrue(mode.appears(timeout: 20))
+        mode.tap()
+        let line = app.buttons["videoFormatLine"]
+        XCTAssertTrue(line.appears(timeout: 10))
+        XCTAssertFalse(line.label.contains("Drive"))
+        line.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["settings.video.format.appleLogHEVC"].appears(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+
+        let recordTo = app.descendants(matching: .any)["settings.video.recordTo"].firstMatch
+        XCTAssertTrue(app.descendants(matching: .any)["settings.video.formatLine"].appears(timeout: 5))
+        for _ in 0..<5 where !recordTo.isHittable { app.swipeUp() }
+        recordTo.tap()
+        let find = app.buttons["settings.video.recordTo.findDrives"]
+        XCTAssertTrue(find.appears(timeout: 5))
+        find.tap()
+        let drive = app.buttons["T7 Drive"]
+        XCTAssertTrue(drive.appears(timeout: 5))
+        drive.tap()
+        XCTAssertTrue(find.waitForNonExistence(timeout: 5))
+        try app.performCompleteAccessibilityAudit { _ in false }
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Done"].tap()
+
+        let record = app.buttons["Record"]
+        XCTAssertTrue(record.appears(timeout: 5))
+        XCTAssertEqual(line.label, "Drive · Apple Log · HEVC · 4K · 30 fps")
+        record.tap()
+        let stop = app.buttons["Stop Recording"]
+        XCTAssertTrue(stop.appears(timeout: 5))
+        let recordingLine = app.descendants(matching: .any)["videoFormatLine"].firstMatch
+        XCTAssertTrue(recordingLine.label.hasPrefix("Recording to T7 Drive · "))
+        try app.performCompleteAccessibilityAudit { _ in false }
+        stop.tap()
+        XCTAssertTrue(record.appears(timeout: 10))
+    }
 }

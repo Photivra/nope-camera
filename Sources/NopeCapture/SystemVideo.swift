@@ -282,13 +282,14 @@ final class SystemVideo: @unchecked Sendable {
     ///
     /// - Parameters:
     ///   - metadata: The items to write into the file. The output keeps them until the next start.
+    ///   - file: Where to write, or `nil` for a new temporary file.
     ///   - started: Called once, with an error when no file was started.
-    func start(metadata: [MovieMetadataItem], _ started: @escaping @Sendable (RecordingError?) -> Void) {
+    func start(metadata: [MovieMetadataItem], to file: URL?, _ started: @escaping @Sendable (RecordingError?) -> Void) {
         guard session.isRunning, session.outputs.contains(movieOutput), recording == nil, !movieOutput.isRecording else {
             started(.notRunning)
             return
         }
-        guard let url = try? TemporaryFiles.app.reserve(in: .recording, pathExtension: "mov") else {
+        guard let url = try? file ?? TemporaryFiles.app.reserve(in: .recording, pathExtension: "mov") else {
             logger.error("Video: no file could be made for the recording")
             started(.startFailed)
             return

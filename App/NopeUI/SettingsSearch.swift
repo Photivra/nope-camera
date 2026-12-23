@@ -150,6 +150,10 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoMicrophone = "settings.video.microphone"
     /// The Headphone Monitoring row, on Video, and its page.
     case videoMonitoring = "settings.video.monitoring"
+    /// The Record To row, on Video where the device can record to a drive, and its page (issue #251).
+    case videoRecordTo = "settings.video.recordTo"
+    /// Clip Names, on Video, for recordings to a drive.
+    case videoClipNames = "settings.video.clipNames"
     /// The Viewfinder Look row, on Video while it records Log, and its page (issue #393).
     case videoViewfinderLook = "settings.video.viewfinderLook"
     /// Show Timecode, on Video.
@@ -305,8 +309,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
         case .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoTimecode,
-            .videoSound, .videoMicrophone, .videoMonitoring, .videoViewfinderLook, .videoShowTimecode, .videoRedFrame,
-            .videoWatchHaptics:
+            .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoViewfinderLook,
+            .videoShowTimecode, .videoRedFrame, .videoWatchHaptics:
             .video
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
         }
@@ -332,8 +336,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
         case .camera, .fastShutter, .focusOnFaces, .shootingModes, .video, .videoFormat, .videoResolution, .videoFrameRate,
-            .videoStabilization, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoViewfinderLook,
-            .videoShowTimecode, .videoRedFrame, .videoWatchHaptics, .pinch, .showNoRAWOnLensButtons, .shutterSound:
+            .videoStabilization, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo,
+            .videoClipNames, .videoViewfinderLook, .videoShowTimecode, .videoRedFrame, .videoWatchHaptics, .pinch, .showNoRAWOnLensButtons, .shutterSound:
             .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
             .overlaysFocusPeaking, .overlaysHistogram, .overlaysLiveReadout, .overlaysZebras,
@@ -401,6 +405,8 @@ enum SettingsPage: String, Hashable, CaseIterable {
     case videoMicrophone = "settings.video.microphone"
     /// Headphone Monitoring, above Video.
     case videoMonitoring = "settings.video.monitoring"
+    /// Record To, above Video (issue #251).
+    case videoRecordTo = "settings.video.recordTo"
     /// Viewfinder Look, above Video (issue #393).
     case videoViewfinderLook = "settings.video.viewfinderLook"
     /// Watch Haptics, above Video.
@@ -782,6 +788,8 @@ enum SettingsText {
     static let videoMicrophone = LocalizedStringResource("Microphone", bundle: bundle, comment: "Row on the Video page in Settings, its page's title and its Voice Control name: which microphone records the sound of videos (issue #22).")
     /// "Headphone Monitoring".
     static let videoMonitoring = LocalizedStringResource("Headphone Monitoring", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, and the switch there: hear the sound being recorded in headphones (issue #22, string VT52).")
+    /// "Record To".
+    static let videoRecordTo = LocalizedStringResource("Record To", bundle: bundle, comment: "Row on the Video page in Settings, its page's title and its Voice Control name: where videos are recorded to, this iPhone or an external drive (issue #251).")
     /// "Viewfinder Look".
     static let videoViewfinderLook = LocalizedStringResource("Viewfinder Look", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, a menu in Manual Tools and its Voice Control name: how the camera shows Log video, as recorded or through a color table (issues #22 and #393, string VT86).")
     /// "Red Frame While Recording".
@@ -926,6 +934,8 @@ enum SettingsText {
         case .videoSound: videoSound
         case .videoMicrophone: videoMicrophone
         case .videoMonitoring: videoMonitoring
+        case .videoRecordTo: videoRecordTo
+        case .videoClipNames: VideoTimecodeText.clipNames
         case .videoViewfinderLook: videoViewfinderLook
         case .videoShowTimecode: VideoTimecodeText.showTimecode
         case .videoRedFrame: videoRedFrame
@@ -1041,6 +1051,10 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Video Microphone", defaultValue: "video, audio, sound, mic, input, gain, level, stereo, mono, channels, USB, Bluetooth", bundle: bundle, comment: "Settings search keywords for the Microphone of videos, separated by commas. Not shown on screen (issue #22).")
         case .videoMonitoring:
             LocalizedStringResource("Search keywords: Headphone Monitoring", defaultValue: "video, audio, sound, listen, monitor, volume, earphones, AirPods", bundle: bundle, comment: "Settings search keywords for Headphone Monitoring, separated by commas. Not shown on screen (issue #22). AirPods is a name.")
+        case .videoRecordTo:
+            LocalizedStringResource("Search keywords: Record To", defaultValue: "video, save, storage, external drive, SSD, disk, USB-C", bundle: bundle, comment: "Settings search keywords for Record To, separated by commas. Not shown on screen: list the words people in your language would type to record videos to an external drive (issue #251). USB-C is a name.")
+        case .videoClipNames:
+            LocalizedStringResource("Search keywords: Clip Names", defaultValue: "video, file name, scene, take, external drive", bundle: bundle, comment: "Settings search keywords for Clip Names, separated by commas. Not shown on screen: list the words people in your language would type to name video files (issue #22).")
         case .videoViewfinderLook:
             LocalizedStringResource("Search keywords: Viewfinder Look", defaultValue: "video, LUT, table, .cube, DaVinci Resolve, Log, Rec. 709, contrast, flat, preview", bundle: bundle, comment: "Settings search keywords for Viewfinder Look, separated by commas. Not shown on screen (issue #393). LUT, .cube, DaVinci Resolve, Log and Rec. 709 are names.")
         case .videoWatchHaptics:
@@ -1338,6 +1352,8 @@ enum SettingsSearch {
         var offersVideoStabilization = false
         /// Whether the camera records Log video, which Viewfinder Look is for (issue #393).
         var offersViewfinderLook = false
+        /// Whether this device can record to an external drive (issue #251).
+        var offersDrives = false
         /// Whether Settings › Video has Watch Haptics: where the camera records video and the
         /// device can be paired with an Apple Watch, which an iPad can't.
         var offersWatchHaptics = false
@@ -1370,6 +1386,7 @@ enum SettingsSearch {
         ///   - hasVideoFormat: Whether the lens Settings shows can record now.
         ///   - offersVideoStabilization: Whether the video format in use can be stabilized.
         ///   - offersViewfinderLook: Whether the camera records Log video.
+        ///   - offersDrives: Whether this device can record to an external drive.
         ///   - offersWatchHaptics: Whether the camera records video and an Apple Watch can follow it.
         init(
             hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true,
@@ -1381,6 +1398,7 @@ enum SettingsSearch {
             offersLightMeter: Bool = true,
             offersPictureStyles: Bool = true, hasPictureStyles: Bool = true, offersVideo: Bool = false,
             hasVideoFormat: Bool = false, offersVideoStabilization: Bool = false, offersViewfinderLook: Bool = false,
+            offersDrives: Bool = false,
             offersWatchHaptics: Bool = false
         ) {
             self.hasPresets = hasPresets
@@ -1405,6 +1423,7 @@ enum SettingsSearch {
             self.hasVideoFormat = hasVideoFormat
             self.offersVideoStabilization = offersVideoStabilization
             self.offersViewfinderLook = offersViewfinderLook
+            self.offersDrives = offersDrives
             self.offersWatchHaptics = offersWatchHaptics
         }
 
@@ -1447,6 +1466,7 @@ enum SettingsSearch {
                 offersVideo
             case .videoResolution, .videoFrameRate: hasVideoFormat
             case .videoStabilization: offersVideoStabilization
+            case .videoRecordTo, .videoClipNames: offersDrives
             case .videoViewfinderLook: offersViewfinderLook
             case .videoWatchHaptics: offersWatchHaptics
             case .pictureStyleInUse: offersPictureStyles && hasPictureStyles

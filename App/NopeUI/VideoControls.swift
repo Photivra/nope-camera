@@ -183,15 +183,29 @@ struct VideoFormatLine: View {
     /// The line's accessibility identifier.
     static let identifier = "videoFormatLine"
 
-    /// The line's text, on its backing where it lies on the picture, in a 44-point target.
+    /// The line's text after the drive's symbol, where the recording goes to a drive, on its
+    /// backing where it lies on the picture, in a 44-point target.
     ///
     /// - Parameter plan: What the camera is configured to record.
     private func line(_ plan: VideoPlan) -> some View {
-        Text(verbatim: VideoText.formatLine(plan, secondsLeft: model.recordingSecondsLeft(at: .now)))
+        var isRecording = false
+        if case .recording = model.video.state { isRecording = true }
+        return HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xs) {
+            if let symbol = DriveText.symbol(for: model.video.place, isRecording: isRecording) {
+                // The text says the same, for VoiceOver too.
+                Image(systemName: symbol)
+                    .accessibilityHidden(true)
+            }
+            Text(
+                verbatim: VideoText.formatLine(
+                    plan, place: model.video.place, isRecording: isRecording,
+                    secondsLeft: model.recordingSecondsLeft(at: .now)))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
             .font(NopeFont.status)
             .foregroundStyle(NopeColor.label)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .combine)
             .modifier(VideoFormatLineBacking(isShown: isOnPicture))
             .nopeHitTarget()
             .accessibilityIdentifier(Self.identifier)
@@ -429,11 +443,17 @@ struct RecordingFeedback: ViewModifier {
     /// The recording.
     let state: RecordingState
 
+    /// Where it is recorded to.
+    let place: RecordingPlace
+
     /// Creates the feedback.
     ///
-    /// - Parameter state: The recording.
-    init(state: RecordingState) {
+    /// - Parameters:
+    ///   - state: The recording.
+    ///   - place: Where it is recorded to.
+    init(state: RecordingState, place: RecordingPlace) {
         self.state = state
+        self.place = place
     }
 
     /// Whether the camera is recording now.
@@ -448,7 +468,7 @@ struct RecordingFeedback: ViewModifier {
         content
             .sensoryFeedback(NopeHaptic.recordingChanged, trigger: isRecording)
             .onChange(of: isRecording) { _, isOn in
-                AccessibilityNotification.Announcement(isOn ? VideoText.started : VideoText.stopped).post()
+                AccessibilityNotification.Announcement(isOn ? DriveText.started(place) : VideoText.stopped).post()
             }
             .sensoryFeedback(trigger: state) { _, new in
                 switch new {

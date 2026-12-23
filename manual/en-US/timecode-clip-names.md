@@ -8,7 +8,7 @@ index: Timecode = settings.video.timecode; Show Timecode > #show = settings.vide
 settings: settings.video.timecode, settings.video.showTimecode
 needs: offersVideo
 since: 1.3.0
-related: video-settings, photo-and-video, details-in-each-photo
+related: video-settings, record-to-a-drive, photo-and-video, details-in-each-photo
 tests: MovieMetadataPlanTests, VideoSettingsRowsTests, VideoControlsTests
 ---
 
