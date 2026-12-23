@@ -460,6 +460,10 @@
       "comment" : "Button beside the Night Mode search field: ends the search and closes the keyboard. Use the word iOS shows beside its own search fields (issue #88).\nButton that closes the share step or the location confirmation without sharing (issue #132).\nCloses the rename alert without renaming.",
       "extractionState" : "manual"
     },
+    "Channels" : {
+      "comment" : "Name of the choice in Settings › Video between Stereo and Mono sound. Sound channels, not television channels.",
+      "extractionState" : "manual"
+    },
     "Check Storage Before Each Photo" : {
       "comment" : "Switch in Interval Shooting: the series stops before a photo that might not fit in the free storage (issue #213).",
       "extractionState" : "manual"
@@ -468,8 +472,16 @@
       "comment" : "Under the dimmed Continue button of the share step before an option is chosen, and its VoiceOver hint (issue #132, string 240).",
       "extractionState" : "manual"
     },
+    "Clear Clipped Mark" : {
+      "comment" : "VoiceOver action of the camera's sound level meter while it says Clipped: removes that word.",
+      "extractionState" : "manual"
+    },
     "Clear text" : {
       "comment" : "VoiceOver and Voice Control name of the button in the Night Mode search field that empties it. Use the name iOS gives the same button in its search fields (issue #88).",
+      "extractionState" : "manual"
+    },
+    "Clipped" : {
+      "comment" : "Beside the camera's sound level meter after the sound was too loud to record, so its loudest parts were cut off; it stays until the recording stops or the meter is tapped (string VT51). Keep it short.",
       "extractionState" : "manual"
     },
     "Close" : {
@@ -490,6 +502,10 @@
     },
     "Connect an external drive to record %@." : {
       "comment" : "Under a dimmed video format in Settings: the device records it only to an external drive, and none is connected (issue #22, string VT95). The value is the format's name, such as ProRes RAW.",
+      "extractionState" : "manual"
+    },
+    "Connect headphones to listen." : {
+      "comment" : "In Settings › Video › Headphone Monitoring, while it is on and no headphones are connected (string VT53).",
       "extractionState" : "manual"
     },
     "Continues when the camera is back" : {
@@ -576,6 +592,10 @@
         }
       }
     },
+    "Headphone Monitoring" : {
+      "comment" : "Row on the Video page in Settings, its page's title, and the switch there: hear the sound being recorded in headphones (issue #22, string VT52).",
+      "extractionState" : "manual"
+    },
     "Help: %@" : {
       "comment" : "VoiceOver label of the Help button (a question mark) on a page or sheet: the word Help, then the title of the Help topic it opens. Help is the name of the app's user manual.",
       "extractionState" : "manual"
@@ -598,6 +618,10 @@
     },
     "In This Sheet" : {
       "comment" : "Section header in Interval Shooting: options that change only what the sheet shows, such as the estimate (issue #213).",
+      "extractionState" : "manual"
+    },
+    "Input Gain" : {
+      "comment" : "Slider in Settings › Video › Microphone: how strongly the microphone's sound is recorded. The usual term in sound recording.",
       "extractionState" : "manual"
     },
     "Interval start delay: Off" : {
@@ -700,6 +724,26 @@
       "comment" : "Timing in the photo details: making the small preview picture inside the RAW file that file browsers show, and placing it in the file.",
       "extractionState" : "manual"
     },
+    "Microphone" : {
+      "comment" : "Row on the Video page in Settings, its page's title and its Voice Control name: which microphone records the sound of videos (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Microphone: Automatic" : {
+      "comment" : "First choice of Microphone in Settings › Video: iOS chooses the microphone.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic"
+          }
+        }
+      }
+    },
+    "Microphones are listed here while the camera is in Video with Sound on." : {
+      "comment" : "In Settings › Video › Microphone while the camera isn't using a microphone: the app doesn't look for microphones then. Video is the camera's mode and Sound the switch; use their translations.",
+      "extractionState" : "manual"
+    },
     "Mode card: Cancel" : {
       "comment" : "Button on a shooting mode's card while the self-timer counts down before a photo or a burst: stops the countdown; no photo is taken. Its VoiceOver name is Cancel Timer.",
       "extractionState" : "manual",
@@ -723,6 +767,14 @@
           }
         }
       }
+    },
+    "Monitor Volume" : {
+      "comment" : "Slider in Settings › Video › Headphone Monitoring: how loud the sound is in the headphones. It never changes the recording (string VT54).",
+      "extractionState" : "manual"
+    },
+    "Mono" : {
+      "comment" : "Choice of Channels in Settings › Video: sound with one channel.",
+      "extractionState" : "manual"
     },
     "Next Style" : {
       "comment" : "VoiceOver action on the viewfinder: chooses the next picture style, as a swipe to the left does.",
@@ -944,10 +996,6 @@
       "comment" : "Announced by VoiceOver when a video recording has stopped (issue #22, string VT6).",
       "extractionState" : "manual"
     },
-    "Records sound with your videos." : {
-      "comment" : "Explains the Sound switch on the Video page in Settings (issue #22).",
-      "extractionState" : "manual"
-    },
     "Red Frame While Recording" : {
       "comment" : "Switch on the Video page in Settings and its Voice Control name: a red frame around the picture while a video is being recorded (issue #22, string VT32).",
       "extractionState" : "manual"
@@ -1020,6 +1068,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "false colour, exposure, brightness, colors, bands, legend, middle gray, highlights, shadows"
+          }
+        }
+      }
+    },
+    "Search keywords: Headphone Monitoring" : {
+      "comment" : "Settings search keywords for Headphone Monitoring, separated by commas. Not shown on screen (issue #22). AirPods is a name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, audio, sound, listen, monitor, volume, earphones, AirPods"
           }
         }
       }
@@ -1152,6 +1212,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "video, fps, frames per second, 24, 25, 30, 60, 120"
+          }
+        }
+      }
+    },
+    "Search keywords: Video Microphone" : {
+      "comment" : "Settings search keywords for the Microphone of videos, separated by commas. Not shown on screen (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, audio, sound, mic, input, gain, level, stereo, mono, channels, USB, Bluetooth"
           }
         }
       }
@@ -1348,6 +1420,50 @@
       "comment" : "Switch on the Video page in Settings and its Voice Control name: steadies the recorded picture (issue #22).",
       "extractionState" : "manual"
     },
+    "Sound level" : {
+      "comment" : "VoiceOver name of the level meter on the camera in Video: two small bars that show how loud the sound is. Its value is normal, loud or clipping.",
+      "extractionState" : "manual"
+    },
+    "Sound level: clipping" : {
+      "comment" : "VoiceOver value of the camera's sound level meter: the sound was louder than can be recorded, so its loudest parts are cut off. The usual term in sound recording.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipping"
+          }
+        }
+      }
+    },
+    "Sound level: loud" : {
+      "comment" : "VoiceOver value of the camera's sound level meter: the sound is close to the loudest that can be recorded.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loud"
+          }
+        }
+      }
+    },
+    "Sound level: normal" : {
+      "comment" : "VoiceOver value of the camera's sound level meter: the sound is not too loud.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normal"
+          }
+        }
+      }
+    },
+    "Stereo" : {
+      "comment" : "Choice of Channels in Settings › Video: sound with a left and a right channel.",
+      "extractionState" : "manual"
+    },
     "Stop Interval" : {
       "comment" : "VoiceOver and Voice Control name of Stop while an interval series runs.",
       "extractionState" : "manual"
@@ -1358,6 +1474,10 @@
     },
     "Stop recording to change lenses." : {
       "comment" : "VoiceOver hint of a dimmed lens button while a video is being recorded (issue #22, string VT4).",
+      "extractionState" : "manual"
+    },
+    "Stop recording to change this." : {
+      "comment" : "In Settings › Video, under choices that can't change while a video is being recorded (string VT63).",
       "extractionState" : "manual"
     },
     "Stop recording to switch to Photo." : {
@@ -1668,6 +1788,10 @@
       "comment" : "Shown under the two custom color rows of the Appearance sheet while Night Mode (the red screens) is on, when the rows can't be used.",
       "extractionState" : "manual"
     },
+    "Use the Microphone's Own Gain" : {
+      "comment" : "Button under Input Gain in Settings › Video › Microphone: removes the person's gain, so the microphone's own applies.",
+      "extractionState" : "manual"
+    },
     "Video Only" : {
       "comment" : "Choice on the Shooting Modes page in Settings: the camera only records video (issue #22, string VT94).",
       "extractionState" : "manual"
@@ -1721,7 +1845,7 @@
       }
     },
     "Video: Sound" : {
-      "comment" : "Switch on the Video page in Settings and its Voice Control name: records sound with videos (issue #22).",
+      "comment" : "Switch on the Video page in Settings and its Voice Control name, and the tile in the camera's quick menu: records sound with videos (issue #22).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

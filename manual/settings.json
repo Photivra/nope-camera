@@ -295,6 +295,14 @@
     "title": "Sound",
     "place": "Camera › Video"
   },
+  "settings.video.microphone": {
+    "title": "Microphone",
+    "place": "Camera › Video"
+  },
+  "settings.video.monitoring": {
+    "title": "Headphone Monitoring",
+    "place": "Camera › Video"
+  },
   "settings.video.redFrame": {
     "title": "Red Frame While Recording",
     "place": "Camera › Video"

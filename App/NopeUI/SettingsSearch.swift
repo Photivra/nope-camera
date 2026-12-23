@@ -144,6 +144,10 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoStabilization = "settings.video.stabilization"
     /// Sound, on Video.
     case videoSound = "settings.video.sound"
+    /// The Microphone row, on Video, and its page: the microphone, its channels and its gain.
+    case videoMicrophone = "settings.video.microphone"
+    /// The Headphone Monitoring row, on Video, and its page.
+    case videoMonitoring = "settings.video.monitoring"
     /// Red Frame While Recording, on Video.
     case videoRedFrame = "settings.video.redFrame"
     /// The Pinch menu (issue #95), on devices with two or more rear lenses.
@@ -292,7 +296,9 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysHistogram,
             .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
-        case .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoSound, .videoRedFrame: .video
+        case .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoSound, .videoMicrophone, .videoMonitoring,
+            .videoRedFrame:
+            .video
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
         }
     }
@@ -317,7 +323,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
         case .camera, .fastShutter, .focusOnFaces, .shootingModes, .video, .videoFormat, .videoResolution, .videoFrameRate,
-            .videoStabilization, .videoSound, .videoRedFrame, .pinch, .showNoRAWOnLensButtons, .shutterSound:
+            .videoStabilization, .videoSound, .videoMicrophone, .videoMonitoring, .videoRedFrame, .pinch, .showNoRAWOnLensButtons, .shutterSound:
             .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
             .overlaysFocusPeaking, .overlaysHistogram, .overlaysLiveReadout, .overlaysZebras,
@@ -381,6 +387,10 @@ enum SettingsPage: String, Hashable, CaseIterable {
     case video = "settings.video"
     /// Format, above Video.
     case videoFormat = "settings.video.format"
+    /// Microphone, above Video.
+    case videoMicrophone = "settings.video.microphone"
+    /// Headphone Monitoring, above Video.
+    case videoMonitoring = "settings.video.monitoring"
     /// Viewfinder Overlays.
     case overlays = "settings.overlays"
     /// Accessibility.
@@ -753,7 +763,11 @@ enum SettingsText {
     /// "Stabilization".
     static let videoStabilization = LocalizedStringResource("Stabilization", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: steadies the recorded picture (issue #22).")
     /// "Sound".
-    static let videoSound = LocalizedStringResource("Video: Sound", defaultValue: "Sound", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: records sound with videos (issue #22).")
+    static let videoSound = LocalizedStringResource("Video: Sound", defaultValue: "Sound", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name, and the tile in the camera's quick menu: records sound with videos (issue #22).")
+    /// "Microphone".
+    static let videoMicrophone = LocalizedStringResource("Microphone", bundle: bundle, comment: "Row on the Video page in Settings, its page's title and its Voice Control name: which microphone records the sound of videos (issue #22).")
+    /// "Headphone Monitoring".
+    static let videoMonitoring = LocalizedStringResource("Headphone Monitoring", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, and the switch there: hear the sound being recorded in headphones (issue #22, string VT52).")
     /// "Red Frame While Recording".
     static let videoRedFrame = LocalizedStringResource("Red Frame While Recording", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: a red frame around the picture while a video is being recorded (issue #22, string VT32).")
     /// "Start in Clean View".
@@ -891,6 +905,8 @@ enum SettingsText {
         case .videoFrameRate: videoFrameRate
         case .videoStabilization: videoStabilization
         case .videoSound: videoSound
+        case .videoMicrophone: videoMicrophone
+        case .videoMonitoring: videoMonitoring
         case .videoRedFrame: videoRedFrame
         case .pinch: pinch
         case .showNoRAWOnLensButtons: showNoRAWOnLensButtons
@@ -997,6 +1013,10 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Video Stabilization", defaultValue: "video, steady, shake, stabilisation", bundle: bundle, comment: "Settings search keywords for video Stabilization, separated by commas. Not shown on screen: include other spellings (issue #22).")
         case .videoSound:
             LocalizedStringResource("Search keywords: Video Sound", defaultValue: "video, audio, microphone, mute, silent", bundle: bundle, comment: "Settings search keywords for the Sound switch of videos, separated by commas. Not shown on screen (issue #22).")
+        case .videoMicrophone:
+            LocalizedStringResource("Search keywords: Video Microphone", defaultValue: "video, audio, sound, mic, input, gain, level, stereo, mono, channels, USB, Bluetooth", bundle: bundle, comment: "Settings search keywords for the Microphone of videos, separated by commas. Not shown on screen (issue #22).")
+        case .videoMonitoring:
+            LocalizedStringResource("Search keywords: Headphone Monitoring", defaultValue: "video, audio, sound, listen, monitor, volume, earphones, AirPods", bundle: bundle, comment: "Settings search keywords for Headphone Monitoring, separated by commas. Not shown on screen (issue #22). AirPods is a name.")
         case .videoRedFrame:
             LocalizedStringResource("Search keywords: Red Frame While Recording", defaultValue: "video, tally, border, recording light", bundle: bundle, comment: "Settings search keywords for Red Frame While Recording, separated by commas. Not shown on screen (issue #22).")
         case .nightMode, .redViewfinder:
@@ -1384,7 +1404,7 @@ enum SettingsSearch {
             case .shutterSound: offersShutterSoundRow
             case .lastPhotoOpens: offersLastPhotoOpens
             case .lightMeter, .matchYourMeter: offersLightMeter
-            case .video, .videoFormat, .videoSound, .videoRedFrame: offersVideo
+            case .video, .videoFormat, .videoSound, .videoMicrophone, .videoMonitoring, .videoRedFrame: offersVideo
             case .videoResolution, .videoFrameRate: hasVideoFormat
             case .videoStabilization: offersVideoStabilization
             case .pictureStyleInUse: offersPictureStyles && hasPictureStyles

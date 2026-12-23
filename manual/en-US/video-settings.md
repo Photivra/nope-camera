@@ -9,7 +9,7 @@ settings: settings.video, settings.video.format, settings.video.resolution, sett
 screens: settings.video, settings.video.format
 needs: offersVideo
 since: 1.3.0
-related: photo-and-video, shooting-modes, presets
+related: photo-and-video, video-sound, shooting-modes, presets
 tests: VideoSettingsRowsTests, VideoChoicesTests, VideoControlsTests, VideoUITests
 ---
 
@@ -40,7 +40,8 @@ on the camera then ends with **{ui:Stabilized}**. The switch shows only where th
 
 ## Sound {#sound}
 
-{ui:Records sound with your videos.} Without microphone access, videos have no sound.
+The **{ui:Video: Sound}** switch, the [Microphone](topic:video-sound) and
+[Headphone Monitoring](topic:headphone-monitoring).
 
 ## On the screen only {#screen}
 

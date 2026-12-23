@@ -1,0 +1,176 @@
+import NopeCore
+import SwiftUI
+
+/// The sound on the camera in Video (docs/design/release-1.3.md, sections 4 and 4a): the level
+/// meter while sound is recorded, or "No sound", at the picture's top leading corner. It shows
+/// before and during a recording, and not in clean view.
+struct SoundStatusView: View {
+    /// Video's state.
+    let video: VideoModel
+
+    /// Removes the clip mark.
+    let clearClipping: () -> Void
+
+    /// Creates the view.
+    ///
+    /// - Parameters:
+    ///   - video: Video's state.
+    ///   - clearClipping: Removes the clip mark.
+    init(video: VideoModel, clearClipping: @escaping () -> Void) {
+        self.video = video
+        self.clearClipping = clearClipping
+    }
+
+    /// What is shown.
+    enum Content: Equatable {
+        /// The camera isn't recording video, or its first levels haven't come yet.
+        case nothing
+        /// The meter.
+        case meter
+        /// "No sound".
+        case noSound
+    }
+
+    /// Chooses what is shown from what the camera is configured to record, so it agrees with the
+    /// file.
+    ///
+    /// - Parameters:
+    ///   - plan: What the camera is configured to record, or `nil`.
+    ///   - hasLevels: Whether the meter has a level.
+    /// - Returns: What to show.
+    static func content(plan: VideoPlan?, hasLevels: Bool) -> Content {
+        guard let plan else { return .nothing }
+        guard plan.recordsSound else { return .noSound }
+        return hasLevels ? .meter : .nothing
+    }
+
+    /// The meter or "No sound", on a solid backing.
+    var body: some View {
+        switch Self.content(plan: video.plan, hasLevels: !video.sound.meter.channels.isEmpty) {
+        case .nothing: EmptyView()
+        case .meter: SoundMeterView(meter: video.sound.meter, clearClipping: clearClipping)
+        case .noSound:
+            Label { SoundText.noSound } icon: { Image(systemName: "microphone.slash") }
+                .font(NopeFont.pill)
+                .foregroundStyle(NopeColor.label)
+                .padding(.horizontal, NopeSpace.s)
+                .frame(minHeight: NopeSize.pill)
+                .nopeBackground(.backing, in: Capsule())
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("noSound")
+                .allowsHitTesting(false)
+        }
+    }
+}
+
+/// The level meter: a thin bar for each channel with its marks and its peak line, and "Clipped"
+/// after the sound clipped. Clipping is a filled block with "!" and a word, never color alone.
+struct SoundMeterView: View {
+    /// The levels.
+    let meter: SoundMeter
+
+    /// Removes the clip mark.
+    let clearClipping: () -> Void
+
+    /// A bar's length, in points, without the clip block.
+    static let barLength: CGFloat = 96
+
+    /// A bar's thickness, in points.
+    static let barThickness: CGFloat = 4
+
+    /// The width of a mark and of the peak line, in points.
+    static let lineWidth: CGFloat = 2
+
+    /// The width of the clip block, in points.
+    static let clipWidth: CGFloat = 14
+
+    /// The levels marked on the bars, in dBFS. They have no numbers on the camera.
+    static let marks = [SoundMeter.mark, 0]
+
+    /// Creates the meter.
+    ///
+    /// - Parameters:
+    ///   - meter: The levels.
+    ///   - clearClipping: Removes the clip mark.
+    init(meter: SoundMeter, clearClipping: @escaping () -> Void) {
+        self.meter = meter
+        self.clearClipping = clearClipping
+    }
+
+    /// The bars on their backing. Only a clipped meter takes taps, in a target of 44 points;
+    /// otherwise a tap there focuses, as on the rest of the picture.
+    var body: some View {
+        HStack(spacing: NopeSpace.xs) {
+            VStack(spacing: NopeSpace.xxs) {
+                ForEach(meter.channels.indices, id: \.self) { index in
+                    bar(meter.channels[index])
+                }
+            }
+            if meter.isClipped {
+                SoundText.clipped
+                    .font(NopeFont.pill)
+                    .foregroundStyle(NopeColor.label)
+            }
+        }
+        .padding(.horizontal, NopeSpace.s)
+        .frame(minHeight: NopeSize.pill)
+        .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
+        .frame(minHeight: meter.isClipped ? NopeSize.minTarget : nil, alignment: .top)
+        .contentShape(.rect)
+        .onTapGesture(perform: clearClipping)
+        .allowsHitTesting(meter.isClipped)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(SoundText.meterName)
+        .accessibilityValue(Text(verbatim: SoundText.value(meter.loudness)))
+        .accessibilityAddTraits(.updatesFrequently)
+        .accessibilityActions {
+            if meter.isClipped { Button(action: clearClipping) { SoundText.clearClipped } }
+        }
+        .accessibilityIdentifier("soundMeter")
+    }
+
+    /// One channel's bar.
+    ///
+    /// - Parameter channel: Its levels.
+    private func bar(_ channel: SoundMeter.Channel) -> some View {
+        HStack(spacing: 0) {
+            ZStack(alignment: .leading) {
+                Capsule().fill(NopeColor.controlFill)
+                Capsule()
+                    .fill(NopeColor.label)
+                    .frame(width: Self.barLength * SoundMeter.fraction(of: channel.level))
+                ForEach(Self.marks, id: \.self) { line(at: $0, color: NopeColor.labelSecondary) }
+                line(at: channel.held, color: NopeColor.label)
+                    .opacity(channel.held > SoundMeter.floor ? 1 : 0)
+            }
+            .frame(width: Self.barLength, height: Self.barThickness)
+            clipBlock
+        }
+    }
+
+    /// The end of the bar: filled, with "!", once the sound clipped. Its room is always there, so
+    /// the bars don't move.
+    private var clipBlock: some View {
+        Image(systemName: "exclamationmark")
+            .resizable()
+            .scaledToFit()
+            .foregroundStyle(NopeColor.markInk)
+            .padding(1)
+            .frame(width: Self.clipWidth, height: Self.barThickness * 2)
+            .background(NopeColor.warningFill)
+            .opacity(meter.isClipped ? 1 : 0)
+    }
+
+    /// A line across a bar.
+    ///
+    /// - Parameters:
+    ///   - level: Where, in dBFS.
+    ///   - color: Its color.
+    private func line(at level: Double, color: Color) -> some View {
+        Rectangle()
+            .fill(color)
+            .frame(width: Self.lineWidth, height: Self.barThickness * 2)
+            // Padding, not an offset, so it follows the reading direction as the bar does.
+            .padding(.leading, (Self.barLength - Self.lineWidth) * SoundMeter.fraction(of: level))
+    }
+}

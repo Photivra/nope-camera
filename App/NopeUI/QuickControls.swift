@@ -149,7 +149,8 @@ struct QuickControlItem: Identifiable {
 /// 13.5; Light Meter, added by the final 1.1.0 build, comes before Compare with the tiles that
 /// open their own screens: docs/design/release-1.1-final.md, section 22, decision 134): fifteen
 /// tiles in full auto on a device with every feature and fourteen with Manual Controls on, still
-/// at most five rows of three. Drive and Astro are on the drive strip, and Hide Controls is a
+/// at most five rows of three. Video adds Sound after Light (decision V5). Drive and Astro are on
+/// the drive strip, and Hide Controls is a
 /// button in the panel's foot.
 @MainActor
 enum QuickControls {
@@ -157,6 +158,7 @@ enum QuickControls {
     static let builders: [@MainActor (CameraControlContext) -> QuickControlItem?] = [
         flash,
         light,
+        sound,
         exposure,
         closeUp,
         farFocus,
@@ -291,6 +293,30 @@ enum QuickControls {
             // tried again by turning it on.
             kind: .toggle(isOn: light.torch != .off) { context.send(.light(.setTorch($0))) },
             value: QuickControlsText.lightValue(light.torch, requestedLevel: context.settings.torchLevel))
+    }
+
+    /// Sound: whether videos are recorded with sound, the same switch as in Settings › Video
+    /// (decision V5). Shown in Video, except in a time-lapse, which has none, and while recording,
+    /// when it can't change. With microphone access off a tap opens the Settings app, and nothing
+    /// is shown where that isn't possible.
+    ///
+    /// - Parameter context: The model and settings.
+    static func sound(_ context: CameraControlContext) -> QuickControlItem? {
+        let video = context.model.video
+        guard video.isOn, !video.state.isActive, !context.settings.video.isTimeLapse else { return nil }
+        let isOn = context.settings.video.recordsSound
+        let settings = context.settings
+        guard video.microphoneAccess != .denied else {
+            guard let open = context.openAppSettings else { return nil }
+            var item = QuickControlItem(
+                id: "sound", title: Text(SettingsText.videoSound), systemImage: "microphone.slash", kind: .button { open() },
+                value: QuickControlsText.off, isOn: false)
+            item.spokenValue = SoundText.explanation(of: .microphoneDenied)
+            return item
+        }
+        return QuickControlItem(
+            id: "sound", title: Text(SettingsText.videoSound), systemImage: isOn ? "microphone" : "microphone.slash",
+            kind: .toggle(isOn: isOn) { value in settings.changeVideo { $0.recordsSound = value } })
     }
 
     /// Flash: Off, Auto or On (issue #38). Shown only on a lens with a flash, with the modes the

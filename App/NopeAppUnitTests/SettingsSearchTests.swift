@@ -23,14 +23,17 @@ struct SettingsSearchTests {
         for page in SettingsPage.allCases {
             #expect(page.id.rawValue == page.rawValue)
             #expect(page.id.opensPage == page)
-            // Format is the one page a page opens (issue #22): Settings › Video › Format.
-            #expect(page.id.page == (page == .videoFormat ? .video : nil), "\(page)")
+            // Only Video's pages are opened by a page (issue #22), such as Settings › Video › Format.
+            #expect(page.id.page == (Self.videoPages.contains(page.id) ? .video : nil), "\(page)")
         }
     }
 
+    /// The rows of Settings › Video that open a page of their own.
+    private static let videoPages: Set<SettingsID> = [.videoFormat, .videoMicrophone, .videoMonitoring]
+
     @Test func nothingIsDeeperThanTwoLevels() {
         for id in SettingsID.allCases {
-            #expect(id.navigationPath.count <= (id == .videoFormat ? 2 : 1), "\(id)")
+            #expect(id.navigationPath.count <= (Self.videoPages.contains(id) ? 2 : 1), "\(id)")
             if let page = id.page {
                 #expect(page.id.page == nil)
             }

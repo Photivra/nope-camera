@@ -393,6 +393,10 @@ public struct SettingsScreen: View {
             if let camera {
                 VideoFormatSettingsView(settings: settings, camera: camera)
             }
+        case .videoMicrophone:
+            MicrophoneSettingsView(settings: settings, camera: camera)
+        case .videoMonitoring:
+            HeadphoneMonitoringView(settings: settings, camera: camera)
         case .overlays:
             OverlaySettingsView(settings: settings)
         case .accessibility:

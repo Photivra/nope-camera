@@ -6,7 +6,7 @@ kind: task
 keywords: video, record, recording, movie, film, switch, mode, photo only, video only, REC, microphone, sound
 index: Photo and Video; Video, recording > #record; Record a video > #record; Photo Only > #choose; Video Only > #choose
 since: 1.3.0
-related: video-settings, shooting-modes, take-a-photo, camera-screen
+related: video-settings, video-sound, shooting-modes, take-a-photo, camera-screen
 tests: VideoModelTests, VideoControlsTests, VideoUITests
 ---
 
@@ -16,7 +16,7 @@ It is named for what it does: **{ui:Switch to Video}** or **{ui:Switch to Photo}
 ## Record {#record}
 
 1. Tap **{ui:Switch to Video}**. The first time, iOS asks to use the microphone. If you say no,
-   videos have no sound.
+   videos have no sound. See [Sound in videos](topic:video-sound).
 2. Read the line under the lens row: it says what is recorded. Tap it to change the format.
 3. Press the shutter to start, and again to stop.
 
