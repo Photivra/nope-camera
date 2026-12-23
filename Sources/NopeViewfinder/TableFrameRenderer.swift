@@ -26,6 +26,8 @@ final class TableFrameRenderer: TableFrameReceiving, @unchecked Sendable {
     private struct State {
         /// The table's Core Image data, or `nil` with no table.
         var cube: (size: Int, data: Data)?
+        /// What the table reads.
+        var input = ViewfinderTableInput.displayedColor
         /// The drawing area, in pixels.
         var drawableSize: CGSize = .zero
         /// Limits the frames drawn.
@@ -63,10 +65,15 @@ final class TableFrameRenderer: TableFrameReceiving, @unchecked Sendable {
 
     /// Uses a new table, or none. Called on the main thread.
     ///
-    /// - Parameter table: The table.
-    func setTable(_ table: ColorLookupTable?) {
+    /// - Parameters:
+    ///   - table: The table.
+    ///   - input: What the table reads.
+    func setTable(_ table: ColorLookupTable?, input: ViewfinderTableInput) {
         let cube = table.map(TableCubeData.make(from:))
-        state.withLock { $0.cube = cube }
+        state.withLock {
+            $0.cube = cube
+            $0.input = input
+        }
     }
 
     /// Follows the drawing area's size. Called on the main thread.
@@ -87,16 +94,16 @@ final class TableFrameRenderer: TableFrameReceiving, @unchecked Sendable {
         let interval = TableFrameRate.interval(
             isLowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled,
             heat: HeatLevel(ProcessInfo.processInfo.thermalState))
-        let due = state.withLock { state -> (cube: (size: Int, data: Data), area: CGSize)? in
+        let due = state.withLock { state -> (cube: (size: Int, data: Data), input: ViewfinderTableInput, area: CGSize)? in
             guard let cube = state.cube, state.drawableSize.width > 0, state.drawableSize.height > 0,
                 state.limiter.shouldPass(at: now, interval: interval)
             else { return nil }
-            return (cube, state.drawableSize)
+            return (cube, state.input, state.drawableSize)
         }
         guard let due, let colorSpace, let drawable = layer.nextDrawable(),
             let commandBuffer = commandQueue.makeCommandBuffer()
         else { return }
-        let image = TableFrameGeometry.image(for: frame, cube: due.cube, area: due.area)
+        let image = TableFrameGeometry.image(for: frame, cube: due.cube, input: due.input, area: due.area)
         context.render(
             image, to: drawable.texture, commandBuffer: commandBuffer, bounds: CGRect(origin: .zero, size: due.area),
             colorSpace: colorSpace)

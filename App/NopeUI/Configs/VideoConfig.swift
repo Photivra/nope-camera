@@ -32,6 +32,14 @@ enum VideoConfig {
             policy: .documented, softwareName: NopeBrand.app.softwareName, appVersion: appVersion, timecodeWithoutDate: .fromZero)
     }
 
+    /// The most tables for previewing Log video the person can keep (issue #393): as many as
+    /// picture styles.
+    static let viewfinderTablesCapacity = 25
+
+    /// The name of the folder in Application Support where those tables are kept, apart from the
+    /// picture styles (decision V33).
+    static let viewfinderTablesFolderName = "Viewfinder Tables"
+
     /// Every video setting before the person changes it, each written out
     /// (docs/design/release-1.3.md, section 5): the least processing and the least added.
     static var settings: VideoSettings {
@@ -59,6 +67,7 @@ enum VideoConfig {
         settings.photoWhileRecording = .leastProcessed
         settings.frameGuide = .off
         settings.viewfinderLook = .asRecorded
+        settings.viewfinderTable = nil
         settings.showsRedFrame = true
         settings.namesClips = false
         settings.clipScene = ""

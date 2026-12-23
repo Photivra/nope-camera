@@ -50,7 +50,7 @@ enum VideoSettingsRows {
         case .sound: [.videoSound, .videoMicrophone, .videoMonitoring]
         case .whereItIsSaved: []
         case .otherWays: []
-        case .onTheScreenOnly: [.videoShowTimecode, .videoRedFrame]
+        case .onTheScreenOnly: [.videoViewfinderLook, .videoShowTimecode, .videoRedFrame]
         case .appleWatch: []
         }
     }
@@ -86,6 +86,8 @@ extension SettingsSearch.Availability {
         result.offersVideo = choices != nil
         result.hasVideoFormat = choices?.plan != nil
         result.offersVideoStabilization = choices?.offersStabilization ?? false
+        // The tables are made for a Log signal, so there is nothing to choose for another format.
+        result.offersViewfinderLook = choices?.plan?.format.logCurve != nil
         return result
     }
 }

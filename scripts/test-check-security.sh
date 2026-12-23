@@ -409,6 +409,12 @@ expect fail "a mailto: address anywhere else" "$d"
 d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Form {}.fileImporter(isPresented: $shows, allowedContentTypes: [.json], allowsMultipleSelection: true) { _ in }\n' >"$d/App/NopeUI/PictureStylesSettingsView.swift"
 expect pass "the Files picker on Picture Styles" "$d"
 
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'NopeForm {}.fileImporter(isPresented: $shows, allowedContentTypes: [.data]) { _ in }\n' >"$d/App/NopeUI/ViewfinderLookSettingsView.swift"
+expect pass "the Files picker on Viewfinder Look" "$d"
+
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'NopeForm {}.dropDestination(for: Data.self) { _, _ in true }\n' >"$d/App/NopeUI/ViewfinderLookSettingsView.swift"
+expect fail "a drop target, even on Viewfinder Look" "$d"
+
 d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Form {}.fileImporter(isPresented: $shows, allowedContentTypes: [.json]) { _ in }\n' >"$d/App/NopeUI/PresetsScreen.swift"
 expect fail "a Files picker anywhere else" "$d"
 

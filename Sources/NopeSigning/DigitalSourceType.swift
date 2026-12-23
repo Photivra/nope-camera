@@ -33,6 +33,19 @@ enum DigitalSourceType: Equatable, Sendable, CaseIterable {
         self = file.mayMergeFrames ? .computationalCapture : .digitalCapture
     }
 
+    /// The source type of a recording (docs/plans/1.3.0.md, 3.5).
+    ///
+    /// ProRes RAW holds each frame as the sensor read it. In every other format the device's camera
+    /// reduces noise and develops each frame.
+    ///
+    /// **Assumption:** that noise reduction uses neighbouring frames, which makes a frame a merge of
+    /// several; device check VS1 and Apple's documentation settle it, and this follows what is true.
+    ///
+    /// - Parameter format: What was recorded.
+    init(_ format: VideoFormat) {
+        self = format == .proResRAW ? .digitalCapture : .computationalCapture
+    }
+
     /// The term's identifier, as the IPTC vocabulary states it.
     var uri: String {
         switch self {

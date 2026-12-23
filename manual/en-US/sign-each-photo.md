@@ -21,6 +21,8 @@ It is {fact:signing.default} until you turn it on in
 
 {ui:The signature lets anyone check that a file hasn't changed since Photivra Nope Camera saved it. It doesn't show who took the photo or on which device.}
 
+Videos are signed too while it is on (see [Photo and Video](topic:photo-and-video#record)).
+
 ## Check a signature {#check}
 
 {ui:To check a file, open it in a Content Credentials checker. Each photo is signed with its own one-time key, so a checker should report the file as unchanged and the signer as unknown or untrusted. Checkers word this differently.}

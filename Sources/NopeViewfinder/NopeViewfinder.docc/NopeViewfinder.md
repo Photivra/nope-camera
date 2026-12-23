@@ -37,3 +37,5 @@ Related documentation: `docs/ARCHITECTURE.md` in the repository.
 ### Color tables
 
 - ``SwiftUICore/View/viewfinderColorTable(_:)``
+- ``SwiftUICore/View/viewfinderColorTable(_:input:)``
+- ``ViewfinderTableInput``

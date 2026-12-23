@@ -181,11 +181,40 @@ struct VideoControlsTests {
     }
 
     @Test func aMissingSignatureIsAlwaysSaid() throws {
-        let alone = try #require(RecordingNotice(try Self.saved(.person, .failed)))
-        #expect(alone.title == "Video Saved, Not Signed" && alone.sentence == VideoText.notSigned)
-        let both = try #require(RecordingNotice(try Self.saved(.tooHot, .failed)))
-        #expect(both.title == "Recording Stopped" && both.sentence.hasSuffix(VideoText.notSigned))
-        #expect(both.sentence.hasPrefix("The device is too hot."))
+        for signature in [RecordingSignature.failed, .noRoom] {
+            let reason = try #require(VideoText.notSigned(signature))
+            let alone = try #require(RecordingNotice(try Self.saved(.person, signature)))
+            #expect(alone.title == "Video Saved, Not Signed" && alone.sentence == reason)
+            let both = try #require(RecordingNotice(try Self.saved(.tooHot, signature)))
+            #expect(both.title == "Recording Stopped" && both.sentence.hasSuffix(reason))
+            #expect(both.sentence.hasPrefix("The device is too hot."))
+            #expect(VideoText.saved(signature) == "Video saved.")
+        }
+        #expect(VideoText.notSigned(.off) == nil && VideoText.notSigned(.signed) == nil)
+        #expect(VideoText.notSigned(.noRoom)?.hasSuffix("Free up space to sign the next one.") == true)
+    }
+
+    // MARK: - Saving and signing
+
+    @Test func theSaveAndItsResultAreAnnouncedOnce() throws {
+        #expect(VideoText.announcement(for: .saving) == "Saving video…")
+        #expect(VideoText.announcement(for: try Self.saved(.person, .signed)) == "Video saved and signed.")
+        #expect(VideoText.announcement(for: try Self.saved(.person, .failed)) == nil, "the banner says it")
+        for state in [RecordingState.idle, .starting, .recording(since: .now), .stopping, .failed(.saveFailed, nil)] {
+            #expect(VideoText.announcement(for: state) == nil)
+        }
+    }
+
+    /// Each step of a save draws its own status, and nothing is drawn before or after.
+    @Test func theStatusShowsTheStepOfASave() throws {
+        func size(_ state: RecordingState, _ step: RecordingSaveStep = .saving) -> CGSize {
+            ImageRenderer(content: RecordingStatusView(state: state, saveStep: step)).uiImage?.size ?? .zero
+        }
+        #expect(VideoText.signing == "Signing video…")
+        #expect(size(.saving).width > 0 && size(.stopping).width > 0)
+        #expect(size(.saving, .signing(0.4)).width > 0)
+        #expect(size(.saving, .signing(0.4)) != size(.saving))
+        #expect(size(.idle) == .zero && size(try Self.saved(.person)) == .zero)
     }
 
     @Test func aMissingTimecodeIsAlwaysSaid() throws {
@@ -194,7 +223,7 @@ struct VideoControlsTests {
         #expect(alone.severity == .warning)
         let unsigned = try #require(RecordingNotice(try Self.untimed(.person, .failed)))
         #expect(unsigned.title == "Video Saved, Not Signed")
-        #expect(unsigned.sentence == "\(VideoText.notSigned) \(VideoText.noTimecode)")
+        #expect(unsigned.sentence == "\(try #require(VideoText.notSigned(.failed))) \(VideoText.noTimecode)")
         let stopped = try #require(RecordingNotice(try Self.untimed(.tooHot)))
         #expect(stopped.title == "Recording Stopped" && stopped.sentence.hasSuffix(VideoText.noTimecode))
     }

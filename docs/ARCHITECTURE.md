@@ -1179,8 +1179,10 @@ line shows it, and the file is made with it.
       MovieMetadataPlan, says what may be there
    2. anything else, or a timecode to add: MovieRewriting (SystemMovieRewriter) copies the same
       samples into a new file, which is read back in the same way
-   3. MovieLibrary (PhotoKitMovieLibrary) moves the file into Photos, add-only, named by ClipName
-   4. any failure: nothing is saved, the files are deleted and the reason is shown
+   3. RecordingSigning (ContentCredentialsSigner) when signing is on: a signed copy of the
+      checked file is written beside it and read back; the file that isn't used is deleted
+   4. MovieLibrary (PhotoKitMovieLibrary) moves the file into Photos, add-only, named by ClipName
+   5. any other failure: nothing is saved, the files are deleted and the reason is shown
 ```
 
 `MovieMetadataPlan` is made when a recording starts, from the person's details
@@ -1188,6 +1190,13 @@ line shows it, and the file is made with it.
 the texts the app writes, the keys of iOS's own items it keeps, and the first frame's
 `MovieTimecode`, which the camera screen counts on from with Show Timecode. A recording that needs
 only its timecode is saved without it when the copy can't be made (`SavedRecording.isMissingTimecode`).
+
+**Signing a recording.** A signed copy is written, not the checked file changed, so a signature that
+fails leaves that file as it was; it is then saved unsigned, and the camera says why
+(`RecordingSignature`). The copy may differ from it by the Content Credentials box and
+nothing else (`RecordingSaver.isSignedCopy(_:of:)`). It needs as much room again, which the time
+left already counts (`RecordingTimeLeft`). `VideoModel.saveStep` says whether the recording is being
+saved or signed, and how much of the signing is done.
 
 The app passes `VideoConfig.options`, the metadata options and the saver in `NopeApp.makeModel()`, and
 `FollowsVideoSettings` sends the person's settings to the camera. The Lock Screen camera passes
@@ -1244,6 +1253,44 @@ The person's `.cube` styles (plan `docs/plans/1.2.0-picture-styles.md`) are pack
 - **Viewfinder.** `ViewfinderTableChoice` gives the viewfinder the style's table, unless the red
   viewfinder's table is on, which wins. The Lock Screen camera applies no style.
 
+### Viewfinder tables for Log video (issue #393)
+
+A table the person imports to preview Log video through, such as DaVinci Resolve's, is not a
+picture style (plan 1.3.0, decision V33): it changes the viewfinder only and is never recorded.
+
+- **Reading.** `ShapedCubeFile` reads Resolve's `.cube` files: a 1D "shaper" table before a 3D
+  table in one file, and input ranges other than 0 to 1. It shares `CubeReader` with `CubeFile`,
+  which still refuses those files, so none can become a picture style. The layout is the one
+  Blackmagic Design's product manager for DaVinci Resolve described on 2015-09-30
+  (<https://forum.blackmagicdesign.com/viewtopic.php?p=232952>); it isn't in the Cube LUT
+  Specification.
+- **One table.** `viewfinderTable()` folds a file into one 65-step table over 0 to 1, so the
+  viewfinder draws it as it draws any table. Measured on 2026-12-23 against the exact two-step
+  lookup, for six files (a LogC to video table, and five others generated or taken from a test
+  set), with 20,000 random colors each and values clipped to 0 to 1: the mean error is under 0.6
+  steps of 10-bit video, on the gray axis at most 4 steps, for 99 colors in 100 at most 14 steps,
+  and at worst 163 steps (16%), in saturated colors where a table clips. The two-step lookup
+  itself was compared with colour-science 0.4.7 on the same files: within 0.00001 for tables with
+  a shaper. The frame rate on a device is not measured yet.
+- **Keeping.** `ViewfinderTables` keeps the list through the picture styles' importer and store,
+  in a folder and with an identifier type of its own.
+- **Choosing.** `VideoSettings.viewfinderLook` and `viewfinderTable` hold the choice;
+  `ViewfinderTables.preview(for:recording:)` gives a table only while the camera records Log.
+  Settings › Video › Viewfinder Look (`ViewfinderLookSettingsView`) and a menu in Manual Tools
+  change it; `ViewfinderPreviewLabel` says on the picture that it isn't recorded.
+- **Normal Contrast.** The app's own choice beside the person's tables: `NormalContrastConfig` builds
+  one 65-step table for each log curve, from Apple's log curve and the BT.2020 or Apple Gamut
+  primaries, to Rec. 709, with the highlights rolled off. The curve and primaries match
+  OpenColorIO 2.6.0 within 0.002% (2026-12-23); the roll-off is the app's choice. Apple's papers
+  need a sign-in and were not read; the values come from colour-science and OpenColorIO, which
+  cite them. `LogPreview` says which preview the camera shows.
+- **Drawing.** The app gives the table to the viewfinder with
+  `viewfinderColorTable(_:input: .recordedSignal)`: the frame's values reach the table with no
+  color conversion, and its output is read as Rec. 709. Red Viewfinder's table wins, as over a
+  style. Two assumptions wait for a device: that live frames hold the Log signal while the camera
+  records Log, and that 8-bit frames are enough for it. A `.cube` file doesn't say which signal it
+  was made for, so the app can't tell a table for another camera's Log.
+
 ### Signing
 
 `NopeCore` defines the signing hook, `PhotoSigning.sign(_:)`, which takes and returns a
@@ -1263,8 +1310,17 @@ says so. `NopeSigning` implements the hook:
    ├─ OfflineC2PAContext: every fetch off, no network host
    ├─ DNGManifestSlot: a DNG's tag 52545 inserted into IFD0 in place, so iOS still opens it
    │                   as a DNG; signed with the library's data-hash workflow (issue #66)
-   └─ InMemoryFile and InMemoryStream: the C2PA library reads and writes memory, never a file
+   ├─ InMemoryFile and InMemoryStream: the C2PA library reads and writes memory, never a file
+   └─ MovieManifestSlot and DiskFile, for a recording, which doesn't fit in memory: the copy is
+                       written with an empty box after `ftyp`, the library hashes it and signs, and
+                       the box is filled in place (issue #22)
 ```
+
+For a recording the library is only given the finished copy to hash, and never writes a file. Its own
+writer (`Builder.sign`, c2pa-rs 0.92.9) first copies the whole movie to a temporary file of its own,
+which would be outside the app's protected folder and take the space of a third copy.
+`MovieManifestSlot` moves the media offsets (`stco` and `co64`) by the length of the box and refuses
+a movie it can't move them in: one in fragments, or a 32-bit offset that would no longer fit.
 
 The C2PA library is c2pa-rs built from source with every network feature off
 (`c2pa-lib/README.md`), and its Swift wrapper is vendored without its networking code

@@ -173,6 +173,7 @@ them. Each file's comments say what it controls and what another app may change.
 | `TimingConfig.swift` | The timings and warning thresholds (`TimingOptions`): the idle pause, the viewfinder's lower rate, the storage and battery warnings, the level a series stops at, the dimmed screen and the Live Activity's times | Any values. Several are stated to the person in the interface's text, so change that text with them |
 | `VideoConfig.swift` | Video (`VideoOptions` and `VideoSettings`): the formats offered, the formats to start with, and every video setting's first value. An app that gives `CameraModel.video` no options has no Video | Any formats and any values |
 | `ViewfinderConfig.swift` | The viewfinder's color while it has no picture, and how often the level reads motion. They are arguments of `Viewfinder`, `ViewfinderPlaceholder` and `MotionGravitySource`, not fields of `NopeConfiguration` | Any values |
+| `NormalContrastConfig.swift` | The tables that show Log video with normal contrast on the viewfinder, built in code from Apple's published curve and primaries | A table of your own, or none |
 | `RedViewfinderConfig.swift` | Red Viewfinder's color table for Night Mode, a `ColorLookupTable` built in code. Its brightness cap and shadow lift are placeholders until a device check sets them | A table of your own, or none |
 | `NopeConfiguration+App.swift` | `NopeConfiguration.app`, put together from the files above | Nothing, unless you add or remove a file |
 

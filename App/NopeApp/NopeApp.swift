@@ -55,6 +55,13 @@ struct NopeApp: App {
     /// styles Settings shows (``ChoosePictureStyleIntent``).
     private static let sharedPictureStyles = makePictureStyles()
 
+    /// The person's tables for previewing Log video (issue #393, decision V33), in a folder of
+    /// their own, which the Lock Screen camera never reads either.
+    @State private var viewfinderTables = Self.sharedViewfinderTables
+
+    /// The viewfinder tables, read from the device once.
+    private static let sharedViewfinderTables = makeViewfinderTables()
+
     /// The saved settings presets (issue #72), stored with the settings on the device.
     @State private var presets = Self.sharedPresets
 
@@ -298,7 +305,10 @@ struct NopeApp: App {
                     ScreenRequest.shared.discardOpenedFiles(whileImporting: Self.sharedPictureStyles.isImporting)
                 }
                 // Picture styles that couldn't be read while the device was locked are read now.
-                if phase == .active { Self.sharedPictureStyles.reloadIfNeeded() }
+                if phase == .active {
+                    Self.sharedPictureStyles.reloadIfNeeded()
+                    viewfinderTables.reloadIfNeeded()
+                }
                 if phase == .active, Self.settingsSync != nil {
                     if settings.reload() { Self.settingsDidChange() } else { Self.lockScreenCopy.returnedToForeground() }
                 }
@@ -320,6 +330,11 @@ struct NopeApp: App {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
     }
 
+    /// How the viewfinder shows Log video, or `nil` for as recorded (issue #393).
+    private var viewfinderPreview: LogPreview? {
+        LogPreview(settings: settings, tables: viewfinderTables, isInVideo: model.video.isOn, plan: model.video.plan)
+    }
+
     /// The camera model, with the app's video choices and the saver of its recordings.
     private static func makeModel() -> CameraModel {
         let model = CameraModel(
@@ -336,7 +351,7 @@ struct NopeApp: App {
         }
         #endif
         model.video.saver = RecordingSaver(
-            library: PhotoKitMovieLibrary(brand: .app), rewriter: SystemMovieRewriter(brand: .app))
+            library: PhotoKitMovieLibrary(brand: .app), rewriter: SystemMovieRewriter(brand: .app), signer: makeSigner())
         return model
     }
 
@@ -347,10 +362,10 @@ struct NopeApp: App {
             #if DEBUG
             // The UI tests' simulated pictures (``SimulatedViewfinderPlaceholder``).
             Viewfinder(source: source) { SimulatedViewfinderPlaceholder() }
-                .modifier(RedViewfinder(style: viewfinderStyle))
+                .modifier(RedViewfinder(style: viewfinderStyle, preview: viewfinderPreview))
             #else
             Viewfinder(source: source, background: Color(white: ViewfinderConfig.backgroundWhite))
-                .modifier(RedViewfinder(style: viewfinderStyle))
+                .modifier(RedViewfinder(style: viewfinderStyle, preview: viewfinderPreview))
             #endif
         }
         .environment(\.cameraUprightRotation, orientation.rotation)
@@ -430,6 +445,7 @@ struct NopeApp: App {
         // (`TemporaryFiles.sweep()`), so an export the app was closed during leaves nothing.
         .environment(\.pictureStyles, Self.simulatesLockScreenCamera ? nil : pictureStyles)
         .environment(\.showsNoPictureStyleHint, PictureStylesConfig.showsNoStyleHint)
+        .environment(\.viewfinderTables, Self.simulatesLockScreenCamera ? nil : viewfinderTables)
         .environment(
             \.pictureStyleStaging,
             TemporaryFiles.app.url(of: .share).appending(path: "PictureStyleBackup", directoryHint: .isDirectory))
@@ -662,9 +678,7 @@ struct NopeApp: App {
         #endif
         return PhotoSaver(
             developer: RAWDeveloper(options: NopeConfiguration.app.development),
-            signer: ContentCredentialsSigner(
-                keyProvider: platformKeyProvider(), generator: ClaimGenerator(name: NopeBrand.app.signerName, version: version),
-                certificateName: NopeBrand.app.certificateName),
+            signer: makeSigner(),
             reader: ImageIOReadBack(), library: PhotoKitLibrary(brand: .app),
             appVersion: version, softwareName: NopeBrand.app.softwareName,
             thumbnailer: ImageIOThumbnailer(maximumPixelSize: NopeConfiguration.app.viewer.thumbnailPixelSize),
@@ -675,6 +689,14 @@ struct NopeApp: App {
             // Save, Sign and Read back in Instruments' Points of Interest, beside the capture's
             // signposts (issue #254; docs/TESTING.md, "Capture timing").
             .signposted(by: SystemSaveSignposter(brand: .app))
+    }
+
+    /// The signer of photos and recordings, with a new key for each file.
+    private static func makeSigner() -> ContentCredentialsSigner {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        return ContentCredentialsSigner(
+            keyProvider: platformKeyProvider(), generator: ClaimGenerator(name: NopeBrand.app.signerName, version: version),
+            certificateName: NopeBrand.app.certificateName)
     }
 
     /// The picture style library for this launch, in Application Support's
@@ -699,6 +721,24 @@ struct NopeApp: App {
         if SimulatedCameraLaunch.scenario != nil { SimulatedPictureStyles.add(to: styles) }
         #endif
         return styles
+    }
+
+    /// The tables for previewing Log video, in Application Support's
+    /// `VideoConfig.viewfinderTablesFolderName` folder; in Debug builds launched by the UI tests, one
+    /// folder in the temporary directory that each launch empties first, as the picture styles'.
+    private static func makeViewfinderTables() -> ViewfinderTables {
+        var folder = URL.applicationSupportDirectory.appending(
+            path: VideoConfig.viewfinderTablesFolderName, directoryHint: .isDirectory)
+        #if DEBUG
+        if SimulatedCameraLaunch.scenario != nil {
+            folder = FileManager.default.temporaryDirectory.appending(
+                path: "NopeUITestTables", directoryHint: .isDirectory)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        #endif
+        return ViewfinderTables(
+            store: PictureStyleFileStore(folder: folder, recoveredName: ViewfinderLookText.recoveredName),
+            capacity: VideoConfig.viewfinderTablesCapacity)
     }
 
     /// The Last Photo viewer's previewer, at the app's preview size and quality

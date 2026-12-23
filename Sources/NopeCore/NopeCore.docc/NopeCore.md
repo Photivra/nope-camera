@@ -97,6 +97,9 @@ Related documentation in the repository:
 - ``PhotoFile``
 - ``PhotoDeveloping``
 - ``PhotoSigning``
+- ``RecordingSigning``
+- ``RecordingSigningError``
+- ``RecordingSaveStep``
 - ``MetadataReading``
 - ``MetadataReadBack``
 - ``PhotoLibrary``

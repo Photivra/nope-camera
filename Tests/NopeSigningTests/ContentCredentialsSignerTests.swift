@@ -14,12 +14,17 @@ import class C2PA.Stream
 ///
 /// - Returns: The reader's report as a JSON object.
 func validate(_ data: Data, as file: SignableFile) throws -> [String: Any] {
+    try validate(data, mediaType: file.mediaType)
+}
+
+/// Reads and validates a signed file of a media type, as ``validate(_:as:)``.
+func validate(_ data: Data, mediaType: String) throws -> [String: Any] {
     let settings = C2PASettingsDefinition(
         version: 1, core: CoreSettings(allowedNetworkHosts: []),
         verify: VerifySettings(
             verifyAfterReading: true, verifyTrust: true, ocspFetch: false, remoteManifestFetch: false))
     let context = try C2PAContext(settings: C2PASettings(definition: settings))
-    let reader = try Reader(context: context, format: file.mediaType, stream: Stream(data: data))
+    let reader = try Reader(context: context, format: mediaType, stream: Stream(data: data))
     let json = try reader.json()
     return try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
 }

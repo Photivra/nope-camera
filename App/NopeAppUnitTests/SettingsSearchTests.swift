@@ -29,7 +29,9 @@ struct SettingsSearchTests {
     }
 
     /// The rows of Settings › Video that open a page of their own.
-    private static let videoPages: Set<SettingsID> = [.videoFormat, .videoMicrophone, .videoMonitoring]
+    private static let videoPages: Set<SettingsID> = [
+        .videoFormat, .videoMicrophone, .videoMonitoring, .videoViewfinderLook,
+    ]
 
     @Test func nothingIsDeeperThanTwoLevels() {
         for id in SettingsID.allCases {
@@ -343,7 +345,7 @@ struct SettingsSearchTests {
             hasPresets: true, offersPhotoSize: true, hasFrontCamera: true, offersLocation: true,
             offersProcessedMarker: true, offersDistortionCorrection: true, offersLiveActivity: true, offersAstro: true,
             offersPinch: true, offersRateOrReview: true, offersHelp: true, offersVideo: true, hasVideoFormat: true,
-            offersVideoStabilization: true)
+            offersVideoStabilization: true, offersViewfinderLook: true)
         for id in SettingsSearch.searchable {
             let title = String(localized: SettingsText.title(of: id))
             #expect(SettingsSearch.settings(matching: title, availability: all).contains(id), "\(id): \(title)")

@@ -255,6 +255,7 @@
 				Configs/FilesConfig.swift,
 				Configs/MetadataConfig.swift,
 				"Configs/NopeConfiguration+App.swift",
+				Configs/NormalContrastConfig.swift,
 				Configs/README.md,
 				Configs/PictureStylesConfig.swift,
 				Configs/RedViewfinderConfig.swift,

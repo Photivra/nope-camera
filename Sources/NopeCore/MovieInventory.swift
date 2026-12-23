@@ -69,6 +69,10 @@ import Foundation
         init() {}
     }
 
+    /// The path of the box that holds a movie's Content Credentials: a top-level `uuid` box with the
+    /// C2PA identifier `D8FEC3D6-1B0E-483C-9297-5828877EC481` (C2PA 2.2, appendix A.5), as in a HEIF.
+    static let contentCredentialsBox = "uuid:d8fec3d61b0e483c92975828877ec481"
+
     /// The major brand, then the compatible ones, once each.
     public internal(set) var brands: [String] = []
     /// Every box's path from the top of the file, in file order, such as `moov/trak/tkhd`. A `uuid`

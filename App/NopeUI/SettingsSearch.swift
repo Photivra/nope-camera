@@ -150,6 +150,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoMicrophone = "settings.video.microphone"
     /// The Headphone Monitoring row, on Video, and its page.
     case videoMonitoring = "settings.video.monitoring"
+    /// The Viewfinder Look row, on Video while it records Log, and its page (issue #393).
+    case videoViewfinderLook = "settings.video.viewfinderLook"
     /// Show Timecode, on Video.
     case videoShowTimecode = "settings.video.showTimecode"
     /// Red Frame While Recording, on Video.
@@ -301,7 +303,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
         case .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoTimecode,
-            .videoSound, .videoMicrophone, .videoMonitoring, .videoShowTimecode, .videoRedFrame:
+            .videoSound, .videoMicrophone, .videoMonitoring, .videoViewfinderLook, .videoShowTimecode, .videoRedFrame:
             .video
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
         }
@@ -327,8 +329,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
         case .camera, .fastShutter, .focusOnFaces, .shootingModes, .video, .videoFormat, .videoResolution, .videoFrameRate,
-            .videoStabilization, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoShowTimecode,
-            .videoRedFrame, .pinch, .showNoRAWOnLensButtons, .shutterSound:
+            .videoStabilization, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoViewfinderLook,
+            .videoShowTimecode, .videoRedFrame, .pinch, .showNoRAWOnLensButtons, .shutterSound:
             .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
             .overlaysFocusPeaking, .overlaysHistogram, .overlaysLiveReadout, .overlaysZebras,
@@ -396,6 +398,8 @@ enum SettingsPage: String, Hashable, CaseIterable {
     case videoMicrophone = "settings.video.microphone"
     /// Headphone Monitoring, above Video.
     case videoMonitoring = "settings.video.monitoring"
+    /// Viewfinder Look, above Video (issue #393).
+    case videoViewfinderLook = "settings.video.viewfinderLook"
     /// Viewfinder Overlays.
     case overlays = "settings.overlays"
     /// Accessibility.
@@ -773,6 +777,8 @@ enum SettingsText {
     static let videoMicrophone = LocalizedStringResource("Microphone", bundle: bundle, comment: "Row on the Video page in Settings, its page's title and its Voice Control name: which microphone records the sound of videos (issue #22).")
     /// "Headphone Monitoring".
     static let videoMonitoring = LocalizedStringResource("Headphone Monitoring", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, and the switch there: hear the sound being recorded in headphones (issue #22, string VT52).")
+    /// "Viewfinder Look".
+    static let videoViewfinderLook = LocalizedStringResource("Viewfinder Look", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, a menu in Manual Tools and its Voice Control name: how the camera shows Log video, as recorded or through a color table (issues #22 and #393, string VT86).")
     /// "Red Frame While Recording".
     static let videoRedFrame = LocalizedStringResource("Red Frame While Recording", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: a red frame around the picture while a video is being recorded (issue #22, string VT32).")
     /// "Start in Clean View".
@@ -913,6 +919,7 @@ enum SettingsText {
         case .videoSound: videoSound
         case .videoMicrophone: videoMicrophone
         case .videoMonitoring: videoMonitoring
+        case .videoViewfinderLook: videoViewfinderLook
         case .videoShowTimecode: VideoTimecodeText.showTimecode
         case .videoRedFrame: videoRedFrame
         case .pinch: pinch
@@ -1026,6 +1033,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Video Microphone", defaultValue: "video, audio, sound, mic, input, gain, level, stereo, mono, channels, USB, Bluetooth", bundle: bundle, comment: "Settings search keywords for the Microphone of videos, separated by commas. Not shown on screen (issue #22).")
         case .videoMonitoring:
             LocalizedStringResource("Search keywords: Headphone Monitoring", defaultValue: "video, audio, sound, listen, monitor, volume, earphones, AirPods", bundle: bundle, comment: "Settings search keywords for Headphone Monitoring, separated by commas. Not shown on screen (issue #22). AirPods is a name.")
+        case .videoViewfinderLook:
+            LocalizedStringResource("Search keywords: Viewfinder Look", defaultValue: "video, LUT, table, .cube, DaVinci Resolve, Log, Rec. 709, contrast, flat, preview", bundle: bundle, comment: "Settings search keywords for Viewfinder Look, separated by commas. Not shown on screen (issue #393). LUT, .cube, DaVinci Resolve, Log and Rec. 709 are names.")
         case .videoRedFrame:
             LocalizedStringResource("Search keywords: Red Frame While Recording", defaultValue: "video, tally, border, recording light", bundle: bundle, comment: "Settings search keywords for Red Frame While Recording, separated by commas. Not shown on screen (issue #22).")
         case .nightMode, .redViewfinder:
@@ -1317,6 +1326,8 @@ enum SettingsSearch {
         var hasVideoFormat = false
         /// Whether the video format in use can be stabilized.
         var offersVideoStabilization = false
+        /// Whether the camera records Log video, which Viewfinder Look is for (issue #393).
+        var offersViewfinderLook = false
 
         /// Creates the availability.
         ///
@@ -1345,6 +1356,7 @@ enum SettingsSearch {
         ///   - offersVideo: Whether the camera records video.
         ///   - hasVideoFormat: Whether the lens Settings shows can record now.
         ///   - offersVideoStabilization: Whether the video format in use can be stabilized.
+        ///   - offersViewfinderLook: Whether the camera records Log video.
         init(
             hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true,
             offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersDistortionCorrection: Bool = false,
@@ -1354,7 +1366,7 @@ enum SettingsSearch {
             offersHelp: Bool = false, offersShutterSoundRow: Bool = true, offersLastPhotoOpens: Bool = true,
             offersLightMeter: Bool = true,
             offersPictureStyles: Bool = true, hasPictureStyles: Bool = true, offersVideo: Bool = false,
-            hasVideoFormat: Bool = false, offersVideoStabilization: Bool = false
+            hasVideoFormat: Bool = false, offersVideoStabilization: Bool = false, offersViewfinderLook: Bool = false
         ) {
             self.hasPresets = hasPresets
             self.offersPhotoSize = offersPhotoSize
@@ -1377,6 +1389,7 @@ enum SettingsSearch {
             self.offersVideo = offersVideo
             self.hasVideoFormat = hasVideoFormat
             self.offersVideoStabilization = offersVideoStabilization
+            self.offersViewfinderLook = offersViewfinderLook
         }
 
         /// Whether the Distortion Correction switch changes anything on these lenses: only on a
@@ -1418,6 +1431,7 @@ enum SettingsSearch {
                 offersVideo
             case .videoResolution, .videoFrameRate: hasVideoFormat
             case .videoStabilization: offersVideoStabilization
+            case .videoViewfinderLook: offersViewfinderLook
             case .pictureStyleInUse: offersPictureStyles && hasPictureStyles
             case .pictureStyles, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles,
                 .alsoSaveUnmodified, .showStyleName, .showSwipeHint:

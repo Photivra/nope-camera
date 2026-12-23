@@ -26,6 +26,3 @@ recorded sound louder or quieter. It changes the file."
   picture's top corner until the sideways placement of the camera's video readouts is built.
 - A recording started from Siri or the watch before the microphone was asked for (VT68), and Set
   Sound (VT82), belong to the group for Siri and the watch (VW).
-- The limit on the app's Help text went from 260 KB to 280 KB: the shared 1.3 branch was at 259 KB,
-  and the two topics here bring it to 264 KB. It is the project's own budget; at about 2.6 KB a
-  topic, the 1.3 topics still to come fit in it.
