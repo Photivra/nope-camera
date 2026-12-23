@@ -45,8 +45,11 @@ hold for this app, and the values behind them are set in its configuration folde
      multi-frame capture. For Photivra Nope Camera this is set in its capture configuration
      file, `App/NopeUI/Configs/CaptureConfig.swift`. The package's RAW is single-frame Bayer RAW
      only, for every app ("The package's guarantees").
-   - Signing is the person's choice and off by default. When it is on, every photo is signed,
-     with a fresh key per photo, and a photo that could not be signed says so.
+   - Video (from 1.3.0) offers the least processed format the device has, and each format says what
+     it processes. Frames are never merged. Stabilization is off unless the person turns it on, and
+     is labeled as processing. "Single-frame Bayer RAW" is said of photos only.
+   - Signing is the person's choice and off by default. When it is on, every photo and video is
+     signed, with a fresh key per file, and one that could not be signed says so.
    - Nothing in the app or its files can track the user.
    - User-facing wording never claims more than is true. Say "as little processing as the camera
      allows", never "zero processing". "Unprocessed RAW" may name the single-frame Bayer RAW file
@@ -146,6 +149,12 @@ app's policy.
   protection and is deleted immediately. One exception: the capture staging file that hands a
   RAW pair's second file to Photos uses protection until first unlock, so a save that finishes
   while the phone is locked keeps the pair together; it is still deleted right after the save.
+  Recordings are the other: a video is too large for memory, so it is written to a temporary file,
+  checked and signed there, moved into Photos when that ends, and deleted at once on failure and at
+  the next launch. The app chooses whether that file can be read while the device is locked: until
+  first unlock, so that a save can finish, or complete unless open. The package's own value is the
+  stricter one. A recording to an external drive is written, checked and signed only on that drive
+  and stays there.
   The files of the newest photos may stay in memory, never on disk, so that they can be shared;
   they are released when the app leaves the foreground. A copy being shared is a temporary file
   with complete file protection, removed when the share ends and at the next launch.
@@ -228,6 +237,8 @@ test, and the Honesty wording is then reviewed. Another app built on the package
     takes only local `.cube` files; no share extension and no other type. Each file is read as
     data, at most the parser's size limit plus one byte, and validated by the package before
     anything is kept; the copy iOS made is deleted; the app bundles no `.cube` file;
+  - recording to an external drive the person picked (issue #251) is not file import: the app writes
+    to the one file iOS gives it there, and lists or reads nothing else on the drive;
   - a `mailto:` link to the project's own address may open the mail app, only when the person
     taps it (About, Send Feedback); the app sends nothing itself;
   - no background modes;
@@ -257,7 +268,8 @@ Without Color Alone, Sufficient Contrast and Reduced Motion.
   - The viewfinder announces the lens, the format (RAW or the HEIF fallback), and exposure
     warnings.
   - Capture results are announced: "Photo saved" and whether it was signed, or what went
-    wrong.
+    wrong. So are a recording's start and end, and whether the video was saved and signed.
+  - The sound level meter has a label and a value, and says when the sound clipped.
   - Manual controls are adjustable elements (swipe up or down to change them).
   - The Honesty screen and settings read in a sensible order.
 - **Taking photos without seeing the screen.**
