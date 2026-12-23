@@ -112,9 +112,9 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case detailsAlwaysSaved = "settings.details.alwaysSaved"
     /// The Picture Style Name switch (plan decision PS8).
     case detailsPictureStyleName = "settings.details.pictureStyleName"
-    /// The Sign Each Photo switch.
+    /// The Sign Each File switch.
     case signEachPhoto = "settings.signEachPhoto"
-    /// The When Sharing row and page (issue #132), after Sign Each Photo.
+    /// The When Sharing row and page (issue #132), after Sign Each File.
     case whenSharing = "settings.whenSharing"
     /// The Assistant Access row and page (issue #82).
     case assistantAccess = "settings.assistantAccess"
@@ -760,8 +760,8 @@ enum SettingsText {
     static let standardFileTags = LocalizedStringResource("Standard File Tags", table: "Honesty", bundle: bundle, comment: "Switch: files carry the fixed tags the photo file standard (Exif) asks for, such as version numbers and the color space.")
     /// "Always Saved".
     static let alwaysSaved = LocalizedStringResource("Always Saved", table: "Honesty", bundle: bundle, comment: "Section header above the details every photo keeps. Honesty wording: a fluent speaker must review every translation before release.")
-    /// "Sign Each Photo".
-    static let signEachPhoto = LocalizedStringResource("Sign Each Photo", table: "Honesty", bundle: bundle, comment: "Switch that adds a Content Credentials signature to each photo. Honesty wording: a fluent speaker must review every translation before release.")
+    /// "Sign Each File".
+    static let signEachPhoto = LocalizedStringResource("Sign Each File", table: "Honesty", bundle: bundle, comment: "Switch that adds a Content Credentials signature to each photo and video. Honesty wording: a fluent speaker must review every translation before release.")
     /// "When Sharing" (string 101).
     static let whenSharing = LocalizedStringResource("When Sharing", bundle: bundle, comment: "Settings › Privacy row, its page title and its Voice Control name: what Share… in the app shares, the file as saved or a copy without optional details (issue #132). A name in the app's Settings. Draft wording for the string review.")
     /// "Neutral File Names" (string 110).
@@ -1027,7 +1027,7 @@ enum SettingsText {
         case .detailsRemoveAll:
             LocalizedStringResource("Search keywords: Remove All Optional Details", defaultValue: "metadata, EXIF, strip", bundle: bundle, comment: "Settings search keywords for Remove All Optional Details, separated by commas. Not shown on screen.")
         case .signEachPhoto:
-            LocalizedStringResource("Search keywords: Sign Each Photo", defaultValue: "Content Credentials, C2PA, signature", bundle: bundle, comment: "Settings search keywords for Sign Each Photo: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. Content Credentials and C2PA are names; keep them unchanged.")
+            LocalizedStringResource("Search keywords: Sign Each File", defaultValue: "Content Credentials, C2PA, signature", bundle: bundle, comment: "Settings search keywords for Sign Each File: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. Content Credentials and C2PA are names; keep them unchanged.")
         case .whenSharing:
             LocalizedStringResource("Search keywords: When Sharing", defaultValue: "share, sharing, send, export, details, metadata, location, strip, remove, clean, AirDrop", bundle: bundle, comment: "Settings search keywords for When Sharing, separated by commas. Not shown on screen: list the words people in your language would type to find how to share a photo without its details (issue #132). AirDrop is Apple's name; keep it.")
         case .detailsNeutralFileNames:

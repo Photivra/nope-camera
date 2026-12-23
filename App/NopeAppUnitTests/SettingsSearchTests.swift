@@ -334,7 +334,7 @@ struct SettingsSearchTests {
     /// Root rows found by their names as a person types them, each with a result whose title
     /// starts with the name (moved from the UI test `testSettingsSearchFindsEveryRootRowByName`,
     /// issue #273).
-    @Test(arguments: ["Formats", "Mirror Front Camera", "Sign Each Photo", "Fast Shutter", "Focus on Faces", "Red Viewfinder", "Honesty"])
+    @Test(arguments: ["Formats", "Mirror Front Camera", "Sign Each File", "Fast Shutter", "Focus on Faces", "Red Viewfinder", "Honesty"])
     func aRootRowIsFoundByItsName(_ name: String) {
         let phone = SettingsSearch.Availability(hasFrontCamera: true)
         let titles = SettingsSearch.settings(matching: name, availability: phone).map { String(localized: SettingsText.title(of: $0)) }

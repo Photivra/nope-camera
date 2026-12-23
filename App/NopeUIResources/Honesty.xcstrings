@@ -1316,8 +1316,8 @@
       "comment" : "Title of the banner when a photo was taken but could not be saved (issue #221, design string 402). A sentence under it says why. Honesty wording: says only that it was not saved.",
       "extractionState" : "manual"
     },
-    "Photos aren't signed unless you turn on Sign Each Photo in Photivra Nope Camera's settings. A cryptographically signed photo lets anyone check that it hasn't changed since it was signed. The signature names the app and its version as the maker. It is not proof: anyone could make a file that says the same. It doesn't identify you or your device." : {
-      "comment" : "Issue #80 and #139 (string 132); docs/PRIVACY.md, \"Content Credentials\"; claim 22. Sign Each Photo is the name of the app's own switch; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"Cryptographically\" says the signature is a cryptographic one; it does not say who took the photo. Must not claim more than the English. Draft for the Honesty review.",
+    "Photos and videos aren't signed unless you turn on Sign Each File in Photivra Nope Camera's settings. A cryptographically signed file lets anyone check that it hasn't changed since it was signed. The signature names the app and its version as the maker. It is not proof: anyone could make a file that says the same. It doesn't identify you or your device." : {
+      "comment" : "Issue #80 and #139 (string 132); docs/PRIVACY.md, \"Content Credentials\"; claim 22. Sign Each File is the name of the app's own switch; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"Cryptographically\" says the signature is a cryptographic one; it does not say who took the photo. Must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Photos as the camera took them" : {
@@ -1582,12 +1582,12 @@
       "comment" : "What the exposure settings are, and what turning them off costs. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
-    "Sign Each Photo" : {
-      "comment" : "Switch that adds a Content Credentials signature to each photo. Honesty wording: a fluent speaker must review every translation before release.",
+    "Sign Each File" : {
+      "comment" : "Switch that adds a Content Credentials signature to each photo and video. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
-    "Sign Each Photo is off in Settings, so these files have no signature." : {
-      "comment" : "In the photo details: the photo isn't signed because the person turned the Sign Each Photo setting off. Not a warning. Draft wording for the Honesty review.",
+    "Sign Each File is off in Settings, so these files have no signature." : {
+      "comment" : "In the photo details: the photo isn't signed because the person turned the Sign Each File setting off. Not a warning. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
     "Signature" : {
@@ -1599,7 +1599,7 @@
       "extractionState" : "manual"
     },
     "Signing is off in Settings" : {
-      "comment" : "Second line of the summary row Not signed in the photo details: the person turned the Sign Each Photo setting off. Not a warning. Draft wording for the Honesty review.",
+      "comment" : "Second line of the summary row Not signed in the photo details: the person turned the Sign Each File setting off. Not a warning. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
     "Signing Is Your Choice" : {
@@ -2202,8 +2202,8 @@
       "comment" : "In Settings › Video › Headphone Monitoring, while Bluetooth headphones are connected (string VT56).",
       "extractionState" : "manual"
     },
-    "With a picture style in use and Sign Each Photo on, the Content Credentials name the style. Off, they say only that a style was applied." : {
-      "comment" : "Explains the Picture Style Name switch. Content Credentials is the name of the signature standard; Sign Each Photo is a switch in Settings. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
+    "With a picture style in use and Sign Each File on, the Content Credentials name the style. Off, they say only that a style was applied." : {
+      "comment" : "Explains the Picture Style Name switch. Content Credentials is the name of the signature standard; Sign Each File is a switch in Settings. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "With a style in use, also saves the copy without the style, as a separate photo." : {
@@ -2724,7 +2724,7 @@
       "comment" : "Footer under Report a Problem on GitHub on the About screen: the support page's note. GitHub is a product name; keep it unchanged. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
-    "Adds a cryptographic signature to each photo. It lets anyone check that the photo hasn't changed since it was signed. The signature names Photivra Nope Camera and its version as the maker. It is not proof: anyone could make a file that says the same." : {
+    "Adds a cryptographic signature to each photo and video. It lets anyone check that the file hasn't changed since it was signed. The signature names Photivra Nope Camera and its version as the maker. It is not proof: anyone could make a file that says the same." : {
       "comment" : "Explains the signing switch (issue #139). Photivra Nope Camera is the app's full name; keep it unchanged. \"Cryptographic\" is the first mention of signing on the screen. Must not claim more than the English: the signature shows changes, it doesn't prove who took the photo; it names the app and its version.",
       "extractionState" : "manual"
     },

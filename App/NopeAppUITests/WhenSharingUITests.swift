@@ -1,7 +1,7 @@
 import XCTest
 
 /// UI tests for When Sharing and Neutral File Names (issues #132 and #133;
-/// docs/design/release-1.1.md, 7.2 and section 8): the When Sharing row after Sign Each Photo
+/// docs/design/release-1.1.md, 7.2 and section 8): the When Sharing row after Sign Each File
 /// with its value, the page's three choices and its footer; Neutral File Names under Date and
 /// Time on Details in Each File, off by default, with its explanation, and left as it is by
 /// Remove All Optional Details and by Factory Defaults; search for both. Each screen is audited,
@@ -18,7 +18,7 @@ extension NopeAppUITests {
         ["-NopeSettings.whenSharing", choice]
     }
 
-    /// Opens Settings and checks the When Sharing row: after Sign Each Photo, with its title and
+    /// Opens Settings and checks the When Sharing row: after Sign Each File, with its title and
     /// value.
     @MainActor @discardableResult
     func checkWhenSharingRow(
@@ -26,13 +26,13 @@ extension NopeAppUITests {
     ) -> XCUIElement {
         openSettingsScreen(app, file: file, line: line)
         let sign = settingsElement(app, "settings.signEachPhoto")
-        XCTAssertTrue(sign.exists, "Sign Each Photo is in Settings", file: file, line: line)
+        XCTAssertTrue(sign.exists, "Sign Each File is in Settings", file: file, line: line)
         let row = settingsElement(app, "settings.whenSharing")
         XCTAssertTrue(row.exists && row.isHittable, "When Sharing is in Settings", file: file, line: line)
         XCTAssertTrue(self.row(row, shows: "When Sharing"), row.debugDescription, file: file, line: line)
         XCTAssertTrue(self.row(row, shows: value), row.debugDescription, file: file, line: line)
         if sign.exists {
-            XCTAssertLessThan(sign.frame.minY, row.frame.minY, "When Sharing follows Sign Each Photo", file: file, line: line)
+            XCTAssertLessThan(sign.frame.minY, row.frame.minY, "When Sharing follows Sign Each File", file: file, line: line)
         }
         return row
     }

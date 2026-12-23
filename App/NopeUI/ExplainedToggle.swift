@@ -73,7 +73,7 @@ struct ExplainedToggle: View {
 /// docs/design/release-1.1-final.md, section 33): the switch at the row's trailing edge,
 /// centered on the first line of its label's title, as a value row's value and mark are (issue
 /// #220). The system centers its switch on the whole label, so a long explanation under the
-/// title moved the switch down: on Settings' root Sign Each Photo's switch sat lower than Mirror
+/// title moved the switch down: on Settings' root Sign Each File's switch sat lower than Mirror
 /// Front Camera's.
 ///
 /// ``NopeForm`` and ``NopeList`` apply it, so every switch of every settings page and sheet

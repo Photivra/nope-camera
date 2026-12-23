@@ -17,7 +17,7 @@ tests: StatusLineUITests, NopeAppUITests, LightAndNightModeUITests, KeepScreenOn
 
 A warning chip is a small label with an amber outline and a triangle, near the top of the picture. Tap it to read what it means.
 
-- **{ui:Not Signed}**: Sign Each Photo is on, but the last photo was saved without a signature. See [A photo was saved but not signed](topic:not-signed).
+- **{ui:Not Signed}**: Sign Each File is on, but the last photo was saved without a signature. See [A photo was saved but not signed](topic:not-signed).
 
 ## Storage {#storage}
 

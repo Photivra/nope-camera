@@ -3122,8 +3122,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings | scrolled to Show Processed Marker, on | default | right to left | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAndNoteRightToLeft` |
 | Settings | scrolled to Show Processed Marker, on | default | right to left | light | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteRightToLeft` |
 | Settings | scrolled to Show Processed Marker, on | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteAtTheLargestTextSize` |
-| Settings | scrolled to Sign Each Photo | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testSignEachPhotoExplanationSaysCryptographic` |
-| Settings | scrolled to Sign Each Photo | largest | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testSignEachPhotoExplanationSaysCryptographic` |
+| Settings | scrolled to Sign Each File | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testSignEachPhotoExplanationSaysCryptographic` |
+| Settings | scrolled to Sign Each File | largest | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testSignEachPhotoExplanationSaysCryptographic` |
 | Settings | scrolled to Switch Lenses (pinch) | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testPinchSettingRowMenuAndSearch` |
 | Settings | scrolled to Switch Lenses (pinch) from search | default | right to left | light | both | all but contrast (after a scroll) | `NopeAppUITests/testPinchSettingPassesAccessibilityAudits` |
 | Settings | scrolled to Switch Lenses (pinch) from search | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testPinchSettingPassesAccessibilityAudits` |
@@ -5397,7 +5397,7 @@ Close your eyes, or turn the screen away, for VO-2 to VO-6: these are the app's 
 | VO-11 | Open Last Photo's viewer: swipe up or down on Last Photo to Open Viewer and double-tap. Open Photo Details. Close both with the two-finger Z | The photo is read with its formats, whether it was signed, its lens and its time. Each detail is read with its value. Focus returns to Last Photo | | |
 | VO-12 (**1.2**) | Take a photo, go to the Home Screen, and return to the app | Last Photo is empty; you hear Open Photos in its place. The photo is still in Photos | | |
 | VO-13 | Open Settings, then Details in Each File. Turn off Remove All Optional Details, turn on one detail that isn't Location, then turn the master switch on again | Each switch is read with its name, its explanation and on or off. Focus stays on the switch you used. **1.2:** turning the master off turns no detail on by itself, and the Settings row then reads Custom; with the master on it reads Fewest Details | | |
-| VO-14 | In Settings, turn on Sign Each Photo. Take a photo | "Saved and signed." Leave signing on for the next rows | | |
+| VO-14 | In Settings, turn on Sign Each File. Take a photo | "Saved and signed." Leave signing on for the next rows | | |
 | VO-15 | In Settings, open the search field, type "location" and open the result | Each result is read with its page. The page opens at Location | | |
 | VO-16 | Open Honesty and read the page. Move between headings: turn two fingers on the screen like a dial until you hear Headings, then swipe down | Every entry is read in order, with no part skipped | | |
 | VO-17 | Open Help, open one topic, and return to the camera | The topic is read in order; pictures are described | | |
@@ -6608,7 +6608,7 @@ The defaults, Factory Defaults and preset decoding are unit-tested (`NopeSetting
 cameras (`ProcessedMarkerUITests.swift`). What the camera reports about distortion correction
 can only be checked on hardware. On each device available (record the model and iOS version):
 
-- **Fresh install:** Settings shows Formats "RAW (DNG)", Sign Each Photo off and Focus on Faces
+- **Fresh install:** Settings shows Formats "RAW (DNG)", Sign Each File off and Focus on Faces
   off; the first photo says "Saved. Not signed: signing is off in Settings." and Photos gets one
   DNG; Factory Defaults returns to the same values. Installing over an earlier build keeps the
   formats, signing and Focus on Faces the person had stored.
@@ -7289,7 +7289,7 @@ the 1.3.0 plan). Use an iPhone that supports recording to drives, a fast USB-C d
 4. **The name.** With Clip Names on, the file is `<scene>_T<take>.mov` in the folder iOS chose. If iOS
    refuses to rename it, the camera says that it has another name; note whether it refuses. With Clip
    Names off, the name is the date, or a random one while the date is off.
-5. **The copies.** With a timecode, and with Sign Each Photo on, the drive holds one file afterwards,
+5. **The copies.** With a timecode, and with Sign Each File on, the drive holds one file afterwards,
    and every write went to the drive, not to the device.
 6. **Pulled out** while recording, while stopping and while signing: the recording stops, the camera
    says that the drive was removed, the app goes on working, and what is left on the drive is noted:

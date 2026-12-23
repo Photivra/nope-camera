@@ -240,7 +240,7 @@ struct PrivacySettingsView: View {
     }
 
     /// The Picture Style Name switch (plan decision PS8): off by default and outside the master
-    /// switch, like Sign Each Photo. A style's name is the person's own text, so it goes into a
+    /// switch, like Sign Each File. A style's name is the person's own text, so it goes into a
     /// file's Content Credentials only while this is on.
     private var pictureStyleNameSection: some View {
         Section {
@@ -252,9 +252,9 @@ struct PrivacySettingsView: View {
                 SettingLabel(
                     title: Text(SettingsText.pictureStyleName),
                     explanation: Text(
-                        "With a picture style in use and Sign Each Photo on, the Content Credentials name the style. Off, they say only that a style was applied.",
+                        "With a picture style in use and Sign Each File on, the Content Credentials name the style. Off, they say only that a style was applied.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Explains the Picture Style Name switch. Content Credentials is the name of the signature standard; Sign Each Photo is a switch in Settings. Must not claim more than the English. Approved by the maintainer, 2026-12-21."))
+                        comment: "Explains the Picture Style Name switch. Content Credentials is the name of the signature standard; Sign Each File is a switch in Settings. Must not claim more than the English. Approved by the maintainer, 2026-12-21."))
             }
             .settingsRow(.detailsPictureStyleName, learnMore: nil)
         }

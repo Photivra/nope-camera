@@ -1,10 +1,10 @@
 ---
 id: sign-each-photo
-title: Sign Each Photo
-summary: Content Credentials: what a signature on a photo shows, and what it doesn't.
+title: Sign Each File
+summary: Content Credentials: what a signature on a photo or video shows, and what it doesn't.
 kind: concept
 keywords: content credentials, c2pa, signature, signed, sign, manifest, authenticity, tamper, verify, check
-index: Sign Each Photo = settings.signEachPhoto; Content Credentials; C2PA (see); Signature, checking > #check; Manifest SHA-256 > #check
+index: Sign Each File = settings.signEachPhoto; Content Credentials; C2PA (see); Signature, checking > #check; Manifest SHA-256 > #check
 settings: settings.signEachPhoto
 screens: settings.signEachPhoto
 since: 1.0.0
@@ -13,15 +13,15 @@ related: not-signed, whats-in-this-photo
 tests: ContentCredentialsSignerTests, ReadBackTests, KeyAndManifestTests, MetadataSettingsTests/firstLaunchRemovesEverythingAndDoesntSign, PhotoDetailsUITests/testDetailsSignatureStates
 ---
 
-**{ui:Sign Each Photo}** adds a Content Credentials signature to every file of each photo.
+**{ui:Sign Each File}** adds a Content Credentials signature to every file of each photo, and to each video.
 It is {fact:signing.default} until you turn it on in
 [Settings](settings:settings.signEachPhoto).
 
-{ui:Adds a cryptographic signature to each photo. It lets anyone check that the photo hasn't changed since it was signed. The signature names Photivra Nope Camera and its version as the maker. It is not proof: anyone could make a file that says the same.}
+{ui:Adds a cryptographic signature to each photo and video. It lets anyone check that the file hasn't changed since it was signed. The signature names Photivra Nope Camera and its version as the maker. It is not proof: anyone could make a file that says the same.}
 
 {ui:The signature lets anyone check that a file hasn't changed since Photivra Nope Camera saved it. It doesn't show who took the photo or on which device.}
 
-Videos are signed too while it is on (see [Photo and Video](topic:photo-and-video#record)).
+For videos, see [Photo and Video](topic:photo-and-video#record).
 
 ## Check a signature {#check}
 

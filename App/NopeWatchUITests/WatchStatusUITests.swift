@@ -132,7 +132,7 @@ extension NopeWatchUITests {
     func testTheSheetNamesTheReasonForEachUnsignedCase() throws {
         let cases: [(scenario: String, result: String, lines: [String], figure: String)] = [
             ("ready", "Saved and signed", [], "watch-sheet-signed"),
-            ("notSignedByChoice", "Saved, not signed", ["Sign Each Photo is off in the app's settings on your phone."], "watch-sheet-by-choice"),
+            ("notSignedByChoice", "Saved, not signed", ["Sign Each File is off in the app's settings on your phone."], "watch-sheet-by-choice"),
             ("notSigned", "Saved, not signed", ["Signing failed, so the photo was saved without a signature. Open the photo on your phone for details."], "watch-sheet-failed"),
             ("notSignedNoReason", "Saved, not signed", [], "watch-sheet-no-reason"),
             ("severalNotSigned", "Photos saved, not all signed", ["Signing failed, so the photo was saved without a signature. Open the photo on your phone for details."], "watch-sheet-several"),

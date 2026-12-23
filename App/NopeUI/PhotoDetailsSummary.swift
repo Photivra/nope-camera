@@ -221,7 +221,7 @@ struct PhotoSummaryCard: View {
         case .unsigned(.turnedOff):
             return Row(
                 id: .signature, symbol: symbol, tone: .plain, title: notSigned,
-                detail: String(localized: "Signing is off in Settings", table: "Honesty", bundle: .module, comment: "Second line of the summary row Not signed in the photo details: the person turned the Sign Each Photo setting off. Not a warning. Draft wording for the Honesty review."))
+                detail: String(localized: "Signing is off in Settings", table: "Honesty", bundle: .module, comment: "Second line of the summary row Not signed in the photo details: the person turned the Sign Each File setting off. Not a warning. Draft wording for the Honesty review."))
         case .unsigned(.failed):
             reason = String(localized: "The signature couldn't be made", table: "Honesty", bundle: .module, comment: "Second line of the summary row Not signed in the photo details: signing was on, but creating the Content Credentials signature failed, so the photo was saved without one. Shown as a warning. Draft wording for the Honesty review.")
         case .unsigned(.unavailable):

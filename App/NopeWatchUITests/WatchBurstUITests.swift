@@ -89,7 +89,7 @@ extension NopeWatchUITests {
         stopButton(in: byChoice).tap()
         try checkSheet(
             in: byChoice, title: "Last Burst", result: "Photos saved, not all signed",
-            lines: [Self.simulatedSummary, "Sign Each Photo is off in the app's settings on your phone."],
+            lines: [Self.simulatedSummary, "Sign Each File is off in the app's settings on your phone."],
             figure: "watch-burst-sheet-by-choice")
     }
 

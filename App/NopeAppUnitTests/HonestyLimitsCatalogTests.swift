@@ -37,7 +37,7 @@ struct HonestyLimitsCatalogTests {
         "The App Store gives the developer totals from Apple's own records, such as how many times the app was viewed in the store and downloaded. The app itself sends nothing."
 
     static let signing =
-        "Photos aren't signed unless you turn on Sign Each Photo in Photivra Nope Camera's settings. A cryptographically signed photo lets anyone check that it hasn't changed since it was signed. The signature names the app and its version as the maker. It is not proof: anyone could make a file that says the same. It doesn't identify you or your device."
+        "Photos and videos aren't signed unless you turn on Sign Each File in Photivra Nope Camera's settings. A cryptographically signed file lets anyone check that it hasn't changed since it was signed. The signature names the app and its version as the maker. It is not proof: anyone could make a file that says the same. It doesn't identify you or your device."
 
     static var allKeys: [String] {
         entries.flatMap { [$0.title, $0.text] } + [totals, signing, "The Light Meter"]

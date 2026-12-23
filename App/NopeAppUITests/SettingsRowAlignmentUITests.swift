@@ -197,7 +197,7 @@ extension NopeAppUITests {
     /// the switch is centered on the title's first line. Live Activity is checked where it is
     /// offered.
     static let alignedRootSwitches: KeyValuePairs<String, String> = [
-        "settings.mirrorFrontCamera": "Mirror Front Camera", "settings.signEachPhoto": "Sign Each Photo",
+        "settings.mirrorFrontCamera": "Mirror Front Camera", "settings.signEachPhoto": "Sign Each File",
         "settings.startInCleanView": "Start in Clean View", "settings.showSteadyHint": "Show Steady Hint",
         "settings.liveActivity": "Live Activity",
     ]
