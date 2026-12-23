@@ -95,6 +95,8 @@ struct MovieReader {
     static let containers: Set<String> = [
         "moov", "trak", "mdia", "minf", "stbl", "edts", "dinf", "tref", "gmhd", "tapt", "mvex", "moof", "traf", "mfra",
     ]
+    /// The boxes that hold no data of their own: free space, and the room kept before `mdat`.
+    static let spaceTypes: Set<String> = ["free", "skip", "wide"]
     /// The headers that hold a creation and a modification time first.
     static let datedHeaders: Set<String> = ["mvhd", "tkhd", "mdhd"]
 
@@ -154,7 +156,9 @@ struct MovieReader {
     private mutating func read(_ box: Box, in parent: String, depth: Int) {
         let path = parent.isEmpty ? box.type : "\(parent)/\(box.type)"
         guard depth < Self.maximumDepth else { return problem("boxes nested too deep") }
-        if box.type == "free" || box.type == "skip" {
+        // `wide` keeps room for a 64-bit size and holds nothing; anything in it would go unseen
+        // like a leftover in free space (AGENTS.md, "Fail closed").
+        if Self.spaceTypes.contains(box.type) {
             inventory.boxes.append(isZero(box.payload) ? path : "\(path):data")
             return
         }
@@ -235,8 +239,9 @@ struct MovieReader {
     /// - Parameter box: The `dref` box.
     private mutating func readDataReferences(_ box: Box) {
         for entry in boxes(in: box.payload.dropFirst(8)) {
-            // The flag 1 says that the data is in the same file; there is nothing else then.
-            guard bytes(at: entry.payload.lowerBound, count: 4, in: entry) == [0, 0, 0, 1] else {
+            // The flag 1 says that the data is in the same file; there is nothing else then, so
+            // an entry that holds more is refused with one that points elsewhere.
+            guard entry.payload.count == 4, source.bytes(in: entry.payload) == [0, 0, 0, 1] else {
                 problem("a data reference to another file")
                 continue
             }
@@ -429,14 +434,23 @@ struct MovieReader {
             if !isNumbered, !keys.isEmpty { problem("a metadata item without a key") }
             if isNumbered { used.insert(number) }
             var text: String?
-            // A `data` box: a type indicator (1 is UTF-8), a locale and the value.
-            for value in boxes(in: item.payload) where value.type == "data" {
+            // A `data` box: a type indicator (1 is UTF-8), a locale and the value. An item holds
+            // one; a second value, or any other box, would be in the file without being compared
+            // with the allowlist (AGENTS.md, "Fail closed").
+            var valueCount = 0
+            for value in boxes(in: item.payload) {
+                guard value.type == "data" else {
+                    inventory.boxes.append("\(place)/ilst/\(value.type)")
+                    continue
+                }
+                valueCount += 1
                 guard let bytes = payload(value), bytes.count >= 8 else {
                     problem("unreadable metadata value")
                     continue
                 }
                 if Self.integer(Array(bytes[0..<4])) == 1 { text = String(decoding: bytes[8...], as: UTF8.self) }
             }
+            if valueCount > 1 { problem("a metadata item with more than one value") }
             inventory.items.append(
                 MovieInventory.Item(place: place, key: isNumbered ? keys[number - 1] : item.type, text: text))
         }
