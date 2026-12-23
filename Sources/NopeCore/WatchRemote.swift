@@ -56,6 +56,12 @@ public final class WatchRemote {
         case startBurst
         /// Stop, while a burst runs.
         case stopBurst
+        /// Start Recording, in Video (issue #22).
+        case startRecording
+        /// Start Time-lapse, in Video with Time-lapse on.
+        case startTimeLapse
+        /// Stop, while the phone records.
+        case stopRecording
         /// Cancel Timer, while the phone's self-timer runs.
         case cancelTimer
     }
@@ -98,6 +104,23 @@ public final class WatchRemote {
         /// another. Keep the shutter disabled.
         case waiting
 
+        /// The phone's camera is ready in Video (issue #22). Enable Start Recording.
+        case videoReady(WatchVideoReady)
+
+        /// The phone's self-timer runs before a recording, with the seconds left. Show, announce
+        /// and offer cancel.
+        case countingDownToRecording(secondsLeft: Int)
+
+        /// The phone is starting to record. Keep Start Recording disabled.
+        case startingRecording
+
+        /// The phone records. Show the red screen with ``WatchRemote/recordingElapsed(at:)``, and
+        /// offer Stop.
+        case recording(WatchRecording)
+
+        /// The phone finishes and saves the recording. Keep Start Recording disabled.
+        case savingVideo
+
         /// The phone's camera can't take a photo now. Say why.
         case unavailable(WatchCameraProblem)
 
@@ -114,6 +137,15 @@ public final class WatchRemote {
 
         /// This many whole minutes, from 1 to 29.
         case minutes(Int)
+    }
+
+    /// One haptic to play. A new one has a new number, so the same pattern twice plays twice.
+    public struct HapticCue: Equatable, Sendable {
+        /// The haptic's number.
+        public let id: Int
+
+        /// The pattern.
+        public let pattern: WatchRecordingHaptics.Pattern
     }
 
     /// Whether the phone has been reached, and how the last attempt went.
@@ -159,6 +191,23 @@ public final class WatchRemote {
     /// Whether the watch started the burst it is waiting for (issue #181): from Start Burst until
     /// its result arrives.
     public private(set) var isAwaitingBurst = false
+
+    /// The latest haptic the phone asked for, or `nil` before one (``PhoneUpdate/haptic``). Play
+    /// it when it changes. One that arrives while the app isn't active is dropped: watchOS plays
+    /// haptics only for an active app.
+    public private(set) var hapticCue: HapticCue?
+
+    /// When the recording started, on the clock's monotonic time, or `nil` while the phone doesn't
+    /// record.
+    public private(set) var recordingStart: ContinuousClock.Instant?
+
+    /// Whether the last recording stopped on an error and the person hasn't seen it yet. The
+    /// interface says "Recording stopped. Check your iPhone." in place of the ready line until
+    /// ``resultSeen()`` or the next recording.
+    public private(set) var showsRecordingStopped = false
+
+    /// Whether the phone last reported Time-lapse, for the button while a recording is saved.
+    private var isTimeLapse = false
 
     /// Whether the watch app is active: in the foreground with its screen on. The interface sets
     /// it from the scene's phase. The status is asked for again (``keepAsking()``) only while it
@@ -214,6 +263,11 @@ public final class WatchRemote {
         case .burstRunning(let count): return .burstRunning(count: count)
         case .burstSaving(let count): return .burstSaving(count: count)
         case .busy: return .waiting
+        case .videoReady(let video): return .videoReady(video)
+        case .countingDownToRecording(let seconds): return .countingDownToRecording(secondsLeft: seconds)
+        case .startingRecording: return .startingRecording
+        case .recording(let recording): return .recording(recording)
+        case .savingVideo: return .savingVideo
         case .unavailable(let problem): return .unavailable(problem)
         // Start Burst was sent and the burst hasn't begun yet: Start Burst stays shown, disabled
         // (``isMainActionEnabled``).
@@ -223,13 +277,15 @@ public final class WatchRemote {
     }
 
     /// What the main button does now: Cancel Timer during a countdown, Stop while a burst runs
-    /// (also unavailable while the phone is out of reach during it), Start Burst in Burst, and
-    /// otherwise Take Photo (docs/design/release-1.1.md, 26.3).
+    /// (also unavailable while the phone is out of reach during it), Start Burst in Burst, Start
+    /// Recording or Stop in Video, and otherwise Take Photo (docs/design/release-1.1.md, 26.3).
     public var mainAction: MainAction {
         switch display {
-        case .countingDown, .countingDownToBurst: .cancelTimer
+        case .countingDown, .countingDownToBurst, .countingDownToRecording: .cancelTimer
         case .burstRunning, .phoneNotReachableDuringBurst: .stopBurst
         case .burstReady, .burstSaving: .startBurst
+        case .recording: .stopRecording
+        case .videoReady, .startingRecording, .savingVideo: isTimeLapse ? .startTimeLapse : .startRecording
         case .connecting, .phoneNotReachable, .ready, .waiting, .unavailable, .otherVersion: .takePhoto
         }
     }
@@ -241,6 +297,8 @@ public final class WatchRemote {
         case .takePhoto: canTakePhoto
         case .startBurst: canStartBurst
         case .stopBurst: canStopBurst
+        case .startRecording, .startTimeLapse: canStartRecording
+        case .stopRecording: canStopRecording
         case .cancelTimer: canCancelTimer
         }
     }
@@ -262,6 +320,35 @@ public final class WatchRemote {
         return false
     }
 
+    /// Whether Start Recording is enabled: the phone's camera is ready in Video and nothing is
+    /// awaited.
+    public var canStartRecording: Bool {
+        guard case .videoReady = display else { return false }
+        return !isAwaitingResult
+    }
+
+    /// Whether Stop is enabled: the phone records and is reachable.
+    public var canStopRecording: Bool {
+        if case .recording = display { return true }
+        return false
+    }
+
+    /// How long the phone has recorded, or `nil` while it doesn't record. The watch counts it from
+    /// the phone's last update, so it can differ from the phone's own by the time a message takes.
+    ///
+    /// - Parameter date: The time to show, on the wall clock: a `TimelineView`'s date, which with
+    ///   the wrist down can lie ahead of now.
+    /// - Returns: The time to the nearest second, never below zero.
+    public func recordingElapsed(at date: Date) -> Duration? {
+        recordingStart.map { .seconds(max(date.timeIntervalSince(clock.date(of: $0)).rounded(), 0)) }
+    }
+
+    /// Records that the person saw the last result: its sheet opened. The warning after a
+    /// recording that stopped (``showsRecordingStopped``) then ends.
+    public func resultSeen() {
+        showsRecordingStopped = false
+    }
+
     /// How long ago the last result arrived, or `nil` when there is none to show: no result yet,
     /// or it arrived ``resultShownFor`` ago or longer (issue #171).
     ///
@@ -278,7 +365,7 @@ public final class WatchRemote {
     /// Whether a countdown runs that the watch can cancel.
     public var canCancelTimer: Bool {
         switch display {
-        case .countingDown, .countingDownToBurst: true
+        case .countingDown, .countingDownToBurst, .countingDownToRecording: true
         default: false
         }
     }
@@ -363,6 +450,28 @@ public final class WatchRemote {
         await send(.stopBurst)
     }
 
+    /// Asks the phone to start recording after ``delay``, as its record button does. Does nothing
+    /// unless ``canStartRecording``.
+    ///
+    /// Side effects on the phone: its self-timer may start, and a video is recorded with the
+    /// phone's current settings until ``stopRecording()``, the phone's own Stop or a limit ends
+    /// it. The result arrives in ``lastResult`` when it is saved.
+    public func startRecording() async {
+        guard canStartRecording else { return }
+        lastResult = nil
+        lastUnsignedReason = nil
+        showsRecordingStopped = false
+        isAwaitingResult = true
+        await send(.startRecording(delay: delay))
+    }
+
+    /// Asks the phone to stop recording and save the video. Does nothing unless
+    /// ``canStopRecording``.
+    public func stopRecording() async {
+        guard canStopRecording else { return }
+        await send(.stopRecording)
+    }
+
     /// Asks the phone to stop its countdown, so no photo is taken. Does nothing unless
     /// ``canCancelTimer``.
     public func cancelTimer() async {
@@ -376,6 +485,8 @@ public final class WatchRemote {
         case .takePhoto: await takePhoto()
         case .startBurst: await startBurst()
         case .stopBurst: await stopBurst()
+        case .startRecording, .startTimeLapse: await startRecording()
+        case .stopRecording: await stopRecording()
         case .cancelTimer: await cancelTimer()
         }
     }
@@ -431,6 +542,7 @@ public final class WatchRemote {
         }
         isOtherVersion = false
         status = update.status
+        followRecording(update)
         if let result = update.result {
             finish(with: result, unsignedReason: update.unsignedReason)
         } else if case .unavailable = update.status {
@@ -446,6 +558,24 @@ public final class WatchRemote {
         if isAwaitingBurst, !isAwaitingResult, !update.status.isBurstUnderWay { isAwaitingBurst = false }
     }
 
+    /// Follows the phone's recording: when it started, whether it is a time-lapse, and its haptic.
+    /// A recording that runs or is being saved has answered Start Recording, so nothing is awaited.
+    ///
+    /// - Parameter update: The phone's update.
+    private func followRecording(_ update: PhoneUpdate) {
+        recordingStart = update.recordingSeconds.map { clock.now() - .seconds($0) }
+        if let pattern = update.haptic, isActive { hapticCue = HapticCue(id: (hapticCue?.id ?? 0) + 1, pattern: pattern) }
+        switch update.status {
+        case .videoReady(let video):
+            isTimeLapse = video.isTimeLapse
+        case .recording, .savingVideo:
+            isAwaitingResult = false
+            showsRecordingStopped = false
+        default:
+            break
+        }
+    }
+
     /// Ends the wait for a result.
     ///
     /// - Parameters:
@@ -455,6 +585,7 @@ public final class WatchRemote {
         lastResult = result
         lastUnsignedReason = unsignedReason
         lastResultTime = clock.now()
+        showsRecordingStopped = result == .recordingStopped
         isAwaitingResult = false
         isAwaitingBurst = false
     }
@@ -509,6 +640,10 @@ public struct WatchResultPresentation: Equatable, Sendable {
         /// The phone shows why the photos of a part-saved bracket that aren't saved weren't
         /// (string 516; docs/design/release-1.1-final.md, section 29). It never says why.
         case othersShownOnPhone
+        /// The recording's length, in seconds.
+        case videoLength(Double)
+        /// Signing was on and failed, so the video was saved without a signature.
+        case videoNotSigned
     }
 
     /// The result's mark.
@@ -558,11 +693,15 @@ public struct WatchResultPresentation: Equatable, Sendable {
             mark = .warning
             lines = [.othersShownOnPhone]
             burst = nil
-        case .cancelled:
+        case .savedVideo(let summary):
+            mark = summary.isSigned ? .seal : unsignedMark
+            lines = [.videoLength(summary.seconds)] + (mark == .warning ? [.videoNotSigned] : [])
+            burst = nil
+        case .cancelled, .recordingCancelled:
             mark = .timer
             lines = []
             burst = nil
-        case .notSaved, .notConfirmed, .notInBurst, .busy, .notTaken, .notUnderstood:
+        case .notSaved, .notConfirmed, .notInBurst, .busy, .notTaken, .recordingStopped, .notRecorded, .notUnderstood:
             mark = .warning
             lines = []
             burst = nil
@@ -575,7 +714,9 @@ extension WatchStatus {
     var isBurstUnderWay: Bool {
         switch self {
         case .countingDownToBurst, .burstRunning, .burstSaving: true
-        case .ready, .burstReady, .countingDown, .busy, .unavailable: false
+        case .ready, .burstReady, .countingDown, .busy, .videoReady, .countingDownToRecording, .startingRecording, .recording,
+            .savingVideo, .unavailable:
+            false
         }
     }
 }

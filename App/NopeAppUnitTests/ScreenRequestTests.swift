@@ -38,6 +38,22 @@ struct ScreenRequestTests {
         #expect(!request.wantsLightMeter)
     }
 
+    /// The Video control's request waits for the ready camera and is followed once (issue #22).
+    @Test func aVideoRequestWaitsAndIsTakenOnce() {
+        let request = ScreenRequest()
+        #expect(request.takeVideoRequest(isAvailable: true, offer: .photoAndVideo) == .none)
+        for (isAvailable, offer, expected) in [
+            (true, CameraModeOffer.photoAndVideo, ScreenRequest.VideoRequest.open), (true, .videoOnly, .open),
+            (true, .photoOnly, .isPhotoOnly), (false, .photoAndVideo, .none),
+        ] {
+            request.requestVideo()
+            #expect(request.wantsVideo && !request.wantsLightMeter)
+            #expect(request.takeVideoRequest(isAvailable: isAvailable, offer: offer) == expected)
+            #expect(!request.wantsVideo)
+            #expect(request.takeVideoRequest(isAvailable: isAvailable, offer: offer) == .none)
+        }
+    }
+
     /// A .cube file another app opened waits for Picture Styles, which takes it once (issue #362).
     @Test func anOpenedCubeFileWaitsAndIsTakenOnce() {
         let request = ScreenRequest(inbox: URL(filePath: "/Inbox"))

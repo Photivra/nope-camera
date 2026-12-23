@@ -8,7 +8,7 @@ import AppIntents
 /// Info.plist ([Apple: Specifying synonyms for your app name](https://developer.apple.com/documentation/sirikit/specifying-synonyms-for-your-app-name)).
 struct NopeShortcuts: AppShortcutsProvider {
     /// Take a photo (optionally in 3 or 10 seconds), open the camera, switch lenses, the light
-    /// and night mode on or off, interval shooting, a bracket, and open Help, Quick Start or the
+    /// and night mode on or off, interval shooting, a bracket, start a recording, and open Help or the
     /// Light Meter. Apple allows at most ten App Shortcuts per app; this lists all ten (the light
     /// and night mode each take one, with On or Off in the phrase, issue #195, and interval
     /// shooting one, with Start or Stop, issue #390).
@@ -71,20 +71,21 @@ struct NopeShortcuts: AppShortcutsProvider {
             shortTitle: LocalizedStringResource(
                 "Set Night Mode", comment: "The name of nope.'s action that turns night mode on or off, in the Shortcuts app."),
             systemImageName: "moon")
-        // Issue #195: Help and Quick Start, in the two places the merged pairs freed. Each phrase
-        // names the screen as the app does.
+        // Issue #195: the phrase names the screen as the app does.
         AppShortcut(
             intent: OpenHelpIntent(),
             phrases: ["Open Help in \(.applicationName)", "Open \(.applicationName) Help"],
             shortTitle: LocalizedStringResource(
                 "Open Help", comment: "The name of nope.'s action that opens nope.'s Help, its guide to every feature and setting, in Siri and the Shortcuts app. Help is the name of the screen."),
             systemImageName: "questionmark.circle")
+        // Issue #22: in Open Quick Start's place (decision V23), which stays an action in the
+        // Shortcuts app; Open Help leads to Quick Start.
         AppShortcut(
-            intent: OpenQuickStartIntent(),
-            phrases: ["Open Quick Start in \(.applicationName)", "Open \(.applicationName) Quick Start"],
+            intent: StartRecordingIntent(),
+            phrases: ["Start recording with \(.applicationName)", "Start recording in \(.applicationName)"],
             shortTitle: LocalizedStringResource(
-                "Open Quick Start", comment: "The name of nope.'s action that opens Quick Start, nope.'s short introduction to the camera, in Siri and the Shortcuts app. Quick Start is the name of the guide."),
-            systemImageName: "book")
+                "Start Recording", comment: "The name of nope.'s action that starts recording a video, in Siri and the Shortcuts app, and the button of the question before it (issue #22, string VT79)."),
+            systemImageName: "record.circle")
         // Issue #390: in the place the merged interval phrases freed.
         AppShortcut(
             intent: OpenLightMeterIntent(),

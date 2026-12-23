@@ -13,7 +13,8 @@ struct SettingsRootRowsTests {
             offersDistortionCorrection: true, offersLiveActivity: true, offersAstro: true, offersKeepScreenOn: true,
             offersPinch: true, offersAssistantAccessPage: true, offersRateOrReview: true, offersHelp: true,
             offersShutterSoundRow: true, offersLastPhotoOpens: true, offersLightMeter: true, offersPictureStyles: true,
-            offersVideo: true, hasVideoFormat: true, offersVideoStabilization: true, offersViewfinderLook: true)
+            offersVideo: true, hasVideoFormat: true, offersVideoStabilization: true, offersViewfinderLook: true,
+            offersWatchHaptics: true)
     }
 
     /// The availability with no row offered that can be left out.
@@ -115,6 +116,7 @@ struct SettingsRootRowsTests {
             (\.hasVideoFormat, []),
             (\.offersVideoStabilization, []),
             (\.offersViewfinderLook, []),
+            (\.offersWatchHaptics, []),
         ]
         let all = Self.rows(Self.everything)
         for (flag, leaving) in cases {

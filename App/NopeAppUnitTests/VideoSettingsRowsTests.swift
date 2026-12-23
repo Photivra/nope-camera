@@ -22,7 +22,7 @@ struct VideoSettingsRowsTests {
 
     /// The rows shown, by group.
     static func shown(_ choices: VideoChoices?) -> [[SettingsID]] {
-        let availability = SettingsSearch.Availability().withVideo(choices)
+        let availability = SettingsSearch.Availability().withVideo(choices, canPairAppleWatch: true)
         return VideoSettingsRows.groups(availability: availability)
             .map { VideoSettingsRows.rows(in: $0, availability: availability) }
     }
@@ -31,7 +31,7 @@ struct VideoSettingsRowsTests {
         #expect(
             Self.shown(Self.choices()) == [
                 [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoTimecode],
-                [.videoSound, .videoMicrophone, .videoMonitoring], [.videoShowTimecode, .videoRedFrame],
+                [.videoSound, .videoMicrophone, .videoMonitoring], [.videoShowTimecode, .videoRedFrame], [.videoWatchHaptics],
             ])
     }
 
@@ -44,20 +44,26 @@ struct VideoSettingsRowsTests {
     /// Viewfinder Look is for Log video only (issue #393, decision V33), first in its group.
     @Test func viewfinderLookIsOfferedForLog() {
         for format in [VideoFormat.appleLogProRes, .appleLogHEVC, .appleLog2ProRes, .appleLog2HEVC] {
-            #expect(Self.shown(Self.choices(format)).last == [.videoViewfinderLook, .videoShowTimecode, .videoRedFrame], "\(format)")
+            #expect(Self.shown(Self.choices(format)).dropLast().last == [.videoViewfinderLook, .videoShowTimecode, .videoRedFrame], "\(format)")
         }
-        #expect(Self.shown(Self.choices(.proResRAW)).last == [.videoShowTimecode, .videoRedFrame])
+        #expect(Self.shown(Self.choices(.proResRAW)).dropLast().last == [.videoShowTimecode, .videoRedFrame])
         #expect(SettingsID.videoViewfinderLook.navigationPath == [.video, .videoViewfinderLook])
         #expect(SettingsID.videoViewfinderLook.scrollTarget == nil)
-        let log = SettingsSearch.Availability().withVideo(Self.choices(.appleLogProRes))
+        let log = SettingsSearch.Availability().withVideo(Self.choices(.appleLogProRes), canPairAppleWatch: true)
         #expect(SettingsSearch.settings(matching: "LUT", availability: log).contains(.videoViewfinderLook))
-        let standard = SettingsSearch.Availability().withVideo(Self.choices())
+        let standard = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true)
         #expect(!SettingsSearch.settings(matching: "LUT", availability: standard).contains(.videoViewfinderLook))
+    }
+
+    @Test func withoutAnAppleWatchThereAreNoWatchHaptics() {
+        let iPad = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: false)
+        #expect(!VideoSettingsRows.groups(availability: iPad).contains(.appleWatch))
+        #expect(iPad.offers(.videoRedFrame))
     }
 
     @Test func withoutVideoThereIsNoPage() {
         #expect(Self.shown(nil).isEmpty)
-        #expect(!SettingsSearch.Availability().withVideo(nil).offers(.video))
+        #expect(!SettingsSearch.Availability().withVideo(nil, canPairAppleWatch: true).offers(.video))
         #expect(SettingsSearch.settings(matching: "ProRes", availability: .init()).isEmpty)
     }
 
@@ -78,13 +84,15 @@ struct VideoSettingsRowsTests {
     @Test func aSearchResultOpensThePageAtItsRow() {
         #expect(SettingsID.videoFormat.navigationPath == [.video, .videoFormat])
         #expect(SettingsID.videoFormat.scrollTarget == nil)
+        #expect(SettingsID.videoWatchHaptics.navigationPath == [.video, .videoWatchHaptics])
         #expect(SettingsID.videoFrameRate.navigationPath == [.video])
         #expect(SettingsID.videoFrameRate.scrollTarget == .videoFrameRate)
         #expect(SettingsSearch.place(of: .videoFrameRate) == "Camera › Video")
-        let video = SettingsSearch.Availability().withVideo(Self.choices())
+        let video = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true)
         for (word, id) in [
             ("ProRes", SettingsID.videoFormat), ("4K", .videoResolution), ("fps", .videoFrameRate), ("shake", .videoStabilization),
             ("audio", .videoSound), ("Bluetooth", .videoMicrophone), ("headphone", .videoMonitoring), ("tally", .videoRedFrame),
+            ("vibration", .videoWatchHaptics),
             ("time code", .videoTimecode), ("sync", .videoShowTimecode), ("movie", .video),
         ] {
             #expect(SettingsSearch.settings(matching: word, availability: video).contains(id), "\(word)")

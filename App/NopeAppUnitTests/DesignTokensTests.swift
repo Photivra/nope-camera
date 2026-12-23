@@ -363,6 +363,8 @@ struct DesignTokensTests {
 
     @Test func textOnTheCameraMeetsContrast() {
         #expect(Self.contrast(NopeColor.label, .black) >= 4.5)
+        // The watch's recording screen, both ways round: its words, and Stop.
+        #expect(Self.contrast(.white, NopeColor.recordingScreen) >= 6)
         #expect(Self.contrast(NopeColor.label, NopeColor.controlFill) >= 4.5)
         #expect(Self.contrast(NopeColor.labelSecondary, .black) >= 4.5)
         #expect(Self.contrast(NopeColor.labelSecondary, NopeColor.controlFill) >= 4.5)

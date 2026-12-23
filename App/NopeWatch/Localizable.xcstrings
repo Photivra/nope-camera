@@ -113,6 +113,15 @@
     "Camera ready" : {
       "comment" : "Watch status: the phone's camera can take a photo."
     },
+    "Camera ready · Time-lapse" : {
+      "comment" : "Watch status: the phone's camera is in Video with Time-lapse on and can start recording."
+    },
+    "Camera ready · Video" : {
+      "comment" : "Watch status: the phone's camera is in Video and can start recording."
+    },
+    "Camera ready · Video, no sound" : {
+      "comment" : "Watch status: the phone's camera is in Video and can start recording; the video will have no sound, because Sound is off or the app may not use the microphone."
+    },
     "Can't confirm the photo. Check your phone." : {
       "comment" : "Watch result: the phone stopped waiting for the photo before it was taken and saved, so the watch can't say whether it was saved; the phone shows it. Draft wording for the Honesty review."
     },
@@ -123,13 +132,16 @@
       "comment" : "Watch warning: the paired phone can't be reached, for example because it is locked or the app is closed."
     },
     "Cancel Timer" : {
-      "comment" : "Watch button that stops the phone's self-timer countdown, so no photo is taken."
+      "comment" : "Watch button that stops the phone's self-timer countdown, so no photo is taken and no video is recorded."
     },
     "Connecting…" : {
       "comment" : "Watch status while the watch app reaches the app on the phone."
     },
     "Delay" : {
       "comment" : "Watch control: how long the phone waits before taking the photo or starting the burst."
+    },
+    "Drive" : {
+      "comment" : "Watch, under the time while the phone records a video to an external drive."
     },
     "Just now" : {
       "comment" : "Watch, the last result's age: under a minute."
@@ -167,6 +179,9 @@
     "Not saved. Your phone shows why." : {
       "comment" : "Watch result: the photo wasn't saved; the reason is on the phone's screen."
     },
+    "Nothing recorded." : {
+      "comment" : "Watch result: the phone could not start recording a video; the phone shows why. Draft wording for the Honesty review."
+    },
     "Off" : {
       "comment" : "Watch Delay: no delay before the photo."
     },
@@ -185,11 +200,29 @@
     "Photos saved, not all signed" : {
       "comment" : "Watch result: a bracket or burst of photos was saved on the phone, but some aren't signed."
     },
+    "REC" : {
+      "comment" : "Watch, large on the red screen while the phone records a video: the usual short mark for recording on cameras (string VT34). Keep it very short."
+    },
+    "Recording in %@" : {
+      "comment" : "Watch status while the phone's self-timer counts down before a video recording. The placeholder is a duration such as \"3 seconds\"."
+    },
+    "Recording started." : {
+      "comment" : "VoiceOver announcement on the watch when a video recording begins on the phone."
+    },
+    "Recording stopped. Check your iPhone." : {
+      "comment" : "Watch warning: a video recording on the phone ended on an error, for example because the drive was disconnected or the storage is full; the phone says what happened (string VT36). iPhone is Apple's name. Must not say whether a video was saved."
+    },
+    "Recording to a drive, %@" : {
+      "comment" : "VoiceOver on the watch while the phone records a video to an external drive. The placeholder is the elapsed time, such as \"12 minutes, 4 seconds\"."
+    },
+    "Recording, %@" : {
+      "comment" : "VoiceOver on the watch while the phone records a video. The placeholder is the elapsed time, such as \"12 minutes, 4 seconds\"."
+    },
     "Saved and signed" : {
-      "comment" : "Watch result: the photo was saved to Photos on the phone and signed with Content Credentials."
+      "comment" : "Watch result: the photo or video was saved by the phone and signed with Content Credentials."
     },
     "Saved, not signed" : {
-      "comment" : "Watch result: the photo was saved on the phone but isn't signed with Content Credentials."
+      "comment" : "Watch result: the photo or video was saved by the phone but isn't signed with Content Credentials."
     },
     "Saving %lld photos…" : {
       "comment" : "Watch status after a burst stopped, while the phone saves its photos. The number is the phone's count of the burst's photos. Draft wording for the Honesty review.",
@@ -214,11 +247,17 @@
         }
       }
     },
+    "Saving video…" : {
+      "comment" : "Watch status after a recording stopped, while the phone checks and saves the video (string VT71)."
+    },
     "Sign Each Photo is off in the app's settings on your phone." : {
       "comment" : "Watch, the Last Photo sheet: the photo isn't signed because the person turned signing off. \"Sign Each Photo\" is the setting's name in the app. Draft wording for the Honesty review."
     },
     "Signing failed, so the photo was saved without a signature. Open the photo on your phone for details." : {
       "comment" : "Watch, the Last Photo sheet: signing was on and failed, so the photo was saved unsigned. Draft wording for the Honesty review."
+    },
+    "Signing failed, so the video was saved without a signature." : {
+      "comment" : "Watch, the Last Photo sheet: signing was on and failed, so the video was saved unsigned. Draft wording for the Honesty review."
     },
     "Signing wasn't available for this photo. Open the photo on your phone for details." : {
       "comment" : "Watch, the Last Photo sheet: signing was on but couldn't be used for this photo. Says no more than the phone reported. Draft wording for the Honesty review."
@@ -226,11 +265,34 @@
     "Start Burst" : {
       "comment" : "Watch button in Burst that starts a burst on the phone, which runs until Stop."
     },
+    "Start Recording" : {
+      "comment" : "Watch button in Video that starts recording a video on the phone, which runs until Stop (string VT76)."
+    },
+    "Start Time-lapse" : {
+      "comment" : "Watch button in Video with Time-lapse on: starts recording a time-lapse on the phone, which runs until Stop (string VT78)."
+    },
+    "Starting…" : {
+      "comment" : "Watch status between Start Recording and the start of the recording on the phone, a moment."
+    },
     "Stop" : {
       "comment" : "Watch button that stops the burst running on the phone. VoiceOver reads it as \"Stop Burst\"."
     },
     "Stop Burst" : {
       "comment" : "VoiceOver name of the watch's Stop button while a burst runs on the phone."
+    },
+    "Stop Recording" : {
+      "comment" : "VoiceOver name of the watch's Stop button while the phone records a video."
+    },
+    "Stop recording: Stop" : {
+      "comment" : "Watch button that stops the video recording on the phone (string VT77). VoiceOver reads it as \"Stop Recording\".",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        }
+      }
     },
     "Take Photo" : {
       "comment" : "Watch button that takes a photo with the phone's camera."
@@ -250,6 +312,9 @@
     "Timer canceled. No photo taken." : {
       "comment" : "Watch result: the self-timer was canceled, so no photo was taken."
     },
+    "Timer canceled. Nothing recorded." : {
+      "comment" : "Watch result: the self-timer was canceled, so no video was recorded."
+    },
     "Try Again" : {
       "comment" : "Watch remote, button: asks the phone for its status again after the watch stopped asking."
     },
@@ -261,6 +326,23 @@
     },
     "Update the app on your phone and watch" : {
       "comment" : "Watch warning: the phone and watch apps are different versions, so they can't work together until both are updated."
+    },
+    "Video" : {
+      "comment" : "Watch, the last result: it is a video, not a photo."
+    },
+    "Video · %@" : {
+      "comment" : "Watch, the Last Photo sheet after a video: its length, such as \"12 minutes, 4 seconds\", from the phone."
+    },
+    "Video, %@, %@" : {
+      "comment" : "VoiceOver name of the watch's last result after a video: its age, such as \"2 minutes ago\" or \"Just now\", and the result, such as \"Saved and signed\".",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video, %1$@, %2$@"
+          }
+        }
+      }
     },
     "Your iPhone shows why the others weren't." : {
       "comment" : "Watch result, second line (string 516), under \"3 of 5 photos saved.\": the phone's screen says why the other photos weren't saved. iPhone is Apple's name. Must not say why."

@@ -2839,6 +2839,10 @@
     "Preview: normal contrast. Not recorded." : {
       "comment" : "On the camera's picture while Log video is shown with the contrast of ordinary video: only the picture on the screen is changed (issue #22, string VT87). Must not claim more than the English.",
       "extractionState" : "manual"
+    },
+    "Taps on your Apple Watch when recording starts, stops or fails. The watch can only tap while Photivra Nope Camera is open on it and your wrist is raised." : {
+      "comment" : "Explains the Watch Haptics switch in Settings (issue #22, string VT37). watchOS plays an app's haptics only while the app is active. Photivra Nope Camera is the app's full name: keep it. Must not claim more than the English.",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

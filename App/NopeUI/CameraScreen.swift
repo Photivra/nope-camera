@@ -104,6 +104,9 @@ public struct CameraScreen<Viewfinder: View>: View {
     /// Whether Live Activities are offered, for Help's availability.
     @Environment(\.offersLiveActivity) private var offersLiveActivity
 
+    /// Plays haptics on the Apple Watch, or `nil` where none can be paired, for Help's availability.
+    @Environment(\.watchHapticTrial) private var watchHapticTrial
+
     /// Whether Keep Screen On is offered, for Help's availability.
     @Environment(\.offersKeepScreenOn) private var offersKeepScreenOn
 
@@ -252,7 +255,8 @@ public struct CameraScreen<Viewfinder: View>: View {
             \.manualAvailability,
             SettingsSearch.Availability.device(
                 model, presets: presets, offersLiveActivity: offersLiveActivity,
-                offersKeepScreenOn: offersKeepScreenOn, offersAssistantAccessPage: assistantSession != nil))
+                offersKeepScreenOn: offersKeepScreenOn, offersAssistantAccessPage: assistantSession != nil,
+                canPairAppleWatch: watchHapticTrial != nil))
         // Opens Settings at a page or row (the Photo Format sheet's All Photo Settings and Look).
         .environment(
             \.openSettingsAt,

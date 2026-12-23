@@ -68,6 +68,17 @@ public protocol WatchLink: AnyObject {
         burstGuard.isCountingDownToBurst
     }
 
+    /// Whether the phone is in Night Mode, which the watch's recording screen follows. The app sets
+    /// it to read the person's setting (``NopeSettings/isNightModeOn``), whose changes are followed.
+    public var isNightModeOn: @MainActor () -> Bool = { false }
+
+    /// The recording's state when the watch last heard of one, to tell a change.
+    private var lastRecordingState = RecordingState.idle
+
+    /// Whether the watch app was told of the recording in progress, so a result that can't be
+    /// delivered is kept for it.
+    private var watchKnowsOfRecording = false
+
     /// The status last sent, so an unchanged status isn't sent again.
     private(set) var lastSentStatus: WatchStatus?
 
@@ -100,6 +111,9 @@ public protocol WatchLink: AnyObject {
     /// burst the watch started told apart from one before a photo.
     public var status: WatchStatus {
         let status = model.watchStatus
+        if case .recording(let recording) = status {
+            return .recording(WatchRecording(isOnDrive: recording.isOnDrive, isNightMode: isNightModeOn()))
+        }
         guard isCountingDownToBurst, case .countingDown(let seconds) = status else { return status }
         return .countingDownToBurst(secondsLeft: seconds)
     }
@@ -115,7 +129,8 @@ public protocol WatchLink: AnyObject {
     /// ends. A ``WatchCommand/startBurst(delay:)`` may start the self-timer, then takes a burst and
     /// adds its photos to Photos; its result is sent when the burst ends. A
     /// ``WatchCommand/cancelTimer`` stops a running countdown, and a ``WatchCommand/stopBurst``
-    /// a running burst.
+    /// a running burst. A ``WatchCommand/startRecording(delay:)`` may start the self-timer, then a
+    /// recording, and a ``WatchCommand/stopRecording`` stops it and saves it.
     ///
     /// - Parameter message: The bytes the watch sent.
     /// - Returns: The encoded ``PhoneUpdate``: the status after the command, with a result when
@@ -129,11 +144,11 @@ public protocol WatchLink: AnyObject {
         }
         let update =
             if let result {
-                PhoneUpdate(status: status, result: result)
+                update(result: result)
             } else {
                 takeUndeliveredUpdate()
             }
-        lastSentStatus = update.status
+        didTell(update.status)
         return WatchMessageCoding.encode(update)
     }
 
@@ -147,14 +162,18 @@ public protocol WatchLink: AnyObject {
             isServing = false
             model.isWatchInUse = false
         }
+        lastRecordingState = model.video.state
         let waiter = ChangeWaiter()
         await withTaskCancellationHandler {
             // Nothing suspends between the check and the wait, so a cancellation always ends the
             // wait (``ChangeWaiter/expire()``).
             while !waiter.isExpired {
                 let status = self.status
-                if status != lastSentStatus, link.isWatchReachable { send(status) }
-                await waiter.waitForChange { [weak self] in self?.status == status }
+                let recording = model.video.state
+                if !sendRecordingEvent(to: recording), status != lastSentStatus, link.isWatchReachable { send(update()) }
+                await waiter.waitForChange { [weak self] in
+                    self?.status == status && self?.model.video.state == recording
+                }
             }
         } onCancel: {
             Task { @MainActor in waiter.expire() }
@@ -170,18 +189,91 @@ public protocol WatchLink: AnyObject {
         burstGuard.reachabilityChanged(isWatchReachable: link.isWatchReachable)
         model.isWatchInUse = isServing && link.isWatchReachable
         guard isServing, link.isWatchReachable else { return }
-        send(status)
+        send(update())
     }
 
-    /// Sends a status to the watch. It counts as sent at once, so a change that follows isn't
-    /// held back, and is sent again with the next change if delivery fails.
+    /// Plays a haptic on the watch now, for Try on Apple Watch in the Watch Haptics settings.
+    /// Does nothing while the watch app isn't reachable.
     ///
-    /// - Parameter status: The camera's status.
-    private func send(_ status: WatchStatus) {
+    /// - Parameter pattern: The haptic.
+    public func tryHaptic(_ pattern: WatchRecordingHaptics.Pattern) {
+        guard link.isWatchReachable else { return }
+        send(update(haptic: pattern))
+    }
+
+    /// An update with the camera's status now, and how long it has recorded while it records.
+    ///
+    /// - Parameters:
+    ///   - result: A new result, or `nil`.
+    ///   - unsignedReason: Why the result isn't signed, or `nil`.
+    ///   - haptic: The haptic to play, or `nil`.
+    /// - Returns: The update.
+    private func update(
+        result: WatchResult? = nil, unsignedReason: SignatureStatus.UnsignedReason? = nil,
+        haptic: WatchRecordingHaptics.Pattern? = nil
+    ) -> PhoneUpdate {
+        var seconds: Double?
+        if case .recording(let since) = model.video.state { seconds = (model.clock.now() - since) / .seconds(1) }
+        return PhoneUpdate(
+            status: status, result: result, unsignedReason: unsignedReason, recordingSeconds: seconds, haptic: haptic)
+    }
+
+    /// Records that the watch hears a status.
+    ///
+    /// - Parameter status: The status.
+    private func didTell(_ status: WatchStatus) {
         lastSentStatus = status
+        switch status {
+        case .startingRecording, .recording, .savingVideo: watchKnowsOfRecording = true
+        default: break
+        }
+    }
+
+    /// Tells the watch that a recording began or ended, with its haptic, whoever started it. When
+    /// the watch can't be reached, the end of a recording it was told of goes with the next reply;
+    /// the haptic doesn't, because it would come late.
+    ///
+    /// - Parameter state: The recording's state now.
+    /// - Returns: Whether an update with the status was sent.
+    private func sendRecordingEvent(to state: RecordingState) -> Bool {
+        defer { lastRecordingState = state }
+        guard
+            let event = WatchRecordingEvent(from: lastRecordingState, to: state, haptics: model.video.settings.watchHaptics)
+        else { return false }
+        if link.isWatchReachable {
+            send(update(result: event.result, unsignedReason: event.unsignedReason, haptic: event.haptic))
+            return true
+        }
+        if let result = event.result { keep(result, unsignedReason: event.unsignedReason) }
+        return false
+    }
+
+    /// Keeps the end of a recording the watch was told of for the next reply.
+    ///
+    /// - Parameters:
+    ///   - result: How it ended.
+    ///   - unsignedReason: Why it isn't signed, or `nil`.
+    private func keep(_ result: WatchResult, unsignedReason: SignatureStatus.UnsignedReason?) {
+        guard watchKnowsOfRecording else { return }
+        watchKnowsOfRecording = false
+        undeliveredResult = result
+        undeliveredUnsignedReason = unsignedReason
+    }
+
+    /// Sends an update to the watch. Its status counts as sent at once, so a change that follows
+    /// isn't held back, and is sent again with the next change if delivery fails. A result that
+    /// isn't delivered is kept for the next reply.
+    ///
+    /// - Parameter update: The update.
+    private func send(_ update: PhoneUpdate) {
+        didTell(update.status)
         Task {
-            let delivered = await link.send(WatchMessageCoding.encode(PhoneUpdate(status: status)))
-            if !delivered, lastSentStatus == status { lastSentStatus = nil }
+            guard await link.send(WatchMessageCoding.encode(update)) else {
+                if lastSentStatus == update.status { lastSentStatus = nil }
+                if let result = update.result { keep(result, unsignedReason: update.unsignedReason) }
+                return
+            }
+            if update.result != nil { watchKnowsOfRecording = false }
         }
     }
 
@@ -229,6 +321,23 @@ public protocol WatchLink: AnyObject {
         case .stopBurst:
             if model.drive.burstProgress != nil { await model.send(.drive(.stopBurst)) }
             return nil
+        case .startRecording(let delay):
+            await model.resumeFromIdlePause(by: .watchRequest)
+            if let refusal = WatchResult(refusingRecording: status) { return refusal }
+            undeliveredResult = nil
+            undeliveredUnsignedReason = nil
+            Task {
+                // A recording that starts, or fails to, is told by its state (``sendStatusChanges()``).
+                switch await model.startRecording(afterSeconds: delay.seconds) {
+                case .started, .failed: break
+                case .cancelled: await deliver(.recordingCancelled, unsignedReason: nil)
+                case .refused: await deliver(.notRecorded, unsignedReason: nil)
+                }
+            }
+            return nil
+        case .stopRecording:
+            await model.send(.video(.stopRecording))
+            return nil
         }
     }
 
@@ -267,10 +376,9 @@ public protocol WatchLink: AnyObject {
     ///   - result: How the photo ended.
     ///   - unsignedReason: Why its photos aren't all signed, or `nil`.
     private func deliver(_ result: WatchResult, unsignedReason: SignatureStatus.UnsignedReason?) async {
-        let status = self.status
-        let message = WatchMessageCoding.encode(PhoneUpdate(status: status, result: result, unsignedReason: unsignedReason))
-        if link.isWatchReachable, await link.send(message) {
-            lastSentStatus = status
+        let update = update(result: result, unsignedReason: unsignedReason)
+        if link.isWatchReachable, await link.send(WatchMessageCoding.encode(update)) {
+            didTell(update.status)
         } else {
             undeliveredResult = result
             undeliveredUnsignedReason = unsignedReason
@@ -285,6 +393,6 @@ public protocol WatchLink: AnyObject {
             undeliveredResult = nil
             undeliveredUnsignedReason = nil
         }
-        return PhoneUpdate(status: status, result: undeliveredResult, unsignedReason: undeliveredUnsignedReason)
+        return update(result: undeliveredResult, unsignedReason: undeliveredUnsignedReason)
     }
 }

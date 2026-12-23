@@ -30,6 +30,14 @@ public enum WatchCommand: Equatable, Codable, Sendable {
     /// Stops the running burst after the photo being taken, as the phone's Stop does. Every photo
     /// already taken is saved.
     case stopBurst
+
+    /// Starts a recording on the phone, as its record button does, after the delay, counted down
+    /// by the phone's self-timer (issue #22). Answered only while the phone's camera is in Video
+    /// (``WatchStatus/videoReady(_:)``); it never changes the mode.
+    case startRecording(delay: WatchDelay)
+
+    /// Stops the recording, as the phone's record button does. What was recorded is saved.
+    case stopRecording
 }
 
 /// The delays the watch offers before the photo: none, or the self-timer's 3 and 10 seconds
@@ -81,7 +89,26 @@ public enum WatchStatus: Equatable, Codable, Sendable {
     /// A photo or series is being taken or saved. Keep the shutter disabled.
     case busy
 
-    /// The camera can't take a photo now. Say why, from the problem.
+    /// The camera is running in Video and a recording can start (issue #22). Show Start Recording,
+    /// or Start Time-lapse, enabled.
+    case videoReady(WatchVideoReady)
+
+    /// The self-timer runs before a recording. Show and announce the seconds left, and offer to
+    /// cancel.
+    case countingDownToRecording(secondsLeft: Int)
+
+    /// The camera was asked to record and hasn't confirmed it. Keep Start Recording disabled.
+    case startingRecording
+
+    /// The phone records. Show "REC" with the time, which the watch counts from
+    /// ``PhoneUpdate/recordingSeconds``, and offer Stop.
+    case recording(WatchRecording)
+
+    /// The recording stopped and is being finished, checked and saved. Keep Start Recording
+    /// disabled.
+    case savingVideo
+
+    /// The camera can't take a photo or record now. Say why, from the problem.
     case unavailable(WatchCameraProblem)
 }
 
@@ -154,6 +181,22 @@ public enum WatchResult: Equatable, Codable, Sendable {
     /// Nothing was taken because the camera can't take a photo now. Say why.
     case notTaken(WatchCameraProblem)
 
+    /// A recording was saved, whoever started and stopped it. Say "Saved and signed", or "Saved,
+    /// not signed", with its length.
+    case savedVideo(WatchVideoSummary)
+
+    /// A recording failed, or ended because its drive was disconnected. Say that it stopped and to
+    /// check the phone, which says what was kept; claim nothing about it.
+    case recordingStopped
+
+    /// No recording started: the camera wasn't ready in Video, or couldn't start. Say that nothing
+    /// was recorded.
+    case notRecorded
+
+    /// The countdown before a recording was cancelled, on the watch or on the phone. Say that
+    /// nothing was recorded.
+    case recordingCancelled
+
     /// The other app sent a message this version can't read, because the two apps are different
     /// versions. Say to update the app on both devices.
     case notUnderstood
@@ -225,6 +268,15 @@ public struct PhoneUpdate: Equatable, Codable, Sendable {
     /// with and without it (``WatchMessageCoding/version`` is unchanged).
     public let unsignedReason: SignatureStatus.UnsignedReason?
 
+    /// How long the phone had recorded when it sent this, in seconds, while ``status`` is
+    /// ``WatchStatus/recording(_:)``; otherwise `nil`. The watch counts on from it, so no message
+    /// is sent each second.
+    public let recordingSeconds: Double?
+
+    /// The haptic the watch plays for this update, from the person's Watch Haptics settings, or
+    /// `nil` for none.
+    public let haptic: WatchRecordingHaptics.Pattern?
+
     /// Creates an update.
     ///
     /// - Parameters:
@@ -232,10 +284,18 @@ public struct PhoneUpdate: Equatable, Codable, Sendable {
     ///   - result: A new result, or `nil`.
     ///   - unsignedReason: Why the result's photos aren't all signed, or `nil` when they are or
     ///     there is no result.
-    public init(status: WatchStatus, result: WatchResult? = nil, unsignedReason: SignatureStatus.UnsignedReason? = nil) {
+    ///   - recordingSeconds: How long the phone has recorded, in seconds, or `nil` while it
+    ///     doesn't record.
+    ///   - haptic: The haptic to play, or `nil`.
+    public init(
+        status: WatchStatus, result: WatchResult? = nil, unsignedReason: SignatureStatus.UnsignedReason? = nil,
+        recordingSeconds: Double? = nil, haptic: WatchRecordingHaptics.Pattern? = nil
+    ) {
         self.status = status
         self.result = result
         self.unsignedReason = unsignedReason
+        self.recordingSeconds = recordingSeconds
+        self.haptic = haptic
     }
 }
 
@@ -251,6 +311,10 @@ public enum WatchMessageCoding {
     /// The protocol version both apps must share. Increase it when a message changes in a way an
     /// older app can't read. Version 2 adds Start Burst and Stop, and the burst's statuses and
     /// summary (issue #181); a phone and a watch of versions 1 and 2 say to update both apps.
+    ///
+    /// Video's commands, statuses and results (issue #22) didn't increase it, so photos still work
+    /// between apps with and without Video. An app without it can't read them and says to update
+    /// both apps, and a phone without it never reports a status that offers them.
     public static let version = 2
 
     /// Encodes a command from the watch.
@@ -310,7 +374,7 @@ public enum WatchMessageCoding {
     private static func encode<Body: Codable>(_ envelope: Envelope<Body>) -> Data {
         // The message types hold only enums, integers, Booleans and finite numbers, which
         // JSONEncoder always encodes, so this can't fail. A burst's seconds and rate come from
-        // durations of photos taken, so they are finite.
+        // durations of photos taken, and a recording's from the clock, so they are finite.
         try! JSONEncoder().encode(envelope)
     }
 

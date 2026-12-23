@@ -546,6 +546,8 @@ struct CameraReadyView: View {
         // Open Light Meter from Siri and Shortcuts, and the Light Meter control (issue #390). Also
         // when the camera first appears, for a request that opened the app.
         .onChange(of: ScreenRequest.shared.wantsLightMeter, initial: true) { openRequestedLightMeter() }
+        // The Open nope. in Video control (issue #22), in the same way.
+        .modifier(FollowsVideoRequest(video: model.video, settings: settings, showCamera: showCameraForRequest))
         // The Quick Start guide, from its invitation card (issue #117).
         .guideSheet(isPresented: $showsGuide, lenses: lenses)
         .onChange(of: presentsOwnSheet) { _, isPresenting in presentsSheet(isPresenting) }
@@ -1763,10 +1765,17 @@ struct CameraReadyView: View {
     /// goes on, as it does when the page is opened from Q.
     private func openRequestedLightMeter() {
         guard ScreenRequest.shared.takeLightMeterRequest(hasReadings: model.manual.isSupported) else { return }
+        showCameraForRequest()
+        showsLightMeter = true
+    }
+
+    /// Shows the camera for a request from outside the app: what else is open over it closes, a
+    /// camera paused for being idle starts again, and a dimmed screen brightens.
+    private func showCameraForRequest() {
         closeSettings()
         closeOwnSheets()
+        showsLightMeter = false
         seriesScreenKeeper?.brighten()
-        showsLightMeter = true
         Task {
             await model.send(.resumeCamera)
             if model.comparison.isPresented { await model.send(.comparison(.close)) }

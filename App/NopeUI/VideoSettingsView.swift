@@ -179,6 +179,8 @@ struct VideoSettingsView: View {
             toggle(id, \.showsTimecode, explanation: VideoTimecodeText.showTimecodeExplanation)
         case .videoRedFrame:
             toggle(id, \.showsRedFrame, explanation: VideoSettingsText.redFrameExplanation)
+        case .videoWatchHaptics:
+            SettingsPageRow(page: .videoWatchHaptics, value: WatchHapticsText.value(isOn: settings.video.watchHaptics.isOn))
         default:
             EmptyView()
         }

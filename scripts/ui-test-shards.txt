@@ -656,6 +656,7 @@
 9 - ShortcutUITests/testARequestWithADelayCountsDownThenSaysThePhotoWasSaved 20 -
 8 - ShortcutUITests/testARequestWithoutCameraAccessSaysWhy 9 -
 5 - ShortcutUITests/testApplyPresetSaysWhatChangedAndCanBeUndone 18 -
+4 - ShortcutUITests/testSetCameraModeAndStartRecordingRecord 20e -
 8 - ShortcutUITests/testSwitchingLensesDuringASeriesSaysTheLensDidNotChange 12 -
 6 - ShortcutUITests/testSwitchingLensesSaysWhichCamera 10 -
 6 - NopeAppUITests/testNothingIsLeftAfterAFailedSave 18 -

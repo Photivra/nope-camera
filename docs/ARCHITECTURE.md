@@ -644,8 +644,8 @@ from Settings. `SetFastShutterIntent` and `SetFaceDetectionIntent` change only s
 (`NopeSettings.setFastShutter(_:)`, `setFollowsFaces(_:)`), as `SetNightModeIntent` does, so they
 run without opening the app. None of them changes a manual value. App Shortcuts allows ten per
 app, all used by capture and eyes-free actions (photo, bracket, open, lens, light, interval and
-night mode), Help, Quick Start and the Light Meter, so these settings, which are set rather than used while shooting, are Shortcuts
-actions that a person can still run by voice through a shortcut they name. Requests that need the
+night mode), Help, the Light Meter and Start Recording (in Quick Start's place since 1.3.0, issue #22), so
+these settings, which are set rather than used while shooting, are Shortcuts actions that a person can still run by voice through a shortcut they name. Requests that need the
 camera open the app, because the camera, the light and a series run only in the foreground
 (AGENTS.md, "Battery"). Turning the light off and stopping a series don't open the app: without
 a camera screen serving the inbox (`ShortcutInbox.isServed`) nothing is running, so they end at
@@ -665,6 +665,11 @@ app and the control extension (`App/Shared`), as Apple requires for a control th
 runs in the app and makes the same request through `LightMeterControlActions`. On a locked device it
 asks to unlock (`authenticationPolicy`): the Lock Screen camera can't be opened at the meter, for the
 reason below.
+
+The "Open nope. in Video" control (`VideoControl`, issue #22) is built the same way:
+`OpenVideoControlIntent` makes the request `ScreenRequest.wantsVideo`, which the ready camera takes
+(`FollowsVideoRequest`). It changes the camera to Video and never starts a recording, so a press in a
+pocket records nothing; with the camera set to Photo Only an alert says where to change that.
 
 Siri on a locked device: the app's intents can't take a photo without unlocking. A request that
 opens the app needs the device unlocked (iOS asks first), and the camera only runs in the
@@ -870,6 +875,13 @@ later. The server follows `watchStatus` with Observation and sends each change w
 app is reachable; a result the watch missed comes with its next reply. While no camera screen is
 shown (the app in the background, or launched in the background by a watch message), the reply
 says the camera isn't running.
+
+In Video (issue #22) the same link carries two more commands, start and stop recording, and status
+values for ready, starting, recording and saving. The phone sends when the recording started, as time
+already elapsed, and the watch counts on from there, so no message is sent each second. A recording's
+`WatchResult` holds its length and how it was signed. The person's Watch Haptics travel with the
+events they belong to, and the watch plays the system pattern; Try on Apple Watch sends one pattern
+(`WatchHapticTrial`), and only while the watch app is reachable.
 
 On the watch, `WatchSessionLink` (in `NopeWatchLink`) is the WatchConnectivity adapter, and `RemoteShutterView` the
 only screen: the status and result lines (symbol and words; teal for a verified fact, amber for a
@@ -1201,6 +1213,11 @@ saved or signed, and how much of the signing is done.
 The app passes `VideoConfig.options`, the metadata options and the saver in `NopeApp.makeModel()`, and
 `FollowsVideoSettings` sends the person's settings to the camera. The Lock Screen camera passes
 neither, so it has no Video.
+
+Siri and Shortcuts (`App/NopeApp/Intents/VideoIntents.swift`) send `ShortcutRequest`s for Start
+Recording, Stop Recording and Set Camera Mode through the inbox photos use; Start Recording doesn't
+leave Photo by itself. Set Sound and Set Video Option change stored settings. All go through Assistant
+Access.
 
 Settings › Video (`VideoSettingsView`) draws the groups and rows of `VideoSettingsRows`
 (`App/NopeUI/Logic/`), whose comment says how to add a row. What each row offers comes from

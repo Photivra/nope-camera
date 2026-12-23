@@ -16,7 +16,7 @@ final class ShortcutUITests: XCTestCase {
 
     /// Launches the app with a simulated camera and a request (`SimulatedShortcut`).
     @MainActor
-    func launch(_ scenario: String, request: String) -> XCUIApplication {
+    func launch(_ scenario: String, request: String, extraArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         // Signing on (off by default, issue #80), so Siri's answers about signed photos show.
         // Assistant Access on with no question (off by default, issue #82), so each request runs
@@ -24,7 +24,7 @@ final class ShortcutUITests: XCTestCase {
         app.launchArguments = [
             "-NopeSimulatedCamera", scenario, "-NopeSimulatedShortcut", request, "-NopeSimulatedSigning",
             "-NopeSettings.assistantAccess", "YES", "-NopeSettings.assistantAsk", "never",
-        ]
+        ] + extraArguments
         app.launchAfterThePreviousRunExits()
         return app
     }

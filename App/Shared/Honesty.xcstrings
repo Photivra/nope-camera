@@ -280,6 +280,74 @@
     "Interval series stopped: storage is full. Photos saved: %lld" : {
       "comment" : "Live Activity when interval shooting stopped before a photo that might not fit in the free storage (Check Storage Before Each Photo). The number is how many photos were saved. The same text as the camera's interval card. Must not claim more than the English.",
       "extractionState" : "manual"
+    },
+    "Timer started, %lld seconds. nope. starts recording when it ends." : {
+      "comment" : "Siri's answer when a video was asked for with a delay longer than Siri waits: the self-timer started. The number is the delay in seconds, more than 10. Draft for the Honesty review. Must not claim more than the English: nothing is recorded yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timer started, %lld seconds. Photivra Nope Camera starts recording when it ends."
+          }
+        }
+      }
+    },
+    "Recording didn't start. nope. shows why." : {
+      "comment" : "Siri's answer when nope. couldn't start recording a video. Draft for the Honesty review.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recording didn't start. Photivra Nope Camera shows why."
+          }
+        }
+      }
+    },
+    "The timer was canceled. Nothing was recorded." : {
+      "comment" : "Siri's answer when the self-timer before a video was canceled. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "The video wasn't saved. nope. shows why." : {
+      "comment" : "Siri's answer when a video was recorded but couldn't be saved. Draft for the Honesty review.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The video wasn't saved. Photivra Nope Camera shows why."
+          }
+        }
+      }
+    },
+    "nope. is still saving the video." : {
+      "comment" : "Siri's answer when a recording has stopped and its video isn't saved yet. Draft for the Honesty review. Must not claim that it was saved.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photivra Nope Camera is still saving the video."
+          }
+        }
+      }
+    },
+    "Video saved, not signed." : {
+      "comment" : "Siri's answer after a video was saved without a signature although signing is on: signing failed (issue #22, string VT80). Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "Video saved, no sound. Open the app to allow the microphone." : {
+      "comment" : "Siri's answer after a video was saved without sound because the app may not use the microphone (issue #22, string VT68). \"the app\" is Photivra Nope Camera.",
+      "extractionState" : "manual"
+    },
+    "Video saved, signed." : {
+      "comment" : "Siri's answer after a video was saved and signed with Content Credentials (issue #22, string VT80). Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "Video saved." : {
+      "comment" : "Siri's answer after a video was saved, with signing off (issue #22, string VT80).",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

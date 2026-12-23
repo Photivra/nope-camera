@@ -86,6 +86,21 @@ final class SimulatedPhone: PhoneLink {
         /// As ``burstOutOfReach``, and the phone is in reach again two seconds later, after the
         /// grace period: the phone ended the burst, and says why.
         case burstEndedByLostLink
+        /// The phone is in Video (issue #22): Start Recording records, with a delay after a
+        /// countdown, and Stop saves a signed video of 12 minutes and 4 seconds.
+        case video
+        /// As ``video``, without sound; the video isn't signed because signing is off.
+        case videoNoSound
+        /// As ``video``; signing failed.
+        case videoNotSigned
+        /// As ``video``, recording to an external drive; the recording stops on an error.
+        case videoDrive
+        /// As ``video``, with the phone in Night Mode.
+        case videoNight
+        /// As ``video``; Stop leaves the phone saving the video.
+        case videoSaving
+        /// The phone is in Video with Time-lapse on.
+        case timeLapse
     }
 
     /// The model, told of each change in reachability in the scenarios that lose the link.
@@ -96,6 +111,9 @@ final class SimulatedPhone: PhoneLink {
 
     /// Whether a burst runs, in the burst scenarios.
     private var isBurstRunning = false
+
+    /// Whether the phone records, in the video scenarios.
+    private var isRecording = false
 
     /// The scenario of this launch.
     let scenario: Scenario
@@ -145,7 +163,67 @@ final class SimulatedPhone: PhoneLink {
         }
         if scenario == .differentVersions { return Data(Self.unreadableReply.utf8) }
         if Self.burstScenarios.contains(scenario) { return WatchMessageCoding.encode(burstReply(to: command)) }
+        if Self.videoScenarios.contains(scenario) { return WatchMessageCoding.encode(videoReply(to: command)) }
         return WatchMessageCoding.encode(reply(to: command))
+    }
+
+    /// The scenarios in which the phone is in Video.
+    private static let videoScenarios: Set<Scenario> = [
+        .video, .videoNoSound, .videoNotSigned, .videoDrive, .videoNight, .videoSaving, .timeLapse,
+    ]
+
+    /// The length of the simulated recording, in seconds: 12 minutes and 4 seconds.
+    private static let recordedSeconds: Double = 724
+
+    /// The reply to a command in Video.
+    ///
+    /// - Parameter command: The command.
+    /// - Returns: The update.
+    private func videoReply(to command: WatchCommand) -> PhoneUpdate {
+        let ready = WatchStatus.videoReady(
+            WatchVideoReady(recordsSound: scenario != .videoNoSound, isTimeLapse: scenario == .timeLapse))
+        switch command {
+        case .startRecording(let delay) where delay != .none:
+            return PhoneUpdate(status: .countingDownToRecording(secondsLeft: delay.seconds))
+        case .startRecording:
+            isRecording = true
+            return recordingUpdate(haptic: .start)
+        case .stopRecording:
+            isRecording = false
+            return switch scenario {
+            case .videoSaving: PhoneUpdate(status: .savingVideo)
+            case .videoDrive: PhoneUpdate(status: ready, result: .recordingStopped, haptic: .error)
+            default: videoResult(status: ready)
+            }
+        case .cancelTimer:
+            return PhoneUpdate(status: ready, result: .recordingCancelled)
+        case .requestStatus, .takePhoto, .startBurst, .stopBurst:
+            return isRecording ? recordingUpdate(haptic: nil) : PhoneUpdate(status: ready)
+        }
+    }
+
+    /// The phone records, 12 minutes and 4 seconds in.
+    ///
+    /// - Parameter haptic: The haptic to play, or `nil`.
+    /// - Returns: The update.
+    private func recordingUpdate(haptic: WatchRecordingHaptics.Pattern?) -> PhoneUpdate {
+        let recording = WatchRecording(isOnDrive: scenario == .videoDrive, isNightMode: scenario == .videoNight)
+        return PhoneUpdate(status: .recording(recording), recordingSeconds: Self.recordedSeconds, haptic: haptic)
+    }
+
+    /// The simulated recording, saved.
+    ///
+    /// - Parameter status: The camera's status after it.
+    /// - Returns: The update with the result.
+    private func videoResult(status: WatchStatus) -> PhoneUpdate {
+        let reason: SignatureStatus.UnsignedReason? =
+            switch scenario {
+            case .videoNotSigned: .failed
+            case .videoNoSound: .turnedOff
+            default: nil
+            }
+        let summary = WatchVideoSummary(seconds: Self.recordedSeconds, isSigned: reason == nil)
+        return PhoneUpdate(status: status, result: .savedVideo(summary), unsignedReason: reason, haptic: .stop)
     }
 
     /// The scenarios in which the phone is in Burst.
@@ -185,7 +263,7 @@ final class SimulatedPhone: PhoneLink {
             return burstResult(endedByLostLink: true)
         case .requestStatus where isBurstRunning:
             return PhoneUpdate(status: .burstRunning(count: Self.burstCount))
-        case .requestStatus, .takePhoto:
+        case .requestStatus, .takePhoto, .startRecording, .stopRecording:
             return PhoneUpdate(status: .burstReady)
         }
     }

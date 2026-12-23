@@ -125,7 +125,11 @@ struct NopeApp: App {
         AppDependencyManager.shared.add(dependency: assistantGate)
         // The Light Meter control opens the page in this app (issue #390).
         LightMeterControlActions.open = { ScreenRequest.shared.requestLightMeter() }
+        // The Open in Video control (issue #22).
+        VideoControlActions.open = { ScreenRequest.shared.requestVideo() }
         _ = Self.settingsSync
+        // The watch's recording screen is red on black in Night Mode (issue #22).
+        Self.watchSession.isNightModeOn = { settings.isNightModeOn }
         Self.watchSession.activate()
         // Leave less behind (issue #135): delete what an earlier run left in the temporary
         // folders, before the camera starts. Debug builds read the container scan first
@@ -518,6 +522,7 @@ struct NopeApp: App {
             .task { await Self.watchSession.serve(model: model, inbox: Self.shortcuts) }
             // The burst card says when the phone ended a watch burst for a lost link (string 168).
             .environment(\.watchBurstGuard, Self.watchSession.burstGuard)
+            .environment(\.watchHapticTrial, Self.watchSession.isSupported ? Self.watchSession.hapticTrial : nil)
             #if DEBUG
             // UI tests only: `-NopeSimulatedShortcut <seconds>` sends a Take Photo request.
             .task { await SimulatedShortcut.run(with: Self.shortcuts, gate: Self.assistantGate) }

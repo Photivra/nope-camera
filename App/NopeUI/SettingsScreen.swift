@@ -104,6 +104,10 @@ public struct SettingsScreen: View {
     /// Whether to offer the Live Activity switch.
     @Environment(\.offersLiveActivity) private var offersLiveActivity
 
+    /// Plays haptics on the Apple Watch, or `nil` where none can be paired, which has no Watch
+    /// Haptics.
+    @Environment(\.watchHapticTrial) private var watchHapticTrial
+
     /// Whether to offer Keep Screen On: not in the Lock Screen camera.
     @Environment(\.offersKeepScreenOn) private var offersKeepScreenOn
 
@@ -215,7 +219,7 @@ public struct SettingsScreen: View {
             offersPictureStyles: pictureStyles != nil,
             hasPictureStyles: !(pictureStyles?.library.styles.isEmpty ?? true)
         )
-        .withVideo(camera?.videoChoices(settings.video))
+        .withVideo(camera?.videoChoices(settings.video), canPairAppleWatch: watchHapticTrial != nil)
     }
 
     /// The list or the search results, in the navigation stack.
@@ -404,6 +408,8 @@ public struct SettingsScreen: View {
             if let viewfinderTables {
                 ViewfinderLookSettingsView(settings: settings, tables: viewfinderTables)
             }
+        case .videoWatchHaptics:
+            WatchHapticsSettingsView(settings: settings)
         case .overlays:
             OverlaySettingsView(settings: settings)
         case .accessibility:

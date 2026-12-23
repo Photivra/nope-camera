@@ -116,6 +116,11 @@ public final class VideoModel {
     /// The save in progress, which the camera's next event doesn't wait for.
     @ObservationIgnored var save: Task<Void, Never>?
 
+    /// Whether the microphone question waits, because Siri, Shortcuts or the watch changed
+    /// something while it hadn't been answered: they never raise the system's alert (decision V20).
+    /// Ends when the person changes the mode or comes back to the app, which then asks.
+    @ObservationIgnored var defersMicrophoneQuestion = false
+
     /// The seconds there was room for when the recording started, or `nil` when unknown.
     var secondsLeftAtStart: Double?
 

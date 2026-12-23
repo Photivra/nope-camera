@@ -1,6 +1,7 @@
 // Requests from outside the camera screen to open Help, Quick Start or the Light Meter: the Help
 // menu's command, the Open Help and Open Quick Start actions for Siri and Shortcuts (issue #195),
-// the Open Light Meter action and the Light Meter control (issue #390), and .cube files another
+// the Open Light Meter action and the Light Meter control (issue #390), the control that opens the
+// camera in Video (issue #22), and .cube files another
 // app opens in this one (issue #362). App logic under the coverage gate (App/NopeUI/Logic/).
 
 import Foundation
@@ -30,6 +31,10 @@ public final class ScreenRequest {
     /// `true` while the camera starts, or while camera access is asked for, and the ready camera
     /// then opens the page.
     public private(set) var wantsLightMeter = false
+
+    /// Whether the camera was asked to open in Video and hasn't yet (issue #22). It stays `true`
+    /// while the camera starts, as ``wantsLightMeter`` does.
+    public private(set) var wantsVideo = false
 
     /// How many times another app opened `.cube` files in this one (issue #362).
     public private(set) var pictureStylesCount = 0
@@ -66,6 +71,12 @@ public final class ScreenRequest {
     /// Asks the ready camera to open the Light Meter, now or as soon as it is shown.
     public func requestLightMeter() {
         wantsLightMeter = true
+    }
+
+    /// Asks the ready camera to change to Video, now or as soon as it is shown. It never starts a
+    /// recording.
+    public func requestVideo() {
+        wantsVideo = true
     }
 
     /// Asks the camera screen to open Picture Styles and import a file another app opened in this
@@ -142,5 +153,28 @@ public final class ScreenRequest {
         guard wantsLightMeter else { return false }
         wantsLightMeter = false
         return hasReadings
+    }
+
+    /// What the camera does with a request for Video.
+    enum VideoRequest: Equatable {
+        /// Change to Video.
+        case open
+        /// The person set the camera to Photo Only: say so, and where to change it (string VT92).
+        case isPhotoOnly
+        /// Nothing: Video wasn't asked for, or this device can't record it.
+        case none
+    }
+
+    /// Takes the request for Video, so it is followed once.
+    ///
+    /// - Parameters:
+    ///   - isAvailable: Whether the camera records video (`VideoModel.isAvailable`).
+    ///   - offer: What the person lets the camera offer.
+    /// - Returns: What to do now.
+    func takeVideoRequest(isAvailable: Bool, offer: CameraModeOffer) -> VideoRequest {
+        guard wantsVideo else { return .none }
+        wantsVideo = false
+        guard isAvailable else { return .none }
+        return offer.allows(.video) ? .open : .isPhotoOnly
     }
 }

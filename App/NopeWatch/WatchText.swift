@@ -63,6 +63,19 @@ enum WatchText {
             StatusLine(
                 text: String(localized: "Saving \(count) photos…", comment: "Watch status after a burst stopped, while the phone saves its photos. The number is the phone's count of the burst's photos. Draft wording for the Honesty review."),
                 symbol: "hourglass", tone: .plain)
+        case .videoReady(let video): videoReady(video)
+        case .countingDownToRecording(let seconds):
+            StatusLine(text: recordingCountdown(seconds), symbol: "timer", tone: .plain)
+        case .startingRecording:
+            StatusLine(
+                text: String(localized: "Starting…", comment: "Watch status between Start Recording and the start of the recording on the phone, a moment."),
+                symbol: "hourglass", tone: .plain)
+        case .recording:
+            StatusLine(text: rec, symbol: "record.circle", tone: .plain)
+        case .savingVideo:
+            StatusLine(
+                text: String(localized: "Saving video…", comment: "Watch status after a recording stopped, while the phone checks and saves the video (string VT71)."),
+                symbol: "hourglass", tone: .plain)
         case .waiting:
             StatusLine(
                 text: String(localized: "Taking photo…", comment: "Watch status: the phone is taking or saving a photo."),
@@ -72,6 +85,69 @@ enum WatchText {
         case .otherVersion:
             warning(String(localized: "Update the app on your phone and watch", comment: "Watch warning: the phone and watch apps are different versions, so they can't work together until both are updated."))
         }
+    }
+
+    /// The status line while the camera is ready in Video (docs/design/release-1.3-ux.md, section 9).
+    ///
+    /// - Parameter video: What the next recording is.
+    /// - Returns: The line.
+    private static func videoReady(_ video: WatchVideoReady) -> StatusLine {
+        if video.isTimeLapse {
+            return StatusLine(
+                text: String(localized: "Camera ready · Time-lapse", comment: "Watch status: the phone's camera is in Video with Time-lapse on and can start recording."),
+                symbol: "timelapse", tone: .plain)
+        }
+        return StatusLine(
+            text: video.recordsSound
+                ? String(localized: "Camera ready · Video", comment: "Watch status: the phone's camera is in Video and can start recording.")
+                : String(localized: "Camera ready · Video, no sound", comment: "Watch status: the phone's camera is in Video and can start recording; the video will have no sound, because Sound is off or the app may not use the microphone."),
+            symbol: "video", tone: .plain)
+    }
+
+    /// The warning after a recording that ended on an error (string VT36), until it was seen.
+    static var recordingStopped: StatusLine {
+        warning(words(for: .recordingStopped))
+    }
+
+    /// "REC" (string VT34), on the red screen while the phone records.
+    static var rec: String {
+        String(localized: "REC", comment: "Watch, large on the red screen while the phone records a video: the usual short mark for recording on cameras (string VT34). Keep it very short.")
+    }
+
+    /// "Drive", under the time of a recording that is written to an external drive.
+    static var drive: String {
+        String(localized: "Drive", comment: "Watch, under the time while the phone records a video to an external drive.")
+    }
+
+    /// The red screen as VoiceOver reads it, "Recording, 12 minutes, 4 seconds", then "Drive".
+    ///
+    /// - Parameters:
+    ///   - elapsed: How long the phone has recorded.
+    ///   - isOnDrive: Whether it records to an external drive.
+    /// - Returns: The words.
+    static func spokenRecording(_ elapsed: Duration, isOnDrive: Bool) -> String {
+        let time = elapsed.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))
+        return isOnDrive
+            ? String(localized: "Recording to a drive, \(time)", comment: "VoiceOver on the watch while the phone records a video to an external drive. The placeholder is the elapsed time, such as \"12 minutes, 4 seconds\".")
+            : String(localized: "Recording, \(time)", comment: "VoiceOver on the watch while the phone records a video. The placeholder is the elapsed time, such as \"12 minutes, 4 seconds\".")
+    }
+
+    /// The elapsed time on the red screen, such as "0:12:04".
+    ///
+    /// - Parameter elapsed: How long the phone has recorded.
+    /// - Returns: Hours, minutes and seconds.
+    static func recordingTime(_ elapsed: Duration) -> String {
+        elapsed.formatted(.time(pattern: .hourMinuteSecond))
+    }
+
+    /// The elapsed time with the wrist down, in whole minutes, such as "12 min": the seconds aren't
+    /// updated then.
+    ///
+    /// - Parameter elapsed: How long the phone has recorded.
+    /// - Returns: The minutes.
+    static func recordingMinutes(_ elapsed: Duration) -> String {
+        Duration.seconds(elapsed.components.seconds / 60 * 60)
+            .formatted(.units(allowed: [.minutes], width: .abbreviated))
     }
 
     /// The count of a running burst under the status line, such as "12 photos": the phone's count.
@@ -100,7 +176,7 @@ enum WatchText {
         case .burstReady where delay != .none:
             String(localized: "Burst after \(spokenDuration(delay.seconds)). Tap Stop to end.", comment: "Watch instruction in Burst with a delay set: the burst starts after the delay, such as \"10 seconds\", and runs until Stop.")
         case .connecting, .ready, .burstReady, .countingDown, .countingDownToBurst, .burstRunning, .burstSaving, .waiting,
-            .otherVersion:
+            .videoReady, .countingDownToRecording, .startingRecording, .recording, .savingVideo, .otherVersion:
             nil
         }
     }
@@ -150,17 +226,26 @@ enum WatchText {
         case .takePhoto: String(localized: "Take Photo", comment: "Watch button that takes a photo with the phone's camera.")
         case .startBurst: String(localized: "Start Burst", comment: "Watch button in Burst that starts a burst on the phone, which runs until Stop.")
         case .stopBurst: String(localized: "Stop", comment: "Watch button that stops the burst running on the phone. VoiceOver reads it as \"Stop Burst\".")
-        case .cancelTimer: String(localized: "Cancel Timer", comment: "Watch button that stops the phone's self-timer countdown, so no photo is taken.")
+        case .startRecording: String(localized: "Start Recording", comment: "Watch button in Video that starts recording a video on the phone, which runs until Stop (string VT76).")
+        case .startTimeLapse: String(localized: "Start Time-lapse", comment: "Watch button in Video with Time-lapse on: starts recording a time-lapse on the phone, which runs until Stop (string VT78).")
+        case .stopRecording: String(localized: "Stop recording: Stop", defaultValue: "Stop", comment: "Watch button that stops the video recording on the phone (string VT77). VoiceOver reads it as \"Stop Recording\".")
+        case .cancelTimer: String(localized: "Cancel Timer", comment: "Watch button that stops the phone's self-timer countdown, so no photo is taken and no video is recorded.")
         }
     }
 
-    /// The main button's VoiceOver name, where it says more than the label: "Stop Burst".
+    /// The main button's VoiceOver name, where it says more than the label: "Stop Burst" and "Stop
+    /// Recording".
     ///
     /// - Parameter action: What the button does.
     /// - Returns: The words.
     static func spokenLabel(for action: WatchRemote.MainAction) -> String {
-        guard action == .stopBurst else { return label(for: action) }
-        return String(localized: "Stop Burst", comment: "VoiceOver name of the watch's Stop button while a burst runs on the phone.")
+        switch action {
+        case .stopBurst:
+            String(localized: "Stop Burst", comment: "VoiceOver name of the watch's Stop button while a burst runs on the phone.")
+        case .stopRecording:
+            String(localized: "Stop Recording", comment: "VoiceOver name of the watch's Stop button while the phone records a video.")
+        case .takePhoto, .startBurst, .startRecording, .startTimeLapse, .cancelTimer: label(for: action)
+        }
     }
 
     /// The main button's SF Symbol.
@@ -170,7 +255,9 @@ enum WatchText {
     static func symbol(for action: WatchRemote.MainAction) -> String {
         switch action {
         case .takePhoto, .startBurst: "camera.circle.fill"
-        case .stopBurst: "stop.fill"
+        case .stopBurst, .stopRecording: "stop.fill"
+        case .startRecording: "record.circle"
+        case .startTimeLapse: "timelapse"
         case .cancelTimer: "xmark.circle.fill"
         }
     }
@@ -192,6 +279,14 @@ enum WatchText {
     /// - Returns: The words.
     static func burstCountdown(_ seconds: Int) -> String {
         String(localized: "Burst in \(spokenDuration(seconds))", comment: "Watch status while the phone's self-timer counts down before a burst. The placeholder is a duration such as \"7 seconds\".")
+    }
+
+    /// The countdown before a recording the watch started, "Recording in 3 seconds".
+    ///
+    /// - Parameter seconds: The seconds left.
+    /// - Returns: The words.
+    static func recordingCountdown(_ seconds: Int) -> String {
+        String(localized: "Recording in \(spokenDuration(seconds))", comment: "Watch status while the phone's self-timer counts down before a video recording. The placeholder is a duration such as \"3 seconds\".")
     }
 
     /// A number of seconds in words, such as "3 seconds", from the system's formatter.
@@ -238,10 +333,14 @@ enum WatchText {
     /// - Returns: The words.
     static func words(for result: WatchResult) -> String {
         switch result {
-        case .saved(isSigned: true):
-            String(localized: "Saved and signed", comment: "Watch result: the photo was saved to Photos on the phone and signed with Content Credentials.")
-        case .saved(isSigned: false):
-            String(localized: "Saved, not signed", comment: "Watch result: the photo was saved on the phone but isn't signed with Content Credentials.")
+        case .saved(let isSigned): saved(isSigned: isSigned)
+        case .savedVideo(let summary): saved(isSigned: summary.isSigned)
+        case .recordingStopped:
+            String(localized: "Recording stopped. Check your iPhone.", comment: "Watch warning: a video recording on the phone ended on an error, for example because the drive was disconnected or the storage is full; the phone says what happened (string VT36). iPhone is Apple's name. Must not say whether a video was saved.")
+        case .notRecorded:
+            String(localized: "Nothing recorded.", comment: "Watch result: the phone could not start recording a video; the phone shows why. Draft wording for the Honesty review.")
+        case .recordingCancelled:
+            String(localized: "Timer canceled. Nothing recorded.", comment: "Watch result: the self-timer was canceled, so no video was recorded.")
         case .savedSeveral(allSigned: true):
             photosSavedAndSigned
         case .savedSeveral(allSigned: false):
@@ -263,6 +362,24 @@ enum WatchText {
         case .notUnderstood:
             status(for: .otherVersion).text
         }
+    }
+
+    /// "Saved and signed" or "Saved, not signed": one photo, or a video.
+    ///
+    /// - Parameter isSigned: Whether it is signed.
+    /// - Returns: The words.
+    private static func saved(isSigned: Bool) -> String {
+        isSigned
+            ? String(localized: "Saved and signed", comment: "Watch result: the photo or video was saved by the phone and signed with Content Credentials.")
+            : String(localized: "Saved, not signed", comment: "Watch result: the photo or video was saved by the phone but isn't signed with Content Credentials.")
+    }
+
+    /// Whether a result is about a video, which is then named "Video" instead of "Last photo".
+    ///
+    /// - Parameter result: The result.
+    /// - Returns: `true` for a recording's result.
+    static func isVideo(_ result: WatchResult) -> Bool {
+        result.endsRecording || result == .notRecorded || result == .recordingCancelled
     }
 
     /// "Photos saved and signed": a bracket or a burst, every photo signed.
@@ -340,6 +457,9 @@ enum WatchText {
     /// - Returns: The words.
     static func spokenLastResult(_ result: WatchResult, burst: WatchBurstSummary?, age: WatchRemote.ResultAge) -> String {
         let words = spokenWords(for: result)
+        if isVideo(result) {
+            return String(localized: "Video, \(ago(age, isSpelledOut: true)), \(words)", comment: "VoiceOver name of the watch's last result after a video: its age, such as \"2 minutes ago\" or \"Just now\", and the result, such as \"Saved and signed\".")
+        }
         switch (burst, age) {
         case (nil, .justNow):
             return String(localized: "Last photo, just now, \(words)", comment: "VoiceOver name of the watch's last result under a minute old. The placeholder is the result, such as \"Saved and signed\".")
@@ -352,12 +472,20 @@ enum WatchText {
         }
     }
 
-    /// The last result row's title at the largest text sizes: "Last photo" or "Last burst".
+    /// "Video": the last result is a video's.
+    static var video: String {
+        String(localized: "Video", comment: "Watch, the last result: it is a video, not a photo.")
+    }
+
+    /// The last result row's title at the largest text sizes: "Last photo", "Last burst" or "Video".
     ///
-    /// - Parameter isBurst: Whether the result is a burst's.
+    /// - Parameters:
+    ///   - isBurst: Whether the result is a burst's.
+    ///   - isVideo: Whether the result is a video's.
     /// - Returns: The words.
-    static func lastResultRowTitle(isBurst: Bool) -> String {
-        isBurst
+    static func lastResultRowTitle(isBurst: Bool, isVideo: Bool) -> String {
+        if isVideo { return video }
+        return isBurst
             ? String(localized: "Last burst", comment: "Watch, at the largest text sizes: the title of the row with the last burst's result.")
             : String(localized: "Last photo", comment: "Watch, at the largest text sizes: the title of the row with the last photo's result.")
     }
@@ -398,7 +526,19 @@ enum WatchText {
         case .lostLink:
             String(localized: "The burst ended because the watch lost its connection.", comment: "Watch, the Last Burst sheet: the phone ended the burst because the watch was out of reach for a short time. Draft wording for the Honesty review.")
         case .othersShownOnPhone: othersShownOnPhone
+        case .videoLength(let seconds): videoLength(seconds)
+        case .videoNotSigned:
+            String(localized: "Signing failed, so the video was saved without a signature.", comment: "Watch, the Last Photo sheet: signing was on and failed, so the video was saved unsigned. Draft wording for the Honesty review.")
         }
+    }
+
+    /// "Video · 12 minutes, 4 seconds": the video's length in the sheet, as the phone reported it.
+    ///
+    /// - Parameter seconds: The length.
+    /// - Returns: The words.
+    static func videoLength(_ seconds: Double) -> String {
+        let time = Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))
+        return String(localized: "Video · \(time)", comment: "Watch, the Last Photo sheet after a video: its length, such as \"12 minutes, 4 seconds\", from the phone.")
     }
 
     /// "Your iPhone shows why the others weren't." (string 516): the second line of a part-saved
@@ -453,6 +593,11 @@ enum WatchText {
     /// "Burst started": announced when a burst the watch started begins.
     static var burstStarted: String {
         String(localized: "Burst started", comment: "VoiceOver announcement on the watch when the burst it started begins on the phone.")
+    }
+
+    /// "Recording started.": announced when a recording begins on the phone.
+    static var recordingStarted: String {
+        String(localized: "Recording started.", comment: "VoiceOver announcement on the watch when a video recording begins on the phone.")
     }
 
     /// What VoiceOver announces when a result arrives: the result's words, or for a burst "Burst

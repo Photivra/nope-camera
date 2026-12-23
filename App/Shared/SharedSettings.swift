@@ -115,8 +115,8 @@ struct SystemLockScreenCopyHandOff: LockScreenCopyHandOff {
 /// (`NopeControlKindPrefix`, filled in from `NOPE_CONTROL_KIND_PREFIX` in
 /// `App/NopeUI/Configs/Brand.xcconfig`): `com.photivra.nope.controls.open-camera` and
 /// `com.photivra.nope.controls.night-mode` for this app, the kinds of every earlier version, and
-/// `com.photivra.nope.controls.light-meter` since 1.2. The
-/// app and the controls have the key; the Lock Screen camera compiles this file but never reads
+/// `com.photivra.nope.controls.light-meter` since 1.2 and `com.photivra.nope.controls.video` since
+/// 1.3. The app and the controls have the key; the Lock Screen camera compiles this file but never reads
 /// the kinds.
 enum NopeControlKind {
     /// The prefix from this target's Info.plist. Empty only when the build didn't fill it in,
@@ -132,4 +132,7 @@ enum NopeControlKind {
 
     /// The Light Meter button (issue #390).
     static let lightMeter = "\(prefix).light-meter"
+
+    /// The Open in Video button (issue #22).
+    static let video = "\(prefix).video"
 }

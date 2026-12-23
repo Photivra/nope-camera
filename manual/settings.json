@@ -319,6 +319,10 @@
     "title": "Red Frame While Recording",
     "place": "Camera › Video"
   },
+  "settings.video.watchHaptics": {
+    "title": "Watch Haptics",
+    "place": "Camera › Video"
+  },
   "settings.showSteadyHint": {
     "title": "Show Steady Hint",
     "place": "Screen"

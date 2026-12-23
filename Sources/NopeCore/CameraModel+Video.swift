@@ -60,6 +60,8 @@ extension CameraModel {
     func handle(_ intent: VideoIntent) async {
         switch intent {
         case .setMode(let mode):
+            // An interface that stores the mode sends back one an assistant just set: no change.
+            if mode != video.mode { video.defersMicrophoneQuestion = false }
             await setCameraMode(mode)
         case .setOffer(let offer):
             video.offer = offer
@@ -85,7 +87,7 @@ extension CameraModel {
     /// Changes the mode and restarts the camera in it.
     ///
     /// - Parameter mode: The mode asked for.
-    private func setCameraMode(_ mode: CameraMode) async {
+    func setCameraMode(_ mode: CameraMode) async {
         // Before the camera is read, Video is taken as a wish that ``discoverVideo()`` checks.
         guard mode != video.mode, video.offer.allows(mode), cameraModeChangeBlocker == nil,
             mode == .photo || video.isAvailable || (capabilities == nil && video.options != nil)
@@ -107,10 +109,19 @@ extension CameraModel {
     private func askForMicrophoneIfNeeded() async {
         guard video.isOn, isInForeground, let backend = video.backend else { return }
         video.microphoneAccess = await backend.microphoneAccess()
+        guard !video.defersMicrophoneQuestion else { return }
         guard video.microphoneAccess == .notDetermined, video.settings.recordsSound, !video.settings.isTimeLapse else {
             return
         }
         video.microphoneAccess = await backend.requestMicrophoneAccess()
+    }
+
+    /// Asks the microphone question an assistant's request left open
+    /// (``VideoModel/defersMicrophoneQuestion``), once the person is back in the app.
+    func askDeferredMicrophoneQuestion() async {
+        guard video.defersMicrophoneQuestion else { return }
+        video.defersMicrophoneQuestion = false
+        await applyWaitingVideoChanges()
     }
 
     /// Applies an offer or settings that arrived while something was in the way, or just now: moves
@@ -191,7 +202,7 @@ extension CameraModel {
     }
 
     /// Starts a recording, if one can start now.
-    private func startRecording() async {
+    func startRecording() async {
         guard canStartRecording, let backend = video.backend, let plan = video.plan else { return }
         deviceStatus.refresh()
         video.requestedEnd = nil
@@ -215,10 +226,41 @@ extension CameraModel {
         if let end = video.requestedEnd { await video.requestStop(end) }
     }
 
-    /// Handles the record button, and every other shutter, in Video: it starts a recording, or
-    /// stops the one in progress.
+    /// How a request to start a recording ended.
+    enum RecordingStart: Equatable {
+        /// It started.
+        case started
+        /// The camera couldn't start it. The state says why too.
+        case failed(RecordingError)
+        /// Its countdown was cancelled.
+        case cancelled
+        /// The camera wasn't ready to record, or was busy.
+        case refused
+    }
+
+    /// Starts a recording for the watch or an assistant, after a countdown on the camera's
+    /// self-timer when there is a delay.
+    ///
+    /// - Parameter seconds: The delay, in seconds; 0 starts at once.
+    /// - Returns: How it ended.
+    ///
+    /// Side effects: may start the self-timer, then starts a recording.
+    func startRecording(afterSeconds seconds: Int) async -> RecordingStart {
+        guard canStartRecording, !drive.isBusy else { return .refused }
+        guard await drive.countdown.run(seconds: seconds) else { return .cancelled }
+        // The camera may have changed during the countdown.
+        guard canStartRecording else { return .refused }
+        await startRecording()
+        if case .failed(let error, nil) = video.state { return .failed(error) }
+        return .started
+    }
+
+    /// Handles the record button, and every other shutter, in Video: it cancels a countdown the
+    /// watch or an assistant started, stops the recording in progress, or starts one.
     func pressRecord() async {
-        if video.state.isActive {
+        if drive.countdown.isRunning {
+            drive.countdown.cancel()
+        } else if video.state.isActive {
             await video.requestStop(.person)
         } else {
             await startRecording()

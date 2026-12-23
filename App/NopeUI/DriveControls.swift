@@ -100,6 +100,11 @@ extension EnvironmentValues {
     /// `nil` by default, as in the Lock Screen camera and previews; the app sets its watch link's
     /// guard.
     @Entry public var watchBurstGuard: WatchBurstGuard?
+
+    /// Plays a Watch Haptics pattern on the Apple Watch, for Settings (issue #22). `nil` by default,
+    /// and where no Apple Watch can be paired, which has no Watch Haptics; the app sets its watch
+    /// link's.
+    @Entry public var watchHapticTrial: WatchHapticTrial?
 }
 
 /// The large countdown number in the middle of the picture while the self-timer, or Astro's start

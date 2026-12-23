@@ -50,7 +50,7 @@ struct AssistantAccessTests {
     }
 
     @Test func everyActionHasItsKind() {
-        let photos: Set<AssistantAction> = [.takePhoto, .takeBracket, .startInterval]
+        let photos: Set<AssistantAction> = [.takePhoto, .takeBracket, .startInterval, .startRecording]
         let screens: Set<AssistantAction> = [.openCamera, .openAssistantAccess]
         let pressed: Set<AssistantAction> = [.nightModeControl, .liveActivityStop]
         for action in AssistantAction.allCases {
@@ -60,9 +60,9 @@ struct AssistantAccessTests {
             #expect(action.kind == expected, "\(action)")
             #expect(action.isGated == (expected == .takesPhotos || expected == .changes))
         }
-        // Fourteen gated actions: the fourteen of 1.0.0 except Open the Camera, and Choose
-        // Picture Style (issue #362).
-        #expect(Self.gated.count == 14)
+        // Nineteen gated actions: the fourteen of 1.0.0 except Open the Camera, Choose Picture
+        // Style (issue #362), and Video's five (issue #22).
+        #expect(Self.gated.count == 19)
         // Every Action has no exceptions: stopping and turning off ask too.
         let everyAction = AssistantAccess(isOn: true, ask: .everyAction)
         for action in Self.gated { #expect(everyAction.decision(for: action) == .ask, "\(action)") }

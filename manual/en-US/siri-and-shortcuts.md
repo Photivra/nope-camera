@@ -7,7 +7,7 @@ keywords: siri, shortcuts, automation, voice, hey siri, action, intent, take a p
 index: Siri; Shortcuts app; Actions, for Siri and Shortcuts; Take Photo, Siri action > #actions = intent.takePhoto; Take Bracket, Siri action > #actions = intent.takeBracket; Apply Preset, Siri action > #actions = intent.applyPreset; Choose Picture Style, Siri action > #actions = intent.choosePictureStyle; Automation (see); Switch Lens, Siri action > #actions = intent.switchLens; Turn the Light On or Off, Siri action > #actions = intent.setLight; Start or Stop Interval Shooting, Siri action > #actions = intent.intervalShooting; Set Night Mode, Siri action > #actions = intent.nightModeSwitch; Set Focus Range, Siri action > #actions = intent.setFocusRange; Set Photo Size, Siri action > #actions = intent.setPhotoSize; Set Fast Shutter, Siri action > #actions = intent.setFastShutter; Set Focus on Faces, Siri action > #actions = intent.setFaceDetection; Open Assistant Access, Siri action > #actions = intent.openAssistantAccess; Open Help, Siri action > #actions = intent.openHelp; Open Quick Start, Siri action > #actions = intent.openQuickStart; Open Light Meter, Siri action > #actions = intent.openLightMeter
 controls: intent.takePhoto, intent.takeBracket, intent.switchLens, intent.setLight, intent.intervalShooting, intent.nightModeSwitch, intent.setFocusRange, intent.setPhotoSize, intent.setFastShutter, intent.setFaceDetection, intent.applyPreset, intent.choosePictureStyle, intent.openAssistantAccess, intent.openHelp, intent.openQuickStart, intent.openLightMeter
 since: 1.0.0
-related: assistant-access, open-the-camera, presets, picture-styles
+related: siri-video, assistant-access, open-the-camera, presets, picture-styles
 tests: ShortcutTests, ShortcutUITests, TakePhotoIntentUITests, OpenHelpIntentsUITests, OpenLightMeterIntentUITests, AssistantAccessTests, ShortcutLimitTests
 ---
 
@@ -31,6 +31,8 @@ An action that takes a photo or changes something works only after you turn on
 
 Ask Siri, for example: “Take a photo with nope.”
 
+See [Video](topic:siri-video) too.
+
 ## What they get and can't do {#limits}
 
 - {ui:After an action, the assistant gets one sentence about what happened, such as “Photo saved.” It never gets a photo, a location or a photo’s details from Photivra Nope Camera.}
@@ -40,4 +42,4 @@ Ask Siri, for example: “Take a photo with nope.”
 ## Good to know {#notes}
 
 - {ui:This covers Photivra Nope Camera’s own actions. The shutter, the volume buttons, Camera Control, the Apple Watch app and the Control Center controls are not affected. Photos saved to Photos, and what Siri or other apps can see or do outside the app, are up to iOS.}
-- If Siri can't confirm a photo, the camera shows whether it saved.
+- If Siri can't confirm a photo, the camera shows the result.

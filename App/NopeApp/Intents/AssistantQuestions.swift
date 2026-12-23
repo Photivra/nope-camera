@@ -255,6 +255,65 @@ enum AssistantQuestions {
         return AssistantQuestion(question: question, button: set)
     }
 
+    /// Start Recording (issue #22).
+    ///
+    /// - Parameter delaySeconds: The delay in seconds; 0 for none.
+    /// - Returns: The question.
+    static func startRecording(delaySeconds: Int) -> AssistantQuestion {
+        AssistantQuestion(
+            question: delaySeconds > 0
+                ? LocalizedStringResource("Start recording a video in \(delaySeconds) seconds?", comment: "Question Siri asks before nope. records a video after a delay. The number is the delay in seconds.")
+                : LocalizedStringResource("Start recording a video?", comment: "Question Siri asks before nope. records a video."),
+            button: LocalizedStringResource("Start Recording", comment: "The name of nope.'s action that starts recording a video, in Siri and the Shortcuts app, and the button of the question before it (issue #22, string VT79)."))
+    }
+
+    /// Stop Recording (issue #22).
+    static let stopRecording = AssistantQuestion(
+        question: LocalizedStringResource("Stop recording the video?", comment: "Question Siri asks before nope. stops recording a video."),
+        button: LocalizedStringResource("Stop Recording", comment: "The name of nope.'s action that stops recording a video and saves it, in the Shortcuts app, and the button of the question before it (issue #22, string VT80)."))
+
+    /// Set Camera Mode (issue #22).
+    ///
+    /// - Parameter mode: The mode.
+    /// - Returns: The question.
+    static func cameraMode(_ mode: CameraMode) -> AssistantQuestion {
+        AssistantQuestion(
+            question: mode == .video
+                ? LocalizedStringResource("Switch the camera to Video?", comment: "Question Siri asks before nope. changes the camera from taking photos to recording video.")
+                : LocalizedStringResource("Switch the camera to Photo?", comment: "Question Siri asks before nope. changes the camera from recording video to taking photos."),
+            button: LocalizedStringResource("Switch", comment: "Button of the question Siri asks before nope. changes the camera between Photo and Video."))
+    }
+
+    /// Set Sound (issue #22).
+    ///
+    /// - Parameter isOn: Whether Sound is turned on.
+    /// - Returns: The question.
+    static func sound(isOn: Bool) -> AssistantQuestion {
+        isOn
+            ? AssistantQuestion(
+                question: LocalizedStringResource("Turn on Sound for videos?", comment: "Question Siri asks before nope. turns on Sound, the setting that records sound with videos."),
+                button: turnOn)
+            : AssistantQuestion(
+                question: LocalizedStringResource("Turn off Sound for videos?", comment: "Question Siri asks before nope. turns off Sound, the setting that records sound with videos."),
+                button: turnOff)
+    }
+
+    /// Set Video Option (issue #22).
+    ///
+    /// - Parameters:
+    ///   - name: The setting's name, as Settings shows it.
+    ///   - isOn: Whether it is turned on.
+    /// - Returns: The question.
+    static func videoSwitch(named name: String, isOn: Bool) -> AssistantQuestion {
+        isOn
+            ? AssistantQuestion(
+                question: LocalizedStringResource("Turn on \(name)?", comment: "Question Siri asks before nope. turns a video setting on. The placeholder is the setting's name: Red Frame While Recording or Watch Haptics."),
+                button: turnOn)
+            : AssistantQuestion(
+                question: LocalizedStringResource("Turn off \(name)?", comment: "Question Siri asks before nope. turns a video setting off. The placeholder is the setting's name: Red Frame While Recording or Watch Haptics."),
+                button: turnOff)
+    }
+
     /// Set Fast Shutter.
     ///
     /// - Parameter name: The choice's name.
