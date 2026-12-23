@@ -156,6 +156,30 @@
         }
       }
     },
+    "Appearance: Color" : {
+      "comment" : "Name of a column in the Appearance sheet: the swatches of the color themes, such as Pink. The column beside it, Dark, holds their very dark versions.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Color"
+          }
+        }
+      }
+    },
+    "Appearance: Dark" : {
+      "comment" : "Name of a column in the Appearance sheet: the swatches of the very dark version of each color theme, such as Dark Pink.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark"
+          }
+        }
+      }
+    },
     "As fast as the camera is ready" : {
       "comment" : "Detail of the Fast burst speed in the Burst sheet. It makes no claim about a rate.",
       "extractionState" : "manual"
@@ -430,10 +454,6 @@
     },
     "Copyright %@ to %@ %@" : {
       "comment" : "VoiceOver label of the copyright line at the foot of the About screen's first section, which shows \"© 2026–2027\" and the copyright holder. The first two values are the first and last years, the third the holder's name as the notice gives it; keep them unchanged.",
-      "extractionState" : "manual"
-    },
-    "Custom Colors" : {
-      "comment" : "Heading in the Appearance sheet, above the two rows where the person picks their own background and text colors.",
       "extractionState" : "manual"
     },
     "Darkest First" : {
@@ -1373,7 +1393,7 @@
       }
     },
     "Themes" : {
-      "comment" : "Heading in the Appearance sheet, above the tiles of the color themes to choose from.",
+      "comment" : "Heading in the Appearance sheet, above the rows of color themes to choose from.",
       "extractionState" : "manual"
     },
     "This preset's picture style was deleted or is turned off, so no style is in use." : {

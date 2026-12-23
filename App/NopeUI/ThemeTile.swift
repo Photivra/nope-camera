@@ -23,178 +23,144 @@ extension QuickControls {
     }
 }
 
-/// The measures of the theme tiles (docs/design/release-1.1.md, 13.10).
-enum ThemeTileMetrics {
-    /// A tile's least height: 60 pt.
-    static let minimumHeight: CGFloat = 60
+/// The measures of the Appearance sheet's rows and swatches.
+enum ThemeSwatchMetrics {
+    /// A row's least height: 46 pt, so that every theme and Custom's colors fit one screen of a
+    /// large iPhone, and above the 44 pt target.
+    static let rowHeight: CGFloat = 46
 
-    /// The disc at the trailing side that holds the check mark: 22 pt.
-    static let disc: CGFloat = 22
+    /// The width of a swatch's column, which is its button's width: 72 pt.
+    static let column: CGFloat = 72
 
-    /// The current theme's outline: 3 pt, drawn 3 pt outside the tile.
+    /// A swatch's width: 62 pt, which leaves the current theme's outline room in its column.
+    static let width: CGFloat = 62
+
+    /// A swatch's height: 30 pt.
+    static let height: CGFloat = 30
+
+    /// The well that shows one of the two custom colors: 26 pt.
+    static let well: CGFloat = 26
+
+    /// The current theme's outline: 3 pt.
     static let selectedOutline: CGFloat = 3
 
-    /// A tile's own outline: 1 pt, 2 pt with Increase Contrast.
+    /// The gap between a swatch and the current theme's outline: 2 pt.
+    static let selectedGap: CGFloat = 2
+
+    /// A swatch's own outline: 1 pt, 2 pt with Increase Contrast.
     static let outline: CGFloat = 1
 
-    /// A tile's own outline with Increase Contrast.
+    /// A swatch's own outline with Increase Contrast.
     static let outlineHighContrast: CGFloat = 2
 
-    /// The share of the way from a tile's background to its text color for its own outline: half
-    /// and half, so a tile is bounded even where its background equals the sheet's.
+    /// The share of the way from a swatch's background to its text color for its own outline:
+    /// half and half, so a swatch is bounded even where its background equals the row's.
     static let outlineShare = 0.5
-
-    /// The columns: two, or one at the accessibility text sizes.
-    ///
-    /// - Parameter isAccessibilitySize: Whether the text size is an accessibility size.
-    /// - Returns: The number of columns.
-    static func columns(isAccessibilitySize: Bool) -> Int {
-        isAccessibilitySize ? 1 : 2
-    }
-
-    /// The tiles in the sheet's order, reading across from the leading side: the sixteen provided
-    /// themes, then Custom.
-    static let order: [NopeTheme.Identifier] = NopeTheme.provided.map(\.identifier) + [.custom]
 }
 
-/// The seventeen theme tiles in two columns (one at the accessibility text sizes), in the design's
-/// order, mirrored right to left by the layout.
-struct ThemeTileGrid: View {
+/// A row of the Appearance sheet for one color: its name, then a swatch for the theme and one
+/// for its dark version, each in its column.
+///
+/// Every theme is one tap on its swatch, a button named with the theme's full name ("Dark Pink").
+/// The row's name is an element of its own for VoiceOver: hidden, the accessibility audit
+/// reported it as text on the screen that no element holds. At the accessibility text sizes a row
+/// has one theme (``ThemeRow/rows(isAccessibilitySize:)``) and is a button as a whole.
+struct ThemeRowView: View {
+    /// The row.
+    let row: ThemeRow
+
     /// The person's settings.
     let settings: NopeSettings
 
-    /// The text size, for the number of columns.
+    /// The text size: at the accessibility sizes the whole row is the button.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    /// Creates the grid.
+    /// Creates the row.
     ///
-    /// - Parameter settings: The person's settings.
-    init(settings: NopeSettings) {
+    /// - Parameters:
+    ///   - row: The row.
+    ///   - settings: The person's settings.
+    init(row: ThemeRow, settings: NopeSettings) {
+        self.row = row
         self.settings = settings
     }
 
-    /// The grid.
+    /// The row.
     var body: some View {
-        let columns = ThemeTileMetrics.columns(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
-        let rows = stride(from: 0, to: ThemeTileMetrics.order.count, by: columns).map {
-            Array(ThemeTileMetrics.order[$0..<min($0 + columns, ThemeTileMetrics.order.count)])
-        }
-        Grid(horizontalSpacing: NopeSpace.s, verticalSpacing: NopeSpace.s) {
-            ForEach(rows, id: \.self) { row in
-                GridRow {
-                    ForEach(row, id: \.self) { identifier in
-                        ThemeTile(
-                            identifier: identifier, theme: theme(identifier), isSelected: settings.themeIdentifier == identifier
-                        ) {
-                            // A tap on the current theme does nothing.
-                            guard settings.themeIdentifier != identifier else { return }
-                            settings.setTheme(identifier)
-                        }
-                    }
+        if dynamicTypeSize.isAccessibilitySize, let only = row.onlyTheme {
+            ThemeButton(identifier: only, settings: settings) { swatch in
+                HStack(spacing: 0) {
+                    name
+                    swatch
                 }
             }
+        } else {
+            HStack(spacing: 0) {
+                name
+                column(row.color)
+                column(row.dark)
+            }
         }
-        .padding(.vertical, ThemeTileMetrics.selectedOutline * 2)
     }
 
-    /// A tile's theme: a provided theme, or Custom with the stored colors.
+    /// A column of the row: a theme's swatch, or its empty place.
     ///
-    /// - Parameter identifier: The tile's theme.
-    /// - Returns: The theme.
-    private func theme(_ identifier: NopeTheme.Identifier) -> NopeTheme {
-        NopeTheme.provided(identifier)
-            ?? .custom(background: settings.customColors.background, foreground: settings.customColors.foreground)
+    /// - Parameter identifier: The theme, or `nil` when the row has none in this column.
+    @ViewBuilder private func column(_ identifier: NopeTheme.Identifier?) -> some View {
+        if let identifier {
+            ThemeButton(identifier: identifier, settings: settings) { $0 }
+        } else {
+            Color.clear
+                .frame(width: ThemeSwatchMetrics.column, height: 1)
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// The color's name.
+    private var name: some View {
+        Text(AppearanceText.name(of: row.name))
+            .appearanceName()
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-/// One theme in the Appearance sheet, drawn in its own two colors so the list reads the same
-/// whatever colors the app has (docs/design/release-1.1.md, 13.10, "The theme tiles").
-///
-/// Its fill is the theme's background and its name is in the theme's text color, wrapping
-/// between words. The Custom tile can be any two colors, so its name is black or white,
-/// whichever has more contrast with its background (`NopeRGB.readableInk`), and a disc in its
-/// text color with a ring in the name's color shows the second color. The current theme has a
-/// 3 pt outline 3 pt outside the tile, a check mark on the disc and the selected trait. VoiceOver
-/// reads the name, as a button.
-struct ThemeTile: View {
-    /// Which theme the tile is.
+/// The button that chooses a theme, around its swatch.
+struct ThemeButton<Label: View>: View {
+    /// Which theme.
     let identifier: NopeTheme.Identifier
 
-    /// The theme's two colors.
-    let theme: NopeTheme
+    /// The person's settings.
+    let settings: NopeSettings
 
-    /// Whether it is the chosen theme.
-    let isSelected: Bool
+    /// What the button shows, given the theme's swatch.
+    let label: (ThemeSwatch) -> Label
 
-    /// Chooses it.
-    let choose: () -> Void
-
-    /// Whether Increase Contrast is on, for the 2 pt outline.
-    @Environment(\.colorSchemeContrast) private var contrast
-
-    /// Whether Night Mode is on, for the selected outline.
-    @Environment(\.isNightMode) private var isNightMode
-
-    /// Creates a tile.
+    /// Creates the button.
     ///
     /// - Parameters:
     ///   - identifier: Which theme.
-    ///   - theme: Its two colors.
-    ///   - isSelected: Whether it is the chosen theme.
-    ///   - choose: Chooses it.
-    init(identifier: NopeTheme.Identifier, theme: NopeTheme, isSelected: Bool, choose: @escaping () -> Void) {
+    ///   - settings: The person's settings.
+    ///   - label: What the button shows, given the theme's swatch.
+    init(identifier: NopeTheme.Identifier, settings: NopeSettings, @ViewBuilder label: @escaping (ThemeSwatch) -> Label) {
         self.identifier = identifier
-        self.theme = theme
-        self.isSelected = isSelected
-        self.choose = choose
+        self.settings = settings
+        self.label = label
     }
 
-    /// Whether this is the Custom tile, whose colors can be anything.
-    private var isCustom: Bool { identifier == .custom }
-
-    /// The name's color: the text color, or for Custom black or white.
-    private var nameColor: NopeRGB {
-        isCustom ? theme.background.readableInk : theme.foreground
-    }
-
-    /// The tile's own outline color: its two colors mixed, or with Increase Contrast its text
-    /// color.
-    private var outlineColor: NopeRGB {
-        contrast == .increased
-            ? nameColor : theme.background.mixed(toward: theme.foreground, by: ThemeTileMetrics.outlineShare)
-    }
-
-    /// The tile.
+    /// The button. A tap on the current theme does nothing.
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: NopeRadius.small)
-        Button(action: choose) {
-            HStack(alignment: .center, spacing: NopeSpace.s) {
-                Text(AppearanceText.name(of: identifier))
-                    .font(NopeFont.tileValue)
-                    .foregroundStyle(NopeColor.swatch(nameColor))
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if isSelected || isCustom {
-                    disc
-                }
-            }
-            .padding(NopeSpace.s)
-            .frame(maxWidth: .infinity, minHeight: ThemeTileMetrics.minimumHeight, maxHeight: .infinity)
-            .background(NopeColor.swatch(theme.background), in: shape)
-            .overlay {
-                shape.strokeBorder(
-                    NopeColor.swatch(outlineColor),
-                    lineWidth: contrast == .increased ? ThemeTileMetrics.outlineHighContrast : ThemeTileMetrics.outline)
-            }
-            .overlay {
-                if isSelected {
-                    RoundedRectangle(cornerRadius: NopeRadius.small + ThemeTileMetrics.selectedOutline * 1.5)
-                        .strokeBorder(selectedOutlineColor, lineWidth: ThemeTileMetrics.selectedOutline)
-                        .padding(-ThemeTileMetrics.selectedOutline * 2)
-                }
-            }
-            .contentShape(shape)
+        let isSelected = settings.themeIdentifier == identifier
+        let theme =
+            NopeTheme.provided(identifier)
+            ?? .custom(background: settings.customColors.background, foreground: settings.customColors.foreground)
+        Button {
+            guard !isSelected else { return }
+            settings.setTheme(identifier)
+        } label: {
+            label(ThemeSwatch(theme: theme, isSelected: isSelected))
+                .frame(minHeight: ThemeSwatchMetrics.rowHeight)
+                .contentShape(.rect)
         }
         .buttonStyle(NopeRowButtonStyle())
         .accessibilityElement(children: .ignore)
@@ -202,38 +168,102 @@ struct ThemeTile: View {
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier("appearance.theme.\(identifier.rawValue)")
     }
+}
 
-    /// The selected outline's color: the name's color, or in Night Mode the night ink. The
-    /// outline is drawn outside the tile, on the page, and Night Mode's red multiply turns a
-    /// dark name color (White's black, for example) into black on its black page, so the
-    /// current theme had no visible outline there; the night ink shows as the full night red.
-    private var selectedOutlineColor: Color {
-        isNightMode ? NopeColor.nightInk : NopeColor.swatch(nameColor)
+/// A theme drawn in its own two colors, so the list reads the same whatever colors the app has:
+/// a capsule in the theme's background with sample letters in its text color.
+///
+/// Custom can be any two colors, so its letters are black or white, whichever has more contrast
+/// (`NopeRGB.readableInk`); its two colors are in the rows under it. The current theme has a
+/// check mark in place of the letters and an outline around the capsule.
+struct ThemeSwatch: View {
+    /// The theme.
+    let theme: NopeTheme
+
+    /// Whether it is the chosen theme.
+    let isSelected: Bool
+
+    /// Whether Increase Contrast is on, for the 2 pt outline.
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// Whether Night Mode is on, for the selected outline.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// Creates a swatch.
+    ///
+    /// - Parameters:
+    ///   - theme: The theme.
+    ///   - isSelected: Whether it is the chosen theme.
+    init(theme: NopeTheme, isSelected: Bool) {
+        self.theme = theme
+        self.isSelected = isSelected
     }
 
-    /// The disc at the trailing side: the text color, holding the check mark on the current
-    /// theme. On the Custom tile it is always shown, with a 1 pt ring in the name's color, so the
-    /// second color shows even when the two are alike.
-    private var disc: some View {
-        let fill = isCustom ? theme.foreground : nameColor
-        return Circle()
-            .fill(NopeColor.swatch(fill))
+    /// The letters' color: the text color, or for Custom black or white.
+    private var ink: NopeRGB {
+        theme.identifier == .custom ? theme.background.readableInk : theme.foreground
+    }
+
+    /// The swatch's own outline color: its two colors mixed, or with Increase Contrast its
+    /// letters' color.
+    private var outlineColor: NopeRGB {
+        contrast == .increased ? ink : theme.background.mixed(toward: theme.foreground, by: ThemeSwatchMetrics.outlineShare)
+    }
+
+    /// The swatch, in its column.
+    var body: some View {
+        // Sample letters as a symbol, which the system draws in the reader's own script.
+        Image(systemName: isSelected ? "checkmark" : "textformat")
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(NopeColor.swatch(ink))
+            // The capsule can't grow; the row's name carries the theme at larger sizes.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .frame(width: ThemeSwatchMetrics.width, height: ThemeSwatchMetrics.height)
+            .background(NopeColor.swatch(theme.background), in: .capsule)
             .overlay {
-                if isCustom {
-                    Circle().strokeBorder(NopeColor.swatch(nameColor), lineWidth: ThemeTileMetrics.outline)
-                }
+                Capsule().strokeBorder(
+                    NopeColor.swatch(outlineColor),
+                    lineWidth: contrast == .increased ? ThemeSwatchMetrics.outlineHighContrast : ThemeSwatchMetrics.outline)
             }
             .overlay {
                 if isSelected {
-                    Image(systemName: "checkmark")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(NopeColor.swatch(isCustom ? fill.readableInk : theme.background))
-                        // The mark stays inside the disc, which can't grow (``ThemeTileMetrics/disc``);
-                        // the tile's name and its selected trait carry the choice at larger sizes.
-                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    Capsule()
+                        .strokeBorder(selectedOutlineColor, lineWidth: ThemeSwatchMetrics.selectedOutline)
+                        .padding(-(ThemeSwatchMetrics.selectedOutline + ThemeSwatchMetrics.selectedGap))
                 }
             }
-            .frame(width: ThemeTileMetrics.disc, height: ThemeTileMetrics.disc)
+            .frame(width: ThemeSwatchMetrics.column)
             .accessibilityHidden(true)
+    }
+
+    /// The current theme's outline, drawn on the row: the color of the row's name, or in Night
+    /// Mode the night ink, which the red multiply shows as the full night red.
+    private var selectedOutlineColor: AnyShapeStyle {
+        isNightMode ? AnyShapeStyle(NopeColor.nightInk) : NopeColor.appearanceName
+    }
+}
+
+extension NopeColor {
+    /// The color of names in the Appearance sheet: the system's label color with Standard, which
+    /// follows the light or dark setting; otherwise ``ThemeRow/nameInk(in:)``.
+    static var appearanceName: AnyShapeStyle {
+        let drawn = NopeThemeState.drawn
+        return drawn.theme.isStandard ? AnyShapeStyle(.primary) : AnyShapeStyle(swatch(ThemeRow.nameInk(in: drawn.palette)))
+    }
+}
+
+extension View {
+    /// Draws a name of the Appearance sheet so that it can be read under any two custom colors;
+    /// in the disabled color while its row is disabled.
+    func appearanceName() -> some View {
+        nopeRowLabel(enabledStyle: NopeColor.appearanceName)
+    }
+
+    /// The Appearance sheet's row measures: its least height and the swatches near the row's
+    /// trailing edge.
+    func appearanceRow() -> some View {
+        frame(minHeight: ThemeSwatchMetrics.rowHeight)
+            .listRowInsets(.vertical, 0)
+            .listRowInsets(.trailing, NopeSpace.xs)
     }
 }

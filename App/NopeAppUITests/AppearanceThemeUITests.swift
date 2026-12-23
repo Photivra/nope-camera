@@ -111,14 +111,15 @@ extension NopeAppUITests {
     @MainActor
     func testCustomThemeWithEqualColorsKeepsTheThemeTilesReadable() throws {
         // Equal colors aren't refused (13.1): the camera is unreadable by the person's choice,
-        // but the theme tiles, drawn in their own colors, stay readable so another can be chosen.
+        // but the sheet's swatches, drawn in their own colors, and its names stay readable so another
+        // theme can be chosen.
         let app = launch("aids", extraArguments: Self.customTheme(background: "#808080", foreground: "#808080"))
         openAppearance(app)
         attachQuickScreenshot("Appearance, equal custom colors")
         XCTAssertTrue(themeTile(app, "custom").isSelected)
-        // Each tile's name, measured from the screen, is at least 4.5:1 on its own fill. The
-        // rest of the sheet is in the two equal colors, by the person's choice, so the audit
-        // isn't run.
+        // Each theme's button, measured from the screen, has at least 4.5:1 between its letters or
+        // name and what is behind them. The sheet's footer and buttons are in the two equal
+        // colors, by the person's choice, so the audit isn't run.
         let whole = try XCTUnwrap(XCUIScreen.main.screenshot().image.cgImage)
         let scale = CGFloat(whole.width) / app.frame.width
         for id in Self.themeTileOrder {
