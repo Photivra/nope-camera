@@ -52,6 +52,11 @@ each publication of the website. None of these steps needs a coding agent.
   heading disappears, or a released topic disappears without being listed under `"removed"` in
   `manual/manual.json` with its replacement.
 
+- Before that push, the maintainer has read every string that waits for the Honesty review
+  (`scripts/check-honesty-review.sh --list`), and each comment records the approval and its date
+  ("Approved by the maintainer, 2026-12-21."). `NOPE_RELEASE_CHECK=1 scripts/check-honesty-review.sh`
+  must pass: the release's pull request fails while a string in `Honesty.xcstrings` still waits.
+
 ## The release's test runs
 
 Each test runs once on the release's final commit (docs/TESTING.md, "Run every test locally before
