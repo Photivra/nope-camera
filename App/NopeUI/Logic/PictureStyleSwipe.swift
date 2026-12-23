@@ -50,7 +50,6 @@ enum PictureStyleSwipe: Equatable {
         guard !library.enabledStyles.isEmpty else { return showsHint ? .showHint : .none }
         return .choose(library.step(step, from: current))
     }
-
 }
 
 /// Which picture style name the format status shows (issue #362).

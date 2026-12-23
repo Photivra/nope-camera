@@ -11,7 +11,13 @@ import XCTest
 /// empty library, or with the styles `-NopeSimulatedPictureStyles` names. A camera with styles is
 /// checked on a device.
 extension NopeAppUITests {
-    /// Checks the empty library's page from its top to its foot, and audits both: the empty note,
+    /// The note at the top of the page while only the RAW is saved.
+    static let rawOnlyNote =
+        "Only RAW is saved. The style is stored in the RAW file for RAW editors that read Adobe settings. "
+        + "Photos shows the RAW without the style."
+
+    /// Checks the empty library's page from its top to its foot, and audits both: the note that
+    /// only the RAW is saved (the launch's formats) at the top, the empty note,
     /// Import available, Export Backup unavailable, and the three switches at the foot.
     ///
     /// - Parameters:
@@ -24,6 +30,9 @@ extension NopeAppUITests {
     ) throws {
         XCTAssertTrue(app.navigationBars["Picture Styles"].appears(timeout: 10), "the page opens", file: file, line: line)
         XCTAssertFalse(app.navigationBars["Picture Styles"].buttons["Edit"].exists, "nothing to edit", file: file, line: line)
+        XCTAssertEqual(
+            settingsElement(app, "settings.pictureStyles.rawOnly").label,
+            Self.rawOnlyNote, file: file, line: line)
         try audit(app, checksDynamicType: checksDynamicType, checksContrast: !isPad, file: file, line: line)
         XCTAssertTrue(settingsElement(app, "settings.pictureStyles.empty").exists, "the empty note", file: file, line: line)
         XCTAssertFalse(
@@ -50,6 +59,24 @@ extension NopeAppUITests {
     func swipePictureSideways(_ app: XCUIApplication, dx: CGFloat) {
         let picture = pictureFrame(app)
         swipe(app, from: CGPoint(x: picture.midX - dx / 2, y: picture.midY), dy: 0, dx: dx)
+    }
+
+    /// Turns HEIF on or off on the Photo Format sheet.
+    ///
+    /// - Parameters:
+    ///   - app: The app, on the camera.
+    ///   - isOn: Whether a HEIF copy is saved from now on.
+    @MainActor
+    private func setHEIF(_ app: XCUIApplication, _ isOn: Bool, file: StaticString = #filePath, line: UInt = #line) {
+        let status = app.buttons["Photo Format"]
+        XCTAssertTrue(status.appears(timeout: 15), file: file, line: line)
+        status.tap()
+        let heif = app.buttons["HEIF"]
+        XCTAssertTrue(heif.appears(timeout: 5), "the sheet lists the formats", file: file, line: line)
+        if heif.isSelected != isOn { heif.tap() }
+        XCTAssertEqual(heif.isSelected, isOn, file: file, line: line)
+        app.buttons["Done"].tap()
+        XCTAssertTrue(heif.waitForNonExistence(timeout: 5), file: file, line: line)
     }
 
     /// The row in Settings shows Add and opens the page, which is audited with no style in it, in
@@ -146,6 +173,7 @@ extension NopeAppUITests {
         XCTAssertTrue(hint.appears(timeout: 5), "a swipe to the right shows the hint")
         app.buttons["pictureStyleHint.open"].tap()
         XCTAssertTrue(app.navigationBars["Picture Styles"].appears(timeout: 10), "the hint opens the page")
+        XCTAssertTrue(settingsElement(app, "settings.pictureStyles.empty").exists)
 
         // Show Swipe Hint, turned off there: the camera's next swipe shows none.
         let toggle = settingsElement(app, "settings.pictureStyles.showSwipeHint")
@@ -155,5 +183,55 @@ extension NopeAppUITests {
         closeSettingsToCamera(app)
         swipePictureSideways(app, dx: -160)
         XCTAssertFalse(hint.appears(timeout: 2), "the hint is turned off")
+    }
+
+    /// With only the RAW saved the camera has its styles, because the RAW file holds the one in use:
+    /// a swipe chooses a style and the format status names it. Picture Styles says that Photos shows
+    /// the RAW without the style, until a HEIF copy is saved. A UI test, because it checks that the
+    /// camera, its save settings and the page are wired together; the rules are unit tested
+    /// (`PictureStyleSwipeTests`, `FormatChipStyleNameTests`, `PictureStyleStoreTests`).
+    @MainActor
+    func testWithOnlyRAWASwipeChangesTheStyle() throws {
+        let app = launch("manual", extraArguments: ["-NopeSimulatedPictureStyles", "Dawn,Dusk"])
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
+        let dawn = formatStatus(app, naming: "Dawn")
+        let dusk = formatStatus(app, naming: "Dusk")
+        swipePictureSideways(app, dx: -160)
+        XCTAssertTrue(dawn.appears(timeout: 5), "the swipe chooses Dawn with only the RAW")
+        swipePictureSideways(app, dx: -160)
+        XCTAssertTrue(dusk.appears(timeout: 5), "the next swipe chooses Dusk")
+        XCTAssertFalse(dawn.exists, "one style is named")
+
+        let note = app.descendants(matching: .any)["settings.pictureStyles.rawOnly"]
+        openPictureStyles(app)
+        XCTAssertTrue(note.appears(timeout: 5), "the note with only the RAW")
+        XCTAssertEqual(note.label, Self.rawOnlyNote)
+        closeSettingsToCamera(app)
+
+        setHEIF(app, true)
+        XCTAssertTrue(dusk.appears(timeout: 5), "the style stays with a HEIF copy")
+        openPictureStyles(app)
+        XCTAssertFalse(note.exists, "no note once a HEIF copy is saved")
+    }
+
+    /// The format status while it names a style.
+    ///
+    /// - Parameters:
+    ///   - app: The app, on the camera.
+    ///   - name: The style's name.
+    /// - Returns: The button, which exists only while the name is shown.
+    @MainActor
+    private func formatStatus(_ app: XCUIApplication, naming name: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == %@ AND value CONTAINS %@", "Photo Format", name)).firstMatch
+    }
+
+    /// Opens Settings › Picture Styles from the camera.
+    ///
+    /// - Parameter app: The app, on the camera.
+    @MainActor
+    private func openPictureStyles(_ app: XCUIApplication) {
+        openSettingsScreen(app)
+        settingsElement(app, "settings.pictureStyles").tap()
+        XCTAssertTrue(app.navigationBars["Picture Styles"].appears(timeout: 10), "the page opens")
     }
 }

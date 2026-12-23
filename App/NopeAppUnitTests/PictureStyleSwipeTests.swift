@@ -99,7 +99,6 @@ struct PictureStyleStatusTests {
         #expect(PictureStyleStatus.of(applied: "Warm", showsName: false) == PictureStyleStatus.none)
     }
 
-
     /// While a style has no effect on any saved file, a swipe neither changes the style nor shows
     /// the hint.
     @Test func aSwipeDoesNothingWhileNoStyleApplies() {
