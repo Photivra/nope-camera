@@ -25,6 +25,7 @@
 1 1 NopeAppUITests/testABurstShowsTheNeutralTile 14 34
 2 - NopeAppUITests/testACancelledQuestionChangesNothing 88 -
 3 - NopeAppUITests/testACloseUpSweepBringsTheHint 17 -
+3 - NopeAppUITests/testFormatSheetTextsGrowAtEveryTextSize 400e -
 6 1 NopeAppUITests/testAFailedSaveIsMarkedUntilTheMessageIsDismissed 22 22
 8 5 NopeAppUITests/testAMetadataFailureKeepsNoPreview 20 16
 3 4 NopeAppUITests/testARealisticSimulatedRAWSize 25 23

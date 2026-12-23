@@ -133,6 +133,151 @@ extension NopeAppUITests {
         }
     }
 
+    /// A text of the Photo Format sheet, and what it takes to show it whole.
+    private struct SheetText {
+        /// Where the text is, which sets the room its row leaves around its lines.
+        enum Place: String { case row, header, footer }
+
+        /// The text.
+        let label: String
+
+        /// Where it is.
+        let place: Place
+
+        /// Whether a warning symbol about as wide as the text is high comes before it.
+        var hasSymbol = false
+
+        /// Whether a chevron comes after it.
+        var hasChevron = false
+
+        /// The explanation under it, when the text is a switch's name: the switch is beside both, and
+        /// beside the name only at the accessibility sizes.
+        var explanation: String?
+
+        /// The text style it is drawn in.
+        var style: UIFont.TextStyle { place == .row ? .body : place == .header ? .headline : .footnote }
+
+        /// The least height of the text's lines in a row, in points: its lines when each is filled
+        /// before the next. The app can wrap a text onto more lines than that, never fewer.
+        ///
+        /// - Parameters:
+        ///   - rowWidth: The row's width, in points: the text has 16 points on each side in it.
+        ///   - category: The text size, a name of ``NopeAppUITests/textSizeCategories``.
+        /// - Returns: The height of all its lines, and of one.
+        @MainActor
+        func lines(rowWidth: CGFloat, category: String) -> (all: CGFloat, one: CGFloat) {
+            let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(rawValue: "UICTContentSizeCategory" + category))
+            let font = UIFont.preferredFont(forTextStyle: style, compatibleWith: traits)
+            let small = UIFont.preferredFont(forTextStyle: .footnote, compatibleWith: traits)
+            var width = rowWidth - 32
+            if hasSymbol { width -= font.pointSize + 12 }
+            if hasChevron { width -= small.pointSize / 2 + 8 }
+            if explanation != nil { width -= 71 }
+            func height(_ text: String, _ font: UIFont, _ width: CGFloat) -> CGFloat {
+                (text as NSString).boundingRect(
+                    with: CGSize(width: width, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading],
+                    attributes: [.font: font], context: nil
+                ).height
+            }
+            let below = explanation.map { height($0, small, category.hasPrefix("Accessibility") ? rowWidth - 32 : width) } ?? 0
+            return (height(label, font, width) + below, height("H", explanation == nil ? font : small, width))
+        }
+    }
+
+    /// The texts of the Photo Format sheet on a lens without RAW, from its top to its end. The
+    /// switch's two texts are one element with the switch and are measured as one.
+    private static let processedLensTexts = [
+        SheetText(label: "This lens can't save unprocessed RAW. Its photos have some device processing.", place: .row, hasSymbol: true),
+        SheetText(label: "What the Phone Does on This Lens", place: .header),
+        SheetText(label: "The phone's camera processes this file before Photivra Nope Camera receives it. The app can't turn that processing off.", place: .row),
+        SheetText(
+            label: "Distortion correction: this lens doesn't let apps turn it off or report whether it's used, so its photos may be corrected for lens distortion.",
+            place: .row),
+        SheetText(label: "What the App Does", place: .header),
+        SheetText(
+            label: "Nothing more to this lens's file. By default, copies developed from its RAW get no tone curve, noise reduction, sharpening or local tone mapping.",
+            place: .row),
+        SheetText(label: "This Lens Saves", place: .header),
+        SheetText(label: "HEIF", place: .row),
+        SheetText(label: "This lens saves one processed file. The formats you choose in Settings are for the other lenses.", place: .footer),
+        SheetText(
+            label: "Show Processed Marker", place: .row, explanation: "Shows Processed on the camera when a lens can't save RAW."),
+        SheetText(label: "Formats for Other Lenses", place: .row, hasChevron: true),
+    ]
+
+    /// Drags the open sheet's list up in short, slow steps until the element shows, so that no
+    /// row is passed over: the list makes no element for a row it hasn't laid out.
+    @MainActor
+    private func dragSheet(_ app: XCUIApplication, to element: XCUIElement) {
+        let window = app.windows.firstMatch
+        var drags = 0
+        while !(element.exists && element.isHittable) && drags < 60 {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).press(
+                forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)),
+                withVelocity: .default, thenHoldForDuration: 0.1)
+            drags += 1
+        }
+    }
+
+    /// The texts of the Photo Format sheet on a lens without RAW, measured instead of judged by the
+    /// audit's Dynamic Type check, which reports them with no element after a scroll
+    /// (``auditFormatSheet(_:afterScrolling:checksDynamicType:)``): at every one of the nine text
+    /// sizes each text can be scrolled into view, is larger than at the size before, and is whole.
+    ///
+    /// An element's frame is its whole row, with the room around the text. A text that lost a line
+    /// would have less room than the row "HEIF", one line at every size, or than a header of one
+    /// line (18.5 to 20.5 points on the iPhone SE (3rd generation) Simulator, iOS 27.2). A text the
+    /// app wraps onto more lines than ``SheetText/lines(rowWidth:category:)`` has more room, so a
+    /// single line lost from such a text isn't seen here.
+    @MainActor
+    func testFormatSheetTextsGrowAtEveryTextSize() throws {
+        try XCTSkipIf(isPad, "The iPad popover isn't asked the Dynamic Type check after a scroll")
+        // Every text and size is measured, and each failure reported, not only the first.
+        continueAfterFailure = true
+        var areas: [String: [CGFloat]] = [:]
+        for category in Self.textSizeCategories {
+            let app = launch("allow", extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
+            continuePastFirstRun(app)
+            let telephoto = app.buttons["Telephoto"]
+            XCTAssertTrue(telephoto.appears(timeout: 5), category)
+            telephoto.tap()
+            XCTAssertTrue(waitForStatusValue(formatStatus(app), Self.processedValue), category)
+            openFormatSheet(app)
+            let window = app.windows.firstMatch.frame
+            var rooms: [(text: SheetText, room: CGFloat, line: CGFloat)] = []
+            for text in Self.processedLensTexts {
+                // By a predicate: a label over 128 characters can't be used as a subscript. The
+                // switch's label is its name and its explanation.
+                let predicate = NSPredicate(format: text.explanation == nil ? "label == %@" : "label BEGINSWITH %@", text.label)
+                let element = app.descendants(matching: text.explanation == nil ? .any : .switch).matching(predicate).firstMatch
+                dragSheet(app, to: element)
+                XCTAssertTrue(element.exists && element.isHittable, "\(text.label) can't be scrolled into view at \(category)")
+                if let explanation = text.explanation { XCTAssertTrue(element.label.contains(explanation), "\(element.label) at \(category)") }
+                let frame = element.frame
+                XCTAssertTrue(frame.minX >= window.minX && frame.maxX <= window.maxX, "\(text.label) runs off the side at \(category)")
+                let lines = text.lines(rowWidth: frame.width, category: category)
+                rooms.append((text, frame.height - lines.all, lines.one))
+                NSLog(
+                    "Format sheet %@: %@ %@ (%lu), %.1f of lines, %.1f around them", category, text.label, NSCoder.string(for: frame),
+                    element.elementType.rawValue, lines.all, frame.height - lines.all)
+                areas[text.label, default: []].append(frame.width * frame.height)
+            }
+            let rowRoom = try XCTUnwrap(rooms.first { $0.text.label == "HEIF" }?.room)
+            for (text, room, line) in rooms {
+                let least = text.place == .row ? rowRoom : text.place == .header ? 18.5 : line / 2
+                XCTAssertGreaterThan(room, least - line / 2, "\(text.label) is cut at \(category)")
+            }
+            app.terminate()
+        }
+        for label in Self.processedLensTexts.map(\.label) {
+            let grown = areas[label] ?? []
+            XCTAssertEqual(grown.count, Self.textSizeCategories.count, label)
+            if let index = Self.firstSizeNotLarger(grown) {
+                XCTFail("\(label) isn't larger at \(Self.textSizeCategories[index]) than at the size before (\(grown))")
+            }
+        }
+    }
+
     /// Hides the controls from Q, leaving clean view.
     @MainActor
     private func hideControls(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
