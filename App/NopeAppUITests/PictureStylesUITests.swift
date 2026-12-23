@@ -7,8 +7,9 @@ import XCTest
 /// what a swipe chooses and the format status are logic, unit tested in the package
 /// (`PictureStyleLibraryTests`, `PictureStyleStoreTests`, `PictureStyleBackupTests`) and the app
 /// (`PictureStyleImportTests`, `PictureStyleSwipeTests`). A style only comes in through the system
-/// Files picker, which belongs to iOS, so no test here has one: each launch with the simulated
-/// camera starts with an empty library. A page and a camera with styles are checked on a device.
+/// Files picker, which belongs to iOS, so each launch with the simulated camera starts with an
+/// empty library, or with the styles `-NopeSimulatedPictureStyles` names. A camera with styles is
+/// checked on a device.
 extension NopeAppUITests {
     /// Checks the empty library's page from its top to its foot, and audits both: the empty note,
     /// Import available, Export Backup unavailable, and the three switches at the foot.
@@ -76,6 +77,50 @@ extension NopeAppUITests {
                 "denied", page: "settings.pictureStyles", title: "Picture Styles", extraArguments: arguments)
             try checkEmptyPictureStyles(app, checksDynamicType: arguments == Self.largestTextSize)
         }
+    }
+
+    /// The buttons under a swiped style: Rename opens its alert, Delete deletes one of two styles,
+    /// and deleting the last one shows the empty note. A UI test, because the system draws these
+    /// buttons only on a row swiped open.
+    @MainActor
+    func testRenamingAndDeletingASwipedStyle() throws {
+        let app = launchOnSettingsPage(
+            "denied", page: "settings.pictureStyles", title: "Picture Styles",
+            extraArguments: ["-NopeSimulatedPictureStyles", "Dawn,Dusk"])
+        let empty = settingsElement(app, "settings.pictureStyles.empty")
+
+        swipeStyleOpen(app, "Dawn")
+        app.buttons["Rename"].firstMatch.tap()
+        let alert = app.alerts["Rename Style"]
+        XCTAssertTrue(alert.appears(timeout: 5), "Rename opens its alert")
+        alert.buttons["Cancel"].tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+
+        for (name, isLast) in [("Dawn", false), ("Dusk", true)] {
+            swipeStyleOpen(app, name)
+            app.buttons["Delete"].firstMatch.tap()
+            XCTAssertTrue(element(app, containing: name).waitForNonExistence(timeout: 5), "\(name) is deleted")
+            XCTAssertEqual(empty.appears(timeout: isLast ? 5 : 1), isLast, "the empty note after \(name)")
+        }
+    }
+
+    /// Swipes a style's row open, from the middle of the row, left of its switch.
+    ///
+    /// - Parameters:
+    ///   - app: The app, on Picture Styles.
+    ///   - name: The style's name.
+    @MainActor
+    private func swipeStyleOpen(_ app: XCUIApplication, _ name: String) {
+        let row = element(app, containing: name)
+        XCTAssertTrue(row.appears(timeout: 5), name)
+        settle()
+        let list = app.collectionViews.firstMatch.frame
+        // Slow, and held at its end, so it uncovers the buttons and is never a full swipe.
+        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: list.midX, dy: row.frame.midY))
+        start.press(
+            forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -150, dy: 0)), withVelocity: .slow,
+            thenHoldForDuration: 0.3)
+        XCTAssertTrue(app.buttons["Delete"].firstMatch.appears(timeout: 5), "the swipe uncovers Delete under \(name)")
     }
 
     /// With no style turned on, a swipe either way on the picture shows the hint and leaves the
