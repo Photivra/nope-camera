@@ -4640,6 +4640,9 @@ paused, and from the paused message's button, however it is activated (a tap, Vo
 Voice Control's "Resume", a keyboard). It does nothing else: no control is pressed and no
 photo is taken. Ignored while the camera isn't paused for being idle.
 
+While the camera couldn't start or stopped with an error (``SessionStatus/failed(_:)``;
+issue #402), it tries to start the camera again.
+
 ## `CameraIntent/selectLens(_:)`
 
 public, declared in `Sources/NopeCore/CameraIntent.swift`
@@ -6032,6 +6035,17 @@ closed the failure's message, by Dismiss or any other way, so nothing of it is l
 the message is gone (design release-1.1.md, 3.4; decision 9). A photo still saving is
 kept. Call it when the message closes.
 
+## `CameraModel/endErrorRestartWait()`
+
+internal, declared in `Sources/NopeCore/CameraModel+SessionRestart.swift`
+
+```swift
+@MainActor func endErrorRestartWait() async
+```
+
+Starts the camera once the pause before a restart is over. During an interruption the
+restart stays owed, and the interruption's end makes it.
+
 ## `CameraModel/endStaleRangeEditing()`
 
 internal, declared in `Sources/NopeCore/CameraModel+FocusBracket.swift`
@@ -6043,6 +6057,37 @@ internal, declared in `Sources/NopeCore/CameraModel+FocusBracket.swift`
 Ends setting an end of the range, as Cancel does, once the focus bracket it belongs to is
 off (another drive word, Astro, the exposure type, a preset, or a lens that can't take
 it), so the camera's own controls never stay held. Called after every intent.
+
+## `CameraModel/errorRestartLimit`
+
+internal, declared in `Sources/NopeCore/CameraModel+SessionRestart.swift`
+
+```swift
+@MainActor static let errorRestartLimit: Int
+```
+
+The restarts made for errors that keep coming back before the camera stays stopped. Apple
+names no number; 3 is this project's choice.
+
+## `CameraModel/errorRestartPauseSeconds`
+
+internal, declared in `Sources/NopeCore/CameraModel+SessionRestart.swift`
+
+```swift
+@MainActor static let errorRestartPauseSeconds: Double
+```
+
+The pause before every such restart but the first, in seconds. This project's choice.
+
+## `CameraModel/errorRestarts`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var errorRestarts: ErrorRestarts
+```
+
+The restarts made after runtime errors (`restartAfterError()`, issue #402).
 
 ## `CameraModel/exposureDimmings`
 
@@ -7664,6 +7709,23 @@ RAW is saved, and ``savesStyleInRAW`` is `false`), no style applies, so neither 
 viewfinder nor the format status shows one; the choice is kept and applies again once a
 HEIF or JPEG copy is saved or the setting is on. Assigning only on a change keeps observers quiet.
 
+## `CameraModel/restartAfterError()`
+
+internal, declared in `Sources/NopeCore/CameraModel+SessionRestart.swift`
+
+```swift
+@MainActor func restartAfterError() async
+```
+
+Starts the camera again after a runtime error, or leaves it stopped when it was already
+restarted ``errorRestartLimit`` times without running steadily in between.
+
+The pause before a restart doesn't hold up the caller, so an interruption or a heat event
+that arrives meanwhile is applied. An error while a restart is still to come, or after the
+camera was left stopped, changes nothing.
+
+Side effects: starts or stops the camera; turns the light off when the camera stays stopped.
+
 ## `CameraModel/restoreCamera(from:)`
 
 public, declared in `Sources/NopeCore/CameraModel+Drive.swift`
@@ -7725,6 +7787,17 @@ the idle time in any case.
 - Parameter cause: What resumed it.
 - Returns: Whether the input that resumed it is used up: `true` for a touch that resumed
   the camera, which then does nothing else.
+
+## `CameraModel/retryAfterFailure()`
+
+internal, declared in `Sources/NopeCore/CameraModel+SessionRestart.swift`
+
+```swift
+@MainActor func retryAfterFailure() async
+```
+
+Starts the camera again because the person asked to after it failed, with every restart
+available again.
 
 ## `CameraModel/returnedPhotoCount`
 
@@ -8485,6 +8558,17 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 ```
 
 The current camera state. Interfaces render it; only the model changes it.
+
+## `CameraModel/steadyRunSeconds`
+
+internal, declared in `Sources/NopeCore/CameraModel+SessionRestart.swift`
+
+```swift
+@MainActor static let steadyRunSeconds: Double
+```
+
+How long the camera has to run after a restart for its next error to count as a new one,
+in seconds. This project's choice.
 
 ## `CameraModel/stopRecording(inbox:)`
 
@@ -18301,6 +18385,79 @@ let torchLevels: [Double]
 
 The torch's brightness levels an interface offers, from dim to full, each within
 ``LightModel/torchLevelRange``.
+
+## `ErrorRestarts`
+
+internal, declared in `Sources/NopeCore/CameraModel+SessionRestart.swift`
+
+Conforms to: `Sendable`.
+
+```swift
+struct ErrorRestarts
+```
+
+The restarts the camera model has made after runtime errors (``CameraModel/restartAfterError()``).
+
+## `ErrorRestarts/cameraStarts()`
+
+internal, declared in `Sources/NopeCore/CameraModel+SessionRestart.swift`
+
+```swift
+mutating func cameraStarts()
+```
+
+Forgets the owed restart: the camera is being started now.
+
+## `ErrorRestarts/count`
+
+internal, declared in `Sources/NopeCore/CameraModel+SessionRestart.swift`
+
+```swift
+var count: Int
+```
+
+The restarts made since the camera last ran steadily, or since the person tried again.
+
+## `ErrorRestarts/init()`
+
+internal, declared in `Sources/NopeCore/CameraModel+SessionRestart.swift`
+
+```swift
+init()
+```
+
+No restarts yet, and none owed.
+
+## `ErrorRestarts/isOwed`
+
+internal, declared in `Sources/NopeCore/CameraModel+SessionRestart.swift`
+
+```swift
+var isOwed: Bool
+```
+
+Whether the camera is stopped by an error and has not been started since: a restart waits
+for its pause or for an interruption to end, or the camera was left stopped.
+
+## `ErrorRestarts/last`
+
+internal, declared in `Sources/NopeCore/CameraModel+SessionRestart.swift`
+
+```swift
+var last: ContinuousClock.Instant?
+```
+
+When the last of them ended, or `nil` before the first.
+
+## `ErrorRestarts/wait`
+
+internal, declared in `Sources/NopeCore/CameraModel+SessionRestart.swift`
+
+```swift
+var wait: Task<Void, Never>?
+```
+
+The pause before the next restart, while it runs.
 
 ## `ExportFileName`
 
@@ -30835,6 +30992,16 @@ func currentAccess() async -> LocationAccess
 
 The current access, without asking.
 
+## `LocationProviding/locationUpdates()`
+
+public, declared in `Sources/NopeCore/LocationTagging.swift`
+
+```swift
+func locationUpdates() -> AsyncStream<PhotoLocation?>
+```
+
+``locations()``, for a service that never says that it has no location.
+
 ## `LocationProviding/locations()`
 
 public, declared in `Sources/NopeCore/LocationTagging.swift`
@@ -30882,6 +31049,12 @@ The rules live here, so any interface only calls these methods:
 - Location updates run only while the switch is on, access is allowed and the camera is
   running (``update(isOn:cameraIsRunning:)``). They stop otherwise, and the last location is
   forgotten, so a photo never gets a location from an earlier session.
+- The last location is forgotten too when the service says that it has none, and when its
+  updates end by themselves. Ended updates are started again after a pause, a limited number
+  of times (issue #403).
+- The last location doesn't expire while updates run: Core Location sends no updates while the
+  device stands still ("Discover streamlined location updates", WWDC23, automatic pause), and
+  the location is still right then.
 - A photo taken before the first location arrives is saved without a location.
 
 ```swift
@@ -30900,6 +31073,28 @@ public, declared in `Sources/NopeCore/LocationTagging.swift`
 ```
 
 Whether the app may use the location, as last read.
+
+## `LocationTagging/clock`
+
+internal, declared in `Sources/NopeCore/LocationTagging.swift`
+
+```swift
+@MainActor var clock: NopeClock
+```
+
+Waits for the pause before a restart. Tests replace it.
+
+## `LocationTagging/emptyRunLimit`
+
+internal, declared in `Sources/NopeCore/LocationTagging.swift`
+
+```swift
+@MainActor static let emptyRunLimit: Int
+```
+
+How many times updates may end in a row without giving a location before they are left
+ended, so a service that always ends isn't asked again and again (AGENTS.md, "Battery").
+The next ``update(isOn:cameraIsRunning:)`` starts them again. This project's choice.
 
 ## `LocationTagging/init(provider:)`
 
@@ -30955,6 +31150,16 @@ public, declared in `Sources/NopeCore/LocationTagging.swift`
 ```
 
 Reads the current access again, for example when the app comes back from Settings.
+
+## `LocationTagging/restartPauseSeconds`
+
+internal, declared in `Sources/NopeCore/LocationTagging.swift`
+
+```swift
+@MainActor static let restartPauseSeconds: Double
+```
+
+The pause before ended updates are started again, in seconds. This project's choice.
 
 ## `LocationTagging/turnOn(in:)`
 
@@ -58757,7 +58962,9 @@ public, declared in `Sources/NopeCore/SessionStatus.swift`
 case failed(CaptureError)
 ```
 
-The camera couldn't start or stopped with an error. Show the error's message.
+The camera couldn't start, or stopped with an error again and again although the app
+restarted it (issue #402). Show the error's message as a button that sends
+``CameraIntent/resumeCamera``, which tries again. Selecting another lens tries again too.
 
 ## `SessionStatus/interrupted(_:)`
 

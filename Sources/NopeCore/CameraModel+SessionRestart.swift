@@ -63,7 +63,7 @@ extension CameraModel {
 
     /// Starts the camera once the pause before a restart is over. During an interruption the
     /// restart stays owed, and the interruption's end makes it.
-    private func endErrorRestartWait() async {
+    func endErrorRestartWait() async {
         // Another start may have come between the end of the pause and this call.
         guard errorRestarts.isOwed else { return }
         errorRestarts.wait = nil
@@ -92,6 +92,9 @@ struct ErrorRestarts {
 
     /// The pause before the next restart, while it runs.
     var wait: Task<Void, Never>?
+
+    /// No restarts yet, and none owed.
+    init() {}
 
     /// Forgets the owed restart: the camera is being started now.
     mutating func cameraStarts() {

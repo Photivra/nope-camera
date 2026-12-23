@@ -102,6 +102,24 @@ struct SessionRestartTests {
         #expect(setup.model.sessionStatus == .running)
     }
 
+    /// Another start came between the end of the pause and the restart: the camera isn't started twice.
+    @Test func aPauseThatEndsAfterAnotherStartStartsNothing() async {
+        let setup = await Setup()
+        await setup.model.endErrorRestartWait()
+        #expect(await setup.starts == 1)
+        #expect(setup.model.sessionStatus == .running)
+    }
+
+    /// Before a lens is chosen there is no camera to start.
+    @Test func withoutALensNothingStarts() async {
+        let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend)
+        let status = model.sessionStatus
+        await model.startSession()
+        #expect(await backend.startRequests.isEmpty)
+        #expect(model.sessionStatus == status)
+    }
+
     @Test func anotherLensTakesThePlaceOfAWaitingRestart() async {
         let setup = await Setup(capabilities: CameraModelTests.twoLenses)
         await setup.fail()

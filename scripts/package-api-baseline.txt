@@ -63,6 +63,7 @@ NopeCapture	CoreLocationProvider	: SendableMetatype
 NopeCapture	CoreLocationProvider	@MainActor final class CoreLocationProvider
 NopeCapture	CoreLocationProvider/currentAccess()	@MainActor func currentAccess() async -> LocationAccess
 NopeCapture	CoreLocationProvider/init()	@MainActor convenience init()
+NopeCapture	CoreLocationProvider/locationUpdates()	nonisolated func locationUpdates() -> AsyncStream<PhotoLocation?>
 NopeCapture	CoreLocationProvider/locations()	nonisolated func locations() -> AsyncStream<PhotoLocation>
 NopeCapture	CoreLocationProvider/requestAccess()	@MainActor func requestAccess() async -> LocationAccess
 NopeCapture	HeatLevel/init(_:)	init(_ state: ProcessInfo.ThermalState)
@@ -2751,6 +2752,7 @@ NopeCore	LocationProviding	: Sendable
 NopeCore	LocationProviding	: SendableMetatype
 NopeCore	LocationProviding	protocol LocationProviding : Sendable
 NopeCore	LocationProviding/currentAccess()	func currentAccess() async -> LocationAccess
+NopeCore	LocationProviding/locationUpdates()	func locationUpdates() -> AsyncStream<PhotoLocation?>
 NopeCore	LocationProviding/locations()	func locations() -> AsyncStream<PhotoLocation>
 NopeCore	LocationProviding/requestAccess()	func requestAccess() async -> LocationAccess
 NopeCore	LocationTagging	: Copyable
