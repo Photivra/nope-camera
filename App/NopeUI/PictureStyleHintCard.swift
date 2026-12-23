@@ -60,7 +60,7 @@ struct PictureStyleHintCard: View {
         LocalizedStringResource(
             "Only RAW is saved, so the style isn't used. Add HEIF or JPEG in Formats.", table: "Honesty",
             bundle: SettingsText.bundle,
-            comment: "Shown on the camera after a swipe chooses a picture style, and on the Picture Styles page, while only the RAW file is saved: a style changes only the HEIF and JPEG copies. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list. Must not claim more than the English.")
+            comment: "Shown on the camera after a swipe chooses a picture style, and on the Picture Styles page, while only the RAW file is saved: a style changes only the HEIF and JPEG copies. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list. Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
     }
 
     /// The sentence for this card.
