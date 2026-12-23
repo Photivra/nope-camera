@@ -2538,7 +2538,9 @@ final class NopeAppUITests: XCTestCase {
 
     @MainActor
     func testCloseUpMagnifierAndFastShutterPills() throws {
-        let app = launch("aids")
+        // Only the RAW is saved: beside "RAW + HEIF", which new installs save, three pills don't
+        // fit on iPhone, and the row folds two of them into its +2 menu (`StatePillRow`).
+        let app = launch("aids", extraArguments: Self.rawOnly)
         // Switches stay in the open Q panel; Fast Shutter is a menu of choices.
         quickControl(app, "Close-Up")
         app.buttons["Magnify"].tap()
