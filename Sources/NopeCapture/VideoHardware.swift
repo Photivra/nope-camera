@@ -72,9 +72,10 @@ protocol VideoHardware: Sendable {
     /// The end arrives as `CaptureEvent.recordingFinished` or `.recordingFailed`, however the
     /// recording ends.
     ///
+    /// - Parameter metadata: The items to write into the file.
     /// - Throws: `RecordingError.notRunning` when the session isn't configured for video, or
     ///   `RecordingError.storageFull` or `.startFailed` when no file was started.
-    func startRecording() async throws(RecordingError)
+    func startRecording(metadata: [MovieMetadataItem]) async throws(RecordingError)
 
     /// Asks the recording to end. Does nothing when none is in progress.
     func stopRecording() async
@@ -122,11 +123,12 @@ extension AVFoundationCaptureBackend: VideoCaptureBackend {
 
     /// Starts recording to a temporary file.
     ///
+    /// - Parameter metadata: The items to write into the file.
     /// - Throws: `RecordingError.notRunning` unless ``startVideoSession(_:)`` succeeded last, or
     ///   the hardware's error.
-    public func startRecording() async throws(RecordingError) {
+    public func startRecording(metadata: [MovieMetadataItem]) async throws(RecordingError) {
         guard isVideoSession, let videoHardware else { throw .notRunning }
-        try await videoHardware.startRecording()
+        try await videoHardware.startRecording(metadata: metadata)
     }
 
     /// Asks the recording to end; the file arrives as an event.

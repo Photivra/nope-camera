@@ -398,7 +398,7 @@ take out any line whose check fails.
 • Light Meter: work out the ISO for another camera from an aperture and a shutter speed.
 • Interval starts from the photo count and spacing you used last.
 • Dim After can be up to 1 hour, and the camera stays live until the screen dims.
-• Details in Each Photo: turning off Remove All Optional Details no longer turns details on by itself. Lens Correction Instructions has its own switch and is on for new installs.
+• Details in Each File: turning off Remove All Optional Details no longer turns details on by itself. Lens Correction Instructions has its own switch and is on for new installs.
 • The hint to hold the camera steady can be closed.
 • Lens buttons keep their look while photos are being taken. A switch hides "No RAW" on them.
 • On an iPad with two front camera views, the camera uses the wider one.

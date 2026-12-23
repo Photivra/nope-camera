@@ -220,25 +220,46 @@ private struct VideoFormatLineBacking: ViewModifier {
 
 /// Where a recording stands, in the format status's place in Video: a red dot, "REC" and the
 /// elapsed time while recording, "Saving video…" after it, otherwise nothing
-/// (docs/design/release-1.3.md, section 2).
+/// (docs/design/release-1.3.md, section 2). With Show Timecode on, the timecode takes the elapsed
+/// time's place.
 struct RecordingStatusView: View {
     /// The recording.
     let state: RecordingState
 
+    /// The first frame's timecode, to show in place of the elapsed time, or `nil`.
+    let timecode: MovieTimecode?
+
+    /// The most times a second the shown timecode changes: frames beyond it can't be read anyway,
+    /// and drawing them costs battery (AGENTS.md, "Battery").
+    private static let timecodeUpdatesPerSecond = 30
+
     /// Creates the view.
     ///
-    /// - Parameter state: The recording.
-    init(state: RecordingState) {
+    /// - Parameters:
+    ///   - state: The recording.
+    ///   - timecode: The first frame's timecode, to show in place of the elapsed time, or `nil`.
+    init(state: RecordingState, timecode: MovieTimecode? = nil) {
         self.state = state
+        self.timecode = timecode
     }
 
     /// The status, on its solid backing.
     var body: some View {
         switch state {
+        case .recording(let start) where timecode != nil:
+            if let timecode {
+                let rate = min(timecode.frameRate, Self.timecodeUpdatesPerSecond)
+                TimelineView(.animation(minimumInterval: 1 / Double(rate))) { _ in
+                    let current = timecode.advanced(by: start.duration(to: .now))
+                    clock(shown: current.text, spoken: VideoTimecodeText.spoken(current), name: Text(VideoTimecodeText.timecode))
+                }
+            }
         case .recording(let start):
             // The one second tick runs only while recording (AGENTS.md, "Battery").
             TimelineView(.periodic(from: Self.firstTick(since: start), by: 1)) { _ in
-                clock(RecordingClockTime.elapsed(since: start, now: .now))
+                let elapsed = RecordingClockTime.elapsed(since: start, now: .now)
+                clock(
+                    shown: RecordingClockTime.shown(elapsed), spoken: RecordingClockTime.spoken(elapsed), name: VideoText.recording)
             }
         case .stopping, .saving:
             VideoText.saving
@@ -262,21 +283,24 @@ struct RecordingStatusView: View {
     /// The dot, "REC" and the time, one element for VoiceOver, which reads the time when asked and
     /// not every second.
     ///
-    /// - Parameter elapsed: The elapsed time.
-    private func clock(_ elapsed: Duration) -> some View {
+    /// - Parameters:
+    ///   - shown: The time as shown.
+    ///   - spoken: The time in words.
+    ///   - name: The element's name.
+    private func clock(shown: String, spoken: String, name: Text) -> some View {
         HStack(spacing: NopeSpace.xs) {
             Circle()
                 .fill(NopeColor.recording)
                 .frame(width: NopeSpace.s, height: NopeSpace.s)
             Text(verbatim: VideoText.rec)
-            Text(verbatim: RecordingClockTime.shown(elapsed))
+            Text(verbatim: shown)
                 .monospacedDigit()
         }
         .font(NopeFont.status)
         .modifier(RecordingStatusBacking())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(VideoText.recording)
-        .accessibilityValue(Text(verbatim: RecordingClockTime.spoken(elapsed)))
+        .accessibilityLabel(name)
+        .accessibilityValue(Text(verbatim: spoken))
         .accessibilityAddTraits(.updatesFrequently)
         .accessibilityIdentifier("recordingClock")
     }

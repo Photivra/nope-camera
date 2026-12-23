@@ -46,11 +46,11 @@ enum VideoSettingsRows {
     /// - Returns: Its rows; none for a group whose settings aren't built yet.
     static func all(in group: Group) -> [SettingsID] {
         switch group {
-        case .whatIsRecorded: [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization]
+        case .whatIsRecorded: [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoTimecode]
         case .sound: [.videoSound]
         case .whereItIsSaved: []
         case .otherWays: []
-        case .onTheScreenOnly: [.videoRedFrame]
+        case .onTheScreenOnly: [.videoShowTimecode, .videoRedFrame]
         case .appleWatch: []
         }
     }

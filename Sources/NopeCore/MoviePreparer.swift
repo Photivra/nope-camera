@@ -1,0 +1,114 @@
+import Foundation
+
+/// How to make a recording's file again: the same samples in a new file that holds only what the
+/// plan allows.
+///
+/// Stability: stable since 1.3.
+public struct MovieRewrite: Equatable, Sendable {
+    /// The keys of the metadata items to keep from the recording, in QuickTime's `mdta` namespace;
+    /// every other item, and every track that is neither picture nor sound, is left out.
+    public let keptKeys: Set<String>
+    /// The items to write, in place of the recording's own with the same key.
+    public let items: [MovieMetadataItem]
+    /// The timecode to add, or `nil` for none.
+    public let timecode: MovieTimecode?
+
+    /// Creates instructions.
+    ///
+    /// - Parameters:
+    ///   - keptKeys: See ``keptKeys``.
+    ///   - items: See ``items``.
+    ///   - timecode: See ``timecode``.
+    public init(keptKeys: Set<String>, items: [MovieMetadataItem], timecode: MovieTimecode?) {
+        self.keptKeys = keptKeys
+        self.items = items
+        self.timecode = timecode
+    }
+
+    /// Creates the instructions of a plan.
+    ///
+    /// - Parameter plan: The recording's metadata plan.
+    init(_ plan: MovieMetadataPlan) {
+        self.init(keptKeys: plan.keptKeys, items: plan.items, timecode: plan.timecode)
+    }
+}
+
+/// Copies a recording into a new file without re-encoding it, through the system's own movie
+/// writer (AGENTS.md: "remove metadata through system APIs, never by editing bytes").
+///
+/// Stability: stable since 1.3.
+public protocol MovieRewriting: Sendable {
+    /// Writes the new file.
+    ///
+    /// - Parameters:
+    ///   - source: The recording, which is left as it is.
+    ///   - rewrite: What the new file holds.
+    /// - Returns: The new file, which the caller deletes or moves.
+    /// - Throws: ``RecordingError/storageFull`` or ``RecordingError/saveFailed``; no new file is
+    ///   left then.
+    func rewrite(_ source: URL, as rewrite: MovieRewrite) async throws(RecordingError) -> URL
+}
+
+/// Makes a finished recording hold exactly what its plan allows, or refuses it (AGENTS.md, "Fail
+/// closed").
+struct MoviePreparer: Sendable {
+    /// A recording that passed the read-back.
+    struct Prepared: Equatable, Sendable {
+        /// The file to save: the recording, or a copy that replaced it.
+        let url: URL
+        /// What the read-back found in it.
+        let inventory: MovieInventory
+        /// The file's size, in bytes.
+        let byteCount: Int
+        /// Whether it holds the plan's timecode, or the plan has none.
+        let hasPlannedTimecode: Bool
+    }
+
+    /// Makes the copy, or `nil` when the app has no way to.
+    let rewriter: (any MovieRewriting)?
+
+    /// Checks a recording. One that already passes is used as it is; otherwise a copy without what
+    /// isn't allowed, and with the timecode, is made and checked in the same way.
+    ///
+    /// A recording is never lost for its timecode alone: when only that is missing and the copy
+    /// can't be made, for example for lack of room, the recording is used without it.
+    ///
+    /// Side effects: deletes the recording once a copy replaces it, and a copy that doesn't pass.
+    /// The recording itself is left when an error is thrown.
+    ///
+    /// - Parameters:
+    ///   - url: The recording.
+    ///   - plan: Its metadata plan.
+    /// - Returns: The file to save.
+    /// - Throws: ``RecordingError/metadataNotAllowed`` when neither passes.
+    func prepare(_ url: URL, plan: MovieMetadataPlan) async throws(RecordingError) -> Prepared {
+        if let passed = Self.passing(url, plan.allowlist()) { return passed }
+        if let copy = try? await rewriter?.rewrite(url, as: MovieRewrite(plan)) {
+            if let passed = Self.passing(copy, plan.allowlist()) {
+                try? FileManager.default.removeItem(at: url)
+                return passed
+            }
+            try? FileManager.default.removeItem(at: copy)
+        }
+        guard let passed = Self.passing(url, plan.allowlist(withTimecode: false), hasPlannedTimecode: false) else {
+            throw .metadataNotAllowed
+        }
+        return passed
+    }
+
+    /// Reads a file back.
+    ///
+    /// - Parameters:
+    ///   - url: The file.
+    ///   - allowlist: What it may hold.
+    ///   - hasPlannedTimecode: Whether the allowlist asks for the plan's timecode.
+    /// - Returns: The file, or `nil` when it can't be read or holds anything else.
+    private static func passing(
+        _ url: URL, _ allowlist: MovieAllowlist, hasPlannedTimecode: Bool = true
+    ) -> Prepared? {
+        guard let file = try? MovieFile(url: url) else { return nil }
+        let inventory = MovieInventory(reading: file)
+        guard allowlist.violations(in: inventory).isEmpty else { return nil }
+        return Prepared(url: url, inventory: inventory, byteCount: file.count, hasPlannedTimecode: hasPlannedTimecode)
+    }
+}

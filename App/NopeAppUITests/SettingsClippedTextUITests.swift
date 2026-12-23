@@ -23,7 +23,7 @@ extension NopeAppUITests {
     /// Size is shown in the `noRAW` scenario, whose lenses have no RAW.
     static let clippedTextPages: [(row: String, title: String)] = [
         ("settings.presets", "Presets"), ("settings.formats", "Formats"), ("settings.copies", "HEIF and JPEG Copies"),
-        ("settings.photoSize", "Photo Size"), ("settings.details", "Details in Each Photo"),
+        ("settings.photoSize", "Photo Size"), ("settings.details", "Details in Each File"),
         ("settings.whenSharing", "When Sharing"), ("settings.assistantAccess", "Assistant Access"),
         ("settings.fastShutter", "Fast Shutter"), ("settings.shootingModes", "Shooting Modes"),
         ("settings.overlays", "Viewfinder Overlays"), ("settings.accessibility", "Accessibility"),

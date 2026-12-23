@@ -1120,6 +1120,18 @@
         }
       }
     },
+    "Search keywords: Timecode" : {
+      "comment" : "Settings search keywords for Timecode and Show Timecode, separated by commas. Not shown on screen: include other spellings (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, time code, clock, frames, sync"
+          }
+        }
+      }
+    },
     "Search keywords: Video" : {
       "comment" : "Settings search keywords for the Video page, separated by commas. Not shown on screen: list the words people in your language would type to find how videos are recorded (issue #22).",
       "extractionState" : "manual",
@@ -2398,6 +2410,10 @@
       "comment" : "Bracket card on the camera while the frames of an exposure bracket are saved to the photo library: how many are saved so far, of how many.\nBurst card on the camera after the shutter is let go: the photos still waiting are being saved. Both numbers are counts of photos. The Live Activity has the same sentence.",
       "extractionState" : "manual"
     },
+    "Scene" : {
+      "comment" : "Text field in the video settings, under Clip Names: the scene of a film, the first part of a video's file name (issue #22).",
+      "extractionState" : "manual"
+    },
     "Scene Brightness" : {
       "comment" : "Row in the photo details: the brightness of the scene the camera measured, in EV, as written in the file.",
       "extractionState" : "manual"
@@ -2552,6 +2568,10 @@
     },
     "Tag number" : {
       "comment" : "VoiceOver More Content label on the Every Tag page: the tag's number, such as 0x829A.",
+      "extractionState" : "manual"
+    },
+    "Take" : {
+      "comment" : "Stepper in the video settings, under Clip Names: the number of the next take of a scene, the second part of a video's file name (issue #22). A noun, as in film making.",
       "extractionState" : "manual"
     },
     "Take a photo" : {
@@ -2717,7 +2737,7 @@
       "extractionState" : "manual"
     },
     "Without Optional Details" : {
-      "comment" : "When Sharing choice and the row's value: Share… in the app shares a copy with the optional details removed (issue #132). \"Optional details\" are the details people choose on the Details in Each Photo page; use the same words. Draft wording for the string review.",
+      "comment" : "When Sharing choice and the row's value: Share… in the app shares a copy with the optional details removed (issue #132). \"Optional details\" are the details people choose on the Details in Each File page; use the same words. Draft wording for the string review.",
       "extractionState" : "manual"
     },
     "You picked %lld files, but there is room for %lld more styles. Nothing was imported." : {
@@ -2768,6 +2788,10 @@
           }
         }
       }
+    },
+    "%@, frame %lld" : {
+      "comment" : "VoiceOver value of the camera's timecode while recording: the time in words, then the number of the frame within the second, such as 1 minute, 5 seconds, frame 7 (issue #22).",
+      "extractionState" : "manual"
     },
     "%@, in %@" : {
       "comment" : "VoiceOver: a Settings search result, the setting's name, then where it is.",
@@ -2973,6 +2997,10 @@
     },
     "Center" : {
       "comment" : "Metering mode: the camera measures a region at the center of the frame.",
+      "extractionState" : "manual"
+    },
+    "Clip Names" : {
+      "comment" : "Switch in the video settings: videos recorded to an external drive are named by scene and take (issue #22).",
       "extractionState" : "manual"
     },
     "Clipped Highlights" : {
@@ -3354,6 +3382,10 @@
       "comment" : "Fast shutter choice: full auto keeps the shutter at 1/500 second or faster. Keep the fraction.",
       "extractionState" : "manual"
     },
+    "From Zero" : {
+      "comment" : "Choice of the Timecode row in the video settings: each video's timecode starts at 00:00:00:00 (issue #22).",
+      "extractionState" : "manual"
+    },
     "Front" : {
       "comment" : "Name of the front (selfie) camera.",
       "extractionState" : "manual"
@@ -3436,6 +3468,10 @@
     },
     "Hold the camera steady or use a tripod. Two photos are taken, a moment apart." : {
       "comment" : "Hint on the camera while the comparison shot is on: the app takes its photo and then one with the phone's processing.",
+      "extractionState" : "manual"
+    },
+    "In place of the elapsed time, while recording." : {
+      "comment" : "Explains the Show Timecode switch in the video settings (issue #22).",
       "extractionState" : "manual"
     },
     "In Q" : {
@@ -3635,6 +3671,10 @@
     },
     "Next, iOS asks for camera access. Photos access is asked the first time you save." : {
       "comment" : "Note under Continue on the first-run screen. iOS is a product name; keep it unchanged.",
+      "extractionState" : "manual"
+    },
+    "Next: %@.mov" : {
+      "comment" : "Under Clip Names in the video settings: the file name of the next video, such as Next: Kitchen_T3.mov (issue #22). The placeholder is the name; .mov is the file type and stays.",
       "extractionState" : "manual"
     },
     "Night Mode" : {
@@ -3952,7 +3992,7 @@
       "extractionState" : "manual"
     },
     "Privacy" : {
-      "comment" : "Settings row and screen title: which details are saved in each photo, and signing.",
+      "comment" : "Settings row and screen title: which details are saved in each photo and video, and signing.",
       "extractionState" : "manual"
     },
     "Processed RAW" : {
@@ -4106,8 +4146,8 @@
         }
       }
     },
-    "Search keywords: Details in Each Photo" : {
-      "comment" : "Settings search keywords for Details in Each Photo: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. EXIF and GPS are standard names.",
+    "Search keywords: Details in Each File" : {
+      "comment" : "Settings search keywords for Details in Each File: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. EXIF and GPS are standard names.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4467,6 +4507,10 @@
     },
     "Show Processed Marker" : {
       "comment" : "Switch and its Voice Control name: whether the camera shows the Processed marker before a photo on a lens that can't save RAW. \"Processed\" is the marker's word; use the same translation. RAW is a file format name.",
+      "extractionState" : "manual"
+    },
+    "Show Timecode" : {
+      "comment" : "Switch in the video settings: the camera shows the timecode in place of the elapsed time while it records (issue #22).",
       "extractionState" : "manual"
     },
     "Show Value" : {
@@ -4947,6 +4991,10 @@
     },
     "Hours" : {
       "comment" : "Picker for the whole hours of the time an interval series runs before it stops.",
+      "extractionState" : "manual"
+    },
+    "MIDI Timecode" : {
+      "comment" : "Choice of the Timecode row in the video settings: the timecode comes from a connected MIDI device (issue #22). MIDI is a name; don't translate it.",
       "extractionState" : "manual"
     },
     "Minutes" : {
@@ -5689,6 +5737,14 @@
     },
     "A horizon bar, or a two-axis level when you point straight down or straight up. On iPhone, you feel a tap when it's level. Uses the motion sensors only while it shows." : {
       "comment" : "Explains the Level switch.",
+      "extractionState" : "manual"
+    },
+    "Time of Day" : {
+      "comment" : "Choice of the Timecode row in the video settings: each video's timecode is the time it was recorded (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Timecode" : {
+      "comment" : "Settings row for video, and the camera clock's VoiceOver name while it shows it: the hours, minutes, seconds and frames written into each video, used to line up clips in an editor (issue #22). The usual term in film making.",
       "extractionState" : "manual"
     },
     "Timer sets a self-timer of 3 or 10 seconds. In Burst, hold the shutter, or use Start Burst to take photos without holding. VoiceOver says each second of the countdown." : {

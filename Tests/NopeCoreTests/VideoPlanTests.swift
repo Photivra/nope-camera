@@ -133,11 +133,17 @@ struct VideoPlanTests {
     @MainActor @Test func aRequestKeepsRAWsCorrectionAndDropsAnUnusedMicrophone() throws {
         let lens = CameraModelTests.wideRAW
         let raw = try #require(Self.plan(Self.settings { $0.format = .proResRAW }, hasDrive: true, microphone: false))
-        let rawRequest = VideoRequest(lens: lens, plan: raw, correctsDistortion: false, microphoneID: "usb")
+        func request(_ plan: VideoPlan, corrects: Bool, keepsData: Bool) -> VideoRequest {
+            VideoRequest(
+                lens: lens, plan: plan, correctsDistortion: corrects, keepsLensCorrectionData: keepsData, microphoneID: "usb")
+        }
+        let rawRequest = request(raw, corrects: false, keepsData: true)
         #expect(rawRequest.correctsDistortion, "the file then keeps the correction data (V14)")
+        #expect(!request(raw, corrects: true, keepsData: false).correctsDistortion, "the detail decides alone")
         #expect(rawRequest.microphoneID == nil)
-        let log = VideoRequest(lens: lens, plan: try #require(Self.plan()), correctsDistortion: false, microphoneID: "usb")
+        let log = request(try #require(Self.plan()), corrects: false, keepsData: true)
         #expect(!log.correctsDistortion)
+        #expect(request(try #require(Self.plan()), corrects: true, keepsData: false).correctsDistortion)
         #expect(log.microphoneID == "usb")
     }
 }

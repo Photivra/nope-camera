@@ -31,9 +31,9 @@ keep a name of its own.
 
 ## Neutral File Names {#neutral}
 
-**{ui:Neutral File Names}** is on [Details in Each Photo](settings:settings.details), under
+**{ui:Neutral File Names}** is on [Details in Each File](settings:settings.details), under
 Date and Time.
-{ui:A copy's name includes the date and time only when the file itself holds them. With this on, every shared copy gets a random name, and the app gives each photo it saves to Photos a random name too. Photos may show or keep a name of its own.}
+{ui:A copy's name includes the date and time only when the file itself holds them. With this on, every shared copy gets a random name, and the app gives each photo and video it saves to Photos a random name too. Photos may show or keep a name of its own.}
 
 - It is off until you turn it on.
 - Remove All Optional Details leaves it as it is: a name isn't a detail in the file.

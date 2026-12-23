@@ -1,28 +1,28 @@
 ---
 id: details-in-each-photo
-title: Choose the details in each photo
-summary: Choose which optional details, such as the date or the camera model, are saved in each photo.
+title: Choose the details in each file
+summary: Choose which optional details, such as the date or the camera model, are saved in each photo and video.
 kind: task
 keywords: metadata, exif, date, time, camera model, lens, maker notes, strip, remove, details, tags
-index: Details in Each Photo = settings.details; EXIF (see); Metadata (see); Other Details > #details; Date and Time Taken = settings.details.dateAndTime; Sub-Second Time = settings.details.subSecondTime; Time Zone = settings.details.timeZone; Camera Make and Model = settings.details.cameraMakeAndModel; Lens Make and Model = settings.details.lensMakeAndModel; Exact Model for RAW Editors = settings.details.exactCameraModel; Lens Correction Instructions = settings.details.lensCorrections; Exposure Settings = settings.details.exposureSettings; iOS Version = settings.details.systemVersion; Maker Notes = settings.details.makerNotes; App Name and Version = settings.details.appNameAndVersion; Always Saved > #always = settings.details.alwaysSaved
+index: Details in Each File = settings.details; EXIF (see); Metadata (see); Other Details > #details; Date and Time Taken = settings.details.dateAndTime; Sub-Second Time = settings.details.subSecondTime; Time Zone = settings.details.timeZone; Camera Make and Model = settings.details.cameraMakeAndModel; Lens Make and Model = settings.details.lensMakeAndModel; Exact Model for RAW Editors = settings.details.exactCameraModel; Lens Correction Instructions = settings.details.lensCorrections; Exposure Settings = settings.details.exposureSettings; iOS Version = settings.details.systemVersion; Maker Notes = settings.details.makerNotes; App Name and Version = settings.details.appNameAndVersion; Always Saved > #always = settings.details.alwaysSaved
 settings: settings.details, settings.details.dateAndTime, settings.details.subSecondTime, settings.details.timeZone, settings.details.cameraMakeAndModel, settings.details.lensMakeAndModel, settings.details.exactCameraModel, settings.details.lensCorrections, settings.details.exposureSettings, settings.details.systemVersion, settings.details.makerNotes, settings.details.appNameAndVersion, settings.details.alwaysSaved
 screens: settings.details
 since: 1.0.0
 claims: C6
 related: standard-file-tags, file-names
-tests: MetadataSettingsTests, MetadataPlanTests, MetadataVerifierTests, SettingsUITests/testDetailsInEachPhotoPage
+tests: MetadataSettingsTests, MetadataPlanTests, MovieMetadataPlanTests, MetadataVerifierTests, SettingsUITests/testDetailsInEachPhotoPage
 ---
 
-Each photo holds only the optional details you choose. A few details are always saved,
-because a photo can't be opened or shown correctly without them.
+Each photo and video holds only the optional details you choose. A few details are always saved,
+because the file can't be opened or shown correctly without them.
 
 ## Choose the details {#choose}
 
-1. Open [Details in Each Photo](settings:settings.details).
+1. Open [Details in Each File](settings:settings.details).
 2. Turn off **{ui:Remove All Optional Details}**. No detail turns on by itself.
 3. Under **{ui:Other Details}**, turn on each detail you want. The line under each one says
    what turning it off changes.
-4. To also save where each photo was taken, turn on **{ui:Location}**. See
+4. To also save where each photo or video was taken, turn on **{ui:Location}**. See
    [Location](topic:location).
 
 ## The details you can choose {#details}

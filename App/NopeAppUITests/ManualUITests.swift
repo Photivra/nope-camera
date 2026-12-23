@@ -241,10 +241,10 @@ extension NopeAppUITests {
     @MainActor
     func testHelpTopicOpensAtItsHeading() throws {
         // A heading in the middle of a long topic, with more below it than the screen holds.
-        let app = launchHelp("details-in-each-photo#details", title: "Choose the details in each photo")
+        let app = launchHelp("details-in-each-photo#details", title: "Choose the details in each file")
         let heading = app.descendants(matching: .any).matching(identifier: "help.heading.details").firstMatch
         XCTAssertTrue(heading.appears(timeout: 5))
-        let bar = app.navigationBars["Choose the details in each photo"].frame
+        let bar = app.navigationBars["Choose the details in each file"].frame
         XCTAssertTrue(
             waitUntil(timeout: .seconds(5)) { heading.isHittable && heading.frame.minY < bar.maxY + 60 },
             "the page starts at the heading: \(heading.frame) under \(bar)")

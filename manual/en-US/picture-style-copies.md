@@ -32,7 +32,7 @@ It is off by default.
 
 ## The style's name {#name}
 
-**{ui:Picture Style Name}** is in [Details in Each Photo](settings:settings.details).
+**{ui:Picture Style Name}** is in [Details in Each File](settings:settings.details).
 {ui:With a picture style in use and Sign Each Photo on, the Content Credentials name the style. Off, they say only that a style was applied.}
 
 ## Presets {#presets}

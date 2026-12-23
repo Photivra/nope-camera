@@ -1,0 +1,78 @@
+import AVFoundation
+@_spi(NopeInternals) import NopeCore
+import Testing
+
+@testable import NopeCapture
+
+/// The movie metadata AVFoundation writes and keeps (issue #22).
+struct MovieMetadataMappingTests {
+    /// The names in ``MovieMetadataField/catalog`` are AVFoundation's: a wrong one would remove an
+    /// item the person keeps. Whether iOS writes them is device check VS1.
+    @Test func everyKeyIsAVFoundations() {
+        let constants: [AVMetadataIdentifier] = [
+            .quickTimeMetadataLocationISO6709, .quickTimeMetadataCreationDate, .quickTimeMetadataMake, .quickTimeMetadataModel,
+            .quickTimeMetadataSoftware, .quickTimeMetadataAuthor, .quickTimeMetadataCopyright, .quickTimeMetadataCameraLensModel,
+            .quickTimeMetadataCameraFocalLength35mmEquivalent, .quickTimeMetadataCameraLensIrisFNumber,
+            .quickTimeMetadataCameraFrameReadoutTime, .quickTimeMetadataCameraISOSensitivity,
+            .quickTimeMetadataCameraShutterSpeedTime, .quickTimeMetadataCameraShutterSpeedAngle,
+            .quickTimeMetadataCameraWhiteBalance, .quickTimeMetadataWhiteBalanceByCCTColorMatrices,
+            .quickTimeMetadataWhiteBalanceByCCTWhiteBalanceFactors,
+        ]
+        let names = Set(constants.map { $0.rawValue.replacingOccurrences(of: "mdta/", with: "") })
+        #expect(Set(MovieMetadataField.catalog.map(\.key)) == names)
+    }
+
+    /// A plan with these details on.
+    static func rewrite(_ items: Set<MetadataItem>, timecode: MovieTimecode? = nil) -> MovieRewrite {
+        var settings = MetadataSettings()
+        for item in items { settings.set(item, isOn: true) }
+        settings.ownerName = "Ann"
+        let options = MovieMetadataOptions(
+            policy: .documented, softwareName: "Example", appVersion: "1", systemVersion: "27", timecodeWithoutDate: .omitted)
+        let plan = MovieMetadataPlan(
+            settings: settings, options: options, codec: .hevc, startedAt: Date(timeIntervalSince1970: 0), timeZone: .gmt,
+            location: nil)
+        return MovieRewrite(keptKeys: plan.keptKeys, items: plan.items, timecode: timecode)
+    }
+
+    @Test func theAppsTextsBecomeItems() async throws {
+        let items = MovieMetadataMapping.items([MovieMetadataItem(key: "com.apple.quicktime.author", text: "Ann")])
+        #expect(items.map(\.identifier) == [.quickTimeMetadataAuthor])
+        #expect(try await items[0].load(.stringValue) == "Ann")
+    }
+
+    /// Only iOS's own items whose switch is on are kept: not the app's, which are written anew, and
+    /// not one in another key space.
+    @Test func onlyAllowedItemsAreKept() {
+        func item(_ key: String, _ space: AVMetadataKeySpace = .quickTimeMetadata) -> AVMetadataItem {
+            let item = AVMutableMetadataItem()
+            item.keySpace = space
+            item.key = key as NSString
+            item.value = "x" as NSString
+            return item
+        }
+        let model = "com.apple.quicktime.model"
+        let found = [item(model), item(model, .common), item("com.apple.quicktime.author"), item("com.apple.quicktime.content.identifier")]
+        let rewrite = Self.rewrite([.cameraMakeAndModel, .nameAndCopyright])
+        #expect(MovieMetadataMapping.kept(found, for: rewrite).map(\.identifier) == [.quickTimeMetadataModel])
+        #expect(MovieMetadataMapping.kept(found, for: Self.rewrite([])).isEmpty)
+    }
+
+    /// One sample, four bytes, as long as the movie.
+    @Test func aTimecodeIsOneSample() throws {
+        let duration = CMTime(value: 90, timescale: 30)
+        let sample = try #require(TimecodeSample.make(MovieTimecode(frameNumber: 258, frameRate: 30), duration: duration))
+        #expect(sample.numSamples == 1 && sample.duration == duration && sample.presentationTimeStamp == .zero)
+        let bytes = try sample.dataBuffer?.dataBytes()
+        #expect(bytes.map(Array.init) == [0, 0, 1, 2])
+        let format = try #require(sample.formatDescription)
+        #expect(CMTimeCodeFormatDescriptionGetFrameQuanta(format) == 30)
+        #expect(CMTimeCodeFormatDescriptionGetFrameDuration(format) == CMTime(value: 1, timescale: 30))
+    }
+
+    @Test func aTimecodeCoreMediaRefusesIsNone() {
+        // Expected of Core Media, to confirm on the Mac: a rate that does not fit the sample
+        // description's one byte is refused.
+        #expect(TimecodeSample.make(MovieTimecode(frameNumber: 0, frameRate: 100_000), duration: .zero) == nil)
+    }
+}

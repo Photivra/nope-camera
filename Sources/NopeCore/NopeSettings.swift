@@ -638,7 +638,7 @@ public final class NopeSettings {
     }
 
     /// Sets whether a styled photo names its picture style (plan decision PS8, the switch on
-    /// Details in Each Photo), and saves the change.
+    /// Details in Each File), and saves the change.
     ///
     /// - Parameter isOn: Whether a styled photo names its style. See
     ///   ``MetadataSettings/namesPictureStyle``.
@@ -1178,7 +1178,7 @@ public final class NopeSettings {
         store.set(level.rawValue, forKey: Key.assistantAsk)
     }
 
-    /// Puts back the Privacy group's photo settings (Details in Each Photo, Location and Sign
+    /// Puts back the Privacy group's photo settings (Details in Each File, Location and Sign
     /// Each Photo, all held in ``metadata``), Assistant Access, Shutter Sound, When Sharing,
     /// Neutral File Names, Shooting Modes and Last Photo Opens, after a preset replaced the other
     /// settings. Privacy rule

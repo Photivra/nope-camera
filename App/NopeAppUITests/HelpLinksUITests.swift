@@ -17,7 +17,7 @@ extension NopeAppUITests {
     static let settingsPagesWithHelp: [(page: String, title: String, topic: String)] = [
         ("settings.formats", "Formats", "Shoot RAW"),
         ("settings.copies", "HEIF and JPEG Copies", "File options for HEIF and JPEG copies"),
-        ("settings.details", "Details in Each Photo", "Choose the details in each photo"),
+        ("settings.details", "Details in Each File", "Choose the details in each file"),
         ("settings.whenSharing", "When Sharing", "Share a copy"),
         ("settings.assistantAccess", "Assistant Access", "Assistant Access"),
         ("settings.fastShutter", "Fast Shutter", "Fast Shutter"),
@@ -165,13 +165,13 @@ extension NopeAppUITests {
         let app = launch("manual")
         openSettings(app)
         settingsElement(app, "settings.details").tap()
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5))
         for (screen, title) in [("settings.details.location", "Location"), ("settings.details.standardFileTags", "Standard File Tags")] {
             let link = settingsElement(app, "help.learnMore.\(screen)")
             XCTAssertEqual(link.label, "Learn more about \(title)")
-            pushHelpTopic(app, from: link, title: title, on: "Details in Each Photo")
+            pushHelpTopic(app, from: link, title: title, on: "Details in Each File")
         }
-        app.navigationBars["Details in Each Photo"].buttons["BackButton"].tap()
+        app.navigationBars["Details in Each File"].buttons["BackButton"].tap()
         settingsElement(app, "settings.copies").tap()
         XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
         let development = settingsElement(app, "help.learnMore.settings.copies.development")
@@ -365,9 +365,9 @@ extension NopeAppUITests {
         for arguments in [[], Self.nightModeOn, Self.largestTextSize, Self.rightToLeft] {
             let app = launch("manual", extraArguments: arguments)
             openSettings(app)
-            // A page with a "?" and Learn More: Details in Each Photo.
+            // A page with a "?" and Learn More: Details in Each File.
             settingsElement(app, "settings.details").tap()
-            XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
+            XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5))
             XCTAssertTrue(helpControl(app, "button", "settings.details").appears(timeout: 5))
             try audit(app, checksDynamicType: arguments == Self.largestTextSize)
             let link = settingsElement(app, "help.learnMore.settings.details.location")

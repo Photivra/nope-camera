@@ -165,8 +165,13 @@ struct VideoSettingsView: View {
             }
         case .videoStabilization:
             toggle(id, \.stabilizes, explanation: VideoSettingsText.stabilizationExplanation)
+        case .videoTimecode:
+            TimecodeSettingRow(video: Binding(get: { settings.video }, set: { video in settings.changeVideo { $0 = video } }))
+                .settingsContainerRow(id)
         case .videoSound:
             toggle(id, \.recordsSound, explanation: VideoSettingsText.soundExplanation)
+        case .videoShowTimecode:
+            toggle(id, \.showsTimecode, explanation: VideoTimecodeText.showTimecodeExplanation)
         case .videoRedFrame:
             toggle(id, \.showsRedFrame, explanation: VideoSettingsText.redFrameExplanation)
         default:

@@ -25,6 +25,14 @@ struct VideoControlsTests {
         .saved(SavedRecording(duration: 3, byteCount: 10, plan: try #require(plan(.standard)), end: end, signature: signature))
     }
 
+    /// A recording saved without the timecode it should have.
+    static func untimed(_ end: RecordingEnd, _ signature: RecordingSignature = .off) throws -> RecordingState {
+        .saved(
+            SavedRecording(
+                duration: 3, byteCount: 10, plan: try #require(plan(.standard)), end: end, signature: signature,
+                isMissingTimecode: true))
+    }
+
     // MARK: - The Photo and Video button
 
     @Test func theButtonSaysWhatATapDoes() {
@@ -178,5 +186,29 @@ struct VideoControlsTests {
         let both = try #require(RecordingNotice(try Self.saved(.tooHot, .failed)))
         #expect(both.title == "Recording Stopped" && both.sentence.hasSuffix(VideoText.notSigned))
         #expect(both.sentence.hasPrefix("The device is too hot."))
+    }
+
+    @Test func aMissingTimecodeIsAlwaysSaid() throws {
+        let alone = try #require(RecordingNotice(try Self.untimed(.person)))
+        #expect(alone.title == "Video Saved Without Timecode" && alone.sentence == VideoText.noTimecode)
+        #expect(alone.severity == .warning)
+        let unsigned = try #require(RecordingNotice(try Self.untimed(.person, .failed)))
+        #expect(unsigned.title == "Video Saved, Not Signed")
+        #expect(unsigned.sentence == "\(VideoText.notSigned) \(VideoText.noTimecode)")
+        let stopped = try #require(RecordingNotice(try Self.untimed(.tooHot)))
+        #expect(stopped.title == "Recording Stopped" && stopped.sentence.hasSuffix(VideoText.noTimecode))
+    }
+
+    // MARK: - Timecode and clip names
+
+    @Test func aTimecodeIsReadInWords() {
+        let english = Locale(identifier: "en_US")
+        let timecode = MovieTimecode(frameNumber: 65 * 30 + 7, frameRate: 30)
+        #expect(VideoTimecodeText.spoken(timecode, locale: english) == "1 minute, 5 seconds, frame 7")
+    }
+
+    @Test func eachTimecodeSourceHasAName() {
+        #expect(
+            VideoSettings.TimecodeSource.allCases.map(VideoTimecodeText.name(of:)) == ["Time of Day", "From Zero", "MIDI Timecode"])
     }
 }
