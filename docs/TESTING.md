@@ -1516,7 +1516,14 @@ other finding fails the test:
     the largest again the text it was measuring is off the screen. An iPhone SE (3rd generation)
     Simulator (iOS 27.2) reported it at the largest text size with RAW alone and with RAW and
     HEIF chosen, while the recording shows the text at each size. A finding on an element still
-    fails;
+    fails. `testFormatSheetTextsGrowAtEveryTextSize` (iPhone) measures the sheet's eleven texts
+    on a lens without RAW at all nine text sizes: each can be scrolled into view, is larger than
+    at the size before, stays inside the window's sides, and leaves the room around its lines
+    that a one-line row or header has. On that Simulator all 99 measurements passed (2026-12-23):
+    from the default size to the largest, the first text's row grew from 94.5 to 775.5 points,
+    the row "HEIF" from 52 to 93.5, and the switch with its explanation from 88.5 to 548.5. The
+    check can't see one lost line where the app wraps a text onto more lines than the test's
+    estimate (16 of the other 90 measurements there);
   - on iPad, the Dynamic Type check of the Photo Format popover after it was scrolled, an open
     finding: at the largest text size the audit reported the Show Processed Marker switch's
     title, scrolled to the popover's top edge, as "Dynamic Type font sizes are unsupported",
