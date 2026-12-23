@@ -146,6 +146,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoSound = "settings.video.sound"
     /// Red Frame While Recording, on Video.
     case videoRedFrame = "settings.video.redFrame"
+    /// The Watch Haptics row, on Video, and its page.
+    case videoWatchHaptics = "settings.video.watchHaptics"
     /// The Pinch menu (issue #95), on devices with two or more rear lenses.
     case pinch = "settings.pinch"
     /// The Show No RAW on Lens Buttons switch (issue #267), after Pinch, where a lens can't save
@@ -292,7 +294,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysHistogram,
             .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
-        case .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoSound, .videoRedFrame: .video
+        case .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoSound, .videoRedFrame, .videoWatchHaptics:
+            .video
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
         }
     }
@@ -317,7 +320,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
         case .camera, .fastShutter, .focusOnFaces, .shootingModes, .video, .videoFormat, .videoResolution, .videoFrameRate,
-            .videoStabilization, .videoSound, .videoRedFrame, .pinch, .showNoRAWOnLensButtons, .shutterSound:
+            .videoStabilization, .videoSound, .videoRedFrame, .videoWatchHaptics, .pinch, .showNoRAWOnLensButtons, .shutterSound:
             .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
             .overlaysFocusPeaking, .overlaysHistogram, .overlaysLiveReadout, .overlaysZebras,
@@ -381,6 +384,8 @@ enum SettingsPage: String, Hashable, CaseIterable {
     case video = "settings.video"
     /// Format, above Video.
     case videoFormat = "settings.video.format"
+    /// Watch Haptics, above Video.
+    case videoWatchHaptics = "settings.video.watchHaptics"
     /// Viewfinder Overlays.
     case overlays = "settings.overlays"
     /// Accessibility.
@@ -756,6 +761,8 @@ enum SettingsText {
     static let videoSound = LocalizedStringResource("Video: Sound", defaultValue: "Sound", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: records sound with videos (issue #22).")
     /// "Red Frame While Recording".
     static let videoRedFrame = LocalizedStringResource("Red Frame While Recording", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: a red frame around the picture while a video is being recorded (issue #22, string VT32).")
+    /// "Watch Haptics".
+    static let videoWatchHaptics = LocalizedStringResource("Watch Haptics", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, the page's main switch and their Voice Control name: taps on the Apple Watch when a video recording starts, is saved or fails (issue #22, string VT35).")
     /// "Start in Clean View".
     static let startInCleanView = LocalizedStringResource("Start in Clean View", bundle: bundle, comment: "Switch: the camera opens with only the viewfinder and the shutter. Also the link on page 5 of the how-to-use guide, which closes the guide and opens Settings at this switch (issue #174).")
     /// "Last Photo Opens" (issue #263, string 517).
@@ -892,6 +899,7 @@ enum SettingsText {
         case .videoStabilization: videoStabilization
         case .videoSound: videoSound
         case .videoRedFrame: videoRedFrame
+        case .videoWatchHaptics: videoWatchHaptics
         case .pinch: pinch
         case .showNoRAWOnLensButtons: showNoRAWOnLensButtons
         case .shutterSound, .accessibilityShutterSound: shutterSound
@@ -997,6 +1005,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Video Stabilization", defaultValue: "video, steady, shake, stabilisation", bundle: bundle, comment: "Settings search keywords for video Stabilization, separated by commas. Not shown on screen: include other spellings (issue #22).")
         case .videoSound:
             LocalizedStringResource("Search keywords: Video Sound", defaultValue: "video, audio, microphone, mute, silent", bundle: bundle, comment: "Settings search keywords for the Sound switch of videos, separated by commas. Not shown on screen (issue #22).")
+        case .videoWatchHaptics:
+            LocalizedStringResource("Search keywords: Watch Haptics", defaultValue: "video, Apple Watch, vibration, tap, buzz", bundle: bundle, comment: "Settings search keywords for Watch Haptics, separated by commas. Not shown on screen (issue #22).")
         case .videoRedFrame:
             LocalizedStringResource("Search keywords: Red Frame While Recording", defaultValue: "video, tally, border, recording light", bundle: bundle, comment: "Settings search keywords for Red Frame While Recording, separated by commas. Not shown on screen (issue #22).")
         case .nightMode, .redViewfinder:
@@ -1288,6 +1298,9 @@ enum SettingsSearch {
         var hasVideoFormat = false
         /// Whether the video format in use can be stabilized.
         var offersVideoStabilization = false
+        /// Whether Settings › Video has Watch Haptics: where the camera records video and the
+        /// device can be paired with an Apple Watch, which an iPad can't.
+        var offersWatchHaptics = false
 
         /// Creates the availability.
         ///
@@ -1316,6 +1329,7 @@ enum SettingsSearch {
         ///   - offersVideo: Whether the camera records video.
         ///   - hasVideoFormat: Whether the lens Settings shows can record now.
         ///   - offersVideoStabilization: Whether the video format in use can be stabilized.
+        ///   - offersWatchHaptics: Whether the camera records video and an Apple Watch can follow it.
         init(
             hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true,
             offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersDistortionCorrection: Bool = false,
@@ -1325,7 +1339,8 @@ enum SettingsSearch {
             offersHelp: Bool = false, offersShutterSoundRow: Bool = true, offersLastPhotoOpens: Bool = true,
             offersLightMeter: Bool = true,
             offersPictureStyles: Bool = true, hasPictureStyles: Bool = true, offersVideo: Bool = false,
-            hasVideoFormat: Bool = false, offersVideoStabilization: Bool = false
+            hasVideoFormat: Bool = false, offersVideoStabilization: Bool = false,
+            offersWatchHaptics: Bool = false
         ) {
             self.hasPresets = hasPresets
             self.offersPhotoSize = offersPhotoSize
@@ -1348,6 +1363,7 @@ enum SettingsSearch {
             self.offersVideo = offersVideo
             self.hasVideoFormat = hasVideoFormat
             self.offersVideoStabilization = offersVideoStabilization
+            self.offersWatchHaptics = offersWatchHaptics
         }
 
         /// Whether the Distortion Correction switch changes anything on these lenses: only on a
@@ -1387,6 +1403,7 @@ enum SettingsSearch {
             case .video, .videoFormat, .videoSound, .videoRedFrame: offersVideo
             case .videoResolution, .videoFrameRate: hasVideoFormat
             case .videoStabilization: offersVideoStabilization
+            case .videoWatchHaptics: offersWatchHaptics
             case .pictureStyleInUse: offersPictureStyles && hasPictureStyles
             case .pictureStyles, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles,
                 .alsoSaveUnmodified, .showStyleName, .showSwipeHint:

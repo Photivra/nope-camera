@@ -29,6 +29,11 @@ SetFastShutterIntent changes
 SetFaceDetectionIntent changes
 ApplyPresetIntent changes
 ChoosePictureStyleIntent changes
+StartRecordingIntent takes-photos
+StopRecordingIntent changes
+SetCameraModeIntent changes
+SetSoundIntent changes
+SetVideoOptionIntent changes
 OpenCameraIntent opens-screen
 OpenAssistantAccessIntent opens-screen
 OpenHelpIntent opens-screen
@@ -36,6 +41,7 @@ OpenQuickStartIntent opens-screen
 OpenLightMeterIntent opens-screen
 SetNightModeControlIntent pressed-by-person
 OpenLightMeterControlIntent pressed-by-person
+OpenVideoControlIntent pressed-by-person
 StopSeriesIntent pressed-by-person
 PresetEntity entity
 PresetQuery query
@@ -45,3 +51,4 @@ NopeShortcuts shortcuts
 OpenCameraControl control
 NightModeControl control
 LightMeterControl control
+VideoControl control

@@ -152,6 +152,10 @@ enum ShortcutDialog {
             LocalizedStringResource(
                 "That preset can't be found. Nothing changed.",
                 comment: "Siri's answer when the settings preset asked for was deleted or can't be read.")
+        case .recordingStarted, .recordingTimerStarted, .recordingNotStarted, .recordingCancelled, .alreadyRecording, .noRecording,
+            .videoSaved, .videoNotSaved, .videoStillSaving, .videoUnavailable, .cameraIsInPhoto, .cameraIsInVideo,
+            .cameraIsPhotoOnly, .cameraIsVideoOnly, .cameraModeSet, .cameraModeLockedByRecording, .soundSet:
+            VideoShortcutDialog.message(for: outcome)
         case .cameraUnavailable(.needsPermission):
             LocalizedStringResource(
                 "Open nope. to allow camera access.",

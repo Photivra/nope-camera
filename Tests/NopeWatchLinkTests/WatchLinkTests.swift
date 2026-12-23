@@ -364,7 +364,8 @@ struct WatchLinkTests {
         #expect(await phone.send(WatchMessageCoding.encode(PhoneUpdate(status: .ready))) == false)
         #expect(phoneSession.sent.isEmpty)
         await phone.serve(model: camera(), inbox: ShortcutInbox())
-        #expect(!phone.isServing)
+        #expect(!phone.isServing && !phone.isSupported)
+        #expect(Ends().phone.isSupported)
     }
 
     // MARK: - An app's own messages (decision 200)

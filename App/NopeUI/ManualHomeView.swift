@@ -43,11 +43,12 @@ extension SettingsSearch.Availability {
     ///   - offersLiveActivity: Whether the Live Activity switch is offered.
     ///   - offersKeepScreenOn: Whether Keep Screen On is offered.
     ///   - offersAssistantAccessPage: Whether the Assistant Access page can be opened.
+    ///   - canPairAppleWatch: Whether an Apple Watch can be paired with this device.
     /// - Returns: The availability, without the Help row.
     @MainActor
     static func device(
         _ camera: CameraModel?, presets: SettingsPresets?, offersLiveActivity: Bool,
-        offersKeepScreenOn: Bool = true, offersAssistantAccessPage: Bool = true
+        offersKeepScreenOn: Bool = true, offersAssistantAccessPage: Bool = true, canPairAppleWatch: Bool = false
     ) -> Self {
         let lenses = camera?.capabilities?.lenses ?? []
         let supportsBayerRAW = camera?.capabilities?.supportsBayerRAW ?? true
@@ -66,7 +67,7 @@ extension SettingsSearch.Availability {
             offersShutterSoundRow: camera?.capabilities?.allowsSilentCapture ?? true,
             offersLightMeter: camera?.manual.isSupported ?? true
         )
-        .withVideo(camera.flatMap { $0.videoChoices($0.video.settings) })
+        .withVideo(camera.flatMap { $0.videoChoices($0.video.settings) }, canPairAppleWatch: canPairAppleWatch)
     }
 }
 
@@ -171,6 +172,7 @@ extension SettingsSearch.Availability {
         case "offersPictureStyles": offersPictureStyles
         case "hasPictureStyles": hasPictureStyles
         case "offersVideo": offersVideo
+        case "offersWatchHaptics": offersWatchHaptics
         default: true
         }
     }
@@ -518,6 +520,9 @@ public struct ManualReader: View {
     /// Whether Live Activities are offered, for the availability.
     @Environment(\.offersLiveActivity) private var offersLiveActivity
 
+    /// Plays haptics on the Apple Watch, or `nil` where none can be paired, for the availability.
+    @Environment(\.watchHapticTrial) private var watchHapticTrial
+
     /// Closes the sheet.
     @Environment(\.dismiss) private var dismiss
 
@@ -546,7 +551,8 @@ public struct ManualReader: View {
 
     /// What this device offers, as Settings computes it.
     private var availability: SettingsSearch.Availability {
-        SettingsSearch.Availability.device(camera, presets: presets, offersLiveActivity: offersLiveActivity)
+        SettingsSearch.Availability.device(
+            camera, presets: presets, offersLiveActivity: offersLiveActivity, canPairAppleWatch: watchHapticTrial != nil)
     }
 
     /// Help, in its navigation stack.

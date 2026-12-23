@@ -757,7 +757,7 @@
       "extractionState" : "manual"
     },
     "OK" : {
-      "comment" : "Closes the export alert.\nCloses the import alert.",
+      "comment" : "Closes the alert that says the camera is set to Photo Only.\nCloses the import alert.\nCloses the export alert.",
       "extractionState" : "manual"
     },
     "On the camera, in Interval Shooting above the shutter" : {
@@ -6209,6 +6209,178 @@
     },
     "bottom trailing" : {
       "comment" : "A place in the picture, the bottom trailing corner (bottom right in English), read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "Video Is Off" : {
+      "comment" : "Title of the alert after the person pressed the Open nope. in Video control while the camera is set to take only photos (issue #22).",
+      "extractionState" : "manual"
+    },
+    "The camera is set to Photo Only. Change Camera in Settings, Shooting Modes." : {
+      "comment" : "The app's message after its Video control was pressed while the camera is set to take only photos (issue #22, string VT92). Photo Only, Camera, Settings and Shooting Modes are names in the app: use their translations.",
+      "extractionState" : "manual"
+    },
+    "Watch Haptics" : {
+      "comment" : "Row on the Video page in Settings, its page's title, the page's main switch and their Voice Control name: taps on the Apple Watch when a video recording starts, is saved or fails (issue #22, string VT35).",
+      "extractionState" : "manual"
+    },
+    "Search keywords: Watch Haptics" : {
+      "comment" : "Settings search keywords for Watch Haptics, separated by commas. Not shown on screen (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, Apple Watch, vibration, tap, buzz"
+          }
+        }
+      }
+    },
+    "Watch Haptics: On" : {
+      "comment" : "Value of the Watch Haptics row in Settings: the Apple Watch taps when a recording changes (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        }
+      }
+    },
+    "Watch Haptics: Off" : {
+      "comment" : "Value of the Watch Haptics row in Settings: the Apple Watch doesn't tap when a recording changes (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "Recording Started" : {
+      "comment" : "Switch on the Watch Haptics page in Settings: the Apple Watch taps when a video recording starts (issue #22, string VT38).",
+      "extractionState" : "manual"
+    },
+    "Recording Saved" : {
+      "comment" : "Switch on the Watch Haptics page in Settings: the Apple Watch taps when a video recording has stopped and is saved (issue #22, string VT39).",
+      "extractionState" : "manual"
+    },
+    "Recording Failed" : {
+      "comment" : "Switch on the Watch Haptics page in Settings: the Apple Watch taps when a video recording fails or its drive is disconnected (issue #22, string VT40).",
+      "extractionState" : "manual"
+    },
+    "Haptic: Start" : {
+      "comment" : "Name of one of the Apple Watch's own taps, in a list of patterns (issue #22, string VT41).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
+          }
+        }
+      }
+    },
+    "Haptic: Stop" : {
+      "comment" : "Name of one of the Apple Watch's own taps, in a list of patterns (issue #22, string VT42).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        }
+      }
+    },
+    "Haptic: Success" : {
+      "comment" : "Name of one of the Apple Watch's own taps, in a list of patterns (issue #22, string VT43).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Success"
+          }
+        }
+      }
+    },
+    "Haptic: Warning" : {
+      "comment" : "Name of one of the Apple Watch's own taps, in a list of patterns (issue #22, string VT44).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warning"
+          }
+        }
+      }
+    },
+    "Haptic: Error" : {
+      "comment" : "Name of one of the Apple Watch's own taps, in a list of patterns (issue #22, string VT45).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error"
+          }
+        }
+      }
+    },
+    "Haptic: Increase" : {
+      "comment" : "Name of one of the Apple Watch's own taps, in a list of patterns (issue #22, string VT46).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Increase"
+          }
+        }
+      }
+    },
+    "Haptic: Decrease" : {
+      "comment" : "Name of one of the Apple Watch's own taps, in a list of patterns (issue #22, string VT47).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decrease"
+          }
+        }
+      }
+    },
+    "Try on Apple Watch" : {
+      "comment" : "Button on the Watch Haptics page in Settings: plays the chosen tap on the Apple Watch now (issue #22, string VT48).",
+      "extractionState" : "manual"
+    },
+    "Changes with the same pattern feel the same." : {
+      "comment" : "Note on the Watch Haptics page in Settings, while two switches such as Recording Started and Recording Saved have the same pattern (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Reset Watch Haptics" : {
+      "comment" : "Button on the Watch Haptics page in Settings: returns its switches and patterns to the ones the app came with (issue #22, string VT50).",
+      "extractionState" : "manual"
+    },
+    "Haptic: Pattern" : {
+      "comment" : "Row on the Watch Haptics page in Settings, under a switch such as Recording Started: which of the Apple Watch's taps it plays (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pattern"
+          }
+        }
+      }
+    },
+    "Open Photivra Nope Camera on your Apple Watch to feel it." : {
+      "comment" : "Under the dimmed Try on Apple Watch button in Settings: the app isn't open on the watch (issue #22, string VT49). Photivra Nope Camera is the app's full name: keep it.",
       "extractionState" : "manual"
     }
   },

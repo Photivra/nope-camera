@@ -81,6 +81,11 @@ public final class PhoneWatchSession: WatchLink, WatchSessionEvents {
         server != nil
     }
 
+    /// Whether an Apple Watch can be paired with this device: not on iPad.
+    public var isSupported: Bool {
+        session.isSupported
+    }
+
     /// Whether the watch app can get a message now: the session is active and the watch app is
     /// open on a paired watch.
     public var isWatchReachable: Bool {

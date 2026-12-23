@@ -5,16 +5,8 @@
       "comment" : "A Siri phrase that opens nope.'s Help. ${applicationName} is the app's name, nope. Keep ${applicationName} unchanged.",
       "extractionState" : "manual"
     },
-    "Open ${applicationName} Quick Start" : {
-      "comment" : "A Siri phrase that opens Quick Start, nope.'s short introduction. ${applicationName} is the app's name, nope. Keep ${applicationName} unchanged.",
-      "extractionState" : "manual"
-    },
     "Open Help in ${applicationName}" : {
       "comment" : "A Siri phrase that opens nope.'s Help. ${applicationName} is the app's name, nope. Keep ${applicationName} unchanged.",
-      "extractionState" : "manual"
-    },
-    "Open Quick Start in ${applicationName}" : {
-      "comment" : "A Siri phrase that opens Quick Start, nope.'s short introduction. ${applicationName} is the app's name, nope. Keep ${applicationName} unchanged.",
       "extractionState" : "manual"
     },
     "Open the camera in ${applicationName}" : {
@@ -71,6 +63,14 @@
     },
     "Open the Light Meter in ${applicationName}" : {
       "comment" : "A Siri phrase that opens nope.'s Light Meter, the page that shows the camera's exposure reading. ${applicationName} is the app's name, nope. Keep ${applicationName} unchanged.",
+      "extractionState" : "manual"
+    },
+    "Start recording with ${applicationName}" : {
+      "comment" : "A Siri phrase that starts recording a video. ${applicationName} is the app's name, nope. Keep ${applicationName} unchanged.",
+      "extractionState" : "manual"
+    },
+    "Start recording in ${applicationName}" : {
+      "comment" : "A Siri phrase that starts recording a video. ${applicationName} is the app's name, nope. Keep ${applicationName} unchanged.",
       "extractionState" : "manual"
     }
   },

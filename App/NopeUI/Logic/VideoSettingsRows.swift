@@ -51,7 +51,7 @@ enum VideoSettingsRows {
         case .whereItIsSaved: []
         case .otherWays: []
         case .onTheScreenOnly: [.videoRedFrame]
-        case .appleWatch: []
+        case .appleWatch: [.videoWatchHaptics]
         }
     }
 
@@ -78,14 +78,17 @@ extension SettingsSearch.Availability {
     /// The availability with what Settings › Video offers for the lens it shows, so the page and
     /// search agree.
     ///
-    /// - Parameter choices: The lens's choices (`VideoModel.choices(for:settings:)`), or `nil` where
-    ///   the camera can't record video, or hasn't said yet.
+    /// - Parameters:
+    ///   - choices: The lens's choices (`VideoModel.choices(for:settings:)`), or `nil` where the
+    ///     camera can't record video, or hasn't said yet.
+    ///   - canPairAppleWatch: Whether an Apple Watch can be paired with this device.
     /// - Returns: The availability.
-    func withVideo(_ choices: VideoChoices?) -> Self {
+    func withVideo(_ choices: VideoChoices?, canPairAppleWatch: Bool) -> Self {
         var result = self
         result.offersVideo = choices != nil
         result.hasVideoFormat = choices?.plan != nil
         result.offersVideoStabilization = choices?.offersStabilization ?? false
+        result.offersWatchHaptics = choices != nil && canPairAppleWatch
         return result
     }
 }
