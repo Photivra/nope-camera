@@ -104,6 +104,13 @@ extension NopeAppUITests {
     /// the popover's top, as "Dynamic Type font sizes are unsupported" while the failing run's
     /// screenshot shows it at the largest size. The same rows pass the Dynamic Type check on
     /// iPhone, in the same tests.
+    ///
+    /// A Dynamic Type finding with no element is skipped after scrolling. The audit steps through
+    /// the text sizes; at the small ones the whole sheet nearly fits, so the list goes back to its
+    /// top, and at the largest again the text it was measuring is off the screen. On an iPhone SE
+    /// (3rd generation) Simulator (iOS 27.2) that was reported in each run, with RAW alone and
+    /// with RAW and HEIF chosen, while the recording shows the text at every size. A finding on
+    /// an element still fails.
     @MainActor
     private func auditFormatSheet(_ app: XCUIApplication, afterScrolling: Bool = false, checksDynamicType: Bool = false) throws {
         if afterScrolling {
@@ -111,7 +118,7 @@ extension NopeAppUITests {
             let checksDynamicType = checksDynamicType && !isPad
             try app.performCompleteAccessibilityAudit { issue in
                 issue.auditType == .textClipped || issue.auditType == .contrast
-                    || (!checksDynamicType && issue.auditType == .dynamicType)
+                    || (issue.auditType == .dynamicType && (!checksDynamicType || issue.element == nil))
                     || Self.isTextCutByAPopover(issue, in: app)
             }
             return
