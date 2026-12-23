@@ -63,10 +63,12 @@ struct AppConfigurationTests {
     @Test func everyFactoryValueIs110s() {
         let values = FactorySettingsConfig.values
         var save = SaveSettings()
+        save.setFormat(.heif, isSelected: true)
         save.metadata.set(.lensCorrections, isOn: true, outsideRemoveAll: [.lensCorrections])
         #expect(values.save == save)
         #expect(values.save.metadata.removesAllOptionalDetails && values.save.metadata.isOn(.lensCorrections))
-        #expect(values.save.formats == [.raw])
+        // RAW and HEIF from 1.2 (the maintainer's decision of 2026-12-23).
+        #expect(values.save.formats == [.raw, .heif])
         #expect(values.save.metadata.removesAllOptionalDetails)
         #expect(values.save.metadata.enabledItems == [.lensCorrections])
         #expect(!values.save.metadata.signsPhotos)
