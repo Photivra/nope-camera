@@ -73,12 +73,12 @@ enum VideoDetailsText {
 
     /// What a signed video's signature shows.
     static var signatureExplanation: Text {
-        Text("The signature lets anyone check that the file hasn't changed since Photivra Nope Camera saved it. It doesn't show who recorded the video or on which device.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under a signed video: what the Content Credentials signature shows and doesn't show (issue #22). The same claim as for a photo. Draft wording for the Honesty review.")
+        Text("The signature lets anyone check that the file hasn't changed since Photivra Nope Camera saved it. It doesn't show who recorded the video or on which device.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under a signed video: what the Content Credentials signature shows and doesn't show (issue #22). The same claim as for a photo. Approved by the maintainer, 2026-12-23.")
     }
 
     /// "In the file", of a detail whose value isn't text.
     static var inTheFile: Text {
-        Text("In the file", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, next to a detail the video holds whose value isn't shown, such as the lens correction data (issue #22). Draft wording for the Honesty review.")
+        Text("In the file", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, next to a detail the video holds whose value isn't shown, such as the lens correction data (issue #22). Approved by the maintainer, 2026-12-23.")
     }
 
     /// The title of a row.
@@ -484,7 +484,7 @@ struct VideoItemsSection: View {
                 }
             }
         } header: {
-            Text("Details in This Video", tableName: "Honesty", bundle: .module, comment: "Heading in What's in This Video: which optional details the video holds and which it doesn't (issue #22). The photo sheet's Details in This Photo, for a video. Draft wording for the Honesty review.")
+            Text("Details in This Video", tableName: "Honesty", bundle: .module, comment: "Heading in What's in This Video: which optional details the video holds and which it doesn't (issue #22). The photo sheet's Details in This Photo, for a video. Approved by the maintainer, 2026-12-23.")
         } footer: {
             VideoDetailsText.changeDetails
         }
