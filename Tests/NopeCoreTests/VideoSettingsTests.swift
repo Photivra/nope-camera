@@ -103,6 +103,7 @@ struct VideoSettingsTests {
         let other = NopeSettings(store: store, configuration: .test)
         #expect(settings.video == .neutral && settings.cameraMode == .photo && settings.cameraModeOffer == .photoAndVideo)
         settings.setVideo(Self.changed)
+        #expect(settings.factoryVideo == .neutral)
         settings.setCameraMode(.video)
         settings.setCameraModeOffer(.videoOnly)
         #expect(other.reload())
@@ -124,6 +125,7 @@ struct VideoSettingsTests {
         var expected = Self.changed
         expected.frameRate = 60
         #expect(settings.video == expected)
+        #expect(settings.factoryVideo == Self.changed)
         #expect(settings.cameraMode == .photo && settings.cameraModeOffer == .photoAndVideo)
     }
 

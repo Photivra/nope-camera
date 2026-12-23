@@ -112,8 +112,8 @@ struct WatchHapticsSettingsView: View {
                 }
             }
             Section {
-                NopeRowActionButton(isEnabled: settings.video.watchHaptics != VideoConfig.settings.watchHaptics) {
-                    settings.changeVideo { $0.watchHaptics = VideoConfig.settings.watchHaptics }
+                NopeRowActionButton(isEnabled: settings.video.watchHaptics != settings.factoryVideo.watchHaptics) {
+                    settings.changeVideo { $0.watchHaptics = settings.factoryVideo.watchHaptics }
                 } label: {
                     WatchHapticsText.reset
                 }

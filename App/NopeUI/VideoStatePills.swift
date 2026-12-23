@@ -14,7 +14,7 @@ enum VideoStatePills {
     static func current(_ context: CameraControlContext) -> [StatePill] {
         let video = context.model.video
         let settings = context.settings.video
-        let defaults = VideoConfig.settings
+        let defaults = context.settings.factoryVideo
         let reference = context.model.selectedLens.flatMap {
             video.choices(for: $0, settings: VideoPill.reference(for: settings, defaults: defaults))?.plan
         }
@@ -29,7 +29,7 @@ enum VideoStatePills {
     ///   - context: The model and settings.
     private static func pill(_ item: VideoPill, _ context: CameraControlContext) -> StatePill {
         let settings = context.settings
-        let defaults = VideoConfig.settings
+        let defaults = settings.factoryVideo
         let isBlocked = context.model.video.state.isActive && !item.canChangeWhileRecording
         /// Creates the pill, dimmed while the setting can't change.
         func make(
