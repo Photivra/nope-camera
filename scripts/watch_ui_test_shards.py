@@ -12,7 +12,8 @@ test in App/NopeWatchUITests as `<shard> Class/test <seconds>`.
   scripts/watch_ui_test_shards.py times [root]      each shard's listed time in seconds
 
 A test is a `func test…(` in a file of App/NopeWatchUITests; it belongs to the last `class` or
-`extension` declared above it in its file. Exits 1 with the errors on stderr when the check
+`extension` declared above it in its file. Attributes and modifiers before either, on the same
+line, don't hide it. Exits 1 with the errors on stderr when the check
 fails, 2 on a usage error.
 """
 import glob
@@ -27,6 +28,11 @@ WORKFLOW = os.path.join(".github", "workflows", "build.yml")
 JOBS = ("ui-tests-watch-run", "ui-tests-watch-again")
 
 
+# What may stand before a declaration on its line, other than `private` and `static`: XCTest runs no
+# such function.
+BEFORE = r"(?:(?:@[\w.]+(?:\([^)]*\))?|public|open|package|internal|final|override|nonisolated)\s+)*"
+
+
 def found_tests(root):
     """Class/test of every test method in the watch UI test sources."""
     tests = set()
@@ -36,11 +42,11 @@ def found_tests(root):
             for line in handle:
                 if re.match(r"\s*//", line):
                     continue
-                declared = re.match(r"(?:final\s+)?class\s+(\w+)", line) or re.match(r"extension\s+(\w+)", line)
+                declared = re.match(BEFORE + r"(?:class|extension)\s+(\w+)", line)
                 if declared:
                     owner = declared.group(1)
                     continue
-                method = re.match(r"\s+func\s+(test\w*)\s*\(", line)
+                method = re.match(r"\s+" + BEFORE + r"func\s+(test\w*)\s*\(", line)
                 if method:
                     if owner is None:
                         raise ValueError(f"{path}: {method.group(1)} is outside a class")

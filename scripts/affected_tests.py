@@ -58,8 +58,9 @@ def ui_tests(root):
     finds them: each `func test…(` belongs to the last class or extension declared above it."""
     folder = os.path.join(root, "App", TARGET)
     found = {}
-    declaration = re.compile(r"^(?:final\s+)?(?:class|extension)\s+([A-Za-z_][A-Za-z0-9_]*)")
-    test = re.compile(r"^\s+func\s+(test[A-Za-z0-9_]*)\s*\(")
+    before = r"(?:(?:@[\w.]+(?:\([^)]*\))?|public|open|package|internal|final|override|nonisolated)\s+)*"
+    declaration = re.compile("^" + before + r"(?:class|extension)\s+([A-Za-z_][A-Za-z0-9_]*)")
+    test = re.compile(r"^\s+" + before + r"func\s+(test[A-Za-z0-9_]*)\s*\(")
     for name in sorted(os.listdir(folder)):
         if not name.endswith(".swift"):
             continue

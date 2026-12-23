@@ -15,7 +15,7 @@
 #   NOPE_UI_TEST_SECOND_RUN=0 no second run after an infrastructure failure
 #
 # A run is classified from its xcodebuild log, by each test's result in it (below):
-#   passed          no test failed, and xcodebuild succeeded
+#   passed          no test failed, a test ran, and xcodebuild succeeded
 #   test            a test's result is failed or flaky, or a test was cut short with no sign that
 #                   the Simulator died
 #   infrastructure  no test failed, and no test started, or the Simulator's host process
@@ -183,7 +183,8 @@ simulator_host_crashed() {
 classify() {
   local log=$1 status=$2 crashed=$3
   if [[ -n $(log_py classify-failed "$log" "${4:-}") ]]; then echo test; return; fi
-  if [[ $status -eq 0 ]]; then echo passed; return; fi
+  # A run that started no test proved nothing, whatever xcodebuild's status says.
+  if [[ $status -eq 0 ]] && ! no_test_started "$log"; then echo passed; return; fi
   if no_test_started "$log" || [[ $crashed -eq 1 ]] \
       || grep -qE "simulator runtime is not available|\(ipc/mig\) server died" "$log"; then
     echo infrastructure
@@ -504,6 +505,10 @@ run_classified() {
     results "$log" 2 "$no_credit" >>"$results_file"
     crashed=0; simulator_host_crashed "$reports" "$marker" && crashed=1
     class=$(classify "$log" "$run_status" "$crashed" "$no_credit")
+    # A whole scheme whose every test finished in the first run leaves the second nothing to start.
+    if [[ $class == infrastructure && $run_status -eq 0 && $finished -gt 0 && ! -s $no_credit && ${#exhausted[@]} -eq 0 ]]; then
+      class=passed
+    fi
     if [[ $class == infrastructure ]]; then
       log_simulator_state "the second run ended with an infrastructure failure"
       note="${note}The second run ended with an infrastructure failure too. "

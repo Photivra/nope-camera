@@ -54,6 +54,12 @@ expect fail "exiftool reports an error" env PATH="$tools" EXIF_RESULT="1 Error, 
 expect pass "exiftool reports warnings only" env PATH="$tools" EXIF_RESULT="2 Warnings (all minor)" "$check" "$fixtures"
 expect fail "dng_validate reports an error" env PATH="$tools" DNG_ERROR="bad tag" "$check" "$fixtures"
 expect fail "no manifest" env PATH="$tools" "$check" "$work/empty"
+mkdir -p "$work/none"; : >"$work/none/manifest.tsv"
+expect fail "a manifest that names no file" env PATH="$tools" "$check" "$work/none"
+expect fail "a manifest that names no file, with no validator" env PATH="$bare" "$check" "$work/none"
+mkdir -p "$work/last"; echo signed >"$work/last/a.dng"; printf 'a.dng\traw\ttrue\tfalse' >"$work/last/manifest.tsv"
+expect pass "a last line without a line end is read" env PATH="$tools" "$check" "$work/last"
+expect fail "and its file is checked" env PATH="$tools" C2PA_STATE=Invalid "$check" "$work/last"
 printf 'c.heic\theif\ttrue\tfalse\n' >>"$fixtures/manifest.tsv"
 expect fail "a file in the manifest is missing" env PATH="$tools" "$check" "$fixtures"
 

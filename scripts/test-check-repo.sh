@@ -212,6 +212,9 @@ if grep -q "commit $unsigned has" "$work/out"; then echo "FAIL a later signed-of
 d=$(new_tree signed-later 2026-12-20 2026); commit "$d" "Base"; commit "$d" "Unsigned"; unsigned=$(git -C "$d" rev-parse HEAD)
 commit "$d" "Sign off"$'\n\n'"Signs-off-commit: $unsigned"$'\n'"$signature"
 expect_range pass "a commit signed off by a later commit" "$d"
+missing=0123456789abcdef0123456789abcdef01234567
+BASE_SHA=$missing HEAD_SHA=$(git -C "$d" rev-parse HEAD) expect fail "a base commit the checkout doesn't have" "$d" "can't be listed"
+BASE_SHA=$(git -C "$d" rev-parse HEAD) HEAD_SHA=$missing expect fail "a head commit the checkout doesn't have" "$d" "can't be listed"
 
 if [[ $failures -ne 0 ]]; then echo "$failures repository check test(s) failed"; exit 1; fi
 echo "all repository check tests passed"
