@@ -189,6 +189,43 @@ for bad in 'not json' '{"pictures": []}' '{"images": {}}' '["x"]' '{"images": ["
   expect fail "the captions file $bad" "$d"
 done
 
+# The listing's words (AGENTS.md, "Honesty"; issue #408). words <tree> <field> <text>
+words() { printf '%b\n' "$3" >"$1/store/metadata/en-US/$2.txt"; }
+n=0
+for field in name subtitle promotional_text description keywords; do
+  for bad in "Truly RAW" "Zero edits" "No processing"; do
+    n=$((n + 1)); d=$(new_tree "words-bad-$n"); words "$d" "$field" "$bad"
+    expect fail "$field: $bad" "$d"
+  done
+done
+d=$(new_tree words-lines); words "$d" description 'There is no\nprocessing.'
+expect fail "a refused phrase across two lines" "$d"
+d=$(new_tree words-other); words "$d" description 'As little processing as the camera allows, never ProRAW. No tracking.'
+expect pass "a description that follows the wording" "$d"
+for field in promotional_text description; do
+  d=$(new_tree "raw-alone-$field"); words "$d" "$field" 'Unprocessed RAW.'
+  expect fail "$field: Unprocessed RAW alone" "$d"
+  d=$(new_tree "raw-frame-$field"); words "$d" "$field" 'Unprocessed RAW: one frame per photo.'
+  expect pass "$field: Unprocessed RAW with one frame" "$d"
+  d=$(new_tree "raw-little-$field"); words "$d" "$field" 'Unprocessed RAW, with as little processing as the camera allows.'
+  expect pass "$field: Unprocessed RAW with as little processing as the camera allows" "$d"
+  d=$(new_tree "raw-subtitle-$field"); words "$d" subtitle 'Unprocessed RAW.'; words "$d" "$field" 'One frame per photo.'
+  expect pass "a subtitle's Unprocessed RAW with one frame in $field" "$d"
+done
+d=$(new_tree raw-other-field); words "$d" description 'Unprocessed RAW.'; words "$d" promotional_text 'One frame.'
+expect fail "a description's Unprocessed RAW with one frame only in the promotional text" "$d"
+for field in name subtitle keywords; do
+  d=$(new_tree "raw-short-$field"); words "$d" "$field" 'unprocessed raw'; words "$d" description 'A camera app.'
+  expect fail "$field: Unprocessed RAW with one frame nowhere" "$d"
+done
+d=$(new_tree page-words); mkdir -p "$d/store/custom-pages/first/en-US"
+printf 'Unprocessed RAW.\n' >"$d/store/custom-pages/first/en-US/promotional_text.txt"
+expect fail "a custom page's Unprocessed RAW alone" "$d"
+printf 'Unprocessed RAW, one frame.\n' >"$d/store/custom-pages/first/en-US/promotional_text.txt"
+expect pass "a custom page's Unprocessed RAW with one frame" "$d"
+printf 'Truly RAW.\n' >"$d/store/custom-pages/first/en-US/promotional_text.txt"
+expect fail "a custom page's refused word" "$d"
+
 expect pass "the repository's own store/" "$here"
 
 if [[ $failures -ne 0 ]]; then echo "$failures store check test(s) failed"; exit 1; fi

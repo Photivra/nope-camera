@@ -675,11 +675,18 @@ def build(out, preview):
 
 
 def check_app_store_id(site_id):
-    """The site's appStoreId and AboutScreen.appStoreID agree when both exist (section 4.3)."""
-    for swift in (ROOT / "Sources").rglob("*.swift"):
-        match = re.search(r"appStoreID[^=\n]*=\s*\"?([0-9]+)\"?", swift.read_text(encoding="utf-8"))
-        if match and site_id and str(site_id) != match.group(1):
-            fail(f"site/site.json appStoreId ({site_id}) differs from {swift.relative_to(ROOT)} ({match.group(1)})")
+    """The site's appStoreId and AboutScreen.appStoreID agree when both exist (section 4.3).
+
+    Fails when the declaration can't be read, so moving or rewriting it never skips the comparison.
+    """
+    about = "App/NopeUI/AboutScreen.swift"
+    source = ROOT / about
+    match = source.is_file() and re.search(r'^\s*(?!//)[\w ]*\blet appStoreID: String\? = (?:nil|"([0-9]+)")\s*$',
+                                           source.read_text(encoding="utf-8"), re.M)
+    if not match:
+        fail(f"{about}: no appStoreID declaration that the site's build can read")
+    if match.group(1) and site_id and str(site_id) != match.group(1):
+        fail(f"site/site.json appStoreId ({site_id}) differs from {about} ({match.group(1)})")
 
 
 def store_url(config):

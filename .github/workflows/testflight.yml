@@ -63,11 +63,9 @@ jobs:
         with:
           path: c2pa-lib-work/C2PAC.xcframework.zip
           key: c2pa-lib-${{ hashFiles('c2pa-lib/**', 'scripts/build-c2pa-lib.sh', 'scripts/check-c2pa-lib-licenses.sh', 'scripts/third_party_notices.py', 'App/NopeUIResources/C2PA-LIBRARY-LICENSES.txt') }}
-      - name: Install Rust (official rustup installer; toolchain pinned in c2pa-lib/rust-toolchain.toml)
+      - name: Install rustup (a pinned release, checked; toolchain pinned in c2pa-lib/rust-toolchain.toml)
         if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none --no-modify-path
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+        run: scripts/install-rustup.sh >> "$GITHUB_PATH"
       - name: Build C2PAC.xcframework from c2pa-rs source, network features off
         if: steps.cache.outputs.cache-hit != 'true'
         run: scripts/build-c2pa-lib.sh c2pa-lib-work

@@ -8,7 +8,10 @@
 # Every workflow file is checked for:
 #   - every `uses:` pinned to a full commit SHA (AGENTS.md, "Keep the repository clean");
 #   - the word `secrets` (`secrets.X`, `secrets[...]`, `toJSON(secrets)`, `secrets: inherit`)
-#     only inside a job that runs in the `app-store` environment.
+#     only inside a job that runs in the `app-store` environment;
+#   - no download handed straight to a shell (`curl ... | sh`, `bash <(curl ...)`,
+#     `sh -c "$(curl ...)"`): a tool's installer is a pinned release checked before it runs, as in
+#     scripts/install-rustup.sh (issue #407).
 # A release workflow (one with a job in the `app-store` environment, or named testflight.yml or
 # store-page.yml) is also checked for:
 #   - `workflow_dispatch` as its only trigger: no pull_request, pull_request_target, push,
@@ -16,6 +19,9 @@
 #   - top-level permissions of exactly `contents: read`;
 #   - no `${{ ... }}` expression inside a `run:` script, so inputs reach scripts only as
 #     environment variables and are never spliced into a command line;
+#   - no build or package command (`swift build`, `run`, `test` or `package`) in a step that names a
+#     secret: a tool is built in an earlier step, so no manifest, plug-in or package code runs with
+#     the key;
 #   - no command tracing (`set -x`, `set -o xtrace`, `bash -x`) and no step debug switches;
 #   - in each `app-store` job: only GitHub's own checkout and download-artifact actions, and every
 #     checkout of `main` (`ref: main`) without stored credentials.
@@ -52,6 +58,9 @@ ENVIRONMENT = "app-store"
 PINNED = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}(\s+#.*)?$")
 ALLOWED_WITH_KEY = {"actions/checkout", "actions/download-artifact"}
 FETCHES_CODE = re.compile(r"\bgit\s+(clone|fetch|pull|checkout|switch)\b|\bgh\s+pr\s+(checkout|diff)\b|\bgh\s+repo\s+clone\b|refs/pull/|\.patch\b|\.diff\b")
+DOWNLOAD_INTO_SHELL = re.compile(r"\b(curl|wget)\b.*?\|\s*(sudo\s+(-\S+\s+)*)?(\S*/)?(env\s+)?(ba|z|da|k)?sh\b"
+                                 r"|\b(ba|z|da|k)?sh\s+(-\S+\s+)*[\"']?(<|\$)\(\s*(curl|wget)\b|sh\.rustup\.rs")
+BUILDS = re.compile(r"\bswift\s+(build|run|test|package)\b")
 TRACING = re.compile(r"\bset\s+-[a-wyz]*x|\bset\s+-o\s+xtrace|\bbash\s+-[a-wyz]*x\b|ACTIONS_STEP_DEBUG|ACTIONS_RUNNER_DEBUG")
 
 
@@ -245,6 +254,18 @@ def check(path):
             if not target.startswith("./") and not PINNED.match(text.split(":", 1)[1].strip()):
                 problem(n, f"action not pinned to a commit SHA: {target}")
 
+    # A command may continue on the next line, after a backslash or a pipe.
+    command, start = "", 0
+    for n, text in rows:
+        start = start if command else n
+        command += text.strip()
+        if command.endswith("\\") or command.endswith("|") and key_of(text) != "run":
+            command = command.rstrip("\\") + " "
+            continue
+        if DOWNLOAD_INTO_SHELL.search(command):
+            problem(start, "a download handed straight to a shell; download a pinned release and check it first")
+        command = ""
+
     # The word secrets (secrets.X, secrets['X'], toJSON(secrets), secrets: inherit) only inside
     # app-store jobs; a trailing comment doesn't count.
     job_lines = {}
@@ -285,6 +306,11 @@ def check(path):
         if job not in key_jobs:
             continue
         for step in steps(job_rows):
+            code = [(n, text.split(" #", 1)[0]) for n, text in step]
+            if any(re.search(r"\bsecrets\b", text) for _, text in code):
+                for n, text in code:
+                    if BUILDS.search(text):
+                        problem(n, f"job {job} builds in a step that names a secret; build in an earlier step")
             uses = step_value(step, "uses")
             if uses is None:
                 continue
@@ -405,6 +431,8 @@ expect fail "every secret as JSON outside the key job" "$(case_file json 's.repl
 expect fail "secrets: inherit outside the key job" "$(case_file inherit 's.replace("jobs:\n", "jobs:\n  called:\n    uses: ./.github/workflows/other.yml\n    secrets: inherit\n")')"
 expect pass "the word secrets in a trailing comment" "$(case_file comment 's.replace("REF: ${{ inputs.ref }}", "REF: ${{ inputs.ref }} # no secrets here")')"
 expect fail "an input spliced into a run script" "$(case_file splice 's.replace("echo \"$REF\"", "echo \"${{ inputs.ref }}\"")')"
+expect fail "a build in the step that has the key" "$(case_file build 's.replace("run: scripts/upload.sh", "run: |\n          tool=$(swift build --package-path Tools/A --show-bin-path)\n          \"$tool\"")')"
+expect pass "a build in an earlier step of the key job" "$(case_file build-before 's.replace("      - name: Upload\n", "      - name: Build\n        run: swift build --package-path Tools/A\n      - name: Upload\n")')"
 expect fail "command tracing" "$(case_file trace 's.replace("echo \"$REF\"", "set -x")')"
 expect fail "step debugging" "$(case_file debug 's.replace("REF: ${{ inputs.ref }}", "ACTIONS_STEP_DEBUG: true")')"
 expect fail "the environment written as a name" "$(case_file envname 's.replace("environment: app-store", "environment:\n      name: app-store").replace("ref: main", "ref: dev")')"
@@ -423,6 +451,27 @@ YAML
 expect pass "a pull request workflow without secrets" "$work/plain.yml"
 sed 's/runs-on: ubuntu-latest/runs-on: ubuntu-latest\n    env:\n      TOKEN: ${{ secrets.ASC_KEY_P8 }}/' "$work/plain.yml" >"$work/plain-secret.yml"
 expect fail "a pull request workflow naming a secret" "$work/plain-secret.yml"
+
+# A download handed straight to a shell, in any workflow (issue #407).
+download_case() { # download_case <name> <script line>...: plain.yml with a step that runs those lines
+  local name=$1 line; shift
+  { cat "$work/plain.yml"; printf '      - name: Install\n        run: |\n'
+    for line in "$@"; do printf '          %s\n' "$line"; done; } >"$work/download-$name.yml"
+  echo "$work/download-$name.yml"
+}
+expect fail "a download piped into sh" "$(download_case pipe 'curl -sSf https://example.com/install | sh -s -- -y')"
+expect fail "a download piped into sudo bash" "$(download_case sudo 'wget -qO- https://example.com/install | sudo -E bash')"
+expect fail "a download piped into /bin/sh" "$(download_case path 'curl https://example.com/install | /bin/sh')"
+expect fail "a download piped on the next line" "$(download_case continued 'curl https://example.com/install \' '  | sh')"
+expect fail "a download piped into a shell on the next line" "$(download_case pipe-end 'curl https://example.com/install |' '  sh')"
+expect fail "a download as a shell's input file" "$(download_case process 'bash <(curl -s https://example.com/install)')"
+expect fail "a download as a shell's command" "$(download_case command 'sh -c "$(curl -fsSL https://example.com/install)"')"
+expect fail "rustup's unpinned script" "$(download_case rustup 'curl https://sh.rustup.rs -o rustup.sh')"
+expect pass "a download piped into another program" "$(download_case jq 'curl https://example.com/list | jq .')"
+expect pass "a download into a file" "$(download_case file 'curl -o list.json https://example.com/list')"
+expect pass "a repository script that installs a checked release" "$(download_case script 'scripts/install-rustup.sh >> "$GITHUB_PATH"')"
+printf 'steps:\n  # curl https://example.com/install | sh\n' | cat "$work/plain.yml" - >"$work/download-comment.yml"
+expect pass "a download into a shell in a comment" "$work/download-comment.yml"
 
 # A pull_request_target workflow, and one change to it per rule.
 cat >"$work/target.yml" <<YAML

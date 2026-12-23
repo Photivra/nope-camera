@@ -124,6 +124,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Package: the C2PA library's framework no longer carries a Photivra bundle identifier; it uses `org.contentauth.C2PAC`, the identifier of the c2pa-rs maintainers' own build (issue #380).
 - Details in Each Photo: after location access is declined, the note on how to allow it shows every time; a check of the access made as the page opened could finish later and hide it (issue #339).
 - Compare: the text that says what each photo is moved from under the pictures to the top of Details. On iPhones 402 points wide or narrower, the bottom edge of the screen cut it. At the default text size Compare now fits without scrolling (issue #290).
+- Camera: when the camera keeps stopping with an error, the app restarts it at most three times. Then it says "The camera couldn't start. Tap to try again, or choose another lens.", and a tap tries again. Before, it restarted without end (#402).
+- Location: a photo no longer gets the last known location after iOS has said that it has none or has ended its updates (#403).
+- Package: `SessionStatus.failed` also follows repeated runtime errors, and `CameraIntent.resumeCamera` then tries again (#402).
+- For developers: the rustup installer is a pinned release, checked before it runs (#407). `scripts/dump-tags.swift --redact` also hides a location held in XMP or IPTC, the site's build compares its App Store ID with the app's, and the store check holds every listing text to the Honesty wording (#408).
+- For developers: a UI test run that starts no test, a gated file missing from the coverage report and an empty compatibility manifest now fail their checks (#406). A release pull request fails while a string in `Honesty.xcstrings` still waits for the Honesty review, and `scripts/check-honesty-review.sh --list` names each one (#404).
 - Presets: Delete under a swiped preset asks before deleting and waits for your answer. The question closed by itself after about half a second, and the preset left the list although it was still saved.
 
 ## [1.1.0] - 2026-12-14

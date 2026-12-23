@@ -12,6 +12,12 @@
 # The claim "No AI image processing" always carries its scope (issue #216; plan 3.73): in every text
 #   file here, "No AI" or "No AI image processing" must be "adds no AI…" ("the app adds"), or be
 #   followed in its sentence by "in your RAW photos"; scripts/site_checks.py has the same rule.
+# The listing's words follow AGENTS.md, "Honesty" (issue #408): no text file here says "truly", "zero"
+#   or "no processing". "Unprocessed RAW" in a description or a promotional text needs "one frame" or
+#   "as little processing as the camera allows" in the same text. In a name, a subtitle or keywords,
+#   which are too short for that, the same locale's promotional text or description, shown on the
+#   same page, must have it. "ProRAW" is refused in captions only (below): AGENTS.md doesn't refuse
+#   it in a description, which may say that the app never uses it.
 # Custom product pages, store/custom-pages/<page>/ (docs/design/marketing-1.1.md, section 11):
 #   <locale>/promotional_text.txt at most 170 characters and not empty; <locale>/keywords.txt, the
 #   keywords assigned to the page, each one in store/metadata/<locale>/keywords.txt and assigned to
@@ -140,6 +146,30 @@ for folder, _, names in os.walk(os.path.join(root, "store")):
         if name.endswith(".txt"):
             path = os.path.join(folder, name)
             check_no_ai(os.path.relpath(path, root), read_text(path))
+
+HONESTY_WORDS = re.compile(r"\b(truly|zero|no\s+processing)\b", re.I)
+UNPROCESSED_RAW = re.compile(r"\bunprocessed\s+RAW\b", re.I)
+RAW_SCOPE = re.compile(r"\bone\s+frame\b|\bas\s+little\s+processing\s+as\s+the\s+camera\s+allows\b", re.I)
+SHORT_FIELDS = ("name.txt", "subtitle.txt", "keywords.txt")
+
+def check_honesty(folder, name):
+    path = os.path.join(folder, name)
+    where, text = os.path.relpath(path, root), read_text(path)
+    for match in HONESTY_WORDS.finditer(text):
+        failures.append(f"{where}: {match.group(0)!r} isn't allowed in the store listing (AGENTS.md, \"Honesty\")")
+    if not UNPROCESSED_RAW.search(text):
+        return
+    beside = [os.path.join(folder, n) for n in ("promotional_text.txt", "description.txt")] if name in SHORT_FIELDS else []
+    if any(RAW_SCOPE.search(t) for t in [text] + [read_text(p) for p in beside if os.path.isfile(p)]):
+        return
+    place = "this locale's promotional text or description" if beside else "the same text"
+    failures.append(f"{where}: \"Unprocessed RAW\" needs \"one frame\" or \"as little processing as the camera allows\" "
+                    f"in {place} (AGENTS.md, \"Honesty\")")
+
+for folder, _, names in os.walk(os.path.join(root, "store")):
+    for name in sorted(names):
+        if name.endswith(".txt") and not name.endswith("_url.txt"):
+            check_honesty(folder, name)
 
 def keywords(path):
     return [k.strip() for k in read_text(path).split(",") if k.strip()] if os.path.isfile(path) else []

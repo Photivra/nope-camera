@@ -63,9 +63,13 @@ jobs:
         run: swift test --package-path Tools/StorePage
       # Built before the step that holds the key, so no build step or package code runs with it.
       - name: Build the tool
-        run: swift build -c release --package-path Tools/StorePage
+        id: build
+        run: |
+          swift build -c release --package-path Tools/StorePage
+          echo "tool=$(swift build -c release --package-path Tools/StorePage --show-bin-path)/store-page" >> "$GITHUB_OUTPUT"
       - name: Run the tool
         env:
+          TOOL: ${{ steps.build.outputs.tool }}
           MODE: ${{ inputs.mode }}
           VERSION: ${{ inputs.version }}
           SEND: ${{ inputs.send }}
@@ -73,9 +77,8 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
-          tool="$(swift build -c release --package-path Tools/StorePage --show-bin-path)/store-page"
           if [[ "$MODE" == "reference" ]]; then
-            "$tool" reference
+            "$TOOL" reference
           else
-            "$tool" "$MODE" --version "$VERSION" --send "$SEND" --root "$GITHUB_WORKSPACE"
+            "$TOOL" "$MODE" --version "$VERSION" --send "$SEND" --root "$GITHUB_WORKSPACE"
           fi

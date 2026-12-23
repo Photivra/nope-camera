@@ -14,9 +14,10 @@
 // The text report goes to standard output and to <out>/tags-report.txt; the same data goes to
 // <out>/tags-report.json. <out> defaults to the first input's folder.
 //
-// The reports contain serial numbers and other identifiers from the files. Never commit them;
-// pass --redact to replace identifying values before sharing a report. See docs/TESTING.md,
-// "Tag check".
+// The reports contain serial numbers, locations and other identifiers from the files. Never commit
+// them; pass --redact to replace identifying values before sharing a report: serial numbers, unique
+// IDs, owner names, the maker note, and the location wherever a file can hold it (EXIF GPS, XMP and
+// IPTC). A report still names the device and the time. See docs/TESTING.md, "Tag check".
 //
 // Native frameworks only (Foundation, ImageIO). Reads local files; never uploads or fetches.
 // The TIFF walker is written from the TIFF 6.0, EXIF 3.0 and DNG 1.7 specifications.
@@ -89,8 +90,12 @@ struct TIFFWalker {
     static let previewByteLimit = 16
     static let previewTextLimit = 64
 
-    /// Tags that hold identifiers; `--redact` hides their values.
-    static let identifyingTags: Set<UInt16> = [0xA420, 0xA430, 0xA431, 0xA435, 0xC62F, 0xC65D, 0x927C]
+    /// Tags that hold identifiers, or a whole metadata packet that can hold identifiers and the
+    /// location (XMP 0x02BC, IPTC 0x83BB, Photoshop's image resources 0x8649); `--redact` hides their
+    /// values.
+    static let identifyingTags: Set<UInt16> = [
+        0xA420, 0xA430, 0xA431, 0xA435, 0xC62F, 0xC65D, 0x927C, 0x02BC, 0x83BB, 0x8649,
+    ]
 
     let bytes: [UInt8]
     let redact: Bool
@@ -365,15 +370,30 @@ struct TIFFWalker {
 
 // MARK: - ImageIO properties and XMP
 
-/// Fragments of property names whose values `--redact` hides.
-let identifyingKeyFragments = ["serial", "uniqueid", "owner"]
+/// Fragments of property names and XMP paths whose values `--redact` hides: identifiers, then the
+/// names that EXIF, XMP and IPTC give a location (`exif:GPSLatitude`, `photoshop:City`,
+/// `Iptc4xmpExt:LocationCreated`, `Province/State`). A name that only looks like one of them is
+/// hidden too, which is the safe side.
+let identifyingKeyFragments = [
+    "serial", "uniqueid", "owner",
+    "gps", "latitude", "longitude", "altitude", "location", "city", "state", "province", "country",
+]
+
+/// ImageIO dictionaries whose every value `--redact` hides, while their keys stay in the report.
+let identifyingDictionaries: Set<String> = [kCGImagePropertyGPSDictionary as String, kCGImagePropertyMakerAppleDictionary as String]
+
+/// Whether `--redact` hides the value of a property or an XMP tag with this name or path.
+func isIdentifying(_ name: String) -> Bool {
+    let lowercased = name.lowercased()
+    return !identifyingDictionaries.contains(name) && identifyingKeyFragments.contains(where: lowercased.contains)
+}
 
 /// Converts an ImageIO value to something JSONSerialization accepts, redacting if asked.
 func jsonValue(_ value: Any, key: String = "", redact: Bool) -> Any {
-    if redact && identifyingKeyFragments.contains(where: key.lowercased().contains) { return "<redacted>" }
+    if redact && isIdentifying(key) { return "<redacted>" }
     switch value {
     case let dictionary as [String: Any]:
-        let hideAll = redact && (key == "{GPS}" || key == "{MakerApple}")
+        let hideAll = redact && identifyingDictionaries.contains(key)
         return dictionary.reduce(into: [String: Any]()) {
             $0[$1.key] = hideAll ? "<redacted>" : jsonValue($1.value, key: $1.key, redact: redact)
         }
@@ -405,7 +425,7 @@ func imageIOReport(_ url: URL, redact: Bool) -> [String: Any] {
             CGImageMetadataEnumerateTagsUsingBlock(metadata, nil, options) { path, tag in
                 let value = CGImageMetadataTagCopyValue(tag).map { "\($0)" } ?? ""
                 let isStructure = CGImageMetadataTagGetType(tag) != .string
-                let hidden = redact && identifyingKeyFragments.contains(where: (path as String).lowercased().contains)
+                let hidden = redact && isIdentifying(path as String)
                 xmp.append(["path": path as String, "value": hidden ? "<redacted>" : (isStructure ? "<structure>" : value)])
                 return true
             }
@@ -506,12 +526,72 @@ func selfTest() -> Bool {
     for index in stride(from: 8, to: corrupt.count, by: 5) { corrupt[index] = 0xFF }
     _ = TIFFWalker.walk(corrupt)
 
+    // A TIFF's XMP and IPTC packets are hidden whole.
+    let packets: [UInt8] = [
+        0x49, 0x49, 42, 0, 8, 0, 0, 0, 3, 0,
+        0x00, 0x01, 3, 0, 1, 0, 0, 0, 64, 0, 0, 0,  // ImageWidth
+        0xBC, 0x02, 1, 0, 4, 0, 0, 0, 1, 2, 3, 4,  // XMP
+        0xBB, 0x83, 7, 0, 4, 0, 0, 0, 5, 6, 7, 8,  // IPTC-NAA
+        0, 0, 0, 0,
+    ]
+    func previews(redact: Bool) -> [String] {
+        TIFFWalker.walk(packets, redact: redact).directories.flatMap(\.entries).map(\.preview)
+    }
+    check(previews(redact: false) == ["64", "01 02 03 04", "05 06 07 08"], "packets: \(previews(redact: false))")
+    check(previews(redact: true) == ["64", "<redacted>", "<redacted>"], "packets, redacted: \(previews(redact: true))")
+    failures += locationRedactionFailures()
+
     if failures.isEmpty {
         print("dump-tags self-test passed")
         return true
     }
     failures.forEach { print("dump-tags self-test FAILED: \($0)") }
     return false
+}
+
+/// Writes a small JPEG that holds a location in EXIF, XMP and IPTC, and checks that a report shows it
+/// and a redacted report doesn't. Returns what failed.
+func locationRedactionFailures() -> [String] {
+    var failures: [String] = []
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("dump-tags-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let url = folder.appendingPathComponent("location.jpg")
+    let metadata = CGImageMetadataCreateMutable()
+    let values = [
+        ("exif:GPSLatitude", "12,34.5N"), ("exif:GPSLongitude", "98,76.5W"),
+        ("photoshop:City", "Testville"), ("photoshop:Country", "Testland"), ("tiff:Make", "TestMaker"),
+    ]
+    guard (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil,
+        let context = CGContext(
+            data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue),
+        let image = context.makeImage(),
+        let destination = CGImageDestinationCreateWithURL(url as CFURL, "public.jpeg" as CFString, 1, nil),
+        values.allSatisfy({ CGImageMetadataSetValueWithPath(metadata, nil, $0.0 as CFString, $0.1 as CFString) })
+    else { return ["location: can't make the test file"] }
+    CGImageDestinationAddImageAndMetadata(destination, image, metadata, nil)
+    guard CGImageDestinationFinalize(destination) else { return ["location: can't write the test file"] }
+
+    let shown = text(for: "location.jpg", imageIO: imageIOReport(url, redact: false), tiff: nil)
+    let hidden = text(for: "location.jpg", imageIO: imageIOReport(url, redact: true), tiff: nil)
+    for (path, value) in values where path != "tiff:Make" {
+        if !shown.contains("\(path) = \(value)") { failures.append("location: \(path) isn't in the report") }
+        if hidden.contains(value) { failures.append("location: a redacted report shows \(path)") }
+        if !hidden.contains("\(path) = <redacted>") { failures.append("location: a redacted report doesn't list \(path)") }
+    }
+    if !hidden.contains("tiff:Make = TestMaker") { failures.append("location: a redacted report hides tiff:Make") }
+
+    // Properties, as ImageIO names them: the GPS dictionary keeps its keys, the others hide by name.
+    let properties: [String: Any] = [
+        "{GPS}": ["Latitude": 12.5], "{IPTC}": ["City": "Testville", "Province/State": "Testshire", "Byline": "kept"],
+    ]
+    let redacted = jsonValue(properties, redact: true) as? [String: [String: String]]
+    let expected = [
+        "{GPS}": ["Latitude": "<redacted>"],
+        "{IPTC}": ["City": "<redacted>", "Province/State": "<redacted>", "Byline": "kept"],
+    ]
+    if redacted != expected { failures.append("location: properties \(String(describing: redacted))") }
+    return failures
 }
 
 /// Writes a small, valid TIFF with an IFD0 chain, a SubIFD, an EXIF IFD and a GPS IFD.

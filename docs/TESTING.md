@@ -135,7 +135,9 @@ scripts/test-owner-mac-proof.sh   # the content key, the proof check and the pro
 scripts/test-ci-scope.sh   # which changes run which build jobs, and build.yml's scope rule
 scripts/test-run-all-tests.sh   # scripts/run-all-tests.sh has a step for every CI job, and runs
 scripts/test-workflows.sh   # the release workflows' rules, and the archive, source commit and upload scripts
-scripts/test-check-store.sh   # the store page check
+scripts/test-check-store.sh && scripts/check-store.sh   # the store page check
+scripts/test-check-honesty-review.sh && scripts/check-honesty-review.sh   # the strings that wait for the Honesty review; --list names them, and a release fails while one waits
+scripts/test-install-rustup.sh   # the pinned rustup installer runs only when it matches its checksum
 scripts/test-check-archive.sh   # the archive check, the source commit in every bundle included
 scripts/test-check-no-networking.sh   # macOS with Xcode only: the networking check on small dylibs, an empty one included
 scripts/test-check-manual.sh && scripts/check-manual.sh   # the user manual ("The manual" below)
@@ -3717,7 +3719,8 @@ unit tests, the UI tests or the DocC build, so `build.yml` skips them for it (is
 `scope` job decides this in seconds on an Ubuntu runner with `scripts/ci-scope.sh <base> <head>`.
 It lists the paths the pull request changes (`git diff --name-only -z --no-renames
 <base>...<head>`, so a moved file counts at its old and its new path), gives each the group of the
-first matching rule in `scripts/ci-scope-rules.txt`, and sets its one output, `app`, to `true` (a
+first matching rule in the base commit's `scripts/ci-scope-rules.txt` (a pull request that changes the
+rules is judged by the merged ones), and sets its one output, `app`, to `true` (a
 full run) or `false` (a light run). Its job summary lists each path with its group (escaped, in a
 code block, at most 200) and the reason for the result.
 
@@ -3860,8 +3863,9 @@ scripts/owner-mac-ui-proof.sh --after <A>     # runs the chosen tests; posts on 
   `App/NopeAppIntentsUITests/`, `App/NopeWatchUITests/`, `scripts/ui-test-shards.txt`,
   `scripts/audit-coverage-baseline.txt`); A and B have the same content key without those paths
   (`scripts/ui-content-key.sh --without-tests`), so they build the same app; every failed test is
-  defined in a file B changes; and `scripts/affected_tests.py` doesn't choose the whole suite (a
-  changed helper that other test files call runs everything). Anything else stops before a build:
+  defined in a file B changes, and runs again on B (a failed test of a UI test target that a
+  targeted run leaves out needs the full run); and `scripts/affected_tests.py` doesn't choose the
+  whole suite (a changed helper that other test files call runs everything). Anything else stops before a build:
   run the full proof.
 - **What runs.** Every test in each changed UI test file and each failed UI test, once, without
   retry, on the iPhone and then the iPad Simulator, and the watch tests when a watch test file
@@ -3877,7 +3881,9 @@ scripts/owner-mac-ui-proof.sh --after <A>     # runs the chosen tests; posts on 
 **On GitHub's runners** the same rules apply to a push to a pull request after the previous
 head's `build` run failed on UI tests. The scope job's `scripts/targeted-run-probe.sh` takes the
 previous head (the push's `before`) as the base when its newest run finished and failed, no job was
-canceled, and every failed job is a UI shard (or a check that reports one); it reads each failed
+canceled, every failed job is a UI shard (or a check that reports one), and the base branch hasn't
+moved since: the run tested the pull request merged with it, and its scope job recorded that commit
+in the artifact `ui-tested-base`. It reads each failed
 shard's per-test results (the artifacts `test-results-…`), which must name the failed tests, and
 asks `scripts/test_only_fix.py decide`. When it says targeted:
 
@@ -3924,6 +3930,7 @@ shards were canceled after about 2 h 30 min each. The proof (`scripts/owner-mac-
 A pull request to `main` with the label `hot-release` gets a reduced UI run when its change
 qualifies (`docs/RELEASING.md`, "A hot release", has the limits and the steps). The scope job's
 `scripts/hot-release-probe.sh` reads the labels from GitHub and asks `scripts/hot_release.py decide`.
+The paths a hot release may change are those of the base commit's `scripts/hot-release-rules.txt`.
 When the run is hot:
 
 - the iPhone and iPad shards are skipped, and `ui-tests hot` runs the smoke tests
@@ -3961,8 +3968,8 @@ ruleset and its required checks don't change. The proof stands in only for the U
 each passes only with a valid proof (`scripts/check-owner-mac-proof.sh`): the newest commit
 status with the context `ui-tests (owner Mac)` on the pull request's head commit (on a push, the
 pushed commit) is a success, was created by a login listed in
-`.github/owner-mac-proof-allowed.txt`, and its description ends with the content key of the
-commit the job checked out. A cancelled, skipped or failed shard never passes without one. The
+`.github/owner-mac-proof-allowed.txt` (for a pull request, the list of its base commit), and its
+description ends with the content key of the commit the job checked out. A cancelled, skipped or failed shard never passes without one. The
 job summary says which path passed, or why the check failed.
 
 The content key (`scripts/ui-content-key.sh`; `--inputs` prints what it hashes) is the SHA-256 of
@@ -7868,7 +7875,8 @@ uploads or fetches anything. For each DNG, TIFF, HEIC or JPEG file it prints:
 
 It writes the same report as `tags-report.txt` and `tags-report.json` in the input folder, or
 in the folder given with `--out`. `--redact` replaces serial numbers, unique IDs, owner names,
-GPS values and maker note contents with `<redacted>`, for sharing a report.
+maker note contents and the location, wherever the file holds it (EXIF GPS, XMP and IPTC), with
+`<redacted>`, for sharing a report. A redacted report still names the device and the time.
 
 **Never commit captured files or tag reports.** They contain the device's serial numbers and
 unique IDs. `.gitignore` ignores `TagCheckOutput/` and `tags-report.*`; keep the output there.

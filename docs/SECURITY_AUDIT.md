@@ -529,7 +529,9 @@ MASVS-PLATFORM-1, MASVS-PLATFORM-2, MASVS-CODE-4.
 - **Run:** confirm in source and Info.plist: no web views, URL schemes, document types, file
   import, clipboard reads (`UIPasteboard`), drag-and-drop receivers or code loaded at run
   time. Any byte-level parser (the project's own tag reader) has fuzz tests, and every
-  `Unsafe` use is in `security/allowed-unsafe.txt` (`scripts/check-security.sh`). App Intents
+  `Unsafe` use is in `security/allowed-unsafe.txt` (`scripts/check-security.sh`). Every file that
+  loads from a URL is in `security/allowed-url-loads.txt`, and each reads only a bundled or a local
+  file. App Intents
   parameters are validated by `NopeCore` (`PhotoShortcut` clamps the delay to 0 to 60 seconds
   and the count to 1 to 50; `IntervalSettings` clamps an interval series; an unknown lens takes
   no photo and changes nothing), and the intents return only whether a photo was saved and

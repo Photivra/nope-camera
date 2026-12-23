@@ -23,7 +23,8 @@
 #
 # Environment: NOPE_CI_EVENT (github.event_name), NOPE_HEAD_SHA (the pull request's head, or the
 # pushed commit), NOPE_CI_PR (the pull request's number, optional), GITHUB_REPOSITORY, GH_TOKEN
-# (statuses: read, pull-requests: read), NOPE_GH (the gh command, default gh; the tests use a
+# (statuses: read, pull-requests: read, contents: read), NOPE_BASE_SHA (the pull request's base commit,
+# whose list of logins counts; scripts/check-owner-mac-proof.sh), NOPE_GH (the gh command, default gh; the tests use a
 # stand-in), GITHUB_STEP_SUMMARY (optional).
 # Run it in the repository's top directory.
 set -uo pipefail

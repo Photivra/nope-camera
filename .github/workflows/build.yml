@@ -106,6 +106,7 @@ jobs:
           NOPE_CI_EVENT: ${{ github.event_name }}
           NOPE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           NOPE_CI_PR: ${{ github.event.pull_request.number }}
+          NOPE_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           GH_TOKEN: ${{ github.token }}
         run: scripts/mac-proof-probe.sh >> "$GITHUB_OUTPUT"
       # A hot release: the UI checks run the smoke tests and the tests the change can affect
@@ -134,6 +135,19 @@ jobs:
           NOPE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           GH_TOKEN: ${{ github.token }}
         run: scripts/targeted-run-probe.sh >> "$GITHUB_OUTPUT"
+      # The base branch's commit in the merge this run tests, for the next head's probe above: a
+      # targeted run stands on this one only while the base branch hasn't moved.
+      - name: Record the base branch's commit
+        if: github.event_name == 'pull_request'
+        run: git rev-parse --verify "HEAD^1^{commit}" > ui-tested-base.txt
+      - name: Upload the base branch's commit
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-tested-base
+          path: ui-tested-base.txt
+          overwrite: true
+          retention-days: 30
 
   c2pa-lib:
     name: c2pa-lib
@@ -151,11 +165,9 @@ jobs:
         with:
           path: c2pa-lib-work/C2PAC.xcframework.zip
           key: c2pa-lib-${{ hashFiles('c2pa-lib/**', 'scripts/build-c2pa-lib.sh', 'scripts/check-c2pa-lib-licenses.sh', 'scripts/third_party_notices.py', 'App/NopeUIResources/C2PA-LIBRARY-LICENSES.txt') }}
-      - name: Install Rust (official rustup installer; toolchain pinned in c2pa-lib/rust-toolchain.toml)
+      - name: Install rustup (a pinned release, checked; toolchain pinned in c2pa-lib/rust-toolchain.toml)
         if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none --no-modify-path
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+        run: scripts/install-rustup.sh >> "$GITHUB_PATH"
       - name: Install cargo-deny 0.20.2
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
@@ -675,6 +687,7 @@ jobs:
           SHARDS: ${{ needs.scope.outputs.hot == 'true' && needs.ui-tests-hot.result || needs.scope.outputs.targeted == 'true' && needs.scope.outputs.mac_proof != 'true' && (needs.scope.outputs.targeted_ids == '' && 'success' || needs.ui-tests-targeted.result) || needs.ui-tests-shard.result }}
           NOPE_HOT_NOTE: ${{ needs.scope.outputs.hot_note_iphone }}
           NOPE_HEAD_SHA: ${{ needs.scope.outputs.proof_sha || github.event.pull_request.head.sha || github.sha }}
+          NOPE_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           GH_TOKEN: ${{ github.token }}
         run: scripts/ci-required.sh --or-owner-mac-proof ui-tests "$SCOPE_RESULT" "$SCOPE_APP" "$SHARDS"
 
@@ -750,6 +763,7 @@ jobs:
           SHARDS: ${{ needs.scope.outputs.hot == 'true' && needs.ui-tests-hot.result || needs.scope.outputs.targeted == 'true' && needs.scope.outputs.mac_proof != 'true' && (needs.scope.outputs.targeted_ids == '' && 'success' || needs.ui-tests-targeted.result) || needs.ui-tests-ipad-shard.result }}
           NOPE_HOT_NOTE: ${{ needs.scope.outputs.hot_note_ipad }}
           NOPE_HEAD_SHA: ${{ needs.scope.outputs.proof_sha || github.event.pull_request.head.sha || github.sha }}
+          NOPE_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           GH_TOKEN: ${{ github.token }}
         run: scripts/ci-required.sh --or-owner-mac-proof ui-tests-ipad "$SCOPE_RESULT" "$SCOPE_APP" "$SHARDS"
 
@@ -979,6 +993,7 @@ jobs:
           SHARDS: ${{ (needs.ui-tests-watch-run.result == 'success' || needs.ui-tests-watch-again.result == 'success' || (needs.scope.outputs.hot == 'true' && needs.scope.outputs.hot_watch != 'true') || (needs.scope.outputs.targeted == 'true' && needs.scope.outputs.mac_proof != 'true' && needs.scope.outputs.targeted_watch != 'true')) && 'success' || needs.ui-tests-watch-run.result }}
           NOPE_HOT_NOTE: ${{ needs.scope.outputs.hot_note_watch }}
           NOPE_HEAD_SHA: ${{ needs.scope.outputs.proof_sha || github.event.pull_request.head.sha || github.sha }}
+          NOPE_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           GH_TOKEN: ${{ github.token }}
         run: scripts/ci-required.sh --or-owner-mac-proof ui-tests-watch "$SCOPE_RESULT" "$SCOPE_APP" "$SHARDS"
 

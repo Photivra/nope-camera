@@ -136,6 +136,8 @@ cat >"$work/gh" <<'EOF'
 [[ -z ${GH_FAIL:-} ]] || exit 1
 case "$*" in
   "api repos/Photivra/nope-camera/commits/$NOPE_HEAD_SHA/statuses?per_page=100") printf '%s' "$GH_STATUSES" ;;
+  "api -H Accept: application/vnd.github.raw+json repos/Photivra/nope-camera/contents/.github/owner-mac-proof-allowed.txt?ref=$NOPE_BASE_SHA")
+    [[ -n ${GH_BASE_ALLOWED:-} ]] && printf "$GH_BASE_ALLOWED" ;;
   "api user --jq .login") echo "${GH_LOGIN:-bshack}" ;;
   "api repos/Photivra/nope-camera/commits/"*" --silent") [[ -z ${GH_NO_COMMIT:-} ]] ;;
   "api repos/Photivra/nope-camera/statuses/"*) [[ -z ${GH_FAIL_POST:-} ]] && echo "$*" >>"${GH_POSTS:-/dev/null}" ;;
@@ -149,7 +151,7 @@ status() { # status <state> <login> <key> [created at] [context]
 }
 check() { # check <shards result> <statuses JSON>
   (cd "$repo" && GH_STATUSES=$2 NOPE_GH="$work/gh" GITHUB_REPOSITORY=Photivra/nope-camera \
-    NOPE_HEAD_SHA=$head_sha GITHUB_STEP_SUMMARY="$work/summary" scripts/check-owner-mac-proof.sh ui-tests "$1")
+    GITHUB_EVENT_NAME=${EVENT:-push} NOPE_BASE_SHA=${BASE:-} NOPE_HEAD_SHA=$head_sha GITHUB_STEP_SUMMARY="$work/summary" scripts/check-owner-mac-proof.sh ui-tests "$1")
 }
 valid=$(status success bshack "$key")
 other=$(printf '%064d' 7)
@@ -175,6 +177,25 @@ expect fail "a success with another context" check failure "[$(status success bs
 expect fail "a description without a key" check failure '[{"id":1,"state":"success","context":"ui-tests (owner Mac)","description":"passed","created_at":"x","creator":{"login":"bshack"}}]'
 expect fail "a response that isn't JSON" check failure "not json"
 export GH_FAIL=1; expect fail "gh fails" check failure "[$valid]"; unset GH_FAIL
+# A pull request: the logins are the base commit's, whatever its own list says.
+export EVENT=pull_request BASE=2222222222222222222222222222222222222222
+export GH_BASE_ALLOWED='# comment\nbshack # the owner\n'
+expect pass "a pull request with a login in the base's list" check failure "[$valid]"
+expect fail "a pull request with a login not in the base's list" check failure "[$(status success someone "$key")]"
+export GH_BASE_ALLOWED='someone\n'
+expect fail "a pull request with a login only in its own list" check failure "[$valid]"
+expect_output "it names the login and the list" "created by bshack, who is not in .github/owner-mac-proof-allowed.txt"
+export GH_BASE_ALLOWED=
+expect fail "a base without a list" check failure "[$valid]"
+expect_output "it says the base's list couldn't be read" "couldn't be read at the base commit $BASE"
+export BASE=
+expect fail "a pull request without a base commit" check failure "[$valid]"
+expect_output "it says there is no base commit" "NOPE_BASE_SHA isn't a commit id"
+unset EVENT BASE GH_BASE_ALLOWED
+g mv .github/owner-mac-proof-allowed.txt .github/moved.txt
+expect fail "outside a pull request, no list" check failure "[$valid]"
+expect_output "it says the list is missing" "owner-mac-proof-allowed.txt is missing"
+g mv .github/moved.txt .github/owner-mac-proof-allowed.txt
 expect fail "no head commit" bash -c "cd '$repo' && GITHUB_REPOSITORY=Photivra/nope-camera NOPE_HEAD_SHA= NOPE_GH='$work/gh' scripts/check-owner-mac-proof.sh ui-tests failure"
 expect fail "usage" bash -c "cd '$repo' && scripts/check-owner-mac-proof.sh ui-tests"
 
@@ -426,7 +447,7 @@ expect pass "it ran the chosen tests on both devices, and no shard or watch test
 expect pass "it posted the status with the fix's own key" grep -qF "statuses/$fix -f state=success -f context=ui-tests (owner Mac) -f description=Targeted after ${base:0:12}: 1 UI tests passed; key $fix_key" "$work/posts"
 expect pass "the worktree was removed (targeted)" test ! -e "$work/run-$runs"
 valid_targeted=$(printf '{"id":2,"state":"success","context":"ui-tests (owner Mac)","description":"Targeted after %s: 1 UI tests passed; key %s","created_at":"2026-12-16T10:00:00Z","creator":{"login":"bshack"}}' "${base:0:12}" "$fix_key")
-expect pass "the UI checks accept the targeted proof" bash -c "cd '$repo' && GH_STATUSES='[$valid_targeted]' NOPE_GH='$work/gh' GITHUB_REPOSITORY=Photivra/nope-camera NOPE_HEAD_SHA=$fix scripts/check-owner-mac-proof.sh ui-tests failure"
+expect pass "the UI checks accept the targeted proof" bash -c "cd '$repo' && GITHUB_EVENT_NAME=push GH_STATUSES='[$valid_targeted]' NOPE_GH='$work/gh' GITHUB_REPOSITORY=Photivra/nope-camera NOPE_HEAD_SHA=$fix scripts/check-owner-mac-proof.sh ui-tests failure"
 
 export FAKE_FAIL_SHARDS="ipad:only"
 expect fail "a targeted run where a test fails" after_proof "$base"

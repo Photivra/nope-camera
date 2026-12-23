@@ -25,11 +25,22 @@ base=$(g rev-parse HEAD)
 sed -i.orig 's/false/true/' "$repo/App/NopeAppUITests/ViewerUITests.swift"; rm -f "$repo/App/NopeAppUITests/"*.orig
 g commit -qam fix
 fix=$(g rev-parse HEAD)
+# CI checks out the pull request's merge with its base branch, main_now.
+g checkout -q -b main "$base~0"; g commit -q --allow-empty -m "on the base branch"
+main_now=$(g rev-parse HEAD)
+g merge -q --no-ff -m merge "$fix"
 
 # The failed shard's per-test results, as its artifact holds them.
 mkdir -p "$work/artifact"
 printf '{"test": "NopeAppUITests/ViewerUITests/testCloses()", "result": "failed"}\n' >"$work/artifact/ui-tests-results.jsonl"
 (cd "$work/artifact" && python3 -I -c 'import zipfile; z = zipfile.ZipFile("../shard.zip", "w"); z.write("ui-tests-results.jsonl"); z.close()')
+
+# The base branch's commit in the merge that the failed run tested, as its scope job recorded it.
+tested_base() { # tested_base <text>
+  printf '%s\n' "$1" >"$work/artifact/ui-tested-base.txt"
+  (cd "$work/artifact" && python3 -I -c 'import zipfile; z = zipfile.ZipFile("../base.zip", "w"); z.write("ui-tested-base.txt"); z.close()')
+}
+tested_base "$main_now"
 
 # Stand-in for gh. FAKE_RUN is the run's "<status> <conclusion>" (or "none" for no run); FAKE_JOBS
 # the jobs as "name=conclusion" words; FAKE_NO_ARTIFACT, FAKE_FAIL_RUNS, FAKE_FAIL_JOBS and
@@ -47,7 +58,14 @@ case "$*" in
     python3 -I -c 'import json, sys; print(json.dumps({"jobs": [{"name": w.split("=")[0], "conclusion": w.split("=")[1]} for w in sys.argv[1:]]}))' ${FAKE_JOBS} ;;
   "api repos/Photivra/nope-camera/actions/runs/7/artifacts?name="*" --jq .artifacts[0].archive_download_url // empty")
     [[ -z ${FAKE_ASKED:-} ]] || { a=${2#*name=}; echo "${a%% *}" >>"$FAKE_ASKED"; }
+    if [[ $2 == *"name=ui-tested-base" ]]; then
+      [[ -n ${FAKE_NO_BASE:-} ]] || echo "https://api.github.com/repos/Photivra/nope-camera/actions/artifacts/8/zip"
+      exit
+    fi
     [[ -n ${FAKE_NO_ARTIFACT:-} ]] || echo "https://api.github.com/repos/Photivra/nope-camera/actions/artifacts/9/zip" ;;
+  "api repos/Photivra/nope-camera/actions/artifacts/8/zip")
+    [[ -z ${FAKE_FAIL_BASE_DOWNLOAD:-} ]] || exit 1
+    cat "${FAKE_ZIP%shard.zip}base.zip" ;;
   "api repos/Photivra/nope-camera/actions/artifacts/9/zip")
     [[ -z ${FAKE_FAIL_DOWNLOAD:-} ]] || exit 1
     cat "$FAKE_ZIP" ;;
@@ -102,9 +120,19 @@ FAKE_FAIL_DOWNLOAD=1 expect "an artifact that can't be downloaded" false "couldn
 : >"$work/asked"
 JOBS="ui-tests_9/9=failure ui-tests-ipad_7/7=failure ui-tests-watch_2/2=failure ui-tests-watch_1/2_(second_runner)=failure ui-tests-watch=failure" \
   FAKE_ASKED="$work/asked" probe >/dev/null
-want="test-results-ui-tests-9;test-results-ui-tests-ipad-7;test-results-ui-tests-watch-2;test-results-ui-tests-watch-1-second-runner;"
+want="ui-tested-base;test-results-ui-tests-9;test-results-ui-tests-ipad-7;test-results-ui-tests-watch-2;test-results-ui-tests-watch-1-second-runner;"
 [[ $(tr '\n' ';' <"$work/asked") == "$want" ]] && ok "every failed shard maps to its artifact" || bad "every failed shard maps to its artifact" "$(cat "$work/asked")"
 JOBS="ui-tests_2/9_(second_runner)=failure" expect "only the watch shards have a second runner" false "the job ui-tests 2/9 (second runner) failed, and only UI test shards may"
+
+# The base branch: another commit, no record, a record that isn't a commit.
+tested_base "$base"
+expect "a base branch that moved since the run" false "The base branch has moved since run 7"
+tested_base "x"
+expect "a record that isn't a commit" false "The base branch has moved since run 7"
+tested_base "$main_now"
+FAKE_NO_BASE=1 expect "a run without a record of its base" false "has no artifact ui-tested-base"
+FAKE_FAIL_BASE_DOWNLOAD=1 expect "a record that can't be downloaded" false "The artifact ui-tested-base couldn't be downloaded"
+expect "the same base branch is still targeted" true "A test-only fix of run 7"
 
 # A failed shard whose results name no failed test, or a test cut short.
 printf '{"test": "NopeAppUITests/ViewerUITests/testCloses()", "result": "passed"}\n' >"$work/artifact/ui-tests-results.jsonl"

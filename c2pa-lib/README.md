@@ -15,8 +15,8 @@ the project builds its own copy from source with every network feature off, and 
   Off: `http` (reqwest, rustls, webpki-roots), `add_thumbnails` and OpenSSL. `c2pa_c_ffi.patch`
   also removes `c2pa/fetch_remote_manifests`, which `c2pa-c-ffi` otherwise always turns on.
 - **Lockfile:** `Cargo.lock` (c2pa-rs doesn't publish one), used with `cargo build --locked`.
-- **Toolchain:** Rust 1.99.1, pinned in `rust-toolchain.toml`, installed with the official
-  rustup installer (`https://sh.rustup.rs`).
+- **Toolchain:** Rust 1.99.1, pinned in `rust-toolchain.toml`, installed by a pinned
+  release of rustup's installer, checked before it runs (`scripts/install-rustup.sh`).
 - **Targets:** `aarch64-apple-ios` (devices), `aarch64-apple-ios-sim` and `x86_64-apple-ios`
   (Simulator), as one `C2PAC.xcframework`, with c2pa-swift's header patch and module map.
 - **Minimum OS:** the app's, `IPHONEOS_DEPLOYMENT_TARGET` 26.0, which is also the framework's
@@ -34,7 +34,7 @@ The Swift wrapper is vendored separately, without its networking code
 ## Build it
 
 ```sh
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+PATH="$(scripts/install-rustup.sh):$PATH"                # rustup, a pinned release, checked
 scripts/build-c2pa-lib.sh build/c2pa-lib-work            # prints the SwiftPM checksum last
 mkdir -p build/c2pa-lib && (cd build/c2pa-lib && unzip -q ../c2pa-lib-work/C2PAC.xcframework.zip)
 NOPE_C2PA_LIB_FROM_SOURCE=1 xcodebuild test -scheme NopeKit-Package ...   # use the local build

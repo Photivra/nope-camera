@@ -694,7 +694,7 @@ def build_cases(base):
         ("manual pass date", "store/accessibility-status.json", "\"manualPass\": null", "\"manualPass\": {\"date\": \"19 November\", \"device\": \"iPhone 16 Pro Max\"}", "YYYY-MM-DD"),
         ("unknown feature", "store/accessibility-status.json", "\"manualPass\": null,\n      \"declared\": []",
          "\"manualPass\": {\"date\": \"2026-11-19\", \"device\": \"iPhone 16 Pro Max\"},\n      \"declared\": [\"Talking\"]", "unknown features"),
-        ("badge file", "site/site.json", "\"appStoreId\": null,\n  \"available\": false", "\"appStoreId\": 123,\n  \"available\": true", "badge file"),
+        ("badge file", "site/site.json", "\"appStoreId\": null,\n  \"available\": false", "\"appStoreId\": \"6838151647\",\n  \"available\": true", "badge file"),
         ("available without id", "site/site.json", "\"available\": false", "\"available\": true", "appStoreId is missing"),
         ("token", "site/styles/site.css", "--color-period: #40C8E0;", "--color-period: #6AC5DD;", "token period"),
         ("radius", "site/styles/site.css", "--radius-large: 24px;", "--radius-large: 20px;", "token radius large"),
@@ -902,6 +902,49 @@ def build_cases(base):
     page = (out / "accessibility/index.html").read_text()
     if "Declared on the App Store for iPhone: VoiceOver, Larger Text." not in page or "Done on an iPhone 16 Pro Max, 2026-11-19" not in page:
         failures.append("a recorded pass: the page doesn't show the declared features and the pass")
+
+
+def app_store_id_cases(tree):
+    """The site's App Store ID is compared with the app's own, wherever the app declares it (issue #408)."""
+    global passed
+    spec = importlib.util.spec_from_file_location("build_site_app_store_id", tree / "scripts/build-site.py")
+    build_site = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build_site)
+    about = tree / "App/NopeUI/AboutScreen.swift"
+    original = about.read_text(encoding="utf-8")
+    line = '    nonisolated static let appStoreID: String? = "6838151647"\n'
+    if original.count(line) != 1:
+        failures.append("app store id: AboutScreen.swift's declaration isn't the one these cases change")
+        return
+    unread = "no appStoreID declaration"
+    cases = [
+        ("the same ID", original, "6838151647", None),
+        ("the same ID as a number", original, 6838151647, None),
+        ("no ID on the site yet", original, None, None),
+        ("another ID", original, "123", "differs from App/NopeUI/AboutScreen.swift (6838151647)"),
+        ("no ID in the app yet", original.replace(line, "    static let appStoreID: String? = nil\n"), "123", None),
+        ("a declaration that is gone", original.replace(line, ""), "6838151647", unread),
+        ("a declaration only in a comment", original.replace(line, "    // " + line.strip() + "\n"), "6838151647", unread),
+        ("a declaration written another way", original.replace(line, "    static let appStoreID = makeID()\n"), "6838151647", unread),
+        ("a file that is gone", None, "6838151647", unread),
+    ]
+    try:
+        for name, text, site_id, message in cases:
+            if text is None:
+                about.unlink()
+            else:
+                about.write_text(text, encoding="utf-8")
+            try:
+                build_site.check_app_store_id(site_id)
+                problem = None
+            except build_site.BuildError as error:
+                problem = str(error)
+            if (message is None and problem is None) or (message and problem and message in problem):
+                passed += 1
+            else:
+                failures.append(f"app store id: {name}: expected {message or 'to pass'}, got {problem or 'a pass'}")
+    finally:
+        about.write_text(original, encoding="utf-8")
 
 
 def copyright_cases(tree, good, year):
@@ -1375,6 +1418,7 @@ def main():
         expect("a preview build", build(tree, good), True)
         expect("the checks pass on a good build", check(tree, good), True)
         page_cases(tree, good)
+        app_store_id_cases(tree)
         copyright_cases(tree, good, BUILD_YEAR)
         guard_cases(base)
         build_cases(base)
