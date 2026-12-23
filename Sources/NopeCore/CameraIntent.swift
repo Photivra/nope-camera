@@ -180,7 +180,7 @@ extension CameraIntent {
     /// isn't.
     public var isActivity: Bool {
         switch self {
-        case .video(.setOffer), .video(.setSettings):
+        case .video(.setOffer), .video(.setSettings), .video(.findMicrophones):
             false
         case .start, .requestPermission, .setPhotoSizes, .setDistortionCorrection, .setInForeground, .releasePhotoPreviews,
             .setAssistiveTechnologyRunning, .setKeepScreenOnHold, .setLightMeterOpen, .setDisplay:

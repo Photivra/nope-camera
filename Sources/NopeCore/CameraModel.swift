@@ -858,6 +858,7 @@ public final class CameraModel {
             await video.requestStop(.tooHot)
             sessionStatus = .pausedForHeat
             await light.cameraDidPause()
+            video.sound.cameraChanges(recordsSound: false)
             await backend.stopSession()
         } else if sessionStatus == .pausedForHeat {
             await startSession()
@@ -1193,6 +1194,7 @@ public final class CameraModel {
     ///   - request: The request whose photo was blank.
     ///   - settings: The settings the photo is taken with.
     private func recoverFromBlankPicture(_ request: CaptureRequest, settings: SaveSettings) async {
+        video.sound.cameraChanges(recordsSound: false)
         await backend.stopSession()
         await startSession()
         guard sessionStatus == .running else {

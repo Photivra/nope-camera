@@ -132,7 +132,12 @@ struct VideoCatalogTests {
 }
 
 /// A fake camera that records what video asks of it.
-actor FakeVideoHardware: CaptureHardware, VideoHardware {
+actor FakeVideoHardware: CaptureHardware, VideoHardware, SoundHardware {
+    static let soundEvent = SoundEvent.levels(SoundLevels(peaks: [-20], isClipping: false))
+    nonisolated let soundEvents = AsyncStream<SoundEvent> {
+        $0.yield(FakeVideoHardware.soundEvent)
+        $0.finish()
+    }
     nonisolated let events = AsyncStream<CaptureEvent> { $0.finish() }
     nonisolated let exposureReadings = AsyncStream<ExposureReading> { $0.finish() }
     nonisolated let previewSource: any CameraPreviewSource = SimulatedPreviewSource()
@@ -142,6 +147,8 @@ actor FakeVideoHardware: CaptureHardware, VideoHardware {
     private(set) var configurations: [VideoSessionConfiguration] = []
     private(set) var starts = 0
     private(set) var stops = 0
+    private(set) var soundControls: [SoundControls] = []
+    private(set) var searches = 0
     private(set) var recordingMetadata: [MovieMetadataItem] = []
 
     init(
@@ -166,6 +173,8 @@ actor FakeVideoHardware: CaptureHardware, VideoHardware {
         if let recordingError { throw recordingError }
     }
     func stopRecording() async { stops += 1 }
+    func applySound(_ controls: SoundControls) async { soundControls.append(controls) }
+    func findMicrophones() async { searches += 1 }
 
     func discoverCameras() async -> [CameraDeviceDescription] { [camera("wide", .wideAngle)] }
     func shutterSoundSuppressionSupported() async -> Bool { true }
@@ -244,6 +253,7 @@ struct VideoBackendTests {
         #expect(configuration.stabilizes)
         #expect(configuration.correctsDistortion)
         #expect(configuration.soundChannels == .stereo)
+        #expect(configuration.microphoneID == "mic")
     }
 
     @Test func noMicrophoneIsAttachedWithoutSound() async throws {

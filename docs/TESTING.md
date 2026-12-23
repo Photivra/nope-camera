@@ -509,6 +509,7 @@ The only files excluded are hardware adapters listed in `scripts/coverage-exclus
 | `Sources/NopeCapture/SystemCameraAuthorization.swift` | Requesting access shows a system prompt | On-device check |
 | `Sources/NopeCapture/SystemCaptureHardware.swift` | The capture session, camera input and photo output need camera hardware | On-device check |
 | `Sources/NopeCapture/SystemLiveView.swift` | The live analysis video output and the readout's key-value observations need a running camera | On-device check |
+| `Sources/NopeCapture/SystemSound.swift` | The audio session, the level meter's audio output and the headphones need a microphone and an audio route | On-device check ("Sound for video on a device") |
 | `Sources/NopeCapture/PreviewRotation.swift` | `AVCaptureDevice.RotationCoordinator` needs a camera device | On-device check |
 | `Sources/NopeSigning/SecureEnclaveSigningKey.swift` | The Simulator has no Secure Enclave (the key, its signing and `SecureEnclaveKeyProvider`) | On-device check |
 | `Sources/NopeCapture/PhotoKitLibrary.swift` | Asking for add-only access shows a system prompt, and adding changes the person's library | On-device check |
@@ -7205,6 +7206,34 @@ written here was checked; the store and site text claims no more (`docs/plans/no
 | 14, the Lock Screen camera's settings notice | #134 | Passed on the iPhone |
 | 16, what the app leaves behind | #135 | The container scan (below) found nothing the app left. Not done by hand: Spotlight, Siri Suggestions, the clipboard after each share route, a log capture read for paths and identifiers, and Handoff with a second device (`docs/SECURITY_AUDIT.md`, check 11) |
 | 17, the privacy cover in the app switcher's snapshot | #136 | Passed on the iPhone. The iPad parts (Split View and Stage Manager) are not recorded |
+
+### Sound for video on a device (issue #22, to be run)
+
+Not run yet: every line is an open question or an assumption until it is (spikes VS7 and VD6 of the
+1.3.0 plan). Use an iPhone with the app in Video and Sound on.
+
+1. **The camera starts with sound.** The first change to Video asks for the microphone. The meter
+   moves, with two bars for Stereo and one for Mono, and the picture has no frozen or black frames.
+   Changing Photo and Video ten times leaves other apps' music able to play in Photo.
+2. **What the default path applies.** Record a steady tone at two distances: whether the level is
+   changed automatically, and whether the system applies voice processing in the audio session's
+   `videoRecording` mode.
+3. **The meter tells the truth.** Compare its peak with the recorded track's in an editor. Clap close
+   to the microphone: "Clipped" shows, stays until the recording stops, and a tap clears it.
+4. **Each microphone.** Built-in, USB-C, a wired headset and Bluetooth: each is listed by its name,
+   records when it is chosen, and Automatic never uses the Bluetooth one. Unplug the one in use while
+   recording: the video goes on or is saved, and the page says that it isn't connected.
+5. **Opening Settings › Video › Microphone** lists a paired Bluetooth headset. Note any gap in the
+   meter or the monitoring while it looks.
+6. **Input Gain.** Where the slider shows, it changes the recorded level, also while recording, and
+   Use the Microphone's Own Gain brings the first level back.
+7. **Headphone Monitoring** with wired, USB-C and Bluetooth headphones (AirPods included): the delay
+   heard, that the built-in microphone goes on recording, that the file is the same with monitoring on
+   and off, and that nothing plays from the speaker when the headphones are unplugged.
+8. **A call or Siri** during Video with sound: the meter and the recording work again afterwards.
+9. **Haptics** at a recording's start and stop are felt with Sound on; note whether the microphone
+   records them.
+10. **Energy** in Video with Sound on, with and without monitoring.
 
 ### Container scan (issue #135)
 

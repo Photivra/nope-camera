@@ -223,6 +223,9 @@ struct CameraReadyView: View {
     /// Opens Settings at a page, for the picture style hint's button.
     @Environment(\.openSettingsAt) private var openSettingsAt
 
+    /// Opens the app's page in the Settings app, for Q's Sound while microphone access is off.
+    @Environment(\.openAppSettings) private var openAppSettings
+
     /// Whether the picture style hint shows (PS19): until it is closed.
     @State private var showsPictureStyleHint = false
 
@@ -289,6 +292,7 @@ struct CameraReadyView: View {
         context.showsIntervalSettings = $showsIntervalSettings
         // In the Lock Screen camera too: Manual Tools presents the same page there.
         context.showsLightMeter = $showsLightMeter
+        context.openAppSettings = openAppSettings
         return context
     }
 
@@ -1535,6 +1539,12 @@ struct CameraReadyView: View {
             viewfinderLayer
             ViewfinderOverlays(model: model, settings: settings)
                 .transformEnvironment(\.cameraIsCovered) { $0 = $0 || presentsOwnSheet }
+            if model.video.isOn, showsControls {
+                SoundStatusView(video: model.video) { Task { await model.send(.video(.clearClipping)) } }
+                    .uprightUnit()
+                    .padding(NopeSpace.xs)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
             if isScrolling {
                 CountdownNumber(drive: model.drive)
                     .uprightUnit()

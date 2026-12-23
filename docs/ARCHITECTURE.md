@@ -1208,6 +1208,24 @@ Settings › Video (`VideoSettingsView`) draws the groups and rows of `VideoSett
 line agree. The time left on the format line is `CameraModel.recordingSecondsLeft(at:)`: an estimate
 from the free space and the format's published data rate, and nothing for a format without one.
 
+**Sound.** `VideoModel.sound` (`SoundModel`) holds the level meter, the microphones and the
+headphones. A `VideoCaptureBackend` that also conforms to `SoundCaptureBackend` feeds it through
+`CameraModel.observeSound()`, which the interface runs beside `observeEvents()`.
+
+- **Levels.** `SystemSound` adds an audio data output beside the movie output, only while a
+  microphone is in the session. `SoundPeaks` reads every sample, `SoundAccumulator` sends the
+  loudest since the last update ten times a second (five in Low Power Mode or when the device is
+  hot), and `SoundMeter` holds the peak for two seconds and the clip mark until the recording ends
+  or the person clears it. The movie is written by the movie output from the same microphone and
+  never passes through this code.
+- **The microphone.** The app configures its audio session itself
+  (`automaticallyConfiguresApplicationAudioSession` is off), so the chosen microphone holds.
+  Automatic leaves the choice to iOS. A Bluetooth microphone is used only when it is chosen
+  (`SoundSessionRules.options`), and the app never changes the microphone during a recording.
+- **Gain and headphones** change while the camera runs, also during a recording, without starting it
+  again (`SoundControls`). Monitoring plays a copy through an audio engine, only to headphones; sound
+  that would be late is left out (`SoundMonitorQueue`).
+
 ### Picture styles (issue #362)
 
 The person's `.cube` styles (plan `docs/plans/1.2.0-picture-styles.md`) are package logic in

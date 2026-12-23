@@ -285,6 +285,10 @@
       "comment" : "Locked metadata item. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "Bluetooth: lower sound quality" : {
+      "comment" : "Under the name of a Bluetooth microphone in Settings › Video › Microphone: it records in lower quality than the device's own microphones.",
+      "extractionState" : "manual"
+    },
     "Camera Make and Model" : {
       "comment" : "Metadata item: which device took the photo. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
@@ -582,6 +586,10 @@
       "comment" : "Settings row and screen title: what the app does and doesn't do, and what it can't control. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "Input gain makes the recorded sound louder or quieter. It changes the file." : {
+      "comment" : "Explanation of Input Gain in Settings › Video › Microphone. Honesty wording: it must say that the file changes.",
+      "extractionState" : "manual"
+    },
     "Lets the camera correct lens distortion in processed photos, on lenses that allow it. RAW files are never corrected. With Lens Correction Instructions on, they keep the instructions editors use to correct them." : {
       "comment" : "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW), where the lens lets apps turn it off. RAW (DNG) files are never corrected, but keep the instructions editors use to correct them, when Lens Correction Instructions is on in Details in Each File. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
@@ -870,6 +878,10 @@
       "comment" : "Under a lens button: this lens can't save RAW. RAW is a file format name.",
       "extractionState" : "manual"
     },
+    "No sound" : {
+      "comment" : "On the camera in Video, in place of the sound level meter, with a struck-through microphone: videos are recorded without sound. Honesty wording: must be shown whenever no sound is recorded.",
+      "extractionState" : "manual"
+    },
     "No tone curve, noise reduction, sharpening or local tone mapping." : {
       "comment" : "In the photo details, under a copy the app developed from the RAW: what the development does (issue #353). The same claims as the processing note. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
@@ -880,6 +892,10 @@
     },
     "Nothing Recorded" : {
       "comment" : "Title of the banner on the camera when a video recording didn't start (issue #22). A sentence under it says why. Honesty wording: says only that nothing was recorded.",
+      "extractionState" : "manual"
+    },
+    "Off: microphone access is off" : {
+      "comment" : "In Settings › Video, under Sound: the person hasn't allowed the app to use the microphone, so videos have no sound (string VT67). A button that opens the Settings app follows.",
       "extractionState" : "manual"
     },
     "On: each photo and video keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below." : {
@@ -932,6 +948,10 @@
     },
     "Photos couldn't add it." : {
       "comment" : "Sentence under \"Video Not Saved\": the photo library reported an error while adding the video (issue #22). Photos is the name of the iOS app.",
+      "extractionState" : "manual"
+    },
+    "Plays the sound being recorded to your headphones. Wired or USB-C headphones play it right away; wireless headphones play it late." : {
+      "comment" : "Explanation of Headphone Monitoring in Settings › Video (string VT55). No delay is stated in numbers.",
       "extractionState" : "manual"
     },
     "ProRes RAW" : {
@@ -1556,6 +1576,10 @@
       "comment" : "Sentence under \"Recording Stopped\": iOS paused the camera, for example for a call or another app (issue #22, string VT22).",
       "extractionState" : "manual"
     },
+    "Sound is recorded as the microphones give it, with no noise or wind removal." : {
+      "comment" : "Explanation of the Sound switch in Settings › Video (string VT16). Honesty wording: says only what the app leaves off, never that the sound is unprocessed. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
     "Spread two fingers on the picture for the next longer lens, or pinch for the next wider one. Photivra Nope Camera never enlarges or crops the picture." : {
       "comment" : "Explains the Pinch setting. Longer and wider describe the phone's separate rear lenses, not a zoom range; never translate as zoom. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the photo and the picture on screen are never enlarged or cropped by a pinch.",
       "extractionState" : "manual"
@@ -1708,6 +1732,10 @@
       "comment" : "Said by VoiceOver when Try Again on the Lock Screen camera notice in Settings didn't get the settings through (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
       "extractionState" : "manual"
     },
+    "The microphone you chose isn't connected. Until it is, iOS chooses one." : {
+      "comment" : "In Settings › Video › Microphone, while the chosen microphone isn't connected: another one records.",
+      "extractionState" : "manual"
+    },
     "The Moment of the Press" : {
       "comment" : "Honesty heading: zero shutter lag, which can give the frame from the moment of the press (issue #179, design string 290). Draft for the Honesty review.",
       "extractionState" : "manual"
@@ -1850,6 +1878,10 @@
       "comment" : "Explains the no-RAW fallback. Must not claim more than the English: the photo IS processed by the device.",
       "extractionState" : "manual"
     },
+    "This microphone sets its own level." : {
+      "comment" : "In Settings › Video › Microphone, in place of the Input Gain slider: the app can't change this microphone's gain (string VT59).",
+      "extractionState" : "manual"
+    },
     "This version of the app can't save photos." : {
       "comment" : "Sentence under \"Photo Not Saved\": this build of the app has no way to save photos, for example a preview (issue #221).",
       "extractionState" : "manual"
@@ -1868,6 +1900,10 @@
     },
     "Time Zone" : {
       "comment" : "Metadata item. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "Time-lapse records no sound." : {
+      "comment" : "In Settings › Video, under Sound while Time-lapse is on (string VT90).",
       "extractionState" : "manual"
     },
     "To change what the next photos hold, open Details in Each File in Settings. The files of this photo stay as they are." : {
@@ -2002,6 +2038,10 @@
     },
     "While the camera is showing, the screen stays on, and the camera stays live until the screen dims. After 1 hour without a touch, the phone's Auto-Lock applies again. Uses more battery. Not used while Battery Low shows." : {
       "comment" : "Explains the Keep Screen On switch (issue #260; docs/design/release-1.2.md, section 11, string 557). Battery Low is the camera's warning and Auto-Lock is Apple's name: use their translations. Must not claim more than the English: the camera stays live until the screen dims at the Dim After time chosen below, then pauses; after 1 hour the phone's Auto-Lock applies again. No battery amount is stated until it is measured (device check D4). Approved by the maintainer, 2026-12-21.",
+      "extractionState" : "manual"
+    },
+    "Wireless headphones play the sound late." : {
+      "comment" : "In Settings › Video › Headphone Monitoring, while Bluetooth headphones are connected (string VT56).",
       "extractionState" : "manual"
     },
     "With a picture style in use and Sign Each Photo on, the Content Credentials name the style. Off, they say only that a style was applied." : {

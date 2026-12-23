@@ -35,11 +35,6 @@ enum VideoSettingsText {
         "Crops and steadies each frame. This is processing.", tableName: "Honesty", bundle: .module,
         comment: "Explains the Stabilization switch on the Video page in Settings (issue #22, decision V4). Must not claim more, or admit less, than the English.")
 
-    /// The line under the Sound switch.
-    static let soundExplanation = Text(
-        "Records sound with your videos.", bundle: .module,
-        comment: "Explains the Sound switch on the Video page in Settings (issue #22).")
-
     /// The line under the Red Frame While Recording switch (string VT33).
     static let redFrameExplanation = Text(
         "Shows a red frame around the picture while recording, so you can see it from a distance.", bundle: .module,
@@ -172,7 +167,11 @@ struct VideoSettingsView: View {
             TimecodeSettingRow(video: Binding(get: { settings.video }, set: { video in settings.changeVideo { $0 = video } }))
                 .settingsContainerRow(id)
         case .videoSound:
-            toggle(id, \.recordsSound, explanation: VideoSettingsText.soundExplanation)
+            SoundSettingRow(settings: settings, camera: camera)
+        case .videoMicrophone:
+            SettingsPageRow(page: .videoMicrophone, value: nil)
+        case .videoMonitoring:
+            SettingsPageRow(page: .videoMonitoring, value: nil)
         case .videoViewfinderLook:
             SettingsPageRow(
                 page: .videoViewfinderLook, value: ViewfinderLookText.value(of: settings.video, tables: viewfinderTables))

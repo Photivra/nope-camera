@@ -177,7 +177,8 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             session: session, photoOutput: photoOutput, queue: queue, rotation: preview.rotation,
             analysisQueueLabel: brand.label("live-analysis"), frameFeed: preview.frameFeed)
         video = SystemVideo(
-            session: session, queue: queue, rotation: preview.rotation, continuation: continuation, logger: logger)
+            session: session, queue: queue, rotation: preview.rotation, continuation: continuation,
+            soundQueueLabel: brand.label("sound"), logger: logger)
         observeNotifications()
         continuation.yield(.heat(HeatLevel(ProcessInfo.processInfo.thermalState)))
     }
@@ -1378,6 +1379,23 @@ extension SystemCaptureHardware: VideoHardware {
             logger.error("Capture: the session did not start")
             throw .configurationFailed
         }
+    }
+}
+
+// MARK: - Sound (docs/plans/1.3.0.md, groups VA and VI)
+
+extension SystemCaptureHardware: SoundHardware {
+    /// The levels, and the changes of the microphone and headphones.
+    var soundEvents: AsyncStream<SoundEvent> { video.sound.events }
+
+    /// Applies the gain and the monitoring, on `queue`.
+    func applySound(_ controls: SoundControls) async {
+        await perform { self.video.sound.apply(controls) }
+    }
+
+    /// Lists every microphone as a status event, on `queue`.
+    func findMicrophones() async {
+        await perform { self.video.sound.findMicrophones() }
     }
 }
 

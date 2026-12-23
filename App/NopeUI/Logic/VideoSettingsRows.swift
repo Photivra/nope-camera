@@ -47,7 +47,7 @@ enum VideoSettingsRows {
     static func all(in group: Group) -> [SettingsID] {
         switch group {
         case .whatIsRecorded: [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoTimecode]
-        case .sound: [.videoSound]
+        case .sound: [.videoSound, .videoMicrophone, .videoMonitoring]
         case .whereItIsSaved: []
         case .otherWays: []
         case .onTheScreenOnly: [.videoViewfinderLook, .videoShowTimecode, .videoRedFrame]

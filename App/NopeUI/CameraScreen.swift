@@ -313,6 +313,7 @@ public struct CameraScreen<Viewfinder: View>: View {
         // camera shows too and which must leave the app's record alone (issue #108).
         .task { await model.send(.start) }
         .task { await model.observeEvents() }
+        .task { await model.observeSound() }
         .task { await model.manual.observeReadings() }
         .task { await model.live.observeAnalyses() }
         .task { await model.live.observeStats() }

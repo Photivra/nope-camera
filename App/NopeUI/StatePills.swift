@@ -45,6 +45,9 @@ struct CameraControlContext {
     /// warning can say that the setting isn't used. The camera screen sets it.
     var offersKeepScreenOn = false
 
+    /// Opens the app's page in the Settings app, or `nil` where that isn't possible.
+    var openAppSettings: CameraAction?
+
     /// Creates a context.
     ///
     /// - Parameters:

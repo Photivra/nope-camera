@@ -27,12 +27,13 @@ Q shows only the tiles that work on this lens and in this mode. In order:
 - **{ui:Fast Shutter}**, while Manual Controls are off. See [Fast Shutter](topic:fast-shutter).
 - **{ui:Magnify}**, **{ui:Focus Peaking}**, **{ui:Grid}**, **{ui:Level}** and **{ui:Readout}**.
 - **{ui:Night Mode}**. See [Night Mode](topic:night-mode).
+- **{ui:Video: Sound}**, only in [Video](topic:video-sound).
 - **{ui:Light Meter}**, with Manual Controls on or off. See [Light Meter](topic:light-meter).
 - **{ui:Compare}**. See [Compare](topic:compare).
 - **{ui:Presets}**. See [Presets](topic:presets).
 - **{ui:Appearance}**, always last. See [Appearance](topic:appearance).
 
-A tile that is a switch or a menu leaves Q open, so you can change several things.
+A tile that is a switch or a menu leaves Q open.
 **{ui:Exposure}**, **{ui:Light Meter}**, **{ui:Presets}** and **{ui:Appearance}** open their own
 controls and close Q. Each tile but **{ui:Light Meter}** and **{ui:Appearance}** shows its current
 value under its name.

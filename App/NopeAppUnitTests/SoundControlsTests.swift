@@ -1,0 +1,142 @@
+import Foundation
+import NopeCore
+import SwiftUI
+import Testing
+
+@testable import NopeUI
+
+/// Sound in Video: the meter's words and place, Q's tile and Settings' choices
+/// (docs/design/release-1.3.md, sections 4 and 4a).
+@MainActor
+struct SoundControlsTests {
+    /// A camera in Video, with settings of its own.
+    private static func context(
+        microphone: MicrophoneAccess = .allowed, name: String = #function, change: (inout VideoSettings) -> Void = { _ in }
+    ) async -> CameraControlContext {
+        let option = VideoFormatOption(
+            format: .standard, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [30],
+            supportsStabilization: false)
+        let backend = SimulatedCaptureBackend(
+            permission: .authorized,
+            capabilities: DeviceCapabilities(lenses: [Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")]),
+            recordable: VideoCapabilities(options: ["wide": [option]]), microphone: microphone,
+            capturePreference: .bayerRAWWhereAvailable)
+        let model = CameraModel(backend: backend)
+        model.video.options = VideoConfig.options
+        let settings = NopeSettings(store: MemoryDefaults(name: "SoundControlsTests.\(name)"))
+        settings.changeVideo(change)
+        await model.send(.start)
+        await model.send(.video(.setSettings(settings.video)))
+        await model.send(.video(.setMode(.video)))
+        return CameraControlContext(model: model, settings: settings)
+    }
+
+    private static func status(_ microphones: [Microphone] = [], supportsStereo: Bool = true) -> SoundStatus {
+        SoundStatus(
+            microphones: microphones, currentMicrophoneID: nil, inputGain: nil, headphones: .none,
+            supportsStereo: supportsStereo)
+    }
+
+    // MARK: - The meter
+
+    @Test func theMeterSaysHowLoudInWords() {
+        #expect(SoundLoudness.allCases.map(SoundText.value) == ["Normal", "Loud", "Clipping"])
+    }
+
+    @Test func theMeterAgreesWithWhatIsRecorded() throws {
+        let plan = try #require(VideoControlsTests.plan(.standard))
+        #expect(plan.recordsSound)
+        #expect(SoundStatusView.content(plan: nil, hasLevels: true) == .nothing)
+        #expect(SoundStatusView.content(plan: plan, hasLevels: false) == .nothing)
+        #expect(SoundStatusView.content(plan: plan, hasLevels: true) == .meter)
+        var silent = VideoSettings.neutral
+        silent.recordsSound = false
+        let noSound = try #require(
+            VideoPlan(settings: silent, options: [plan.option], app: VideoConfig.options, hasDrive: true, microphoneIsAllowed: true))
+        #expect(SoundStatusView.content(plan: noSound, hasLevels: true) == .noSound)
+    }
+
+    @Test func theMeterIsDrawnInEveryState() {
+        for (peaks, clips) in [([], false), ([-20.0], false), ([-20, 0], true)] as [([Double], Bool)] {
+            let meter = SoundMeter(levels: SoundLevels(peaks: peaks, isClipping: clips))
+            #expect(ImageRenderer(content: SoundMeterView(meter: meter) {}).uiImage != nil)
+        }
+    }
+
+    // MARK: - Q
+
+    @Test func soundIsInQOnlyInVideo() async throws {
+        let context = await Self.context()
+        let item = try #require(QuickControls.sound(context))
+        #expect(item.isOn && item.systemImage == "microphone")
+        guard case .toggle(true, let set) = item.kind else { Issue.record("a switch expected"); return }
+        set(false)
+        #expect(!context.settings.video.recordsSound)
+        #expect(QuickControls.sound(context)?.systemImage == "microphone.slash")
+        await context.model.send(.video(.startRecording))
+        #expect(QuickControls.sound(context) == nil, "it can't change while recording")
+        await context.model.send(.video(.stopRecording))
+        await context.model.send(.video(.setMode(.photo)))
+        #expect(QuickControls.sound(context) == nil)
+    }
+
+    @Test func aTimeLapseHasNoSoundInQ() async {
+        #expect(QuickControls.sound(await Self.context { $0.isTimeLapse = true }) == nil)
+    }
+
+    @Test func withoutAccessTheTileOpensSettings() async throws {
+        var context = await Self.context(microphone: .denied)
+        #expect(QuickControls.sound(context) == nil, "nothing to open")
+        var opened = 0
+        context.openAppSettings = CameraAction { opened += 1 }
+        let item = try #require(QuickControls.sound(context))
+        #expect(!item.isOn && item.spokenValue == SoundText.explanation(of: .microphoneDenied))
+        guard case .button(let press) = item.kind else { Issue.record("a button expected"); return }
+        press()
+        #expect(opened == 1)
+    }
+
+    // MARK: - Settings
+
+    @Test func theReasonIsExplainedUnlessTheSwitchSaysIt() {
+        #expect(SoundText.explanation(of: .timeLapse) != nil)
+        #expect(SoundText.explanation(of: .microphoneDenied) != nil)
+        #expect(SoundText.explanation(of: .turnedOff) == nil)
+        #expect(SoundText.explanation(of: nil) == nil)
+    }
+
+    @Test func theSwitchIsDimmedWhereItCannotChangeTheRecording() {
+        #expect(SoundSettingRow.isEnabled(reason: nil, isRecording: false))
+        #expect(SoundSettingRow.isEnabled(reason: .turnedOff, isRecording: false))
+        #expect(!SoundSettingRow.isEnabled(reason: nil, isRecording: true))
+        #expect(!SoundSettingRow.isEnabled(reason: .microphoneDenied, isRecording: false))
+        #expect(!SoundSettingRow.isEnabled(reason: .timeLapse, isRecording: false))
+    }
+
+    @Test func channelsAreOfferedUnlessTheMicrophoneHasItsOwn() {
+        #expect(MicrophoneSettingsView.offersChannels(nil))
+        #expect(MicrophoneSettingsView.offersChannels(Self.status()))
+        #expect(!MicrophoneSettingsView.offersChannels(Self.status(supportsStereo: false)))
+        #expect(SoundText.name(of: .stereo) != SoundText.name(of: .mono))
+    }
+
+    @Test func theHeadphonesNoteFollowsWhatIsConnected() {
+        #expect(SoundText.note(for: Headphones.none, monitors: true) == SoundText.connectHeadphones)
+        #expect(SoundText.note(for: Headphones.none, monitors: false) == nil)
+        #expect(SoundText.note(for: .wireless, monitors: false) == SoundText.wireless)
+        #expect(SoundText.note(for: .wired, monitors: true) == nil)
+        #expect(SoundText.note(for: nil, monitors: true) == nil)
+    }
+
+    @Test func aBindingSavesOneChoiceAndKeepsTheOthers() async {
+        let settings = await Self.context { $0.monitorVolume = 0.5 }.settings
+        let gain = settings.videoBinding(\.inputGain)
+        gain.wrappedValue = 0.25
+        #expect(gain.wrappedValue == 0.25)
+        #expect(settings.video.inputGain == 0.25 && settings.video.monitorVolume == 0.5)
+    }
+
+    @Test func aLevelIsAPercentage() {
+        #expect(SoundLevelSlider.percent(0.75, locale: Locale(identifier: "en_US")) == "75%")
+    }
+}

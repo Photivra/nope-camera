@@ -30,8 +30,8 @@ struct VideoSettingsRowsTests {
     @Test func everyRowInItsGroupInOrder() {
         #expect(
             Self.shown(Self.choices()) == [
-                [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoTimecode], [.videoSound],
-                [.videoShowTimecode, .videoRedFrame],
+                [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoTimecode],
+                [.videoSound, .videoMicrophone, .videoMonitoring], [.videoShowTimecode, .videoRedFrame],
             ])
     }
 
@@ -84,7 +84,8 @@ struct VideoSettingsRowsTests {
         let video = SettingsSearch.Availability().withVideo(Self.choices())
         for (word, id) in [
             ("ProRes", SettingsID.videoFormat), ("4K", .videoResolution), ("fps", .videoFrameRate), ("shake", .videoStabilization),
-            ("audio", .videoSound), ("tally", .videoRedFrame), ("time code", .videoTimecode), ("sync", .videoShowTimecode), ("movie", .video),
+            ("audio", .videoSound), ("Bluetooth", .videoMicrophone), ("headphone", .videoMonitoring), ("tally", .videoRedFrame),
+            ("time code", .videoTimecode), ("sync", .videoShowTimecode), ("movie", .video),
         ] {
             #expect(SettingsSearch.settings(matching: word, availability: video).contains(id), "\(word)")
         }
