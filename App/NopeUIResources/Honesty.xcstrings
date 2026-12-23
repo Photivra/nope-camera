@@ -2759,6 +2759,18 @@
     "Lens buttons say No RAW on lenses that can't save a RAW file. With this off, the format on the camera still says when a photo won't be RAW." : {
       "comment" : "Explains the Show No RAW on Lens Buttons switch (issue #267, string 530). \"No RAW\" is the words under a lens button; use the same translation. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
+    },
+    "A table changes only what the camera shows while it records Log. The recording stays as the camera made it." : {
+      "comment" : "Footer under the choices of Viewfinder Look in Settings: a color table is only a preview, and is never recorded (issue #393). Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "Import picks .cube tables, such as those of DaVinci Resolve. Choose one made for the Log format you record, with Rec. 709 output. The file doesn't say what it was made for, so the app can't check it." : {
+      "comment" : "Footer under Import .cube Tables on Viewfinder Look in Settings (issue #393). .cube is a file name extension; DaVinci Resolve, Log and Rec. 709 are names: keep them unchanged. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "Preview: %@. Not recorded." : {
+      "comment" : "On the camera's picture while Log video is shown through a color table the person imported: only the picture on the screen is changed (issue #393). The value is the table's name. Must not claim more than the English.",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

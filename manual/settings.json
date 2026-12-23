@@ -295,6 +295,10 @@
     "title": "Sound",
     "place": "Camera › Video"
   },
+  "settings.video.viewfinderLook": {
+    "title": "Viewfinder Look",
+    "place": "Camera › Video"
+  },
   "settings.video.redFrame": {
     "title": "Red Frame While Recording",
     "place": "Camera › Video"

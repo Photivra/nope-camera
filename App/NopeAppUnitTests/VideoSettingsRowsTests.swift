@@ -40,6 +40,20 @@ struct VideoSettingsRowsTests {
         #expect(Self.shown(Self.choices(.proResRAW, storage: .externalDrive)).first == [.videoFormat])
     }
 
+    /// Viewfinder Look is for Log video only (issue #393, decision V33), first in its group.
+    @Test func viewfinderLookIsOfferedForLog() {
+        for format in [VideoFormat.appleLogProRes, .appleLogHEVC, .appleLog2ProRes, .appleLog2HEVC] {
+            #expect(Self.shown(Self.choices(format)).last == [.videoViewfinderLook, .videoRedFrame], "\(format)")
+        }
+        #expect(Self.shown(Self.choices(.proResRAW)).last == [.videoRedFrame])
+        #expect(SettingsID.videoViewfinderLook.navigationPath == [.video, .videoViewfinderLook])
+        #expect(SettingsID.videoViewfinderLook.scrollTarget == nil)
+        let log = SettingsSearch.Availability().withVideo(Self.choices(.appleLogProRes))
+        #expect(SettingsSearch.settings(matching: "LUT", availability: log).contains(.videoViewfinderLook))
+        let standard = SettingsSearch.Availability().withVideo(Self.choices())
+        #expect(!SettingsSearch.settings(matching: "LUT", availability: standard).contains(.videoViewfinderLook))
+    }
+
     @Test func withoutVideoThereIsNoPage() {
         #expect(Self.shown(nil).isEmpty)
         #expect(!SettingsSearch.Availability().withVideo(nil).offers(.video))

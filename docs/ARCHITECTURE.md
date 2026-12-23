@@ -1240,6 +1240,14 @@ picture style (plan 1.3.0, decision V33): it changes the viewfinder only and is 
   in a folder and with an identifier type of its own.
 - **Choosing.** `VideoSettings.viewfinderLook` and `viewfinderTable` hold the choice;
   `ViewfinderTables.preview(for:recording:)` gives a table only while the camera records Log.
+  Settings › Video › Viewfinder Look (`ViewfinderLookSettingsView`) and a menu in Manual Tools
+  change it; `ViewfinderPreviewLabel` says on the picture that it isn't recorded.
+- **Drawing.** The app gives the table to the viewfinder with
+  `viewfinderColorTable(_:input: .recordedSignal)`: the frame's values reach the table with no
+  color conversion, and its output is read as Rec. 709. Red Viewfinder's table wins, as over a
+  style. Two assumptions wait for a device: that live frames hold the Log signal while the camera
+  records Log, and that 8-bit frames are enough for it. A `.cube` file doesn't say which signal it
+  was made for, so the app can't tell a table for another camera's Log.
 
 ### Signing
 

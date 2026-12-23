@@ -484,13 +484,16 @@ while IFS= read -r h; do
 done < <(matches 'mailto:' "$app_list")
 
 # 17. File import (issue #362; AGENTS.md, "Prevention first"): the person picks picture style
-#     files with the system Files picker in Settings > Picture Styles, or opens a .cube file in
-#     the app from another app (the maintainer's decision of 2026-12-22), and nowhere else. The one
+#     files with the system Files picker in Settings > Picture Styles, picks tables for the Log
+#     video preview with it in Settings > Video > Viewfinder Look (issue #393; decision V33 of
+#     2026-12-22), or opens a .cube file in the app from another app (the maintainer's decision
+#     of 2026-12-22), and nowhere else. The one
 #     opened-URL handler is in the app's scene and hands the URL to ScreenRequest, which takes
 #     only local .cube files; the one document type is the app's .cube type, declared in its
 #     Info.plist, copied into the app rather than opened in place. No other file importer,
 #     document picker, opened URL, document type, drop target or document browser.
 import_screen=App/NopeUI/PictureStylesSettingsView.swift
+table_import_screen=App/NopeUI/ViewfinderLookSettingsView.swift
 open_scene=App/NopeApp/NopeApp.swift
 open_plist=App/NopeApp-Info.plist
 cube_type=com.photivra.nope.cube
@@ -498,10 +501,10 @@ import_banned='\.fileImporter\b|UIDocumentPickerViewController|UIDocumentBrowser
 while IFS= read -r h; do
   [[ -z "$h" ]] && continue
   file=${h%%:*}
-  if [[ "$file" == "$import_screen" && "$h" == *".fileImporter"* ]]; then continue; fi
+  if [[ ( "$file" == "$import_screen" || "$file" == "$table_import_screen" ) && "$h" == *".fileImporter"* ]]; then continue; fi
   if [[ "$file" == "$open_scene" && "$h" == *".onOpenURL { url in ScreenRequest.shared.requestPictureStyleImport(url) }"* ]]; then continue; fi
   if [[ "$file" == "$open_plist" && "$h" =~ \<key\>(CFBundleDocumentTypes|LSSupportsOpeningDocumentsInPlace|UTImportedTypeDeclarations)\</key\> ]]; then continue; fi
-  report "file import outside Picture Styles' Files picker and the .cube Open in in $h"
+  report "file import outside the Files pickers of Picture Styles and Viewfinder Look and the .cube Open in in $h"
 done < <(matches "$import_banned" "$app_list")
 # The Info.plist's document types and imported types name only the .cube type, by its one
 # extension, and the app never opens a document in place.

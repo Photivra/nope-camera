@@ -125,6 +125,10 @@ struct AppConfigurationTests {
     @Test func videoStartsInAppleLog() {
         #expect(VideoConfig.options.offeredFormats == Set(VideoFormat.allCases))
         #expect(VideoConfig.options.preferredFormats == [.appleLogProRes, .appleLogHEVC, .standard])
+        // The tables for previewing Log video are kept apart from the picture styles (V33).
+        #expect(VideoConfig.viewfinderTablesCapacity == 25)
+        #expect(VideoConfig.viewfinderTablesFolderName == "Viewfinder Tables")
+        #expect(VideoConfig.viewfinderTablesFolderName != PictureStylesConfig.folderName)
     }
 
     /// Every video setting starts with the least processing and the least added

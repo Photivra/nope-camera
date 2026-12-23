@@ -360,7 +360,7 @@ Shortcuts app and other assistants that run App Intents may use the app's action
 Picture styles (plan `docs/plans/1.2.0-picture-styles.md`, decisions PS1 to PS25) are `.cube`
 color tables the person imports. They change only the HEIF and JPEG copies, never the RAW.
 
-- **File import, the one exception.** The app reads a `.cube` file only when the person picks it
+- **File import, the one exception.** For picture styles, the app reads a `.cube` file only when the person picks it
   in Settings › Picture Styles › Import, through the system Files picker (`.fileImporter` in
   `App/NopeUI/PictureStylesSettingsView.swift`), or opens it in the app from another app ("Open
   in" or the share sheet; the maintainer's decision of 2026-12-22). For that, the app declares
@@ -408,6 +408,12 @@ color tables the person imports. They change only the HEIF and JPEG copies, neve
 A `.cube` table the person imports to preview Log video through (plan 1.3.0, decision V33). It
 changes the viewfinder only: no recording, photo or metadata carries it or its name.
 
+- **File import.** The app reads a `.cube` table only when the person picks it in Settings › Video ›
+  Viewfinder Look, through the system Files picker (`.fileImporter` in
+  `App/NopeUI/ViewfinderLookSettingsView.swift`; `scripts/check-security.sh` allows it there and on
+  Picture Styles only). A `.cube` file opened from another app goes to Picture Styles.
+- **Said on the screen.** While a table is drawn, the picture carries "Preview: (its name). Not
+  recorded."
 - **Validated as picture styles are.** `ViewfinderTables` uses the picture styles' importer and
   store: the size caps, the strict grammar, the cleaned name, the re-written table, the complete
   file protection and the checks when it is read back (above). `ShapedCubeFile` adds DaVinci
