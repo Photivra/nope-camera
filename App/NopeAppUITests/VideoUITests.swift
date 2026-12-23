@@ -19,10 +19,21 @@ extension NopeAppUITests {
         let record = app.buttons["Record"]
         XCTAssertTrue(record.appears(timeout: 10))
         XCTAssertEqual(mode.label, "Switch to Photo")
-        let line = app.staticTexts["videoFormatLine"]
+        let line = app.buttons["videoFormatLine"]
         XCTAssertTrue(line.appears(timeout: 5))
         XCTAssertEqual(line.label, "Apple Log · HEVC · 4K · 30 fps")
         try app.performCompleteAccessibilityAudit { _ in false }
+
+        // The line opens the formats in Settings; Back shows the Video page.
+        line.tap()
+        let format = app.descendants(matching: .any)["settings.video.format.appleLogHEVC"]
+        XCTAssertTrue(format.appears(timeout: 5))
+        try app.performCompleteAccessibilityAudit { _ in false }
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["settings.video.formatLine"].appears(timeout: 5))
+        try app.performCompleteAccessibilityAudit { _ in false }
+        app.buttons["Done"].tap()
+        XCTAssertTrue(record.appears(timeout: 5))
 
         record.tap()
         let stop = app.buttons["Stop Recording"]

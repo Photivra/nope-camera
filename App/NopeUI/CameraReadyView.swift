@@ -760,7 +760,7 @@ struct CameraReadyView: View {
                     CameraModeButton(model: model, presentation: .row)
                 }
                 if model.video.isOn {
-                    VideoFormatLine(plan: model.video.plan)
+                    VideoFormatLine(model: model)
                 } else {
                     driveStrip(.rows)
                 }
@@ -930,7 +930,7 @@ struct CameraReadyView: View {
         } else if rotation.isSideways {
             Color.clear.frame(height: 1)
         } else {
-            VideoFormatLine(plan: model.video.plan)
+            VideoFormatLine(model: model)
         }
     }
 
@@ -1302,7 +1302,7 @@ struct CameraReadyView: View {
                                 // set aside and the running card takes its place, 8 points above
                                 // the picture's lower edge (decision 107 (a)).
                                 if showsControls, model.video.isOn {
-                                    VideoFormatLine(plan: model.video.plan, isOnPicture: true)
+                                    VideoFormatLine(model: model, isOnPicture: true)
                                 } else if showsControls, !isSeriesUnderWay {
                                     driveStrip(.backedWords)
                                         .transition(.opacity)
@@ -1368,7 +1368,7 @@ struct CameraReadyView: View {
                 StatePillRow(pills: showsControls ? StatePills.current(context) : StatePills.cleanView(context))
             }
             if showsControls, rotation.isSideways, model.video.isOn {
-                VideoFormatLine(plan: model.video.plan, isOnPicture: true)
+                VideoFormatLine(model: model, isOnPicture: true)
             } else if showsControls, rotation.isSideways {
                 DriveModePill(
                     word: DriveWord.selected(mode: model.drive.mode, isAstroOn: model.astro.isOn, isBracketOn: model.isBracketOn),

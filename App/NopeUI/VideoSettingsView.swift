@@ -1,0 +1,289 @@
+import NopeCore
+import SwiftUI
+
+/// The words of Settings › Video (issue #22; docs/design/release-1.3.md, section 5, and
+/// release-1.3-ux.md, sections 6 and 15). Claims are in `Honesty.xcstrings`.
+enum VideoSettingsText {
+    /// A group's heading (string VT85).
+    ///
+    /// - Parameter group: The group.
+    /// - Returns: The heading.
+    static func heading(of group: VideoSettingsRows.Group) -> LocalizedStringResource {
+        switch group {
+        case .whatIsRecorded:
+            LocalizedStringResource("What is recorded", bundle: SettingsText.bundle, comment: "Heading on the Video page in Settings, over the format, size, frame rate and stabilization of a recording (issue #22, string VT85).")
+        case .sound:
+            LocalizedStringResource("Video section: Sound", defaultValue: "Sound", bundle: SettingsText.bundle, comment: "Heading on the Video page in Settings, over the settings of a recording's sound (issue #22, string VT85).")
+        case .whereItIsSaved:
+            LocalizedStringResource("Where it is saved", bundle: SettingsText.bundle, comment: "Heading on the Video page in Settings, over where a recording is saved and how its file is named (issue #22, string VT85).")
+        case .otherWays:
+            LocalizedStringResource("Other ways to record", bundle: SettingsText.bundle, comment: "Heading on the Video page in Settings, over time-lapse, photos while recording and slow motion (issue #22, string VT85).")
+        case .onTheScreenOnly:
+            LocalizedStringResource("On the screen only", bundle: SettingsText.bundle, comment: "Heading on the Video page in Settings, over settings that change what the screen shows and never what is recorded (issue #22, string VT85).")
+        case .appleWatch:
+            LocalizedStringResource("Video section: Apple Watch", defaultValue: "Apple Watch", bundle: SettingsText.bundle, comment: "Heading on the Video page in Settings, over what the Apple Watch app plays when a recording changes (issue #22, string VT85). Apple's name; don't translate it.")
+        }
+    }
+
+    /// The note under On the Screen Only (string VT70).
+    static let screenOnlyNote = Text(
+        "These change what you see. They are never recorded.", tableName: "Honesty", bundle: .module,
+        comment: "Note under the group \"On the screen only\" on the Video page in Settings (issue #22, string VT70). Must not claim more than the English.")
+
+    /// The line under the Stabilization switch.
+    static let stabilizationExplanation = Text(
+        "Crops and steadies each frame. This is processing.", tableName: "Honesty", bundle: .module,
+        comment: "Explains the Stabilization switch on the Video page in Settings (issue #22, decision V4). Must not claim more, or admit less, than the English.")
+
+    /// The line under the Sound switch.
+    static let soundExplanation = Text(
+        "Records sound with your videos.", bundle: .module,
+        comment: "Explains the Sound switch on the Video page in Settings (issue #22).")
+
+    /// The line under the Red Frame While Recording switch (string VT33).
+    static let redFrameExplanation = Text(
+        "Shows a red frame around the picture while recording, so you can see it from a distance.", bundle: .module,
+        comment: "Explains the Red Frame While Recording switch on the Video page in Settings (issue #22, string VT33).")
+
+    /// The line under standard video's name in the list of formats (string V39).
+    static let standardExplanation = Text(
+        "The least processed standard video this device records.", tableName: "Honesty", bundle: .module,
+        comment: "Under \"HEVC · Processed\" in the list of video formats in Settings (issue #22, decision V39). The camera processes this video; this is the least it can. Must not claim more than the English.")
+
+    /// Why a format can't be chosen now (string VT95).
+    ///
+    /// - Parameter format: The format.
+    /// - Returns: The sentence.
+    static func needsDrive(_ format: VideoFormat) -> String {
+        String(localized: "Connect an external drive to record \(VideoText.name(of: format)).", bundle: .module, comment: "Under a dimmed video format in Settings: the device records it only to an external drive, and none is connected (issue #22, string VT95). The value is the format's name, such as ProRes RAW.")
+    }
+
+    /// The note among search results for what the camera doesn't offer now (string VT65).
+    ///
+    /// - Parameter offer: The choice in Settings › Shooting Modes › Camera.
+    /// - Returns: The note, or `nil` when the camera offers both.
+    static func searchNote(for offer: CameraModeOffer) -> Text? {
+        switch offer {
+        case .photoAndVideo: nil
+        case .photoOnly:
+            Text("The camera is set to Photo Only. Change Camera in Shooting Modes.", bundle: .module, comment: "Settings search, over results that are video settings, while the camera is set to take only photos (issue #22, string VT65). Photo Only, Camera and Shooting Modes are names in Settings: use their translations.")
+        case .videoOnly:
+            Text("The camera is set to Video Only. Change Camera in Shooting Modes.", bundle: .module, comment: "Settings search, over results that are photo settings, while the camera is set to record only video (issue #22, string VT65). Video Only, Camera and Shooting Modes are names in Settings: use their translations.")
+        }
+    }
+}
+
+/// Settings › Video: every choice for a recording, in groups named for what they decide (issue
+/// #22; docs/design/release-1.3-ux.md, section 6; figure `release-1.3/settings-video.html`).
+///
+/// The first line is the format line as the camera shows it, so the result of the rows below is
+/// always in view. The choices are those of `CameraModel.videoSettingsLens`, worked out by the
+/// package (`VideoChoices`). The groups and their rows are ``VideoSettingsRows``, which also says
+/// how to add a row.
+struct VideoSettingsView: View {
+    /// The settings to show and change.
+    let settings: NopeSettings
+
+    /// The camera, for what its lens can record.
+    let camera: CameraModel
+
+    /// What this device and screen offer.
+    let availability: SettingsSearch.Availability
+
+    /// Where Settings is, to scroll to a row search opened, or `nil`.
+    @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
+
+    /// Creates the page.
+    ///
+    /// - Parameters:
+    ///   - settings: The settings to show and change.
+    ///   - camera: The camera.
+    ///   - availability: What this device and screen offer.
+    init(settings: NopeSettings, camera: CameraModel, availability: SettingsSearch.Availability) {
+        self.settings = settings
+        self.camera = camera
+        self.availability = availability
+    }
+
+    /// The format line, the groups, then where the details of each file are set.
+    var body: some View {
+        NopeForm {
+            if let plan = camera.videoChoices(settings.video)?.plan {
+                Section {
+                    Text(verbatim: VideoText.formatLine(plan))
+                        .accessibilityIdentifier("settings.video.formatLine")
+                }
+            }
+            ForEach(VideoSettingsRows.groups(availability: availability), id: \.self) { group in
+                Section {
+                    ForEach(VideoSettingsRows.rows(in: group, availability: availability), id: \.self) { id in
+                        row(id)
+                    }
+                    // A row rather than a section footer, so it follows Dynamic Type at the largest
+                    // sizes, as on Viewfinder Overlays.
+                    if group == .onTheScreenOnly {
+                        VideoSettingsText.screenOnlyNote
+                            .font(.footnote)
+                            .foregroundStyle(CameraStyle.secondaryText)
+                    }
+                } header: {
+                    Text(VideoSettingsText.heading(of: group))
+                }
+            }
+            Section {
+                SettingsPageRow(page: .details, value: nil)
+            }
+        }
+        .navigationTitle(Text(SettingsText.video))
+        .modifier(SettingsScrollTarget(navigation: navigation, page: .video))
+    }
+
+    /// One row.
+    ///
+    /// - Parameter id: The row, one of ``VideoSettingsRows/all(in:)``.
+    @ViewBuilder private func row(_ id: SettingsID) -> some View {
+        switch id {
+        case .videoFormat:
+            SettingsPageRow(
+                page: .videoFormat,
+                value: camera.videoChoices(settings.video)?.plan.map { Text(verbatim: VideoText.name(of: $0.format)) })
+        case .videoResolution:
+            if let choices = camera.videoChoices(settings.video), let plan = choices.plan {
+                SettingsChoiceRow(
+                    title: SettingsText.videoResolution,
+                    selection: Binding(get: { plan.option.resolution }, set: { size in settings.changeVideo { $0.resolution = size } }),
+                    choices: [choices.resolutions], menuName: { VideoText.name(of: $0) })
+                .settingsContainerRow(id)
+            }
+        case .videoFrameRate:
+            if let choices = camera.videoChoices(settings.video), let plan = choices.plan {
+                SettingsChoiceRow(
+                    title: SettingsText.videoFrameRate,
+                    selection: Binding(get: { plan.frameRate }, set: { rate in settings.changeVideo { $0.frameRate = rate } }),
+                    choices: [choices.frameRates], menuName: { VideoText.frameRate($0) })
+                .settingsContainerRow(id)
+            }
+        case .videoStabilization:
+            toggle(id, \.stabilizes, explanation: VideoSettingsText.stabilizationExplanation)
+        case .videoSound:
+            toggle(id, \.recordsSound, explanation: VideoSettingsText.soundExplanation)
+        case .videoRedFrame:
+            toggle(id, \.showsRedFrame, explanation: VideoSettingsText.redFrameExplanation)
+        default:
+            EmptyView()
+        }
+    }
+
+    /// A row that is a switch.
+    ///
+    /// - Parameters:
+    ///   - id: The row.
+    ///   - value: The setting it turns on and off.
+    ///   - explanation: What it does.
+    private func toggle(_ id: SettingsID, _ value: WritableKeyPath<VideoSettings, Bool>, explanation: Text) -> some View {
+        ExplainedToggle(
+            isOn: Binding(get: { settings.video[keyPath: value] }, set: { isOn in settings.changeVideo { $0[keyPath: value] = isOn } }),
+            title: Text(SettingsText.title(of: id)), explanation: explanation)
+        .settingsRow(id)
+    }
+}
+
+/// Settings › Video › Format: every format the lens has, the least processed first, each with its
+/// one-line label where its name doesn't say it all. One that needs an external drive while none is
+/// connected stays in the list, dimmed, with the reason (decision V35).
+struct VideoFormatSettingsView: View {
+    /// The settings to show and change.
+    let settings: NopeSettings
+
+    /// The camera, for the formats of its lens.
+    let camera: CameraModel
+
+    /// Creates the page.
+    ///
+    /// - Parameters:
+    ///   - settings: The settings to show and change.
+    ///   - camera: The camera.
+    init(settings: NopeSettings, camera: CameraModel) {
+        self.settings = settings
+        self.camera = camera
+    }
+
+    /// The list. The checkmark is on the format that is recorded, which is another than the person
+    /// chose while the lens can't record that one.
+    var body: some View {
+        let choices = camera.videoChoices(settings.video)
+        NopeForm {
+            Section {
+                ForEach(choices?.formats ?? [], id: \.format) { choice in
+                    row(choice, isSelected: choice.format == choices?.plan?.format)
+                }
+            }
+        }
+        .navigationTitle(Text(SettingsText.videoFormat))
+    }
+
+    /// One format's row.
+    ///
+    /// - Parameters:
+    ///   - choice: The format.
+    ///   - isSelected: Whether it is recorded.
+    private func row(_ choice: VideoChoices.FormatChoice, isSelected: Bool) -> some View {
+        Button {
+            settings.changeVideo { $0.format = choice.format }
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: NopeSpace.xxs) {
+                    Text(verbatim: VideoText.name(of: choice.format))
+                        .nopeRowLabel()
+                    if let caption = caption(for: choice) {
+                        caption
+                            .font(.footnote)
+                            .foregroundStyle(CameraStyle.secondaryText)
+                    }
+                }
+                Spacer()
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .nopeRowLabel(enabledStyle: AnyShapeStyle(.tint))
+                        .accessibilityHidden(true)
+                }
+            }
+            .contentShape(.rect)
+        }
+        // Not `.plain`, which fades a disabled row: the disabled color replaces that.
+        .buttonStyle(NopeRowButtonStyle())
+        .disabled(choice.needsDrive)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier("\(SettingsID.videoFormat.rawValue).\(choice.format.rawValue)")
+    }
+
+    /// The line under a format's name: why it can't be chosen, or that standard video is processed.
+    ///
+    /// - Parameter choice: The format.
+    /// - Returns: The line, or `nil`.
+    private func caption(for choice: VideoChoices.FormatChoice) -> Text? {
+        if choice.needsDrive { return Text(verbatim: VideoSettingsText.needsDrive(choice.format)) }
+        return choice.format == .standard ? VideoSettingsText.standardExplanation : nil
+    }
+}
+
+extension CameraModel {
+    /// What Settings offers for a recording, on the lens it shows (`videoSettingsLens`).
+    ///
+    /// - Parameter settings: The person's choices.
+    /// - Returns: The choices, or `nil` where the camera can't record video.
+    func videoChoices(_ settings: VideoSettings) -> VideoChoices? {
+        videoSettingsLens.flatMap { video.choices(for: $0, settings: settings) }
+    }
+}
+
+extension NopeSettings {
+    /// Changes one or more video settings and leaves the others.
+    ///
+    /// - Parameter change: Makes the change.
+    func changeVideo(_ change: (inout VideoSettings) -> Void) {
+        var video = self.video
+        change(&video)
+        setVideo(video)
+    }
+}

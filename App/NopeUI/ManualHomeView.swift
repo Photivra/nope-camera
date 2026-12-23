@@ -64,7 +64,9 @@ extension SettingsSearch.Availability {
             offersPinch: LensPinch.isOffered(on: lenses),
             offersAssistantAccessPage: offersAssistantAccessPage,
             offersShutterSoundRow: camera?.capabilities?.allowsSilentCapture ?? true,
-            offersLightMeter: camera?.manual.isSupported ?? true)
+            offersLightMeter: camera?.manual.isSupported ?? true
+        )
+        .withVideo(camera.flatMap { $0.videoChoices($0.video.settings) })
     }
 }
 
@@ -168,6 +170,7 @@ extension SettingsSearch.Availability {
         case "offersHelp": offersHelp
         case "offersPictureStyles": offersPictureStyles
         case "hasPictureStyles": hasPictureStyles
+        case "offersVideo": offersVideo
         default: true
         }
     }
