@@ -1,0 +1,309 @@
+import Foundation
+@_spi(NopeInternals) import NopeCore
+import Testing
+
+@testable import NopeCapture
+
+/// A camera format for the tests: 4K, 10-bit 4:2:2, Log and standard range, 1 to 60 fps.
+func videoFormat(
+    _ index: Int = 0, width: Int = 3840, height: Int = 2160, pixels: String = VideoCatalog.tenBit422,
+    rates: [ClosedRange<Double>] = [1...60], curves: Set<VideoFormat.LogCurve> = [.appleLog], standard: Bool = true,
+    stabilization: Bool = true, binned: Bool = false, view: Double = 70, iso: ClosedRange<Double> = 50...3000,
+    exposure: ClosedRange<Double> = 0.0001...1
+) -> CameraVideoFormat {
+    CameraVideoFormat(
+        index: index, dimensions: PhotoDimensions(width: width, height: height), pixelFormat: pixels,
+        frameRateRanges: rates, logCurves: curves, supportsStandardRange: standard, supportsStabilization: stabilization,
+        isBinned: binned, fieldOfViewDegrees: view, isoRange: iso, exposureDurationRange: exposure)
+}
+
+/// The plan for settings on one camera.
+func videoPlan(
+    _ formats: [CameraVideoFormat], settings: VideoSettings = .neutral, hasDrive: Bool = false, microphone: Bool = true
+) throws -> VideoPlan {
+    let app = VideoOptions(
+        offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard])
+    return try #require(
+        VideoPlan(
+            settings: settings, options: VideoCatalog.options(from: formats), app: app, hasDrive: hasDrive,
+            microphoneIsAllowed: microphone))
+}
+
+/// Which formats a camera's own formats make, and which one records a plan (issue #22).
+struct VideoCatalogTests {
+    // MARK: - What is offered
+
+    @Test func aCameraWithLogOffersEachCodecThatFits() {
+        let options = VideoCatalog.options(from: [videoFormat()])
+        // HEVC falls back to the 4:2:2 format; Apple Log 2 and RAW aren't there.
+        #expect(options.map(\.format) == [.appleLogProRes, .appleLogProRes, .appleLogHEVC, .standard])
+        #expect(options.allSatisfy { $0.resolution == .uhd4K && $0.supportsStabilization })
+        #expect(options.allSatisfy { $0.isoRange == 50...3000 && $0.exposureDurationRange == 0.0001...1 })
+    }
+
+    @Test func fast4KProResNeedsADrive() {
+        let options = VideoCatalog.options(from: [videoFormat()]).filter { $0.format == .appleLogProRes }
+        #expect(options.map(\.storageNeed) == [.externalDrive, .any])
+        #expect(options.map(\.frameRates) == [[24, 25, 30, 48, 50, 60], [24, 25, 30]])
+    }
+
+    @Test(arguments: [
+        (VideoFormat.appleLogHEVC, VideoResolution.openGate, 60, true), (.standard, .uhd4K, 120, true),
+        (.proResRAW, .uhd4K, 24, false), (.appleLogProRes, .openGate, 24, false), (.appleLogProRes, .uhd4K, 30, true),
+        (.appleLogProRes, .uhd4K, 48, false), (.appleLog2ProRes, .hd1080, 240, true),
+    ])
+    func storageFollowsTheFormatSizeAndRate(_ format: VideoFormat, _ size: VideoResolution, _ rate: Int, _ inside: Bool) {
+        #expect(VideoCatalog.canRecordInside(format, at: size, rate: rate) == inside)
+    }
+
+    @Test func proResRAWIsOnlyOnADrive() {
+        let raw = videoFormat(width: 4224, height: 3024, pixels: "btp2", curves: [], standard: false)
+        let options = VideoCatalog.options(from: [raw])
+        #expect(options.map(\.format) == [.proResRAW])
+        #expect(options.map(\.storageNeed) == [.externalDrive])
+        #expect(options.map(\.resolution) == [.openGate])
+    }
+
+    @Test func aFormatWithoutAStandardRangeIsNotStandardVideo() {
+        let hdrOnly = videoFormat(pixels: VideoCatalog.tenBit420, curves: [], standard: false)
+        #expect(VideoCatalog.options(from: [hdrOnly]).isEmpty)
+    }
+
+    @Test func aFormatOfAnotherPixelTypeSizeOrRateIsNotOffered() {
+        #expect(VideoCatalog.options(from: [videoFormat(pixels: "420v")]).isEmpty)
+        #expect(VideoCatalog.options(from: [videoFormat(width: 1280, height: 720)]).isEmpty)
+        #expect(VideoCatalog.options(from: [videoFormat(rates: [1...10])]).isEmpty)
+        #expect(VideoCatalog.options(from: []).isEmpty)
+    }
+
+    /// An option made of two camera formats promises only what both take.
+    @Test func anOptionOfTwoFormatsHasWhatBothHave() {
+        let formats = [
+            videoFormat(0, pixels: "x420", rates: [1...30], curves: [], iso: 30...2000, exposure: 0.001...1),
+            videoFormat(
+                1, pixels: "x420", rates: [1...60], curves: [], stabilization: false, iso: 50...3000, exposure: 0.0001...0.5),
+        ]
+        let options = VideoCatalog.options(from: formats)
+        #expect(options.map(\.frameRates) == [[24, 25, 30, 48, 50, 60]])
+        #expect(options[0].isoRange == 50...2000)
+        #expect(options[0].exposureDurationRange == 0.001...0.5)
+        #expect(!options[0].supportsStabilization)
+    }
+
+    @Test func rangesWithNothingInCommonGiveNone() {
+        #expect(VideoCatalog.common([1...2, 3...4]) == nil)
+        #expect(VideoCatalog.common([]) == nil)
+        #expect(VideoCatalog.common([1...3, 2...4]) == 2...3)
+    }
+
+    // MARK: - Which format records
+
+    @Test func hevcTakesTheTenBit420FormatFirst() throws {
+        var settings = VideoSettings.neutral
+        settings.format = .appleLogHEVC
+        let formats = [videoFormat(0), videoFormat(1, pixels: VideoCatalog.tenBit420)]
+        #expect(VideoCatalog.format(for: try videoPlan(formats, settings: settings), from: formats)?.index == 1)
+    }
+
+    @Test func aFormatThatJoinsNoPixelsComesBeforeAWiderOne() throws {
+        let formats = [
+            videoFormat(0, binned: true, view: 90), videoFormat(1, view: 60), videoFormat(2, view: 70),
+        ]
+        #expect(VideoCatalog.format(for: try videoPlan(formats), from: formats)?.index == 2)
+        let joined = [videoFormat(0, binned: true, view: 60), videoFormat(1, binned: true, view: 90)]
+        #expect(VideoCatalog.format(for: try videoPlan(joined), from: joined)?.index == 1)
+    }
+
+    @Test func theFormatHasTheRateTheSizeAndTheStabilizationAskedFor() throws {
+        var settings = VideoSettings.neutral
+        settings.format = .standard
+        settings.frameRate = 60
+        settings.stabilizes = true
+        let formats = [
+            videoFormat(0, pixels: "x420", rates: [1...30]), videoFormat(1, width: 1920, height: 1080, pixels: "x420"),
+            videoFormat(2, pixels: "x420"),
+        ]
+        let plan = try videoPlan(formats, settings: settings)
+        #expect(VideoCatalog.format(for: plan, from: formats)?.index == 2)
+        let unsteady = [videoFormat(0, pixels: "x420", stabilization: false)]
+        #expect(VideoCatalog.format(for: plan, from: unsteady) == nil)
+        #expect(VideoCatalog.format(for: plan, from: []) == nil)
+    }
+}
+
+/// A fake camera that records what video asks of it.
+actor FakeVideoHardware: CaptureHardware, VideoHardware {
+    nonisolated let events = AsyncStream<CaptureEvent> { $0.finish() }
+    nonisolated let exposureReadings = AsyncStream<ExposureReading> { $0.finish() }
+    nonisolated let previewSource: any CameraPreviewSource = SimulatedPreviewSource()
+    let formats: [String: [CameraVideoFormat]]
+    let configureError: CaptureError?
+    let recordingError: RecordingError?
+    private(set) var configurations: [VideoSessionConfiguration] = []
+    private(set) var starts = 0
+    private(set) var stops = 0
+
+    init(
+        formats: [String: [CameraVideoFormat]] = ["wide": [videoFormat()]], configureError: CaptureError? = nil,
+        recordingError: RecordingError? = nil
+    ) {
+        self.formats = formats
+        self.configureError = configureError
+        self.recordingError = recordingError
+    }
+
+    func videoFormats() async -> [String: [CameraVideoFormat]] { formats }
+    func microphoneAccess() async -> MicrophoneAccess { .notDetermined }
+    func requestMicrophoneAccess() async -> MicrophoneAccess { .allowed }
+    func configureVideo(_ configuration: VideoSessionConfiguration) async throws(CaptureError) {
+        configurations.append(configuration)
+        if let configureError { throw configureError }
+    }
+    func startRecording() async throws(RecordingError) {
+        starts += 1
+        if let recordingError { throw recordingError }
+    }
+    func stopRecording() async { stops += 1 }
+
+    func discoverCameras() async -> [CameraDeviceDescription] { [camera("wide", .wideAngle)] }
+    func shutterSoundSuppressionSupported() async -> Bool { true }
+    func configure(_ configuration: SessionConfiguration) async throws(CaptureError) {}
+    func stop() async {}
+    func capture(_ plan: PhotoSettingsPlan, metadata: MetadataPlan) async throws(CaptureError) -> HardwarePhoto {
+        throw .captureFailed
+    }
+    func apply(_ controls: DeviceControls) async throws(CaptureError) {}
+    func setFocus(lensPosition: Double) async throws(CaptureError) -> Double { lensPosition }
+    func setReadingsEnabled(_ enabled: Bool) async {}
+    func setTorch(level: Double?) async -> TorchStatus { .on(level: level ?? 0) }
+    func captureBracket(_ plan: PhotoSettingsPlan, frames: [BracketFrame], metadata: MetadataPlan)
+        async throws(CaptureError) -> [HardwarePhoto]
+    { [] }
+}
+
+/// The backend's video calls (issue #22).
+struct VideoBackendTests {
+    static func backend(_ hardware: any CaptureHardware) -> AVFoundationCaptureBackend {
+        AVFoundationCaptureBackend(
+            hardware: hardware, authorization: FakeAuthorization(current: .authorized, afterRequest: .authorized),
+            capture: TestConfiguration.capture)
+    }
+
+    static func request(
+        _ lens: Lens, plan: VideoPlan, correctsDistortion: Bool = false
+    ) -> VideoRequest {
+        VideoRequest(lens: lens, plan: plan, correctsDistortion: correctsDistortion, microphoneID: "mic")
+    }
+
+    @Test func capabilitiesAreOfTheLensesTheAppOffers() async {
+        let hardware = FakeVideoHardware(formats: ["wide": [videoFormat()], "hidden": [videoFormat()]])
+        let backend = Self.backend(hardware)
+        #expect(await backend.videoCapabilities() == .none)
+        _ = await backend.deviceCapabilities()
+        let capabilities = await backend.videoCapabilities()
+        #expect(Array(capabilities.options.keys) == ["wide"])
+        #expect(capabilities.formats(for: "wide") == [.appleLogProRes, .appleLogHEVC, .standard])
+    }
+
+    @Test func theMicrophoneIsTheHardwares() async {
+        let backend = Self.backend(FakeVideoHardware())
+        #expect(await backend.microphoneAccess() == .notDetermined)
+        #expect(await backend.requestMicrophoneAccess() == .allowed)
+    }
+
+    @Test func hardwareWithoutVideoCantRecord() async throws {
+        let backend = Self.backend(FakeHardware(cameras: [camera("wide", .wideAngle)]))
+        let lens = try #require(await backend.deviceCapabilities().lens(withID: "wide"))
+        #expect(await backend.videoCapabilities() == .none)
+        #expect(await backend.microphoneAccess() == .denied)
+        #expect(await backend.requestMicrophoneAccess() == .denied)
+        let plan = try videoPlan([videoFormat()])
+        await #expect(throws: CaptureError.configurationFailed) {
+            try await backend.startVideoSession(Self.request(lens, plan: plan))
+        }
+        await #expect(throws: RecordingError.notRunning) { try await backend.startRecording() }
+        await backend.stopRecording()
+    }
+
+    @Test func theSessionIsConfiguredWithThePlan() async throws {
+        let formats = [videoFormat(3, pixels: "x420"), videoFormat(7)]
+        let hardware = FakeVideoHardware(formats: ["wide": formats])
+        let backend = Self.backend(hardware)
+        let lens = try #require(await backend.deviceCapabilities().lens(withID: "wide"))
+        var settings = VideoSettings.neutral
+        settings.stabilizes = true
+        settings.frameRate = 24
+        try await backend.startVideoSession(Self.request(lens, plan: try videoPlan(formats, settings: settings), correctsDistortion: true))
+        let configuration = try #require(await hardware.configurations.last)
+        #expect(configuration.deviceID == "wide")
+        #expect(configuration.formatIndex == 7)
+        #expect(configuration.format == .appleLogProRes)
+        #expect(configuration.frameRate == 24)
+        #expect(configuration.stabilizes)
+        #expect(configuration.correctsDistortion)
+        #expect(configuration.soundChannels == .stereo)
+    }
+
+    @Test func noMicrophoneIsAttachedWithoutSound() async throws {
+        let hardware = FakeVideoHardware()
+        let backend = Self.backend(hardware)
+        let lens = try #require(await backend.deviceCapabilities().lens(withID: "wide"))
+        try await backend.startVideoSession(Self.request(lens, plan: try videoPlan([videoFormat()], microphone: false)))
+        #expect(await hardware.configurations.last?.soundChannels == nil)
+    }
+
+    @Test func recordingNeedsARunningVideoSession() async throws {
+        let hardware = FakeVideoHardware()
+        let backend = Self.backend(hardware)
+        let lens = try #require(await backend.deviceCapabilities().lens(withID: "wide"))
+        await #expect(throws: RecordingError.notRunning) { try await backend.startRecording() }
+        let request = Self.request(lens, plan: try videoPlan([videoFormat()]))
+        try await backend.startVideoSession(request)
+        try await backend.startRecording()
+        await backend.stopRecording()
+        #expect(await hardware.starts == 1)
+        #expect(await hardware.stops == 1)
+        // The manual controls and the light work in Video; a photo doesn't.
+        #expect(await backend.setTorch(level: 0.5) == .on(level: 0.5))
+        await #expect(throws: CaptureError.notRunning) {
+            try await backend.capturePhoto(CaptureRequest(lens: lens, preference: .bayerRAWWhereAvailable))
+        }
+        await backend.stopSession()
+        await #expect(throws: RecordingError.notRunning) { try await backend.startRecording() }
+        // Back in Photo, nothing records.
+        try await backend.startVideoSession(request)
+        try await backend.startSession(CaptureRequest(lens: lens, preference: .bayerRAWWhereAvailable))
+        await #expect(throws: RecordingError.notRunning) { try await backend.startRecording() }
+    }
+
+    @Test func theHardwaresErrorsAreReported() async throws {
+        let plan = try videoPlan([videoFormat()])
+        let refusing = Self.backend(FakeVideoHardware(configureError: .configurationFailed))
+        let lens = try #require(await refusing.deviceCapabilities().lens(withID: "wide"))
+        await #expect(throws: CaptureError.configurationFailed) {
+            try await refusing.startVideoSession(Self.request(lens, plan: plan))
+        }
+        await #expect(throws: RecordingError.notRunning) { try await refusing.startRecording() }
+        let full = Self.backend(FakeVideoHardware(recordingError: .storageFull))
+        _ = await full.deviceCapabilities()
+        try await full.startVideoSession(Self.request(lens, plan: plan))
+        await #expect(throws: RecordingError.storageFull) { try await full.startRecording() }
+    }
+
+    @Test func aLensOrPlanTheCameraDoesntHaveIsRefused() async throws {
+        let plan = try videoPlan([videoFormat()])
+        let backend = Self.backend(FakeVideoHardware(formats: ["wide": [videoFormat(pixels: "420v")]]))
+        let lens = try #require(await backend.deviceCapabilities().lens(withID: "wide"))
+        let unknown = Lens(id: "missing", kind: .wide, bayerRAWFormat: nil)
+        for lens in [lens, unknown] {
+            await #expect(throws: CaptureError.configurationFailed) {
+                try await backend.startVideoSession(Self.request(lens, plan: plan))
+            }
+        }
+        let empty = Self.backend(FakeVideoHardware(formats: [:]))
+        _ = await empty.deviceCapabilities()
+        await #expect(throws: CaptureError.configurationFailed) {
+            try await empty.startVideoSession(Self.request(lens, plan: plan))
+        }
+    }
+}

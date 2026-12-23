@@ -13,6 +13,13 @@ Sources/NopeCapture/SystemCaptureHardware.swift
 # has none. Its decisions are in LumaSampler, FrameAnalysis, LiveUpdateRate, RateLimiter,
 # PreviewFrameFeed and LiveVideoOutputRule, which are fully tested.
 Sources/NopeCapture/SystemLiveView.swift
+# The movie output, the microphone and the camera's video formats need camera hardware. Its
+# decisions are in VideoCatalog, VideoSessionConfiguration and MovieOutputEnd, which are fully
+# tested.
+Sources/NopeCapture/SystemVideo.swift
+# Adding to the photo library shows the add-only Photos prompt and changes the person's library,
+# as for PhotoKitLibrary below.
+Sources/NopeCapture/PhotoKitMovieLibrary.swift
 # The rotation coordinator needs a camera device; the Simulator has none. The layer hookup is in
 # CaptureSessionPreviewSource, which is fully tested.
 Sources/NopeCapture/PreviewRotation.swift

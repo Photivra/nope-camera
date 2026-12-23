@@ -31,13 +31,14 @@ struct LeftBehindTests {
 
     // MARK: - The folders
 
-    @Test func theTwoFoldersAreTheAppsOwnInsideTheRoot() throws {
+    @Test func theFoldersAreTheAppsOwnInsideTheRoot() throws {
         let root = try Self.root()
         defer { try? FileManager.default.removeItem(at: root) }
         let files = TemporaryFiles(root: root)
-        #expect(TemporaryFiles.Folder.allCases == [.staging, .share])
+        #expect(TemporaryFiles.Folder.allCases == [.staging, .share, .recording])
         #expect(files.url(of: .staging).lastPathComponent == "NopeStaging")
         #expect(files.url(of: .share).lastPathComponent == "NopeShare")
+        #expect(files.url(of: .recording).lastPathComponent == "NopeRecording")
         for folder in TemporaryFiles.Folder.allCases {
             #expect(files.url(of: folder).deletingLastPathComponent().standardizedFileURL == root.standardizedFileURL)
         }
@@ -52,10 +53,12 @@ struct LeftBehindTests {
     }
 
     /// The staging folder can be written while the device is locked (a RAW pair from the Lock
-    /// Screen camera); the share folder has complete protection.
+    /// Screen camera); the share folder has complete protection; a recording can be finished once the
+    /// screen has locked.
     @Test func eachFolderHasItsProtection() throws {
         #expect(TemporaryFiles.Folder.staging.protection == .completeUntilFirstUserAuthentication)
         #expect(TemporaryFiles.Folder.share.protection == .complete)
+        #expect(TemporaryFiles.Folder.recording.protection == .completeUnlessOpen)
         let root = try Self.root()
         defer { try? FileManager.default.removeItem(at: root) }
         let files = TemporaryFiles(root: root)
@@ -149,7 +152,7 @@ struct LeftBehindTests {
     /// The sweep at launch: what an earlier run left in either folder, and the files 1.0.0
     /// staged in the temporary directory itself, are deleted; nothing else in the temporary
     /// directory is touched.
-    @Test func theSweepEmptiesBothFoldersAndRemoves100sStagedFiles() throws {
+    @Test func theSweepEmptiesEveryFolderAndRemoves100sStagedFiles() throws {
         let root = try Self.root()
         defer { try? FileManager.default.removeItem(at: root) }
         let files = TemporaryFiles(root: root)

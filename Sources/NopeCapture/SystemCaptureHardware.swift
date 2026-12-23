@@ -75,6 +75,9 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     /// The live view: the low-rate frame analysis and the live readout (``SystemLiveView``).
     let live: SystemLiveView
 
+    /// The movie output, the microphone and the video formats (``SystemVideo``).
+    private let video: SystemVideo
+
     /// Feeds ``events``.
     private let continuation: AsyncStream<CaptureEvent>.Continuation
 
@@ -173,6 +176,8 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         live = SystemLiveView(
             session: session, photoOutput: photoOutput, queue: queue, rotation: preview.rotation,
             analysisQueueLabel: brand.label("live-analysis"), frameFeed: preview.frameFeed)
+        video = SystemVideo(
+            session: session, queue: queue, rotation: preview.rotation, continuation: continuation, logger: logger)
         observeNotifications()
         continuation.yield(.heat(HeatLevel(ProcessInfo.processInfo.thermalState)))
     }
@@ -439,6 +444,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         appliedMaxDimensions = nil
         observeReadings()
         live.cameraDidChange(nil)
+        video.sessionWasTornDown()
         sessionSwitches = nil
         requestedPreviewRate = .full
         applyPreviewRate()
@@ -473,6 +479,8 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         }
         session.beginConfiguration()
         defer { session.commitConfiguration() }
+        // Back from Video: the camera is added anew below, which returns it to its photo format.
+        video.detach()
         if session.canSetSessionPreset(.photo) { session.sessionPreset = .photo }
         if let currentInput {
             turnTorchOff(currentInput.device)
@@ -1277,6 +1285,97 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
                 continuation.yield(.subjectAreaChanged)
             },
         ]
+    }
+}
+
+// MARK: - Video (issue #22)
+
+extension SystemCaptureHardware: VideoHardware {
+    /// Lists every physical camera's video formats. Attaches none.
+    func videoFormats() async -> [String: [CameraVideoFormat]] {
+        await perform {
+            let devices = AVCaptureDevice.DiscoverySession(
+                deviceTypes: Self.physicalDeviceTypes, mediaType: .video, position: .unspecified
+            ).devices.filter { !$0.isVirtualDevice }
+            return Dictionary(
+                devices.map { ($0.uniqueID, SystemVideo.formats(of: $0)) }, uniquingKeysWith: { first, _ in first })
+        }
+    }
+
+    /// Reads the microphone access without asking.
+    func microphoneAccess() async -> MicrophoneAccess {
+        MicrophoneAccess(AVCaptureDevice.authorizationStatus(for: .audio))
+    }
+
+    /// Asks for the microphone. Side effect: shows the system prompt the first time, with the
+    /// localized `NSMicrophoneUsageDescription`.
+    func requestMicrophoneAccess() async -> MicrophoneAccess {
+        _ = await AVCaptureDevice.requestAccess(for: .audio)
+        return await microphoneAccess()
+    }
+
+    /// Configures and starts the session for video, on `queue`.
+    func configureVideo(_ configuration: VideoSessionConfiguration) async throws(CaptureError) {
+        let result: Result<Void, CaptureError> = await perform {
+            do throws(CaptureError) {
+                try self.applyVideo(configuration)
+                return .success(())
+            } catch {
+                return .failure(error)
+            }
+        }
+        try result.get()
+    }
+
+    /// Starts recording; returns once the output reports that it writes the file.
+    func startRecording() async throws(RecordingError) {
+        let error: RecordingError? = await withCheckedContinuation { continuation in
+            queue.async { self.video.start { continuation.resume(returning: $0) } }
+        }
+        if let error { throw error }
+    }
+
+    /// Asks the recording to end, on `queue`.
+    func stopRecording() async {
+        await perform { self.video.stop() }
+    }
+
+    /// Applies a video configuration: attaches the camera without the photo output, commits its
+    /// video format, then sets the movie output's codec and starts the session. Call only on
+    /// `queue`.
+    ///
+    /// Photos during a recording are group VQ (docs/plans/1.3.0.md): until then no photo output is
+    /// in the session, which Apple Log 2 makes inactive anyway (`AVCaptureColorSpace.appleLog2`).
+    ///
+    /// - Parameter configuration: What to apply.
+    /// - Throws: `CaptureError.configurationFailed` on any refusal.
+    private func applyVideo(_ configuration: VideoSessionConfiguration) throws(CaptureError) {
+        guard let device = AVCaptureDevice(uniqueID: configuration.deviceID), attach(device) else {
+            logger.error("Capture: the camera could not be attached")
+            throw .configurationFailed
+        }
+        followRotation(of: device)
+        requestedPreviewRate = .full
+        appliedPreviewRate = .full
+        observeAdjusting()
+        sessionSwitches = nil
+        session.beginConfiguration()
+        session.removeOutput(photoOutput)
+        appliedMaxDimensions = nil
+        do throws(CaptureError) {
+            try video.attach(configuration, device: device)
+        } catch {
+            session.commitConfiguration()
+            throw error
+        }
+        live.updateVideoOutput()
+        session.commitConfiguration()
+        try video.prepareOutput(configuration)
+        if !session.isRunning { session.startRunning() }
+        guard session.isRunning || session.isInterrupted else {
+            logger.error("Capture: the session did not start")
+            throw .configurationFailed
+        }
     }
 }
 

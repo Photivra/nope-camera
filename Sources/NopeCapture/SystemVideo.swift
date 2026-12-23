@@ -1,0 +1,370 @@
+import AVFoundation
+import NopeCore
+import os
+
+// Hardware adapter: every call here needs a camera, so this file is listed in
+// scripts/coverage-exclusions.txt and verified on a device (docs/TESTING.md, "On-device checks").
+// Decisions are made in tested files: VideoCatalog (which formats, and which one records a plan),
+// VideoSessionConfiguration (what to configure) and MovieOutputEnd (how a recording ended).
+
+/// The video side of ``SystemCaptureHardware``: the movie output, the microphone and the
+/// camera's video format (issue #22).
+///
+/// It works on the app's only capture session and never makes one of its own. What it adds to the
+/// session is there only while the camera is configured for video: the microphone too, so nothing
+/// listens in Photo.
+///
+/// `@unchecked Sendable`: every mutable property and every session call is confined to the session
+/// `queue`; ``FileRecording`` keeps its own state behind a lock.
+final class SystemVideo: @unchecked Sendable {
+    /// How often the output closes what it has written, in seconds, so a recording that ends
+    /// without a proper stop keeps everything before
+    /// (`AVCaptureMovieFileOutput.movieFragmentInterval`; docs/plans/1.3.0.md, 3.2).
+    private static let fragmentSeconds = 10.0
+
+    /// The time scale of a frame's duration: every whole frame rate divides it exactly enough.
+    private static let frameTimescale: Int32 = 600
+
+    /// The capture session, owned by ``SystemCaptureHardware``.
+    private let session: AVCaptureSession
+
+    /// The session queue every session call runs on.
+    private let queue: DispatchQueue
+
+    /// The viewfinder's rotation, whose capture angle makes a recording upright.
+    private let rotation: PreviewRotation
+
+    /// Feeds the camera's events.
+    private let continuation: AsyncStream<CaptureEvent>.Continuation
+
+    /// Logs failures without values (AGENTS.md, "Logs mark every value private").
+    private let logger: Logger
+
+    /// Writes the movie.
+    private let movieOutput = AVCaptureMovieFileOutput()
+
+    /// The microphone, in the session only while a recording would have sound. Queue-confined.
+    private var microphone: AVCaptureDeviceInput?
+
+    /// The recording in progress; the output keeps no reference to its delegate.
+    /// Queue-confined.
+    private var recording: FileRecording?
+
+    /// Creates the video side for a session.
+    ///
+    /// - Parameters:
+    ///   - session: The capture session.
+    ///   - queue: The session queue.
+    ///   - rotation: The viewfinder's rotation.
+    ///   - continuation: Where the recording's end is sent.
+    ///   - logger: The capture's log.
+    init(
+        session: AVCaptureSession, queue: DispatchQueue, rotation: PreviewRotation,
+        continuation: AsyncStream<CaptureEvent>.Continuation, logger: Logger
+    ) {
+        self.session = session
+        self.queue = queue
+        self.rotation = rotation
+        self.continuation = continuation
+        self.logger = logger
+    }
+
+    // MARK: - Formats
+
+    /// A camera's video formats, as plain values.
+    ///
+    /// - Parameter device: The camera.
+    /// - Returns: The formats, in the camera's order.
+    static func formats(of device: AVCaptureDevice) -> [CameraVideoFormat] {
+        device.formats.enumerated().map { index, format in
+            let size = CMVideoFormatDescriptionGetDimensions(format.formatDescription)
+            let colors = format.supportedColorSpaces
+            var curves: Set<VideoFormat.LogCurve> = []
+            if colors.contains(.appleLog) { curves.insert(.appleLog) }
+            if colors.contains(.appleLog2) { curves.insert(.appleLog2) }
+            return CameraVideoFormat(
+                index: index, dimensions: PhotoDimensions(width: Int(size.width), height: Int(size.height)),
+                pixelFormat: FourCharacterCode.string(CMFormatDescriptionGetMediaSubType(format.formatDescription)),
+                frameRateRanges: format.videoSupportedFrameRateRanges.map {
+                    $0.minFrameRate...max($0.minFrameRate, $0.maxFrameRate)
+                }, logCurves: curves, supportsStandardRange: colors.contains(.sRGB) || colors.contains(.P3_D65),
+                supportsStabilization: format.isVideoStabilizationModeSupported(.standard),
+                isBinned: format.isVideoBinned, fieldOfViewDegrees: Double(format.videoFieldOfView),
+                isoRange: Double(format.minISO)...Double(max(format.minISO, format.maxISO)),
+                exposureDurationRange: format.minExposureDuration.seconds...max(
+                    format.minExposureDuration.seconds, format.maxExposureDuration.seconds))
+        }
+    }
+
+    // MARK: - The session
+
+    /// Adds the movie output and the microphone and sets the camera's format. Call only on
+    /// `queue`, inside a configuration transaction, with the camera attached and the photo
+    /// output removed.
+    ///
+    /// Setting `activeFormat` makes the session use the camera's own format instead of a preset
+    /// (`AVCaptureDevice.h`, `activeFormat`), and the color space is set by hand, so the session's
+    /// automatic wide color is off (`automaticallyConfiguresCaptureDeviceForWideColor`).
+    ///
+    /// - Parameters:
+    ///   - configuration: What to configure.
+    ///   - device: The attached camera.
+    /// - Throws: `CaptureError.configurationFailed` when anything asked for is refused.
+    func attach(_ configuration: VideoSessionConfiguration, device: AVCaptureDevice) throws(CaptureError) {
+        session.automaticallyConfiguresCaptureDeviceForWideColor = false
+        if !session.outputs.contains(movieOutput) {
+            guard session.canAddOutput(movieOutput) else { throw refused("the movie output was refused") }
+            session.addOutput(movieOutput)
+        }
+        try setMicrophone(configuration.soundChannels)
+        guard device.formats.indices.contains(configuration.formatIndex) else {
+            throw refused("the video format is gone")
+        }
+        do {
+            try device.lockForConfiguration()
+        } catch {
+            throw refused("the camera could not be locked for video")
+        }
+        defer { device.unlockForConfiguration() }
+        let format = device.formats[configuration.formatIndex]
+        device.activeFormat = format
+        // HDR combines or tone maps frames; it stays off whatever an app passes. Setting it by hand
+        // needs the automatic choice off first (AVCaptureDevice.h, `videoHDREnabled`).
+        device.automaticallyAdjustsVideoHDREnabled = false
+        if format.isVideoHDRSupported { device.isVideoHDREnabled = false }
+        guard let color = Self.colorSpace(for: configuration.format, format: format) else {
+            throw refused("the color space is not supported")
+        }
+        device.activeColorSpace = color
+        // A fixed rate: the shortest and the longest frame are the same. The automatic frame rate
+        // must be off, or setting one raises an exception.
+        if format.isAutoVideoFrameRateSupported { device.isAutoVideoFrameRateEnabled = false }
+        let frame = CMTime(
+            value: CMTimeValue(Self.frameTimescale), timescale: Self.frameTimescale * Int32(configuration.frameRate))
+        device.activeVideoMinFrameDuration = frame
+        device.activeVideoMaxFrameDuration = frame
+        device.videoZoomFactor = 1
+        if device.isGeometricDistortionCorrectionSupported {
+            device.isGeometricDistortionCorrectionEnabled = configuration.correctsDistortion
+        }
+        if device.isExposureModeSupported(.continuousAutoExposure) { device.exposureMode = .continuousAutoExposure }
+        if device.isFocusModeSupported(.continuousAutoFocus) { device.focusMode = .continuousAutoFocus }
+        if device.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) {
+            device.whiteBalanceMode = .continuousAutoWhiteBalance
+        }
+    }
+
+    /// Sets the codec and the connection's switches, once the camera's format is committed. Call
+    /// only on `queue`.
+    ///
+    /// - Parameter configuration: What to configure.
+    /// - Throws: `CaptureError.configurationFailed` when the output can't write the codec from
+    ///   this format: a recording in another codec would not be what the format line says.
+    func prepareOutput(_ configuration: VideoSessionConfiguration) throws(CaptureError) {
+        guard let connection = movieOutput.connection(with: .video) else { throw refused("the movie has no picture") }
+        guard let codec = Self.codecs(for: configuration.format.codec).first(where: movieOutput.availableVideoCodecTypes.contains)
+        else { throw refused("the codec is not available") }
+        movieOutput.setOutputSettings([AVVideoCodecKey: codec], for: connection)
+        movieOutput.movieFragmentInterval = CMTime(seconds: Self.fragmentSeconds, preferredTimescale: Self.frameTimescale)
+        // The app adds no metadata of its own; what iOS writes is read back before the file is
+        // saved (MovieAllowlist).
+        movieOutput.metadata = []
+        // The way the phone is held is the track's transform, never a timed metadata track
+        // (docs/plans/1.3.0.md, 3.2).
+        movieOutput.setRecordsVideoOrientationAndMirroringChangesAsMetadataTrack(false, for: connection)
+        if connection.isVideoStabilizationSupported {
+            connection.preferredVideoStabilizationMode = configuration.stabilizes ? .standard : .off
+        }
+        // As a front photo, a front recording starts unmirrored (issue #45).
+        if connection.isVideoMirroringSupported {
+            connection.automaticallyAdjustsVideoMirroring = false
+            connection.isVideoMirrored = false
+        }
+    }
+
+    /// Removes the movie output and the microphone, before the camera is configured for photos.
+    /// A recording in progress ends and is reported. Call only on `queue`, inside a configuration
+    /// transaction.
+    func detach() {
+        if session.outputs.contains(movieOutput) { session.removeOutput(movieOutput) }
+        if let microphone { session.removeInput(microphone) }
+        microphone = nil
+        session.automaticallyConfiguresCaptureDeviceForWideColor = true
+    }
+
+    /// Forgets the microphone after the session's teardown removed every input. Call only on
+    /// `queue`.
+    func sessionWasTornDown() {
+        microphone = nil
+        session.automaticallyConfiguresCaptureDeviceForWideColor = true
+    }
+
+    /// Adds, changes or removes the microphone. Call only on `queue`, inside a configuration
+    /// transaction.
+    ///
+    /// - Parameter channels: The channels to record, or `nil` for no sound.
+    /// - Throws: `CaptureError.configurationFailed` when the microphone is refused.
+    private func setMicrophone(_ channels: VideoSettings.SoundChannels?) throws(CaptureError) {
+        guard let channels else {
+            if let microphone { session.removeInput(microphone) }
+            microphone = nil
+            return
+        }
+        if microphone == nil {
+            guard let device = AVCaptureDevice.default(for: .audio), let input = try? AVCaptureDeviceInput(device: device),
+                session.canAddInput(input)
+            else { throw refused("the microphone was refused") }
+            session.addInput(input)
+            microphone = input
+        }
+        guard let microphone else { return }
+        // Stereo where this microphone has it, else one channel; never spatial audio, which is
+        // processed (docs/plans/1.3.0.md, 5.2).
+        let mode: AVCaptureDevice.MultichannelAudioMode = channels == .stereo ? .stereo : .none
+        microphone.multichannelAudioMode = microphone.isMultichannelAudioModeSupported(mode) ? mode : .none
+        if microphone.isWindNoiseRemovalSupported { microphone.isWindNoiseRemovalEnabled = false }
+    }
+
+    /// The color space a format is recorded in.
+    ///
+    /// - Parameters:
+    ///   - format: The video format.
+    ///   - camera: The camera's format.
+    /// - Returns: `nil` when the camera's format doesn't have it.
+    private static func colorSpace(for format: VideoFormat, format camera: AVCaptureDevice.Format) -> AVCaptureColorSpace? {
+        let wanted: [AVCaptureColorSpace] =
+            switch format.logCurve {
+            case .appleLog: [.appleLog]
+            case .appleLog2: [.appleLog2]
+            // Rec. 709, the standard every player shows alike; ProRes RAW's color is the editor's.
+            case nil: format == .proResRAW ? camera.supportedColorSpaces : [.sRGB, .P3_D65]
+            }
+        return wanted.first(where: camera.supportedColorSpaces.contains)
+    }
+
+    /// The codecs that write a format's codec, best first.
+    ///
+    /// - Parameter codec: The codec.
+    /// - Returns: AVFoundation's codecs.
+    private static func codecs(for codec: VideoFormat.Codec) -> [AVVideoCodecType] {
+        switch codec {
+        case .proResRAW: [.proResRAWHQ, .proResRAW]
+        case .proRes422HQ: [.proRes422HQ]
+        case .hevc: [.hevc]
+        }
+    }
+
+    /// Logs a refusal.
+    ///
+    /// - Parameter reason: What was refused: a fixed text, never a value.
+    /// - Returns: The error to throw.
+    private func refused(_ reason: StaticString) -> CaptureError {
+        logger.error("Video: \(String(describing: reason), privacy: .private)")
+        return .configurationFailed
+    }
+
+    // MARK: - Recording
+
+    /// Starts a recording. Call only on `queue`.
+    ///
+    /// - Parameter started: Called once, with an error when no file was started.
+    func start(_ started: @escaping @Sendable (RecordingError?) -> Void) {
+        guard session.isRunning, session.outputs.contains(movieOutput), recording == nil, !movieOutput.isRecording else {
+            started(.notRunning)
+            return
+        }
+        guard let url = try? TemporaryFiles.app.reserve(in: .recording, pathExtension: "mov") else {
+            logger.error("Video: no file could be made for the recording")
+            started(.startFailed)
+            return
+        }
+        if let connection = movieOutput.connection(with: .video), let angle = rotation.captureAngle,
+            connection.isVideoRotationAngleSupported(angle)
+        {
+            connection.videoRotationAngle = angle
+        }
+        let recording = FileRecording(started: started, continuation: continuation) { [weak self] in
+            guard let self else { return }
+            self.queue.async { self.recording = nil }
+        }
+        self.recording = recording
+        movieOutput.startRecording(to: url, recordingDelegate: recording)
+    }
+
+    /// Asks the recording to end. Call only on `queue`.
+    func stop() {
+        if movieOutput.isRecording { movieOutput.stopRecording() }
+    }
+}
+
+/// One recording: receives the movie output's callbacks and reports the start and the end, each
+/// once.
+///
+/// `@unchecked Sendable`: its only mutable state is behind a lock.
+final class FileRecording: NSObject, AVCaptureFileOutputRecordingDelegate, @unchecked Sendable {
+    /// Called once with the start, until then; `nil` afterwards.
+    private let started: OSAllocatedUnfairLock<(@Sendable (RecordingError?) -> Void)?>
+
+    /// Feeds the camera's events.
+    private let continuation: AsyncStream<CaptureEvent>.Continuation
+
+    /// Called when the recording has ended.
+    private let ended: @Sendable () -> Void
+
+    /// Creates the delegate of one recording.
+    ///
+    /// - Parameters:
+    ///   - started: Called once, with an error when no file was started.
+    ///   - continuation: Where the end is sent.
+    ///   - ended: Called when the recording has ended.
+    init(
+        started: @escaping @Sendable (RecordingError?) -> Void, continuation: AsyncStream<CaptureEvent>.Continuation,
+        ended: @escaping @Sendable () -> Void
+    ) {
+        self.started = OSAllocatedUnfairLock(initialState: started)
+        self.continuation = continuation
+        self.ended = ended
+    }
+
+    /// Takes the start's callback, which is then used up.
+    ///
+    /// - Returns: The callback, or `nil` when the start was reported.
+    private func takeStarted() -> (@Sendable (RecordingError?) -> Void)? {
+        started.withLock { callback in
+            defer { callback = nil }
+            return callback
+        }
+    }
+
+    /// Reports the start.
+    func fileOutput(_ output: AVCaptureFileOutput, didStartRecordingTo fileURL: URL, from connections: [AVCaptureConnection]) {
+        takeStarted()?(nil)
+    }
+
+    /// Reports the end: a complete file as `CaptureEvent.recordingFinished`, anything else as a
+    /// failure, with the file deleted. An end before the start was reported is the start's error.
+    func fileOutput(
+        _ output: AVCaptureFileOutput, didFinishRecordingTo outputFileURL: URL, from connections: [AVCaptureConnection],
+        error: (any Error)?
+    ) {
+        ended()
+        let outcome = MovieOutputEnd.outcome(of: error.map { $0 as NSError })
+        let start = takeStarted()
+        switch outcome {
+        case .finished(let end):
+            start?(nil)
+            continuation.yield(
+                .recordingFinished(
+                    RecordedMovie(
+                        url: outputFileURL, duration: output.recordedDuration.seconds, byteCount: output.recordedFileSize,
+                        systemEnd: end)))
+        case .failed(let failure):
+            TemporaryFiles.app.release(outputFileURL)
+            if let start {
+                start(failure == .storageFull ? .storageFull : .startFailed)
+            } else {
+                continuation.yield(.recordingFailed(failure))
+            }
+        }
+    }
+}

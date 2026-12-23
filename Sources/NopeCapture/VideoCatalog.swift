@@ -1,0 +1,188 @@
+import NopeCore
+
+/// One video format of a camera, as plain values (`AVCaptureDevice.Format`), so
+/// ``VideoCatalog`` can be tested without a camera.
+struct CameraVideoFormat: Equatable, Sendable {
+    /// The format's place in `AVCaptureDevice.formats`, by which the hardware finds it again.
+    let index: Int
+    /// The recorded size in pixels, in the sensor's landscape orientation.
+    let dimensions: PhotoDimensions
+    /// The pixel format's four characters, such as `x422`.
+    let pixelFormat: String
+    /// The frame rates the format supports, in frames per second
+    /// (`videoSupportedFrameRateRanges`).
+    let frameRateRanges: [ClosedRange<Double>]
+    /// The log curves the format can record through (`supportedColorSpaces`).
+    let logCurves: Set<VideoFormat.LogCurve>
+    /// Whether the format can record in a standard dynamic range color space (sRGB, which the
+    /// camera records as Rec. 709, or Display P3).
+    let supportsStandardRange: Bool
+    /// Whether standard stabilization can be turned on
+    /// (`isVideoStabilizationModeSupported(.standard)`).
+    let supportsStabilization: Bool
+    /// Whether the sensor joins pixels in this format (`isVideoBinned`).
+    let isBinned: Bool
+    /// The horizontal field of view in degrees (`videoFieldOfView`).
+    let fieldOfViewDegrees: Double
+    /// The ISO values.
+    let isoRange: ClosedRange<Double>
+    /// The exposure times, in seconds.
+    let exposureDurationRange: ClosedRange<Double>
+}
+
+/// Turns a camera's formats into what an interface offers, and a recording's plan back into the
+/// one format to use.
+///
+/// Which formats a device has is measured by device check VD1. Until it has run, the pixel
+/// formats below rest on Apple's documentation, and what is marked as an assumption is one.
+enum VideoCatalog {
+    /// ProRes RAW's pixel format, `kCVPixelFormatType_96VersatileBayerPacked12` (Apple Developer
+    /// Technical Support, forum thread 814335).
+    static let rawPixelFormat = "btp2"
+    /// 10-bit 4:2:2, `kCVPixelFormatType_422YpCbCr10BiPlanarVideoRange`: the picture ProRes 422
+    /// holds.
+    static let tenBit422 = "x422"
+    /// 10-bit 4:2:0, `kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange`: the picture 10-bit HEVC
+    /// holds.
+    static let tenBit420 = "x420"
+
+    /// The frame rates offered, in frames per second, where a format has them
+    /// (docs/design/release-1.3.md, section 5).
+    static let frameRates = [24, 25, 30, 48, 50, 60, 100, 120, 240]
+
+    /// The fastest 4K ProRes 422 this device's own storage is offered for, in frames per second.
+    ///
+    /// **Assumption** until device check VD2: Apple's own Camera records ProRes 422 in 4K inside
+    /// the device up to this rate, and faster only to a drive.
+    static let fastestInternal4KProRes = 30
+
+    /// The pixel formats a video format can be recorded from, best first.
+    ///
+    /// **Assumption** until spike VS1: the movie output writes HEVC from a 4:2:2 format where the
+    /// camera has Log in no 4:2:0 one. The hardware asks the output itself before recording
+    /// (`availableVideoCodecTypes`) and refuses a format it can't write.
+    ///
+    /// - Parameter codec: The format's codec.
+    /// - Returns: The pixel formats.
+    static func pixelFormats(for codec: VideoFormat.Codec) -> [String] {
+        switch codec {
+        case .proResRAW: [rawPixelFormat]
+        case .proRes422HQ: [tenBit422]
+        case .hevc: [tenBit420, tenBit422]
+        }
+    }
+
+    /// Whether a camera format can record a video format.
+    ///
+    /// - Parameters:
+    ///   - camera: The camera's format.
+    ///   - format: The video format.
+    /// - Returns: `true` when its pixels and color fit.
+    static func canRecord(_ camera: CameraVideoFormat, as format: VideoFormat) -> Bool {
+        guard pixelFormats(for: format.codec).contains(camera.pixelFormat) else { return false }
+        if let curve = format.logCurve { return camera.logCurves.contains(curve) }
+        return format == .proResRAW || camera.supportsStandardRange
+    }
+
+    /// The rates of ``frameRates`` a camera format supports.
+    ///
+    /// - Parameter camera: The camera's format.
+    /// - Returns: The rates, rising.
+    static func rates(of camera: CameraVideoFormat) -> [Int] {
+        frameRates.filter { rate in camera.frameRateRanges.contains { $0.contains(Double(rate)) } }
+    }
+
+    /// Everything a camera can record.
+    ///
+    /// One option for each format and size, with the rates of every camera format that records it.
+    /// Fast 4K ProRes is a second option for the same size, on a drive only; it comes first, so
+    /// that with a drive the whole range is offered (`VideoPlan` takes the first that fits).
+    ///
+    /// - Parameter formats: The camera's formats.
+    /// - Returns: The options, the least processed format first.
+    static func options(from formats: [CameraVideoFormat]) -> [VideoFormatOption] {
+        VideoFormat.allCases.flatMap { format in
+            VideoResolution.allCases.flatMap { resolution in
+                options(for: format, at: resolution, from: formats.filter { canRecord($0, as: format) })
+            }
+        }
+    }
+
+    /// The options of one format at one size.
+    ///
+    /// - Parameters:
+    ///   - format: The format.
+    ///   - resolution: The size.
+    ///   - formats: The camera's formats that can record it.
+    /// - Returns: None, one, or two when some rates need a drive.
+    private static func options(
+        for format: VideoFormat, at resolution: VideoResolution, from formats: [CameraVideoFormat]
+    ) -> [VideoFormatOption] {
+        let sized = formats.filter { VideoResolution(dimensions: $0.dimensions) == resolution }
+        guard let first = sized.first else { return [] }
+        let rates = Set(sized.flatMap(rates(of:))).sorted()
+        let option = { (rates: [Int], need: VideoFormatOption.StorageNeed) in
+            // The limits every one of the formats has, so a value offered is accepted whichever
+            // is used.
+            VideoFormatOption(
+                format: format, resolution: resolution, dimensions: first.dimensions, frameRates: rates,
+                supportsStabilization: sized.allSatisfy(\.supportsStabilization), storageNeed: need,
+                isoRange: common(sized.map(\.isoRange)), exposureDurationRange: common(sized.map(\.exposureDurationRange)))
+        }
+        let inside = rates.filter { canRecordInside(format, at: resolution, rate: $0) }
+        var options: [VideoFormatOption] = []
+        if inside.count < rates.count { options.append(option(rates, .externalDrive)) }
+        if !inside.isEmpty { options.append(option(inside, .any)) }
+        return options
+    }
+
+    /// Whether the device's own storage is offered for a recording. **Assumption** until device
+    /// check VD2: ProRes RAW and open gate ProRes need a drive, and 4K ProRes above
+    /// ``fastestInternal4KProRes``.
+    ///
+    /// - Parameters:
+    ///   - format: The format.
+    ///   - resolution: The size.
+    ///   - rate: The frame rate.
+    /// - Returns: `false` when only a drive is offered.
+    static func canRecordInside(_ format: VideoFormat, at resolution: VideoResolution, rate: Int) -> Bool {
+        switch (format.codec, resolution) {
+        case (.hevc, _): true
+        case (.proResRAW, _), (.proRes422HQ, .openGate): false
+        case (.proRes422HQ, .uhd4K): rate <= fastestInternal4KProRes
+        case (.proRes422HQ, .hd1080): true
+        }
+    }
+
+    /// The part several ranges share.
+    ///
+    /// - Parameter ranges: The ranges.
+    /// - Returns: `nil` when they share none.
+    static func common(_ ranges: [ClosedRange<Double>]) -> ClosedRange<Double>? {
+        guard let lower = ranges.map(\.lowerBound).max(), let upper = ranges.map(\.upperBound).min(), lower <= upper else {
+            return nil
+        }
+        return lower...upper
+    }
+
+    /// The camera format to record a plan with: the pixel format that fits the codec best, then
+    /// one that doesn't join pixels, then the widest view.
+    ///
+    /// - Parameters:
+    ///   - plan: What to record.
+    ///   - formats: The camera's formats.
+    /// - Returns: The format, or `nil` when none fits.
+    static func format(for plan: VideoPlan, from formats: [CameraVideoFormat]) -> CameraVideoFormat? {
+        let fitting = formats.filter {
+            canRecord($0, as: plan.format) && $0.dimensions == plan.option.dimensions
+                && rates(of: $0).contains(plan.frameRate) && (!plan.stabilizes || $0.supportsStabilization)
+        }
+        for pixelFormat in pixelFormats(for: plan.format.codec) {
+            let candidates = fitting.filter { $0.pixelFormat == pixelFormat }
+            let unjoined = candidates.filter { !$0.isBinned }
+            let best = (unjoined.isEmpty ? candidates : unjoined).max { $0.fieldOfViewDegrees < $1.fieldOfViewDegrees }
+            if let best { return best }
+        }
+        return nil
+    }
+}

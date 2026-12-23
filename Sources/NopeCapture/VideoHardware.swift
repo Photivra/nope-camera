@@ -1,0 +1,136 @@
+import NopeCore
+
+/// How to configure the session to record, as plain values: everything decided before the
+/// hardware is touched.
+struct VideoSessionConfiguration: Equatable, Sendable {
+    /// The camera's `uniqueID`.
+    let deviceID: String
+    /// The camera format's place in `AVCaptureDevice.formats`.
+    let formatIndex: Int
+    /// What is recorded.
+    let format: VideoFormat
+    /// The frame rate, in frames per second: every frame lasts the same time.
+    let frameRate: Int
+    /// Whether standard stabilization is on. Every other stabilization is off whatever the app
+    /// asks.
+    let stabilizes: Bool
+    /// Whether the camera corrects the lens's distortion, where it can.
+    let correctsDistortion: Bool
+    /// The channels to record sound in, or `nil` for no sound: then no microphone is attached.
+    let soundChannels: VideoSettings.SoundChannels?
+
+    /// Works out the configuration for a request.
+    ///
+    /// The chosen microphone (``VideoRequest/microphoneID``) isn't used yet: the system's own
+    /// choice records (docs/plans/1.3.0.md, group VI).
+    ///
+    /// - Parameters:
+    ///   - request: The request.
+    ///   - formats: The formats of the request's camera.
+    /// - Returns: `nil` when no format of the camera can record the plan.
+    init?(_ request: VideoRequest, formats: [CameraVideoFormat]) {
+        guard let format = VideoCatalog.format(for: request.plan, from: formats) else { return nil }
+        deviceID = request.lens.id
+        formatIndex = format.index
+        self.format = request.plan.format
+        frameRate = request.plan.frameRate
+        stabilizes = request.plan.stabilizes
+        correctsDistortion = request.correctsDistortion
+        soundChannels = request.plan.recordsSound ? request.plan.soundChannels : nil
+    }
+}
+
+/// The camera calls of video, apart from ``CaptureHardware`` so a fake without video needs
+/// nothing extra. ``SystemCaptureHardware`` implements it and is verified on a device.
+protocol VideoHardware: Sendable {
+    /// Lists each camera's video formats, by the camera's `uniqueID`. Reads values only: attaches
+    /// no camera.
+    ///
+    /// - Returns: The formats.
+    func videoFormats() async -> [String: [CameraVideoFormat]]
+
+    /// Reads the microphone access without asking.
+    ///
+    /// - Returns: The access.
+    func microphoneAccess() async -> MicrophoneAccess
+
+    /// Asks for the microphone. Side effect: may show the system prompt.
+    ///
+    /// - Returns: The access after the person answers.
+    func requestMicrophoneAccess() async -> MicrophoneAccess
+
+    /// Configures the session to record from one camera, and starts it if needed. The photo output
+    /// leaves the session; ``CaptureHardware/configure(_:)`` brings it back.
+    ///
+    /// - Parameter configuration: What to configure.
+    /// - Throws: `CaptureError.configurationFailed` if the camera or a part of the configuration
+    ///   is refused: nothing is recorded otherwise than asked for.
+    func configureVideo(_ configuration: VideoSessionConfiguration) async throws(CaptureError)
+
+    /// Starts recording to a new temporary file; returns once the file is being written.
+    ///
+    /// The end arrives as `CaptureEvent.recordingFinished` or `.recordingFailed`, however the
+    /// recording ends.
+    ///
+    /// - Throws: `RecordingError.notRunning` when the session isn't configured for video, or
+    ///   `RecordingError.storageFull` or `.startFailed` when no file was started.
+    func startRecording() async throws(RecordingError)
+
+    /// Asks the recording to end. Does nothing when none is in progress.
+    func stopRecording() async
+}
+
+extension AVFoundationCaptureBackend: VideoCaptureBackend {
+    /// What each camera found by the last ``deviceCapabilities()`` can record.
+    ///
+    /// - Returns: `VideoCapabilities.none` for hardware without video.
+    public func videoCapabilities() async -> VideoCapabilities {
+        guard let videoHardware else { return .none }
+        let formats = await videoHardware.videoFormats()
+        return VideoCapabilities(
+            options: formats.filter { knownLensIDs.contains($0.key) }.mapValues(VideoCatalog.options(from:)))
+    }
+
+    /// Reads the microphone access without asking.
+    ///
+    /// - Returns: The access; denied for hardware without video.
+    public func microphoneAccess() async -> MicrophoneAccess {
+        await videoHardware?.microphoneAccess() ?? .denied
+    }
+
+    /// Asks for the microphone. Side effect: may show the system prompt.
+    ///
+    /// - Returns: The access after the person answers; denied for hardware without video.
+    public func requestMicrophoneAccess() async -> MicrophoneAccess {
+        await videoHardware?.requestMicrophoneAccess() ?? .denied
+    }
+
+    /// Configures the session for the request's lens and plan, and starts it.
+    ///
+    /// - Parameter request: What to record.
+    /// - Throws: `CaptureError.configurationFailed` if the lens wasn't discovered, no camera
+    ///   format can record the plan, or the hardware refuses it.
+    public func startVideoSession(_ request: VideoRequest) async throws(CaptureError) {
+        guard let videoHardware, knownLensIDs.contains(request.lens.id),
+            let formats = await videoHardware.videoFormats()[request.lens.id],
+            let configuration = VideoSessionConfiguration(request, formats: formats)
+        else { throw .configurationFailed }
+        sessionWillStart()
+        try await videoHardware.configureVideo(configuration)
+        videoSessionDidStart()
+    }
+
+    /// Starts recording to a temporary file.
+    ///
+    /// - Throws: `RecordingError.notRunning` unless ``startVideoSession(_:)`` succeeded last, or
+    ///   the hardware's error.
+    public func startRecording() async throws(RecordingError) {
+        guard isVideoSession, let videoHardware else { throw .notRunning }
+        try await videoHardware.startRecording()
+    }
+
+    /// Asks the recording to end; the file arrives as an event.
+    public func stopRecording() async {
+        await videoHardware?.stopRecording()
+    }
+}

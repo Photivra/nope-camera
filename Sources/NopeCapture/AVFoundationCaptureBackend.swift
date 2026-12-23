@@ -40,6 +40,9 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     /// The viewfinder rate call (plan 3.56, part 6), or `nil` when the hardware has none.
     nonisolated let previewRateHardware: (any PreviewRateHardware)?
 
+    /// The video calls (issue #22), or `nil` when the hardware has none.
+    nonisolated let videoHardware: (any VideoHardware)?
+
     /// Camera permission.
     private let authorization: any CameraAuthorizing
 
@@ -54,10 +57,13 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     }
 
     /// The lens identifiers found by the last ``deviceCapabilities()``.
-    private var knownLensIDs: Set<Lens.ID> = []
+    private(set) var knownLensIDs: Set<Lens.ID> = []
 
     /// The configuration the session runs with, or `nil` when it is stopped.
     private(set) var activeConfiguration: SessionConfiguration?
+
+    /// Whether the session runs configured for video (``startVideoSession(_:)``).
+    private(set) var isVideoSession = false
 
     /// Creates a backend from its parts. The app uses ``init(brand:capture:)``; tests pass fakes.
     ///
@@ -72,6 +78,7 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
         liveHardware = hardware as? any LiveViewHardware
         comparisonHardware = hardware as? any ComparisonHardware
         previewRateHardware = hardware as? any PreviewRateHardware
+        videoHardware = hardware as? any VideoHardware
         events = hardware.events
         exposureReadings = hardware.exposureReadings
         previewSource = hardware.previewSource
@@ -110,7 +117,7 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
         guard knownLensIDs.contains(request.lens.id),
             let configuration = CapturePolicy.sessionConfiguration(for: request, options: capture)
         else { throw .configurationFailed }
-        activeConfiguration = nil
+        sessionWillStart()
         try await hardware.configure(configuration)
         activeConfiguration = configuration
     }
@@ -118,8 +125,24 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     /// Stops the session and tears it down; returns once the hardware has finished
     /// (``CaptureHardware/stop()``).
     public func stopSession() async {
-        activeConfiguration = nil
+        sessionWillStart()
         await hardware.stop()
+    }
+
+    /// Forgets the session as it was configured, before it is configured again or stopped.
+    func sessionWillStart() {
+        activeConfiguration = nil
+        isVideoSession = false
+    }
+
+    /// Records that the session now runs configured for video.
+    func videoSessionDidStart() {
+        isVideoSession = true
+    }
+
+    /// Whether the session runs, for photos or for video.
+    private var isConfigured: Bool {
+        activeConfiguration != nil || isVideoSession
     }
 
     /// Takes one photo, in memory only, and rejects it if its pixel buffer is blank.
@@ -160,7 +183,7 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     /// - Throws: `CaptureError.notRunning` if the session isn't configured, or the hardware's
     ///   error.
     public func applyControls(_ controls: DeviceControls) async throws(CaptureError) {
-        guard activeConfiguration != nil else { throw .notRunning }
+        guard isConfigured else { throw .notRunning }
         try await hardware.apply(controls)
     }
 
@@ -172,7 +195,7 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     /// - Throws: `CaptureError.notRunning` if the camera isn't running, or
     ///   `CaptureError.configurationFailed` if its focus can't be locked at a position.
     public func setFocus(lensPosition: Double) async throws(CaptureError) -> Double {
-        guard activeConfiguration != nil else { throw .notRunning }
+        guard isConfigured else { throw .notRunning }
         return try await hardware.setFocus(lensPosition: lensPosition)
     }
 
@@ -228,7 +251,7 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     ///   while it is reconfigured), a request for the light is `TorchStatus.pending`, never a
     ///   silent `TorchStatus.off` (issue #75); `LightModel` applies it after the start.
     public func setTorch(level: Double?) async -> TorchStatus {
-        guard activeConfiguration != nil else { return level == nil ? .off : .pending }
+        guard isConfigured else { return level == nil ? .off : .pending }
         return await hardware.setTorch(level: level)
     }
 }
