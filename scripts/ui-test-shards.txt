@@ -874,6 +874,7 @@
 6 3 NopeAppUITests/testPictureStylesPageWithNoStyles 116e 121e
 5 5 NopeAppUITests/testSidewaysSwipeWithNoStylesShowsTheHint 29e 30e
 2 6 NopeAppUITests/testRenamingAndDeletingASwipedStyle 40e 40e
+6 4 NopeAppUITests/testVideoInLastPhotoAndItsDetails 180e 180e
 3 7 NopeAppUITests/testVideoRecordsAndReturnsToPhoto 120e 120e
 4 6 NopeAppUITests/testVideoRecordsToADrive 120e 120e
 9 3 NopeAppUITests/testVideoSettingsAtTheLargestTextSize 162e 162e

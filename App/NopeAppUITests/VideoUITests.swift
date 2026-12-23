@@ -104,6 +104,51 @@ extension NopeAppUITests {
         XCTAssertTrue(record.appears(timeout: 10))
     }
 
+    /// A saved recording is in Last Photo: its viewer shows the first frame, says where to play the
+    /// video and offers no Share, and Video Details opens What's in This Video, down to Every Tag. Each
+    /// state passes the accessibility audit. The words and rows are unit tested (`VideoFactsTests`,
+    /// `VideoDetailsTests`); this checks that recording, Last Photo and the sheet are wired together.
+    @MainActor
+    func testVideoInLastPhotoAndItsDetails() throws {
+        let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"])
+        let mode = app.buttons["cameraModeButton"]
+        XCTAssertTrue(mode.appears(timeout: 20))
+        mode.tap()
+        let record = app.buttons["Record"]
+        XCTAssertTrue(record.appears(timeout: 10))
+        record.tap()
+        let stop = app.buttons["Stop Recording"]
+        XCTAssertTrue(stop.appears(timeout: 5))
+        stop.tap()
+
+        let lastPhoto = app.buttons["Last Photo"]
+        XCTAssertTrue(lastPhoto.appears(timeout: 15))
+        XCTAssertTrue(record.appears(timeout: 10))
+        try app.performCompleteAccessibilityAudit { _ in false }
+        settle()
+        lastPhoto.tap()
+
+        let frame = app.descendants(matching: .any)["ViewerPhoto"]
+        XCTAssertTrue(frame.appears(timeout: 10), "the viewer didn't open")
+        settle()
+        XCTAssertEqual(frame.label, "Video")
+        let value = frame.value as? String ?? ""
+        XCTAssertTrue(value.contains("Play it in Photos."), value)
+        XCTAssertFalse(app.buttons["Share"].exists, "a video is never shared from the app")
+        try app.performCompleteAccessibilityAudit { _ in false }
+
+        app.buttons["Video Details"].tap()
+        XCTAssertTrue(app.navigationBars["What's in This Video"].appears(timeout: 10))
+        try app.performCompleteAccessibilityAudit { _ in false }
+        let everyTag = app.descendants(matching: .any)["VideoDetails.everyTag"].firstMatch
+        scrollSheet(app, to: everyTag)
+        XCTAssertTrue(everyTag.isHittable)
+        try app.performCompleteAccessibilityAudit { _ in false }
+        everyTag.tap()
+        XCTAssertTrue(app.navigationBars["Every Tag"].appears(timeout: 5))
+        try app.performCompleteAccessibilityAudit { _ in false }
+    }
+
     /// The texts of the Video page that the audit reported at the default text size as "Dynamic Type
     /// font sizes are partially unsupported", with the row that holds each, from the top down.
     static let measuredVideoTexts: [(name: String, row: String, predicate: String)] = [

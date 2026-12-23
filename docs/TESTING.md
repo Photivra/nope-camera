@@ -2626,6 +2626,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | Video, ready to record | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Camera | Video, recording | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Camera | Video, recording to a drive | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
+| Camera | Video, a recording in Last Photo | default | left to right | dark | both | all | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
 | Camera Access Is Off | default | default | left to right | dark | both | all | `NopeAppUITests/testDeniedAndUnavailableScreens` |
 | Camera Access Is Off | default | default | left to right | light | both | all | `NopeAppUITests/testDeniedAndUnavailableScreens` |
 | Camera Access Is Off | default | default | right to left | light | both | all | `NopeAppUITests/testDeniedAndUnavailableScreens` |
@@ -2931,6 +2932,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Photo Viewer | one photo, processed, signed, three actions | XXXL | left to right | dark | iPhone | all | `NopeAppUITests/testViewerActionsAtTheLargestRowTextSizeLeaveCloseInPlace` |
 | Photo Viewer | one photo, processed, signed, three actions | default | left to right | dark | both | all | `NopeAppUITests/testViewerCloseIsWhereLastPhotoWas` |
 | Photo Viewer | one photo, RAW, signed | default | left to right | dark | both | all | `NopeAppUITests/testViewerOpensFromLastPhoto` |
+| Photo Viewer | one video | default | left to right | dark | both | all | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
 | Photo Viewer | photo 2 of 2 | largest | left to right | dark | both | all | `NopeAppUITests/testViewerLargestText` |
 | Photo Viewer | photo 2 of 2 after hardware shutter presses | default | left to right | dark | both | all | `NopeAppUITests/testHardwareShutterClosesPhotoDetailsAndTheViewer` |
 | Photo Viewer | photo 2 of 2, not signed (signing failed) | default | left to right | Night Mode | both | all | `NopeAppUITests/testViewerNightModeIsAllRed` |
@@ -2953,6 +2955,9 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Photo Viewer | scrolling layout: the photo, Photo Details and full-width actions | largest | left to right | dark | both | all | `NopeAppUITests/testViewerScrollingLayoutAtTheLargestTextSize` |
 | Photo Viewer | Share… unavailable after a memory warning | default | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testShareIsUnavailableOnceTheFilesAreReleased` |
 | Photo Viewer | Share… unavailable after a memory warning | default | left to right | dark | iPhone | all | `NopeAppUITests/testShareIsUnavailableOnceTheFilesAreReleased` |
+| What's in This Video | the top | default | left to right | dark | both | all | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
+| What's in This Video | scrolled to Every Tag | default | left to right | dark | both | all | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
+| What's in This Video | Every Tag | default | left to right | dark | both | all | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
 | Presets | opened from Q | default | left to right | Night Mode | both | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsFromTheTrayInNightMode` |
 | Presets | opened from Q | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testPresetsAtTheLargestTextSize` |
 | Presets | opened from Q | largest | left to right | light | iPhone | all | `NopeAppUITests/testPresetsAtTheLargestTextSize` |
