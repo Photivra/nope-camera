@@ -77,9 +77,9 @@ MASVS-CODE-3. The only allowed dependencies are in `security/allowed-dependencie
     [OSV](https://osv.dev) (search by package name and version; for the Rust core,
     `c2pa-rs` at the version the framework was built from, from its release notes).
   - For the C2PA library's Rust crates, query OSV for every crates.io package in
-    `c2pa-lib/Cargo.lock` (`api.osv.dev/v1/querybatch`). Reviewed exceptions are kept in
-    `c2pa-lib/README.md`, "Advisories"; an advisory that is neither fixed nor listed there fails
-    this check.
+    c2pa-swift-offline's `rust/Cargo.lock` at the pinned release (`api.osv.dev/v1/querybatch`).
+    Reviewed exceptions are kept in its `docs/ADVISORIES.md`; an advisory that is neither fixed
+    nor listed there fails this check.
   - Read each dependency's license at the pinned version and compare it with `THIRD_PARTY.md`.
   - GitHub Actions: every `uses:` in `.github/workflows/` is pinned to a full commit SHA
     (`grep -nE 'uses: [^@]+@[0-9a-f]{40}' .github/workflows/*.yml` matches every `uses:` line).
@@ -143,8 +143,9 @@ archive (`Products/Applications/nope.app`).
   linked binary is a Blocker, and a dynamic proof (check 8) that it never runs doesn't replace
   this check. c2pa-rs has optional features that fetch remote manifests, OCSP responses and
   timestamps over HTTP; the project builds it from source with every network feature off
-  (`scripts/build-c2pa-lib.sh`, inputs pinned in `c2pa-lib/`) and vendors the Swift wrapper
-  without its networking code (`Vendor/c2pa-swift`). Inspect the linked binary, not just the
+  with the Swift wrapper without its networking code, in its own package,
+  [c2pa-swift-offline](https://github.com/Shackelford-Creative/c2pa-swift-offline) (`rust/`,
+  `scripts/build.sh`, `docs/NETWORK-FREE.md` there). Inspect the linked binary, not just the
   source:
   - `scripts/check-no-networking.sh NopeApp.app/NopeApp` on the release app binary (without
     `--allow-rust-std`), and on every other binary in the app bundle. It checks for Rust

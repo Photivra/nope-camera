@@ -101,7 +101,6 @@ full Config/*
 full Package.swift
 full Package.resolved
 full Vendor/*
-full c2pa-lib/*
 full manual/facts.json
 # UI tests assert interface text, so a wording change in a catalog runs everything.
 full *.xcstrings

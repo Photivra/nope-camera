@@ -53,8 +53,9 @@ struct AboutScreenTests {
     }
 
     /// Notices and Trademarks shows the notice, then the third-party license texts: every Swift
-    /// package pinned in Package.resolved and every crate in c2pa-lib/CRATES.md, the Rust
-    /// standard library included, has its entry.
+    /// package pinned in Package.resolved has its entry, and the C2PA library's texts (c2pa-swift-offline's,
+    /// checked against its build there and by scripts/third_party_notices.py here) list its crates
+    /// and the Rust standard library.
     @Test func noticesCarryTheThirdPartyLicenseTexts() throws {
         #expect(LegalTextView.noticeResources == ["NOTICE", "THIRD-PARTY-NOTICES", "C2PA-LIBRARY-LICENSES"])
         let swiftNotices = LegalTextView.text(named: "THIRD-PARTY-NOTICES")
@@ -69,16 +70,10 @@ struct AboutScreenTests {
             let version = try #require((pin["state"] as? [String: Any])?["version"] as? String)
             #expect(swiftNotices.contains("\n\(identity) \(version) "), "\(identity) \(version)")
         }
-        let crates = try String(
-            contentsOf: Self.repositoryRoot.appending(path: "c2pa-lib/CRATES.md"), encoding: .utf8)
-        let rows = crates.components(separatedBy: "\n").filter { $0.hasPrefix("| ") && !$0.hasPrefix("| Crate |") }
-        #expect(rows.count > 1)
-        for row in rows {
-            let cells = row.components(separatedBy: " | ")
-            let name = String(cells[0].dropFirst(2))
-            let entry = name.hasPrefix("Rust standard library") ? "Rust \(cells[1]) " : "\(name) \(cells[1]):"
-            #expect(c2paLicenses.contains("\n\(entry)"), "\(entry)")
-        }
+        #expect(c2paLicenses.hasPrefix("Licenses of the C2PA library\n"))
+        #expect(c2paLicenses.contains("\nPhotivra Nope Camera signs photos with the C2PA library: c2pa-rs "))
+        #expect(c2paLicenses.contains("\nc2pa-c-ffi "))
+        #expect(c2paLicenses.contains("\nRust 1."))
         let shown = LegalTextView(resources: LegalTextView.noticeResources, title: Text(verbatim: "Notices")).paragraphs
         #expect(shown.first == LegalTextView.paragraphs(of: LegalTextView.text(named: "NOTICE")).first)
         #expect(shown.count > LegalTextView.paragraphs(of: c2paLicenses).count)

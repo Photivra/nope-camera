@@ -209,7 +209,7 @@ done
 for pair in ui-tests:iphone ui-tests-ipad:ipad ui-tests-watch:watch; do
   holds "${pair%:*} says what a hot run skipped" "${pair%:*}" "NOPE_HOT_NOTE: \${{ needs.scope.outputs.hot_note_${pair#*:} }}"
 done
-for job in c2pa-lib release-checks unit-tests-run ui-build file-compat docs-run; do
+for job in release-checks unit-tests-run ui-build file-compat docs-run; do
   if grep -q 'outputs\.hot' <<<"$(job_text "$job")"; then bad "build.yml: $job still runs on a hot run"; else ok "build.yml: $job still runs on a hot run"; fi
 done
 

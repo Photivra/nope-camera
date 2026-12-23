@@ -48,9 +48,8 @@
 # Differences from CI, on purpose: no second run after an infrastructure failure
 # (NOPE_UI_TEST_SECOND_RUN=0). Each UI test runs once here as on CI, with no retry (issue #333):
 # a test that passes only on a second try counts as a failure. The wait for a runner's runtime remount is off
-# (SIMULATOR_RUNTIME_SETTLE_SECONDS=0). The build uses the published C2PA library that
-# Package.swift pins by checksum, as the owner's Mac proof does; the c2pa-lib job builds it from
-# source and is run by hand when a change touches the library.
+# (SIMULATOR_RUNTIME_SETTLE_SECONDS=0). The build uses the published C2PA library (c2pa-swift-offline) that
+# Package.swift pins by checksum, as CI and the owner's Mac proof do.
 #
 # --affected BASE is for the runs while a change is built (docs/TESTING.md, "Run the tests a change
 # affects"). The repository checks, the unit tests, file-compat, package-consumer, example-app and
@@ -88,7 +87,6 @@ oldest_steps=(unit-tests-ios26 ui-tests-ios26 ui-tests-watch-watchos26)
 jobs_table() {
   cat <<'TABLE'
 repo-checks.yml	repo-checks	repo-checks	the repository checks
-build.yml	c2pa-lib	-	builds the C2PA library from source, or reuses it when its inputs are unchanged, and checks it for networking code; run by hand when a change touches the library (docs/TESTING.md, "The C2PA library and the networking check")
 build.yml	release-checks	-	the Release builds of the signing link check and the app, checked for networking code, Debug-only tools and the notices, and the normal build that fetches the published library; run by hand before a release (docs/SECURITY_AUDIT.md)
 build.yml	scope	-	decides which jobs a change needs; not a test
 build.yml	unit-tests-run	unit-tests	unit tests with the coverage gate

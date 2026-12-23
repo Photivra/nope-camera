@@ -80,9 +80,10 @@ marked `@_spi(NopeInternals)`; you can reach them only by writing
 to them ([PACKAGE.md](PACKAGE.md), "Three tiers"). The example app and Photivra Nope Camera itself
 use none of them.
 
-**One part comes as a binary.** The C2PA library, `C2PAC`, is downloaded from a release asset of
-this repository (its address and checksum are in `Package.swift`). A project that builds on the
-package needs that asset to stay published, or builds its own with `scripts/build-c2pa-lib.sh`.
+**One part comes as a binary.** The C2PA library, `C2PAC`, comes from
+[c2pa-swift-offline](https://github.com/Shackelford-Creative/c2pa-swift-offline), a Swift package
+that SwiftPM downloads as a release asset and checks against the checksum its own `Package.swift`
+pins. Its `docs/BUILDING.md` shows how to build the same file yourself.
 
 ## Give your app its names and configuration
 

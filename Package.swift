@@ -13,20 +13,6 @@ let strictSettings: [SwiftSetting] = [
     .treatAllWarnings(as: .error),
 ]
 
-/// The network-free C2PA library (`C2PAC`), built from c2pa-rs source by
-/// `scripts/build-c2pa-lib.sh` with every network feature off, and published as a release asset
-/// of this repository (`c2pa-lib/README.md`). Pinned by its SwiftPM checksum.
-///
-/// Set `NOPE_C2PA_LIB_FROM_SOURCE=1` to use a local build in `build/c2pa-lib/` instead, for example
-/// to test a change to `c2pa-lib/` before it is published.
-let c2paLibrary: Target =
-    Context.environment["NOPE_C2PA_LIB_FROM_SOURCE"] == "1"
-    ? .binaryTarget(name: "C2PAC", path: "build/c2pa-lib/C2PAC.xcframework")
-    : .binaryTarget(
-        name: "C2PAC",
-        url: "https://github.com/Photivra/nope-camera/releases/download/c2pa-lib-v0.92.9/C2PAC.xcframework.zip",
-        checksum: "8a407fa92948e9e5061f7f1f8e0d9f03d436b4a048763a824ca9869389e457f7")
-
 let package = Package(
     name: "NopeKit",
     defaultLocalization: "en",
@@ -40,28 +26,18 @@ let package = Package(
         .library(name: "NopeWatchLink", targets: ["NopeWatchLink"]),
     ],
     dependencies: [
-        // The C2PA library's Swift wrapper is vendored in Vendor/c2pa-swift (without its
-        // networking code) and its C library is c2paLibrary above. These are the wrapper's own
-        // dependencies, from Apple, pinned exactly (security/allowed-dependencies.txt).
-        // NopeSigning also uses swift-certificates and swift-asn1 to build each photo's certificate.
+        // The network-free C2PA library and its Swift wrapper (module C2PA): c2pa-rs built from
+        // source with every network feature off, and c2pa-swift without its networking code
+        // (https://github.com/Shackelford-Creative/c2pa-swift-offline, issue #401). The Apple packages
+        // below are the wrapper's own dependencies, pinned exactly; NopeSigning also uses
+        // swift-certificates and swift-asn1 to build each photo's certificate
+        // (security/allowed-dependencies.txt).
+        .package(url: "https://github.com/Shackelford-Creative/c2pa-swift-offline.git", exact: "1.0.0"),
         .package(url: "https://github.com/apple/swift-certificates.git", exact: "1.21.1"),
         .package(url: "https://github.com/apple/swift-asn1.git", exact: "1.7.4"),
         .package(url: "https://github.com/apple/swift-crypto.git", exact: "4.5.2"),
     ],
     targets: [
-        c2paLibrary,
-        // c2pa-swift v0.1.0, vendored and trimmed (Vendor/c2pa-swift/README.md). Third-party code
-        // keeps its own Swift 5 language mode and isn't held to the warnings-as-errors setting.
-        .target(
-            name: "C2PA",
-            dependencies: [
-                "C2PAC",
-                .product(name: "X509", package: "swift-certificates"),
-                .product(name: "SwiftASN1", package: "swift-asn1"),
-                .product(name: "Crypto", package: "swift-crypto"),
-            ],
-            path: "Vendor/c2pa-swift/Sources/C2PA",
-            swiftSettings: [.swiftLanguageMode(.v5)]),
         .target(name: "NopeCore", swiftSettings: strictSettings),
         // Links NopeSigning into an iOS executable for scripts/check-no-networking.sh only; never
         // shipped (Tools/NopeSigningLinkCheck/main.swift).
@@ -72,7 +48,7 @@ let package = Package(
         .target(name: "NopeDevelop", dependencies: ["NopeCore"], swiftSettings: strictSettings),
         .target(
             name: "NopeSigning", dependencies: [
-                "NopeCore", "C2PA",
+                "NopeCore", .product(name: "C2PA", package: "c2pa-swift-offline"),
                 .product(name: "X509", package: "swift-certificates"),
                 .product(name: "SwiftASN1", package: "swift-asn1"),
             ],
@@ -91,7 +67,7 @@ let package = Package(
         .testTarget(
             name: "NopeSigningTests",
             dependencies: [
-                "NopeSigning", "NopeCore", "NopeDevelop", "C2PA",
+                "NopeSigning", "NopeCore", "NopeDevelop", .product(name: "C2PA", package: "c2pa-swift-offline"),
                 .product(name: "X509", package: "swift-certificates"),
                 .product(name: "SwiftASN1", package: "swift-asn1"),
             ],
