@@ -287,12 +287,14 @@ struct AppConfigurationTests {
     }
 
     /// No style is chosen, no copy gets the tone curve under a style, no unmodified copy is added
-    /// and no file names a style until the person turns each on (decisions PS4, PS8, PS23, PS24).
+    /// no RAW file holds a style and no file names one until the person turns each on (decisions PS4,
+    /// PS8, PS23 and PS24, and the maintainer's decision of 2026-12-23).
     @Test func everyPictureStyleSettingStartsOff() {
         let save = FactorySettingsConfig.values.save
         #expect(save.chosenPictureStyle == nil)
         #expect(!save.toneCurveWithStyles)
         #expect(!save.alsoSaveUnmodified)
+        #expect(!save.storesPictureStyleInRAW)
         #expect(!save.metadata.namesPictureStyle)
         // Show Style Name changes no file: the camera names the active style unless turned off.
         #expect(save.showsPictureStyleName)

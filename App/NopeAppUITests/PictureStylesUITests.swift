@@ -11,14 +11,19 @@ import XCTest
 /// empty library, or with the styles `-NopeSimulatedPictureStyles` names. A camera with styles is
 /// checked on a device.
 extension NopeAppUITests {
-    /// The note at the top of the page while only the RAW is saved.
+    /// The note at the top of the page while only the RAW is saved and Picture Style in RAW Files is
+    /// off, as in a new install.
     static let rawOnlyNote =
+        "Only RAW is saved, so picture styles aren't used. Add HEIF or JPEG in Formats, or turn on Picture Style in RAW Files."
+
+    /// The same note while Picture Style in RAW Files is on.
+    static let rawOnlyStoredNote =
         "Only RAW is saved. The style is stored in the RAW file for RAW editors that read Adobe settings. "
         + "Photos shows the RAW without the style."
 
     /// Checks the empty library's page from its top to its foot, and audits both: the note that
     /// only the RAW is saved (launch with ``rawOnly``) at the top, the empty note,
-    /// Import available, Export Backup unavailable, and the three switches at the foot.
+    /// Import available, Export Backup unavailable, and the switches at the foot.
     ///
     /// - Parameters:
     ///   - app: The app, with Settings › Picture Styles open.
@@ -43,7 +48,7 @@ extension NopeAppUITests {
         let export = settingsElement(app, "settings.pictureStyles.export")
         XCTAssertTrue(export.exists, file: file, line: line)
         XCTAssertFalse(export.isEnabled, "there is nothing to back up", file: file, line: line)
-        for row in ["showStyleName", "showSwipeHint", "toneCurve", "alsoSaveUnmodified"] {
+        for row in ["showStyleName", "showSwipeHint", "toneCurve", "alsoSaveUnmodified", "storeInRAW"] {
             XCTAssertTrue(settingsElement(app, "settings.pictureStyles.\(row)").exists, row, file: file, line: line)
         }
         try audit(
@@ -238,9 +243,36 @@ extension NopeAppUITests {
         XCTAssertFalse(hint.appears(timeout: 2), "the hint is turned off")
     }
 
-    /// With only the RAW saved the camera has its styles, because the RAW file holds the one in use:
-    /// a swipe chooses a style and the format status names it. Picture Styles says that Photos shows
-    /// the RAW without the style, until a HEIF copy is saved. A UI test, because it checks that the
+    /// With only the RAW saved and Picture Style in RAW Files off, as in a new install, the camera has
+    /// no styles: the format status names none, and a swipe changes nothing and shows no hint, while
+    /// Picture Styles says why. The choice made before comes back with a HEIF copy.
+    @MainActor
+    func testWithOnlyRAWTheCameraHasNoStyles() throws {
+        let app = launch("manual", extraArguments: ["-NopeSimulatedPictureStyles", "Dawn,Dusk"] + Self.rawOnly)
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
+        let hint = app.descendants(matching: .any).matching(identifier: "PictureStyleHint").firstMatch
+        let dawn = formatStatus(app, naming: "Dawn")
+        setHEIF(app, true)
+        swipePictureSideways(app, dx: -160)
+        XCTAssertTrue(dawn.appears(timeout: 5), "the swipe chooses Dawn")
+
+        setHEIF(app, false)
+        XCTAssertTrue(dawn.waitForNonExistence(timeout: 5), "no style with only the RAW")
+        swipePictureSideways(app, dx: -160)
+        XCTAssertFalse(hint.appears(timeout: 2), "no hint with only the RAW")
+
+        openPictureStyles(app)
+        XCTAssertEqual(settingsElement(app, "settings.pictureStyles.rawOnly").label, Self.rawOnlyNote)
+        closeSettingsToCamera(app)
+
+        // Still Dawn, so the swipe with only the RAW didn't step to Dusk.
+        setHEIF(app, true)
+        XCTAssertTrue(dawn.appears(timeout: 5), "Dawn comes back with a HEIF copy")
+    }
+
+    /// With only the RAW saved and Picture Style in RAW Files turned on, the camera has its styles,
+    /// because the RAW file holds the one in use: a swipe chooses a style and the format status names
+    /// it. Picture Styles says that Photos shows the RAW without the style, until a HEIF copy is saved. A UI test, because it checks that the
     /// camera, its save settings and the page are wired together; the rules are unit tested
     /// (`PictureStyleSwipeTests`, `FormatChipStyleNameTests`, `PictureStyleStoreTests`).
     @MainActor
@@ -249,16 +281,22 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         let dawn = formatStatus(app, naming: "Dawn")
         let dusk = formatStatus(app, naming: "Dusk")
+        let note = app.descendants(matching: .any)["settings.pictureStyles.rawOnly"]
+        openPictureStyles(app)
+        let toggle = settingsElement(app, "settings.pictureStyles.storeInRAW")
+        XCTAssertEqual(switchValue(toggle), "0", "Picture Style in RAW Files is off by default")
+        flipSwitch(toggle)
+        XCTAssertEqual(switchValue(toggle), "1")
+        closeSettingsToCamera(app)
         swipePictureSideways(app, dx: -160)
         XCTAssertTrue(dawn.appears(timeout: 5), "the swipe chooses Dawn with only the RAW")
         swipePictureSideways(app, dx: -160)
         XCTAssertTrue(dusk.appears(timeout: 5), "the next swipe chooses Dusk")
         XCTAssertFalse(dawn.exists, "one style is named")
 
-        let note = app.descendants(matching: .any)["settings.pictureStyles.rawOnly"]
         openPictureStyles(app)
         XCTAssertTrue(note.appears(timeout: 5), "the note with only the RAW")
-        XCTAssertEqual(note.label, Self.rawOnlyNote)
+        XCTAssertEqual(note.label, Self.rawOnlyStoredNote)
         closeSettingsToCamera(app)
 
         setHEIF(app, true)

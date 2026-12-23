@@ -12,16 +12,15 @@ related: picture-style-copies, picture-style-in-raw, get-cube-files, neutral-cop
 tests: PictureStyleImportTests, PictureStyleSwipeTests, PictureStyleLibraryTests, PictureStyleBackupTests
 ---
 
-A picture style is a color look you add yourself, as a .cube file. The app comes with none and
-uses none until you choose one.
-{ui:Swipe left or right on the camera to change the style. A style changes the HEIF and JPEG copies. The RAW data is never changed; the RAW file holds the style as settings a RAW editor can apply or turn off.}
+A picture style is a color look you add as a .cube file. The app uses none until you choose one.
+{ui:Swipe left or right on the camera to change the style. A style changes the HEIF and JPEG copies. The RAW data is never changed. With Picture Style in RAW Files on, the RAW file holds the style as settings a RAW editor can apply or turn off.}
 
 ## Add styles {#import}
 
 1. In [Picture Styles](settings:settings.pictureStyles), tap **{ui:Import .cube Files}**.
 2. Pick one or more .cube files in Files ([get them](topic:get-cube-files)).
 
-Each file is checked; the app says how many it left out and why. The library holds up to {fact:pictureStyles.capacity} styles.
+The app says which files it left out and why. The library holds up to {fact:pictureStyles.capacity} styles.
 
 ## Choose a style {#choose}
 

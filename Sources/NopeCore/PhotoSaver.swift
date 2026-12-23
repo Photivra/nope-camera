@@ -375,26 +375,27 @@ public struct PhotoSaver: Sendable {
         return .copies(copies)
     }
 
-    /// Whether this pipeline writes a chosen picture style into the DNG: the app passes
+    /// Whether this pipeline can write a chosen picture style into the DNG: the app passes
     /// ``dngLook``, its developer can place the settings (``DNGLookWriting``), and its styles are
     /// applied in sRGB, the space the settings state (``DNGLookSettings``).
     ///
-    /// When it does, a style has an effect on every photo that saves a RAW, so an interface offers
-    /// styles with RAW as the only format too. When it doesn't, a style changes only the HEIF and
-    /// JPEG copies.
+    /// It does so only for save settings with ``SaveSettings/storesPictureStyleInRAW`` on, which is
+    /// off by default; ``CameraModel/savesStyleInRAW`` says whether both hold. Otherwise a style
+    /// changes only the HEIF and JPEG copies.
     ///
     /// Stability: stable since 1.2.
-    public var savesStyleInRAW: Bool {
+    public var canStoreStyleInRAW: Bool {
         dngLook != nil && pictureStyleOptions?.tableSpace == .sRGB && developer is any DNGLookWriting
     }
 
     /// The develop settings for a photo's DNG, or `nil` when none are written: this pipeline
-    /// writes none (``savesStyleInRAW``), no style is chosen, or its table can't be read.
+    /// can't write them (``canStoreStyleInRAW``), the settings don't ask for them
+    /// (``SaveSettings/storesPictureStyleInRAW``), no style is chosen, or its table can't be read.
     ///
     /// - Parameter settings: The save settings, with the chosen style resolved.
     /// - Returns: The develop settings.
     func dngLookSettings(for settings: SaveSettings) -> DNGLookSettings? {
-        guard savesStyleInRAW, let dngLook else { return nil }
+        guard canStoreStyleInRAW, settings.storesPictureStyleInRAW, let dngLook else { return nil }
         return DNGLookSettings(settings: settings, options: dngLook)
     }
 

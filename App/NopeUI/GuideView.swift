@@ -1016,9 +1016,9 @@ enum GuideText {
     /// Page 8's text: how to add and change a style, and what a style never touches. A processing
     /// claim, so it is in the `Honesty` table; its last sentence is the Picture Styles page's.
     static let pictureStylesText = LocalizedStringResource(
-        "Add your own color looks as .cube files in Settings, then swipe left or right on the camera to change the style. A style changes the HEIF and JPEG copies. The RAW data is never changed; the RAW file holds the style as settings a RAW editor can apply or turn off.",
+        "Add your own color looks as .cube files in Settings, then swipe left or right on the camera to change the style. A style changes the HEIF and JPEG copies. The RAW data is never changed. With Picture Style in RAW Files on, the RAW file holds the style as settings a RAW editor can apply or turn off.",
         table: "Honesty", bundle: bundle,
-        comment: "Page 8 of the Quick Start guide, under \"Picture Styles\". A color look is a picture style, a .cube file the person adds. Settings is the app's settings screen. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Approved by the maintainer, 2026-12-22.")
+        comment: "Page 8 of the Quick Start guide, under \"Picture Styles\". A color look is a picture style, a .cube file the person adds. Settings is the app's settings screen. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Picture Style in RAW Files is a switch in Settings. Approved by the maintainer, 2026-12-23.")
 
     // Page 9, the last.
 

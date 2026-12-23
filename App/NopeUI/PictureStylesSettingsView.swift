@@ -82,11 +82,11 @@ struct PictureStylesSettingsView: View {
     /// The form.
     var body: some View {
         NopeForm {
-            // With only the RAW saved, Photos shows no style: say first where the style goes, with
-            // or without styles (issue #362).
+            // With only the RAW saved, Photos shows no style: say first where the style goes, or
+            // that none is used, with or without styles (issue #362).
             if !settings.savesDevelopedFormat {
                 Section {
-                    Text(PictureStyleHintCard.rawOnlyMessage)
+                    Text(PictureStyleHintCard.rawOnlyMessage(storesStyle: settings.save.storesPictureStyleInRAW))
                         .accessibilityIdentifier("settings.pictureStyles.rawOnly")
                 }
             }
@@ -167,7 +167,7 @@ struct PictureStylesSettingsView: View {
             PictureStylePicker(settings: settings, styles: styles)
                 .settingsContainerRow(.pictureStyleInUse)
         } footer: {
-            Text("Swipe left or right on the camera to change the style. A style changes the HEIF and JPEG copies. The RAW data is never changed; the RAW file holds the style as settings a RAW editor can apply or turn off.", tableName: "Honesty", bundle: .module, comment: "Footer under the picture style picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Approved by the maintainer, 2026-12-22.")
+            Text("Swipe left or right on the camera to change the style. A style changes the HEIF and JPEG copies. The RAW data is never changed. With Picture Style in RAW Files on, the RAW file holds the style as settings a RAW editor can apply or turn off.", tableName: "Honesty", bundle: .module, comment: "Footer under the picture style picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Picture Style in RAW Files is a switch in Settings. Approved by the maintainer, 2026-12-23.")
         }
     }
 
@@ -249,7 +249,8 @@ struct PictureStylesSettingsView: View {
         }
     }
 
-    /// Show Style Name, Show Swipe Hint, Tone Curve with Styles and Also Save Unmodified.
+    /// Show Style Name, Show Swipe Hint, Tone Curve with Styles, Also Save Unmodified and Picture
+    /// Style in RAW Files.
     private var optionsSection: some View {
         Section {
             ExplainedToggle(
@@ -287,6 +288,15 @@ struct PictureStylesSettingsView: View {
                     tableName: "Honesty", bundle: .module,
                     comment: "Explains the Also Save Unmodified switch: when on and a picture style is in use, the HEIF or JPEG copy without the style is saved too, as its own photo. Must not claim more than the English. Approved by the maintainer, 2026-12-21."))
             .settingsRow(.alsoSaveUnmodified)
+            ExplainedToggle(
+                isOn: Binding(
+                    get: { settings.save.storesPictureStyleInRAW }, set: { settings.setStoresPictureStyleInRAW($0) }),
+                title: Text(SettingsText.pictureStyleInRAW),
+                explanation: Text(
+                    "Stores the style in the RAW file as settings a RAW editor can apply or turn off. A style only you have can link those RAW files to each other and to your device.",
+                    tableName: "Honesty", bundle: .module,
+                    comment: "Explains the Picture Style in RAW Files switch. A style only you have is a .cube color look nobody else uses. Must not claim more than the English. Approved by the maintainer, 2026-12-23."))
+            .settingsRow(.pictureStyleInRAW)
         }
     }
 

@@ -82,8 +82,12 @@ struct DNGLookSaveTests {
             viewer: TestConfiguration.viewer, pictureStyleOptions: styles, dngLook: look)
     }
 
-    static func settings(_ formats: Set<PhotoFormat> = [.raw], style: PictureStyle?, signs: Bool = false) -> SaveSettings {
+    /// Save settings with Picture Style in RAW Files on, unless `stores` is `false`.
+    static func settings(
+        _ formats: Set<PhotoFormat> = [.raw], style: PictureStyle?, signs: Bool = false, stores: Bool = true
+    ) -> SaveSettings {
         var settings = PhotoSaverStyleTests.settings(style: style)
+        settings.storesPictureStyleInRAW = stores
         for format in formats { settings.setFormat(format, isSelected: true) }
         for format in PhotoFormat.allCases where !formats.contains(format) { settings.setFormat(format, isSelected: false) }
         settings.metadata.signsPhotos = signs
@@ -210,11 +214,49 @@ struct DNGLookSaveTests {
         for (index, (style, styles, look, developer)) in cases.enumerated() {
             let library = FakeLibrary()
             let saver = Self.saver(developer: developer, library: library, styles: styles, look: look)
-            #expect(saver.savesStyleInRAW == (index == 0))
+            #expect(saver.canStoreStyleInRAW == (index == 0))
             let saved = try await saver.save(photo, settings: Self.settings(style: style))
             #expect(await Self.savedRAW(library)?.data == photo.data, "case \(index)")
             #expect(saved.details?.rawFile?.storesPictureStyle == false)
         }
+    }
+
+    /// With Picture Style in RAW Files off, the default, a styled photo's DNG is an unstyled one's
+    /// byte for byte, with exactly its tags: no tag 700, and neither the signer nor the details are
+    /// told of a style in it. The copy keeps its style.
+    @Test(arguments: [false, true], [Set<PhotoFormat>([.raw]), [.raw, .heif]])
+    func withTheSettingOffTheDNGIsAnUnstyledOne(signs: Bool, formats: Set<PhotoFormat>) async throws {
+        let style = try PhotoSaverStyleTests.style()
+        let photo = DNGPreviewTests.Save.rawPhoto()
+        func save(_ style: PictureStyle?, stores: Bool) async throws
+            -> (raw: PhotoFile, details: PhotoDetails.File, signed: [PhotoFile], placed: Int)
+        {
+            let library = FakeLibrary()
+            let signer = LookSigner()
+            let developer = LookDeveloper(makesPreview: true)
+            var settings = Self.settings(formats, style: style, signs: signs, stores: stores)
+            settings.metadata.namesPictureStyle = true
+            let saved = try await Self.saver(developer: developer, signer: signer, library: library).save(photo, settings: settings)
+            return (
+                try #require(await Self.savedRAW(library)), try #require(saved.details?.rawFile), signer.log.recorded,
+                developer.log.recorded.count
+            )
+        }
+        let off = try await save(style, stores: false)
+        let unstyled = try await save(nil, stores: true)
+        #expect(off.raw.data == unstyled.raw.data)
+        #expect(off.placed == 0)
+        let tags = MetadataFileReader.read(off.raw.data, format: .raw).inventory.tags
+        #expect(tags == MetadataFileReader.read(unstyled.raw.data, format: .raw).inventory.tags)
+        #expect(!tags.contains { $0.tag == DNGLookSettings.tag })
+        #expect(!off.details.storesPictureStyle)
+        #expect(off.details == unstyled.details)
+        #expect(off.signed.allSatisfy { !$0.storesPictureStyle && $0.storedPictureStyleName == nil })
+        #expect(off.signed.compactMap(\.pictureStyle?.name) == (signs && formats.contains(.heif) ? [style.name] : []))
+        // On, the same photo holds it.
+        let on = try await save(style, stores: true)
+        #expect(Self.packets(on.raw).count == 1)
+        #expect(on.details.storesPictureStyle)
     }
 
     /// Without a RAW among the formats nothing is written.

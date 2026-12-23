@@ -32,7 +32,7 @@ It is off by default.
 ## The style's name {#name}
 
 **{ui:Picture Style Name}** is in [Details in Each Photo](settings:settings.details).
-{ui:With a picture style in use, the RAW file names the style, and so do the Content Credentials when Sign Each Photo is on. Off, they say only that a style was applied. A unique name can link your photos to each other.}
+{ui:Names the style in use in the Content Credentials when Sign Each Photo is on, and in the RAW file when Picture Style in RAW Files is on. Off, they say only that a style was applied. A unique name can link your photos to each other and to your device.}
 
 ## Presets {#presets}
 

@@ -874,3 +874,4 @@
 2 6 NopeAppUITests/testRenamingAndDeletingASwipedStyle 40e 40e
 8 5 NopeAppUITests/testTheIconsOfAStylesMenuHaveTheirWordsColors 48e 46e
 3 7 NopeAppUITests/testWithOnlyRAWASwipeChangesTheStyle 80e 80e
+3 7 NopeAppUITests/testWithOnlyRAWTheCameraHasNoStyles 80e 80e

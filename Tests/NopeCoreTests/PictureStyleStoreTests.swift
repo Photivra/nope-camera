@@ -202,8 +202,9 @@ struct PictureStyleStoreTests {
         #expect(model.saveSettings.pictureStyle == nil)
         var settings = model.saveSettings
         settings.chosenPictureStyle = style.id
-        // With only the RAW saved by an app that writes no style into it, no style applies; the
-        // choice is kept.
+        // With only the RAW saved by an app that can't write a style into it, no style applies,
+        // whatever the setting says; the choice is kept.
+        settings.storesPictureStyleInRAW = true
         #expect(!model.savesStyleInRAW)
         settings.setFormat(.raw, isSelected: true)
         settings.setFormat(.heif, isSelected: false)
@@ -231,7 +232,8 @@ struct PictureStyleStoreTests {
         let model = CameraModel(
             driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens),
             saver: DNGLookSaveTests.saver(library: library), sleep: { _ in })
-        #expect(model.savesStyleInRAW)
+        // Off by default: with RAW alone no style applies, though the saver could write it.
+        #expect(!model.savesStyleInRAW)
         let style = Self.style(try Self.table(), name: "A", number: 1)
         model.pictureStyles = PictureStyleLibrary(styles: [style], capacity: 1)
         var settings = model.saveSettings
@@ -240,13 +242,25 @@ struct PictureStyleStoreTests {
         settings.setFormat(.heif, isSelected: false)
         settings.setFormat(.jpeg, isSelected: false)
         model.saveSettings = settings
+        #expect(model.saveSettings.pictureStyle == nil)
+        #expect(model.saveSettings.chosenPictureStyle == style.id)
+        settings.storesPictureStyleInRAW = true
+        model.saveSettings = settings
+        #expect(model.savesStyleInRAW)
         #expect(model.saveSettings.pictureStyle == style)
+        // Off again: the choice is kept, and no style applies.
+        settings.storesPictureStyleInRAW = false
+        model.saveSettings = settings
+        #expect(!model.savesStyleInRAW)
+        #expect(model.saveSettings.pictureStyle == nil)
+        settings.storesPictureStyleInRAW = true
         settings.chosenPictureStyle = nil
         model.saveSettings = settings
         #expect(model.saveSettings.pictureStyle == nil)
         let viewer = CameraModel(
             driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens),
             saver: nil, sleep: { _ in })
+        viewer.saveSettings = settings
         #expect(!viewer.savesStyleInRAW)
     }
 
@@ -257,6 +271,8 @@ struct PictureStyleStoreTests {
         settings.setToneCurveWithStyles(true)
         settings.setAlsoSaveUnmodified(true)
         settings.setNamesPictureStyle(true)
+        settings.setStoresPictureStyleInRAW(true)
+        #expect(settings.save.storesPictureStyleInRAW)
         #expect(settings.save.chosenPictureStyle == id)
         #expect(settings.save.metadata.namesPictureStyle)
         #expect(settings.save.toneCurveWithStyles)
@@ -278,6 +294,26 @@ struct PictureStyleStoreTests {
         #expect(settings.save.showsPictureStyleName)
         // On is the default, so it isn't stored: settings saved before it existed read as on.
         #expect(try !String(decoding: JSONEncoder().encode(settings.save), as: UTF8.self).contains("ShowsPictureStyleName"))
+    }
+
+    /// Picture Style in RAW Files is off unless turned on, is kept, and goes with the encoded
+    /// settings, so presets keep it; settings and presets stored before it existed read as off.
+    @Test func pictureStyleInRAWFilesIsOffAndIsKept() throws {
+        let store = InMemorySettingsStore()
+        let settings = NopeSettings(store: store, configuration: .test)
+        #expect(!SaveSettings().storesPictureStyleInRAW)
+        #expect(!settings.save.storesPictureStyleInRAW)
+        // Off isn't stored, so these bytes are what an earlier version wrote.
+        let earlier = try JSONEncoder().encode(settings.save)
+        #expect(!String(decoding: earlier, as: UTF8.self).contains("InRAW"))
+        #expect(try !JSONDecoder().decode(SaveSettings.self, from: earlier).storesPictureStyleInRAW)
+        settings.setStoresPictureStyleInRAW(true)
+        #expect(NopeSettings(store: store, configuration: .test).save.storesPictureStyleInRAW)
+        let encoded = try JSONEncoder().encode(settings.save)
+        #expect(try JSONDecoder().decode(SaveSettings.self, from: encoded).storesPictureStyleInRAW)
+        settings.setStoresPictureStyleInRAW(false)
+        #expect(!settings.save.storesPictureStyleInRAW)
+        #expect(!NopeSettings(store: store, configuration: .test).save.storesPictureStyleInRAW)
     }
 
     /// Show Swipe Hint is on unless turned off, is kept, and goes with the encoded settings, so
