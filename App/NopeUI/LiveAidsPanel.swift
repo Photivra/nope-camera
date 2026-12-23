@@ -541,19 +541,11 @@ enum LiveReadoutText {
     static func exposureRow(_ reading: CameraStatsReading, frameRate: Int? = nil) -> Row {
         let angle = frameRate.flatMap { ShutterAngle.degrees(exposureDuration: reading.exposureDuration, frameRate: $0) }
         // "ISO" is the same in every launch language.
-        let values = [ControlText.shutter(reading.exposureDuration)] + (angle.map { [degrees($0)] } ?? []) + [
+        let values = [ControlText.shutter(reading.exposureDuration)] + (angle.map { [ControlText.angle($0)] } ?? []) + [
             "ISO " + ControlText.value(reading.iso, of: .iso),
             ControlText.value(reading.aperture, of: .aperture), name(of: reading.exposureMode),
         ]
         return Row(id: "exposure", name: string("Exposure", "Live readout line: shutter, ISO, aperture and how exposure is controlled now (Auto, Locked or Custom)."), value: joined(values))
-    }
-
-    /// A shutter angle, such as "180°" or "172.8°".
-    ///
-    /// - Parameter angle: The angle, in degrees.
-    static func degrees(_ angle: Double) -> String {
-        Measurement(value: angle, unit: UnitAngle.degrees)
-            .formatted(.measurement(width: .narrow, numberFormatStyle: .number.precision(.fractionLength(0...1))))
     }
 
     /// The exposure bias and the meter offset, such as "+0.3 EV / −0.7 EV".

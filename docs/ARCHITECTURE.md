@@ -1255,7 +1255,8 @@ headphones. A `VideoCaptureBackend` that also conforms to `SoundCaptureBackend` 
   has a log curve and `.preview` otherwise, and the caption says which (decision V19).
   `LumaSampler` reads 8-bit and 10-bit frames (`LumaFormat`).
 - **Readout and status line.** The readout adds the format, the timecode and the shutter angle
-  (`ShutterAngle`). The status line starts with the short format name, and `VideoPill`
+  (`ShutterAngle`), which Manual Controls show beside the shutter's value (`CameraModel.shutterAngle`).
+  The status line starts with the short format name, and `VideoPill`
   (`App/NopeUI/Logic/`), whose comment says how to add one, lists the settings that aren't at their
   defaults. The pills a recording fixes are dimmed while it runs.
 

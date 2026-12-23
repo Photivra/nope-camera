@@ -91,6 +91,34 @@ enum ControlText {
             .formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0...1))))
     }
 
+    /// The smallest shutter angle ``shortAngle(_:)`` rounds to whole degrees.
+    private static let smallestWholeAngle = 10.0
+
+    /// A shutter angle, such as "180°" or "172.8°".
+    ///
+    /// - Parameter degrees: The angle, in degrees.
+    static func angle(_ degrees: Double) -> String {
+        angle(degrees, fractionDigits: 0...1)
+    }
+
+    /// A shutter angle in at most three digits up to 999°, for a readout's small tile: "173°" for
+    /// 172.8°, and "0.7°" below 10°.
+    ///
+    /// - Parameter degrees: The angle, in degrees.
+    static func shortAngle(_ degrees: Double) -> String {
+        angle(degrees, fractionDigits: degrees < smallestWholeAngle ? 0...1 : 0...0)
+    }
+
+    /// An angle with a number of fraction digits.
+    ///
+    /// - Parameters:
+    ///   - degrees: The angle, in degrees.
+    ///   - fractionDigits: How many fraction digits may show.
+    private static func angle(_ degrees: Double, fractionDigits: ClosedRange<Int>) -> String {
+        Measurement(value: degrees, unit: UnitAngle.degrees)
+            .formatted(.measurement(width: .narrow, numberFormatStyle: .number.precision(.fractionLength(fractionDigits))))
+    }
+
     /// The relative focus position as a word: Near, Middle or Far. There is no distance.
     ///
     /// - Parameter position: The lens position, 0 (closest) to 1 (far).

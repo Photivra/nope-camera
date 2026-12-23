@@ -49,8 +49,8 @@ struct VideoReadoutTests {
     }
 
     @Test func anglesAreShownToATenth() {
-        #expect(LiveReadoutText.degrees(179.99) == "180°")
-        #expect(LiveReadoutText.degrees(172.8) == "172.8°")
+        #expect(ControlText.angle(179.99) == "180°")
+        #expect(ControlText.angle(172.8) == "172.8°")
     }
 
     @Test func theHistogramSaysWhatItMeasures() throws {
@@ -95,5 +95,74 @@ struct VideoReadoutTests {
         await model.send(.video(.startRecording))
         #expect(model.video.details?.timecode != nil)
         #expect(draws())
+    }
+
+    // MARK: - The shutter's angle in Manual Controls
+
+    /// A simulated camera in Video at 30 frames a second, with Manual Controls on and the shutter at
+    /// about 1/60 s.
+    private func manualModel() async -> CameraModel {
+        let option = VideoFormatOption(
+            format: .appleLogHEVC, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [30])
+        let model = CameraModel(
+            driveOptions: DriveConfig.options, timingOptions: TimingConfig.options,
+            backend: SimulatedCaptureBackend(
+                permission: .authorized, capabilities: DeviceCapabilities(lenses: [ReadoutWidthTests.wide]),
+                recordable: VideoCapabilities(options: [ReadoutWidthTests.wide.id: [option]]),
+                capturePreference: .bayerRAWWhereAvailable))
+        model.video.options = VideoConfig.options
+        await model.send(.start)
+        await model.send(.manual(.setEnabled(true)))
+        await model.send(.video(.setMode(.video)))
+        await model.send(.manual(.setValue(.shutter, 1.0 / 60)))
+        return model
+    }
+
+    @Test func aReadoutsAngleHasAtMostThreeDigits() {
+        #expect(ControlText.shortAngle(172.8) == "173°")
+        #expect(ControlText.shortAngle(180) == "180°")
+        #expect(ControlText.shortAngle(0.675) == "0.7°")
+        #expect(ControlText.shortAngle(9) == "9°")
+    }
+
+    @Test func onlyTheShutterHasAnAngle() async throws {
+        let model = await manualModel()
+        let angle = try #require(SlotValue.angle(for: .shutter, in: model))
+        #expect(abs(angle - 180) < 1)
+        for control in ManualControl.allCases where control != .shutter {
+            #expect(SlotValue.angle(for: control, in: model) == nil)
+        }
+        #expect(SlotValue.withAngle("1/60", angle: nil) == "1/60")
+        #expect(SlotValue.withAngle("1/60", angle: 180) == "1/60, 180°")
+        #expect(SlotValue.spoken(for: .shutter, in: model.manual, angle: angle).hasSuffix(ControlText.angle(angle)))
+    }
+
+    /// The readout, its dial and the list at the largest text sizes draw with the angle and without.
+    @Test func theManualControlsDrawWithTheAngle() async {
+        let model = await manualModel()
+        for mode in [CameraMode.video, .photo] {
+            await model.send(.video(.setMode(mode)))
+            for isOpen in [false, true] {
+                let readout = ControlReadout(model: model, control: .shutter, isOpen: isOpen) {}
+                #expect(ImageRenderer(content: readout).uiImage != nil)
+            }
+            #expect(ImageRenderer(content: ControlDial(model: model, control: .shutter).frame(width: 360)).uiImage != nil)
+            #expect(ImageRenderer(content: ControlRow(model: model, control: .shutter).frame(width: 360)).uiImage != nil)
+        }
+    }
+
+    /// The design's rule: the angle doesn't make the readout wider, so the row keeps its form.
+    @Test func theAngleKeepsTheReadoutsWidth() throws {
+        let value = SlotValue.widestText(for: .shutter, in: [ReadoutWidthTests.wide])
+        let widestAngle = ControlText.shortAngle(SlotValue.widestAngle)
+        func width(_ besideMode: String?, widest: String?) throws -> CGFloat {
+            let readout = ReadoutValue(
+                isManual: true, value: "1/60", widest: ReadoutText(value: value, besideMode: widest), besideMode: besideMode)
+            return try #require(ImageRenderer(content: readout.fixedSize()).uiImage).size.width
+        }
+        let plain = try width(nil, widest: nil)
+        for angle in [0.7, 90, 172.8, 360] {
+            #expect(try width(ControlText.shortAngle(angle), widest: widestAngle) == plain)
+        }
     }
 }
