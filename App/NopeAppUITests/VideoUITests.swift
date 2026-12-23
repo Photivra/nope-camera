@@ -33,6 +33,8 @@ extension NopeAppUITests {
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.descendants(matching: .any)["settings.video.formatLine"].appears(timeout: 5))
         try app.performCompleteAccessibilityAudit { _ in false }
+        // Video's own page is above the Settings list, which has Done.
+        app.navigationBars.buttons.firstMatch.tap()
         app.buttons["Done"].tap()
         XCTAssertTrue(record.appears(timeout: 5))
 
@@ -81,6 +83,9 @@ extension NopeAppUITests {
         drive.tap()
         XCTAssertTrue(find.waitForNonExistence(timeout: 5))
         try app.performCompleteAccessibilityAudit { _ in false }
+        // Back to Video, then to the Settings list, which has Done.
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(recordTo.appears(timeout: 5))
         app.navigationBars.buttons.firstMatch.tap()
         app.buttons["Done"].tap()
 
