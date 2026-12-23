@@ -68,6 +68,10 @@ extension CameraModel {
         case .setFocusRange(let range): await setFocusRange(range, inbox: inbox)
         case .setPhotoSize(let size): await setPhotoSize(size, settings: settings, inbox: inbox)
         case .applyPreset(let choice): await applyPreset(choice, presets: presets, inbox: inbox)
+        case .startRecording(let seconds): await startRecording(delaySeconds: seconds, inbox: inbox)
+        case .stopRecording: await stopRecording(inbox: inbox)
+        case .setCameraMode(let mode): await setCameraMode(mode, inbox: inbox)
+        case .setSound(let isOn): setSound(isOn)
         }
     }
 
@@ -137,6 +141,7 @@ extension CameraModel {
     ///   lens, or is busy and would have to switch (``ShortcutOutcome/busy``), otherwise `nil`.
     private func prepareCamera(lens request: ShortcutLens?, inbox: ShortcutInbox) async -> ShortcutOutcome? {
         if let problem = await cameraProblem(inbox: inbox) { return .cameraUnavailable(problem) }
+        if let refusal = photoRefusalInVideo { return refusal }
         guard let request else { return nil }
         guard let lens = capabilities.flatMap({ request.lens(in: $0.lenses, display: display) }) else { return .lensUnavailable }
         guard selectedLensID != lens.id else { return nil }
@@ -547,6 +552,7 @@ extension CameraModel {
     /// - Returns: How it ended.
     private func startInterval(_ series: IntervalShortcut, inbox: ShortcutInbox) async -> ShortcutOutcome {
         if let problem = await cameraProblem(inbox: inbox) { return .cameraUnavailable(problem) }
+        if let refusal = photoRefusalInVideo { return refusal }
         guard canCapture, !isRunningSeries else { return .busy }
         guard intervalBlocker != .astroIsOn else { return .intervalBlockedByAstro }
         let settings = series.settings(over: manual.interval)

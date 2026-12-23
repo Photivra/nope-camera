@@ -660,6 +660,7 @@ public final class CameraModel {
             await setDistortionCorrection(isOn)
         case .setInForeground(let isInForeground):
             setInForeground(isInForeground)
+            if isInForeground { await askDeferredMicrophoneQuestion() }
             // Privacy: the previews don't outlast the visit, and the viewer closes
             // (docs/PRIVACY.md; BUILD-SPEC.md, decision V7).
             if !isInForeground {

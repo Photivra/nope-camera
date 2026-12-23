@@ -20,7 +20,8 @@ public enum AssistantAskLevel: String, CaseIterable, Sendable {
 ///
 /// Stability: stable since 1.2.
 public enum AssistantActionKind: Sendable {
-    /// Takes photos: Take Photo, Take Bracket, Start Interval Shooting.
+    /// Takes photos or records video: Take Photo, Take Bracket, Start Interval Shooting, Start
+    /// Recording.
     case takesPhotos
     /// Changes something: every other gated action.
     case changes
@@ -83,6 +84,16 @@ public enum AssistantAction: String, CaseIterable, Sendable {
     case applyPreset
     /// Choose Picture Style (issue #362).
     case choosePictureStyle
+    /// Start Recording (issue #22).
+    case startRecording
+    /// Stop Recording.
+    case stopRecording
+    /// Set Camera Mode.
+    case setCameraMode
+    /// Set Sound.
+    case setSound
+    /// Turn a Video Setting On or Off.
+    case setVideoSwitch
     /// Open the Camera, also the Open Camera control.
     case openCamera
     /// Open Assistant Access: opens Settings at the page.
@@ -95,9 +106,10 @@ public enum AssistantAction: String, CaseIterable, Sendable {
     /// The action's kind.
     public var kind: AssistantActionKind {
         switch self {
-        case .takePhoto, .takeBracket, .startInterval: .takesPhotos
+        case .takePhoto, .takeBracket, .startInterval, .startRecording: .takesPhotos
         case .stopInterval, .switchLens, .turnOnLight, .turnOffLight, .setNightMode, .setFocusRange, .setPhotoSize,
-            .setFastShutter, .setFocusOnFaces, .applyPreset, .choosePictureStyle:
+            .setFastShutter, .setFocusOnFaces, .applyPreset, .choosePictureStyle, .stopRecording, .setCameraMode,
+            .setSound, .setVideoSwitch:
             .changes
         case .openCamera, .openAssistantAccess: .opensScreen
         case .nightModeControl, .liveActivityStop: .pressedByPerson

@@ -39,25 +39,42 @@ public enum ShortcutRequest: Equatable, Sendable {
     /// Apply a settings preset (issue #72), as tapping it in the Presets list does.
     case applyPreset(PresetChoice)
 
+    /// Start a recording, after an optional delay in seconds, as the record button does (issue
+    /// #22). It never changes the mode. Create the value with ``PhotoShortcut``'s limits
+    /// (``PhotoShortcut/delaySeconds``).
+    case startRecording(delaySeconds: Int)
+
+    /// Stop the recording, as the record button does.
+    case stopRecording
+
+    /// Change between Photo and Video, as the camera's button does.
+    case setCameraMode(CameraMode)
+
+    /// Tell the camera that Sound was set from outside the app, so it doesn't raise the
+    /// microphone alert. The caller stores the setting (``NopeSettings/setRecordsSound(_:)``).
+    case setSound(isOn: Bool)
+
     /// What the request ends with when no camera screen is open to take it, or `nil` when it
     /// waits for one (``ShortcutInbox/startTimeoutSeconds``).
     ///
     /// Turning the light off and stopping a series don't need the camera: without a camera
     /// screen, the camera isn't running, so the light is already off and no series runs
     /// (AGENTS.md, "Battery": the light turns off and the session stops when the camera screen
-    /// isn't in use). Their intents therefore run without opening the app.
+    /// isn't in use). Stopping a recording and setting Sound are the same. Their intents therefore run without opening the app.
     public var outcomeWithoutCameraScreen: ShortcutOutcome? {
         switch self {
         case .setLight(isOn: false): .lightOff
         case .stopInterval: .noIntervalRunning
+        case .stopRecording: .noRecording
+        case .setSound(let isOn): .soundSet(isOn: isOn)
         case .takePhoto, .takeBracket, .selectLens, .setLight(isOn: true), .startInterval, .setFocusRange,
-            .setPhotoSize, .applyPreset:
+            .setPhotoSize, .applyPreset, .startRecording, .setCameraMode:
             nil
         }
     }
 
-    /// Whether the request ends at once, without waiting for the camera or a photo: turning
-    /// the light off and stopping a series. A ``ShortcutInbox`` hands it to the camera screen
+    /// Whether the request doesn't wait for the camera or a photo: turning the light off, stopping
+    /// a series or a recording, and setting Sound. A ``ShortcutInbox`` hands it to the camera screen
     /// even while another request is being performed, so stopping never waits behind a
     /// countdown or a slow camera start.
     public var isInstant: Bool {
@@ -572,6 +589,63 @@ public enum ShortcutOutcome: Equatable, Sendable {
 
     /// The preset asked for no longer exists or can't be read. Say so; nothing changed.
     case presetUnavailable
+
+    /// A recording started. Say so.
+    case recordingStarted
+
+    /// The self-timer started, with a delay over ``PhotoShortcut/longestDelayAnsweredAfterPhoto``,
+    /// so the request is answered now and the recording starts when it ends. Say that the timer
+    /// started; claim nothing about the recording.
+    case recordingTimerStarted(seconds: Int)
+
+    /// The recording didn't start. Say why for full storage and a drive that isn't connected, and
+    /// otherwise that the app shows why.
+    case recordingNotStarted(RecordingError)
+
+    /// The countdown before a recording was cancelled, on the device or by Stop Recording. Say
+    /// that nothing was recorded.
+    case recordingCancelled
+
+    /// A recording was asked for while one runs. Say so; it goes on.
+    case alreadyRecording
+
+    /// Nothing was recording, so nothing was stopped. Say so.
+    case noRecording
+
+    /// The recording stopped and was saved. Say whether it is signed when signing was on.
+    /// `lacksMicrophone` is `true` when it has no sound only because the app may not use the
+    /// microphone: say so, and to open the app to allow it.
+    case videoSaved(RecordingSignature, lacksMicrophone: Bool)
+
+    /// The recording stopped and wasn't saved. Say so, and that the app shows why.
+    case videoNotSaved(RecordingError)
+
+    /// The recording is still being finished and saved. Say so; claim nothing about the save.
+    case videoStillSaving
+
+    /// This device can't record video. Say so.
+    case videoUnavailable
+
+    /// The camera is in Photo, so no recording started. Say so, and to switch to Video first.
+    case cameraIsInPhoto
+
+    /// The camera is in Video, so no photo was taken. Say so, and to switch to Photo first.
+    case cameraIsInVideo
+
+    /// The person set the camera to Photo Only (string VT92). Say so, and where to change it.
+    case cameraIsPhotoOnly
+
+    /// The person set the camera to Video Only (string VT91). Say so, and where to change it.
+    case cameraIsVideoOnly
+
+    /// The camera is in this mode now. Say which.
+    case cameraModeSet(CameraMode)
+
+    /// A recording runs, so the mode didn't change. Say to stop recording first.
+    case cameraModeLockedByRecording
+
+    /// Sound is on or off for the next recording. Say which.
+    case soundSet(isOn: Bool)
 }
 
 /// Why the camera couldn't take a photo for a ``ShortcutRequest``.

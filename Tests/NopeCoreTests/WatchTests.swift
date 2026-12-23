@@ -265,7 +265,10 @@ struct WatchTests {
         .savedSome(saved: 1, total: 2), .cameraUnavailable(.needsPermission), .cameraUnavailable(.permissionDenied),
         .cameraUnavailable(.noCamera), .cameraUnavailable(.notRunning),
         .presetApplied(PresetApplyResult(choice: .factoryDefaults, name: nil, isApplied: true, notices: [])),
-        .presetUnavailable,
+        .presetUnavailable, .recordingStarted, .recordingTimerStarted(seconds: 20), .recordingNotStarted(.storageFull), .recordingCancelled,
+        .alreadyRecording, .noRecording, .videoSaved(.signed, lacksMicrophone: false), .videoNotSaved(.saveFailed),
+        .videoStillSaving, .videoUnavailable, .cameraIsInPhoto, .cameraIsInVideo, .cameraIsPhotoOnly, .cameraIsVideoOnly,
+        .cameraModeSet(.video), .cameraModeLockedByRecording, .soundSet(isOn: true),
     ]
 
     /// The watch's result for an outcome, written out case by case with no default.
@@ -289,8 +292,13 @@ struct WatchTests {
         case .timerStarted, .lensUnavailable, .lensSelected, .lightOn, .lightOff, .noLight, .lightUnavailable,
             .intervalStarted, .intervalBlockedByAstro, .intervalNotShorterThanTime, .intervalStopped, .noIntervalRunning,
             .focusRangeSet, .focusRangeUnavailable, .photoSizeSet, .noPhotoSizeChoice, .bracketUnavailable,
-            .focusBracketUnavailable, .focusBracketStopped, .focusBracketBlockedByAstro, .presetApplied, .presetUnavailable:
+            .focusBracketUnavailable, .focusBracketStopped, .focusBracketBlockedByAstro, .presetApplied, .presetUnavailable,
+            .recordingStarted, .recordingTimerStarted, .recordingNotStarted, .recordingCancelled, .alreadyRecording,
+            .noRecording, .videoSaved, .videoNotSaved, .videoStillSaving, .videoUnavailable, .cameraIsInPhoto,
+            .cameraIsPhotoOnly, .cameraModeSet, .cameraModeLockedByRecording, .soundSet:
             .notSaved
+        // The camera changed to Video after the watch last heard.
+        case .cameraIsInVideo, .cameraIsVideoOnly: .notTaken(.notRunning)
         }
     }
 

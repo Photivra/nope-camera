@@ -19,6 +19,7 @@ extension CameraModel {
         case .starting: return .unavailable(.notRunning)
         case .ready: break
         }
+        if video.isOn { return watchVideoStatus }
         if let seconds = drive.countdown.remainingSeconds { return .countingDown(secondsLeft: seconds) }
         if let burst = drive.burstProgress {
             return burst.isSaving ? .burstSaving(count: burst.taken) : .burstRunning(count: burst.taken)
@@ -26,6 +27,23 @@ extension CameraModel {
         if isTakingPhoto || isRunningSeries { return .busy }
         guard canCapture else { return .unavailable(.notRunning) }
         return isWatchBurstMode ? .burstReady : .ready
+    }
+
+    /// What the camera is doing in Video, as the watch shows it. The phone's Night Mode isn't known
+    /// here; ``WatchCommandServer/status`` adds it.
+    private var watchVideoStatus: WatchStatus {
+        if let seconds = drive.countdown.remainingSeconds { return .countingDownToRecording(secondsLeft: seconds) }
+        switch video.state {
+        case .starting: return .startingRecording
+        case .recording:
+            // Drives are group VX (issue #251): until they are read, no recording has one
+            // (``VideoModel/plan(for:)``).
+            return .recording(WatchRecording(isOnDrive: false, isNightMode: false))
+        case .stopping, .saving: return .savingVideo
+        case .idle, .saved, .failed: break
+        }
+        guard canStartRecording else { return .unavailable(.notRunning) }
+        return .videoReady(WatchVideoReady(recordsSound: video.recordsSound, isTimeLapse: video.settings.isTimeLapse))
     }
 
     /// Whether a Start Burst from the watch starts a burst: the drive mode is Burst and the astro
@@ -107,7 +125,10 @@ extension WatchResult {
         case .saved(let isSigned): !isSigned
         case .savedSeveral(let allSigned): !allSigned
         case .savedBurst(let summary): !summary.allSigned
-        case .notSaved, .savedSome, .notConfirmed, .notInBurst, .cancelled, .busy, .notTaken, .notUnderstood: false
+        case .savedVideo(let summary): !summary.isSigned
+        case .notSaved, .savedSome, .notConfirmed, .notInBurst, .cancelled, .busy, .notTaken, .recordingStopped,
+            .notRecorded, .recordingCancelled, .notUnderstood:
+            false
         }
     }
 
@@ -132,7 +153,10 @@ extension WatchResult {
             .intervalStarted, .intervalBlockedByAstro, .intervalNotShorterThanTime, .intervalStopped, .noIntervalRunning,
             .bracketUnavailable, .focusBracketUnavailable, .focusBracketStopped, .focusBracketBlockedByAstro,
             .focusRangeSet,
-            .focusRangeUnavailable, .photoSizeSet, .noPhotoSizeChoice, .presetApplied, .presetUnavailable, .timerStarted:
+            .focusRangeUnavailable, .photoSizeSet, .noPhotoSizeChoice, .presetApplied, .presetUnavailable, .timerStarted,
+            .recordingStarted, .recordingTimerStarted, .recordingNotStarted, .recordingCancelled, .alreadyRecording,
+            .noRecording, .videoSaved, .videoNotSaved, .videoStillSaving, .videoUnavailable, .cameraIsInPhoto,
+            .cameraIsPhotoOnly, .cameraModeSet, .cameraModeLockedByRecording, .soundSet:
             self = .notSaved
         case .cancelled: self = .cancelled
         // Refused at zero: "The camera was busy", true in each case that refuses the shot
@@ -140,6 +164,8 @@ extension WatchResult {
         case .busy, .busyWithEarlierRequest, .lensBusy, .timerFinishedWithoutPhoto: self = .busy
         case .photoNotConfirmed: self = .notConfirmed
         case .cameraUnavailable(let reason): self = .notTaken(WatchCameraProblem(reason))
+        // The camera changed to Video after the watch last heard; the status line says so.
+        case .cameraIsInVideo, .cameraIsVideoOnly: self = .notTaken(.notRunning)
         }
     }
 
@@ -151,6 +177,8 @@ extension WatchResult {
         switch status {
         case .ready, .burstReady: return nil
         case .countingDown, .countingDownToBurst, .burstRunning, .burstSaving, .busy: self = .busy
+        case .videoReady, .countingDownToRecording, .startingRecording, .recording, .savingVideo:
+            self = .notTaken(.notRunning)
         case .unavailable(let problem): self = .notTaken(problem)
         }
     }
@@ -163,7 +191,8 @@ extension WatchResult {
     init?(refusingBurst status: WatchStatus) {
         switch status {
         case .burstReady: return nil
-        case .ready: self = .notInBurst
+        case .ready, .videoReady, .countingDownToRecording, .startingRecording, .recording, .savingVideo:
+            self = .notInBurst
         case .unavailable(let problem): self = .notTaken(problem)
         default: self = .busy
         }
