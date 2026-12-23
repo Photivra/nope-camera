@@ -1,3 +1,4 @@
+import Foundation
 import NopeCore
 
 /// How to configure the session to record, as plain values: everything decided before the
@@ -70,15 +71,17 @@ protocol VideoHardware: Sendable {
     ///   is refused: nothing is recorded otherwise than asked for.
     func configureVideo(_ configuration: VideoSessionConfiguration) async throws(CaptureError)
 
-    /// Starts recording to a new temporary file; returns once the file is being written.
+    /// Starts recording to a new file; returns once the file is being written.
     ///
     /// The end arrives as `CaptureEvent.recordingFinished` or `.recordingFailed`, however the
     /// recording ends.
     ///
-    /// - Parameter metadata: The items to write into the file.
+    /// - Parameters:
+    ///   - metadata: The items to write into the file.
+    ///   - file: Where to write, or `nil` for a new temporary file.
     /// - Throws: `RecordingError.notRunning` when the session isn't configured for video, or
     ///   `RecordingError.storageFull` or `.startFailed` when no file was started.
-    func startRecording(metadata: [MovieMetadataItem]) async throws(RecordingError)
+    func startRecording(metadata: [MovieMetadataItem], to file: URL?) async throws(RecordingError)
 
     /// Asks the recording to end. Does nothing when none is in progress.
     func stopRecording() async
@@ -124,14 +127,17 @@ extension AVFoundationCaptureBackend: VideoCaptureBackend {
         videoSessionDidStart()
     }
 
-    /// Starts recording to a temporary file.
+    /// Starts recording to a file.
     ///
-    /// - Parameter metadata: The items to write into the file.
+    /// - Parameters:
+    ///   - metadata: The items to write into the file.
+    ///   - file: Where to write, on an external drive the app has access to, or `nil` for a
+    ///     temporary file of the app's own.
     /// - Throws: `RecordingError.notRunning` unless ``startVideoSession(_:)`` succeeded last, or
     ///   the hardware's error.
-    public func startRecording(metadata: [MovieMetadataItem]) async throws(RecordingError) {
+    public func startRecording(metadata: [MovieMetadataItem], to file: URL?) async throws(RecordingError) {
         guard isVideoSession, let videoHardware else { throw .notRunning }
-        try await videoHardware.startRecording(metadata: metadata)
+        try await videoHardware.startRecording(metadata: metadata, to: file)
     }
 
     /// Asks the recording to end; the file arrives as an event.

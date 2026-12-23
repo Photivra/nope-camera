@@ -307,6 +307,14 @@
     "title": "Headphone Monitoring",
     "place": "Camera › Video"
   },
+  "settings.video.recordTo": {
+    "title": "Record To",
+    "place": "Camera › Video"
+  },
+  "settings.video.clipNames": {
+    "title": "Clip Names",
+    "place": "Camera › Video"
+  },
   "settings.video.timeLapse": {
     "title": "Time-lapse",
     "place": "Camera › Video"

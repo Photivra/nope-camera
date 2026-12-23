@@ -13,9 +13,14 @@ struct SystemMovieRewriterTests {
     static let rewriter = SystemMovieRewriter(
         brand: NopeBrand(fullName: "A", signerName: "B", certificateName: "C", softwareName: "D", logSubsystem: "test.movies"))
 
+    /// A place for a new movie.
+    static func newFile() -> URL {
+        FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).mov")
+    }
+
     /// Writes a one-second HEVC movie with these items, and returns its file.
     static func movie(_ items: [MovieMetadataItem]) async throws -> URL {
-        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).mov")
+        let url = newFile()
         let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
         writer.metadata = MovieMetadataMapping.items(items)
         let input = AVAssetWriterInput(
@@ -61,8 +66,9 @@ struct SystemMovieRewriterTests {
         defer { try? FileManager.default.removeItem(at: source) }
         let named = ["mdta:com.apple.quicktime.model", "mdta:com.apple.quicktime.author"]
         for (items, keys) in [(Set<MetadataItem>(), []), ([.cameraMakeAndModel, .nameAndCopyright], named)] {
-            let copy = try await Self.rewriter.rewrite(source, as: Mapping.rewrite(items))
-            defer { TemporaryFiles.app.release(copy) }
+            let copy = Self.newFile()
+            defer { try? FileManager.default.removeItem(at: copy) }
+            try await Self.rewriter.rewrite(source, to: copy, as: Mapping.rewrite(items))
             let inventory = MovieInventory(reading: try MovieFile(url: copy))
             #expect(inventory.problems.isEmpty)
             #expect(inventory.tracks.map(\.handler) == ["vide"])
@@ -76,8 +82,9 @@ struct SystemMovieRewriterTests {
         let source = try await Self.movie([])
         defer { try? FileManager.default.removeItem(at: source) }
         let timecode = MovieTimecode(frameNumber: 108_005, frameRate: 30)
-        let copy = try await Self.rewriter.rewrite(source, as: Mapping.rewrite([], timecode: timecode))
-        defer { TemporaryFiles.app.release(copy) }
+        let copy = Self.newFile()
+        defer { try? FileManager.default.removeItem(at: copy) }
+        try await Self.rewriter.rewrite(source, to: copy, as: Mapping.rewrite([], timecode: timecode))
         let inventory = MovieInventory(reading: try MovieFile(url: copy))
         #expect(inventory.problems.isEmpty)
         #expect(inventory.tracks.map(\.handler).sorted() == ["tmcd", "vide"])
@@ -87,10 +94,12 @@ struct SystemMovieRewriterTests {
     }
 
     @Test func aFileThatIsNoMovieIsNotCopied() async throws {
-        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).mov")
+        let (url, copy) = (Self.newFile(), Self.newFile())
         try Data("not a movie".utf8).write(to: url)
         defer { try? FileManager.default.removeItem(at: url) }
-        await #expect(throws: RecordingError.saveFailed) { try await Self.rewriter.rewrite(url, as: Mapping.rewrite([])) }
+        await #expect(throws: RecordingError.saveFailed) {
+            try await Self.rewriter.rewrite(url, to: copy, as: Mapping.rewrite([]))
+        }
     }
 
     @Test func aFullDiskIsSaid() {

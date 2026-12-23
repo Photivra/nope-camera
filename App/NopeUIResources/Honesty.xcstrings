@@ -404,6 +404,36 @@
       "comment" : "Processing note and photo details: the lens lets the app turn off the camera's geometric distortion correction, which reshapes the picture, and the person turned on the Distortion Correction setting, so the app asked for the correction. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"Distortion Correction\" is the setting's name. Must not claim more than the English: the app asks for the correction, the camera applies it. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
+    "Drive not connected. Connect it, or choose This iPhone in Record To." : {
+      "comment" : "Sentence under \"Nothing Recorded\", and in Settings under the chosen drive: the external drive chosen for videos isn't connected (issue #251, string VT30). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Drive not connected. Connect it, or choose This iPad in Record To."
+                }
+              },
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Drive not connected. Connect it, or choose This iPhone in Record To."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Drive not connected. Connect it, or choose This Device in Record To."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Each frame is a separate single-frame photo. Nothing is merged." : {
       "comment" : "Explains exposure bracketing. Must not claim more than the English: the photos are never combined.",
       "extractionState" : "manual"
@@ -958,6 +988,10 @@
       "comment" : "Sentence under \"Video Not Saved\": the person hasn't allowed the app to add to their photo library (issue #22). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.",
       "extractionState" : "manual"
     },
+    "Photivra Nope Camera isn't allowed to use drives. You can allow it in the Settings app." : {
+      "comment" : "In Settings under Record To, and under \"Nothing Recorded\" on the camera: the person hasn't allowed the app to use external drives (issue #251, string VT69). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.",
+      "extractionState" : "manual"
+    },
     "Photos couldn't add it." : {
       "comment" : "Sentence under \"Video Not Saved\": the photo library reported an error while adding the video (issue #22). Photos is the name of the iOS app.",
       "extractionState" : "manual"
@@ -971,7 +1005,7 @@
       "extractionState" : "manual"
     },
     "Recording Stopped" : {
-      "comment" : "Title of the banner on the camera when a video recording ended without the person stopping it (issue #22). Sentences under it say why and that what was recorded is saved.",
+      "comment" : "Title of the banner on the camera when a video recording ended without the person stopping it (issue #22). Sentences under it say why and what became of the recording.",
       "extractionState" : "manual"
     },
     "Removes the photos Photivra Nope Camera no longer holds from Last Photo. They stay in Photos." : {
@@ -1728,12 +1762,76 @@
       "comment" : "Sentence under \"Recording Stopped\": the iPhone or iPad became too hot (issue #22, string VT21).",
       "extractionState" : "manual"
     },
-    "The drive isn't connected." : {
-      "comment" : "Sentence under \"Nothing Recorded\": the external drive chosen for recordings isn't connected (issue #22).",
+    "The drive is full. Free up space on it, or choose This iPhone in Record To." : {
+      "comment" : "Sentence under \"Video Not Saved\": the external drive has no room for a video (issue #251). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad. Draft for the Honesty review.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The drive is full. Free up space on it, or choose This iPad in Record To."
+                }
+              },
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The drive is full. Free up space on it, or choose This iPhone in Record To."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The drive is full. Free up space on it, or choose This Device in Record To."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The drive is full. What was recorded is saved. Free up space on it to record again." : {
+      "comment" : "Sentence under \"Recording Stopped\": the external drive ran out of room during the recording (issue #251). Draft for the Honesty review.",
       "extractionState" : "manual"
+    },
+    "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This iPhone in Record To." : {
+      "comment" : "Sentence under \"Recording Stopped\": the external drive was disconnected during a recording or before the video was finished, so the app can't say whether the file on it is complete (issue #251, string VT23). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad. Honesty wording: never say that the video is saved. Draft for the Honesty review.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This iPad in Record To."
+                }
+              },
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This iPhone in Record To."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This Device in Record To."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "The drive was removed. What was recorded is on the drive." : {
       "comment" : "Sentence under \"Recording Stopped\": the external drive the video was recorded to was disconnected (issue #22, string VT23).",
+      "extractionState" : "manual"
+    },
+    "The file couldn't get its clip name. It has the name the device gave it." : {
+      "comment" : "Shown after a video was saved to an external drive, when iOS refused the name chosen under Clip Names (issue #251). Never show the file's name. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "The files don't record the exposure." : {
@@ -1982,6 +2080,18 @@
       "comment" : "Announced by VoiceOver when a video was added to Photos with a Content Credentials signature (issue #22, string VT25). Honesty wording: says only that it was saved and signed.",
       "extractionState" : "manual"
     },
+    "Video saved to %@ and signed." : {
+      "comment" : "Announced by VoiceOver when a video was saved to an external drive with a Content Credentials signature (issue #251, string VT31). The value is the drive's name. Honesty wording: says only that it was saved and signed. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "Video saved to %@." : {
+      "comment" : "Announced by VoiceOver when a video was saved to an external drive (issue #251, string VT31). The value is the drive's name. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "Video Saved Under Another Name" : {
+      "comment" : "Title of the banner on the camera when a video was saved to an external drive, but the file couldn't get the name chosen under Clip Names (issue #251). A sentence under it says so. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "Video Saved Without Timecode" : {
       "comment" : "Title of the banner on the camera when a video was saved but its timecode couldn't be added (issue #22). A sentence under it says so. Draft for the Honesty review.",
       "extractionState" : "manual"
@@ -1992,6 +2102,10 @@
     },
     "Video saved." : {
       "comment" : "Announced by VoiceOver when a video was added to Photos (issue #22, string VT24).",
+      "extractionState" : "manual"
+    },
+    "Videos recorded to a drive are saved only there, not in Photos. Keep the drive connected until the video is saved." : {
+      "comment" : "Explains Record To in the video settings (issue #251, decision V7). Photos is the name of the iOS app. Must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Viewer status: Not signed" : {

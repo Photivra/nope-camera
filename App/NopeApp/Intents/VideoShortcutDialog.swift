@@ -15,7 +15,7 @@ enum VideoShortcutDialog {
             LocalizedStringResource(
                 "Timer started, \(seconds) seconds. nope. starts recording when it ends.", table: "Honesty",
                 comment: "Siri's answer when a video was asked for with a delay longer than Siri waits: the self-timer started. The number is the delay in seconds, more than 10. Draft for the Honesty review. Must not claim more than the English: nothing is recorded yet.")
-        case .recordingNotStarted(.storageFull):
+        case .recordingNotStarted(.storageFull), .recordingNotStarted(.driveFull):
             LocalizedStringResource(
                 "Storage is full.", comment: "Siri's answer when nope. can't record a video because the device or drive has no room.")
         case .recordingNotStarted(.driveNotConnected):
@@ -102,10 +102,10 @@ enum VideoShortcutDialog {
     /// - Returns: The sentence.
     private static func saved(_ signature: RecordingSignature, lacksMicrophone: Bool) -> LocalizedStringResource {
         switch (signature, lacksMicrophone) {
-        case (.failed, _):
+        case (.failed, _), (.noRoom, _):
             LocalizedStringResource(
                 "Video saved, not signed.", table: "Honesty",
-                comment: "Siri's answer after a video was saved without a signature although signing is on: signing failed (issue #22, string VT80). Must not claim more than the English.")
+                comment: "Siri's answer after a video was saved without a signature although signing is on: signing failed, or there was no room for the signed copy (issue #22, string VT80). Must not claim more than the English.")
         case (_, true):
             LocalizedStringResource(
                 "Video saved, no sound. Open the app to allow the microphone.", table: "Honesty",

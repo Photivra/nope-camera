@@ -554,7 +554,7 @@ struct CameraReadyView: View {
         .onChange(of: presentsOwnSheet) { _, isPresenting in presentsSheet(isPresenting) }
         // Keep Screen On is used only while no sheet is over the camera (SeriesScreen).
         .preference(key: CameraCoveredPreference.self, value: presentsOwnSheet)
-        .modifier(RecordingFeedback(state: model.video.state))
+        .modifier(RecordingFeedback(state: model.video.state, place: model.video.place))
         .task { await recordCaptureResults() }
         .task(id: model.pendingPhoto?.number) { await announceSlowSave() }
         // A failed photo goes with its message, whichever way the message closes (decision 9).

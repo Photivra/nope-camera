@@ -183,15 +183,19 @@ struct VideoControlsTests {
     func everyFailureHasABanner(error: RecordingError) throws {
         let notice = try #require(RecordingNotice(.failed(error, nil)))
         #expect(notice.severity == .failure)
-        #expect(["Nothing Recorded", "Video Not Saved"].contains(notice.title))
+        #expect(["Nothing Recorded", "Video Not Saved", "Recording Stopped"].contains(notice.title))
         #expect(!notice.sentence.isEmpty)
     }
 
     @Test func aFailureThatHappensAfterRecordingSaysNotSaved() {
-        for error in [RecordingError.metadataNotAllowed, .photosAccessDenied, .saveFailed, .recordingFailed, .savingUnavailable] {
+        for error in [
+            RecordingError.metadataNotAllowed, .photosAccessDenied, .saveFailed, .recordingFailed, .savingUnavailable, .driveFull,
+        ] {
             #expect(VideoText.title(for: error) == "Video Not Saved")
         }
-        for error in [RecordingError.notRunning, .noFormat, .driveNotConnected, .storageFull, .startFailed] {
+        for error in [
+            RecordingError.notRunning, .noFormat, .driveNotConnected, .driveAccessDenied, .storageFull, .startFailed,
+        ] {
             #expect(VideoText.title(for: error) == "Nothing Recorded")
         }
     }

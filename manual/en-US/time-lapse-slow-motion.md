@@ -18,7 +18,7 @@ tests: TimeLapseTests, TimeLapseWriterTests, VideoPlanTests, VideoControlsTests
 1. Open [Time-lapse](settings:settings.video.timeLapse) in Settings and turn it on.
 2. Choose the **{ui:Time-lapse: Interval}**, the time between two frames, and the
    **{ui:Time-lapse: Playback}**, the frames that play each second.
-3. In Video, press the record button, which now shows a small clock. The line on the camera starts with
+3. In Video, press the record button, which now shows a small clock. The line on the camera then says
    “Time-lapse”.
 4. Press it again to stop.
 

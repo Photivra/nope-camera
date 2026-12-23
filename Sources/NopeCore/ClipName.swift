@@ -92,7 +92,11 @@ extension VideoSettings {
     }
 
     /// Moves on to the next take, after a recording named by scene and take was saved.
-    public mutating func advanceClipTake() {
+    ///
+    /// - Parameter name: The name the recording was saved with (``SavedRecordingPlace/savedClipName``).
+    ///   Nothing changes for `nil`, or when the scene or take was changed meanwhile.
+    public mutating func advanceClipTake(after name: String?) {
+        guard name == nextClipName else { return }
         clipTake = min(clipTake + 1, Self.clipTakeRange.upperBound)
     }
 }

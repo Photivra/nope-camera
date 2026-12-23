@@ -47,7 +47,13 @@ extension CameraModel {
 
     /// The seconds there is room for before a recording starts, or `nil` when unknown.
     private var estimatedRecordingSeconds: Double? {
-        guard let rate = video.plan?.estimatedBytesPerSecond, let free = deviceStatus.availableStorageBytes else { return nil }
+        let bytes: Int64? =
+            switch video.place {
+            case .device: deviceStatus.availableStorageBytes
+            case .drive(let drive): drive.freeBytes
+            case .missingDrive: nil
+            }
+        guard let rate = video.plan?.estimatedBytesPerSecond, let free = bytes else { return nil }
         return RecordingTimeLeft.seconds(
             freeBytes: free, reservedBytes: 0, recordedBytes: 0, bytesPerSecond: rate, isSigned: saveSettings.metadata.signsPhotos)
     }
@@ -74,6 +80,8 @@ extension CameraModel {
             await startRecording()
         case .stopRecording:
             await video.requestStop(.person)
+        case .findDrives:
+            await findDrives()
         case .clearClipping:
             video.sound.clearClipping()
         case .findMicrophones:
@@ -164,6 +172,8 @@ extension CameraModel {
     func discoverVideo() async {
         guard video.options != nil, let backend = video.backend else { return }
         video.capabilities = await backend.videoCapabilities()
+        // Before the first plan, so a remembered drive is there for it.
+        await video.readDrives()
         // The mode was chosen before the camera was read (it is remembered between launches): a
         // device that can't record stays in Photo.
         video.mode = video.isAvailable ? video.offer.mode(for: video.mode) : .photo
@@ -213,11 +223,14 @@ extension CameraModel {
             timeZone: .current, location: location?.location(isOn: saveSettings.metadata.isOn(.location)))
         video.details = details
         video.setTimecode(at: startedAt)
-        video.secondsLeftAtStart = estimatedRecordingSeconds
+        // Before anything is waited for, so a second press doesn't start another.
         video.state = .starting
         do throws(RecordingError) {
-            try await backend.startRecording(metadata: details.items)
+            let file = try await video.newRecordingFile()
+            video.secondsLeftAtStart = estimatedRecordingSeconds
+            try await backend.startRecording(metadata: details.items, to: file)
         } catch {
+            if video.driveFile != nil { await video.readDrives() }
             video.didFailToStart(error)
             return
         }

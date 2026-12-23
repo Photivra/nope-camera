@@ -318,6 +318,7 @@ public struct CameraScreen<Viewfinder: View>: View {
         .task { await model.send(.start) }
         .task { await model.observeEvents() }
         .task { await model.observeSound() }
+        .task { await model.observeDrives() }
         .task { await model.manual.observeReadings() }
         .task { await model.live.observeAnalyses() }
         .task { await model.live.observeStats() }

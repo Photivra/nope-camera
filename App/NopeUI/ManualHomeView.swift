@@ -67,7 +67,9 @@ extension SettingsSearch.Availability {
             offersShutterSoundRow: camera?.capabilities?.allowsSilentCapture ?? true,
             offersLightMeter: camera?.manual.isSupported ?? true
         )
-        .withVideo(camera.flatMap { $0.videoChoices($0.video.settings) }, canPairAppleWatch: canPairAppleWatch)
+        .withVideo(
+            camera.flatMap { $0.videoChoices($0.video.settings) }, canPairAppleWatch: canPairAppleWatch,
+            offersDrives: camera?.video.drives.isSupported ?? false)
     }
 }
 
@@ -172,6 +174,7 @@ extension SettingsSearch.Availability {
         case "offersPictureStyles": offersPictureStyles
         case "hasPictureStyles": hasPictureStyles
         case "offersVideo": offersVideo
+        case "offersDrives": offersDrives
         case "offersWatchHaptics": offersWatchHaptics
         default: true
         }

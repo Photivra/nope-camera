@@ -27,13 +27,11 @@ struct RecordingSaverTests {
         private(set) var rewrites: [MovieRewrite] = []
         private(set) var copies: [URL] = []
         init(_ bytes: [UInt8]?) { self.bytes = bytes }
-        func rewrite(_ source: URL, as rewrite: MovieRewrite) async throws(RecordingError) -> URL {
+        func rewrite(_ source: URL, to target: URL, as rewrite: MovieRewrite) async throws(RecordingError) {
             rewrites.append(rewrite)
             guard let bytes else { throw .storageFull }
-            let url = source.deletingLastPathComponent().appendingPathComponent("\(UUID().uuidString).mov")
-            _ = FileManager.default.createFile(atPath: url.path, contents: Data(bytes))
-            copies.append(url)
-            return url
+            _ = FileManager.default.createFile(atPath: target.path, contents: Data(bytes))
+            copies.append(target)
         }
     }
 
@@ -91,7 +89,7 @@ struct RecordingSaverTests {
         do throws(RecordingError) {
             let saver = RecordingSaver(library: library, rewriter: rewriter, signer: signer)
             result = .success(
-                try await saver.save(movie, plan: plan, end: .person, settings: settings, details: details) { steps.add($0) })
+                try await saver.save(movie, plan: plan, end: .person, settings: settings, details: details, to: .photos) { steps.add($0) })
         } catch {
             result = .failure(error)
         }
@@ -296,5 +294,109 @@ struct RecordingSaverTests {
             #expect(await rewriter.copies.allSatisfy { !FileManager.default.fileExists(atPath: $0.path) })
             #expect(!isLeft)
         }
+    }
+
+    // MARK: - On a drive
+
+    /// Saves a recording that is on a drive; returns the result, the drive's files afterwards and the
+    /// files still open.
+    static func saveOnDrive(
+        _ bytes: [UInt8], clipName: String? = nil, rewriter: FakeRewriter? = nil, signs: Bool = false,
+        signer: FakeSigner? = FakeSigner(), allowsRenaming: Bool = true, items: Set<MetadataItem> = [],
+        selection: MovieFrameSelection? = nil
+    ) async throws -> (result: Result<SavedRecording, RecordingError>, files: [String: Data], open: Int) {
+        let drive = ExternalDriveTests.drive
+        let storage = SimulatedExternalStorage(drives: [drive], allowsRenaming: allowsRenaming)
+        defer { try? FileManager.default.removeItem(at: storage.root) }
+        let url = try await storage.newFile(on: drive.id)
+        try Data(bytes).write(to: url)
+        let plan = try #require(
+            VideoPlan(
+                settings: .neutral, options: [VideoFixture.option(.appleLogHEVC)], app: VideoFixture.app, hasDrive: true,
+                microphoneIsAllowed: true))
+        var settings = SaveSettings()
+        settings.metadata.signsPhotos = signs
+        let library = FakeMovieLibrary()
+        let saver = RecordingSaver(library: library, rewriter: rewriter, signer: signer, storage: storage)
+        let result: Result<SavedRecording, RecordingError>
+        do throws(RecordingError) {
+            result = .success(
+                try await saver.save(
+                    RecordedMovie(url: url, duration: 2, byteCount: 5, selection: selection), plan: plan, end: .person,
+                    settings: settings,
+                    details: MovieMetadataPlanTests.plan(items, codec: .hevc), to: .drive(drive, clipName: clipName)) { _ in })
+        } catch {
+            result = .failure(error)
+        }
+        #expect(await library.added.isEmpty, "never in Photos")
+        let folder = url.deletingLastPathComponent()
+        var files: [String: Data] = [:]
+        for name in try FileManager.default.contentsOfDirectory(atPath: folder.path) {
+            files[name] = try Data(contentsOf: folder.appendingPathComponent(name))
+        }
+        return (result, files, storage.openFileCount)
+    }
+
+    @Test func aRecordingOnADriveStaysThere() async throws {
+        let named = try await Self.saveOnDrive(B.clean, clipName: "Kitchen_T1")
+        #expect(named.files == ["Kitchen_T1.mov": Data(B.clean)] && named.open == 0)
+        #expect(
+            try named.result.get().place
+                == .drive(ExternalDriveTests.drive, fileName: "Kitchen_T1.mov", clipName: "Kitchen_T1"))
+        let dated = try await Self.saveOnDrive(Self.dated("2026-12-23T14:03:07"), items: [.dateAndTime])
+        #expect(Array(dated.files.keys) == ["2026-12-23 14.03.07.mov"])
+        let refused = try await Self.saveOnDrive(B.clean, clipName: "Kitchen_T1", allowsRenaming: false)
+        #expect(refused.files == ["IMG_0001.MOV": Data(B.clean)] && refused.open == 0)
+        #expect(try refused.result.get().place.isMissingClipName)
+    }
+
+    /// The copies are made on the drive, and only the last one is left there.
+    @Test func copiesOnADriveReplaceTheRecording() async throws {
+        let copied = try await Self.saveOnDrive(Self.located, clipName: "A", rewriter: FakeRewriter(B.clean))
+        #expect(copied.files == ["A.mov": Data(B.clean)] && copied.open == 0)
+        let signed = try await Self.saveOnDrive(Self.located, clipName: "A", rewriter: FakeRewriter(B.clean), signs: true)
+        #expect(signed.files == ["A.mov": Data(FakeSigner().copy(B.clean))] && signed.open == 0)
+        #expect(try signed.result.get().signature == .signed)
+        let unsigned = try await Self.saveOnDrive(
+            B.clean, clipName: "A", signs: true, signer: FakeSigner(error: .storageFull))
+        #expect(unsigned.files == ["A.mov": Data(B.clean)] && unsigned.open == 0)
+        #expect(try unsigned.result.get().signature == .noRoom)
+    }
+
+    /// An automatic time-lapse is evened out on the drive, or kept there with every frame.
+    @Test func aTimeLapseOnADriveIsEvenedOutThere() async throws {
+        for (rewriter, isUneven) in [(FakeRewriter(Self.dated("2026-12-23T14:03:07")), false), (FakeRewriter(nil), true)] {
+            let (result, files, open) = try await Self.saveOnDrive(
+                B.clean, clipName: "A", rewriter: rewriter, items: [.dateAndTime], selection: Self.selection)
+            #expect(files == ["A.mov": isUneven ? Data(B.clean) : Data(Self.dated("2026-12-23T14:03:07"))] && open == 0)
+            let saved = try result.get()
+            #expect(saved.isUnevenlySpaced == isUneven && saved.duration == (isUneven ? 2 : 0.1))
+            #expect(saved.place.savedClipName == "A")
+        }
+    }
+
+    /// Fail closed on a drive too: what can't be checked doesn't stay.
+    @Test func aRecordingThatFailsItsCheckIsDeletedFromTheDrive() async throws {
+        for rewriter in [nil, FakeRewriter(nil), FakeRewriter(Self.located)] {
+            let (result, files, open) = try await Self.saveOnDrive(Self.located, rewriter: rewriter)
+            #expect(result == .failure(.metadataNotAllowed))
+            #expect(files.isEmpty && open == 0)
+        }
+    }
+
+    @Test func aDriveNeedsStorage() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try Data(B.clean).write(to: url)
+        let plan = try #require(
+            VideoPlan(
+                settings: .neutral, options: [VideoFixture.option(.standard)], app: VideoFixture.app, hasDrive: true,
+                microphoneIsAllowed: true))
+        let saver = RecordingSaver(library: FakeMovieLibrary(), rewriter: nil, signer: nil)
+        await #expect(throws: RecordingError.savingUnavailable) {
+            try await saver.save(
+                RecordedMovie(url: url, duration: 1, byteCount: 1), plan: plan, end: .person, settings: SaveSettings(),
+                details: MovieMetadataPlanTests.plan([]), to: .drive(ExternalDriveTests.drive, clipName: nil)) { _ in }
+        }
+        #expect(!FileManager.default.fileExists(atPath: url.path))
     }
 }

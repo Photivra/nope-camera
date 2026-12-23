@@ -51,11 +51,11 @@ public protocol MovieRewriting: Sendable {
     ///
     /// - Parameters:
     ///   - source: The recording, which is left as it is.
+    ///   - target: Where the new file goes. No file is there yet; the caller deletes or moves it.
     ///   - rewrite: What the new file holds.
-    /// - Returns: The new file, which the caller deletes or moves.
     /// - Throws: ``RecordingError/storageFull`` or ``RecordingError/saveFailed``; no new file is
     ///   left then.
-    func rewrite(_ source: URL, as rewrite: MovieRewrite) async throws(RecordingError) -> URL
+    func rewrite(_ source: URL, to target: URL, as rewrite: MovieRewrite) async throws(RecordingError)
 }
 
 /// Makes a finished recording hold exactly what its plan allows, or refuses it (AGENTS.md, "Fail
@@ -92,19 +92,22 @@ struct MoviePreparer: Sendable {
     ///   - url: The recording.
     ///   - plan: Its metadata plan.
     ///   - selection: The frames to keep, or `nil` for all.
+    ///   - files: Where the copy goes.
     /// - Returns: The file to save.
     /// - Throws: ``RecordingError/metadataNotAllowed`` when neither passes.
     func prepare(
-        _ url: URL, plan: MovieMetadataPlan, selection: MovieFrameSelection? = nil
+        _ url: URL, plan: MovieMetadataPlan, selection: MovieFrameSelection? = nil, files: RecordingFiles
     ) async throws(RecordingError) -> Prepared {
         let original = Self.passing(url, plan.allowlist())
         if let original, selection == nil { return original }
-        if let copy = try? await rewriter?.rewrite(url, as: MovieRewrite(plan, selection: selection)) {
-            if let passed = Self.passing(copy, plan.allowlist()) {
-                try? FileManager.default.removeItem(at: url)
+        if let rewriter, let copy = try? await files.newFile(beside: url) {
+            if (try? await rewriter.rewrite(url, to: copy, as: MovieRewrite(plan, selection: selection))) != nil,
+                let passed = Self.passing(copy, plan.allowlist())
+            {
+                files.discard(url)
                 return passed
             }
-            try? FileManager.default.removeItem(at: copy)
+            files.discard(copy)
         }
         guard
             var passed = original ?? Self.passing(url, plan.allowlist(withTimecode: false), hasPlannedTimecode: false)

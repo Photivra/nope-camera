@@ -62,6 +62,19 @@ struct VideoSettingsRowsTests {
         #expect(iPad.offers(.videoRedFrame))
     }
 
+    /// Record To and Clip Names are only for a device that can record to a drive (issue #251).
+    @Test func whereItIsSavedNeedsADevicesDrives() {
+        let video = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true, offersDrives: true)
+        #expect(VideoSettingsRows.rows(in: .whereItIsSaved, availability: video) == [.videoRecordTo, .videoClipNames])
+        for (word, id) in [("SSD", SettingsID.videoRecordTo), ("take", .videoClipNames)] {
+            #expect(SettingsSearch.settings(matching: word, availability: video).contains(id))
+        }
+        #expect(SettingsID.videoRecordTo.navigationPath == [.video, .videoRecordTo])
+        #expect(SettingsID.videoClipNames.scrollTarget == .videoClipNames)
+        let photosOnly = SettingsSearch.Availability().withVideo(nil, canPairAppleWatch: true, offersDrives: true)
+        #expect(!photosOnly.offers(.videoRecordTo))
+    }
+
     @Test func withoutVideoThereIsNoPage() {
         #expect(Self.shown(nil).isEmpty)
         #expect(!SettingsSearch.Availability().withVideo(nil, canPairAppleWatch: true).offers(.video))

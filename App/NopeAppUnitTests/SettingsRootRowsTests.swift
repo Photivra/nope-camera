@@ -13,7 +13,7 @@ struct SettingsRootRowsTests {
             offersDistortionCorrection: true, offersLiveActivity: true, offersAstro: true, offersKeepScreenOn: true,
             offersPinch: true, offersAssistantAccessPage: true, offersRateOrReview: true, offersHelp: true,
             offersShutterSoundRow: true, offersLastPhotoOpens: true, offersLightMeter: true, offersPictureStyles: true,
-            offersVideo: true, hasVideoFormat: true, offersVideoStabilization: true, offersViewfinderLook: true,
+            offersVideo: true, hasVideoFormat: true, offersVideoStabilization: true, offersViewfinderLook: true, offersDrives: true,
             offersWatchHaptics: true)
     }
 
@@ -116,6 +116,7 @@ struct SettingsRootRowsTests {
             (\.hasVideoFormat, []),
             (\.offersVideoStabilization, []),
             (\.offersViewfinderLook, []),
+            (\.offersDrives, []),
             (\.offersWatchHaptics, []),
         ]
         let all = Self.rows(Self.everything)

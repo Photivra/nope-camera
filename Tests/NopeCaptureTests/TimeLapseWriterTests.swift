@@ -170,11 +170,12 @@ struct TimeLapseWriterTests {
         for index in 0..<6 { #expect(try await Self.append(Double(index), to: writer) == .written) }
         _ = try await Self.finish(writer).get()
         let selection = MovieFrameSelection(frames: [0, 2, 5], playbackRate: 25)
-        let copy = try await SystemMovieRewriterTests.rewriter.rewrite(
-            url,
+        let copy = Self.newFile()
+        defer { try? FileManager.default.removeItem(at: copy) }
+        try await SystemMovieRewriterTests.rewriter.rewrite(
+            url, to: copy,
             as: MovieRewrite(
                 keptKeys: [], items: [], timecode: MovieTimecode(frameNumber: 0, frameRate: 25), selection: selection))
-        defer { TemporaryFiles.app.release(copy) }
         #expect(try await Self.times(copy, rate: 25) == [0, 1, 2])
         #expect(try await AVURLAsset(url: copy).load(.duration).seconds == selection.duration)
         let all = try await SystemMovieRewriterTests.samples(url)
@@ -184,10 +185,11 @@ struct TimeLapseWriterTests {
     /// A frame the recording doesn't have: no copy, rather than one without it.
     @Test func aMissingFrameIsNoCopy() async throws {
         let url = try await SystemMovieRewriterTests.movie([])
-        defer { try? FileManager.default.removeItem(at: url) }
+        let copy = Self.newFile()
+        defer { for file in [url, copy] { try? FileManager.default.removeItem(at: file) } }
         await #expect(throws: RecordingError.saveFailed) {
             try await SystemMovieRewriterTests.rewriter.rewrite(
-                url,
+                url, to: copy,
                 as: MovieRewrite(
                     keptKeys: [], items: [], timecode: nil, selection: MovieFrameSelection(frames: [0, 99], playbackRate: 25)))
         }
