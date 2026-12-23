@@ -90,7 +90,7 @@ extension ContentCredentialsSigner: RecordingSigning {
     private static func write(
         _ bytes: [UInt8], from start: Int, placeholder: Data, at insertion: Int, to copy: DiskFile
     ) throws {
-        // `ftyp` is a few bytes at the start, so the slot is in the first part.
+        // The slot is in the first part: `ftyp` is no longer than ``MovieManifestSlot/maximumFileTypeBox``.
         guard start == 0 else { return try copy.write(bytes) }
         try copy.write(bytes[..<insertion])
         try copy.write(placeholder)

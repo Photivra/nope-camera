@@ -222,7 +222,10 @@ struct MovieReader {
         // QuickTime writes a counted string, ISO a NUL-terminated one.
         var name = bytes[24...]
         if let length = name.first, Int(length) == name.count - 1 { name = name.dropFirst() }
-        let text = String(decoding: name.prefix { $0 != 0 }, as: UTF8.self)
+        // Everything up to the last byte that isn't zero is the name, so that nothing after a
+        // terminator goes unseen by the allowlist check (AGENTS.md, "Fail closed").
+        let end = name.lastIndex(where: { $0 != 0 }).map { $0 + 1 } ?? name.startIndex
+        let text = String(decoding: name[..<end], as: UTF8.self)
         if !text.isEmpty, !inventory.handlerNames.contains(text) { inventory.handlerNames.append(text) }
     }
 
@@ -323,7 +326,12 @@ struct MovieReader {
     /// - Returns: The name, or empty.
     private func compressorName(of entry: Box) -> String {
         guard let field = bytes(at: entry.payload.lowerBound + 42, count: 32, in: entry) else { return "" }
-        return String(decoding: field.dropFirst().prefix(Int(field[0])), as: UTF8.self)
+        // The whole field counts, not only the counted part: bytes after it would otherwise go
+        // unseen by the allowlist check (AGENTS.md, "Fail closed").
+        let name = field.dropFirst()
+        let counted = name.startIndex + min(Int(field[0]), name.count)
+        let end = name.lastIndex(where: { $0 != 0 }).map { max($0 + 1, counted) } ?? counted
+        return String(decoding: name[..<end], as: UTF8.self)
     }
 
     /// The keys a timed metadata track declares: boxes named by a number, each with a `keyd` box

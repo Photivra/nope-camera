@@ -253,6 +253,33 @@ struct MovieReaderTests {
         #expect(names([0]).isEmpty)
     }
 
+    /// A handler's name and an encoder's name are free text, so only the listed ones pass, and
+    /// bytes after a name's end are part of it.
+    @Test func onlyListedNamesPass() {
+        var list = MovieAllowlist.playable(.hevc)
+        list.allowMetadata([])
+        func handlerViolations(_ name: [UInt8]) -> [MovieViolation] {
+            list.violations(in: Self.read(B.movie(B.header("mvhd"), B.picture, B.box("meta", B.handler("mdta", name: name)))))
+        }
+        #expect(handlerViolations(Array("Core Media Metadata".utf8) + [0]).isEmpty)
+        #expect(handlerViolations([4] + Array("Mine".utf8)) == [.unexpectedName("Mine")])
+        #expect(handlerViolations(Array("Core Media Metadata".utf8) + [0, 65]) == [.unexpectedName("Core Media Metadata\u{0}A")])
+
+        func entryViolations(_ entry: [UInt8]) -> [MovieViolation] {
+            list.violations(in: Self.read(B.movie(B.header("mvhd"), B.track("vide", entry: entry))))
+        }
+        #expect(entryViolations(B.videoEntry(compressor: "")).isEmpty)
+        #expect(entryViolations(B.videoEntry(compressor: "Apple ProRes 422 HQ")).isEmpty)
+        #expect(entryViolations(B.videoEntry(compressor: "Mine")) == [.unexpectedName("Mine")])
+        // The field starts after the box's 8-byte header and the entry's 42 fixed bytes.
+        var hidden = B.videoEntry()
+        hidden[8 + 42 + 6] = 65
+        #expect(entryViolations(hidden) == [.unexpectedName("HEVC\u{0}A")])
+        var uncounted = B.videoEntry(compressor: "")
+        uncounted[8 + 42 + 2] = 65
+        #expect(entryViolations(uncounted) == [.unexpectedName("\u{0}A")])
+    }
+
     /// Bytes left in free space are listed: nothing else would show them.
     @Test func leftoversInFreeSpaceAreFound() {
         let clean = Self.read(B.movie(B.header("mvhd"), B.picture, before: B.box("free", [0, 0, 0])))

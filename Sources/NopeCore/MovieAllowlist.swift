@@ -26,6 +26,21 @@ import Foundation
     public var textRules: [String: MetadataAllowlist.TextRule] = [:]
     /// The one timecode track the file must have, or `nil` for a file that must have none.
     public private(set) var timecode: MovieTimecodeTrack?
+    /// The names a handler may carry (``MovieInventory/handlerNames``). A handler's name is free
+    /// text, so one that isn't listed fails the check.
+    ///
+    /// **Assumption:** these are the names Core Media gives its handlers, not yet read from a file
+    /// an iPhone recorded; device check VS1 confirms or corrects them.
+    public var handlerNames: Set<String> = [
+        "Core Media Video", "Core Media Audio", "Core Media Time Code", "Core Media Metadata", "Core Media Data Handler",
+    ]
+    /// The names an encoder may write into a picture's sample entry
+    /// (``MovieInventory/SampleEntry/compressorName``); an entry without a name always passes. The
+    /// name is free text, so one that isn't listed fails the check.
+    ///
+    /// **Assumption:** these are the codecs' names as Core Media writes them, not yet read from a
+    /// file an iPhone recorded; device check VS1 confirms or corrects them.
+    public var compressorNames: Set<String> = ["HEVC", "Apple ProRes 422 HQ", "Apple ProRes RAW", "Apple ProRes RAW HQ"]
 
     /// Creates an allowlist.
     ///
@@ -139,10 +154,14 @@ import Foundation
             if !handlers.contains(track.handler) { violations.append(.unexpectedTrack(track.handler)) }
             for entry in track.entries {
                 if !codecs.contains(entry.codec) { violations.append(.unexpectedCodec(entry.codec)) }
+                if !entry.compressorName.isEmpty, !compressorNames.contains(entry.compressorName) {
+                    violations.append(.unexpectedName(entry.compressorName))
+                }
                 violations += entry.extensions.filter { !entryExtensions.contains($0) }.map(MovieViolation.unexpectedBox)
                 violations += entry.timedKeys.filter { !timedKeys.contains($0) }.map(MovieViolation.unexpectedItem)
             }
         }
+        violations += inventory.handlerNames.filter { !handlerNames.contains($0) }.map(MovieViolation.unexpectedName)
         if !inventory.tracks.contains(where: { $0.handler == "vide" && !$0.entries.isEmpty }) {
             violations.append(.noPicture)
         }
@@ -168,6 +187,8 @@ import Foundation
     case unexpectedTrack(String)
     /// A codec that isn't the one recorded.
     case unexpectedCodec(String)
+    /// A handler or an encoder carries a name that isn't on the list, by that name.
+    case unexpectedName(String)
     /// A metadata item that isn't on the list, by key.
     case unexpectedItem(String)
     /// An item the app writes doesn't hold the app's text, by key.

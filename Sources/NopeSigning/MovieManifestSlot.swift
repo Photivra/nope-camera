@@ -41,6 +41,10 @@ struct MovieManifestSlot: Equatable {
     /// samples, at up to 20 bytes each in the sample tables.
     static let maximumMovieBox = 1 << 28
 
+    /// The longest `ftyp` taken, in bytes. A real one is a few dozen bytes; the limit keeps the
+    /// insertion point inside the first part the signed copy is written in.
+    static let maximumFileTypeBox = 1 << 12
+
     /// Where the box goes: the end of `ftyp`.
     let insertion: Int
     /// Where `moov` is in the recording.
@@ -70,7 +74,7 @@ struct MovieManifestSlot: Equatable {
             if box.type == "moov" { movieBox = range }
             position = range.upperBound
         }
-        guard let insertion, let movieBox, movieBox.count <= Self.maximumMovieBox,
+        guard let insertion, insertion <= Self.maximumFileTypeBox, let movieBox, movieBox.count <= Self.maximumMovieBox,
             var bytes = source.bytes(in: movieBox), let movie = Self.box(bytes[0...], left: bytes.count)
         else { throw .unreadable }
         try Self.move(by: length, in: movie.headerSize..<bytes.count, of: &bytes)

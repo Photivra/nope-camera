@@ -76,6 +76,23 @@ struct VideoCatalogTests {
         #expect(VideoCatalog.options(from: []).isEmpty)
     }
 
+    /// Open gate covers several sizes. An option names one of them, so it offers only what the
+    /// formats of that size take, and every rate it offers has a format to record with.
+    @Test func anOpenGateOptionOffersOnlyItsOwnSize() throws {
+        let small = videoFormat(0, width: 4032, height: 3024, rates: [1...30], iso: 50...3000)
+        let large = videoFormat(1, width: 5712, height: 4284, rates: [1...60], stabilization: false, iso: 100...2000)
+        let option = try #require(VideoCatalog.options(from: [small, large]).first { $0.format == .appleLogHEVC })
+        #expect(option.dimensions == small.dimensions && option.frameRates == [24, 25, 30])
+        #expect(option.supportsStabilization && option.isoRange == 50...3000)
+        for rate in option.frameRates {
+            var settings = VideoSettings.neutral
+            settings.format = .appleLogHEVC
+            settings.frameRate = rate
+            let plan = try videoPlan([small, large], settings: settings)
+            #expect(plan.frameRate == rate && VideoCatalog.format(for: plan, from: [small, large]) == small)
+        }
+    }
+
     /// An option made of two camera formats promises only what both take.
     @Test func anOptionOfTwoFormatsHasWhatBothHave() {
         let formats = [
