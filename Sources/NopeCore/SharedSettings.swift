@@ -164,8 +164,8 @@ public enum SharedSettingsStore {
     }
 
     /// Keeps the formats an earlier version saved by default for a person who updates, once,
-    /// when an app's factory formats change: Photivra Nope Camera 1.2 starts new installs on RAW
-    /// and HEIF, and someone updating who never chose formats keeps RAW only.
+    /// when an app's factory formats change: an app whose new installs start on RAW and HEIF can
+    /// let someone updating who never chose formats keep RAW only.
     ///
     /// The first call records that it ran (``earlierFormatsKey``). On an update, and only when
     /// the store holds no save settings (the person never changed any), it stores `factory` with
