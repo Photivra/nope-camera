@@ -94,26 +94,19 @@ enum DriveText {
             : String(localized: "Video saved to \(name(of: drive)).", table: "Honesty", bundle: .module, comment: "Announced by VoiceOver when a video was saved to an external drive (issue #251, string VT31). The value is the drive's name. Draft for the Honesty review.")
     }
 
-    /// The name a video has on the drive, after ``saved(to:isSigned:)``.
-    ///
-    /// - Parameter name: The file's name.
-    /// - Returns: The sentence.
-    static func fileName(_ name: String) -> String {
-        String(localized: "Its name is \(name).", bundle: .module, comment: "Announced by VoiceOver after \"Video saved to\" a drive, while Clip Names is on: the video's file name, such as Kitchen_T3.mov (issue #251).")
-    }
-
     /// "Video Saved Under Another Name".
     static var otherNameTitle: String {
-        String(localized: "Video Saved Under Another Name", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved to an external drive, but the file couldn't get the name chosen under Clip Names (issue #251). A sentence under it gives the name it has. Draft for the Honesty review.")
+        String(localized: "Video Saved Under Another Name", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved to an external drive, but the file couldn't get the name chosen under Clip Names (issue #251). A sentence under it says so. Draft for the Honesty review.")
     }
 
-    /// That a file couldn't get the person's clip name, and the name it has.
+    /// That a file couldn't get the person's clip name. The file's name isn't shown: no interface text
+    /// holds one (scripts/check-security.sh, check 15).
     ///
     /// - Parameter place: Where the video was saved.
     /// - Returns: The sentence, or `nil` when it has the name or none was asked for.
     static func otherName(_ place: SavedRecordingPlace) -> String? {
-        guard place.isMissingClipName, case .drive(_, let fileName, _) = place else { return nil }
-        return String(localized: "The file couldn't get its clip name. On the drive it is \(fileName).", table: "Honesty", bundle: .module, comment: "Shown after a video was saved to an external drive, when iOS refused the name chosen under Clip Names (issue #251). The value is the name the file has, such as IMG_0012.MOV. Draft for the Honesty review.")
+        guard place.isMissingClipName else { return nil }
+        return String(localized: "The file couldn't get its clip name. It has the name the device gave it.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved to an external drive, when iOS refused the name chosen under Clip Names (issue #251). Never show the file's name. Draft for the Honesty review.")
     }
 
     /// That the app may not use drives (string VT69).

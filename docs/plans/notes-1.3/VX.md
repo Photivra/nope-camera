@@ -24,6 +24,8 @@ and their tests was written without a compiler for Apple's platforms: build it, 
 
 ## Different from the design
 
+- **File names aren't shown.** The camera says that a file couldn't get its clip name, not which name it
+  has: no interface text shows a file name (`scripts/check-security.sh`, check 15).
 - **A removed drive (VT23).** The design says "What was recorded is on the drive." The app can't check
   that, so it says that the video may be on it and wasn't checked, named or signed.
 - **"Drive not connected" (VT30)** is short on the format line; the whole sentence is in Settings and

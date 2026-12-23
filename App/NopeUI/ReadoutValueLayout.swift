@@ -236,14 +236,19 @@ struct ReadoutText {
     /// The unit word and the number ("ISO" and "12,800"), or `nil`.
     let unitAndNumber: (unit: String, number: String)?
 
+    /// What stands beside the mode letter, the shutter's angle in Video ("360°"), or `nil`.
+    let besideMode: String?
+
     /// Creates the text.
     ///
     /// - Parameters:
     ///   - value: The whole value.
     ///   - unitAndNumber: The unit word and the number, or `nil` for a value without a unit word.
-    init(value: String, unitAndNumber: (unit: String, number: String)? = nil) {
+    ///   - besideMode: What stands beside the mode letter, or `nil`.
+    init(value: String, unitAndNumber: (unit: String, number: String)? = nil, besideMode: String? = nil) {
         self.value = value
         self.unitAndNumber = unitAndNumber
+        self.besideMode = besideMode
     }
 }
 
@@ -265,6 +270,9 @@ struct ReadoutValue: View {
     /// to measure the value itself.
     let widest: ReadoutText?
 
+    /// What stands beside the mode letter, the shutter's angle in Video ("180°"), or `nil`.
+    let besideMode: String?
+
     /// Creates the value.
     ///
     /// - Parameters:
@@ -272,17 +280,22 @@ struct ReadoutValue: View {
     ///   - value: The whole value.
     ///   - unitAndNumber: The unit word and the number, or `nil` for a value without a unit word.
     ///   - widest: The widest text the readout can show, or `nil`.
-    init(isManual: Bool, value: String, unitAndNumber: (unit: String, number: String)? = nil, widest: ReadoutText? = nil) {
+    ///   - besideMode: What stands beside the mode letter, or `nil`.
+    init(
+        isManual: Bool, value: String, unitAndNumber: (unit: String, number: String)? = nil, widest: ReadoutText? = nil,
+        besideMode: String? = nil
+    ) {
         self.isManual = isManual
         self.value = value
         self.unitAndNumber = unitAndNumber
         self.widest = widest
+        self.besideMode = besideMode
     }
 
     /// The forms, of which the layout draws one.
     var body: some View {
         ReadoutValueLayout {
-            fullForm(value, isManual: isManual)
+            fullForm(value, besideMode: besideMode, isManual: isManual)
             if let unitAndNumber {
                 unitForm(unitAndNumber, isManual: isManual)
                     .layoutValue(key: ReadoutFormRole.self, value: .unitBesideMode)
@@ -290,7 +303,7 @@ struct ReadoutValue: View {
             if let widest {
                 // Measured with "M" in its badge, the wider letter, so a tile is as wide on A
                 // as on M.
-                fullForm(widest.value, isManual: true)
+                fullForm(widest.value, besideMode: widest.besideMode, isManual: true)
                     .layoutValue(key: ReadoutFormRole.self, value: .widestFull)
                     .accessibilityHidden(true)
                 if let widestUnit = widest.unitAndNumber {
@@ -306,10 +319,19 @@ struct ReadoutValue: View {
     ///
     /// - Parameters:
     ///   - text: The whole value.
+    ///   - besideMode: What stands beside the mode letter, or `nil`.
     ///   - isManual: Whether the letter is "M".
-    private func fullForm(_ text: String, isManual: Bool) -> some View {
+    private func fullForm(_ text: String, besideMode: String?, isManual: Bool) -> some View {
         form {
-            ReadoutModeLetter(isManual: isManual)
+            HStack(spacing: NopeSpace.xxs) {
+                ReadoutModeLetter(isManual: isManual)
+                if let besideMode {
+                    Text(verbatim: besideMode)
+                        .font(NopeFont.readoutMode.monospacedDigit())
+                        .lineLimit(1)
+                        .minimumScaleFactor(ReadoutValueLayout.minimumScale)
+                }
+            }
             Text(verbatim: text)
                 .font(NopeFont.readoutValue)
                 .lineLimit(1)

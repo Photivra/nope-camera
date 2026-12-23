@@ -14,11 +14,12 @@ struct DriveTextTests {
     /// A recording saved to the drive.
     static func saved(
         as fileName: String = "IMG_0001.MOV", clip: String? = nil, end: RecordingEnd = .person,
-        signature: RecordingSignature = .off, isMissingTimecode: Bool = false
+        signature: RecordingSignature = .off, isMissingTimecode: Bool = false, isUnevenlySpaced: Bool = false
     ) throws -> SavedRecording {
         SavedRecording(
             duration: 3, byteCount: 10, plan: try #require(VideoControlsTests.plan(.standard)), end: end, signature: signature,
-            isMissingTimecode: isMissingTimecode, place: .drive(drive, fileName: fileName, clipName: clip))
+            isMissingTimecode: isMissingTimecode, isUnevenlySpaced: isUnevenlySpaced,
+            place: .drive(drive, fileName: fileName, clipName: clip))
     }
 
     @Test func aPlaceHasAName() {
@@ -35,6 +36,8 @@ struct DriveTextTests {
         #expect(line(.device, true) == "HEVC · Processed · 4K · 30 fps")
         #expect(line(.drive(Self.drive), false) == "Drive · HEVC · Processed · 4K · 30 fps")
         #expect(line(.drive(Self.drive), true) == "Recording to T7 · HEVC · Processed · 4K · 30 fps")
+        let lapse = try #require(VideoControlsTests.plan(.standard, timeLapse: TimeLapse(interval: nil, playbackRate: 30)))
+        #expect(VideoText.formatLine(lapse, place: .drive(Self.drive)).hasPrefix("Drive · Time-lapse, automatic interval · "))
         #expect(line(.missingDrive, false) == "Drive not connected · HEVC · Processed · 4K · 30 fps")
     }
 
@@ -54,19 +57,20 @@ struct DriveTextTests {
         #expect(DriveText.started(.drive(Self.drive)) == "Recording to T7")
         #expect(VideoText.announcement(for: .saved(try Self.saved())) == "Video saved to T7.")
         #expect(VideoText.saved(try Self.saved(signature: .signed)) == "Video saved to T7 and signed.")
-        #expect(
-            VideoText.saved(try Self.saved(as: "Kitchen_T3 2.mov", clip: "Kitchen_T3"))
-                == "Video saved to T7. Its name is Kitchen_T3 2.mov.")
+        #expect(VideoText.saved(try Self.saved(as: "Kitchen_T3.mov", clip: "Kitchen_T3")) == "Video saved to T7.")
         #expect(RecordingNotice(.saved(try Self.saved())) == nil)
     }
 
-    /// A file that couldn't get its clip name says which one it has.
+    /// A file that couldn't get its clip name says so.
     @Test func anotherNameIsSaid() throws {
-        let sentence = "The file couldn't get its clip name. On the drive it is IMG_0001.MOV."
+        let sentence = "The file couldn't get its clip name. It has the name the device gave it."
         let alone = try #require(RecordingNotice(.saved(try Self.saved(clip: "Kitchen_T3"))))
         #expect(alone.title == "Video Saved Under Another Name" && alone.sentence == sentence)
         let untimed = try #require(RecordingNotice(.saved(try Self.saved(clip: "Kitchen_T3", isMissingTimecode: true))))
         #expect(untimed.title == "Video Saved Without Timecode" && untimed.sentence.hasSuffix(sentence))
+        let uneven = try #require(RecordingNotice(.saved(try Self.saved(clip: "Kitchen_T3", isUnevenlySpaced: true))))
+        #expect(uneven.title == "Time-lapse Saved Unevenly Spaced")
+        #expect(uneven.sentence == "\(VideoText.unevenTimeLapse) \(sentence)")
         #expect(DriveText.otherName(.photos) == nil)
     }
 

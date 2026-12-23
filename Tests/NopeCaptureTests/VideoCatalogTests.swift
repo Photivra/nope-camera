@@ -252,10 +252,40 @@ struct VideoBackendTests {
         #expect(configuration.formatIndex == 7)
         #expect(configuration.format == .appleLogProRes)
         #expect(configuration.frameRate == 24)
+        #expect(configuration.timeLapse == nil)
         #expect(configuration.stabilizes)
         #expect(configuration.correctsDistortion)
         #expect(configuration.soundChannels == .stereo)
         #expect(configuration.microphoneID == "mic")
+    }
+
+    /// A time-lapse runs the camera near the playback rate and attaches no microphone (V17, V36).
+    @Test func aTimeLapseIsConfiguredWithoutSound() async throws {
+        let hardware = FakeVideoHardware()
+        let backend = Self.backend(hardware)
+        let lens = try #require(await backend.deviceCapabilities().lens(withID: "wide"))
+        var settings = VideoSettings.neutral
+        settings.isTimeLapse = true
+        settings.frameRate = 60
+        settings.timeLapsePlaybackRate = 25
+        try await backend.startVideoSession(Self.request(lens, plan: try videoPlan([videoFormat()], settings: settings)))
+        let configuration = try #require(await hardware.configurations.last)
+        #expect(configuration.timeLapse == TimeLapse(interval: 2, playbackRate: 25))
+        #expect(configuration.frameRate == 25)
+        #expect(configuration.soundChannels == nil)
+    }
+
+    /// Slow motion is one of the camera's own rates (V16).
+    @Test(arguments: [120, 240]) func slowMotionIsConfiguredAtItsRate(_ rate: Int) async throws {
+        let format = videoFormat(pixels: VideoCatalog.tenBit420, rates: [1...240], curves: [])
+        let hardware = FakeVideoHardware(formats: ["wide": [format]])
+        let backend = Self.backend(hardware)
+        let lens = try #require(await backend.deviceCapabilities().lens(withID: "wide"))
+        var settings = VideoSettings.neutral
+        settings.frameRate = rate
+        try await backend.startVideoSession(Self.request(lens, plan: try videoPlan([format], settings: settings)))
+        #expect(await hardware.configurations.last?.frameRate == rate)
+        #expect(await hardware.configurations.last?.soundChannels == .stereo)
     }
 
     @Test func noMicrophoneIsAttachedWithoutSound() async throws {

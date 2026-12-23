@@ -1,0 +1,168 @@
+import NopeCore
+import SwiftUI
+import Testing
+
+@testable import NopeUI
+
+/// The live camera readout and the histogram in Video (issue #22; docs/design/release-1.3.md,
+/// section 4b).
+@MainActor
+struct VideoReadoutTests {
+    /// The readout's lines by identifier.
+    static func rows(
+        _ format: VideoFormat = .appleLogProRes, isRecording: Bool = false, canStart: Bool = true, timecode: MovieTimecode? = nil,
+        stats: CameraStatsReading = SimulatedCaptureBackend.placeholderStats
+    ) throws -> [LiveReadoutText.Row] {
+        LiveReadoutText.rows(
+            for: stats, lens: LiveReadoutTextTests.lens,
+            recording: .init(
+                plan: try #require(VideoControlsTests.plan(format)), isRecording: isRecording, canStart: canStart, timecode: timecode))
+    }
+
+    @Test func theReadoutNamesWhatIsRecorded() throws {
+        let rows = try Self.rows()
+        let values = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0.value) })
+        #expect(rows.map(\.id) == ["exposure", "bias", "focus", "whiteBalance", "gains", "lens", "format", "status"])
+        // 1/120 s at 30 frames a second.
+        #expect(values["exposure"] == "1/120 · 90° · ISO 100 · f/1.8 · Auto")
+        #expect(values["lens"] == "Wide · 1.0×")
+        #expect(values["format"] == "Apple Log · ProRes · 4K · 30 fps")
+        #expect(values["status"] == "Ready · Nominal")
+        #expect(try Self.rows(.standard).first { $0.id == "format" }?.value == "HEVC · Processed · 4K · 30 fps")
+    }
+
+    @Test func theStatusFollowsTheRecording() throws {
+        #expect(try Self.rows(isRecording: true, canStart: false).last?.value == "Recording · Nominal")
+        #expect(try Self.rows(canStart: false).last?.value == "Not Ready · Nominal")
+    }
+
+    @Test func theTimecodeComesFirst() throws {
+        let timecode = MovieTimecode(frameNumber: 30 * 65 + 7, frameRate: 30)
+        let first = try #require(try Self.rows(isRecording: true, timecode: timecode).first)
+        #expect(first == LiveReadoutText.Row(id: "timecode", name: "Timecode", value: "00:01:05:07"))
+    }
+
+    @Test func anExposureNotReportedYetHasNoAngle() throws {
+        var stats = SimulatedCaptureBackend.placeholderStats
+        stats.exposureDuration = 0
+        #expect(!(try Self.rows(stats: stats).first?.value.contains("°") ?? true))
+    }
+
+    @Test func anglesAreShownToATenth() {
+        #expect(ControlText.angle(179.99) == "180°")
+        #expect(ControlText.angle(172.8) == "172.8°")
+    }
+
+    @Test func theHistogramSaysWhatItMeasures() throws {
+        #expect(HistogramText.caption(of: .preview) != HistogramText.caption(of: .log))
+        let histogram = try #require(SimulatedCaptureBackend.placeholderAnalysis(for: .histogram).histogram)
+        for signal in HistogramSignal.allCases {
+            #expect(ImageRenderer(content: HistogramView(histogram: histogram, signal: signal)).uiImage != nil)
+        }
+    }
+
+    /// The overlay draws in Photo, in Video, and while recording with the timecode counting on.
+    @Test func theOverlayDrawsInEachState() async throws {
+        let name = "VideoReadoutTests.overlay"
+        let store = MemoryDefaults(name: name)
+        store.removePersistentDomain(forName: name)
+        let settings = NopeSettings(defaults: store)
+        let option = VideoFormatOption(
+            format: .appleLogHEVC, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [30])
+        let lens = Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4", flashModes: [.off, .on])
+        let model = CameraModel(
+            driveOptions: DriveConfig.options, timingOptions: TimingConfig.options,
+            backend: SimulatedCaptureBackend(
+                permission: .authorized, capabilities: DeviceCapabilities(lenses: [lens]),
+                recordable: VideoCapabilities(options: [lens.id: [option]]), capturePreference: .bayerRAWWhereAvailable))
+        model.video.options = VideoConfig.options
+        model.video.metadataOptions = VideoConfig.metadata(appVersion: "1.3.0")
+        settings.changeVideo { $0.showsTimecode = true }
+        await model.send(.video(.setSettings(settings.video)))
+        await model.send(.start)
+        await model.live.setShowsStats(true)
+        let observing = Task { await model.live.observeStats() }
+        defer { observing.cancel() }
+        while model.live.stats == nil { await Task.yield() }
+
+        func draws() -> Bool {
+            ImageRenderer(content: MovableOverlayContent(.liveReadout, model: model, settings: settings)).uiImage != nil
+        }
+        #expect(draws())
+        await model.send(.video(.setMode(.video)))
+        #expect(model.histogramSignal == .log)
+        #expect(draws())
+        await model.send(.video(.startRecording))
+        #expect(model.video.details?.timecode != nil)
+        #expect(draws())
+    }
+
+    // MARK: - The shutter's angle in Manual Controls
+
+    /// A simulated camera in Video at 30 frames a second, with Manual Controls on and the shutter at
+    /// about 1/60 s.
+    private func manualModel() async -> CameraModel {
+        let option = VideoFormatOption(
+            format: .appleLogHEVC, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [30])
+        let model = CameraModel(
+            driveOptions: DriveConfig.options, timingOptions: TimingConfig.options,
+            backend: SimulatedCaptureBackend(
+                permission: .authorized, capabilities: DeviceCapabilities(lenses: [ReadoutWidthTests.wide]),
+                recordable: VideoCapabilities(options: [ReadoutWidthTests.wide.id: [option]]),
+                capturePreference: .bayerRAWWhereAvailable))
+        model.video.options = VideoConfig.options
+        await model.send(.start)
+        await model.send(.manual(.setEnabled(true)))
+        await model.send(.video(.setMode(.video)))
+        await model.send(.manual(.setValue(.shutter, 1.0 / 60)))
+        return model
+    }
+
+    @Test func aReadoutsAngleHasAtMostThreeDigits() {
+        #expect(ControlText.shortAngle(172.8) == "173°")
+        #expect(ControlText.shortAngle(180) == "180°")
+        #expect(ControlText.shortAngle(0.675) == "0.7°")
+        #expect(ControlText.shortAngle(9) == "9°")
+    }
+
+    @Test func onlyTheShutterHasAnAngle() async throws {
+        let model = await manualModel()
+        let angle = try #require(SlotValue.angle(for: .shutter, in: model))
+        #expect(abs(angle - 180) < 1)
+        for control in ManualControl.allCases where control != .shutter {
+            #expect(SlotValue.angle(for: control, in: model) == nil)
+        }
+        #expect(SlotValue.withAngle("1/60", angle: nil) == "1/60")
+        #expect(SlotValue.withAngle("1/60", angle: 180) == "1/60, 180°")
+        #expect(SlotValue.spoken(for: .shutter, in: model.manual, angle: angle).hasSuffix(ControlText.angle(angle)))
+    }
+
+    /// The readout, its dial and the list at the largest text sizes draw with the angle and without.
+    @Test func theManualControlsDrawWithTheAngle() async {
+        let model = await manualModel()
+        for mode in [CameraMode.video, .photo] {
+            await model.send(.video(.setMode(mode)))
+            for isOpen in [false, true] {
+                let readout = ControlReadout(model: model, control: .shutter, isOpen: isOpen) {}
+                #expect(ImageRenderer(content: readout).uiImage != nil)
+            }
+            #expect(ImageRenderer(content: ControlDial(model: model, control: .shutter).frame(width: 360)).uiImage != nil)
+            #expect(ImageRenderer(content: ControlRow(model: model, control: .shutter).frame(width: 360)).uiImage != nil)
+        }
+    }
+
+    /// The design's rule: the angle doesn't make the readout wider, so the row keeps its form.
+    @Test func theAngleKeepsTheReadoutsWidth() throws {
+        let value = SlotValue.widestText(for: .shutter, in: [ReadoutWidthTests.wide])
+        let widestAngle = ControlText.shortAngle(SlotValue.widestAngle)
+        func width(_ besideMode: String?, widest: String?) throws -> CGFloat {
+            let readout = ReadoutValue(
+                isManual: true, value: "1/60", widest: ReadoutText(value: value, besideMode: widest), besideMode: besideMode)
+            return try #require(ImageRenderer(content: readout.fixedSize()).uiImage).size.width
+        }
+        let plain = try width(nil, widest: nil)
+        for angle in [0.7, 90, 172.8, 360] {
+            #expect(try width(ControlText.shortAngle(angle), widest: widestAngle) == plain)
+        }
+    }
+}

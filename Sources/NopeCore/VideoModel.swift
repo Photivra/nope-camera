@@ -214,7 +214,7 @@ public final class VideoModel {
     /// - Parameter date: When its first frame is taken.
     func setTimecode(at date: Date) {
         guard let plan, var details else { return }
-        details.timecode = details.timecode(settings.timecode, frameRate: plan.frameRate, at: date)
+        details.timecode = details.timecode(settings.timecode, frameRate: plan.fileFrameRate, at: date)
         self.details = details
     }
 

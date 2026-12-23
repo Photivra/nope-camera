@@ -509,6 +509,7 @@ The only files excluded are hardware adapters listed in `scripts/coverage-exclus
 | `Sources/NopeCapture/SystemCameraAuthorization.swift` | Requesting access shows a system prompt | On-device check |
 | `Sources/NopeCapture/SystemCaptureHardware.swift` | The capture session, camera input and photo output need camera hardware | On-device check |
 | `Sources/NopeCapture/SystemLiveView.swift` | The live analysis video output and the readout's key-value observations need a running camera | On-device check |
+| `Sources/NopeCapture/SystemTimeLapse.swift` | A time-lapse's video output needs a running camera | On-device check ("Slow motion and time-lapse on a device") |
 | `Sources/NopeCapture/SystemSound.swift` | The audio session, the level meter's audio output and the headphones need a microphone and an audio route | On-device check ("Sound for video on a device") |
 | `Sources/NopeCapture/SystemExternalStorage.swift` | External drives need a device with a drive connected, and access shows a system prompt | On-device check ("External drives") |
 | `Sources/NopeCapture/PreviewRotation.swift` | `AVCaptureDevice.RotationCoordinator` needs a camera device | On-device check |
@@ -7279,7 +7280,7 @@ the 1.3.0 plan). Use an iPhone that supports recording to drives, a fast USB-C d
 3. **A recording.** In each format, a recording to the drive opens on a Mac and isn't in Photos,
    and `exiftool` lists only what the switches allow.
 4. **The name.** With Clip Names on, the file is `<scene>_T<take>.mov` in the folder iOS chose. If iOS
-   refuses to rename it, the camera says which name the file has; note whether it refuses. With Clip
+   refuses to rename it, the camera says that it has another name; note whether it refuses. With Clip
    Names off, the name is the date, or a random one while the date is off.
 5. **The copies.** With a timecode, and with Sign Each Photo on, the drive holds one file afterwards,
    and every write went to the drive, not to the device.
@@ -7297,6 +7298,55 @@ the 1.3.0 plan). Use an iPhone that supports recording to drives, a fast USB-C d
 11. **Leaving the app, a call and the lock button** while recording to a drive.
 12. **What needs the drive.** Which formats the camera offers only with a drive (ProRes RAW, open
     gate, 4K at 120): `VideoCatalog` marks them from published specifications.
+
+### Live aids in Video on a device (issue #22, to be run)
+
+Not run yet: every line is an open question or an assumption until it is (spikes VS1 and VS5 of the
+1.3.0 plan). Run it in each format the iPhone offers.
+
+1. **Both outputs run together.** The movie output and the live frames work at the same time in every
+   format, size and frame rate, and the size asked for raises no exception.
+2. **A switch doesn't end a recording.** While recording, turn the histogram, zebras, focus peaking,
+   the readout and Hide Controls on and off ten times. The recording goes on, and the file has no
+   missing or repeated frames.
+3. **The pixel format.** Which format the frames have in Apple Log and Apple Log 2, and that they hold
+   the Log signal: the histogram doesn't change with Viewfinder Look, and a gray card matches the
+   recorded file's value in an editor.
+4. **Clipping in Log.** Point the camera at a clipped light. The thresholds are 3 and 252 of 255, and
+   a Log curve may clip below full code: if the graph stops short of them, "Highlights clipped" never
+   shows, and the thresholds or the words must change for Log.
+5. **ProRes RAW.** Whether the live frames have a brightness plane. If they don't, the histogram shows
+   nothing. The caption is "Preview" until this is known (decision V19).
+6. **The readout** shows the angle for the shutter in use, and its timecode matches the file's at the
+   start and at the end.
+7. **Focus and exposure** change in the recording no faster with the histogram on than off.
+8. **Energy** in Video with every aid off (the output attached, its connection off) and with the
+   histogram on.
+
+### Slow motion and time-lapse on a device (issue #22, to be run)
+
+Not run yet: every line is an open question or an assumption until it is (spike VS12 of the 1.3.0
+plan). Use an iPhone with the app in Video.
+
+1. **Frame rates.** For each lens and format, whether 120 and 240 fps are listed, and at which sizes.
+   Record ten seconds at each: the file's rate, that no frame is missing, and whether it has sound.
+2. **Slow motion in Photos.** Whether Photos plays a 120 or 240 fps file at normal speed, and whether
+   any documented way lets an app mark one as slow motion. Until one is found, Slow Motion Playback has
+   no row in Settings.
+3. **A time-lapse in each format** (Apple Log and Apple Log 2 in ProRes and HEVC, standard video): the
+   camera starts, with the histogram on and off (a second video data output), and an editor reads the
+   same color tags and bit depth as from a normal recording of that format.
+4. **Upright, sideways and on the front camera,** a time-lapse plays the right way up, and not mirrored.
+5. **Every frame is there.** A clock with seconds, at 0.5, 1 and 2 seconds for five minutes: one frame
+   an interval, none twice, none missing. The encoder must not hold the camera's frames back.
+6. **Automatic.** Under ten minutes every frame is kept. After 25 minutes the video is evenly spaced
+   and plays for 20 to 40 seconds at 30 fps. Compare the picture of an HEVC frame with one of a
+   recording at a fixed interval: each frame is encoded on its own at the system's recommended bit
+   rate, which may be too low.
+7. **One hour at 1 second:** the device's heat and battery use, that the screen stays on and dims, and
+   that touching it brings the brightness back.
+8. **Ends.** Leaving the app, a call, and nearly full storage each leave a saved video that plays, with
+   the reason shown.
 
 ### Container scan (issue #135)
 

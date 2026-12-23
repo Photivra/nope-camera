@@ -924,7 +924,7 @@ Sub-second time, the exact model for RAW editors and maker notes have no counter
   holds it and Neutral File Names is off, otherwise at random. Clip Names, for recordings on an
   external drive, puts the scene and take the person typed in the file's name, never inside the
   file. iOS gives a new file on a drive a name of its own (`IMG_0001.MOV`); the app renames it once
-  the file has passed its check. If iOS refuses, the camera says which name the file has.
+  the file has passed its check. If iOS refuses, the camera says that the file has another name.
 
 ## How each file's metadata is built and checked
 

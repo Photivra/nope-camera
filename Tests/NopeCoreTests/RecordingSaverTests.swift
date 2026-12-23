@@ -69,7 +69,7 @@ struct RecordingSaverTests {
     static func save(
         _ bytes: [UInt8]?, library: FakeMovieLibrary, rewriter: FakeRewriter? = nil, format: VideoFormat = .appleLogHEVC,
         signs: Bool = false, signer: FakeSigner? = nil, steps: Steps = Steps(), items: Set<MetadataItem> = [],
-        timecode: MovieTimecode? = nil
+        timecode: MovieTimecode? = nil, selection: MovieFrameSelection? = nil
     ) async throws -> (result: Result<SavedRecording, RecordingError>, isLeft: Bool) {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -84,7 +84,7 @@ struct RecordingSaverTests {
         settings.metadata.signsPhotos = signs
         var details = MovieMetadataPlanTests.plan(items, codec: format.codec)
         details.timecode = timecode
-        let movie = RecordedMovie(url: url, duration: 2, byteCount: 5)
+        let movie = RecordedMovie(url: url, duration: 2, byteCount: 5, selection: selection)
         let result: Result<SavedRecording, RecordingError>
         do throws(RecordingError) {
             let saver = RecordingSaver(library: library, rewriter: rewriter, signer: signer)
@@ -153,6 +153,35 @@ struct RecordingSaverTests {
                 #expect(result == .failure(.metadataNotAllowed))
                 #expect(await library.added.isEmpty)
                 #expect(await rewriter?.copies.allSatisfy { !FileManager.default.fileExists(atPath: $0.path) } ?? true)
+                #expect(!isLeft)
+            }
+        }
+    }
+
+    // MARK: - An automatic time-lapse
+
+    static let selection = MovieFrameSelection(frames: [0, 2, 4], playbackRate: 30)
+
+    /// A recording that would pass is still copied, to leave its extra frames out.
+    @Test func anAutomaticTimeLapseIsCopiedWithTheFramesItKeeps() async throws {
+        let library = FakeMovieLibrary(), rewriter = FakeRewriter(B.clean)
+        let (result, isLeft) = try await Self.save(B.clean, library: library, rewriter: rewriter, selection: Self.selection)
+        let saved = try result.get()
+        #expect(saved.duration == 0.1 && !saved.isUnevenlySpaced && !saved.isMissingTimecode)
+        #expect(await rewriter.rewrites.map(\.selection) == [Self.selection])
+        #expect(await library.added.count == 1 && !isLeft)
+    }
+
+    /// It isn't lost when the copy can't be made or doesn't pass: every frame is saved, and it says so.
+    @Test func aTimeLapseThatCannotBeCopiedIsSavedWithEveryFrame() async throws {
+        for rewriter in [nil, FakeRewriter(nil), FakeRewriter(Self.located)] {
+            for timecode in [nil, MovieTimecode(frameNumber: 0, frameRate: 30)] {
+                let library = FakeMovieLibrary()
+                let (result, isLeft) = try await Self.save(
+                    B.clean, library: library, rewriter: rewriter, timecode: timecode, selection: Self.selection)
+                let saved = try result.get()
+                #expect(saved.duration == 2 && saved.isUnevenlySpaced && saved.isMissingTimecode == (timecode != nil))
+                #expect(await library.added == [Data(B.clean)])
                 #expect(!isLeft)
             }
         }
@@ -273,7 +302,8 @@ struct RecordingSaverTests {
     /// files still open.
     static func saveOnDrive(
         _ bytes: [UInt8], clipName: String? = nil, rewriter: FakeRewriter? = nil, signs: Bool = false,
-        signer: FakeSigner? = FakeSigner(), allowsRenaming: Bool = true, items: Set<MetadataItem> = []
+        signer: FakeSigner? = FakeSigner(), allowsRenaming: Bool = true, items: Set<MetadataItem> = [],
+        selection: MovieFrameSelection? = nil
     ) async throws -> (result: Result<SavedRecording, RecordingError>, files: [String: Data], open: Int) {
         let drive = ExternalDriveTests.drive
         let storage = SimulatedExternalStorage(drives: [drive], allowsRenaming: allowsRenaming)
@@ -292,7 +322,8 @@ struct RecordingSaverTests {
         do throws(RecordingError) {
             result = .success(
                 try await saver.save(
-                    RecordedMovie(url: url, duration: 2, byteCount: 5), plan: plan, end: .person, settings: settings,
+                    RecordedMovie(url: url, duration: 2, byteCount: 5, selection: selection), plan: plan, end: .person,
+                    settings: settings,
                     details: MovieMetadataPlanTests.plan(items, codec: .hevc), to: .drive(drive, clipName: clipName)) { _ in })
         } catch {
             result = .failure(error)
@@ -330,6 +361,18 @@ struct RecordingSaverTests {
             B.clean, clipName: "A", signs: true, signer: FakeSigner(error: .storageFull))
         #expect(unsigned.files == ["A.mov": Data(B.clean)] && unsigned.open == 0)
         #expect(try unsigned.result.get().signature == .noRoom)
+    }
+
+    /// An automatic time-lapse is evened out on the drive, or kept there with every frame.
+    @Test func aTimeLapseOnADriveIsEvenedOutThere() async throws {
+        for (rewriter, isUneven) in [(FakeRewriter(Self.dated("2026-12-23T14:03:07")), false), (FakeRewriter(nil), true)] {
+            let (result, files, open) = try await Self.saveOnDrive(
+                B.clean, clipName: "A", rewriter: rewriter, items: [.dateAndTime], selection: Self.selection)
+            #expect(files == ["A.mov": isUneven ? Data(B.clean) : Data(Self.dated("2026-12-23T14:03:07"))] && open == 0)
+            let saved = try result.get()
+            #expect(saved.isUnevenlySpaced == isUneven && saved.duration == (isUneven ? 2 : 0.1))
+            #expect(saved.place.savedClipName == "A")
+        }
     }
 
     /// Fail closed on a drive too: what can't be checked doesn't stay.

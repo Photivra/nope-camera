@@ -949,7 +949,7 @@ legend and the readout take a touch, to be moved (below); every other touch reac
 - **Live analysis** (`LiveViewModel`, `CameraModel.live`, `LiveViewBackend`): focus peaking,
   the histogram with clipping indicators, zebras and false color. `SystemLiveView` adds an `AVCaptureVideoDataOutput`
   only while one of them is shown (`LiveAnalysisNeeds`: peaking whenever on; the histogram only
-  outside clean view). It delivers preview-sized frames with the
+  outside clean view); Video keeps the output attached (see "Video", "Live aids"). It delivers preview-sized frames with the
   `.photo` preset; at most four a second (two in Low Power Mode or at serious heat, none at
   critical heat, `LiveUpdateRate`) are sampled to about 160 × 120 cells (`LumaSampler`), turned to
   the viewfinder's orientation and analyzed (`Histogram`, `FocusPeakingMap`). The photo output
@@ -1204,6 +1204,23 @@ the texts the app writes, the keys of iOS's own items it keeps, and the first fr
 `MovieTimecode`, which the camera screen counts on from with Show Timecode. A recording that needs
 only its timecode is saved without it when the copy can't be made (`SavedRecording.isMissingTimecode`).
 
+**Slow motion and time-lapse.** Slow motion is only a frame rate: `VideoCatalog` offers 100, 120 and
+240 fps where the camera has them, and the file plays at the rate recorded (decision V16).
+
+A time-lapse (`VideoPlan.timeLapse`, decision V17) replaces the movie output, which writes every
+frame, with a video data output (`SystemTimeLapse`). The camera runs at its rate nearest the playback
+rate, `TimeLapseSchedule` says which frames are due, and `TimeLapseWriter` gives each to an
+`AVAssetWriter` as the camera made it, with its new time. `VideoPlan.fileFrameRate` is the rate the
+file plays at, which the format line and the timecode use.
+
+With the Automatic interval the schedule starts at two frames a second and doubles the spacing each
+time it has 1,200 evenly spaced frames. The extra frames taken earlier are left out at the end:
+`RecordedMovie.selection` names the frames to keep, and `SystemMovieRewriter` leaves the others out
+of its copy without decoding any (`FrameSelector`), which is why each HEVC frame of such a recording is
+encoded on its own. When the copy can't be made, every frame is saved and the camera says so
+(`SavedRecording.isUnevenlySpaced`). A time-lapse counts as a series for the screen, which stays on
+and dims (`CameraModel.keepsScreenForSeries`).
+
 **Signing a recording.** A signed copy is written, not the checked file changed, so a signature that
 fails leaves that file as it was; it is then saved unsigned, and the camera says why
 (`RecordingSignature`). The copy may differ from it by the Content Credentials box and
@@ -1258,6 +1275,23 @@ headphones. A `VideoCaptureBackend` that also conforms to `SoundCaptureBackend` 
 - **Gain and headphones** change while the camera runs, also during a recording, without starting it
   again (`SoundControls`). Monitoring plays a copy through an audio engine, only to headphones; sound
   that would be late is left out (`SoundMonitorQueue`).
+
+**Live aids.** The histogram, zebras, peaking and readout work in Video as in Photo.
+
+- **The output stays attached.** Changing a session's outputs ends a movie recording
+  (`AVError.Code.sessionConfigurationChanged`). In Video, `SystemLiveView` therefore keeps its data
+  output in the session (`LiveVideoOutputRule.belongsInSession`) and turns its connection on and
+  off, so an aid can be switched while recording. Its frames are the camera's size divided by a
+  whole number (`LiveVideoFrameSize`), not iOS's preview size, which makes focus and exposure change
+  faster (AVCaptureVideoDataOutput.h, `deliversPreviewSizedOutputBuffers`).
+- **What the histogram measures.** `CameraModel.histogramSignal` is `.log` while the plan's format
+  has a log curve and `.preview` otherwise, and the caption says which (decision V19).
+  `LumaSampler` reads 8-bit and 10-bit frames (`LumaFormat`).
+- **Readout and status line.** The readout adds the format, the timecode and the shutter angle
+  (`ShutterAngle`), which Manual Controls show beside the shutter's value (`CameraModel.shutterAngle`).
+  The status line starts with the short format name, and `VideoPill`
+  (`App/NopeUI/Logic/`), whose comment says how to add one, lists the settings that aren't at their
+  defaults. The pills a recording fixes are dimmed while it runs.
 
 ### Picture styles (issue #362)
 

@@ -155,10 +155,16 @@ struct VideoSettingsView: View {
             }
         case .videoFrameRate:
             if let choices = camera.videoChoices(settings.video), let plan = choices.plan {
+                // A time-lapse plays at its own rate, on its page.
+                let isTimeLapse = plan.timeLapse != nil
                 SettingsChoiceRow(
                     title: SettingsText.videoFrameRate,
-                    selection: Binding(get: { plan.frameRate }, set: { rate in settings.changeVideo { $0.frameRate = rate } }),
-                    choices: [choices.frameRates], menuName: { VideoText.frameRate($0) })
+                    selection: Binding(
+                        get: { isTimeLapse ? settings.video.frameRate : plan.frameRate },
+                        set: { rate in settings.changeVideo { $0.frameRate = rate } }),
+                    choices: [choices.frameRates], details: isTimeLapse ? [TimeLapseText.frameRateNote] : [],
+                    menuName: { VideoText.frameRate($0) })
+                .disabled(isTimeLapse)
                 .settingsContainerRow(id)
             }
         case .videoStabilization:
@@ -176,6 +182,8 @@ struct VideoSettingsView: View {
             SettingsPageRow(page: .videoRecordTo, value: Text(verbatim: DriveText.name(of: camera.video.drives.place(for: settings.video))))
         case .videoClipNames:
             ClipNamesSettingRows(video: Binding(get: { settings.video }, set: { video in settings.changeVideo { $0 = video } }))
+        case .videoTimeLapse:
+            SettingsPageRow(page: .videoTimeLapse, value: TimeLapseText.value(of: settings.video))
         case .videoViewfinderLook:
             SettingsPageRow(
                 page: .videoViewfinderLook, value: ViewfinderLookText.value(of: settings.video, tables: viewfinderTables))

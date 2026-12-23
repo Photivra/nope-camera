@@ -109,16 +109,43 @@ struct MovableOverlayContent: View {
         switch overlay {
         case .histogram:
             if model.live.needs.contains(.histogram), let histogram = model.live.analysis?.histogram {
-                HistogramView(histogram: histogram)
+                HistogramView(histogram: histogram, signal: model.histogramSignal)
             }
         case .liveReadout:
             if model.live.showsStats, let stats = model.live.stats {
-                LiveReadoutView(rows: LiveReadoutText.rows(
-                    for: stats, lens: model.selectedLens, format: model.captureFormat,
-                    savedFormats: settings.selectedFormats(deviceSupportsBayerRAW: model.captureFormat?.isBayerRAW ?? false)))
+                if model.video.isOn, let plan = model.video.plan {
+                    videoReadout(stats, plan: plan)
+                } else {
+                    LiveReadoutView(rows: LiveReadoutText.rows(
+                        for: stats, lens: model.selectedLens, format: model.captureFormat,
+                        savedFormats: settings.selectedFormats(deviceSupportsBayerRAW: model.captureFormat?.isBayerRAW ?? false)))
+                }
             }
         case .falseColorLegend:
             FalseColorLegend(map: model.live.analysis?.falseColor)
+        }
+    }
+
+    /// The readout in Video. Its timecode counts on by itself, only while the camera records with
+    /// Show Timecode on; the other values change as the camera reports them.
+    ///
+    /// - Parameters:
+    ///   - stats: The hardware's values.
+    ///   - plan: What the camera is configured to record.
+    @ViewBuilder private func videoReadout(_ stats: CameraStatsReading, plan: VideoPlan) -> some View {
+        let video = model.video
+        let isRecording = video.state.isActive
+        if case .recording(let start) = video.state, video.settings.showsTimecode, let first = video.details?.timecode {
+            TimelineView(.periodic(from: .now, by: LiveReadoutText.timecodeInterval)) { _ in
+                LiveReadoutView(rows: LiveReadoutText.rows(
+                    for: stats, lens: model.selectedLens,
+                    recording: .init(
+                        plan: plan, isRecording: true, canStart: false, timecode: first.advanced(by: start.duration(to: .now)))))
+            }
+        } else {
+            LiveReadoutView(rows: LiveReadoutText.rows(
+                for: stats, lens: model.selectedLens,
+                recording: .init(plan: plan, isRecording: isRecording, canStart: model.canStartRecording, timecode: nil)))
         }
     }
 }

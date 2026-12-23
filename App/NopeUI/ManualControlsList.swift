@@ -71,7 +71,7 @@ struct ControlRow: View {
                     Text(verbatim: ControlText.mode(isManual: true))
                 }
                 Stepper {
-                    Text(verbatim: SlotValue.text(for: control, in: manual))
+                    Text(verbatim: SlotValue.withAngle(SlotValue.text(for: control, in: manual), angle: SlotValue.angle(for: control, in: model)))
                         .monospacedDigit()
                 } onIncrement: {
                     Task { await model.send(.manual(.step(control, by: 1))) }
@@ -79,7 +79,7 @@ struct ControlRow: View {
                     Task { await model.send(.manual(.step(control, by: -1))) }
                 }
                 .accessibilityLabel(Text(verbatim: ControlText.name(control)))
-                .accessibilityValue(Text(verbatim: SlotValue.spoken(for: control, in: manual)))
+                .accessibilityValue(Text(verbatim: SlotValue.spoken(for: control, in: manual, angle: SlotValue.angle(for: control, in: model))))
             } else {
                 Text(verbatim: SlotValue.spoken(for: control, in: manual))
                     .foregroundStyle(CameraStyle.secondaryText)

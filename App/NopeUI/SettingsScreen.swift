@@ -410,6 +410,8 @@ public struct SettingsScreen: View {
             if let camera {
                 RecordToSettingsView(settings: settings, camera: camera)
             }
+        case .videoTimeLapse:
+            TimeLapseSettingsView(settings: settings, camera: camera)
         case .videoViewfinderLook:
             if let viewfinderTables {
                 ViewfinderLookSettingsView(settings: settings, tables: viewfinderTables)

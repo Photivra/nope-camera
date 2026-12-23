@@ -132,7 +132,7 @@ public struct RecordingSaver: RecordingSaving {
         // The one file a drive keeps; discarding never touches it.
         var kept: URL?
         defer { if kept != movie.url { files.discard(movie.url) } }
-        let prepared = try await preparer.prepare(movie.url, plan: details, files: files)
+        let prepared = try await preparer.prepare(movie.url, plan: details, selection: movie.selection, files: files)
         var file = prepared.url, byteCount = prepared.byteCount, signature = RecordingSignature.off
         defer { if kept != file { files.discard(file) } }
         if settings.metadata.signsPhotos {
@@ -161,9 +161,11 @@ public struct RecordingSaver: RecordingSaving {
             try await library.add(file, named: "\(name).mov")
             place = .photos
         }
+        let selection = prepared.isUnevenlySpaced ? nil : movie.selection
         return SavedRecording(
-            duration: movie.duration, byteCount: Int64(byteCount), plan: plan, end: end, signature: signature,
-            isMissingTimecode: !prepared.hasPlannedTimecode, place: place)
+            duration: selection?.duration ?? movie.duration, byteCount: Int64(byteCount), plan: plan, end: end, signature: signature,
+            isMissingTimecode: !prepared.hasPlannedTimecode, isUnevenlySpaced: prepared.isUnevenlySpaced,
+            place: place)
     }
 
     /// Writes the signed copy and checks it.

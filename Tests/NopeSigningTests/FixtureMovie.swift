@@ -48,12 +48,17 @@ enum FixtureMovie {
     }
 
     /// What a recording in a format was made with.
-    static func plan(_ format: VideoFormat, stabilizes: Bool = false) -> VideoPlan {
+    static func plan(_ format: VideoFormat, stabilizes: Bool = false, timeLapse: TimeLapse? = nil) -> VideoPlan {
         let option = VideoFormatOption(
             format: format, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [30],
             supportsStabilization: true)
         var settings = VideoSettings.neutral
         settings.stabilizes = stabilizes
+        if let timeLapse {
+            settings.isTimeLapse = true
+            settings.timeLapseInterval = timeLapse.interval
+            settings.timeLapsePlaybackRate = timeLapse.playbackRate
+        }
         return VideoPlan(
             settings: settings, options: [option], app: VideoOptions(offeredFormats: [format], preferredFormats: [format]),
             hasDrive: false, microphoneIsAllowed: true)!

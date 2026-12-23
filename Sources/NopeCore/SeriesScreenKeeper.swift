@@ -19,13 +19,16 @@ public protocol ScreenControlling: AnyObject {
 ///
 /// Stability: stable since 1.2.
 ///
-/// This is the only place the app turns the idle timer off or changes the brightness. It has two
-/// reasons to keep the screen awake, and a running series wins:
+/// This is the only place the app turns the idle timer off or changes the brightness. It has three
+/// reasons to keep the screen awake, and the first that holds wins:
 ///
-/// - **A series** (an interval series, an Astro run or a focus bracket in the foreground,
+/// - **A series** (an interval series, an Astro run, a focus bracket or a time-lapse in the foreground,
 ///   ``CameraModel/keepsScreenForSeries``). The screen mustn't lock, or the camera stops and the
 ///   series with it. The screen dims at once and has no time limit;
 ///   dimming saves battery over a long series (AGENTS.md, "Battery").
+/// - **A recording** (``CameraModel/keepsScreenForRecording``, issue #22). Locking the phone ends
+///   it, so the idle timer is off for as long as it lasts, whatever Keep Screen On says. The
+///   screen isn't dimmed: the person frames with it.
 /// - **Keep Screen On** (``KeepScreenOnRule``), while the camera screen is showing and running.
 ///   The screen dims after a while without activity, and the idle timer is turned on again at
 ///   the rule's limit. When a series ends, this reason starts counting from zero.
@@ -33,7 +36,7 @@ public protocol ScreenControlling: AnyObject {
 /// Neither reason dims a screen that is already at ``dimmedBrightness`` or darker (issue #99):
 /// nothing would change, so no Brighten Screen cover is shown either.
 ///
-/// An interface calls ``update(isSeriesRunning:isInForeground:keepScreenOn:)`` whenever a value
+/// An interface calls ``update(isSeriesRunning:isRecording:isInForeground:keepScreenOn:)`` whenever a value
 /// changes, ``noteActivity()`` for each touch, control change and photo, shows a "Brighten
 /// Screen" control over the whole screen while ``isDimmed``, and announces the change to
 /// VoiceOver. ``brighten()`` restores the brightness. For Keep Screen On the keeper schedules one
@@ -61,6 +64,8 @@ public final class SeriesScreenKeeper {
     private enum Reason {
         /// A series runs.
         case series
+        /// A video is recorded.
+        case recording
         /// Keep Screen On is used.
         case keepScreenOn
     }
@@ -71,8 +76,9 @@ public final class SeriesScreenKeeper {
     /// The brightness to restore while dimmed, or `nil` when not dimmed.
     private var brightnessBeforeDimming: Double?
 
-    /// The last inputs of ``update(isSeriesRunning:isInForeground:keepScreenOn:)``.
+    /// The last inputs of ``update(isSeriesRunning:isRecording:isInForeground:keepScreenOn:)``.
     private var isSeriesRunning = false
+    private var isRecording = false
     private var isInForeground = false
     private var keepScreenOn = KeepScreenOnConditions.off
 
@@ -123,18 +129,23 @@ public final class SeriesScreenKeeper {
         lastActivity = now()
     }
 
-    /// Keeps the screen awake, and dims it, while a series runs in the foreground or Keep
-    /// Screen On is used, and puts both back otherwise.
+    /// Keeps the screen awake while a series runs or a video is recorded in the foreground, or
+    /// Keep Screen On is used, dims it for a series and for Keep Screen On, and puts both back
+    /// otherwise.
     ///
     /// - Parameters:
     ///   - isSeriesRunning: Whether an interval series, an Astro run or a focus bracket is going on
     ///     the camera screen (``CameraModel/keepsScreenForSeries``).
+    ///   - isRecording: Whether a video is recorded (``CameraModel/keepsScreenForRecording``);
+    ///     `false` by default.
     ///   - isInForeground: Whether the app is in the foreground.
     ///   - keepScreenOn: Keep Screen On's conditions; ``KeepScreenOnConditions/off`` by default.
     public func update(
-        isSeriesRunning: Bool, isInForeground: Bool, keepScreenOn: KeepScreenOnConditions = .off
+        isSeriesRunning: Bool, isRecording: Bool = false, isInForeground: Bool,
+        keepScreenOn: KeepScreenOnConditions = .off
     ) {
         self.isSeriesRunning = isSeriesRunning
+        self.isRecording = isRecording
         self.isInForeground = isInForeground
         self.keepScreenOn = keepScreenOn
         apply()
@@ -165,8 +176,17 @@ public final class SeriesScreenKeeper {
             dim()
             return
         }
-        if reason == .series {
-            // The series ended: Keep Screen On, if used, counts from zero.
+        if isRecording && isInForeground {
+            cancelWakeUp()
+            idleHold = .none
+            guard reason != .recording else { return }
+            reason = .recording
+            restoreBrightness()
+            setKeepsAwake(true)
+            return
+        }
+        if reason == .series || reason == .recording {
+            // The series or the recording ended: Keep Screen On, if used, counts from zero.
             reason = nil
             restoreBrightness()
         }
@@ -253,9 +273,17 @@ public final class SeriesScreenKeeper {
 extension CameraModel {
     /// Whether a series that keeps the screen awake and dims it is going
     /// (``SeriesScreenKeeper``): an interval series (running or paused), an Astro run or a focus
-    /// bracket (issue #90). Each can outlast the auto-lock. A countdown or a burst isn't one; Keep
-    /// Screen On covers those.
+    /// bracket (issue #90), or a time-lapse recording (issue #22). Each can outlast the auto-lock.
+    /// A countdown or a burst isn't one; Keep Screen On covers those.
     public var keepsScreenForSeries: Bool {
         manual.intervalProgress != nil || astro.isRunning || bracketing.isRunning
+            || (video.state.isActive && video.plan?.timeLapse != nil)
+    }
+
+    /// Whether a video is recorded or saved, a time-lapse included, so the screen mustn't lock
+    /// (``SeriesScreenKeeper``, issue #22): locking ends a recording, and its file can't be read
+    /// back while the device is locked (AGENTS.md, "Fail closed").
+    public var keepsScreenForRecording: Bool {
+        video.state.isActive || video.state == .saving
     }
 }

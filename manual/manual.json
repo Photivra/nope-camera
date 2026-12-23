@@ -77,11 +77,13 @@
         "shooting-modes",
         "photo-and-video",
         "video-settings",
+        "video-histogram-readout",
         "video-sound",
         "headphone-monitoring",
         "record-to-a-drive",
         "viewfinder-look",
         "timecode-clip-names",
+        "time-lapse-slow-motion",
         "live-activity",
         "compare"
       ]

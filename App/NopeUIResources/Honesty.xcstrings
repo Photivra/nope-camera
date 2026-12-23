@@ -249,6 +249,14 @@
       "comment" : "Claim 15 in docs/research/privacy-claims.md. App Store is Apple's name. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "Apple Log" : {
+      "comment" : "Short video format name on the camera's status line: the Apple Log curve (issue #22, string VT62). Apple's name; don't translate it.",
+      "extractionState" : "manual"
+    },
+    "Apple Log 2" : {
+      "comment" : "Short video format name on the camera's status line: the Apple Log 2 curve (issue #22, string VT62). Apple's name; don't translate it.",
+      "extractionState" : "manual"
+    },
     "Apple Log 2 · HEVC" : {
       "comment" : "Video format on the camera's format line: the Apple Log 2 curve in an HEVC file (issue #22). Names; don't translate them.",
       "extractionState" : "manual"
@@ -622,6 +630,10 @@
     },
     "Lets the camera correct lens distortion in processed photos, on lenses that allow it. RAW files are never corrected. With Lens Correction Instructions on, they keep the instructions editors use to correct them." : {
       "comment" : "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW), where the lens lets apps turn it off. RAW (DNG) files are never corrected, but keep the instructions editors use to correct them, when Lens Correction Instructions is on in Details in Each File. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.",
+      "extractionState" : "manual"
+    },
+    "Log signal" : {
+      "comment" : "Caption under the live histogram while the camera records Apple Log video: it measures the Log picture as it is recorded, not the look the viewfinder shows (issue #22, string VT61). Log is the usual term in film making; keep it.",
       "extractionState" : "manual"
     },
     "Most of the app's code and documentation was written with Claude, an AI model made by Anthropic, following the maintainer's planning direction and rules. Each change is checked by the project's automated tests before it is merged, and the history on GitHub shows which changes Claude helped write. The app itself adds no AI image processing to your photos." : {
@@ -1466,6 +1478,10 @@
       "comment" : "Summary line in the photo details: a RAW file, one frame of the sensor's data, and one copy (the placeholder is its format, such as HEIF) that the app developed from it. RAW is a file format name. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
+    "Records single frames, one at each interval, into one video that plays faster than life. It records no sound." : {
+      "comment" : "Explains the Time-lapse switch in Settings (issue #22, decisions V17 and V36). Must not claim more than the English. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "Red on black, to keep your eyes used to the dark. Night Mode doesn't change the screen's brightness." : {
       "comment" : "Explains the Night Mode switch. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English: Keep Screen On and interval shooting may dim the screen, Night Mode doesn't. Draft wording for the Honesty review (issue #97). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
@@ -1612,6 +1628,10 @@
     },
     "Sound is recorded as the microphones give it, with no noise or wind removal." : {
       "comment" : "Explanation of the Sound switch in Settings › Video (string VT16). Honesty wording: says only what the app leaves off, never that the sound is unprocessed. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "Spaces the frames by how long you record. A recording longer than 10 minutes plays for 20 to 50 seconds." : {
+      "comment" : "Under the interval of a time-lapse in Settings while it is Automatic (issue #22). The times follow from how many frames the app keeps. Must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Spread two fingers on the picture for the next longer lens, or pinch for the next wider one. Photivra Nope Camera never enlarges or crops the picture." : {
@@ -1810,8 +1830,8 @@
       "comment" : "Sentence under \"Recording Stopped\": the external drive the video was recorded to was disconnected (issue #22, string VT23).",
       "extractionState" : "manual"
     },
-    "The file couldn't get its clip name. On the drive it is %@." : {
-      "comment" : "Shown after a video was saved to an external drive, when iOS refused the name chosen under Clip Names (issue #251). The value is the name the file has, such as IMG_0012.MOV. Draft for the Honesty review.",
+    "The file couldn't get its clip name. It has the name the device gave it." : {
+      "comment" : "Shown after a video was saved to an external drive, when iOS refused the name chosen under Clip Names (issue #251). Never show the file's name. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "The files don't record the exposure." : {
@@ -1912,6 +1932,10 @@
       "comment" : "Footer of the first section of the About screen, under Built from Commit. GitHub is a product name; keep it unchanged. Must not claim more than the English: the commit is what the build recorded, not proof of what is installed. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "The time-lapse isn't evenly spaced: its beginning plays slower than its end. The copy that evens it out couldn't be made." : {
+      "comment" : "Shown after a time-lapse with the Automatic interval was saved with all its frames, for example because there was no room for the evenly spaced copy (issue #22). Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
     "The video has no timecode: it couldn't be added." : {
       "comment" : "Shown after a video was saved without its timecode, for example because there was no room for the copy that adds it (issue #22). The video itself is complete. Draft for the Honesty review.",
       "extractionState" : "manual"
@@ -2004,6 +2028,18 @@
       "comment" : "In Settings › Video, under Sound while Time-lapse is on (string VT90).",
       "extractionState" : "manual"
     },
+    "Time-lapse Saved Unevenly Spaced" : {
+      "comment" : "Title of the banner on the camera when a time-lapse with the Automatic interval was saved with all its frames, not evenly spaced (issue #22). A sentence under it says why. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "Time-lapse, 1 frame every %@" : {
+      "comment" : "First value on the camera's video format line while Time-lapse is on, such as \"Time-lapse, 1 frame every 2 s\" (issue #22, string VT60). The value is a time, written by the system. Keep it short.",
+      "extractionState" : "manual"
+    },
+    "Time-lapse, automatic interval" : {
+      "comment" : "First value on the camera's video format line while Time-lapse is on and the app chooses how far apart the frames are (issue #22). Keep it short.",
+      "extractionState" : "manual"
+    },
     "To change what the next photos hold, open Details in Each File in Settings. The files of this photo stay as they are." : {
       "comment" : "Footer of Details in This Photo in the photo details. Details in Each File is the name of the Settings page. Draft wording for the Honesty review.",
       "extractionState" : "manual"
@@ -2053,7 +2089,7 @@
       "extractionState" : "manual"
     },
     "Video Saved Under Another Name" : {
-      "comment" : "Title of the banner on the camera when a video was saved to an external drive, but the file couldn't get the name chosen under Clip Names (issue #251). A sentence under it gives the name it has. Draft for the Honesty review.",
+      "comment" : "Title of the banner on the camera when a video was saved to an external drive, but the file couldn't get the name chosen under Clip Names (issue #251). A sentence under it says so. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Video Saved Without Timecode" : {

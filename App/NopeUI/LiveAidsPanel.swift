@@ -136,8 +136,9 @@ extension LiveAidsPanel {
     }
 }
 
-/// The live histogram with its clipping indicators: white bars on a dark backing, "Preview"
-/// under it because it measures the processed preview, not the RAW, and a warning with a symbol
+/// The live histogram with its clipping indicators: white bars on a dark backing, what it measures
+/// under it ("Preview", because it isn't the RAW, or "Log signal" while the camera records Log;
+/// decision V19), and a warning with a symbol
 /// and words for clipped highlights or shadows (issue #47).
 ///
 /// VoiceOver reads it as one element whose value says what is clipped, on request; changes
@@ -145,6 +146,9 @@ extension LiveAidsPanel {
 struct HistogramView: View {
     /// The histogram.
     let histogram: Histogram
+
+    /// What it measures.
+    let signal: HistogramSignal
 
     /// The size of the graph, in points; it grows with the text size.
     @ScaledMetric(relativeTo: .caption2) private var graphWidth: CGFloat = 128
@@ -154,9 +158,12 @@ struct HistogramView: View {
 
     /// Creates the view.
     ///
-    /// - Parameter histogram: The histogram.
-    init(histogram: Histogram) {
+    /// - Parameters:
+    ///   - histogram: The histogram.
+    ///   - signal: What it measures (`CameraModel.histogramSignal`).
+    init(histogram: Histogram, signal: HistogramSignal) {
         self.histogram = histogram
+        self.signal = signal
     }
 
     /// The graph, its caption and the clipping warnings.
@@ -167,7 +174,7 @@ struct HistogramView: View {
                 // was wider than a 375-point screen and pushed the scrolling layout off it.
                 .frame(idealWidth: graphWidth, maxWidth: graphWidth)
                 .frame(height: graphHeight)
-            Text("Preview", bundle: .module, comment: "Caption under the live histogram: it measures the live preview, not the RAW file.")
+            HistogramText.caption(of: signal)
                 .font(.caption2)
                 .foregroundStyle(NopeColor.label)
             let clipping = histogram.clipping
@@ -220,8 +227,20 @@ struct HistogramView: View {
     }
 }
 
-/// The histogram's words for VoiceOver.
+/// The histogram's caption, and its words for VoiceOver.
 enum HistogramText {
+    /// What the histogram measures (string VT61).
+    ///
+    /// - Parameter signal: The signal.
+    static func caption(of signal: HistogramSignal) -> Text {
+        switch signal {
+        case .preview:
+            Text("Preview", bundle: .module, comment: "Caption under the live histogram: it measures the live preview, not the RAW file.")
+        case .log:
+            Text("Log signal", tableName: "Honesty", bundle: .module, comment: "Caption under the live histogram while the camera records Apple Log video: it measures the Log picture as it is recorded, not the look the viewfinder shows (issue #22, string VT61). Log is the usual term in film making; keep it.")
+        }
+    }
+
     /// What is clipped, such as "Highlights clipped", or "No clipping".
     ///
     /// - Parameter clipping: The clipping.
@@ -399,13 +418,109 @@ enum LiveReadoutText {
     ///   - savedFormats: The selected formats, in display order; the name says which files the
     ///     photo is saved as (``FormatChip/spokenName(for:savedFormats:)``).
     static func rows(for reading: CameraStatsReading, lens: Lens?, format: CaptureFormat?, savedFormats: [PhotoFormat]) -> [Row] {
-        var rows = [exposureRow(reading), biasRow(reading), focusRow(reading), whiteBalanceRow(reading), gainsRow(reading)]
-        let lensValues = [lens.map { LensName.string(for: $0) }, zoom(reading.zoomFactor), format.map { FormatChip.spokenName(for: $0, savedFormats: savedFormats) }]
-        rows.append(Row(id: "lens", name: string("Lens", "Live readout line: the lens in use, the zoom factor and the format of the next photo."), value: joined(lensValues.compactMap { $0 })))
-        rows.append(processingRow(reading))
+        let formatName = format.map { FormatChip.spokenName(for: $0, savedFormats: savedFormats) }
+        return cameraRows(reading, frameRate: nil)
+            + [lensRow(reading, lens: lens, formatName: formatName), processingRow(reading)]
+            + systemRows(reading, readiness: readiness(reading.isReadyToCapture))
+    }
+
+    /// What the readout shows of a recording, in Video.
+    struct Recording {
+        /// What the camera is configured to record.
+        let plan: VideoPlan
+
+        /// Whether a recording is under way.
+        let isRecording: Bool
+
+        /// Whether a recording can start now (`CameraModel.canStartRecording`).
+        let canStart: Bool
+
+        /// The timecode now, while it is shown and the camera records, or `nil`.
+        let timecode: MovieTimecode?
+
+        /// Creates the values.
+        ///
+        /// - Parameters:
+        ///   - plan: What the camera is configured to record.
+        ///   - isRecording: Whether a recording is under way.
+        ///   - canStart: Whether a recording can start now.
+        ///   - timecode: The timecode now, or `nil`.
+        init(plan: VideoPlan, isRecording: Bool, canStart: Bool, timecode: MovieTimecode?) {
+            self.plan = plan
+            self.isRecording = isRecording
+            self.canStart = canStart
+            self.timecode = timecode
+        }
+    }
+
+    /// The seconds between two readings of the timecode in the readout, which changes as often as
+    /// its other values (AGENTS.md, "Battery"); the clock on the status line counts every frame.
+    static let timecodeInterval: TimeInterval = 0.25
+
+    /// The readout's lines in Video (docs/design/release-1.3.md, section 4b): the shutter has its
+    /// angle too, and the recording's format has a line of its own.
+    ///
+    /// Processing Off is left out: it lists the photo output's features, and there is no photo
+    /// output in Video, so "All" would claim more than is true of a format the camera processes.
+    ///
+    /// - Parameters:
+    ///   - reading: The hardware's values.
+    ///   - lens: The lens in use, or `nil`.
+    ///   - recording: What is recorded.
+    static func rows(for reading: CameraStatsReading, lens: Lens?, recording: Recording) -> [Row] {
+        var rows: [Row] = []
+        if let timecode = recording.timecode {
+            rows.append(Row(id: "timecode", name: String(localized: VideoTimecodeText.timecode), value: timecode.text))
+        }
+        rows += cameraRows(reading, frameRate: recording.plan.frameRate)
+        rows.append(lensRow(reading, lens: lens, formatName: nil))
         rows.append(Row(
-            id: "status", name: string("Status", "Live readout line: whether the camera can take a photo now, and the camera system's pressure level from heat or power."),
-            value: joined([reading.isReadyToCapture ? string("Ready", "Live readout value: the camera can take a photo now.") : string("Not Ready", "Live readout value: the camera can't take a photo yet."), name(of: reading.systemPressure)])))
+            id: "format", name: string("Format", "Live readout line in Video: what is recorded, such as Apple Log · ProRes · 4K · 30 fps (issue #22)."),
+            value: joined(VideoText.formatValues(recording.plan))))
+        let recordingNow = String(localized: "Live readout: Recording", defaultValue: "Recording", bundle: .module, comment: "Live readout value: the camera is recording a video now (issue #22).")
+        return rows + systemRows(reading, readiness: recording.isRecording ? recordingNow : readiness(recording.canStart))
+    }
+
+    /// The lines Photo and Video share: exposure, bias, focus, white balance and gains.
+    ///
+    /// - Parameters:
+    ///   - reading: The hardware's values.
+    ///   - frameRate: The recording's frame rate, or `nil` in Photo.
+    private static func cameraRows(_ reading: CameraStatsReading, frameRate: Int?) -> [Row] {
+        [exposureRow(reading, frameRate: frameRate), biasRow(reading), focusRow(reading), whiteBalanceRow(reading), gainsRow(reading)]
+    }
+
+    /// The lens, the zoom factor and, in Photo, the format.
+    ///
+    /// - Parameters:
+    ///   - reading: The hardware's values.
+    ///   - lens: The lens in use, or `nil`.
+    ///   - formatName: The format of the next photo, or `nil`.
+    private static func lensRow(_ reading: CameraStatsReading, lens: Lens?, formatName: String?) -> Row {
+        let values = [lens.map { LensName.string(for: $0) }, zoom(reading.zoomFactor), formatName]
+        return Row(id: "lens", name: string("Lens", "Live readout line: the lens in use, the zoom factor and the format of the next photo."), value: joined(values.compactMap { $0 }))
+    }
+
+    /// "Ready" or "Not Ready".
+    ///
+    /// - Parameter isReady: Whether the camera can take a photo, or start recording, now.
+    private static func readiness(_ isReady: Bool) -> String {
+        isReady
+            ? string("Ready", "Live readout value: the camera can take a photo now.")
+            : string("Not Ready", "Live readout value: the camera can't take a photo yet.")
+    }
+
+    /// The status, then Low Power Mode and the torch where they apply.
+    ///
+    /// - Parameters:
+    ///   - reading: The hardware's values.
+    ///   - readiness: Whether the camera is ready, in words.
+    private static func systemRows(_ reading: CameraStatsReading, readiness: String) -> [Row] {
+        var rows = [
+            Row(
+                id: "status", name: string("Status", "Live readout line: whether the camera can take a photo now, and the camera system's pressure level from heat or power."),
+                value: joined([readiness, name(of: reading.systemPressure)]))
+        ]
         if reading.isLowPowerMode {
             rows.append(Row(id: "lowPower", name: string("Low Power Mode", "Live readout line: the device's Low Power Mode, shown only while it is on. Use the system's name for Low Power Mode."), value: on))
         }
@@ -417,13 +532,17 @@ enum LiveReadoutText {
         return rows
     }
 
-    /// Shutter, ISO, aperture and exposure mode, such as "1/120 · ISO 100 · f/1.8 · Auto".
+    /// Shutter, ISO, aperture and exposure mode, such as "1/120 · ISO 100 · f/1.8 · Auto"; in Video
+    /// the shutter's angle follows its speed, as in "1/60 · 180° · ISO 100".
     ///
-    /// - Parameter reading: The hardware's values.
-    static func exposureRow(_ reading: CameraStatsReading) -> Row {
+    /// - Parameters:
+    ///   - reading: The hardware's values.
+    ///   - frameRate: The recording's frame rate, or `nil` in Photo. Defaults to `nil`.
+    static func exposureRow(_ reading: CameraStatsReading, frameRate: Int? = nil) -> Row {
+        let angle = frameRate.flatMap { ShutterAngle.degrees(exposureDuration: reading.exposureDuration, frameRate: $0) }
         // "ISO" is the same in every launch language.
-        let values = [
-            ControlText.shutter(reading.exposureDuration), "ISO " + ControlText.value(reading.iso, of: .iso),
+        let values = [ControlText.shutter(reading.exposureDuration)] + (angle.map { [ControlText.angle($0)] } ?? []) + [
+            "ISO " + ControlText.value(reading.iso, of: .iso),
             ControlText.value(reading.aperture, of: .aperture), name(of: reading.exposureMode),
         ]
         return Row(id: "exposure", name: string("Exposure", "Live readout line: shutter, ISO, aperture and how exposure is controlled now (Auto, Locked or Custom)."), value: joined(values))

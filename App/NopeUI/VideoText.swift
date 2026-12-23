@@ -73,10 +73,15 @@ enum VideoText {
 
     /// The record button's name.
     ///
-    /// - Parameter state: The recording.
-    /// - Returns: "Record" or "Stop Recording".
-    static func recordButtonName(_ state: RecordingState) -> String {
-        state.isActive
+    /// - Parameters:
+    ///   - state: The recording.
+    ///   - isTimeLapse: Whether a press records a time-lapse.
+    /// - Returns: "Record", "Record time-lapse" (string VT89) or "Stop Recording".
+    static func recordButtonName(_ state: RecordingState, isTimeLapse: Bool = false) -> String {
+        if isTimeLapse, !state.isActive {
+            return String(localized: "Record time-lapse", bundle: .module, comment: "VoiceOver and Voice Control name of the shutter button in Video while Time-lapse is on: a press starts recording a time-lapse (issue #22, string VT89). Starts with a verb.")
+        }
+        return state.isActive
             ? String(localized: "Stop Recording", bundle: .module, comment: "VoiceOver and Voice Control name of the shutter button while a video is being recorded: a press stops the recording (issue #22).")
             : String(localized: "Record", bundle: .module, comment: "VoiceOver and Voice Control name of the shutter button in Video: a press starts recording a video (issue #22). A verb.")
     }
@@ -139,6 +144,31 @@ enum VideoText {
         }
     }
 
+    /// A format's short name, first on the status line (string VT62): without the codec, which the
+    /// format line has. Standard video still says that it is processed (V39).
+    ///
+    /// - Parameter format: The format.
+    /// - Returns: The name.
+    static func shortName(of format: VideoFormat) -> String {
+        switch format.logCurve {
+        case .appleLog:
+            String(localized: "Apple Log", table: "Honesty", bundle: .module, comment: "Short video format name on the camera's status line: the Apple Log curve (issue #22, string VT62). Apple's name; don't translate it.")
+        case .appleLog2:
+            String(localized: "Apple Log 2", table: "Honesty", bundle: .module, comment: "Short video format name on the camera's status line: the Apple Log 2 curve (issue #22, string VT62). Apple's name; don't translate it.")
+        case nil: name(of: format)
+        }
+    }
+
+    /// The format status's name.
+    static var formatStatusName: Text {
+        Text("Video Format", bundle: .module, comment: "VoiceOver and Voice Control name of the format at the start of the camera's status line in Video; its value is the format, such as Apple Log. A tap opens the formats in Settings (issue #22).")
+    }
+
+    /// "Stabilized", on the format line and on the Stabilization pill (string VT15a).
+    static var stabilized: String {
+        String(localized: "Stabilized", table: "Honesty", bundle: .module, comment: "Last value on the camera's video format line while stabilization is on: the camera crops and warps each frame to steady it (issue #22, string VT15a).")
+    }
+
     /// A size's name on the format line.
     ///
     /// - Parameter resolution: The size.
@@ -162,19 +192,34 @@ enum VideoText {
         String(localized: "\(rate) fps", bundle: .module, comment: "Frame rate on the camera's video format line, such as 30 fps: frames per second (issue #22).")
     }
 
-    /// The values of the format line, in order: the format, the size, the frame rate, and
-    /// "Stabilized" only while stabilization is on (string VT15a).
+    /// What a time-lapse is, first on the format line, so nobody takes it for a normal recording
+    /// (string VT60; decision V22).
+    ///
+    /// - Parameters:
+    ///   - timeLapse: The time-lapse.
+    ///   - locale: The locale the interval is written for.
+    /// - Returns: Such as "Time-lapse, 1 frame every 2 sec", or "Time-lapse, automatic interval".
+    static func name(of timeLapse: TimeLapse, locale: Locale = .current) -> String {
+        guard let interval = timeLapse.interval else {
+            return String(localized: "Time-lapse, automatic interval", table: "Honesty", bundle: .module, comment: "First value on the camera's video format line while Time-lapse is on and the app chooses how far apart the frames are (issue #22). Keep it short.")
+        }
+        let time = TimeLapseText.interval(interval, locale: locale)
+        return String(localized: "Time-lapse, 1 frame every \(time)", table: "Honesty", bundle: .module, comment: "First value on the camera's video format line while Time-lapse is on, such as \"Time-lapse, 1 frame every 2 s\" (issue #22, string VT60). The value is a time, written by the system. Keep it short.")
+    }
+
+    /// The values of the format line, in order: a time-lapse's, the format, the size, the rate the
+    /// file plays at, and "Stabilized" only while stabilization is on (string VT15a).
     ///
     /// - Parameter plan: What the camera is configured to record.
     /// - Returns: The values.
     static func formatValues(_ plan: VideoPlan) -> [String] {
-        var values = [
+        var values = plan.timeLapse.map { [name(of: $0)] } ?? []
+        values += [
             name(of: plan.format), name(of: plan.option.resolution),
-            frameRate(plan.frameRate),
+            frameRate(plan.fileFrameRate),
         ]
         if plan.stabilizes {
-            values.append(
-                String(localized: "Stabilized", table: "Honesty", bundle: .module, comment: "Last value on the camera's video format line while stabilization is on: the camera crops and warps each frame to steady it (issue #22, string VT15a)."))
+            values.append(stabilized)
         }
         return values
     }
@@ -329,19 +374,24 @@ enum VideoText {
     }
 
     /// Announced when a video is saved and nothing needs a banner: that it is in Photos, or on which
-    /// drive and, when the person names clips, under what name (string VT31).
+    /// drive (string VT31).
     ///
     /// - Parameter recording: What was saved.
     /// - Returns: The announcement.
     static func saved(_ recording: SavedRecording) -> String {
-        guard case .drive(let drive, let fileName, _) = recording.place else { return saved(recording.signature) }
-        let place = DriveText.saved(to: drive, isSigned: recording.signature == .signed)
-        return recording.place.savedClipName == nil ? place : "\(place) \(DriveText.fileName(fileName))"
+        guard case .drive(let drive, _, _) = recording.place else { return saved(recording.signature) }
+        return DriveText.saved(to: drive, isSigned: recording.signature == .signed)
     }
 
     /// "Recording Stopped", over why.
     static var stoppedTitle: String {
         String(localized: "Recording Stopped", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video recording ended without the person stopping it (issue #22). Sentences under it say why and what became of the recording.")
+    }
+
+    /// Said of an automatic time-lapse saved with every frame, because the evenly spaced copy
+    /// couldn't be made.
+    static var unevenTimeLapse: String {
+        String(localized: "The time-lapse isn't evenly spaced: its beginning plays slower than its end. The copy that evens it out couldn't be made.", table: "Honesty", bundle: .module, comment: "Shown after a time-lapse with the Automatic interval was saved with all its frames, for example because there was no room for the evenly spaced copy (issue #22). Draft for the Honesty review.")
     }
 
     /// Announced when a video is saved to Photos and nothing needs a banner (strings VT24 and VT25).
@@ -359,8 +409,8 @@ enum VideoText {
 }
 
 /// The banner a finished recording needs, or none: for a failure, a recording the person didn't
-/// stop, a missing signature, which is always stated (issue #1), a missing timecode, and a file on a
-/// drive without the name the person chose.
+/// stop, a missing signature, which is always stated (issue #1), a missing timecode, a time-lapse
+/// that isn't evenly spaced, and a file on a drive without the name the person chose.
 struct RecordingNotice: Equatable {
     /// How serious it is.
     let severity: NoticeSeverity
@@ -385,10 +435,14 @@ struct RecordingNotice: Equatable {
             let unsigned = VideoText.notSigned(recording.signature)
             let end = VideoText.sentence(for: recording.end, savedTo: recording.place)
             let unnamed = DriveText.otherName(recording.place)
-            guard end != nil || unsigned != nil || recording.isMissingTimecode || unnamed != nil else { return nil }
+            guard
+                end != nil || unsigned != nil || recording.isMissingTimecode || recording.isUnevenlySpaced || unnamed != nil
+            else { return nil }
             severity = .warning
             title =
-                end == nil && unsigned == nil && !recording.isMissingTimecode
+                end == nil && unsigned == nil && recording.isUnevenlySpaced
+                ? String(localized: "Time-lapse Saved Unevenly Spaced", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a time-lapse with the Automatic interval was saved with all its frames, not evenly spaced (issue #22). A sentence under it says why. Draft for the Honesty review.")
+                : end == nil && unsigned == nil && !recording.isMissingTimecode
                 ? DriveText.otherNameTitle
                 : end == nil && unsigned == nil
                 ? String(localized: "Video Saved Without Timecode", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved but its timecode couldn't be added (issue #22). A sentence under it says so. Draft for the Honesty review.")
@@ -396,8 +450,10 @@ struct RecordingNotice: Equatable {
                 ? String(localized: "Video Saved, Not Signed", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved without the Content Credentials signature the person asked for (issue #22, string VT26). Honesty wording: never imply the video is signed.")
                 : VideoText.stoppedTitle
             // Whole sentences, each complete on its own.
-            sentence = [end, unsigned, recording.isMissingTimecode ? VideoText.noTimecode : nil, unnamed]
-                .compactMap(\.self).joined(separator: " ")
+            sentence = [
+                end, unsigned, recording.isUnevenlySpaced ? VideoText.unevenTimeLapse : nil,
+                recording.isMissingTimecode ? VideoText.noTimecode : nil, unnamed,
+            ].compactMap(\.self).joined(separator: " ")
         case .idle, .starting, .recording, .stopping, .saving:
             return nil
         }

@@ -381,7 +381,8 @@ struct CameraReadyView: View {
         if model.video.isOn {
             // While a recording is being finished the button is dimmed, and what it does next is
             // start one.
-            return model.video.state.isActive && model.video.state != .stopping ? .stopRecording : .record
+            return model.video.state.isActive && model.video.state != .stopping
+                ? .stopRecording : .record(isTimeLapse: model.video.plan?.timeLapse != nil)
         }
         if isSeriesRunning, model.drive.burstProgress?.start != .held { return .stop }
         if !model.astro.isOn, case .timer(let delay) = model.drive.mode { return .timer(seconds: delay.seconds) }
@@ -879,14 +880,24 @@ struct CameraReadyView: View {
     /// person turns the marker off in Settings (issue #80) it names the processed file instead,
     /// and VoiceOver still says it is processed (``FormatChip``).
     ///
-    /// In Video its place shows the recording: the clock, or that the video is being saved
-    /// or signed
-    /// (``RecordingStatusView``); the format line says what is recorded.
+    /// In Video its place shows the recording, the clock or that the video is being saved or signed
+    /// (``RecordingStatusView``), then the short format name (``VideoFormatStatus``), which hides
+    /// with the controls. At accessibility text sizes the two are under each other.
     @ViewBuilder private var formatChip: some View {
         if model.video.isOn || model.video.state == .saving {
-            RecordingStatusView(
-                state: model.video.state, saveStep: model.video.saveStep,
-                timecode: model.video.settings.showsTimecode ? model.video.details?.timecode : nil)
+            let layout =
+                dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: NopeSpace.xs)) : AnyLayout(HStackLayout(spacing: NopeSpace.xs))
+            layout {
+                RecordingStatusView(
+                    state: model.video.state, saveStep: model.video.saveStep,
+                    // A time-lapse's timecode counts the file's frames, not the time that passes.
+                    timecode: model.video.settings.showsTimecode && model.video.plan?.timeLapse == nil
+                        ? model.video.details?.timecode : nil)
+                if showsControls, model.video.isOn, let plan = model.video.plan {
+                    VideoFormatStatus(format: plan.format, isRecording: model.video.state.isActive)
+                }
+            }
         } else if let format = model.captureFormat,
             FormatChip.isShown(for: format, showsControls: showsControls, showsProcessedMarker: settings.showsProcessedMarker)
         {
