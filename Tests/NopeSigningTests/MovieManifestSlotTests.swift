@@ -94,6 +94,10 @@ struct MovieManifestSlotTests {
             F.ftyp + F.movieBox(F.offsets([1], count: 2)), F.ftyp + F.movieBox(F.offsets([1], width: 8, count: 2)),
         ]
         for movie in broken { #expect(Self.failure(movie) == .unreadable, "\(movie)") }
+        // A file type box longer than the limit, and the longest one taken.
+        let limit = MovieManifestSlot.maximumFileTypeBox
+        #expect(Self.failure(F.box("ftyp", [UInt8](repeating: 0, count: limit - 7)) + good) == .unreadable)
+        #expect(Self.failure(F.box("ftyp", [UInt8](repeating: 0, count: limit - 8)) + good) == nil)
     }
 
     /// A file that stops giving bytes, and a `moov` too large for memory.
