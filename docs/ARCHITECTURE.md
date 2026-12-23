@@ -1261,7 +1261,8 @@ Lock Screen capture extension sets no renderer, so it isn't offered on a locked 
 ## Settings
 
 `NopeSettings` (in `NopeCore`, main actor, Observation) holds the person's choices:
-`SaveSettings` (the formats, at least one, RAW only by default, issue #80; `MetadataSettings`, with the
+`SaveSettings` (the formats, at least one, RAW only as the package's built-in value, issue #80, and
+RAW and HEIF in Photivra Nope Camera's factory settings from 1.2; `MetadataSettings`, with the
 master switch "Remove all optional details", on by default, one switch per optional item, as in
 [`PRIVACY.md`](PRIVACY.md), "Metadata plan", and signing, off by default; the HEIF and JPEG
 copies have no look to choose since issue #353), manual

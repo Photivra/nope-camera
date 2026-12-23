@@ -139,7 +139,7 @@ extension NopeAppUITests {
         let facts = app.buttons["Photo Details"]
         XCTAssertTrue(facts.exists)
         let factsValue = facts.value as? String ?? ""
-        XCTAssertTrue(factsValue.hasPrefix("RAW, Signed, Wide, "), factsValue)
+        XCTAssertTrue(factsValue.hasPrefix("RAW and HEIF, Signed, Wide, "), factsValue)
         XCTAssertTrue(app.buttons["Close"].exists)
         XCTAssertTrue(app.buttons["Open in Photos"].exists)
         XCTAssertFalse(app.buttons["New Photo"].exists)

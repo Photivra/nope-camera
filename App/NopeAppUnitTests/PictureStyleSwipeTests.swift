@@ -101,7 +101,6 @@ struct PictureStyleStatusTests {
         #expect(PictureStyleStatus.of(applied: "Warm", showsName: false) == PictureStyleStatus.none)
     }
 
-
     /// With only the RAW saved, a swipe neither changes the style nor shows the hint.
     @Test func aSwipeDoesNothingWithOnlyRAW() {
         var library = PictureStyleLibrary(capacity: 25)

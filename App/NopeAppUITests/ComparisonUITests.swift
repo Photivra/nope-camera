@@ -47,11 +47,11 @@ extension NopeAppUITests {
         settle()
     }
 
-    /// RAW only, the default (issue #80): the compare view shows the DNG next to the phone's
+    /// RAW only: the compare view shows the DNG next to the phone's
     /// version, and its details compare the DNG's metadata.
     @MainActor
     func testComparisonOfARAWOnlyPhotoPassesTheAudit() throws {
-        let app = launch("allow")
+        let app = launch("allow", extraArguments: Self.rawOnly)
         allowCamera(app)
         takeComparisonShot(app)
         _ = waitForPictures(app)
