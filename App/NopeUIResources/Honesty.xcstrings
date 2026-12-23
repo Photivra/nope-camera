@@ -1686,6 +1686,10 @@
       "comment" : "Explanation of the Stop When Battery Is Low switch in Interval Shooting (issue #213). The placeholder is the battery level formatted as a percentage, such as 10%. Must not claim more than the English.",
       "extractionState" : "manual"
     },
+    "Storage filled up while recording, and the video can't be played. Free up space to record." : {
+      "comment" : "Sentence under \"Video Not Saved\": the device's storage became full during a recording, and the camera left no file that can be played (issue #22). Honesty wording: says only that the video can't be played and wasn't saved. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
     "Storage is full. Free up space to record." : {
       "comment" : "Sentence under \"Nothing Recorded\": the device has no room for a video (issue #22).",
       "extractionState" : "manual"

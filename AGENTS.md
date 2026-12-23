@@ -5,7 +5,7 @@ Android planned. It captures a photo with as little processing as the device all
 with C2PA Content Credentials (off by default), and saves it to Photos. Neither the app nor its
 files track the user. The full design is in issue #1.
 
-The repository holds two things: a Swift package (`Sources/`, with `Vendor/` and `Package.swift`)
+The repository holds two things: a Swift package (`Sources/`, with `Package.swift`)
 that any camera app can be built on, and Photivra Nope Camera itself (`App/`), built on that
 package. The rules come in two parts (decision 211): "The package's guarantees" hold for every
 app built on the package, whatever configuration it passes; "Photivra Nope Camera's own rules"
@@ -180,7 +180,7 @@ app's policy.
   are used when stored ones can't be read.
 
 `scripts/check-security.sh --scope package` and `scripts/check-no-ai.sh --scope package` check
-the package's guarantees over `Sources/`, `Vendor/` and `Package.swift` ("Security checks").
+the package's guarantees over `Sources/` and `Package.swift` ("Security checks").
 
 ## Photivra Nope Camera's own rules
 
@@ -426,7 +426,7 @@ and need no build.
 - **Two scopes (decision 211).** `scripts/check-security.sh` and `scripts/check-no-ai.sh` each
   run in two scopes, as two labeled passes:
   - `--scope package`: the package's guarantees ("The package's guarantees") over `Sources/`,
-    `Vendor/`, the package manifests and the root `Package.resolved`;
+    the package manifests and the root `Package.resolved`;
   - `--scope app`: Photivra Nope Camera's own rules ("Photivra Nope Camera's own rules") over
     everything else: `App/`, `Config/`, `Tools/` and the Xcode project.
 
@@ -441,6 +441,9 @@ and need no build.
   - uses `print`, `NSLog` or `debugPrint` (use `Logger` with private values);
   - uses `Unsafe` pointer APIs outside the files listed in `security/allowed-unsafe.txt`;
   - adds a dependency not in `security/allowed-dependencies.txt`;
+  - loads from a URL (`Data(contentsOf:)` and similar) outside the files listed in
+    `security/allowed-url-loads.txt`, each of which reads only a bundled or a local file;
+  - declares a background mode (`UIBackgroundModes`);
   - adds an entitlement not in `security/allowed-entitlements.txt`;
   - has a privacy manifest that declares tracking or tracking domains, or no privacy manifest
     once an Xcode project exists.
