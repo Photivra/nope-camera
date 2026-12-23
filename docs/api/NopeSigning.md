@@ -1932,6 +1932,17 @@ let insertion: Int
 
 Where the box goes: the end of `ftyp`.
 
+## `MovieManifestSlot/maximumFileTypeBox`
+
+internal, declared in `Sources/NopeSigning/MovieManifestSlot.swift`
+
+```swift
+static let maximumFileTypeBox: Int
+```
+
+The longest `ftyp` taken, in bytes. A real one is a few dozen bytes; the limit keeps the
+insertion point inside the first part the signed copy is written in.
+
 ## `MovieManifestSlot/maximumMovieBox`
 
 internal, declared in `Sources/NopeSigning/MovieManifestSlot.swift`
