@@ -94,6 +94,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `SaveSettings.showsPictureStyleSwipeHint` and `NopeSettings.setShowsPictureStyleSwipeHint(_:)` store whether the viewfinder shows the hint about swiping between picture styles; it is on by default (#362).
 
 ### Fixed
+- Location: a reading that iOS made more than 60 seconds before it delivered it no longer tags a photo, so a photo taken right after the camera opens can't carry a place the device was at earlier. Until a new reading arrives, the photo has no location.
+- Picture Styles: a `.cube` file whose name and title hold nothing readable is imported as "Style"; it got an empty name and was gone at the next launch (#362).
+- Picture Styles: cancelling the save of a backup deletes the ZIP the app made; it stayed in the app until the next launch (#362).
+- Siri and Shortcuts: Open Help and Open Quick Start also work when they start the app (#195), and Choose Picture Style finds your styles when the app was started while the device was locked (#362).
 - Light Meter: closing it with a picture style in use no longer leaves the camera's picture standing still. The meter's picture and the camera's shared one feed of frames, and closing the meter ended it for both (#362).
 - Light Meter: closing it shows the camera's picture at its full size at once; it grew from the top left corner (#184).
 - Light Meter: one tap on an item of Metering, or of a menu in the group for another camera, chooses it while the reading changes; on a device the menu was rebuilt with each new reading and Spot could not be chosen.
