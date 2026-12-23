@@ -52,17 +52,6 @@ public struct DNGLookBaseCurve: Equatable, Sendable {
         let fraction = scaled - Double(index)
         return samples[index] + fraction * (samples[index + 1] - samples[index])
     }
-
-    /// The corrected color for a color.
-    ///
-    /// - Parameter color: The editor's rendered color, sRGB-encoded.
-    /// - Returns: The color after the curve.
-    func corrected(_ color: ColorLookupTable.Color) -> ColorLookupTable.Color {
-        ColorLookupTable.Color(
-            red: Float(Self.value(at: Double(color.red), in: red)),
-            green: Float(Self.value(at: Double(color.green), in: green)),
-            blue: Float(Self.value(at: Double(color.blue), in: blue)))
-    }
 }
 
 /// A picture style as the develop settings a DNG can carry for RAW editors that read Adobe
@@ -72,7 +61,7 @@ public struct DNGLookBaseCurve: Equatable, Sendable {
 /// What the packet says: develop this file with the editor's defaults, then apply the look. The
 /// look is the style's table, sampled over sRGB-encoded inputs from 0 to 1 at up to
 /// ``maximumTableSize`` points per axis, with the app's ``DNGLookBaseCurve`` composed in front of
-/// it when the app passes one. Nothing here touches the RAW image data: the settings are
+/// it when the app passes one (``storedSize(of:baseCurve:)``). Nothing here touches the RAW image data: the settings are
 /// instructions an editor can apply, change or turn off.
 ///
 /// The table's layout is the one Adobe's DNG SDK reads and writes for a table kept in XMP
@@ -123,12 +112,30 @@ public struct DNGLookSettings: Equatable, Sendable {
             ).utf8)
     }
 
-    /// The points per axis of the stored table: the style's own, at most ``maximumTableSize``.
+    /// The points per axis of the stored table: the style's own, at most ``maximumTableSize``;
+    /// with a base curve always ``maximumTableSize``, because a table with fewer points (a style
+    /// may have as few as 2) couldn't follow the curve between them.
     ///
-    /// - Parameter table: The style's table.
+    /// - Parameters:
+    ///   - table: The style's table.
+    ///   - baseCurve: The app's base correction, or `nil`.
     /// - Returns: The points per axis.
-    static func storedSize(of table: ColorLookupTable) -> Int {
-        min(table.size, maximumTableSize)
+    static func storedSize(of table: ColorLookupTable, baseCurve: DNGLookBaseCurve?) -> Int {
+        baseCurve == nil ? min(table.size, maximumTableSize) : maximumTableSize
+    }
+
+    /// The table's input at each point of one axis: the point's position from 0 to 1, after the
+    /// base curve of the axis's channel.
+    ///
+    /// - Parameters:
+    ///   - size: The points per axis, at least 2.
+    ///   - samples: The channel's curve samples, or `nil` for no curve.
+    /// - Returns: One input per point.
+    static func inputs(size: Int, curve samples: [Double]?) -> [Float] {
+        (0..<size).map { index in
+            let position = Double(index) / Double(size - 1)
+            return Float(samples.map { DNGLookBaseCurve.value(at: position, in: $0) } ?? position)
+        }
     }
 
     /// The identity table's value at a point of an axis, as the SDK computes it: the point's
@@ -158,24 +165,30 @@ public struct DNGLookSettings: Equatable, Sendable {
     ///   - baseCurve: The app's base correction, applied to each input before the table.
     /// - Returns: The block's bytes.
     static func tableBlock(of table: ColorLookupTable, baseCurve: DNGLookBaseCurve?) -> [UInt8] {
-        let size = storedSize(of: table)
-        let last = Float(size - 1)
+        let size = storedSize(of: table, baseCurve: baseCurve)
+        let reds = inputs(size: size, curve: baseCurve?.red)
+        let greens = inputs(size: size, curve: baseCurve?.green)
+        let blues = inputs(size: size, curve: baseCurve?.blue)
+        let identities = (0..<size).map { identity(at: $0, size: size) }
         var block: [UInt8] = []
         block.reserveCapacity(16 + size * size * size * 6 + 28)
+        /// Adds a sample's difference from the identity, modulo 65,536, least significant byte
+        /// first.
+        func append(_ value: Float, at index: Int) {
+            let delta = UInt16(truncatingIfNeeded: sample(value) - identities[index])
+            block.append(UInt8(truncatingIfNeeded: delta))
+            block.append(UInt8(truncatingIfNeeded: delta >> 8))
+        }
         // The header: version 1, one table, three dimensions, the points per axis.
         for word in [1, 1, 3, size] { block += littleEndian(UInt32(word)) }
         for red in 0..<size {
             for green in 0..<size {
                 for blue in 0..<size {
-                    let input = ColorLookupTable.Color(
-                        red: Float(red) / last, green: Float(green) / last, blue: Float(blue) / last)
-                    let output = table.color(for: baseCurve?.corrected(input) ?? input)
-                    let deltas = [
-                        sample(output.red) - identity(at: red, size: size),
-                        sample(output.green) - identity(at: green, size: size),
-                        sample(output.blue) - identity(at: blue, size: size),
-                    ]
-                    for delta in deltas { block += littleEndian(UInt16(truncatingIfNeeded: delta)) }
+                    let output = table.color(
+                        for: ColorLookupTable.Color(red: reds[red], green: greens[green], blue: blues[blue]))
+                    append(output.red, at: red)
+                    append(output.green, at: green)
+                    append(output.blue, at: blue)
                 }
             }
         }
@@ -252,13 +265,14 @@ public struct DNGLookSettings: Equatable, Sendable {
         text.reserveCapacity(bytes.count * 5 / 4 + 5)
         var start = 0
         while start < bytes.count {
-            let group = bytes[start..<min(start + 4, bytes.count)]
-            var value = group.reversed().reduce(UInt32(0)) { $0 << 8 | UInt32($1) }
-            for _ in 0..<(group.count == 4 ? 5 : group.count + 1) {
+            let end = min(start + 4, bytes.count)
+            var value: UInt32 = 0
+            for index in (start..<end).reversed() { value = value << 8 | UInt32(bytes[index]) }
+            for _ in 0..<(end - start == 4 ? 5 : end - start + 1) {
                 text.append(base85Alphabet[Int(value % 85)])
                 value /= 85
             }
-            start += 4
+            start = end
         }
         return String(decoding: text, as: UTF8.self)
     }
@@ -284,8 +298,8 @@ public struct DNGLookSettings: Equatable, Sendable {
 
     /// Text made safe for an XML attribute value or element content: the five markup characters
     /// are escaped, and characters XML 1.0 doesn't allow (control characters other than tab, line
-    /// feed and carriage return; XML 1.0, section 2.2) are left out, as are those three, so a
-    /// name stays on one line.
+    /// feed and carriage return, U+FFFE and U+FFFF; XML 1.0, section 2.2) are left out, as are
+    /// those three and U+007F, so a name stays on one line.
     ///
     /// - Parameter text: The text.
     /// - Returns: The escaped text.
