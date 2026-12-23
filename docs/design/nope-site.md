@@ -246,7 +246,7 @@ written by the build. It is here and not in Help because Help's text is also in 
 size limit and bundles no chart (decision PS11). The reference photo of the plan's 4.8, item 7, is
 added here once the maintainer has chosen one.
 
-The page ends with **Last updated** and **App version**. It has no rating request. The store plan allows the App Store's write-review link here; it is left out for 1.0.0 so the support page asks nothing of the reader (decision 20).
+The page ends with **Last updated** and **App version**. Before them, while the app is on the App Store, "Rate or review the app" has one plain link to the App Store's write-review page, the address the About screen's Rate or Review row opens (decision 20, changed 2026-12-23). It was left out for 1.0.0. The app itself still never asks for a rating.
 
 ## 7. The accessibility page, and not found
 
@@ -667,7 +667,7 @@ Decided by the maintainer on 2026-11-19. Decisions 2 and 11 differ from the reco
 | 17 | Require the maintainer's approval on the `github-pages` environment for every deployment | No for 1.0.0 |
 | 18 | Site build dependencies: Tailwind CLI (decided), and Node-based check tools (axe-core, Lighthouse, a headless browser driver) plus the Nu HTML Checker, all pinned, CI only; dependency review and update alerts for `site/` turned on in the repository settings | Yes |
 | 19 | Lighthouse floors: performance 95, accessibility 100, best practices 95, search 100; budgets as in section 11 | Yes |
-| 20 | The App Store write-review link on the support page | Not for 1.0.0 |
+| 20 | The App Store write-review link on the support page | Not for 1.0.0. **Changed 2026-12-23:** yes, as a plain link at the end of the page (section 6.2) |
 | 21 | `/.well-known/security.txt` pointing to private vulnerability reporting | Yes; its contact lines are in section 3 |
 | 22 | DNS only (no proxy) for `nope`, and domain verification for the organization | Yes to both; both are the maintainer's tasks (section 15) |
 | 23 | Commit the App Store badge (Apple's file) and the wordmark outlines (a brand file) under `site/assets/`, listed in `THIRD_PARTY.md` and `TRADEMARKS.md` as not under the GPL | Yes. The wordmark outlines are made from Inter by the builder before the site is built; the badge is added later (decision 9) |

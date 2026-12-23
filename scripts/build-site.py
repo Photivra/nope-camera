@@ -598,7 +598,8 @@ def build(out, preview):
     pages["/privacy/"] = page_privacy(privacy, config, version, preview)
     chart = load_helper("site_style_chart")
     (out / "assets" / chart.NAME).write_bytes(chart.png())
-    pages["/support/"] = page_support(support, common, version, f"/assets/{chart.NAME}")
+    pages["/support/"] = page_support(support, common, version, f"/assets/{chart.NAME}",
+                                      review_url(config) if available else None)
     pages["/accessibility/"] = page_accessibility(accessibility, version)
     pages["/404.html"] = page_404(notfound)
     help_pages, help_listed, write_llms = load_helper("site_manual").build(
@@ -684,6 +685,11 @@ def check_app_store_id(site_id):
 def store_url(config):
     """The app's App Store page, from site.json's appStoreId."""
     return f"https://apps.apple.com/us/app/id{config['appStoreId']}"
+
+
+def review_url(config):
+    """The App Store's write-review page for the app: the address About's Rate or Review row opens."""
+    return f"https://apps.apple.com/app/id{config['appStoreId']}?action=write-review"
 
 
 def nav_items(t, current=None, footer=False, app_store=None):
@@ -991,7 +997,7 @@ def page_privacy(privacy, config, version, preview):
     return {"title": plain(privacy["title"]), "description": plain(privacy["description"]), "main": main}
 
 
-def page_support(support, common, version, chart):
+def page_support(support, common, version, chart, review_address):
     source = "site/content/support.json"
     t = texts(support, source)
     check_readme_phrases([support["text"]["tested"]], source)
@@ -1016,10 +1022,16 @@ def page_support(support, common, version, chart):
         f'<span class="text-muted">{md(card["text"], source)}</span></a></li>' for card in support["helpCards"])
     steps = {name: "".join(f"<li>{md(step, source)}</li>" for step in support[name])
              for name in ("styleExportSteps", "styleChartSteps")}
+    # Only while the app is on the App Store, as every other App Store link.
+    review = ""
+    if review_address:
+        line = md(support["review"], source, address=review_address)
+        review = f'<h2 id="review">{t["reviewHeading"]}</h2>\n<p>{line}</p>\n'
     main = fill("support.html", {
         **t,
         **steps,
         "styleChart": html.escape(chart),
+        "review": review,
         "helpCards": help_cards,
         "doc": DOC,
         "metaDl": META_DL,
