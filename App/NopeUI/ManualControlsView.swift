@@ -426,12 +426,12 @@ struct ControlReadout: View {
     /// The button.
     var body: some View {
         Button(action: toggle) {
-            ReadoutLabel(isManual: isManual, value: visibleValue, unitAndNumber: unitAndNumber, widest: widest)
+            ReadoutLabel(isManual: isManual, value: visibleValue, unitAndNumber: unitAndNumber, widest: widest, besideMode: shortAngle)
         }
         .buttonStyle(NopeTileStyle(isOn: isOpen, minHeight: NopeSize.readout, alignment: .center))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: ControlText.name(control)))
-        .accessibilityValue(Text(verbatim: SlotValue.spoken(for: control, in: manual)))
+        .accessibilityValue(Text(verbatim: SlotValue.spoken(for: control, in: manual, angle: SlotValue.angle(for: control, in: model))))
         .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
         .accessibilityAdjustableAction { direction in
             let steps = direction == .increment ? 1 : -1
@@ -452,12 +452,18 @@ struct ControlReadout: View {
         .accessibilityInputLabels([Text(verbatim: ControlText.shortName(control)), Text(verbatim: ControlText.name(control))])
         // The readouts keep their size so six fit across the picture; the viewer shows them large.
         .accessibilityShowsLargeContentViewer {
-            Text(verbatim: visibleValue)
+            Text(verbatim: SlotValue.withAngle(visibleValue, angle: SlotValue.angle(for: control, in: model)))
         }
         // The row reads how narrow the tile can be with its widest value whole (ReadoutRowLayout).
         .modifier(
             ReportsNarrowestWidth(
-                value: ReadoutValue(isManual: isManual, value: visibleValue, unitAndNumber: unitAndNumber, widest: widest)))
+                value: ReadoutValue(
+                    isManual: isManual, value: visibleValue, unitAndNumber: unitAndNumber, widest: widest, besideMode: shortAngle)))
+    }
+
+    /// The shutter's angle beside the mode letter in Video, such as "180°", or `nil`.
+    private var shortAngle: String? {
+        SlotValue.angle(for: control, in: model).map(ControlText.shortAngle)
     }
 
     /// The widest text this tile can show on this device, which sets its width (design 2A), with
@@ -465,7 +471,9 @@ struct ControlReadout: View {
     private var widest: ReadoutText {
         let lenses = SlotValue.measuredLenses(selected: manual.lens, all: model.capabilities?.lenses ?? [])
         let text = SlotValue.widestText(for: control, in: lenses)
-        guard control == .iso else { return ReadoutText(value: text) }
+        guard control == .iso else {
+            return ReadoutText(value: text, besideMode: shortAngle.map { _ in ControlText.shortAngle(SlotValue.widestAngle) })
+        }
         let number = SlotValue.widestValue(for: control, in: lenses)
         return ReadoutText(value: text, unitAndNumber: (ControlText.name(.iso), number))
     }
@@ -508,6 +516,9 @@ struct ReadoutLabel: View {
     /// value itself.
     let widest: ReadoutText?
 
+    /// What stands beside the mode letter, the shutter's angle in Video ("180°"), or `nil`.
+    let besideMode: String?
+
     /// Creates the content.
     ///
     /// - Parameters:
@@ -515,18 +526,23 @@ struct ReadoutLabel: View {
     ///   - value: The value.
     ///   - unitAndNumber: The unit word and the number, or `nil` for a value without a unit word.
     ///   - widest: The widest text the tile can show, or `nil`.
-    init(isManual: Bool, value: String, unitAndNumber: (unit: String, number: String)? = nil, widest: ReadoutText? = nil) {
+    ///   - besideMode: What stands beside the mode letter, or `nil`.
+    init(
+        isManual: Bool, value: String, unitAndNumber: (unit: String, number: String)? = nil, widest: ReadoutText? = nil,
+        besideMode: String? = nil
+    ) {
         self.isManual = isManual
         self.value = value
         self.unitAndNumber = unitAndNumber
         self.widest = widest
+        self.besideMode = besideMode
     }
 
     /// The letter over the value, in the form that fits the tile (``ReadoutValueLayout``): the
     /// text keeps 8 points from the tile's sides where the row has room and never less than 4,
     /// and is scaled to 85% at most or has its unit moved up rather than being cut.
     var body: some View {
-        ReadoutValue(isManual: isManual, value: value, unitAndNumber: unitAndNumber, widest: widest)
+        ReadoutValue(isManual: isManual, value: value, unitAndNumber: unitAndNumber, widest: widest, besideMode: besideMode)
             // The tile style pads its content by 8 points on each side; the layout keeps the
             // text's own inset from the tile's sides (8, and never less than 4) instead, so the
             // style's padding is taken back here.
@@ -576,12 +592,40 @@ enum SlotValue {
         }
     }
 
-    /// The VoiceOver value: "Manual, 200", "Auto, 1/500", "Fixed, f/1.78" or "Not available".
+    /// The angle that sets the shutter readout's width in Video: a full turn, the widest that fits
+    /// in one frame.
+    static let widestAngle = 360.0
+
+    /// The shutter's angle to show with a control's value: only for the shutter, in Video
+    /// (`CameraModel.shutterAngle`).
+    ///
+    /// - Parameters:
+    ///   - control: The control.
+    ///   - model: The camera model.
+    /// - Returns: The angle in degrees, or `nil` for none.
+    static func angle(for control: ManualControl, in model: CameraModel) -> Double? {
+        control == .shutter ? model.shutterAngle : nil
+    }
+
+    /// A value with the shutter's angle after it, as a list in the person's language, such as
+    /// "1/50, 172.8°".
+    ///
+    /// - Parameters:
+    ///   - value: The value's text.
+    ///   - angle: The angle in degrees, or `nil` for the value alone.
+    static func withAngle(_ value: String, angle: Double?) -> String {
+        guard let angle else { return value }
+        return [value, ControlText.angle(angle)].formatted(.list(type: .and, width: .narrow))
+    }
+
+    /// The VoiceOver value: "Manual, 200", "Auto, 1/500", "Fixed, f/1.78" or "Not available"; in
+    /// Video the shutter's angle follows, as in "Manual, 1/60, 180°".
     ///
     /// - Parameters:
     ///   - control: The control.
     ///   - manual: The manual controls model.
-    static func spoken(for control: ManualControl, in manual: ManualControlsModel) -> String {
+    ///   - angle: The shutter's angle (``angle(for:in:)``), or `nil`.
+    static func spoken(for control: ManualControl, in manual: ManualControlsModel, angle: Double? = nil) -> String {
         switch manual.availability(of: control) {
         case .unavailable:
             return String(localized: "Not available", bundle: .module, comment: "VoiceOver value of a control this lens can't set.")
@@ -590,7 +634,7 @@ enum SlotValue {
             return String(localized: "Fixed, \(text)", bundle: .module, comment: "VoiceOver value of a control the lens can't change, such as a fixed aperture. The value is for example f/1.78.")
         case .adjustable, .blockedByManualExposure:
             let mode = ControlText.mode(isManual: manual.settings.isManual(control))
-            let text = text(for: control, in: manual)
+            let text = withAngle(text(for: control, in: manual), angle: angle)
             return String(
                 localized: "Spoken control value", defaultValue: "\(mode), \(text)", bundle: .module,
                 comment: "VoiceOver value of a manual control: Auto or Manual, then the value, for example Manual, 200.")

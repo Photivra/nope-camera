@@ -32,5 +32,14 @@ its connection is switched. This follows Apple's documentation; it is not reprod
 
 - **VG:** frame guides and false color in Video. False color uses the same frames, so in Log it
   measures the Log signal too, and its bands may need other bounds.
-- **No group yet:** the shutter angle beside "A" or "M" in Manual Controls, and in the shutter dial's
-  title (design section 4, "Manual Controls in Video"). `ShutterAngle.degrees` works it out.
+
+## To watch in the first Xcode run
+
+`VideoReadoutTests.theAngleKeepsTheReadoutsWidth` holds the design's rule that the angle beside "A" or
+"M" doesn't widen the shutter's readout. That it fits is an estimate from the font sizes. If the test
+fails, the six readouts could take two rows on a 390-point iPhone: change the angle's size, not the test.
+
+## Watch in the first Xcode run
+
+`VideoReadoutTests.theAngleKeepsTheReadoutsWidth` rests on an estimate from font sizes. If it fails,
+change the angle's size, not the test: wider readouts could take two rows on a 390-point iPhone.

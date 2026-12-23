@@ -64,8 +64,9 @@ struct ControlDial: View {
         .accessibilityIdentifier("controlDial")
     }
 
-    /// The name, the value with the meter, and Auto: the value centered between the name and
-    /// Auto, or at the trailing end when the lens can't change the control.
+    /// The name, the value with the shutter's angle in Video and the meter, and Auto: the value
+    /// centered between the name and Auto, or at the trailing end when the lens can't change the
+    /// control.
     private var header: some View {
         HStack(alignment: .center, spacing: NopeSpace.xs) {
             Text(verbatim: ControlText.name(control))
@@ -77,6 +78,13 @@ struct ControlDial: View {
                 Text(verbatim: SlotValue.text(for: control, in: manual))
                     .font(NopeFont.dialValue)
                     .accessibilityHidden(true)
+                if let angle = SlotValue.angle(for: control, in: model) {
+                    // The slider says it with its value.
+                    Text(verbatim: ControlText.angle(angle))
+                        .font(.footnote.monospacedDigit())
+                        .foregroundStyle(DialText.secondary(isNightMode: isNightMode))
+                        .accessibilityHidden(true)
+                }
                 if isAdjustable, ControlDial.showsMeter(for: control), let reading = manual.reading {
                     Text(ControlText.meter(reading.exposureOffset))
                         .font(.footnote.monospacedDigit())
@@ -223,7 +231,8 @@ struct ScaleSlider: View {
             Slider(value: index, in: 0...Double(scale.values.count - 1), step: 1) {
                 Text(verbatim: ControlText.name(control))
             }
-            .accessibilityValue(Text(verbatim: SlotValue.text(for: control, in: model.manual)))
+            .accessibilityValue(
+                Text(verbatim: SlotValue.withAngle(SlotValue.text(for: control, in: model.manual), angle: SlotValue.angle(for: control, in: model))))
             .dialSliderTint()
         }
     }
