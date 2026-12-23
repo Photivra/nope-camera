@@ -334,19 +334,19 @@
       }
     },
     "Video saved, not signed." : {
-      "comment" : "Siri's answer after a video was saved without a signature although signing is on: signing failed, or there was no room for the signed copy (issue #22, string VT80). Must not claim more than the English.",
+      "comment" : "Siri's answer after a video was saved without a signature although signing is on: signing failed, or there was no room for the signed copy (issue #22, string VT80). Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Video saved, no sound. Open the app to allow the microphone." : {
-      "comment" : "Siri's answer after a video was saved without sound because the app may not use the microphone (issue #22, string VT68). \"the app\" is Photivra Nope Camera.",
+      "comment" : "Siri's answer after a video was saved without sound because the app may not use the microphone (issue #22, string VT68). \"the app\" is Photivra Nope Camera. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Video saved, signed." : {
-      "comment" : "Siri's answer after a video was saved and signed with Content Credentials (issue #22, string VT80). Must not claim more than the English.",
+      "comment" : "Siri's answer after a video was saved and signed with Content Credentials (issue #22, string VT80). Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Video saved." : {
-      "comment" : "Siri's answer after a video was saved, with signing off (issue #22, string VT80).",
+      "comment" : "Siri's answer after a video was saved, with signing off (issue #22, string VT80). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     }
   },

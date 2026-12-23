@@ -13,7 +13,7 @@ related: astro, keep-screen-on, flash-and-light, open-the-camera
 tests: LightAndNightModeUITests, RedViewfinderTableTests, SystemBarsUITests/testNightModeShowsItsOwnTimeAndBattery, PhotoViewerUITests/testViewerNightModeHidesTheStatusBarAndShowsTheNightStatus, NightStatusTests, NightModeViewfinderTests, QuickMenuUITests/testQuickMenuNightMode, NightBarUITests, AstroNightModeUITests, AstroNightModeTests
 ---
 
-In Night Mode every screen of the app is red on black. Photos keep their colors.
+In Night Mode every screen of the app is red on black.
 
 ## Turn it on {#on}
 
@@ -32,7 +32,7 @@ You can also use the switch in [Settings](settings:settings.nightMode), or the
 
 The live picture keeps its colors unless you turn on
 [Red Viewfinder](settings:settings.redViewfinder).
-{ui:In Night Mode, shows the live picture in red too. Only the screen changes; photos keep their colors.}
+{ui:In Night Mode, shows the live picture in red too. Only the screen changes; photos and videos keep their colors.}
 It shows brightness in red, so lights of every color stay visible. Turn the screen's brightness
 down too.
 

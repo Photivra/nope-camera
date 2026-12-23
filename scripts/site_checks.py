@@ -81,6 +81,8 @@ BUDGETS = {
     # The package's API reference and guides. A page is one declaration with all its members, so the
     # largest type sets the first; a guide has its lazy pictures of the example app.
     "html_api": 24 * KB,
+    # A module's page lists every type, so it grows with every feature; video took NopeCore's past 24 KB.
+    "html_api_module": 28 * KB,
     "guide_page": 130 * KB,
 }
 HELP = "/help/"
@@ -581,10 +583,12 @@ class Checks:
                         files.append(target)
             return files
 
+        module_pages = {self.site_api.module_path(module) for module in self.api_modules}
         for address, (file, page) in self.pages.items():
             limit = {"/privacy/": BUDGETS["html_privacy"], HELP: BUDGETS["html_help_long"],
                      f"{HELP}a-z/": BUDGETS["html_help_index"], f"{HELP}all/": BUDGETS["html_help_all"]}.get(
-                         address, BUDGETS["html_api" if address.startswith(API) else "html"])
+                         address, BUDGETS["html_api_module" if address in module_pages
+                                          else "html_api" if address.startswith(API) else "html"])
             if served(file) > limit:
                 self.fail("size", f"{address}: HTML {served(file)} bytes, over {limit}")
         css_files = list(self.out.rglob("*.css"))

@@ -130,17 +130,17 @@ enum VideoText {
     static func name(of format: VideoFormat) -> String {
         switch format {
         case .proResRAW:
-            String(localized: "ProRes RAW", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line (issue #22). ProRes RAW is Apple's name; don't translate it.")
+            String(localized: "ProRes RAW", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line (issue #22). ProRes RAW is Apple's name; don't translate it. Approved by the maintainer, 2026-12-23.")
         case .appleLog2ProRes:
-            String(localized: "Apple Log 2 · ProRes", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log 2 curve in a ProRes file (issue #22). Apple's names; don't translate them.")
+            String(localized: "Apple Log 2 · ProRes", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log 2 curve in a ProRes file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-23.")
         case .appleLog2HEVC:
-            String(localized: "Apple Log 2 · HEVC", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log 2 curve in an HEVC file (issue #22). Names; don't translate them.")
+            String(localized: "Apple Log 2 · HEVC", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log 2 curve in an HEVC file (issue #22). Names; don't translate them. Approved by the maintainer, 2026-12-23.")
         case .appleLogProRes:
-            String(localized: "Apple Log · ProRes", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log curve in a ProRes file (issue #22). Apple's names; don't translate them.")
+            String(localized: "Apple Log · ProRes", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log curve in a ProRes file (issue #22). Apple's names; don't translate them. Approved by the maintainer, 2026-12-23.")
         case .appleLogHEVC:
-            String(localized: "Apple Log · HEVC", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log curve in an HEVC file (issue #22). Names; don't translate them.")
+            String(localized: "Apple Log · HEVC", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log curve in an HEVC file (issue #22). Names; don't translate them. Approved by the maintainer, 2026-12-23.")
         case .standard:
-            String(localized: "HEVC · Processed", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone) (issue #22). Never leave out \"Processed\". HEVC is a name; don't translate it.")
+            String(localized: "HEVC · Processed", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone) (issue #22). Never leave out \"Processed\". HEVC is a name; don't translate it. Approved by the maintainer, 2026-12-23.")
         }
     }
 
@@ -152,9 +152,9 @@ enum VideoText {
     static func shortName(of format: VideoFormat) -> String {
         switch format.logCurve {
         case .appleLog:
-            String(localized: "Apple Log", table: "Honesty", bundle: .module, comment: "Short video format name on the camera's status line: the Apple Log curve (issue #22, string VT62). Apple's name; don't translate it.")
+            String(localized: "Apple Log", table: "Honesty", bundle: .module, comment: "Short video format name on the camera's status line: the Apple Log curve (issue #22, string VT62). Apple's name; don't translate it. Approved by the maintainer, 2026-12-23.")
         case .appleLog2:
-            String(localized: "Apple Log 2", table: "Honesty", bundle: .module, comment: "Short video format name on the camera's status line: the Apple Log 2 curve (issue #22, string VT62). Apple's name; don't translate it.")
+            String(localized: "Apple Log 2", table: "Honesty", bundle: .module, comment: "Short video format name on the camera's status line: the Apple Log 2 curve (issue #22, string VT62). Apple's name; don't translate it. Approved by the maintainer, 2026-12-23.")
         case nil: name(of: format)
         }
     }
@@ -166,7 +166,7 @@ enum VideoText {
 
     /// "Stabilized", on the format line and on the Stabilization pill (string VT15a).
     static var stabilized: String {
-        String(localized: "Stabilized", table: "Honesty", bundle: .module, comment: "Last value on the camera's video format line while stabilization is on: the camera crops and warps each frame to steady it (issue #22, string VT15a).")
+        String(localized: "Stabilized", table: "Honesty", bundle: .module, comment: "Last value on the camera's video format line while stabilization is on: the camera crops and warps each frame to steady it (issue #22, string VT15a). Approved by the maintainer, 2026-12-23.")
     }
 
     /// A size's name on the format line.
@@ -204,7 +204,7 @@ enum VideoText {
             return String(localized: "Time-lapse, automatic interval", table: "Honesty", bundle: .module, comment: "First value on the camera's video format line while Time-lapse is on and the app chooses how far apart the frames are (issue #22). Keep it short. Approved by the maintainer, 2026-12-23.")
         }
         let time = TimeLapseText.interval(interval, locale: locale)
-        return String(localized: "Time-lapse, 1 frame every \(time)", table: "Honesty", bundle: .module, comment: "First value on the camera's video format line while Time-lapse is on, such as \"Time-lapse, 1 frame every 2 s\" (issue #22, string VT60). The value is a time, written by the system. Keep it short.")
+        return String(localized: "Time-lapse, 1 frame every \(time)", table: "Honesty", bundle: .module, comment: "First value on the camera's video format line while Time-lapse is on, such as \"Time-lapse, 1 frame every 2 s\" (issue #22, string VT60). The value is a time, written by the system. Keep it short. Approved by the maintainer, 2026-12-23.")
     }
 
     /// The values of the format line, in order: a time-lapse's, the format, the size, the rate the
@@ -304,7 +304,7 @@ enum VideoText {
         case .noFormat:
             String(localized: "This lens can't record video.", table: "Honesty", bundle: .module, comment: "Sentence under \"Nothing Recorded\": the lens in use has no video format the app offers (issue #22). Approved by the maintainer, 2026-12-23.")
         case .driveNotConnected:
-            String(localized: "Drive not connected. Connect it, or choose This iPhone in Record To.", table: "Honesty", bundle: .module, comment: "Sentence under \"Nothing Recorded\", and in Settings under the chosen drive: the external drive chosen for videos isn't connected (issue #251, string VT30). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad.")
+            String(localized: "Drive not connected. Connect it, or choose This iPhone in Record To.", table: "Honesty", bundle: .module, comment: "Sentence under \"Nothing Recorded\", and in Settings under the chosen drive: the external drive chosen for videos isn't connected (issue #251, string VT30). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad. Approved by the maintainer, 2026-12-23.")
         case .driveAccessDenied: ExternalDriveText.accessDenied
         case .driveFull:
             String(localized: "The drive is full. Free up space on it, or choose This iPhone in Record To.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": the external drive has no room for a video (issue #251). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad. Approved by the maintainer, 2026-12-23.")
@@ -417,7 +417,7 @@ enum VideoText {
         case .signed:
             String(localized: "Video saved and signed.", table: "Honesty", bundle: .module, comment: "Announced by VoiceOver when a video was added to Photos with a Content Credentials signature (issue #22, string VT25). Honesty wording: says only that it was saved and signed. Approved by the maintainer, 2026-12-23.")
         case .off, .failed, .noRoom:
-            String(localized: "Video saved.", table: "Honesty", bundle: .module, comment: "Announced by VoiceOver when a video was added to Photos (issue #22, string VT24).")
+            String(localized: "Video saved.", table: "Honesty", bundle: .module, comment: "Announced by VoiceOver when a video was added to Photos (issue #22, string VT24). Approved by the maintainer, 2026-12-23.")
         }
     }
 }

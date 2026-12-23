@@ -7443,7 +7443,8 @@ Not run yet: every line is an open question or an assumption until it is (spikes
    the Log signal: the histogram doesn't change with Viewfinder Look, and a gray card matches the
    recorded file's value in an editor.
    The sentence under the Histogram switch, "For Apple Log video, it shows the Log signal as
-   recorded.", rests on this check. If it fails, the sentence changes and goes back to the maintainer.
+   recorded.", rests on this check, and so does the last sentence of the note under the live aids. If it
+   fails, both change and go back to the maintainer.
 4. **Clipping in Log.** Point the camera at a clipped light. The thresholds are 3 and 252 of 255, and
    a Log curve may clip below full code: if the graph stops short of them, "Highlights clipped" never
    shows, and the thresholds or the words must change for Log.

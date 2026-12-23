@@ -115,7 +115,7 @@ extension NopeAppUITests {
         ("Time of Day", "settings.video.timecode", "label == 'Time of Day'"),
         ("the Timecode explanation", "settings.video.timecode", "label BEGINSWITH 'Time of Day writes the time'"),
         ("Sound", "settings.video.sound", "label == 'Sound'"),
-        ("the Sound explanation", "settings.video.sound", "label BEGINSWITH 'Sound is recorded as'"),
+        ("the Sound explanation", "settings.video.sound", "label BEGINSWITH 'Records sound with no effects'"),
     ]
 
     /// Each of ``measuredVideoTexts`` is larger at every one of the nine text sizes than at the size

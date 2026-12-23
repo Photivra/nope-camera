@@ -438,9 +438,9 @@ public struct SettingsScreen: View {
     /// RAW captures never have it), and a DNG's instructions follow only the Lens Correction
     /// Instructions detail.
     static let distortionCorrectionExplanation = Text(
-        "Lets the camera correct lens distortion in processed photos, on lenses that allow it. RAW files are never corrected. With Lens Correction Instructions on, they keep the instructions editors use to correct them.",
+        "Lets the camera correct lens distortion in processed photos and in videos, on lenses that allow it. RAW files are never corrected. With Lens Correction Instructions on, they keep the instructions editors use to correct them.",
         tableName: "Honesty", bundle: .module,
-        comment: "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW), where the lens lets apps turn it off. RAW (DNG) files are never corrected, but keep the instructions editors use to correct them, when Lens Correction Instructions is on in Details in Each File. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.")
+        comment: "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW) and in videos, where the lens lets apps turn it off. RAW (DNG) files are never corrected, but keep the instructions editors use to correct them, when Lens Correction Instructions is on in Details in Each File. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-23.")
 
     /// Formats, HEIF and JPEG Copies, Picture Styles, Photo Size, Mirror Front Camera and
     /// Distortion Correction: what each photo is saved as.
@@ -692,9 +692,9 @@ public struct SettingsScreen: View {
                 isOn: Binding(get: { settings.tintsViewfinderInNightMode }, set: { settings.setTintsViewfinderInNightMode($0) }),
                 title: Text(SettingsText.redViewfinder),
                 explanation: Text(
-                    "In Night Mode, shows the live picture in red too. Only the screen changes; photos keep their colors.",
+                    "In Night Mode, shows the live picture in red too. Only the screen changes; photos and videos keep their colors.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release."))
+                    comment: "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English. Approved by the maintainer, 2026-12-23. Honesty wording: a fluent speaker must review every translation before release."))
             .settingsRow(.redViewfinder, learnMore: SettingsID.nightMode.rawValue)
         case .keepScreenOn:
             ExplainedToggle(

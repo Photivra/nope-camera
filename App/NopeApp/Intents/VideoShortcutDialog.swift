@@ -105,19 +105,19 @@ enum VideoShortcutDialog {
         case (.failed, _), (.noRoom, _):
             LocalizedStringResource(
                 "Video saved, not signed.", table: "Honesty",
-                comment: "Siri's answer after a video was saved without a signature although signing is on: signing failed, or there was no room for the signed copy (issue #22, string VT80). Must not claim more than the English.")
+                comment: "Siri's answer after a video was saved without a signature although signing is on: signing failed, or there was no room for the signed copy (issue #22, string VT80). Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
         case (_, true):
             LocalizedStringResource(
                 "Video saved, no sound. Open the app to allow the microphone.", table: "Honesty",
-                comment: "Siri's answer after a video was saved without sound because the app may not use the microphone (issue #22, string VT68). \"the app\" is Photivra Nope Camera.")
+                comment: "Siri's answer after a video was saved without sound because the app may not use the microphone (issue #22, string VT68). \"the app\" is Photivra Nope Camera. Approved by the maintainer, 2026-12-23.")
         case (.signed, false):
             LocalizedStringResource(
                 "Video saved, signed.", table: "Honesty",
-                comment: "Siri's answer after a video was saved and signed with Content Credentials (issue #22, string VT80). Must not claim more than the English.")
+                comment: "Siri's answer after a video was saved and signed with Content Credentials (issue #22, string VT80). Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
         case (.off, false):
             LocalizedStringResource(
                 "Video saved.", table: "Honesty",
-                comment: "Siri's answer after a video was saved, with signing off (issue #22, string VT80).")
+                comment: "Siri's answer after a video was saved, with signing off (issue #22, string VT80). Approved by the maintainer, 2026-12-23.")
         }
     }
 }

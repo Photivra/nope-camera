@@ -25,14 +25,14 @@ In [Settings](settings:settings.assistantAccess).
 **{ui:Ask First}** decides when the app asks you before an action runs:
 
 - **{ui:Every Action}**. {ui:Photivra Nope Camera names each action and asks before it runs.}
-- **{ui:Only Before a Photo}**. {ui:Changes run without asking. Photivra Nope Camera asks before an action that takes photos.}
+- **{ui:Only Before a Photo}**. {ui:Changes run without asking. Photivra Nope Camera asks before an action that takes photos or records video.}
 - **{ui:Ask First: Never}**. {ui:Actions run without asking.}
 
 The default is {fact:assistantAsk.default}. {ui:An automation that runs with no one there can’t answer, so it stops at the question.}
 
 ## What assistants get {#get}
 
-- {ui:After an action, the assistant gets one sentence about what happened, such as “Photo saved.” It never gets a photo, a location or a photo’s details from Photivra Nope Camera.}
+- {ui:After an action, the assistant gets one sentence about what happened, such as “Photo saved.” It never gets a photo, a video, a location or a file’s details from Photivra Nope Camera.}
 - {ui:This covers Photivra Nope Camera’s own actions. The shutter, the volume buttons, Camera Control, the Apple Watch app and the Control Center controls are not affected. Photos saved to Photos, and what Siri or other apps can see or do outside the app, are up to iOS.}
 
 ## This Session {#session}

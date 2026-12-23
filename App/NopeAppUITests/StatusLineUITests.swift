@@ -680,7 +680,7 @@ extension NopeAppUITests {
         for appearance in [XCUIDevice.Appearance.dark, .light] {
             useAppearance(appearance)
             let app = launch("allow")
-            let statement = element(app, labeled: "You can cryptographically sign each photo, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on.")
+            let statement = element(app, labeled: "You can cryptographically sign each photo and video, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on.")
             XCTAssertTrue(statement.appears(timeout: 10))
             let next = app.buttons["Continue"]
             let window = app.windows.firstMatch.frame

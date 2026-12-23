@@ -115,9 +115,9 @@ extension CameraWarnings {
                 comment: "Explanation of the Location On chip on the camera: new photos include their location. Details in Each File is the name of the app's own settings page; use its translation. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-23.")
         } else {
             explanation = String(
-                localized: "Location is on, but location access is off, so photos are saved without a location.", table: "Honesty",
+                localized: "Location is on, but location access is off, so photos and videos are saved without a location.", table: "Honesty",
                 bundle: .module,
-                comment: "Explanation of the Location On chip when the person turned Location on but location access is off in the system settings. Must not claim more than the English.")
+                comment: "Explanation of the Location On chip when the person turned Location on but location access is off in the system settings. Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
         }
         return CameraWarning(
             id: "location",

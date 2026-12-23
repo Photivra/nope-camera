@@ -59,7 +59,7 @@ public enum ViewfinderLookText {
         case .normalContrast:
             LocalizedStringResource(
                 "Preview: normal contrast. Not recorded.", table: "Honesty", bundle: SettingsText.bundle,
-                comment: "On the camera's picture while Log video is shown with the contrast of ordinary video: only the picture on the screen is changed (issue #22, string VT87). Must not claim more than the English.")
+                comment: "On the camera's picture while Log video is shown with the contrast of ordinary video: only the picture on the screen is changed (issue #22, string VT87). Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
         case .table(let table):
             label(tableName: table.name)
         }

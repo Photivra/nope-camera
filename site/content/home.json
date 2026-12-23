@@ -35,7 +35,7 @@
     "limitsHeadline": {"md": "Honest about the limits.", "claims": ["C10"]},
     "limitsLede": {"md": "The app says what it can’t do, in the app, before you rely on it.", "claims": ["C10"]},
     "noAiHeading": {"md": "No AI Image Processing", "claims": ["C31"]},
-    "noAiText": {"md": "Photivra Nope Camera adds no AI image processing. It has no machine-learning models, no AI enhancement and no generated pixels. A RAW photo is one frame from the sensor. A HEIF or JPEG copy is developed by the app from that same single frame, with no frames merged. On a lens that can't save RAW, the phone processes the photo before the app receives it; the app can't turn that off or say what it includes. The comparison shot is the phone's fully processed photo, on purpose.", "claims": ["C31", "C32"]},
+    "noAiText": {"md": "Photivra Nope Camera adds no AI image processing. It has no machine-learning models, no AI enhancement and no generated pixels. A RAW photo is one frame from the sensor. A HEIF or JPEG copy is developed by the app from that same single frame, with no frames merged. On a lens that can't save RAW, the phone processes the photo before the app receives it; the app can't turn that off or say what it includes. The camera also processes video before the app receives it. The comparison shot is the phone's fully processed photo, on purpose.", "claims": ["C31", "C32"]},
     "sameWords": {"md": "The statements in the sections above are the same as the App Store description, word for word.", "claims": ["none"]},
     "whereHeadline": {"md": "On iPhone, iPad and Apple Watch.", "claims": ["C19"]},
     "everyoneHeading": {"md": "For everyone", "claims": ["none"]},
