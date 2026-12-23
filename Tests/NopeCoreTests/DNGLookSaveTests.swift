@@ -3,8 +3,9 @@ import Testing
 
 @_spi(NopeInternals) @testable import NopeCore
 
-/// A developer that places a look, as `RAWDeveloper` does, and a preview when asked to.
-struct LookDeveloper: PhotoDeveloping, DNGLookWriting, DNGPreviewing {
+/// A developer that places a look and styles each copy, as `RAWDeveloper` does, and adds a preview
+/// when asked to.
+struct LookDeveloper: PerCopyPhotoDeveloping, DNGLookWriting, DNGPreviewing {
     var base = FakeDeveloper()
     /// Whether the DNG gets a preview too.
     var makesPreview = false
@@ -24,6 +25,13 @@ struct LookDeveloper: PhotoDeveloping, DNGLookWriting, DNGPreviewing {
     func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan)
         async throws(CaptureError) -> PhotoFile
     {
+        try await base.develop(raw, to: format, metadata: metadata)
+    }
+
+    func develop(
+        _ raw: PhotoFile, to format: PhotoFormat, rendering: CopyRendering, options: DevelopedFileOptions,
+        metadata: MetadataPlan
+    ) async throws(CaptureError) -> PhotoFile {
         try await base.develop(raw, to: format, metadata: metadata)
     }
 
