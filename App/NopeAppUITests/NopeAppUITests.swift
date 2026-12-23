@@ -487,7 +487,7 @@ final class NopeAppUITests: XCTestCase {
         let shutter = app.buttons["Take Photo"]
         XCTAssertTrue(shutter.appears(timeout: 5))
         XCTAssertTrue(app.buttons["Wide"].isSelected)
-        XCTAssertEqual(app.otherElements["Viewfinder"].value as? String, "Lens: Wide. Format: single-frame RAW.")
+        XCTAssertEqual(app.otherElements["Viewfinder"].value as? String, "Lens: Wide. Format: single-frame RAW with a HEIF copy.")
         try audit(app)
 
         // No thumbnail until the first photo of the session.
@@ -698,8 +698,7 @@ final class NopeAppUITests: XCTestCase {
         open(app, row: "Formats")
         XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 5))
         try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
-        // RAW only by default (issue #80); with HEIF the copies page shows its look and files.
-        app.buttons["HEIF"].tap()
+        // HEIF is on (the factory formats, from 1.2), so the copies page shows its files.
         goBack(app)
 
         open(app, row: "HEIF and JPEG Copies")
@@ -1504,20 +1503,28 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(element(app, containing: "RAW (DNG)").appears(timeout: 5))
         XCTAssertTrue(element(app, containing: "Fewest Details").exists)
 
-        // RAW only by default (issue #80), and at least one format: with only RAW, RAW can't be
-        // turned off. HEIF and JPEG Copies says no copy is saved until a developed format is
-        // selected, then shows no value (there is no look to name, issue #353).
+        // RAW and HEIF by default (from 1.2), and at least one format: with only RAW, RAW can't be
+        // turned off. HEIF and JPEG Copies says no copy is saved while no developed format is
+        // selected, and shows no value with one (there is no look to name, issue #353).
         let copiesRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "HEIF and JPEG Copies")).firstMatch
         XCTAssertTrue(copiesRow.appears(timeout: 5))
-        XCTAssertTrue(copiesRow.label.contains("Not Saved"), copiesRow.label)
+        XCTAssertFalse(copiesRow.label.contains("Not Saved"), copiesRow.label)
         open(app, row: "Formats")
         let raw = app.buttons["RAW (DNG)"]
         let heif = app.buttons["HEIF"]
         XCTAssertTrue(raw.appears(timeout: 5))
         XCTAssertTrue(raw.isSelected)
-        XCTAssertFalse(heif.isSelected)
+        XCTAssertTrue(heif.isSelected)
         XCTAssertFalse(app.buttons["JPEG"].isSelected)
+        XCTAssertTrue(raw.isEnabled)
+        heif.tap()
+        XCTAssertFalse(heif.isSelected)
         XCTAssertFalse(raw.isEnabled)
+        goBack(app)
+        XCTAssertTrue(copiesRow.appears(timeout: 5))
+        XCTAssertTrue(copiesRow.label.contains("Not Saved"), copiesRow.label)
+        open(app, row: "Formats")
+        XCTAssertTrue(heif.appears(timeout: 5))
         heif.tap()
         XCTAssertTrue(heif.isSelected)
         XCTAssertTrue(raw.isEnabled)
@@ -1929,7 +1936,7 @@ final class NopeAppUITests: XCTestCase {
         let app = launch("allow")
         continuePastFirstRun(app)
         let chip = app.buttons["Photo Format"]
-        XCTAssertTrue(formatChip(app, says: "single-frame RAW, RAW"))
+        XCTAssertTrue(formatChip(app, says: "single-frame RAW with a HEIF copy, RAW + HEIF"))
         XCTAssertEqual(chip.label, "Photo Format")
         chip.tap()
         XCTAssertTrue(element(app, containing: "one frame from the sensor").appears(timeout: 5))
@@ -2269,8 +2276,7 @@ final class NopeAppUITests: XCTestCase {
         open(app, row: "Formats")
         let jpeg = app.buttons["JPEG"]
         XCTAssertTrue(jpeg.appears(timeout: 5))
-        // RAW only by default (issue #80).
-        app.buttons["HEIF"].tap()
+        // RAW and HEIF at first (the factory formats, from 1.2).
         jpeg.tap()
         XCTAssertTrue(app.buttons["HEIF"].isSelected)
         XCTAssertTrue(jpeg.isSelected)
@@ -2282,9 +2288,8 @@ final class NopeAppUITests: XCTestCase {
         openSettings(app)
         open(app, row: "Formats")
         XCTAssertTrue(app.buttons["JPEG"].appears(timeout: 5))
-        XCTAssertFalse(element(app, containing: "Paired with RAW").exists)
-        // RAW only by default (issue #80): HEIF first, then JPEG makes three.
-        app.buttons["HEIF"].tap()
+        // RAW and HEIF at first (the factory formats, from 1.2): JPEG makes three.
+        XCTAssertTrue(app.buttons["HEIF"].isSelected)
         XCTAssertFalse(element(app, containing: "Paired with RAW").exists)
         app.buttons["JPEG"].tap()
         XCTAssertTrue(element(app, containing: "Paired with RAW").appears(timeout: 5))

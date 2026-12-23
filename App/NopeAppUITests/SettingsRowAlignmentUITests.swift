@@ -651,8 +651,7 @@ extension NopeAppUITests {
     @MainActor
     func testPairedWithRAWRowAlignsAndOpensItsPage() throws {
         let app = launchOnSettingsPage("denied", page: "settings.formats", title: "Formats")
-        // RAW only by default (issue #80): HEIF and JPEG too, so the row is offered.
-        app.buttons["HEIF"].tap()
+        // RAW and HEIF at first (the factory formats, from 1.2): JPEG too, so the row is offered.
         app.buttons["JPEG"].tap()
         let identifier = "settings.formats.pairedWithRAW"
         XCTAssertTrue(app.descendants(matching: .any)[identifier].appears(timeout: 5))

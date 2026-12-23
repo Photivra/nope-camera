@@ -9,6 +9,10 @@ extension NopeAppUITests {
     /// The VoiceOver value of the format status on the simulated lenses without RAW.
     private static let processedValue = "Processed: no RAW on this lens, HEIF"
 
+    /// The VoiceOver value of the format status on a lens with RAW at the factory formats, RAW and
+    /// HEIF (from 1.2).
+    private static let factoryValue = "single-frame RAW with a HEIF copy, RAW + HEIF"
+
     /// Night mode on at launch.
     private static let statusNightMode = ["-NopeSettings.isNightModeOn", "YES"]
 
@@ -157,7 +161,7 @@ extension NopeAppUITests {
     func testStatusLineFormatLeadingPillsTrailing() throws {
         let app = launch("aids", extraArguments: Self.fastShutterPill + ["-NopeSimulatedDeviceStatus", "lowBattery"])
         let status = formatStatus(app)
-        XCTAssertTrue(waitForStatusValue(status, "single-frame RAW, RAW"))
+        XCTAssertTrue(waitForStatusValue(status, Self.factoryValue))
         XCTAssertTrue(app.buttons["FormatStatus.raw"].exists)
         let pill = app.buttons["Fast Shutter"]
         XCTAssertTrue(pill.appears(timeout: 5))
@@ -296,7 +300,7 @@ extension NopeAppUITests {
             let app = launch("allow", extraArguments: arguments)
             continuePastFirstRun(app)
             let status = formatStatus(app)
-            XCTAssertTrue(waitForStatusValue(status, "single-frame RAW, RAW"))
+            XCTAssertTrue(waitForStatusValue(status, Self.factoryValue))
             let telephoto = app.buttons["Telephoto"]
             XCTAssertTrue(telephoto.appears(timeout: 5))
             telephoto.tap()
@@ -351,13 +355,13 @@ extension NopeAppUITests {
     func testFormatSheetOpensSettings() throws {
         let app = launch("aids")
         openFormatSheet(app)
-        app.buttons["HEIF"].tap()
+        // The factory formats hold a HEIF copy (from 1.2).
         XCTAssertTrue(app.buttons["HEIF"].isSelected)
         let look = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Look")).firstMatch
         XCTAssertFalse(look.exists, "The Look setting is removed")
         try auditFormatSheet(app)
         app.terminate()
-        // A fresh launch (RAW only again): All Photo Settings opens Settings at the Photos group.
+        // A fresh launch: All Photo Settings opens Settings at the Photos group.
         app.launch()
         openFormatSheet(app)
         let all = app.buttons["All Photo Settings"]

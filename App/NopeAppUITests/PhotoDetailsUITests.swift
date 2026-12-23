@@ -31,6 +31,10 @@ extension NopeAppUITests {
             items: ["dateAndTime", "cameraMakeAndModel", "lensMakeAndModel", "exposureSettings", "appNameAndVersion"],
             signs: true) + ["-NopeSimulatedFileTags", "full"]
 
+    /// RAW only, with every optional detail left out and signing off. A test about RAW with no copy
+    /// passes it: the factory settings save RAW and HEIF from 1.2.
+    static let rawOnly = detailsSettings(formats: ["raw"], items: [], signs: false)
+
     /// RAW only, with the location kept and the fuller simulated tags.
     static let locationKept =
         detailsSettings(formats: ["raw"], items: ["location"], signs: false) + ["-NopeSimulatedFileTags", "full"]
