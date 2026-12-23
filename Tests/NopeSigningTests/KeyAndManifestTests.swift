@@ -71,6 +71,15 @@ struct ManifestTests {
             json(.singleFrameRAW, storesPictureStyle: true)
                 == #"{"assertions":[{"data":{"actions":[{"action":"c2pa.created","description":"Captured by Photivra Nope Camera as a single frame of RAW sensor data, with as little processing as the device allows. The file also holds a picture style the person chose, as settings a RAW editor can apply. The RAW data is unchanged.","digitalSourceType":"http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture"}]},"label":"c2pa.actions.v2"}],"claim_generator_info":[{"name":"Photivra Nope Camera","version":"1.2.3"}],"claim_version":2,"format":"image/x-adobe-dng","instance_id":"xmp:iid:00000000-0000-4000-8000-000000000001"}"#
         )
+        // With Picture Style Name on, the name is the action's parameter, never in the sentence.
+        #expect(
+            ContentCredentialsManifest(
+                file: .singleFrameRAW, sourceType: .digitalCapture, generator: ClaimGenerator(name: TestBrand.signerName, version: "1.2.3"),
+                instanceID: UUID(uuidString: "00000000-0000-4000-8000-000000000001")!, storesPictureStyle: true,
+                storedPictureStyleName: #"Warm "Film""#
+            ).json()
+                == json(.singleFrameRAW, storesPictureStyle: true).replacingOccurrences(
+                    of: #"digitalCapture"}"#, with: #"digitalCapture","parameters":{"name":"Warm \"Film\""}}"#))
         for file in SignableFile.allCases where file != .singleFrameRAW {
             #expect(json(file, storesPictureStyle: true) == json(file, storesPictureStyle: false))
         }

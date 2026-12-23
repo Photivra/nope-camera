@@ -69,6 +69,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case toneCurveWithStyles = "settings.pictureStyles.toneCurve"
     /// The Also Save Unmodified switch, on Picture Styles (plan decision PS23).
     case alsoSaveUnmodified = "settings.pictureStyles.alsoSaveUnmodified"
+    /// The Picture Style in RAW Files switch, on Picture Styles (issue #362).
+    case pictureStyleInRAW = "settings.pictureStyles.storeInRAW"
     /// Show Style Name, on Picture Styles.
     case showStyleName = "settings.pictureStyles.showStyleName"
     /// Show Swipe Hint, on Picture Styles.
@@ -268,7 +270,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .copiesDevelopment, .colorSpace, .copySize, .copiesRestoreDefaults:
             .copies
         case .pictureStyleInUse, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles, .alsoSaveUnmodified,
-            .showStyleName, .showSwipeHint:
+            .pictureStyleInRAW, .showStyleName, .showSwipeHint:
             .pictureStyles
         case .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime, .detailsTimeZone,
             .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel, .detailsLensCorrections,
@@ -292,8 +294,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         switch self {
         case .photos, .formats, .pairedWithRAW, .copies, .copiesDevelopment, .colorSpace, .copySize,
             .copiesRestoreDefaults, .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles,
-            .toneCurveWithStyles, .alsoSaveUnmodified, .showStyleName, .showSwipeHint, .photoSize, .mirrorFrontCamera,
-            .distortionCorrection:
+            .toneCurveWithStyles, .alsoSaveUnmodified, .pictureStyleInRAW, .showStyleName, .showSwipeHint, .photoSize,
+            .mirrorFrontCamera, .distortionCorrection:
             .photos
         case .privacy, .details, .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime,
             .detailsTimeZone, .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel,
@@ -682,6 +684,8 @@ enum SettingsText {
     static let toneCurveWithStyles = LocalizedStringResource("Tone Curve with Styles", table: "Honesty", bundle: bundle, comment: "Switch on Picture Styles: a copy with a picture style is developed with Apple's standard tone curve before the style. Approved by the maintainer, 2026-12-21.")
     /// "Also Save Unmodified".
     static let alsoSaveUnmodified = LocalizedStringResource("Also Save Unmodified", table: "Honesty", bundle: bundle, comment: "Switch on Picture Styles: with a style in use, the copy without the style is saved too. Approved by the maintainer, 2026-12-21.")
+    /// "Picture Style in RAW Files".
+    static let pictureStyleInRAW = LocalizedStringResource("Picture Style in RAW Files", table: "Honesty", bundle: bundle, comment: "Switch on Picture Styles: whether a RAW file holds the picture style in use as settings for RAW editors. RAW is a file format name. Approved by the maintainer, 2026-12-23.")
     /// "Show Style Name".
     static let showStyleName = LocalizedStringResource("Show Style Name", bundle: bundle, comment: "Switch on Picture Styles: whether the camera shows the name of the picture style in use next to the photo format.")
     /// "Show Swipe Hint", the switch for the hint a swipe shows with no picture style turned on.
@@ -822,6 +826,7 @@ enum SettingsText {
         case .exportPictureStyles: exportPictureStyles
         case .toneCurveWithStyles: toneCurveWithStyles
         case .alsoSaveUnmodified: alsoSaveUnmodified
+        case .pictureStyleInRAW: pictureStyleInRAW
         case .showStyleName: showStyleName
         case .showSwipeHint: showSwipeHint
         case .photoSize: photoSize
@@ -1318,7 +1323,7 @@ enum SettingsSearch {
             case .lightMeter, .matchYourMeter: offersLightMeter
             case .pictureStyleInUse: offersPictureStyles && hasPictureStyles
             case .pictureStyles, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles,
-                .alsoSaveUnmodified, .showStyleName, .showSwipeHint:
+                .alsoSaveUnmodified, .pictureStyleInRAW, .showStyleName, .showSwipeHint:
                 offersPictureStyles
             default: true
             }

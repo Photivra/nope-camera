@@ -622,6 +622,17 @@ public final class NopeSettings {
         storeSave()
     }
 
+    /// Sets Picture Style in RAW Files (issue #362), and saves the change.
+    ///
+    /// Stability: stable since 1.2.
+    ///
+    /// - Parameter isOn: Whether a RAW file holds the style in use. See
+    ///   ``SaveSettings/storesPictureStyleInRAW``.
+    public func setStoresPictureStyleInRAW(_ isOn: Bool) {
+        save.storesPictureStyleInRAW = isOn
+        storeSave()
+    }
+
     /// Sets whether a styled photo names its picture style (plan decision PS8, the switch on
     /// Details in Each Photo), and saves the change.
     ///

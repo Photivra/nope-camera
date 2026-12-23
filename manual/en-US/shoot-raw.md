@@ -43,5 +43,5 @@ See [When a lens says Processed](topic:processed-marker).
 - The HEIF copy is ready to send right away. To change it, or to save RAW only,
   see [save a HEIF or JPEG copy](topic:save-copies).
 - Once you have [picture styles](topic:picture-styles), **{ui:Formats}** also shows
-  **{ui:Active Style}**. The RAW file holds the style as settings; its data stays the same.
+  **{ui:Active Style}**. The RAW data stays the same.
 - The RAW file is one frame, never several frames merged into one.

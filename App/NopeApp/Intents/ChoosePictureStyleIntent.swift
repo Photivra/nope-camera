@@ -65,9 +65,15 @@ struct ChoosePictureStyleIntent: AppIntent {
                         comment: "Siri's answer when the chosen picture style was deleted or turned off in nope.'s Settings."))
             }
             settings.setChosenPictureStyle(chosen)
-            // With only the RAW saved, the style is in the RAW file as settings and nothing that
-            // Photos shows is styled: say so (issue #362).
+            // With only the RAW saved, no style is used unless Picture Style in RAW Files is on; the
+            // RAW file then holds the style as settings and Photos shows none: say which (issue #362).
             if chosen != nil, !settings.savesDevelopedFormat {
+                guard settings.save.storesPictureStyleInRAW else {
+                    return AssistantAnswer(
+                        LocalizedStringResource(
+                            "Only RAW is saved, so picture styles aren't used. Add HEIF or JPEG in Formats, or turn on Picture Style in RAW Files.",
+                            comment: "Siri's answer after nope. chose a picture style while only the RAW file is saved and Picture Style in RAW Files, a switch in Settings, is off: no saved file would have a style, so none is used. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list in Settings. Must not claim more than the English. Approved by the maintainer, 2026-12-23."))
+                }
                 return AssistantAnswer(
                     LocalizedStringResource(
                         "Only RAW is saved. The style is stored in the RAW file for RAW editors that read Adobe settings. Photos shows the RAW without the style.",

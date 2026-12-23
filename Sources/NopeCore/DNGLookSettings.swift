@@ -93,6 +93,11 @@ public struct DNGLookSettings: Equatable, Sendable {
     /// The settings as an XMP packet, UTF-8: the value of tag 700.
     public let packet: Data
 
+    /// The style's own name when the settings hold it, because the person's Picture Style Name
+    /// switch is on (``MetadataSettings/namesPictureStyle``); `nil` when they hold the app's fixed
+    /// word. The claim names the style only then.
+    var styleName: String?
+
     /// Creates the settings for a style.
     ///
     /// - Parameters:

@@ -1378,7 +1378,8 @@ struct CameraReadyView: View {
     }
 
     /// Whether a picture style has an effect on the next photo: a HEIF or JPEG copy is saved, or
-    /// the RAW file holds the style as settings (`CameraModel.savesStyleInRAW`).
+    /// the RAW file holds the style as settings, which Picture Style in RAW Files turns on
+    /// (`CameraModel.savesStyleInRAW`).
     private var stylesApply: Bool {
         settings.savesDevelopedFormat || model.savesStyleInRAW
     }

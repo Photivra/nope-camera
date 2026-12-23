@@ -390,7 +390,7 @@ branch, for someone coming from 1.1.0. Before pasting, check each line against t
 take out any line whose check fails.
 
 ```text
-• Picture Styles: import your own .cube color looks for the HEIF and JPEG copies, and swipe on the camera to change them. The RAW file keeps the style as settings for RAW editors; the RAW data is never changed. The app comes with none.
+• Picture Styles: import your own .cube color looks for the HEIF and JPEG copies, and swipe on the camera to change them. The RAW data is never changed. With Picture Style in RAW Files on, the RAW file keeps the style as settings for RAW editors. The app comes with none.
 • HEIF and JPEG copies now have no tone curve, so they look flatter and are ready for editing. The Look setting is gone.
 • HEIF and JPEG copies are always saved at maximum quality, so they can be larger than before.
 • Move the histogram, the false-color legend and the camera readout: drag one where you want it. Presets save the places.

@@ -262,9 +262,11 @@ struct DNGLookSettingsTests {
         settings.metadata.namesPictureStyle = names
         settings.toneCurveWithStyles = toneCurve
         let options = try Self.options()
-        let expected = DNGLookSettings(
+        var expected = DNGLookSettings(
             table: try Self.swap(), name: names ? "Warm" : "Style", group: "Styles",
             baseCurve: toneCurve ? nil : options.baseCurve)
+        // The claim's name is the style's own, never the app's fixed word.
+        expected.styleName = names ? "Warm" : nil
         #expect(DNGLookSettings(settings: settings, options: options) == expected)
     }
 

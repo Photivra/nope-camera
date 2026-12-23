@@ -49,6 +49,7 @@ extension DNGLookSettings {
         self.init(
             table: table, name: settings.metadata.namesPictureStyle ? style.name : options.genericName,
             group: options.groupName, baseCurve: settings.toneCurveWithStyles ? nil : options.baseCurve)
+        styleName = settings.metadata.namesPictureStyle ? style.name : nil
     }
 }
 
