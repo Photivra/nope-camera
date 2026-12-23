@@ -257,7 +257,7 @@ struct PresetRow: View {
                 Button(action: { confirmsDelete = true }) { PresetText.delete }
             }
             Menu {
-                NopeMenuButton(PresetText.rename, systemImage: "pencil", action: rename)
+                NopeMenuButton(PresetText.rename, systemImage: "pencil") { rename() }
                 NopeMenuButton(PresetText.delete, systemImage: "trash", role: .destructive) { confirmsDelete = true }
             } label: {
                 Image(systemName: "ellipsis")
