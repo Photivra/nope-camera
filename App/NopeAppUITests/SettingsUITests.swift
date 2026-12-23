@@ -31,7 +31,7 @@ extension NopeAppUITests {
     /// The search doesn't count drags. At the largest text size the list is many screens long
     /// (the Pinch row alone is about 1,000 points high), and an audit's text size changes can
     /// leave it scrolled anywhere, so a fixed number of drags stopped short of rows near the top.
-    /// The list has stopped moving when its first visible row and that row's frame are the same
+    /// The list has stopped moving when its first visible part and that part's frame are the same
     /// before and after a drag (``settingsListPosition(_:)``), for two drags in a row. One drag is
     /// not enough: in CI (run 51140403445, iPad, the largest text size) the position read the same
     /// after a drag that the recording shows moved the list by about 450 points, and the search
@@ -131,8 +131,8 @@ extension NopeAppUITests {
     /// takes it to be at its end.
     static let unmovedDragsAtTheEnd = 2
 
-    /// Where a list is scrolled to: the identifier, label and frame of its first visible row, read
-    /// in one snapshot. `nil` when there is no list or it can't be read.
+    /// Where a list is scrolled to: the identifier, label and frame of its first visible part, read
+    /// in one snapshot. On iPad that part can be a whole section, thousands of points tall. `nil` when there is no list or it can't be read.
     @MainActor
     func settingsListPosition(_ list: XCUIElement?) -> String? {
         guard let list, let snapshot = try? list.snapshot() else { return nil }
