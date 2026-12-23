@@ -5,7 +5,7 @@ import Foundation
 ///
 /// Stability: stable since 1.2.
 ///
-/// ``MetadataPlan/allowlist(for:signed:)`` builds it; ``MetadataVerifier`` checks a read-back
+/// ``MetadataPlan/allowlist(for:signed:developSettings:)`` builds it; ``MetadataVerifier`` checks a read-back
 /// file against it. Anything not listed fails the check (AGENTS.md, "Metadata is allowlisted
 /// and verified, never blocklisted").
 public struct MetadataAllowlist: Equatable, Sendable {
@@ -111,6 +111,9 @@ public struct MetadataAllowlist: Equatable, Sendable {
     /// otherwise one that follows ``DNGPreviewRules`` within the options' size. Ignored for a HEIF
     /// or JPEG, which may hold none.
     public let dngPreview: DNGPreviewOptions
+    /// The exact XMP packet a DNG must hold in IFD0's tag 700 (``DNGLookSettings/packet``), or
+    /// `nil` for a file that may hold none: then the tag is refused like any other.
+    public let developSettings: Data?
     /// Required values for XMP properties that mirror a tag: `CreatorTool` mirrors `Software`,
     /// and `dc:creator` and `dc:rights` mirror the artist and copyright. Other allowed XMP
     /// properties are dates.
@@ -133,6 +136,7 @@ public struct MetadataAllowlist: Equatable, Sendable {
     ///   - requiredTags: Tags that must be present.
     ///   - textRules: Required ASCII values.
     ///   - dngPreview: The preview a DNG may hold.
+    ///   - developSettings: The exact XMP packet a DNG must hold, or `nil` (the default) for none.
     ///   - xmpTextRules: Required values for XMP properties that mirror a tag.
     ///   - allowsSubSecondDates: Whether XMP dates may have a fraction.
     ///   - allowsTimeZoneDates: Whether XMP dates may have a time zone.
@@ -140,7 +144,7 @@ public struct MetadataAllowlist: Equatable, Sendable {
         format: PhotoFormat, tags: Set<TagID>, wildcardDirectories: Set<TIFFDirectory>, blocks: Set<String>,
         xmpProperties: Set<XMPName>, imageIOKeys: Set<ImageIOKey>, wildcardImageIODictionaries: Set<String>,
         requiredTags: Set<TagID>, textRules: [TagID: TextRule], dngPreview: DNGPreviewOptions,
-        xmpTextRules: [XMPName: TextRule], allowsSubSecondDates: Bool, allowsTimeZoneDates: Bool
+        developSettings: Data? = nil, xmpTextRules: [XMPName: TextRule], allowsSubSecondDates: Bool, allowsTimeZoneDates: Bool
     ) {
         self.format = format
         self.tags = tags
@@ -152,6 +156,7 @@ public struct MetadataAllowlist: Equatable, Sendable {
         self.requiredTags = requiredTags
         self.textRules = textRules
         self.dngPreview = dngPreview
+        self.developSettings = developSettings
         self.xmpTextRules = xmpTextRules
         self.allowsSubSecondDates = allowsSubSecondDates
         self.allowsTimeZoneDates = allowsTimeZoneDates

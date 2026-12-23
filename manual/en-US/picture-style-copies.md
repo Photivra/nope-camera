@@ -7,15 +7,14 @@ keywords: LUT, style, sRGB, clipping, tone curve, contrast, unmodified, original
 index: Presets, picture styles > #presets; Tone Curve with Styles > #tone-curve = settings.pictureStyles.toneCurve; Also Save Unmodified > #unmodified = settings.pictureStyles.alsoSaveUnmodified; Picture Style Name > #name = settings.details.pictureStyleName; sRGB, picture styles > #changes
 settings: settings.pictureStyles.toneCurve, settings.pictureStyles.alsoSaveUnmodified, settings.details.pictureStyleName
 since: 1.2.0
-related: picture-styles, copy-file-options, details-in-each-photo, presets
+related: picture-styles, picture-style-in-raw, copy-file-options, details-in-each-photo, presets
 tests: PhotoSaverStyleTests, PictureStyleStoreTests, CopyLookFilterTests, AppConfigurationTests
 ---
 
 ## Which files {#changes}
 
-- Only the HEIF and JPEG copies get the style. The RAW is never changed.
-- With only RAW in **{ui:Formats}**, the camera shows and swipes no style, and Picture Styles
-  says so. Your choice comes back when you add HEIF or JPEG.
+- The HEIF and JPEG copies get the style's colors. The RAW data is never changed; see
+  [A picture style in the RAW file](topic:picture-style-in-raw).
 - The style's table is applied in sRGB, the color space most .cube files are made for. Colors
   outside sRGB are clipped in the styled copy. The RAW and an unmodified copy keep every color.
 - The Lock Screen camera can't read your styles, so it applies none and shows no style name.
@@ -33,7 +32,7 @@ It is off by default.
 ## The style's name {#name}
 
 **{ui:Picture Style Name}** is in [Details in Each File](settings:settings.details).
-{ui:With a picture style in use and Sign Each File on, the Content Credentials name the style. Off, they say only that a style was applied.}
+{ui:Names the style in use in the Content Credentials when Sign Each File is on, and in the RAW file when Picture Style in RAW Files is on. Off, they say only that a style was applied. A unique name can link your photos to each other and to your device.}
 
 ## Presets {#presets}
 

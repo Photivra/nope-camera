@@ -38,17 +38,17 @@
       "extractionState" : "manual"
     },
     "Choose Picture Style" : {
-      "comment" : "The name of nope.'s action that chooses a picture style (a color look the person added) for the HEIF and JPEG copies, in the Shortcuts app.",
+      "comment" : "The name of nope.'s action that chooses a picture style (a color look the person added) for the photos, in the Shortcuts app.",
       "extractionState" : "manual"
     },
-    "Chooses one of your picture styles for nope.'s HEIF and JPEG copies, or none. Needs Assistant Access, in nope. › Settings › Privacy." : {
-      "comment" : "Describes nope.'s Choose Picture Style action in the Shortcuts app. HEIF and JPEG are file format names. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera.",
+    "Chooses one of your picture styles for nope.'s photos, or none. Needs Assistant Access, in nope. › Settings › Privacy." : {
+      "comment" : "Describes nope.'s Choose Picture Style action in the Shortcuts app. The style is used for the HEIF and JPEG copies, and stored as settings in the RAW file. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chooses one of your picture styles for Photivra Nope Camera's HEIF and JPEG copies, or none. Needs Assistant Access, in the app's Settings › Privacy."
+            "value" : "Chooses one of your picture styles for Photivra Nope Camera's photos, or none. Needs Assistant Access, in the app's Settings › Privacy."
           }
         }
       }
@@ -87,8 +87,12 @@
     "Now using the front ultra wide camera." : {
       "comment" : "Siri's answer after nope. switched to the front ultra wide camera. Some devices, such as some iPads, have two front cameras: this one sees wider than the other."
     },
-    "Only RAW is saved, so picture styles aren't used. Add HEIF or JPEG in Formats." : {
-      "comment" : "Siri's answer after nope. chose a picture style while only the RAW file is saved: a style changes only the HEIF and JPEG copies, so none is used until one is added. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list in Settings. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
+    "Only RAW is saved, so picture styles aren't used. Add HEIF or JPEG in Formats, or turn on Picture Style in RAW Files." : {
+      "comment" : "Siri's answer after nope. chose a picture style while only the RAW file is saved and Picture Style in RAW Files, a switch in Settings, is off: no saved file would have a style, so none is used. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list in Settings. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
+    "Only RAW is saved. The style is stored in the RAW file for RAW editors that read Adobe settings. Photos shows the RAW without the style." : {
+      "comment" : "Siri's answer after nope. chose a picture style while only the RAW file is saved: the style is written into the RAW file as settings that RAW editors which read Adobe settings apply; the Photos app shows the file without it. RAW is a file format name; Photos is the system photo library app; Adobe is a company name. Must not claim more than the English. Approved by the maintainer, 2026-12-22.",
       "extractionState" : "manual"
     },
     "Order" : {
@@ -155,7 +159,7 @@
       "extractionState" : "manual"
     },
     "Use the picture style %@?" : {
-      "comment" : "Question Siri asks before nope. chooses a picture style for the HEIF and JPEG copies. The placeholder is the style's name, which the person gave.",
+      "comment" : "Question Siri asks before nope. chooses a picture style for the photos. The placeholder is the style's name, which the person gave.",
       "extractionState" : "manual"
     },
     "Whole Range" : {

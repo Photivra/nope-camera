@@ -72,7 +72,9 @@ It says only what the app knows to be true (AGENTS.md, "Honesty"; issue #1, "Sig
 - one `c2pa.created` action, with an IPTC digital source type (``DigitalSourceType``):
   `digitalCapture` for a single-frame capture, `computationalCapture` for a processed photo
   whose capture let the camera merge several frames; and a plain description of what happened
-  to the file;
+  to the file, which for a DNG that holds a picture style as develop settings also says that,
+  and names the style in the action's parameters only when the person's switch allows
+  (issue #362);
 - for a copy with a picture style the person chose, a `c2pa.color_adjustments` action after
   it, which names the style only when the person's switch allows (plan decisions PS8 and PS9);
 - who generated the claim: ``ClaimGenerator`` (the app's name and version).
@@ -434,12 +436,12 @@ static let createdAction: String
 
 The `c2pa.created` action (C2PA 2.2, §18.15.4.1).
 
-## `ContentCredentialsManifest/description(of:by:)`
+## `ContentCredentialsManifest/description(of:by:storesPictureStyle:)`
 
 internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
 
 ```swift
-static func description(of file: SignableFile, by app: String) -> String
+static func description(of file: SignableFile, by app: String, storesPictureStyle: Bool = false) -> String
 ```
 
 The description of what happened to a file, in the manifest's own words.
@@ -459,7 +461,9 @@ would then be false. Its wording was approved by the maintainer on 2026-12-19.
 - Parameters:
   - file: What the file is.
   - app: The app's name, the claim generator's ``ClaimGenerator/name``.
-- Returns: One plain sentence.
+  - storesPictureStyle: Whether the DNG holds a picture style as develop settings, which adds
+    ``storedPictureStyleDescription``. Ignored for a HEIF or JPEG. Defaults to `false`.
+- Returns: One plain sentence, and for such a DNG the two that follow it.
 
 ## `ContentCredentialsManifest/digitalCapture`
 
@@ -482,12 +486,12 @@ let format: String
 
 The file's media type.
 
-## `ContentCredentialsManifest/init(file:sourceType:generator:instanceID:pictureStyle:)`
+## `ContentCredentialsManifest/init(file:sourceType:generator:instanceID:pictureStyle:storesPictureStyle:storedPictureStyleName:)`
 
 internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
 
 ```swift
-init(file: SignableFile, sourceType: DigitalSourceType, generator: ClaimGenerator, instanceID: UUID, pictureStyle: AppliedPictureStyle? = nil)
+init(file: SignableFile, sourceType: DigitalSourceType, generator: ClaimGenerator, instanceID: UUID, pictureStyle: AppliedPictureStyle? = nil, storesPictureStyle: Bool = false, storedPictureStyleName: String? = nil)
 ```
 
 Creates the manifest for one file.
@@ -499,6 +503,10 @@ Creates the manifest for one file.
   - generator: The app's name and version.
   - instanceID: A UUID made for this file alone.
   - pictureStyle: The picture style applied to the copy, or `nil` for none (the default).
+  - storesPictureStyle: Whether the DNG holds a picture style as develop settings
+    (`PhotoFile.storesPictureStyle`). Defaults to `false`.
+  - storedPictureStyleName: That style's name, when the person's switch puts it in the file
+    (`PhotoFile.storedPictureStyleName`). Defaults to `nil`, no name.
 
 ## `ContentCredentialsManifest/instanceID`
 
@@ -535,6 +543,21 @@ other sentences it isn't localized. It is the same for every style: when the per
 switch puts the style's name in the file (PS8), the name goes in the action's `name`
 parameter, never in the sentence, so text from an imported file can't add wording to a
 signed sentence.
+
+## `ContentCredentialsManifest/storedPictureStyleDescription`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
+
+```swift
+static let storedPictureStyleDescription: String
+```
+
+The sentence that follows a DNG's description when the file holds a picture style as develop
+settings (issue #362). Its wording was approved by the maintainer on 2026-12-23. It isn't a
+`c2pa.color_adjustments` action, because the RAW data isn't adjusted, and like
+``pictureStyleDescription`` it never holds the style's name: with the person's switch on
+(PS8) the name goes in the action's `name` parameter, as a copy's does (the maintainer's
+decision of 2026-12-23).
 
 ## `ContentCredentialsSigner`
 
@@ -693,12 +716,12 @@ Signs one file.
   ``PhotoSigningError/signingFailed`` if the certificate, the claim signature or the
   C2PA library failed, for example because the bytes aren't a valid file of that kind.
 
-## `ContentCredentialsSigner/summary(of:manifestStore:)`
+## `ContentCredentialsSigner/summary(of:manifestStore:storesPictureStyle:)`
 
 internal, declared in `Sources/NopeSigning/ContentCredentialsSigner.swift`
 
 ```swift
-func summary(of file: SignableFile, manifestStore: Data) -> ContentCredentialsSummary
+func summary(of file: SignableFile, manifestStore: Data, storesPictureStyle: Bool = false) -> ContentCredentialsSummary
 ```
 
 What the details show about a file's manifest: the claim generator, the manifest's
@@ -707,6 +730,8 @@ description, and the SHA-256 hash of the manifest store the C2PA library returne
 - Parameters:
   - file: What the file is.
   - manifestStore: The signed manifest store's bytes.
+  - storesPictureStyle: Whether the DNG holds a picture style as develop settings, as its
+    manifest says. Defaults to `false`.
 - Returns: The summary.
 
 ## `DNGManifestSlot`
@@ -1893,7 +1918,7 @@ var mediaType: String { get }
 The media type the C2PA library is given, which decides where the manifest is stored:
 DNG tag 52545 (`0xCD41`) in IFD0, a top-level HEIF `uuid` box with the C2PA UUID
 `D8FEC3D6-1B0E-483C-9297-5828877EC481`, or JPEG APP11 (`0xFFEB`) segments (C2PA 2.2,
-appendix A). `MetadataPlan.allowlist(for:signed:)` in `NopeCore` permits exactly these.
+appendix A). `MetadataPlan.allowlist(for:signed:developSettings:)` in `NopeCore` permits exactly these.
 
 ## `SignableFile/singleFrameRAW`
 

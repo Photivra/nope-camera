@@ -22,6 +22,7 @@
         "copy-file-options",
         "picture-styles",
         "picture-style-copies",
+        "picture-style-in-raw",
         "get-cube-files",
         "paired-with-raw",
         "photo-size",

@@ -161,12 +161,13 @@ extension RAWDeveloper: DNGPreviewing {
 /// changes nothing else: no tag is removed or rewritten, and every offset that points past the new
 /// entry moves 12 bytes, the entry's size, which keeps every value on its word boundary. The same
 /// insertion is what `NopeSigning`'s manifest slot makes for the signature, which is applied after
-/// this and finds the preview's directory through `SubIFDs` like any other.
+/// this and finds the preview's directory through `SubIFDs` like any other. ``DNGLookLayout`` uses
+/// the same walk and insertion for a picture style's develop settings, before the preview.
 ///
 /// A file it can't change safely is refused (``Failure``), and the DNG is saved as the camera
 /// wrote it. Whatever it returns is read back against the allowlist before it is kept.
 enum DNGPreviewLayout {
-    /// Why a file can't take a preview.
+    /// Why a file can't take a preview, or another entry in IFD0.
     enum Failure: Error, Equatable, Sendable {
         /// The bytes aren't a classic TIFF, or a directory or value lies outside the file.
         case unreadable
@@ -184,6 +185,10 @@ enum DNGPreviewLayout {
         case tooLarge
         /// The preview is empty or has no pixels.
         case emptyPreview
+        /// IFD0 already has develop settings (``DNGLookLayout``).
+        case alreadyHasSettings
+        /// The develop settings are too short to be a value of their own (``DNGLookLayout``).
+        case emptySettings
     }
 
     /// The `SubIFDs` tag (TIFF-EP; DNG 1.7, chapter 4).
@@ -230,7 +235,7 @@ enum DNGPreviewLayout {
     ) throws(Failure) -> Data {
         guard !jpeg.isEmpty, width > 0, height > 0 else { throw .emptyPreview }
         var layout = try Layout(bytes: [UInt8](dng))
-        try layout.walk()
+        try layout.walk(refusing: [subIFDsTag: .alreadyHasSubImages, contentCredentialsTag: .alreadySigned])
         return Data(
             try layout.inserting(preview: [UInt8](jpeg), width: width, height: height, maximumFileSize: maximumFileSize))
     }
@@ -276,6 +281,8 @@ extension DNGPreviewLayout {
         private var visited: Set<Int> = []
         /// The byte range of each directory read: its count, entries and next-directory field.
         private var directories: [Range<Int>] = []
+        /// IFD0's tags that refuse the file, each with its reason (``walk(refusing:)``).
+        private var refusedTags: [Int: Failure] = [:]
 
         /// Reads the header.
         ///
@@ -297,9 +304,11 @@ extension DNGPreviewLayout {
 
         /// Walks every directory reachable from the header.
         ///
-        /// - Throws: ``Failure`` for an unreadable directory or value, or an IFD0 that already
-        ///   has `SubIFDs` or a store.
-        mutating func walk() throws(Failure) {
+        /// - Parameter refusedTags: The tags IFD0 may not have, each with the reason thrown.
+        /// - Throws: ``Failure`` for an unreadable directory or value, or an IFD0 that has one of
+        ///   those tags.
+        mutating func walk(refusing refusedTags: [Int: Failure]) throws(Failure) {
+            self.refusedTags = refusedTags
             try walkChain(from: firstDirectory, isMain: true)
             // No two of them may share bytes (TIFF 6.0 gives each its own place): otherwise the
             // entry's 12 bytes, a moved offset or the new entry count would change another one.
@@ -388,13 +397,12 @@ extension DNGPreviewLayout {
         ///   - position: Where the entry starts.
         ///   - inFirst: Whether the entry is in IFD0.
         /// - Returns: The entry's image data offsets or lengths, if it holds either.
-        /// - Throws: ``Failure`` for an unreadable value or an IFD0 that can't take a preview.
+        /// - Throws: ``Failure`` for an unreadable value or an IFD0 with a refused tag.
         private mutating func walkEntry(at position: Int, inFirst: Bool) throws(Failure) -> EntryValues {
             let tag = u16(position)
             let type = u16(position + 2)
             let count = u32(position + 4)
-            if inFirst && tag == subIFDsTag { throw .alreadyHasSubImages }
-            if inFirst && tag == contentCredentialsTag { throw .alreadySigned }
+            if inFirst, let refusal = refusedTags[tag] { throw refusal }
             // An unknown type's size is unknown, so where its value is can't be known either.
             guard let size = typeSizes[type] else { throw .unreadable }
             let length = size * count
@@ -419,10 +427,13 @@ extension DNGPreviewLayout {
             return EntryValues(dataOffsetTag: pointsToDirectories ? nil : tag, lengthTag: nil, values: values)
         }
 
-        /// The insertion point: after IFD0's entries with a lower tag number than `SubIFDs`.
-        var insertionPoint: Int {
+        /// The insertion point of a tag: after IFD0's entries with a lower tag number.
+        ///
+        /// - Parameter tag: The new entry's tag.
+        /// - Returns: Where the entry goes.
+        func insertionPoint(of tag: Int) -> Int {
             let count = u16(firstDirectory)
-            let lower = (0..<count).filter { u16(firstDirectory + 2 + $0 * entrySize) < subIFDsTag }.count
+            let lower = (0..<count).filter { u16(firstDirectory + 2 + $0 * entrySize) < tag }.count
             return firstDirectory + 2 + lower * entrySize
         }
 
@@ -436,7 +447,28 @@ extension DNGPreviewLayout {
         /// - Returns: The file with the entry, the preview's directory and the JPEG.
         /// - Throws: ``Failure`` if a field overflows.
         func inserting(preview: [UInt8], width: Int, height: Int, maximumFileSize: Int) throws(Failure) -> [UInt8] {
-            let point = insertionPoint
+            // The JPEG follows its directory, whose size doesn't depend on where it starts.
+            try inserting(tag: subIFDsTag, type: longType, count: 1, maximumFileSize: maximumFileSize) { start in
+                previewDirectory(at: start, jpegLength: preview.count, width: width, height: height) + preview
+            }
+        }
+
+        /// Builds the new file with one more entry in IFD0, whose value is the offset of a block
+        /// appended at the end of the file, on a word boundary (TIFF 6.0, section 2). IFD0 stays
+        /// where it is, and every offset that points past the new entry moves by its size.
+        ///
+        /// - Parameters:
+        ///   - tag: The entry's tag, which IFD0 doesn't have.
+        ///   - type: Its field type.
+        ///   - count: Its number of values.
+        ///   - maximumFileSize: The largest file allowed.
+        ///   - block: Makes the block from where it starts in the new file.
+        /// - Returns: The file with the entry and the block.
+        /// - Throws: ``Failure`` if a field overflows.
+        func inserting(
+            tag: Int, type: Int, count: Int, maximumFileSize: Int, block: (_ start: Int) -> [UInt8]
+        ) throws(Failure) -> [UInt8] {
+            let point = insertionPoint(of: tag)
             guard u16(firstDirectory) < Int(UInt16.max) else { throw .tooLarge }
             var file = bytes
             for offset in offsets where offset.value >= point {
@@ -445,14 +477,13 @@ extension DNGPreviewLayout {
                 write(moved, at: offset.position, isShort: offset.isShort, into: &file)
             }
             write(u16(firstDirectory) + 1, at: firstDirectory, isShort: true, into: &file)
-            // The preview's directory starts on a word boundary (TIFF 6.0, section 2).
             let shiftedLength = file.count + entrySize
-            let directoryStart = shiftedLength + shiftedLength % 2
-            let directory = previewDirectory(at: directoryStart, jpegLength: preview.count, width: width, height: height)
-            guard directoryStart + directory.count + preview.count <= maximumFileSize else { throw .tooLarge }
-            file.insert(contentsOf: entry(tag: subIFDsTag, type: longType, count: 1, value: directoryStart), at: point)
-            file += [UInt8](repeating: 0, count: directoryStart - file.count)
-            return file + directory + preview
+            let start = shiftedLength + shiftedLength % 2
+            let appended = block(start)
+            guard start + appended.count <= maximumFileSize else { throw .tooLarge }
+            file.insert(contentsOf: entry(tag: tag, type: type, count: count, value: start), at: point)
+            file += [UInt8](repeating: 0, count: start - file.count)
+            return file + appended
         }
 
         /// The preview's directory and its out-of-line value, ready to append; the JPEG follows

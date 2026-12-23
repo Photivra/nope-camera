@@ -40,8 +40,8 @@ See [When a lens says Processed](topic:processed-marker).
 
 - A RAW file holds the sensor's data, not a finished picture. The app you open it in
   decides how it looks.
-- The HEIF copy is a picture you can send right away. To change it, or to save RAW only,
+- The HEIF copy is ready to send right away. To change it, or to save RAW only,
   see [save a HEIF or JPEG copy](topic:save-copies).
-- While a copy is saved and you have [picture styles](topic:picture-styles),
-  **{ui:Formats}** also shows **{ui:Active Style}**.
+- Once you have [picture styles](topic:picture-styles), **{ui:Formats}** also shows
+  **{ui:Active Style}**. The RAW data stays the same.
 - The RAW file is one frame, never several frames merged into one.

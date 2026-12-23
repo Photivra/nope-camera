@@ -22,6 +22,9 @@ struct TIFFReader {
         1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8, 13: 4,
     ]
 
+    /// The BYTE field type.
+    static let byteType: UInt16 = 1
+
     /// The ASCII field type.
     static let asciiType: UInt16 = 2
 
@@ -72,6 +75,9 @@ struct TIFFReader {
         static let photometricInterpretation: UInt16 = 0x0106
         /// `SamplesPerPixel`.
         static let samplesPerPixel: UInt16 = 0x0115
+        /// `XMLPacket`, an XMP packet (XMP part 3, section 3.2.2, "TIFF"): in the app's DNG, a
+        /// picture style's develop settings (``DNGLookSettings``).
+        static let xmlPacket: UInt16 = DNGLookSettings.tag
     }
 
     /// `Compression` 7, JPEG: each strip is a complete JPEG stream (TIFF Technical Note 2; DNG
@@ -85,6 +91,8 @@ struct TIFFReader {
         /// The bytes of IFD0's image data (its tiles or strips, concatenated in order), or
         /// `nil` when IFD0 has none. For the app's DNG this is the compressed RAW sensor data.
         var primaryImageData: Data?
+        /// The bytes of each XMP packet in a DNG's IFD0 (tag 700, type BYTE), in file order.
+        var developSettings: [Data] = []
 
         /// Creates an empty result: no tags, no problems and no image data.
         init() {}
@@ -154,6 +162,7 @@ struct TIFFReader {
             guard let (entries, next) = readDirectory(at: offset, as: directory) else { return }
             if directory == .primary && extractImageData {
                 result.primaryImageData = imageData(in: entries)
+                result.developSettings = developSettings(in: entries)
             }
             offset = next
             directory = .followingImage
@@ -302,6 +311,17 @@ struct TIFFReader {
         guard entry.type == Self.asciiType, let start = entry.valueOffset else { return nil }
         let characters = bytes[start..<start + entry.count].prefix { $0 != 0 }
         return String(decoding: characters, as: UTF8.self)
+    }
+
+    /// The bytes of every XMP packet in IFD0. One of another type, or outside the file, gives
+    /// none, so it can never equal the packet the app wrote (``MetadataVerifier``).
+    ///
+    /// - Parameter entries: IFD0's entries.
+    /// - Returns: The packets, in file order.
+    private func developSettings(in entries: [Entry]) -> [Data] {
+        entries.filter { $0.tag == Tag.xmlPacket && $0.type == Self.byteType }.compactMap { entry in
+            entry.valueOffset.map { Data(bytes[$0..<$0 + entry.count]) }
+        }
     }
 
     /// IFD0's tiles or strips, concatenated in order.

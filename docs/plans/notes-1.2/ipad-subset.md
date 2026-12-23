@@ -68,7 +68,7 @@ reason to stay in option A is "layout".
 
 ### AppearanceThemeUITests.swift
 
-- `NopeAppUITests/testCustomThemeWithEqualColorsKeepsTheThemeTilesReadable` (B; 21 s on iPad)
+- `NopeAppUITests/testCustomThemeDrawsTheChosenColorsExactly` (B; 21 s on iPad)
 
 ### AppearanceUITests.swift
 

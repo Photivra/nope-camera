@@ -391,6 +391,10 @@
     "title": "Also Save Unmodified",
     "place": "Photos › Picture Styles"
   },
+  "settings.pictureStyles.storeInRAW": {
+    "title": "Picture Style in RAW Files",
+    "place": "Photos › Picture Styles"
+  },
   "settings.pictureStyles.showStyleName": {
     "title": "Show Style Name",
     "place": "Photos › Picture Styles"

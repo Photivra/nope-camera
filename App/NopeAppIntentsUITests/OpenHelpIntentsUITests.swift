@@ -65,4 +65,36 @@ final class OpenHelpIntentsUITests: XCTestCase {
         try await Self.run("OpenQuickStartIntent")
         XCTAssertTrue(app.descendants(matching: .any)["guide"].waitForExistence(timeout: 10), "Open Quick Start didn't open the guide")
     }
+
+    /// Opens the camera and closes the app again, so the system starts it for the next action. The
+    /// launch arguments don't reach that launch, so the stored settings and the Simulator's own
+    /// state (no camera) apply.
+    ///
+    /// - Returns: The app, not running.
+    @MainActor
+    private static func closedApp() -> XCUIApplication {
+        let app = openCamera()
+        app.terminate()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 30))
+        return app
+    }
+
+    /// The system starts the app for the action, and Help opens on whichever camera screen shows.
+    /// The request can arrive before or after that screen first appears; on the Simulator it
+    /// arrived after, so this doesn't show the earlier order.
+    @MainActor
+    func testOpenHelpOpensHelpsHomePageWhenItStartsTheApp() async throws {
+        let app = Self.closedApp()
+        try await Self.run("OpenHelpIntent")
+        XCTAssertTrue(app.navigationBars["Help"].waitForExistence(timeout: 30), "Open Help started the app without opening Help")
+    }
+
+    /// As ``testOpenHelpOpensHelpsHomePageWhenItStartsTheApp()``, for Quick Start.
+    @MainActor
+    func testOpenQuickStartOpensTheGuideWhenItStartsTheApp() async throws {
+        let app = Self.closedApp()
+        try await Self.run("OpenQuickStartIntent")
+        XCTAssertTrue(
+            app.descendants(matching: .any)["guide"].waitForExistence(timeout: 30), "Open Quick Start started the app without opening the guide")
+    }
 }

@@ -7060,10 +7060,10 @@ internal, declared in `Sources/NopeCore/CameraModel+PictureStyles.swift`
 ```
 
 Sets ``SaveSettings/pictureStyle`` from the chosen style and the library, so the next photo
-is saved with that style's table. While only the RAW is saved, which a style never
-changes, no style applies, so neither the viewfinder nor the format status shows one; the
-choice is kept and applies again once a HEIF or JPEG copy is saved (the maintainer's
-decision of 2026-12-23). Assigning only on a change keeps observers quiet.
+is saved with that style's table. While a style has no effect on any saved file (only the
+RAW is saved, and ``savesStyleInRAW`` is `false`), no style applies, so neither the
+viewfinder nor the format status shows one; the choice is kept and applies again once a
+HEIF or JPEG copy is saved or the setting is on. Assigning only on a change keeps observers quiet.
 
 ## `CameraModel/restoreCamera(from:)`
 
@@ -7265,6 +7265,24 @@ internal, declared in `Sources/NopeCore/CameraModel.swift`
 ```
 
 Builds, checks and saves each photo, or `nil` when this model can't save (previews).
+
+## `CameraModel/savesStyleInRAW`
+
+public, declared in `Sources/NopeCore/CameraModel+PictureStyles.swift`
+
+```swift
+@MainActor var savesStyleInRAW: Bool { get }
+```
+
+Whether a saved RAW holds the chosen picture style as develop settings: the person's
+setting is on (``SaveSettings/storesPictureStyleInRAW``) and the saver can write them
+(``PhotoSaver/canStoreStyleInRAW``); `false` for a model that can't save.
+
+Stability: stable since 1.2.
+
+When it is `true`, a style applies with RAW as the only format too, so an interface offers
+the styles then. When it is `false`, a style changes only the HEIF and JPEG copies, and with
+neither saved none applies.
 
 ## `CameraModel/sceneChange`
 
@@ -13843,6 +13861,551 @@ static let titleKeyword: String
 ```
 
 The keyword of a title.
+
+## `DNGLookBaseCurve`
+
+public, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct DNGLookBaseCurve
+```
+
+A base correction an app may put under a picture style in a DNG's develop settings: one curve
+per channel, applied to the editor's rendered color before the style's table.
+
+Why it exists: a RAW editor develops the DNG with its own default rendering, which is brighter
+and has more contrast than a copy the package develops. The curve maps the editor's default
+rendering to the package's development, so the styled DNG opens close to the styled copy. It
+is the app's measurement and so its configuration: the package has no default (decision 211).
+
+The curve is given at equally spaced inputs from 0 to 1, in sRGB-encoded values, and is read
+with linear interpolation between them.
+
+## `DNGLookBaseCurve/blue`
+
+public, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+let blue: [Double]
+```
+
+The blue channel's outputs at equally spaced inputs from 0 to 1.
+
+## `DNGLookBaseCurve/green`
+
+public, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+let green: [Double]
+```
+
+The green channel's outputs at equally spaced inputs from 0 to 1.
+
+## `DNGLookBaseCurve/init(red:green:blue:)`
+
+public, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+init?(red: [Double], green: [Double], blue: [Double])
+```
+
+Creates a curve.
+
+- Parameters:
+  - red: The red outputs, 0 to 1, at equally spaced inputs from 0 to 1.
+  - green: The green outputs, likewise.
+  - blue: The blue outputs, likewise.
+- Returns: `nil` unless every channel has at least ``minimumSampleCount`` samples and
+  every sample is a number from 0 to 1.
+
+## `DNGLookBaseCurve/minimumSampleCount`
+
+public, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+static let minimumSampleCount: Int
+```
+
+The fewest samples a channel may have: its two ends.
+
+## `DNGLookBaseCurve/red`
+
+public, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+let red: [Double]
+```
+
+The red channel's outputs at equally spaced inputs from 0 to 1.
+
+## `DNGLookBaseCurve/value(at:in:)`
+
+internal, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+static func value(at input: Double, in samples: [Double]) -> Double
+```
+
+One channel's output for an input.
+
+- Parameters:
+  - input: The input, clamped to 0 to 1; a NaN reads as 0.
+  - samples: The channel's samples.
+- Returns: The output, interpolated linearly between the two samples around the input.
+
+## `DNGLookOptions`
+
+public, declared in `Sources/NopeCore/DNGLookOptions.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct DNGLookOptions
+```
+
+How an app writes a picture style into its DNGs as develop settings (``DNGLookSettings``): its
+configuration, with no package default (decision 211). An app that passes none to
+``PhotoSaver`` writes no style into any DNG.
+
+Stability: stable since 1.2.
+
+The two names go into the file, where a RAW editor shows them: they are the file's content, as
+the generic camera model is (``MetadataTextOptions``), not interface text, so a file doesn't
+depend on the language the app ran in.
+
+## `DNGLookOptions/baseCurve`
+
+public, declared in `Sources/NopeCore/DNGLookOptions.swift`
+
+```swift
+var baseCurve: DNGLookBaseCurve?
+```
+
+The correction put in front of the style's table while the copies are developed without a
+tone curve, or `nil` for none. While the person's Tone Curve with Styles setting is on
+(``SaveSettings/toneCurveWithStyles``), the table is written alone: the curve is measured
+for the development without one.
+
+## `DNGLookOptions/genericName`
+
+public, declared in `Sources/NopeCore/DNGLookOptions.swift`
+
+```swift
+var genericName: String
+```
+
+The look's name when the person doesn't name the style in files
+(``MetadataSettings/namesPictureStyle``).
+
+## `DNGLookOptions/groupName`
+
+public, declared in `Sources/NopeCore/DNGLookOptions.swift`
+
+```swift
+var groupName: String
+```
+
+The name of the group an editor lists the look under.
+
+## `DNGLookOptions/init(baseCurve:groupName:genericName:)`
+
+public, declared in `Sources/NopeCore/DNGLookOptions.swift`
+
+```swift
+init(baseCurve: DNGLookBaseCurve?, groupName: String, genericName: String)
+```
+
+Creates the options.
+
+- Parameters:
+  - baseCurve: The correction in front of the style's table, or `nil` for none.
+  - groupName: The name of the look's group.
+  - genericName: The look's name when the style isn't named in files.
+
+## `DNGLookSettings`
+
+public, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct DNGLookSettings
+```
+
+A picture style as the develop settings a DNG can carry for RAW editors that read Adobe
+Camera Raw settings: an XMP packet for TIFF tag 700 (`XMLPacket`; XMP part 3, section 3.2.2,
+"TIFF") that holds one look with its own RGB table.
+
+What the packet says: develop this file with the editor's defaults, then apply the look. The
+look is the style's table, sampled over sRGB-encoded inputs from 0 to 1 at up to
+``maximumTableSize`` points per axis, with the app's ``DNGLookBaseCurve`` composed in front of
+it when the app passes one (``storedSize(of:baseCurve:)``). Nothing here touches the RAW image data: the settings are
+instructions an editor can apply, change or turn off.
+
+The table's layout is the one Adobe's DNG SDK reads and writes for a table kept in XMP
+(`dng_rgb_table` and `dng_big_table` in the SDK's `dng_big_table.cpp`; written from the format
+and checked against a sidecar a RAW editor wrote and against the editor's rendering,
+docs/research/dng-look-settings.md):
+- a block of little-endian values: four 32-bit words (1, 1, 3 and the points per axis), then
+  three unsigned 16-bit samples per point with red outermost and blue innermost, each stored
+  as its difference from the identity table modulo 65,536, then three 32-bit words (the
+  primaries, the gamma and the gamut handling) and two 64-bit floats (the smallest and largest
+  amount);
+- the block's length as a 32-bit word and the block as a zlib stream (RFC 1950), written here
+  with stored blocks only (RFC 1951, section 3.2.4), so the package needs no compressor;
+- that as text in the SDK's base 85 alphabet, in a property named `crs:Table_` and 32
+  hexadecimal digits, which the look's `crs:RGBTable` names.
+
+Privacy rule: the packet holds the look and nothing else. Its name is the style's name only
+when the person's Picture Style Name switch is on, otherwise a fixed word the app passes; its
+identifiers are computed from the table and the name, so the same style always gives the same
+packet and nothing in it is random, a date, or about the device or the person. The read-back
+accepts tag 700 in a DNG only when its bytes are exactly this packet (AGENTS.md, "Fail
+closed").
+
+## `DNGLookSettings/adler32(of:)`
+
+internal, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+static func adler32(of bytes: [UInt8]) -> UInt32
+```
+
+The Adler-32 checksum of some bytes (RFC 1950, section 8.2).
+
+- Parameter bytes: The bytes.
+- Returns: The checksum.
+
+## `DNGLookSettings/base85(_:)`
+
+internal, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+static func base85(_ bytes: [UInt8]) -> String
+```
+
+Bytes as base 85 text: each four bytes, read as a little-endian word, become five
+characters, least significant first; a last group of one to three bytes becomes one
+character more than its bytes.
+
+- Parameter bytes: The bytes.
+- Returns: The text.
+
+## `DNGLookSettings/base85Alphabet`
+
+internal, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+static let base85Alphabet: [String.UTF8View.Element]
+```
+
+The SDK's base 85 alphabet (`dng_big_table.cpp`): every character is plain text in XML but
+`'`, which the packet's attribute values, in double quotes, may hold.
+
+## `DNGLookSettings/compressed(_:)`
+
+internal, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+static func compressed(_ block: [UInt8]) -> [UInt8]
+```
+
+The block's length and the block as a zlib stream of stored blocks.
+
+- Parameter block: The table block.
+- Returns: A 32-bit length, the zlib header, the stored blocks and the Adler-32 checksum.
+
+## `DNGLookSettings/escaped(_:)`
+
+internal, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+static func escaped(_ text: String) -> String
+```
+
+Text made safe for an XML attribute value in double quotes or for element content: `&`,
+`<`, `>` and `"` are escaped, and characters XML 1.0 doesn't allow (control characters other than tab, line
+feed and carriage return, U+FFFE and U+FFFF; XML 1.0, section 2.2) are left out, as are
+those three and U+007F, so a name stays on one line.
+
+An apostrophe stays as it is. XML needs no escape for it here, and Camera Raw 19.1 drops a
+table whose base 85 text holds `&apos;`: it shows the look's name and renders the photo
+without it (docs/research/dng-look-settings.md).
+
+- Parameter text: The text.
+- Returns: The escaped text.
+
+## `DNGLookSettings/fingerprint(of:)`
+
+internal, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+static func fingerprint(of bytes: [UInt8]) -> String
+```
+
+A name for some bytes: 32 uppercase hexadecimal digits, the same for the same bytes.
+
+An editor uses the name only to match a table with the look that names it, and gives the
+table its own name when it saves (measured: docs/research/dng-look-settings.md). So this
+is not a cryptographic digest and protects nothing: it is two 64-bit FNV-1a hashes
+(Fowler, Noll and Vo), the second started from the first.
+
+- Parameter bytes: The bytes.
+- Returns: The name.
+
+## `DNGLookSettings/identity(at:size:)`
+
+internal, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+static func identity(at index: Int, size: Int) -> Int
+```
+
+The identity table's value at a point of an axis, as the SDK computes it: the point's
+position scaled to 16 bits, rounded to the nearest whole number.
+
+- Parameters:
+  - index: The point, 0 to `size - 1`.
+  - size: The points per axis, at least 2.
+- Returns: The identity value, 0 to 65,535.
+
+## `DNGLookSettings/init(settings:options:)`
+
+internal, declared in `Sources/NopeCore/DNGLookOptions.swift`
+
+```swift
+init?(settings: SaveSettings, options: DNGLookOptions)
+```
+
+The develop settings for a photo's DNG, or `nil` when no style is chosen or the chosen
+style's table can't be read.
+
+Privacy rule: the style's name is used only with the person's Picture Style Name switch on
+(plan decision PS8); otherwise the app's generic name is.
+
+- Parameters:
+  - settings: The save settings, with the chosen style resolved.
+  - options: The app's options.
+
+## `DNGLookSettings/init(table:name:group:baseCurve:)`
+
+public, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+init(table: ColorLookupTable, name: String, group: String, baseCurve: DNGLookBaseCurve?)
+```
+
+Creates the settings for a style.
+
+- Parameters:
+  - table: The style's table, applied in sRGB.
+  - name: The look's name, as an editor shows it: the style's name, or the app's fixed
+    word when the person doesn't name the style in files.
+  - group: The name of the group an editor lists the look under.
+  - baseCurve: The app's base correction, or `nil` for the style alone.
+
+## `DNGLookSettings/inputs(size:curve:)`
+
+internal, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+static func inputs(size: Int, curve samples: [Double]?) -> [Float]
+```
+
+The table's input at each point of one axis: the point's position from 0 to 1, after the
+base curve of the axis's channel.
+
+- Parameters:
+  - size: The points per axis, at least 2.
+  - samples: The channel's curve samples, or `nil` for no curve.
+- Returns: One input per point.
+
+## `DNGLookSettings/littleEndian(_:)`
+
+internal, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+static func littleEndian<Value>(_ value: Value) -> [UInt8] where Value : FixedWidthInteger
+```
+
+A fixed-width integer's bytes, least significant first.
+
+- Parameter value: The value.
+- Returns: Its bytes.
+
+## `DNGLookSettings/maximumTableSize`
+
+public, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+static let maximumTableSize: Int
+```
+
+The most points per axis a table in XMP may have (the SDK's `kMaxDivisions3D_InMemory`).
+
+## `DNGLookSettings/packet`
+
+public, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+let packet: Data
+```
+
+The settings as an XMP packet, UTF-8: the value of tag 700.
+
+## `DNGLookSettings/packetText(name:group:tableName:lookIdentifier:table:)`
+
+internal, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+static func packetText(name: String, group: String, tableName: String, lookIdentifier: String, table: String) -> String
+```
+
+The packet's text.
+
+- Parameters:
+  - name: The look's name.
+  - group: The look's group.
+  - tableName: The table's 32-digit name.
+  - lookIdentifier: The look's 32-digit identifier.
+  - table: The table as base 85 text.
+- Returns: The XMP packet, with the packet wrapper XMP part 1 describes (section 7.3.2).
+
+## `DNGLookSettings/processVersion`
+
+internal, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+static let processVersion: String
+```
+
+The process version the packet declares, the current one since that settings version.
+
+## `DNGLookSettings/sample(_:)`
+
+internal, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+static func sample(_ value: Float) -> Int
+```
+
+A component as an unsigned 16-bit sample.
+
+- Parameter value: The component; clamped to 0 to 1, and a NaN reads as 0.
+- Returns: The sample, 0 to 65,535.
+
+## `DNGLookSettings/settingsVersion`
+
+internal, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+static let settingsVersion: String
+```
+
+The Camera Raw settings version the packet declares: a version every editor that reads a
+look with a table understands.
+
+## `DNGLookSettings/storedBlockLimit`
+
+internal, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+static let storedBlockLimit: Int
+```
+
+The most bytes one stored block of a deflate stream holds (RFC 1951, section 3.2.4).
+
+## `DNGLookSettings/storedSize(of:baseCurve:)`
+
+internal, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+static func storedSize(of table: ColorLookupTable, baseCurve: DNGLookBaseCurve?) -> Int
+```
+
+The points per axis of the stored table: the style's own, at most ``maximumTableSize``;
+with a base curve always ``maximumTableSize``, because a table with fewer points (a style
+may have as few as 2) couldn't follow the curve between them.
+
+- Parameters:
+  - table: The style's table.
+  - baseCurve: The app's base correction, or `nil`.
+- Returns: The points per axis.
+
+## `DNGLookSettings/styleName`
+
+internal, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+var styleName: String?
+```
+
+The style's own name when the settings hold it, because the person's Picture Style Name
+switch is on (``MetadataSettings/namesPictureStyle``); `nil` when they hold the app's fixed
+word. The claim names the style only then.
+
+## `DNGLookSettings/tableBlock(of:baseCurve:)`
+
+internal, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+static func tableBlock(of table: ColorLookupTable, baseCurve: DNGLookBaseCurve?) -> [UInt8]
+```
+
+The uncompressed table block.
+
+- Parameters:
+  - table: The style's table.
+  - baseCurve: The app's base correction, applied to each input before the table.
+- Returns: The block's bytes.
+
+## `DNGLookSettings/tag`
+
+public, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+static let tag: UInt16
+```
+
+The `XMLPacket` tag, 700 (XMP part 3, section 3.2.2).
+
+## `DNGLookWriting`
+
+public, declared in `Sources/NopeCore/DNGLookOptions.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+protocol DNGLookWriting : Sendable
+```
+
+Puts a picture style's develop settings into a DNG (``DNGLookSettings``).
+
+Stability: stable since 1.2.
+
+`NopeDevelop`'s `RAWDeveloper` does it (`DNGLookLayout`): one entry in IFD0 and the packet at
+the end of the file; the RAW image data and every other byte's meaning stay as they were.
+``PhotoSaver`` asks its developer when the developer conforms and the app passes
+``DNGLookOptions``. The file is read back like any other, and its tag 700 must hold exactly
+the packet; one that fails is dropped and the DNG saved without the style.
+
+## `DNGLookWriting/addingLook(_:to:)`
+
+public, declared in `Sources/NopeCore/DNGLookOptions.swift`
+
+```swift
+func addingLook(_ look: DNGLookSettings, to dng: PhotoFile) -> PhotoFile?
+```
+
+The DNG with a look.
+
+- Parameters:
+  - look: The develop settings.
+  - dng: The DNG as the camera wrote it.
+- Returns: The same file with the settings added, or `nil` when they can't be added safely.
+  Never throws: a missing look never fails a save.
 
 ## `DNGPreviewOptions`
 
@@ -32876,7 +33439,7 @@ keys, for one format and one set of switches.
 
 Stability: stable since 1.2.
 
-``MetadataPlan/allowlist(for:signed:)`` builds it; ``MetadataVerifier`` checks a read-back
+``MetadataPlan/allowlist(for:signed:developSettings:)`` builds it; ``MetadataVerifier`` checks a read-back
 file against it. Anything not listed fails the check (AGENTS.md, "Metadata is allowlisted
 and verified, never blocklisted").
 
@@ -33126,6 +33689,17 @@ let blocks: Set<String>
 
 The container blocks that may appear (see ``JPEGReader`` and ``HEIFReader`` for names).
 
+## `MetadataAllowlist/developSettings`
+
+public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
+
+```swift
+let developSettings: Data?
+```
+
+The exact XMP packet a DNG must hold in IFD0's tag 700 (``DNGLookSettings/packet``), or
+`nil` for a file that may hold none: then the tag is refused like any other.
+
 ## `MetadataAllowlist/dngPreview`
 
 public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
@@ -33158,12 +33732,12 @@ let imageIOKeys: Set<ImageIOKey>
 
 The ImageIO keys the read-back may report.
 
-## `MetadataAllowlist/init(format:tags:wildcardDirectories:blocks:xmpProperties:imageIOKeys:wildcardImageIODictionaries:requiredTags:textRules:dngPreview:xmpTextRules:allowsSubSecondDates:allowsTimeZoneDates:)`
+## `MetadataAllowlist/init(format:tags:wildcardDirectories:blocks:xmpProperties:imageIOKeys:wildcardImageIODictionaries:requiredTags:textRules:dngPreview:developSettings:xmpTextRules:allowsSubSecondDates:allowsTimeZoneDates:)`
 
 public, declared in `Sources/NopeCore/MetadataAllowlist.swift`
 
 ```swift
-init(format: PhotoFormat, tags: Set<TagID>, wildcardDirectories: Set<TIFFDirectory>, blocks: Set<String>, xmpProperties: Set<XMPName>, imageIOKeys: Set<ImageIOKey>, wildcardImageIODictionaries: Set<String>, requiredTags: Set<TagID>, textRules: [TagID : TextRule], dngPreview: DNGPreviewOptions, xmpTextRules: [XMPName : TextRule], allowsSubSecondDates: Bool, allowsTimeZoneDates: Bool)
+init(format: PhotoFormat, tags: Set<TagID>, wildcardDirectories: Set<TIFFDirectory>, blocks: Set<String>, xmpProperties: Set<XMPName>, imageIOKeys: Set<ImageIOKey>, wildcardImageIODictionaries: Set<String>, requiredTags: Set<TagID>, textRules: [TagID : TextRule], dngPreview: DNGPreviewOptions, developSettings: Data? = nil, xmpTextRules: [XMPName : TextRule], allowsSubSecondDates: Bool, allowsTimeZoneDates: Bool)
 ```
 
 Creates an allowlist. ``MetadataPlan`` is the only producer in the app.
@@ -33179,6 +33753,7 @@ Creates an allowlist. ``MetadataPlan`` is the only producer in the app.
   - requiredTags: Tags that must be present.
   - textRules: Required ASCII values.
   - dngPreview: The preview a DNG may hold.
+  - developSettings: The exact XMP packet a DNG must hold, or `nil` (the default) for none.
   - xmpTextRules: Required values for XMP properties that mirror a tag.
   - allowsSubSecondDates: Whether XMP dates may have a fraction.
   - allowsTimeZoneDates: Whether XMP dates may have a time zone.
@@ -34206,12 +34781,25 @@ struct Result
 
 What reading one file produced.
 
-## `MetadataFileReader/Result/init(inventory:rawImageData:)`
+## `MetadataFileReader/Result/developSettings`
 
 public, declared in `Sources/NopeCore/MetadataFileReader.swift`
 
 ```swift
-init(inventory: MetadataInventory, rawImageData: Data?)
+let developSettings: [Data]
+```
+
+For a DNG, the bytes of each XMP packet in IFD0 (tag 700): a picture style's develop
+settings (``DNGLookSettings``). Compared with the packet the app wrote, byte for byte.
+Kept apart from ``inventory``, which stays in memory with each photo of the session:
+a packet can hold hundreds of kilobytes.
+
+## `MetadataFileReader/Result/init(inventory:rawImageData:developSettings:)`
+
+public, declared in `Sources/NopeCore/MetadataFileReader.swift`
+
+```swift
+init(inventory: MetadataInventory, rawImageData: Data?, developSettings: [Data] = [])
 ```
 
 Creates a result.
@@ -34219,6 +34807,7 @@ Creates a result.
 - Parameters:
   - inventory: Everything found.
   - rawImageData: The RAW image data, or `nil`.
+  - developSettings: The XMP packets in a DNG's IFD0. Defaults to none.
 
 ## `MetadataFileReader/Result/inventory`
 
@@ -34859,7 +35448,7 @@ Privacy rule: a file's metadata is built from the allowlist, never by deleting k
 from what the system wrote (AGENTS.md, "Metadata is allowlisted and verified"). The builder
 starts from an empty dictionary and copies in only the values of fields in the app's
 ``MetadataPolicy`` (such as ``MetadataPolicy/documented``) that the switches allow, so a tag a
-future iOS adds is never copied. Every file is read back against ``allowlist(for:signed:)``,
+future iOS adds is never copied. Every file is read back against ``allowlist(for:signed:developSettings:)``,
 built from the same policy.
 
 ## `MetadataPlan/addStandardFileTags(for:to:)`
@@ -34886,12 +35475,12 @@ JPEG; a Display P3 HEIF keeps it (`docs/TESTING.md`, "External validators").
   - format: The file's format.
   - result: The property dictionary being built.
 
-## `MetadataPlan/allowlist(for:signed:)`
+## `MetadataPlan/allowlist(for:signed:developSettings:)`
 
 public, declared in `Sources/NopeCore/MetadataPlan.swift`
 
 ```swift
-func allowlist(for format: PhotoFormat, signed: Bool) -> MetadataAllowlist
+func allowlist(for format: PhotoFormat, signed: Bool, developSettings: Data? = nil) -> MetadataAllowlist
 ```
 
 The allowlist for one file.
@@ -34900,6 +35489,10 @@ The allowlist for one file.
   - format: The file's format.
   - signed: Whether the file carries a Content Credentials manifest, which adds the
     manifest's tag or block.
+  - developSettings: The packet of the picture style the app put in this DNG
+    (``DNGLookSettings/packet``), which the file must then hold byte for byte in IFD0's tag
+    700; `nil` (the default) for a file without one, where the tag is refused. Ignored for
+    a HEIF or JPEG.
 - Returns: Everything the file may carry.
 
 ## `MetadataPlan/appSoftwareName`
@@ -34967,6 +35560,17 @@ static let derivedImageIOKeys: [String]
 ```
 
 ImageIO's top-level keys that describe the decoded image rather than a tag in the file.
+
+## `MetadataPlan/developSettingsTag`
+
+internal, declared in `Sources/NopeCore/MetadataPlan.swift`
+
+```swift
+static let developSettingsTag: MetadataAllowlist.TagID
+```
+
+The XMP packet in a DNG (tag 700; XMP part 3, section 3.2.2, "TIFF"): in the app's files,
+a picture style's develop settings (``DNGLookSettings``).
 
 ## `MetadataPlan/dngPreview`
 
@@ -37707,9 +38311,8 @@ var readableInk: NopeRGB { get }
 ```
 
 Black or white, whichever has more contrast with this color: the ink for words drawn on
-a color that can be anything, such as the Custom tile's name on the custom background
-(release-1.1.md, 13.10). Black when the two are equal. Whatever this color is, the ink
-has at least 4.58:1 with it.
+a color that can be anything (release-1.1.md, 13.10). Black when the two are equal.
+Whatever this color is, the ink has at least 4.58:1 with it.
 
 ## `NopeRGB/red`
 
@@ -39652,6 +40255,21 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 Sets whether the camera screen starts in clean view, and saves the change.
 
 - Parameter isOn: Whether the camera starts in clean view.
+
+## `NopeSettings/setStoresPictureStyleInRAW(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setStoresPictureStyleInRAW(_ isOn: Bool)
+```
+
+Sets Picture Style in RAW Files (issue #362), and saves the change.
+
+Stability: stable since 1.2.
+
+- Parameter isOn: Whether a RAW file holds the style in use. See
+  ``SaveSettings/storesPictureStyleInRAW``.
 
 ## `NopeSettings/setTintsViewfinderInNightMode(_:)`
 
@@ -42649,12 +43267,12 @@ let format: PhotoFormat
 
 The file's format.
 
-## `PhotoDetails/File/init(format:byteCount:pixelWidth:pixelHeight:bitDepth:colorFilterPattern:blackLevels:whiteLevels:storesLensCorrections:processing:contentCredentials:contents:entries:rawStructure:colorSpace:quality:preview:)`
+## `PhotoDetails/File/init(format:byteCount:pixelWidth:pixelHeight:bitDepth:colorFilterPattern:blackLevels:whiteLevels:storesLensCorrections:processing:contentCredentials:contents:entries:rawStructure:colorSpace:quality:preview:storesPictureStyle:)`
 
 public, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-init(format: PhotoFormat, byteCount: Int, pixelWidth: Int?, pixelHeight: Int?, bitDepth: Int?, colorFilterPattern: String?, blackLevels: [Double], whiteLevels: [Double], storesLensCorrections: Bool, processing: Processing, contentCredentials: ContentCredentialsSummary?, contents: [String], entries: [TagEntry] = [], rawStructure: RAWStructure? = nil, colorSpace: OutputColorSpace? = nil, quality: CompressionQuality? = nil, preview: Preview? = nil)
+init(format: PhotoFormat, byteCount: Int, pixelWidth: Int?, pixelHeight: Int?, bitDepth: Int?, colorFilterPattern: String?, blackLevels: [Double], whiteLevels: [Double], storesLensCorrections: Bool, processing: Processing, contentCredentials: ContentCredentialsSummary?, contents: [String], entries: [TagEntry] = [], rawStructure: RAWStructure? = nil, colorSpace: OutputColorSpace? = nil, quality: CompressionQuality? = nil, preview: Preview? = nil, storesPictureStyle: Bool = false)
 ```
 
 Creates a file's details.
@@ -42677,6 +43295,8 @@ Creates a file's details.
   - colorSpace: A developed copy's color space, or `nil`.
   - quality: A developed copy's compression quality, or `nil`.
   - preview: A DNG's preview, or `nil`.
+  - storesPictureStyle: Whether a DNG holds a picture style as develop settings.
+    Defaults to `false`.
 
 ## `PhotoDetails/File/megapixels`
 
@@ -42774,6 +43394,18 @@ let storesLensCorrections: Bool
 
 Whether a DNG stores lens correction instructions (opcode lists 1, 2 or 3). The app
 never applies them to the pixels.
+
+## `PhotoDetails/File/storesPictureStyle`
+
+public, declared in `Sources/NopeCore/PhotoDetails.swift`
+
+```swift
+let storesPictureStyle: Bool
+```
+
+Whether a DNG holds the photo's picture style as develop settings (tag 700,
+``DNGLookSettings``), as the read-back found it; `false` for HEIF and JPEG, whose
+pixels are styled instead.
 
 ## `PhotoDetails/File/whiteLevels`
 
@@ -44747,7 +45379,7 @@ static func name(of tag: MetadataInventory.Tag, fields: [MetadataField] = Metada
 ```
 
 A tag's specification name from the metadata policy's fields, `C2PA manifest` for the
-Content Credentials tag, or its directory and hexadecimal number.
+Content Credentials tag, `XMLPacket` for a DNG's develop settings, or its directory and hexadecimal number.
 
 - Parameters:
   - tag: The tag.
@@ -45210,6 +45842,46 @@ let pictureStyle: AppliedPictureStyle?
 
 The picture style applied to this copy, or `nil` for a file without one (plan decision
 PS9). The signer records it in the Content Credentials as a color adjustment.
+
+## `PhotoFile/storedPictureStyleName`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+var storedPictureStyleName: String? { get }
+```
+
+The name of the picture style this DNG holds, when the person's Picture Style Name switch is
+on (``MetadataSettings/namesPictureStyle``, PS8); otherwise `nil`. The signer writes it in the
+claim as it does a copy's (``AppliedPictureStyle/name``). Never set unless
+``storesPictureStyle`` is `true`.
+
+## `PhotoFile/storesPictureStyle`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+var storesPictureStyle: Bool { get }
+```
+
+Whether this DNG holds a picture style as develop settings (``DNGLookSettings``).
+``PhotoSaver`` marks the DNG (``storingPictureStyle(name:)``) only after the read-back found
+exactly the settings it wrote. The signer then says so in the claim, so a DNG without the
+settings is never described as holding them (issue #362). Always `false` for a HEIF or JPEG.
+
+## `PhotoFile/storingPictureStyle(name:)`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+func storingPictureStyle(name: String?) -> PhotoFile
+```
+
+The same file, marked as a DNG that holds a picture style as develop settings
+(``storesPictureStyle``). The bytes stay as they are.
+
+- Parameter name: The style's name, or `nil` when the person's switch leaves it out.
+- Returns: The marked DNG, or the file itself for a HEIF or JPEG, which never holds them.
 
 ## `PhotoFormat`
 
@@ -45716,6 +46388,9 @@ The order is fixed, and each step is a protocol so the whole pipeline is tested 
    without a preview. The RAW image data is the same either way, which the read-back checks.
    Then read each file back (``MetadataReading``) and check it with ``MetadataVerifier``.
    Any violation rejects the whole photo: nothing is saved (AGENTS.md, "Fail closed").
+   A photo with a picture style gets the style as develop settings in its DNG before the
+   preview, when the app passes ``DNGLookOptions`` (``DNGLookWriting``, issue #362). A DNG that
+   can't take them, or fails the read-back or its signature with them, is saved without them.
 3. Sign each file (``PhotoSigning``), when signing is on and a signer exists, and check the
    signed file the same way. A signed file that fails is never saved: the unsigned file,
    which passed, is saved instead, and the status says it isn't signed
@@ -45737,6 +46412,24 @@ let appVersion: String
 ```
 
 The app's version, written with its name when ``MetadataItem/appNameAndVersion`` is on.
+
+## `PhotoSaver/canStoreStyleInRAW`
+
+public, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+var canStoreStyleInRAW: Bool { get }
+```
+
+Whether this pipeline can write a chosen picture style into the DNG: the app passes
+``dngLook``, its developer can place the settings (``DNGLookWriting``), and its styles are
+applied in sRGB, the space the settings state (``DNGLookSettings``).
+
+It does so only for save settings with ``SaveSettings/storesPictureStyleInRAW`` on, which is
+off by default; ``CameraModel/savesStyleInRAW`` says whether both hold. Otherwise a style
+changes only the HEIF and JPEG copies.
+
+Stability: stable since 1.2.
 
 ## `PhotoSaver/detailFreeCopies(of:metadata:)`
 
@@ -45765,6 +46458,32 @@ actor.
   - metadata: The person's metadata choices now; only Standard File Tags is taken.
 - Returns: The copies, or why there are none.
 
+## `PhotoSaver/dngLook`
+
+public, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+let dngLook: DNGLookOptions?
+```
+
+How a picture style is written into the DNG as develop settings (issue #362), or `nil` for
+an app that writes none: its DNGs are then the same with and without a style.
+
+## `PhotoSaver/dngLookSettings(for:)`
+
+internal, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+func dngLookSettings(for settings: SaveSettings) -> DNGLookSettings?
+```
+
+The develop settings for a photo's DNG, or `nil` when none are written: this pipeline
+can't write them (``canStoreStyleInRAW``), the settings don't ask for them
+(``SaveSettings/storesPictureStyleInRAW``), no style is chosen, or its table can't be read.
+
+- Parameter settings: The save settings, with the chosen style resolved.
+- Returns: The develop settings.
+
 ## `PhotoSaver/dngPreview`
 
 public, declared in `Sources/NopeCore/PhotoSaver.swift`
@@ -45778,12 +46497,12 @@ A15): the app's ``NopeConfiguration/dngPreview``. Every plan this pipeline makes
 it, so the developer's writer makes the preview at this size and the read-back checks it
 against the same value.
 
-## `PhotoSaver/init(developer:signer:reader:library:appVersion:softwareName:thumbnailer:previewer:now:makesPreviews:shareStaging:copyImageDataCheck:metadataPolicy:metadataText:dngPreview:viewer:pictureStyleOptions:)`
+## `PhotoSaver/init(developer:signer:reader:library:appVersion:softwareName:thumbnailer:previewer:now:makesPreviews:shareStaging:copyImageDataCheck:metadataPolicy:metadataText:dngPreview:viewer:pictureStyleOptions:dngLook:)`
 
 public, declared in `Sources/NopeCore/PhotoSaver.swift`
 
 ```swift
-init(developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading, library: any PhotoLibrary, appVersion: String, softwareName: String, thumbnailer: (any PhotoThumbnailing)? = nil, previewer: (any PhotoPreviewing)? = nil, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true, shareStaging: (any SharedFileStaging)? = nil, copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool = ShareWithoutDetails.imageDataMatches, metadataPolicy: MetadataPolicy, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits, pictureStyleOptions: PictureStyleRenderingOptions? = nil)
+init(developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading, library: any PhotoLibrary, appVersion: String, softwareName: String, thumbnailer: (any PhotoThumbnailing)? = nil, previewer: (any PhotoPreviewing)? = nil, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true, shareStaging: (any SharedFileStaging)? = nil, copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool = ShareWithoutDetails.imageDataMatches, metadataPolicy: MetadataPolicy, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits, pictureStyleOptions: PictureStyleRenderingOptions? = nil, dngLook: DNGLookOptions? = nil)
 ```
 
 Creates a pipeline.
@@ -45816,6 +46535,8 @@ Creates a pipeline.
   - viewer: The app's ``NopeConfiguration/viewer``. Required: the package has no default.
   - pictureStyleOptions: How picture styles are applied, or `nil` (the default) for an app
     without them.
+  - dngLook: How a picture style is written into the DNG, or `nil` (the default) for an app
+    that writes none.
 
 ## `PhotoSaver/makesPreviews`
 
@@ -46255,7 +46976,7 @@ Stability: stable since 1.2.
 "Every photo is signed, with a fresh key per photo"). ``PhotoSaver`` calls it for each file
 when ``MetadataSettings/signsPhotos`` is on. The signed file is then read back like any
 other: its manifest may add only the block the allowlist names for a signed file
-(``MetadataPlan/allowlist(for:signed:)``), and a DNG's RAW image data must not change.
+(``MetadataPlan/allowlist(for:signed:developSettings:)``), and a DNG's RAW image data must not change.
 
 With no signer, files are saved unsigned and the status says so
 (``SignatureStatus/unsigned(_:)`` with ``SignatureStatus/UnsignedReason/unavailable``).
@@ -51381,6 +52102,23 @@ Whether the camera may show "Hold it steady or use a tripod." (Show Steady Hint,
 with the save settings only because they are the settings the app already passes to the
 camera, so ``CameraModel/showsSteadyHint`` can read it without ``NopeSettings``. Like
 ``neutralFileNames`` it is never encoded: ``NopeSettings`` stores it under its own key.
+
+## `SaveSettings/storesPictureStyleInRAW`
+
+public, declared in `Sources/NopeCore/SaveSettings.swift`
+
+```swift
+var storesPictureStyleInRAW: Bool { get set }
+```
+
+Whether a RAW file holds the picture style in use as develop settings (Picture Style in RAW
+Files, issue #362), in an app whose saver can write them (``PhotoSaver/canStoreStyleInRAW``).
+
+Off by default, the private choice (the maintainer's decision of 2026-12-23): the same style
+is stored as the same bytes in every RAW, so it can link those photos to each other. Off, a
+DNG is written as if no style were in use, and with RAW as the only format no style applies.
+
+Stability: stable since 1.2.
 
 ## `SaveSettings/toneCurveWithStyles`
 
@@ -58202,6 +58940,16 @@ struct Result
 
 The result of reading a TIFF structure.
 
+## `TIFFReader/Result/developSettings`
+
+internal, declared in `Sources/NopeCore/TIFFReader.swift`
+
+```swift
+var developSettings: [Data]
+```
+
+The bytes of each XMP packet in a DNG's IFD0 (tag 700, type BYTE), in file order.
+
 ## `TIFFReader/Result/init()`
 
 internal, declared in `Sources/NopeCore/TIFFReader.swift`
@@ -58395,6 +59143,17 @@ static let tileOffsets: UInt16
 
 `TileOffsets`.
 
+## `TIFFReader/Tag/xmlPacket`
+
+internal, declared in `Sources/NopeCore/TIFFReader.swift`
+
+```swift
+static let xmlPacket: UInt16
+```
+
+`XMLPacket`, an XMP packet (XMP part 3, section 3.2.2, "TIFF"): in the app's DNG, a
+picture style's develop settings (``DNGLookSettings``).
+
 ## `TIFFReader/asciiType`
 
 internal, declared in `Sources/NopeCore/TIFFReader.swift`
@@ -58404,6 +59163,16 @@ static let asciiType: UInt16
 ```
 
 The ASCII field type.
+
+## `TIFFReader/byteType`
+
+internal, declared in `Sources/NopeCore/TIFFReader.swift`
+
+```swift
+static let byteType: UInt16
+```
+
+The BYTE field type.
 
 ## `TIFFReader/childDirectory(of:in:)`
 

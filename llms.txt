@@ -163,6 +163,7 @@ The package's modules. The app's interface, `NopeUI`, is not part of the package
 - [c2pa-lib/README.md](c2pa-lib/README.md): the C2PA library built from source with no networking code, and how it is checked
 - [docs/research/capability-survey.md](docs/research/capability-survey.md): iPhone and iPad camera capabilities and the v1.0 plan
 - [docs/research/capture-and-file-settings.md](docs/research/capture-and-file-settings.md): every capture and file setting AVFoundation and ImageIO let an app control, and which ones the app offers
+- [docs/research/dng-look-settings.md](docs/research/dng-look-settings.md): a picture style as develop settings inside the DNG: the format, what RAW editors and Apple's developer do with it, and what is measured
 - [docs/research/privacy-claims.md](docs/research/privacy-claims.md): every privacy statement, its verified wording and its sources
 - [docs/research/site-wcag-pass.md](docs/research/site-wcag-pass.md): the public site's WCAG 2.2 AA pass (#322): each criterion checked by hand in a browser for each page template, the fixes and the automated checks added; VoiceOver still to do
 
