@@ -302,26 +302,33 @@ extension ColorLookupTable {
     /// byte order of every device that runs iOS 26.
     public var cubeData: Data {
         let colors = unitDomainEntries
-        var data = Data()
-        data.reserveCapacity(colors.count * Self.texelByteCount)
+        // Collected as bytes and copied once: appending four-byte arrays to the data took six times
+        // as long for a 65-point table (issue #405).
+        var bytes: [UInt8] = []
+        bytes.reserveCapacity(colors.count * Self.texelByteCount)
         for color in colors {
-            for component in [color.red, color.green, color.blue, 1] {
-                data.append(contentsOf: Self.littleEndianBytes(of: component.bitPattern))
-            }
+            Self.appendLittleEndian(color.red, to: &bytes)
+            Self.appendLittleEndian(color.green, to: &bytes)
+            Self.appendLittleEndian(color.blue, to: &bytes)
+            Self.appendLittleEndian(1, to: &bytes)
         }
-        return data
+        return Data(bytes)
     }
 
     /// The bytes of one texel of ``cubeData``: four 32-bit floats.
     public static let texelByteCount = 16
 
-    /// The four bytes of a 32-bit value, low byte first.
+    /// Appends the four bytes of a 32-bit float, low byte first.
     ///
-    /// - Parameter value: The value.
-    /// - Returns: The bytes, low byte first.
-    static func littleEndianBytes(of value: UInt32) -> [UInt8] {
-        [UInt8(truncatingIfNeeded: value), UInt8(truncatingIfNeeded: value >> 8),
-         UInt8(truncatingIfNeeded: value >> 16), UInt8(truncatingIfNeeded: value >> 24)]
+    /// - Parameters:
+    ///   - value: The value.
+    ///   - bytes: The bytes to append to.
+    static func appendLittleEndian(_ value: Float, to bytes: inout [UInt8]) {
+        let bits = value.bitPattern
+        bytes.append(UInt8(truncatingIfNeeded: bits))
+        bytes.append(UInt8(truncatingIfNeeded: bits >> 8))
+        bytes.append(UInt8(truncatingIfNeeded: bits >> 16))
+        bytes.append(UInt8(truncatingIfNeeded: bits >> 24))
     }
 }
 

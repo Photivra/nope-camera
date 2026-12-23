@@ -120,6 +120,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `SaveSettings.showsPictureStyleSwipeHint` and `NopeSettings.setShowsPictureStyleSwipeHint(_:)` store whether the viewfinder shows the hint about swiping between picture styles; it is on by default (#362).
 
 ### Fixed
+- Picture Styles: choosing a style with a large table no longer holds up the screen while the table is prepared; that is now done with the first frame drawn through it, and takes less time (#405).
 - Camera: the message a burst, bracket, interval series or astro run ends with stays when the cards on the picture start or stop scrolling, as with a dial open at a large text size, and VoiceOver doesn't repeat a hint then (#275).
 - Location: a reading that iOS made more than 60 seconds before it delivered it no longer tags a photo, so a photo taken right after the camera opens can't carry a place the device was at earlier. Until a new reading arrives, the photo has no location.
 - Picture Styles: a `.cube` file whose name and title hold nothing readable is imported as "Style"; it got an empty name and was gone at the next launch (#362).

@@ -389,6 +389,21 @@ struct ColorTableModeTests {
         renderer.receive(frame)
     }
 
+    /// The table's data is built when it is first needed, not when it is set, and is then kept
+    /// (issue #405).
+    @Test func theRendererBuildsATablesDataOnce() throws {
+        let renderer = try #require(TableFrameRenderer(layer: TableFrameView().metalLayer))
+        #expect(renderer.currentCube()?.cube.size == nil)
+        let table = try identityTable()
+        renderer.setTable(table, input: .recordedSignal)
+        let first = try #require(renderer.currentCube())
+        let second = try #require(renderer.currentCube())
+        #expect(first.cube.size == table.size && first.cube.data == table.cubeData && first.input == .recordedSignal)
+        #expect(second.cube.data == first.cube.data)
+        renderer.setTable(nil, input: .displayedColor)
+        #expect(renderer.currentCube()?.cube.size == nil)
+    }
+
     @Test func theRepresentableCarriesTheTable() throws {
         let source = CaptureSessionPreviewSource(session: AVCaptureSession())
         let table = try identityTable()

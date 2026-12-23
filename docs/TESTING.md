@@ -5907,6 +5907,60 @@ stay off; the answer says privacy settings weren't applied); a saved shortcut th
 saved preset while access is off; and a shortcut saved before 1.0.0 (it answers that access is
 off until it is turned on).
 
+### The open bugs that need a device or the Simulator (issues #126, #145, #290, #307 and #405)
+
+None of these has been run yet. Record the device, the iOS version, the build and each result here.
+
+**#307, Light Meter: Whole Frame works only sometimes (iPhone).** Use the build that logs what the
+camera reports for the exposure region, the exposure point, the exposure mode and face-driven
+exposure. Point the iPhone at a bright window beside a dark wall and leave it still. After each step,
+note the reading and where the outline is:
+
+1. Open the Light Meter from Q and choose Center, then Whole Frame. Do it five times.
+2. In Whole Frame, close the Light Meter, tap the picture on the dark wall, and open the meter again.
+3. Move the iPhone until the tapped square goes away, then return to the same view.
+4. Change the lens and change back.
+5. Leave the app for 10 seconds and return.
+6. Bring a face into the picture, then take it out again.
+7. Turn Focus on Faces off and repeat step 6.
+
+It shows the cause when a step leaves the region at another size than the whole frame while Whole
+Frame is chosen, or when the reading follows the face in step 6 and not in step 7. The step then
+names the fix: apply the region again after that change, or turn face-driven exposure off in Whole
+Frame. If all steps keep the whole frame, record that and the readings.
+
+**#126, Siri (iPhone).** S1 to S5 in the next section. The issue closes when S2 saves one photo and
+Siri answers as S1 says.
+
+**#405, a 65-point picture style.** Its table was turned into Core Image's data on the main thread.
+In a Linux container (Swift 6.2, release build, 15 runs) that took 59 ms in the median, over three
+screen updates at 60 a second, and 9 ms with the present code, which also runs on the video queue.
+On the oldest iPhone at hand, swipe between two 65-point styles ten times with Instruments' Animation
+Hitches running, and choose Normal Contrast in Viewfinder Look once after a fresh start with Apple
+Log on: that table is worked out on the main thread the first time, which isn't measured. No hitch
+passes.
+
+**#145, the Space bar on iPad (Simulator first).** On the iPad Simulator with iOS 27, log which
+element has the keyboard's focus when `testSpaceTakesAPhoto` sends Space:
+
+1. If no element has it and no photo is taken, the command doesn't work, and it is fixed.
+2. If a button has it, Space presses that button, as Full Keyboard Access needs. Try giving the
+   shutter the first focus (`defaultFocus`), so Space takes a photo when the camera opens, and take
+   the skips out of both tests if they pass.
+
+An iPad with a keyboard then only confirms the result.
+
+**#290, the audit finding on the iPhone 13 mini Simulator.** Run the same count on the iPhone 12 mini
+Simulator. Both draw the screen larger than its pixels and scale it down, which no other test device
+does; that this causes the finding is an assumption. Safari has the finding too (the table in "The
+audit finding on the iPhone 13 mini Simulator"), and the iPhone SE, as wide, doesn't. If the 12 mini
+shows it and every text on the camera is in the accessibility tree, the finding is the tool's.
+
+**#290, the format chip on iPad.** Choose RAW Only and end the app at once with
+`XCUIApplication.terminate()`, start it again and read the chip, 20 times; then the same with two
+seconds before the end. `UserDefaults` stores a value on disk some time after it is set, so a value
+lost only in the first series is lost by the test's sudden end, not by the app.
+
 ### Siri on a device (issue #126)
 
 The report: iPhone 16 Pro Max, iOS 27, a Release build, the app open on the camera (Single, 1×,
