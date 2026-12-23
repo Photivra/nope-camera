@@ -43,6 +43,6 @@ A message over or above the picture says why the camera stopped:
 - {ui:The camera is paused to let your device cool down.}
 - {ui:The camera is in use by another app or a call. It comes back when that ends.}
 - {ui:The camera is paused by the system. It comes back by itself.}
-- {ui:The camera couldn't start. Try another lens.}
+- {ui:The camera couldn't start. Tap to try again, or choose another lens.}
 - {ui:The camera isn't sending a picture.}
 - {ui:The camera works only when Photivra Nope Camera fills the screen.}

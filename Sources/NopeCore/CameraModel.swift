@@ -326,6 +326,9 @@ public final class CameraModel {
         try await Task.sleep(for: .seconds(CameraModel.pauseAfterErrorSeconds))
     }
 
+    /// The restarts made after runtime errors (`restartAfterError()`, issue #402).
+    @ObservationIgnored var errorRestarts = ErrorRestarts()
+
     /// The latest change of the scene phase being applied (``sceneDidChange(isInBackground:)``),
     /// which the next change waits for, so the changes apply in the order they happened.
     @ObservationIgnored var sceneChange: Task<Void, Never>?
@@ -693,7 +696,11 @@ public final class CameraModel {
         case .setViewerOpen(let isOpen):
             isViewerOpen = isOpen
         case .resumeCamera:
-            await resumeFromIdlePause(by: .touch)
+            if case .failed = sessionStatus {
+                await retryAfterFailure()
+            } else {
+                await resumeFromIdlePause(by: .touch)
+            }
         case .setAssistiveTechnologyRunning(let isRunning):
             isAssistiveTechnologyRunning = isRunning
         case .setKeepScreenOnHold(let hold):
@@ -742,6 +749,11 @@ public final class CameraModel {
             await light.cameraDidPause()
         case .interruptionEnded:
             guard case .interrupted = sessionStatus else { return }
+            guard !errorRestarts.isOwed else {
+                // A runtime error stopped the camera, so it doesn't come back by itself.
+                await startSession()
+                return
+            }
             sessionStatus = .running
             // The camera runs again without a new start, so the light must learn it here: left
             // out, a light asked for after any interruption (a call, or a return from the
@@ -764,8 +776,9 @@ public final class CameraModel {
         case .failed:
             await video.requestStop(.cameraStopped)
             // Apple's guidance for runtime errors such as a media services reset is to restart
-            // the session (AVCaptureSession.runtimeErrorNotification).
-            await startSession()
+            // the session (AVCaptureSession.runtimeErrorNotification), here a limited number of
+            // times (issue #402).
+            await restartAfterError()
         case .subjectAreaChanged:
             await manual.subjectAreaDidChange()
         case .torchUnavailable:
@@ -915,6 +928,8 @@ public final class CameraModel {
         guard canChangeLens, id != selectedLensID, capabilities?.lens(withID: id) != nil else { return }
         let hadBracket = manual.bracket != nil
         selectedLensID = id
+        // Another lens is a new try, with every restart after an error available again.
+        errorRestarts.count = 0
         await startSession()
         lensDidChange(hadBracket: hadBracket)
         await astroLensDidChange()
@@ -947,6 +962,8 @@ public final class CameraModel {
 
     /// Starts or reconfigures the camera for the selected lens, unless the device is too hot.
     func startSession() async {
+        // This start takes the place of a restart that waits after a runtime error.
+        errorRestarts.cameraStarts()
         // An idle pause still stopping the camera ends first; left out, its stop could arrive
         // after this start and leave the camera stopped while the status says it runs.
         if let stop = idlePauseStop { await stop.value }

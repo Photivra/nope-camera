@@ -33,7 +33,7 @@ struct CoreLocationProviderTests {
         LocationFix(latitude: 47.5, longitude: 8.25, altitude: 410, horizontalAccuracy: horizontal, verticalAccuracy: vertical)
     }
 
-    static func provider(_ authorization: FakeLocationAuthorization, fixes: [LocationFix] = []) -> CoreLocationProvider {
+    static func provider(_ authorization: FakeLocationAuthorization, fixes: [LocationFix?] = []) -> CoreLocationProvider {
         CoreLocationProvider(authorization: authorization) {
             AsyncStream { continuation in
                 for fix in fixes { continuation.yield(fix) }
@@ -90,6 +90,19 @@ struct CoreLocationProviderTests {
             PhotoLocation(latitude: 47.5, longitude: 8.25, altitude: 410),
             PhotoLocation(latitude: 47.5, longitude: 8.25, altitude: nil),
         ])
+    }
+
+    /// Core Location saying that it has no location is passed on, so the one before is forgotten;
+    /// the plain list of locations leaves it out.
+    @Test func noLocationIsPassedOn() async {
+        let provider = Self.provider(FakeLocationAuthorization(.authorizedWhenInUse), fixes: [Self.fix(), nil, Self.fix()])
+        let place = PhotoLocation(latitude: 47.5, longitude: 8.25, altitude: 410)
+        var updates: [PhotoLocation?] = []
+        for await update in provider.locationUpdates() { updates.append(update) }
+        #expect(updates == [place, nil, place])
+        var locations: [PhotoLocation] = []
+        for await location in provider.locations() { locations.append(location) }
+        #expect(locations == [place, place])
     }
 
     @Test func fixesStartOnlyWhenReadAndStopWhenTheReaderIsCancelled() async {

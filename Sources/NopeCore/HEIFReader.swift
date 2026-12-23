@@ -88,7 +88,7 @@ struct HEIFReader {
     ///
     /// - Parameter meta: The `meta` box.
     private mutating func readMeta(_ meta: Box) {
-        for box in boxes(in: meta.payloadStart + 4..<meta.end) {
+        for box in boxes(from: meta.payloadStart + 4, to: meta.end) {
             inventory.blocks.append("heif:meta:\(box.type)")
             switch box.type {
             case "iinf": readItemInfo(box)
@@ -107,7 +107,7 @@ struct HEIFReader {
     private mutating func readItemInfo(_ box: Box) {
         guard let version = byte(box.payloadStart) else { return problem("unreadable iinf") }
         let entriesStart = box.payloadStart + 4 + (version == 0 ? 2 : 4)
-        for entry in boxes(in: entriesStart..<box.end) {
+        for entry in boxes(from: entriesStart, to: box.end) {
             guard entry.type == "infe", let entryVersion = byte(entry.payloadStart), entryVersion >= 2 else {
                 problem("an item entry HEIF doesn't define")
                 continue
@@ -183,7 +183,7 @@ struct HEIFReader {
     ///
     /// - Parameter box: The `iref` box.
     private mutating func readReferences(_ box: Box) {
-        for reference in boxes(in: box.payloadStart + 4..<box.end) {
+        for reference in boxes(from: box.payloadStart + 4, to: box.end) {
             inventory.blocks.append("heif:reference:\(reference.type)")
         }
     }
@@ -228,6 +228,20 @@ struct HEIFReader {
             data += bytes[range]
         }
         return data
+    }
+
+    /// Splits the part of a box after its own fields into boxes.
+    ///
+    /// - Parameters:
+    ///   - start: Where the fields end.
+    ///   - end: The end of the box.
+    /// - Returns: The boxes; none, with a problem, when the box is too short for its fields.
+    private mutating func boxes(from start: Int, to end: Int) -> [Box] {
+        guard start <= end else {
+            problem("a box is too short for its fields")
+            return []
+        }
+        return boxes(in: start..<end)
     }
 
     /// Splits a range of the file into boxes.

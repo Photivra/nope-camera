@@ -5121,8 +5121,28 @@
       "comment" : "Announced to VoiceOver when the battery is low and the device isn't charging.\nFocus bracket card: the series stopped because the battery is nearly empty and not charging.",
       "extractionState" : "manual"
     },
+    "Starts the camera again. Doesn't take a photo." : {
+      "comment" : "VoiceOver hint of the message shown when the camera couldn't start: a tap tries to start it again. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "Camera couldn't start: Try Again" : {
+      "comment" : "Voice Control name of the message shown when the camera couldn't start: saying it tries to start the camera again and takes no photo.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try Again"
+          }
+        }
+      }
+    },
+    "The camera couldn't start. Tap to try again, or choose another lens." : {
+      "comment" : "Shown over the viewfinder when the camera fails to start, or stopped with errors and stays stopped. The message is a button: a tap tries to start the camera again and takes no photo.",
+      "extractionState" : "manual"
+    },
     "The camera couldn't start. Try another lens." : {
-      "comment" : "Shown over the viewfinder when the camera fails to start.",
+      "comment" : "Shown when the camera fails to start, where the message isn't a button.",
       "extractionState" : "manual"
     },
     "The camera is in use by another app or a call. It comes back when that ends." : {
