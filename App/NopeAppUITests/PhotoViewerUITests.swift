@@ -170,8 +170,9 @@ extension NopeAppUITests {
         photo.swipeRight()
         XCTAssertTrue(wait(photo, "label == 'Photo 2 of 3'"))
         try audit(app)
-        // The arrow keys reach the viewer's commands on iPhone only: on the iPad Simulator keys
-        // go to the focused button, as for Space (testSpaceTakesAPhoto, an open finding).
+        // The arrow keys reach the viewer's commands on iPhone only: on the iPad Simulator (iOS 27.2)
+        // the left arrow never paged, in 5 runs of 5, while Space does reach its command
+        // (docs/TESTING.md, issue #145). The cause isn't known.
         guard !isPad else { return }
         app.typeKey(.leftArrow, modifierFlags: [])
         XCTAssertTrue(wait(photo, "label == 'Photo 1 of 3'"))
@@ -458,8 +459,6 @@ extension NopeAppUITests {
     /// theirs; the cause isn't known yet. The hardware buttons can't be pressed in the Simulator.
     @MainActor
     func testViewerEscapeAndHardwareShutterClose() throws {
-        // Space reaches the Camera menu's command on iPhone only (testSpaceTakesAPhoto).
-        try XCTSkipIf(isPad, "Space bar shutter on iPad: open finding (issue #145)")
         let app = launch("noRAW", extraArguments: Self.signingOn)
         takeViewerPhoto(app)
         let photo = openViewer(app)

@@ -2204,9 +2204,6 @@ final class NopeAppUITests: XCTestCase {
 
     @MainActor
     func testSpaceTakesAPhoto() throws {
-        // Open finding (docs/TESTING.md, issue #145): on the iPad Simulator the Space bar reaches the
-        // focused button instead of the Camera menu's command, so no photo is taken.
-        try XCTSkipIf(isPad, "Space bar shutter on iPad: open finding")
         let app = launch("noRAW", extraArguments: Self.signingOn)
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         waitForTheShutter(app)
