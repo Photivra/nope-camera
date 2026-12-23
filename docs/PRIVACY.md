@@ -345,7 +345,9 @@ Shortcuts app and other assistants that run App Intents may use the app's action
 ## Picture styles (issue #362)
 
 Picture styles (plan `docs/plans/1.2.0-picture-styles.md`, decisions PS1 to PS25) are `.cube`
-color tables the person imports. They change only the HEIF and JPEG copies, never the RAW.
+color tables the person imports. They change the HEIF and JPEG copies. The RAW data is never
+changed; the RAW file of a photo taken with a style holds the style as settings ("What a RAW file
+holds with a style" below).
 
 - **File import, the one exception.** The app reads a `.cube` file only when the person picks it
   in Settings › Picture Styles › Import, through the system Files picker (`.fileImporter` in
@@ -385,6 +387,17 @@ color tables the person imports. They change only the HEIF and JPEG copies, neve
   same, so text from an imported file never becomes part of a signed sentence. The name is the
   person's own text, so it is off by default. The RAW and an unmodified
   copy (Also Save Unmodified) carry no style action.
+- **What a RAW file holds with a style.** One more tag in IFD0, `XMLPacket` (700): an XMP packet
+  with develop settings that a RAW editor can apply or turn off
+  (`docs/research/dng-look-settings.md`). It holds the style's color table (with a fixed curve of
+  the app's in front of it, unless Tone Curve with Styles is on), a group name, "Picture Styles",
+  and a name: "Picture Style", or the style's own name with Picture Style Name on. Its two
+  identifiers are computed from the table and the name. Nothing in it is random, a date, or about
+  the device, the person or the photo, but the same style gives the same table in every photo
+  taken with it, as it gives the same colors in every copy. The RAW image data stays the camera's,
+  byte for byte. Without a style there is no such tag, and the file is the same as before. If the
+  settings can't be added, or the file with them fails the read-back, the RAW is saved without
+  them. A copy shared without optional details never holds them.
 - **Siri and Shortcuts.** Choose Picture Style offers the names of turned-on styles only while
   Assistant Access is on, like preset names, and is a gated action.
 - **Colors.** The table is applied in sRGB; colors outside sRGB are clipped in the styled copy
@@ -890,6 +903,7 @@ for all 8,192 switch combinations in every format.
 | iOS version / app name and version | `Software`: "Photivra Nope Camera 0.x.y" (app), the system's version (iOS), or "Photivra Nope Camera 0.x.y (27.2.1)" (both) | same, plus HEIF XMP `xmp:CreatorTool` with the same value. A HEIF or JPEG developed from the DNG takes the system's version back out of the DNG's value, so it never nests the app's name (`MetadataPlan.systemVersion(fromSoftware:)`) |
 | Maker notes | EXIF `MakerNote` | same |
 | Your name and copyright | `Artist`, `Copyright`, only when entered | same, plus HEIF XMP `dc:creator`, `dc:rights` with the same values |
+| A picture style as develop settings (only for a photo with a style in use, issue #362) | IFD0 `XMLPacket` (`0x02BC`, 700), only with exactly the bytes the app made for this photo | — |
 | Content Credentials (signed files only) | IFD0 tag `0xCD41` | JPEG `APP11`; HEIF top-level `uuid` box (C2PA 2.1, appendix A) |
 | Locked: the preview for file browsers (issue #131) | IFD0 `SubIFDs`, pointing to one preview directory that holds only `NewSubfileType` (1, a preview), `ImageWidth`, `ImageLength` (longest side at most 1024), `BitsPerSample` (8, 8, 8), `Compression` (7, JPEG), `PhotometricInterpretation` (6, YCbCr), `StripOffsets`, `SamplesPerPixel` (3), `RowsPerStrip`, `StripByteCounts` and `PlanarConfiguration` (1). A DNG without a preview is allowed too (see below) | — |
 
@@ -939,6 +953,15 @@ rules fails the read-back. The preview is optional data, not an optional detail:
 made, or the file with it fails the read-back, the DNG is saved as the camera wrote it, without a
 preview, and the photo is saved; when signing fails only with the preview, the DNG is saved signed
 without it.
+
+**A picture style in the DNG (issue #362).** The read-back records the bytes of tag 700 in a
+DNG's IFD0 and accepts them only when a style is in use and they equal, byte for byte, the packet
+the app made for this photo (`DNGLookSettings`). Any other packet, a second one, the tag in
+another directory or in another format, or the tag in a photo without a style fails the read-back.
+The settings go in before the preview and the signature, so both checks and the signature cover
+them. The copy without optional details is made without them: that copy is checked against the
+allowlist alone, with no style's packet to compare with, and a style's name is an optional detail.
+ImageIO reports no additional key for the tag (macOS 27.3, 2026-12-22).
 
 **ImageIO's own keys.** When the read-back opens a file with ImageIO, it also accepts the keys
 ImageIO derives from the image rather than from a tag in the file

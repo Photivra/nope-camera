@@ -1065,7 +1065,9 @@ takes VoiceOver focus and offers one action (Try Again or Open Settings, through
    ▼
  PhotoSaver (NopeCore)
    1. files: the DNG, plus HEIF/JPEG from RAWDeveloper (NopeDevelop), as SaveSettings.formats
-      say; a lens without RAW gives its processed fallback file; then the DNG's preview
+      say; a lens without RAW gives its processed fallback file; then, with a picture style in
+      use, the style's develop settings in the DNG (DNGLookWriting: RAWDeveloper, NopeDevelop;
+      issue #362); then the DNG's preview
       (DNGPreviewing: DNGPreviewWriter, NopeDevelop; issue #131), made from its own RAW data and
       added in a SubIFDs directory, checked by the read-back below; a DNG whose preview fails it
       is checked and saved as the camera wrote it
@@ -1176,10 +1178,19 @@ The person's `.cube` styles (plan `docs/plans/1.2.0-picture-styles.md`) are pack
   share; `PictureStyleBackup` makes and restores the ZIP backup.
 - **Saving.** `SaveSettings.pictureStyle` names the style in use. `PhotoSaver` develops a styled
   copy with a `CopyRendering` built from the style, Tone Curve with Styles and the app's
-  `PictureStyleRenderingOptions`; the RAW is unchanged, and Also Save Unmodified adds the plain
+  `PictureStyleRenderingOptions`; the RAW data is unchanged, and Also Save Unmodified adds the plain
   copy as a separate photo. The styled file carries `AppliedPictureStyle`, which the signer turns
   into a `c2pa.color_adjustments` action (docs/PRIVACY.md, "Picture styles"); its
   `hasToneCurve` lets the photo's details say when the copy got the tone curve.
+- **In the RAW file.** An app that passes `DNGLookOptions` to `PhotoSaver` (Photivra Nope Camera
+  does, `PictureStylesConfig.dngLook`) also writes the style into the DNG as develop settings.
+  `DNGLookSettings` (`NopeCore`) makes the XMP packet; `DNGLookWriting`, which `RAWDeveloper`
+  implements with `DNGLookLayout` (`NopeDevelop`), places it in IFD0 as tag 700 and leaves the RAW
+  image data as it was. `MetadataPlan.allowlist(for:signed:developSettings:)` permits the tag with
+  exactly those bytes. When the file with the settings can't be made, checked or signed, the DNG is
+  saved without them and the photo is saved. `CameraModel.savesStyleInRAW` tells the interface
+  that a style also applies with RAW as the only format; an app without the options applies styles
+  to copies only (docs/PRIVACY.md, "Picture styles"; docs/research/dng-look-settings.md).
 - **Color space.** The table is applied in the space the app passes (`ColorTableSpace`). The
   developer converts the copy's pixels into it before the lookup and back after it
   (`CIColorCubeWithColorSpace`), so a color the space can't hold is clipped. Photivra Nope Camera

@@ -6550,6 +6550,27 @@ upright, and the burst rate drops by less than a tenth. **Fail:** fixed, or the 
 If Finder ignores the preview, there is no preview in 1.1.0. If only Files or only Finder shows
 it, the Photo Details footer, the Honesty entry and `docs/PRIVACY.md` say only what was seen.
 
+### A picture style inside a RAW file on a device (issue #362)
+
+Not done yet. The unit tests cover the packet, its place in the file and the read-back
+(`DNGLookSettingsTests`, `DNGLookLayoutTests`, `DNGLookSaveTests`); one package-made DNG was rendered
+in a RAW editor on a Mac (`docs/research/dng-look-settings.md`). On a device, with a style in use
+and Tone Curve with Styles off, take: RAW alone; RAW and HEIF; a burst; a signed RAW; and a control
+with no style. Export the originals from Photos.
+
+1. Each RAW is saved, and What's in This Photo says under Files that the RAW file holds the style.
+   The control says nothing about a style.
+2. `exiftool -a -G1 -u` lists, beside the allowlist of `docs/PRIVACY.md`, only `XMLPacket` and the
+   packet's `XMP-crs` properties, whose look is named "Picture Style". The control has neither. With
+   Picture Style Name on, the look has the style's name.
+3. Photos on the iPhone and the Mac opens each file and shows it without the style.
+4. A RAW editor that reads Adobe settings, on the Mac and on the iPhone from Photos, opens the file
+   with the style applied, close to the app's HEIF copy, and the look can be turned off. Note the
+   editor and its version.
+5. The signed file is valid in `c2patool`, and `dng_validate` reports no error.
+6. The copy shared without optional details holds no `XMLPacket`.
+7. The burst rate with a style drops by less than a tenth against the control.
+
 ### Processing disclosure and new defaults on a device (issue #80)
 
 The defaults, Factory Defaults and preset decoding are unit-tested (`NopeSettingsTests`,
