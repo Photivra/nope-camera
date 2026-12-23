@@ -280,6 +280,7 @@ PAGE_CASES = [
     ("rating", "index.html", "\"isAccessibleForFree\"", "\"aggregateRating\":1,\"isAccessibleForFree\"", "aggregateRating"),
     ("offer", "index.html", "\"isAccessibleForFree\"", "\"offers\":{},\"isAccessibleForFree\"", "an offer while"),
     ("badge", "index.html", "</main>", "<img src=\"/assets/app-store-badge.1.svg\" alt=\"x\"></main>", "badge is shown"),
+    ("store link, another action", "support/index.html", "</main>", "<a href=\"https://apps.apple.com/app/id1?action=x\">x</a></main>", "not on the allowed list"),
     ("store link", "index.html", "</main>", "<a href=\"https://apps.apple.com/us/app/id1\">x</a></main>", "App Store link"),
     ("character", "support/index.html", "</main>", "<p>→</p></main>", "outside the font subset"),
     ("private host", "support/index.html", "</main>", "<p>example-" "stag" "ing.example.com</p></main>", "private test deployment"),
@@ -515,6 +516,8 @@ def home_cases(tree, good):
         passed += 1
     else:
         failures.append("home: the pronunciation isn't the support page's last common question, its IPA marked lang=en-fonipa (and not on the home page)")
+    if 'id="review"' in support or "write-review" in support:
+        failures.append("home: the support page asks for a review while the app isn't on the App Store")
     # Help and support are one section: one header link, current on the support page and under
     # /help/; the support page leads with the links to Help.
     topic = (good / "help/shoot-raw/index.html").read_text(encoding="utf-8")
@@ -718,6 +721,7 @@ def build_cases(base):
     edit(tree, "site/site.json", "\"appStoreId\": null,\n  \"available\": false", "\"appStoreId\": \"6838151647\",\n  \"available\": true")
     shutil.copy(ROOT / "site/assets/app-store-badge.svg", tree / "site/assets/app-store-badge.svg")
     expect("on the App Store: the badge and the link build", build(tree, out), True)
+    expect("on the App Store: the build passes the checks", check(tree, out), True)
     home = (out / "index.html").read_text() if (out / "index.html").exists() else ""
     if "https://apps.apple.com/us/app/id6838151647" not in home or "Not on the App Store yet" in home:
         failures.append("on the App Store: the home page doesn't link the App Store, or still says it isn't on it")
@@ -725,6 +729,12 @@ def build_cases(base):
         failures.append("on the App Store: the home page has no App Store badge drawn at 120 by 40")
     # The header's App Store link (the maintainer's request of 2026-12-16): on every page while the
     # app is available, last, after Source code. home_cases checks it is absent while it isn't.
+    # The support page's write-review link (the maintainer's request of 2026-12-23): About's address,
+    # only while the app is available.
+    review_link = ('<h2 id="review">Rate or review the app</h2>\n<p>You can <a href="https://apps.apple.com/app/id6838151647'
+                   '?action=write-review">rate or review Photivra Nope Camera in the App Store</a>.')
+    if review_link not in ((out / "support/index.html").read_text() if (out / "support/index.html").exists() else ""):
+        failures.append("on the App Store: the support page has no write-review link")
     store_link = ('<a class="inline-flex items-center min-h-11 px-2 font-semibold text-nav" '
                   'href="https://apps.apple.com/us/app/id6838151647">App Store</a></li></ul></nav>')
     foot_link = ('<a class="inline-flex items-center min-h-11 text-ink font-semibold text-small" '
