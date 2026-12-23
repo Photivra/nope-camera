@@ -44,8 +44,10 @@ enum TimecodeSample {
     /// - Parameters:
     ///   - timecode: The first frame's timecode.
     ///   - duration: The movie's duration.
-    /// - Returns: The sample, or `nil` when Core Media refuses the values.
+    /// - Returns: The sample, or `nil` when Core Media refuses the values or the frame rate doesn't
+    ///   fit the one byte a file has for it, which Core Media doesn't check.
     static func make(_ timecode: MovieTimecode, duration: CMTime) -> CMSampleBuffer? {
+        guard timecode.frameRate <= UInt8.max else { return nil }
         var format: CMTimeCodeFormatDescription?
         CMTimeCodeFormatDescriptionCreate(
             allocator: kCFAllocatorDefault, timeCodeFormatType: kCMTimeCodeFormatType_TimeCode32,

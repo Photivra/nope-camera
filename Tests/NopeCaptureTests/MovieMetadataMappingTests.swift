@@ -70,9 +70,10 @@ struct MovieMetadataMappingTests {
         #expect(CMTimeCodeFormatDescriptionGetFrameDuration(format) == CMTime(value: 1, timescale: 30))
     }
 
-    @Test func aTimecodeCoreMediaRefusesIsNone() {
-        // Expected of Core Media, to confirm on the Mac: a rate that does not fit the sample
-        // description's one byte is refused.
+    /// A rate that doesn't fit the sample description's one byte is refused. Core Media itself takes it.
+    @Test func aTimecodeWhoseRateDoesNotFitIsNone() {
         #expect(TimecodeSample.make(MovieTimecode(frameNumber: 0, frameRate: 100_000), duration: .zero) == nil)
+        #expect(TimecodeSample.make(MovieTimecode(frameNumber: 0, frameRate: 256), duration: .zero) == nil)
+        #expect(TimecodeSample.make(MovieTimecode(frameNumber: 0, frameRate: 240), duration: .zero) != nil)
     }
 }
