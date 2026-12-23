@@ -12,7 +12,7 @@ import XCTest
 /// checked on a device.
 extension NopeAppUITests {
     /// Checks the empty library's page from its top to its foot, and audits both: the note that
-    /// only the RAW is saved (the launch's formats) at the top, the empty note,
+    /// only the RAW is saved (launch with ``rawOnly``) at the top, the empty note,
     /// Import available, Export Backup unavailable, and the three switches at the foot.
     ///
     /// - Parameters:
@@ -81,7 +81,7 @@ extension NopeAppUITests {
     func testPictureStylesPageWithNoStyles() throws {
         for appearance in [XCUIDevice.Appearance.light, .dark] {
             useAppearance(appearance)
-            let app = launch("denied")
+            let app = launch("denied", extraArguments: Self.rawOnly)
             openSettingsScreen(app)
             let row = settingsElement(app, "settings.pictureStyles")
             XCTAssertTrue(row.exists, "Picture Styles is in Settings")
@@ -97,7 +97,7 @@ extension NopeAppUITests {
     func testPictureStylesPageAtTheLargestTextSizeAndRightToLeft() throws {
         for arguments in [Self.largestTextSize, Self.rightToLeft] {
             let app = launchOnSettingsPage(
-                "denied", page: "settings.pictureStyles", title: "Picture Styles", extraArguments: arguments)
+                "denied", page: "settings.pictureStyles", title: "Picture Styles", extraArguments: arguments + Self.rawOnly)
             try checkEmptyPictureStyles(app, checksDynamicType: arguments == Self.largestTextSize)
         }
     }

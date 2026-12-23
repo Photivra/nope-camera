@@ -34,7 +34,7 @@ NAME_ALLOWED_KEYS = {
         "To take photos, turn on camera access for nope. in the Settings app.",
         "Not saved: nope. isn't allowed to add photos. You can allow it in the Settings app.",
         "Reason: nope. isn't allowed to add photos.",
-        "Location access is off for nope., so photos can't include a location. To add one, allow location access in Settings.",
+        "Location access is off for nope., so photos and videos can't include a location. To add one, allow location access in Settings.",
         "Location stays off, because location access isn't allowed for nope. You can allow it in Settings.",
         # The guide is "Quick Start" (issue #237; docs/design/release-1.1-final.md, section 15):
         # its name no longer holds "nope.", so no string of it needs an exception here.

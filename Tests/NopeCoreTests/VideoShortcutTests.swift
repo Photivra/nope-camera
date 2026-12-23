@@ -288,6 +288,6 @@ actor FailingVideoBackend: VideoCaptureBackend {
     func microphoneAccess() async -> MicrophoneAccess { .allowed }
     func requestMicrophoneAccess() async -> MicrophoneAccess { .allowed }
     func startVideoSession(_ request: VideoRequest) async throws(CaptureError) { throw .configurationFailed }
-    func startRecording() async throws(RecordingError) {}
+    func startRecording(metadata: [MovieMetadataItem]) async throws(RecordingError) {}
     func stopRecording() async {}
 }

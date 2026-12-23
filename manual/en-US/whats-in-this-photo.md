@@ -45,5 +45,5 @@ Values that could identify the device or link photos are hidden until you tap **
 
 ## Good to know {#notes}
 
-- {ui:To change what the next photos hold, open Details in Each Photo in Settings. The files of this photo stay as they are.}
-  See [Choose the details in each photo](topic:details-in-each-photo).
+- {ui:To change what the next photos hold, open Details in Each File in Settings. The files of this photo stay as they are.}
+  See [Choose the details in each file](topic:details-in-each-photo).

@@ -120,7 +120,7 @@ struct GuideTests {
         #expect(GuidePage.unprocessed.link(offersHelp: true)?.destination == .honesty)
         #expect(GuidePage.unprocessed.link(offersHelp: true).map { String(localized: $0.title) } == "About processing")
         #expect(GuidePage.privacy.link(offersHelp: true)?.destination == .details)
-        #expect(GuidePage.privacy.link(offersHelp: true).map { String(localized: $0.title) } == "Details in Each Photo")
+        #expect(GuidePage.privacy.link(offersHelp: true).map { String(localized: $0.title) } == "Details in Each File")
         // The drive modes page links to Settings › Shooting Modes, with that page's title (issue #172).
         #expect(GuidePage.driveModes.link(offersHelp: true)?.destination == .shootingModes)
         #expect(GuidePage.driveModes.link(offersHelp: true).map { String(localized: $0.title) } == "Shooting Modes")

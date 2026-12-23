@@ -56,6 +56,34 @@ enum MovieBuilder {
         return box(
             "meta", isPlain ? [] : zero4, handler("mdta"), box("keys", zero4, be(items.count, 4), names), box("ilst", values))
     }
+    /// Where the first `mdat` of ``movie(_:before:)`` holds its bytes, when it is the first box
+    /// `before`.
+    static let firstSample = 36
+
+    /// A timecode's sample description: its frames per second are the 25th byte.
+    static func timecodeEntry(rate: Int = 30, _ extensions: [UInt8] = []) -> [UInt8] {
+        box("tmcd", Array(repeating: 0, count: 24), [UInt8(rate), 0], extensions)
+    }
+    /// A timecode track, as Apple's "Timecode media" describes it. A part passed as `nil` is left out.
+    static func timecode(
+        entry: [UInt8]? = timecodeEntry(), sizes: [UInt8]? = box("stsz", zero4, be(4, 4), be(1, 4)),
+        offsets: [UInt8]? = box("stco", zero4, be(1, 4), be(firstSample, 4))
+    ) -> [UInt8] {
+        let header = box("gmhd", box("gmin", [0]), box("tmcd", box("tcmi", [0])))
+        let table = box("stbl", entry.map { box("stsd", zero4, be(1, 4), $0) } ?? [], sizes ?? [], offsets ?? [])
+        return box(
+            "trak", MovieBuilder.header("tkhd"),
+            box("mdia", MovieBuilder.header("mdhd"), handler("tmcd"), box("minf", header, dataReference(), table)))
+    }
+    static let referringPicture = track(
+        "vide", entry: videoEntry("hvc1", box("hvcC", [1])), extra: box("tref", box("tmcd", be(2, 4))))
+    /// A clean HEVC movie with a timecode track that starts at a frame, and more boxes in `moov`.
+    static func movie(startingAt frame: Int, rate: Int = 30, _ more: [UInt8] = []) -> [UInt8] {
+        movie(
+            header("mvhd"), referringPicture, sound, timecode(entry: timecodeEntry(rate: rate)), more,
+            before: box("mdat", be(frame, 4)))
+    }
+
     static let picture = track("vide", entry: videoEntry("hvc1", box("hvcC", [1]), box("colr", [2])))
     static let sound = track("soun", entry: soundEntry(box("chan", [3])))
     static let ftyp = box("ftyp", Array("qt  ".utf8), zero4, Array("qt  ".utf8))
@@ -131,11 +159,10 @@ struct MovieReaderTests {
     @Test func otherTracksAreFound() {
         let key = B.box("keyd", Array("mdta".utf8), Array("com.apple.quicktime.detected-face".utf8))
         let timed = B.box("mebx", Array(repeating: 0, count: 8), B.box("keys", B.box("abcd", key)))
-        let timecode = B.box("tmcd", Array(repeating: 0, count: 26), B.box("name", [1]))
         let movie = Self.read(
             B.movie(
-                B.header("mvhd"), B.picture, B.track("meta", entry: timed), B.track("tmcd", entry: timecode),
-                B.track("text", entry: B.box("text", [1, 2]))))
+                B.header("mvhd"), B.picture, B.track("meta", entry: timed), B.timecode(entry: B.timecodeEntry(B.box("name", [1]))),
+                B.track("text", entry: B.box("text", [1, 2])), before: B.box("mdat", B.be(9, 4))))
         #expect(movie.problems.isEmpty)
         #expect(movie.tracks[1].entries[0].timedKeys == ["mdta:com.apple.quicktime.detected-face"])
         #expect(movie.tracks[2].entries[0].extensions == ["name"])
@@ -143,6 +170,70 @@ struct MovieReaderTests {
         let violations = MovieAllowlist.playable(.hevc).violations(in: movie)
         #expect(violations.contains(.unexpectedTrack("meta")) && violations.contains(.unexpectedCodec("tmcd")))
         #expect(violations.contains(.unexpectedItem("mdta:com.apple.quicktime.detected-face")))
+    }
+
+    // MARK: - Timecode
+
+    /// The rate, the number of samples and the first frame, from 32- and 64-bit offsets.
+    @Test func aTimecodeIsRead() {
+        let long = B.timecode(offsets: B.box("co64", B.zero4, B.be(1, 4), B.be(B.firstSample, 8)))
+        let sample = B.box("mdat", B.be(108_000, 4))
+        for movie in [B.movie(startingAt: 108_000), B.movie(B.header("mvhd"), B.referringPicture, B.sound, long, before: sample)] {
+            let read = Self.read(movie)
+            #expect(read.problems.isEmpty)
+            #expect(read.tracks[0].timecode == nil)
+            #expect(read.tracks[2].timecode == MovieTimecodeTrack(frameRate: 30, sampleCount: 1, firstFrame: 108_000))
+            #expect(MovieAllowlist.playable(.hevc).violations(in: read).contains(.unexpectedTimecode))
+            var list = MovieAllowlist.playable(.hevc)
+            list.allowTimecode(MovieTimecode(frameNumber: 108_000, frameRate: 30))
+            #expect(list.violations(in: read).isEmpty)
+        }
+    }
+
+    /// Only the one timecode asked for passes: not another start or rate, two tracks, or none.
+    @Test func anotherTimecodeIsRefused() {
+        var list = MovieAllowlist.playable(.hevc)
+        list.allowTimecode(MovieTimecode(frameNumber: 5, frameRate: 30))
+        #expect(list.violations(in: Self.read(B.movie(startingAt: 5))).isEmpty)
+        let others = [
+            B.movie(startingAt: 6), B.movie(startingAt: 5, rate: 25), B.movie(startingAt: 5, B.timecode()), B.clean,
+        ]
+        for other in others { #expect(list.violations(in: Self.read(other)) == [.unexpectedTimecode]) }
+        let named = B.timecode(entry: B.timecodeEntry(B.box("name", [1])))
+        let reel = B.movie(B.header("mvhd"), B.referringPicture, named, before: B.box("mdat", B.be(5, 4)))
+        #expect(list.violations(in: Self.read(reel)) == [.unexpectedBox("name")])
+    }
+
+    @Test func aTimecodeThatCantBeReadIsAProblem() {
+        func offset(_ value: Int, _ size: Int = 4) -> [UInt8] {
+            B.box(size == 4 ? "stco" : "co64", B.zero4, B.be(1, 4), B.be(value, size))
+        }
+        let damaged = [
+            B.timecode(entry: nil), B.timecode(sizes: nil), B.timecode(offsets: nil), B.timecode(entry: B.box("tmcd", [1])),
+            B.timecode(sizes: B.box("stsz", [0])), B.timecode(offsets: B.box("stco", [0])), B.timecode(offsets: offset(1 << 30)),
+            B.timecode(offsets: offset(-1, 8)), B.timecode(offsets: offset(.max, 8)),
+        ]
+        for (index, track) in damaged.enumerated() {
+            let movie = Self.read(B.movie(B.header("mvhd"), B.picture, track, before: B.box("mdat", B.be(5, 4))))
+            #expect(!movie.problems.isEmpty && movie.tracks[1].timecode == nil, "case \(index)")
+        }
+        // The sample table of the track before is never used for a timecode track without its own.
+        let bare = Self.read(B.movie(startingAt: 5, B.timecode(entry: nil, sizes: nil, offsets: nil)))
+        #expect(bare.tracks.last?.timecode == nil && !bare.problems.isEmpty)
+    }
+
+    /// An item the app writes must hold the app's text; iOS's own may hold any.
+    @Test func aTextIsCompared() {
+        var list = MovieAllowlist.playable(.hevc)
+        list.allowMetadata(["mdta:a", "mdta:b"])
+        list.textRules["mdta:a"] = .exactly("1")
+        func violations(_ items: [(String, String?)]) -> [MovieViolation] {
+            list.violations(in: Self.read(B.movie(B.header("mvhd"), B.picture, B.metadata(items))))
+        }
+        #expect(violations([("a", "1"), ("b", "any")]).isEmpty && violations([]).isEmpty)
+        #expect(violations([("a", "2")]) == [.unexpectedText("mdta:a")])
+        #expect(violations([("a", nil)]) == [.unexpectedText("mdta:a")])
+        #expect(violations([("c", "1")]) == [.unexpectedItem("mdta:c")])
     }
 
     @Test(arguments: [0, 1, 2])
@@ -295,7 +386,7 @@ struct MovieReaderTests {
         var generator = SeededGenerator(seed: 22)
         let source = B.movie(
             B.header("mvhd"), B.picture, B.sound, B.metadata([("com.a", "b"), ("com.b", "c")]),
-            B.box("udta", B.box("©xyz", [0, 1, 0, 0, 65])))
+            B.box("udta", B.box("©xyz", [0, 1, 0, 0, 65])), B.timecode())
         for _ in 0..<3000 {
             var bytes = source
             for _ in 0..<Int.random(in: 1...8, using: &generator) {

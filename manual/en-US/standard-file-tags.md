@@ -18,7 +18,7 @@ version numbers and the color space.
 
 ## Where it is {#where}
 
-On [Details in Each Photo](settings:settings.details.standardFileTags), below the other
+On [Details in Each File](settings:settings.details.standardFileTags), below the other
 details.
 
 ## Choices {#choices}

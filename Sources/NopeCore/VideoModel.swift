@@ -79,6 +79,13 @@ public final class VideoModel {
     /// Photo. The app sets it once, before the camera starts.
     public var options: VideoOptions?
 
+    /// What the app's recordings may say about themselves (``MovieMetadataPolicy``). The app sets
+    /// it once, before the camera starts; nothing is written or kept until it does.
+    @ObservationIgnored public var metadataOptions = MovieMetadataOptions.nothing
+
+    /// What the last recording started may hold, or `nil` before the first.
+    public internal(set) var details: MovieMetadataPlan?
+
     /// Checks and saves each recording, or `nil` when this model can't save (previews). The app
     /// sets it once.
     @ObservationIgnored public var saver: (any RecordingSaving)?
@@ -89,7 +96,7 @@ public final class VideoModel {
     /// Why the app asked for the recording's end, or `nil` while it hasn't.
     @ObservationIgnored var requestedEnd: RecordingEnd?
 
-    /// The person's details and signing choices when the recording started.
+    /// The person's signing and naming choices when the recording started.
     @ObservationIgnored var saveSettings = SaveSettings()
 
     /// The save in progress, which the camera's next event doesn't wait for.
@@ -154,11 +161,26 @@ public final class VideoModel {
 
     /// Records that the camera confirmed the start.
     ///
-    /// - Parameter instant: Now, on the monotonic clock.
-    func didStart(at instant: ContinuousClock.Instant) {
+    /// The timecode is worked out again here: the first frame is taken as the camera confirms, so
+    /// it is right to within the time the confirmation takes.
+    ///
+    /// - Parameters:
+    ///   - instant: Now, on the monotonic clock.
+    ///   - date: Now, on the wall clock.
+    func didStart(at instant: ContinuousClock.Instant, date: Date) {
         // An end that arrived first (a full disk at once) already moved the state on.
         guard state == .starting else { return }
+        setTimecode(at: date)
         state = .recording(since: instant)
+    }
+
+    /// Works out the recording's timecode.
+    ///
+    /// - Parameter date: When its first frame is taken.
+    func setTimecode(at date: Date) {
+        guard let plan, var details else { return }
+        details.timecode = details.timecode(settings.timecode, frameRate: plan.frameRate, at: date)
+        self.details = details
     }
 
     /// Records that the recording never started.
@@ -193,7 +215,7 @@ public final class VideoModel {
     ///
     /// - Parameter movie: The file.
     func didFinish(_ movie: RecordedMovie) {
-        guard state.isActive, let plan else {
+        guard state.isActive, let plan, let details else {
             // A file nobody waits for is not kept (AGENTS.md, "Photos never linger").
             try? FileManager.default.removeItem(at: movie.url)
             return
@@ -209,7 +231,7 @@ public final class VideoModel {
                     try? FileManager.default.removeItem(at: movie.url)
                     throw .savingUnavailable
                 }
-                state = .saved(try await saver.save(movie, plan: plan, end: end, settings: settings))
+                state = .saved(try await saver.save(movie, plan: plan, end: end, settings: settings, details: details))
             } catch {
                 state = .failed(error, end)
             }

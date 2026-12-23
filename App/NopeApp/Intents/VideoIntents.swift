@@ -307,6 +307,10 @@ enum CameraModeChoice: String, AppEnum {
 
 /// The switches ``SetVideoOptionIntent`` sets, named as Settings names them.
 enum VideoOption: String, AppEnum {
+    /// Stabilization.
+    case stabilization
+    /// Show Timecode.
+    case showTimecode
     /// Red Frame While Recording.
     case redFrame
     /// Watch Haptics.
@@ -318,6 +322,10 @@ enum VideoOption: String, AppEnum {
 
     /// Each setting's name.
     static let caseDisplayRepresentations: [VideoOption: DisplayRepresentation] = [
+        .stabilization: DisplayRepresentation(
+            title: LocalizedStringResource("Stabilization", comment: "A choice of nope.'s Set Video Option action: steadies the picture of videos, which crops it (issue #22). The name of the switch in nope.'s Settings.")),
+        .showTimecode: DisplayRepresentation(
+            title: LocalizedStringResource("Show Timecode", comment: "A choice of nope.'s Set Video Option action: shows the timecode on the camera while a video is being recorded (issue #22). The name of the switch in nope.'s Settings.")),
         .redFrame: DisplayRepresentation(
             title: LocalizedStringResource("Red Frame While Recording", comment: "A choice of nope.'s Set Video Option action: a red frame around the picture while a video is being recorded (issue #22, string VT32). The name of the switch in nope.'s Settings.")),
         .watchHaptics: DisplayRepresentation(
@@ -327,6 +335,10 @@ enum VideoOption: String, AppEnum {
     /// The setting's name.
     var name: LocalizedStringResource {
         switch self {
+        case .stabilization:
+            LocalizedStringResource("Stabilization", comment: "A choice of nope.'s Set Video Option action: steadies the picture of videos, which crops it (issue #22). The name of the switch in nope.'s Settings.")
+        case .showTimecode:
+            LocalizedStringResource("Show Timecode", comment: "A choice of nope.'s Set Video Option action: shows the timecode on the camera while a video is being recorded (issue #22). The name of the switch in nope.'s Settings.")
         case .redFrame:
             LocalizedStringResource("Red Frame While Recording", comment: "A choice of nope.'s Set Video Option action: a red frame around the picture while a video is being recorded (issue #22, string VT32). The name of the switch in nope.'s Settings.")
         case .watchHaptics:
@@ -337,6 +349,8 @@ enum VideoOption: String, AppEnum {
     /// The setting in `NopeCore`.
     var videoSwitch: VideoSwitch {
         switch self {
+        case .stabilization: .stabilization
+        case .showTimecode: .showTimecode
         case .redFrame: .redFrame
         case .watchHaptics: .watchHaptics
         }

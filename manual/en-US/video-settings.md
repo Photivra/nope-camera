@@ -9,7 +9,7 @@ settings: settings.video, settings.video.format, settings.video.resolution, sett
 screens: settings.video, settings.video.format
 needs: offersVideo
 since: 1.3.0
-related: photo-and-video, watch-haptics, shooting-modes, presets
+related: photo-and-video, timecode-clip-names, watch-haptics, shooting-modes, presets
 tests: VideoSettingsRowsTests, VideoChoicesTests, VideoControlsTests, VideoUITests
 ---
 

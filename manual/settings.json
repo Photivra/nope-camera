@@ -28,16 +28,16 @@
     "place": "More"
   },
   "settings.details": {
-    "title": "Details in Each Photo",
+    "title": "Details in Each File",
     "place": "Privacy"
   },
   "settings.details.exactCameraModel": {
     "title": "Exact Model for RAW Editors",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.lensCorrections": {
     "title": "Lens Correction Instructions",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.about": {
     "title": "About and Licenses",
@@ -145,55 +145,55 @@
   },
   "settings.details.dateAndTime": {
     "title": "Date and Time Taken",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.subSecondTime": {
     "title": "Sub-Second Time",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.timeZone": {
     "title": "Time Zone",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.cameraMakeAndModel": {
     "title": "Camera Make and Model",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.lensMakeAndModel": {
     "title": "Lens Make and Model",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.exposureSettings": {
     "title": "Exposure Settings",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.systemVersion": {
     "title": "iOS Version",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.makerNotes": {
     "title": "Maker Notes",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.appNameAndVersion": {
     "title": "App Name and Version",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.alwaysSaved": {
     "title": "Always Saved",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.removeAll": {
     "title": "Remove All Optional Details",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.location": {
     "title": "Location",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.standardFileTags": {
     "title": "Standard File Tags",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.signEachPhoto": {
     "title": "Sign Each Photo",
@@ -265,7 +265,7 @@
   },
   "settings.details.neutralFileNames": {
     "title": "Neutral File Names",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.shootingModes": {
     "title": "Shooting Modes",
@@ -291,8 +291,16 @@
     "title": "Stabilization",
     "place": "Camera › Video"
   },
+  "settings.video.timecode": {
+    "title": "Timecode",
+    "place": "Camera › Video"
+  },
   "settings.video.sound": {
     "title": "Sound",
+    "place": "Camera › Video"
+  },
+  "settings.video.showTimecode": {
+    "title": "Show Timecode",
     "place": "Camera › Video"
   },
   "settings.video.redFrame": {
@@ -357,7 +365,7 @@
   },
   "settings.details.pictureStyleName": {
     "title": "Picture Style Name",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.lightMeter.matchYourMeter": {
     "title": "Calibration",

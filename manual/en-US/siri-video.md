@@ -21,8 +21,8 @@ These actions work only after you turn on
 - **{ui:Assistant action: Stop Recording}**.
 - **{ui:Assistant action: Set Camera Mode}**: Photo or Video.
 - **{ui:Assistant action: Set Sound}**: whether videos have sound.
-- **{ui:Assistant action: Set Video Option}**: the red frame while recording, or the taps on your
-  Apple Watch.
+- **{ui:Assistant action: Set Video Option}**: stabilization, the timecode or red frame on the
+  screen, or the taps on your Apple Watch.
 
 ## Ask Siri {#ask}
 

@@ -279,6 +279,12 @@ enum VideoText {
         String(localized: "The video isn't signed: the signature couldn't be created.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without a Content Credentials signature although signing is on (issue #22, string VT26). Honesty wording: never imply the video is signed.")
     }
 
+    /// "The video has no timecode: it couldn't be added.": a video saved without the timecode it
+    /// should have.
+    static var noTimecode: String {
+        String(localized: "The video has no timecode: it couldn't be added.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without its timecode, for example because there was no room for the copy that adds it (issue #22). The video itself is complete. Draft for the Honesty review.")
+    }
+
     /// Announced when a video is saved and nothing needs a banner (strings VT24 and VT25).
     ///
     /// - Parameter signature: Whether it is signed.
@@ -294,7 +300,7 @@ enum VideoText {
 }
 
 /// The banner a finished recording needs, or none: for a failure, a recording the person didn't
-/// stop, and a missing signature, which is always stated (issue #1).
+/// stop, a missing signature, which is always stated (issue #1), and a missing timecode.
 struct RecordingNotice: Equatable {
     /// How serious it is.
     let severity: NoticeSeverity
@@ -318,14 +324,18 @@ struct RecordingNotice: Equatable {
         case .saved(let recording):
             let isUnsigned = recording.signature == .failed
             let end = VideoText.sentence(for: recording.end)
-            guard end != nil || isUnsigned else { return nil }
+            guard end != nil || isUnsigned || recording.isMissingTimecode else { return nil }
             severity = .warning
             title =
-                end == nil
+                end == nil && !isUnsigned
+                ? String(localized: "Video Saved Without Timecode", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved but its timecode couldn't be added (issue #22). A sentence under it says so. Draft for the Honesty review.")
+                : end == nil
                 ? String(localized: "Video Saved, Not Signed", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved without the Content Credentials signature the person asked for (issue #22, string VT26). Honesty wording: never imply the video is signed.")
                 : String(localized: "Recording Stopped", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video recording ended without the person stopping it (issue #22). Sentences under it say why and that what was recorded is saved.")
-            // Two whole sentences, each complete on its own.
-            sentence = [end, isUnsigned ? VideoText.notSigned : nil].compactMap(\.self).joined(separator: " ")
+            // Whole sentences, each complete on its own.
+            sentence = [
+                end, isUnsigned ? VideoText.notSigned : nil, recording.isMissingTimecode ? VideoText.noTimecode : nil,
+            ].compactMap(\.self).joined(separator: " ")
         case .idle, .starting, .recording, .stopping, .saving:
             return nil
         }

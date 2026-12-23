@@ -920,7 +920,7 @@ enum GuideText {
     /// Page 3's text.
     static let privacyText = LocalizedStringResource(
         "Photivra Nope Camera never connects to the internet, and you choose which details each photo keeps.", table: "Honesty", bundle: bundle,
-        comment: "Page 3 of the Quick Start guide. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the app makes no network connections, and the person chooses the photo's optional details in Details in Each Photo. Draft for the Honesty review.")
+        comment: "Page 3 of the Quick Start guide. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the app makes no network connections, and the person chooses the photo's optional details in Details in Each File. Draft for the Honesty review.")
 
     // Page 4.
 

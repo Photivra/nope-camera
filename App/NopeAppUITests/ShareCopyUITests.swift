@@ -348,7 +348,7 @@ extension NopeAppUITests {
         XCTAssertTrue(location.exists)
         XCTAssertTrue(self.row(location, shows: "Not in the file"), location.label)
         XCTAssertLessThan(location.frame.minY, revealShareElement(app, "share.summary.dateAndTime").frame.minY)
-        // In the order of Details in Each Photo.
+        // In the order of Details in Each File.
         let removed = ["dateAndTime", "cameraMakeAndModel", "lensMakeAndModel", "exposureSettings", "appNameAndVersion"]
         for item in removed {
             let row = revealShareElement(app, "share.summary.\(item)")

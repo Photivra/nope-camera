@@ -47,6 +47,7 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
     private(set) var videoStarts: [VideoRequest] = []
     private(set) var recordingStarts = 0
     private(set) var recordingStops = 0
+    private(set) var recordingMetadata: [MovieMetadataItem] = []
 
     let capabilities: DeviceCapabilities
 
@@ -83,8 +84,9 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
         return answer
     }
     func startVideoSession(_ request: VideoRequest) async throws(CaptureError) { videoStarts.append(request) }
-    func startRecording() async throws(RecordingError) {
+    func startRecording(metadata: [MovieMetadataItem]) async throws(RecordingError) {
         recordingStarts += 1
+        recordingMetadata = metadata
         await onStartRecording?()
         if let recordingError { throw recordingError }
     }
@@ -94,14 +96,14 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
 /// A saver that records what it was given and deletes nothing.
 actor FakeRecordingSaver: RecordingSaving {
     private let error: RecordingError?
-    private(set) var saved: [(movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings)] = []
+    private(set) var saved: [(movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan)] = []
 
     init(error: RecordingError? = nil) { self.error = error }
 
-    func save(_ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings)
-        async throws(RecordingError) -> SavedRecording
-    {
-        saved.append((movie, plan, end, settings))
+    func save(
+        _ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan
+    ) async throws(RecordingError) -> SavedRecording {
+        saved.append((movie, plan, end, settings, details))
         if let error { throw error }
         return SavedRecording(
             duration: movie.duration, byteCount: movie.byteCount, plan: plan, end: end, signature: .off)

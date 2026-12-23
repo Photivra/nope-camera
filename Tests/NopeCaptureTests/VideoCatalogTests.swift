@@ -142,6 +142,7 @@ actor FakeVideoHardware: CaptureHardware, VideoHardware {
     private(set) var configurations: [VideoSessionConfiguration] = []
     private(set) var starts = 0
     private(set) var stops = 0
+    private(set) var recordingMetadata: [MovieMetadataItem] = []
 
     init(
         formats: [String: [CameraVideoFormat]] = ["wide": [videoFormat()]], configureError: CaptureError? = nil,
@@ -159,8 +160,9 @@ actor FakeVideoHardware: CaptureHardware, VideoHardware {
         configurations.append(configuration)
         if let configureError { throw configureError }
     }
-    func startRecording() async throws(RecordingError) {
+    func startRecording(metadata: [MovieMetadataItem]) async throws(RecordingError) {
         starts += 1
+        recordingMetadata = metadata
         if let recordingError { throw recordingError }
     }
     func stopRecording() async { stops += 1 }
@@ -192,7 +194,7 @@ struct VideoBackendTests {
     static func request(
         _ lens: Lens, plan: VideoPlan, correctsDistortion: Bool = false
     ) -> VideoRequest {
-        VideoRequest(lens: lens, plan: plan, correctsDistortion: correctsDistortion, microphoneID: "mic")
+        VideoRequest(lens: lens, plan: plan, correctsDistortion: correctsDistortion, keepsLensCorrectionData: true, microphoneID: "mic")
     }
 
     @Test func capabilitiesAreOfTheLensesTheAppOffers() async {
@@ -221,7 +223,7 @@ struct VideoBackendTests {
         await #expect(throws: CaptureError.configurationFailed) {
             try await backend.startVideoSession(Self.request(lens, plan: plan))
         }
-        await #expect(throws: RecordingError.notRunning) { try await backend.startRecording() }
+        await #expect(throws: RecordingError.notRunning) { try await backend.startRecording(metadata: []) }
         await backend.stopRecording()
     }
 
@@ -256,10 +258,12 @@ struct VideoBackendTests {
         let hardware = FakeVideoHardware()
         let backend = Self.backend(hardware)
         let lens = try #require(await backend.deviceCapabilities().lens(withID: "wide"))
-        await #expect(throws: RecordingError.notRunning) { try await backend.startRecording() }
+        await #expect(throws: RecordingError.notRunning) { try await backend.startRecording(metadata: []) }
         let request = Self.request(lens, plan: try videoPlan([videoFormat()]))
         try await backend.startVideoSession(request)
-        try await backend.startRecording()
+        let items = [MovieMetadataItem(key: "com.apple.quicktime.author", text: "Ann")]
+        try await backend.startRecording(metadata: items)
+        #expect(await hardware.recordingMetadata == items)
         await backend.stopRecording()
         #expect(await hardware.starts == 1)
         #expect(await hardware.stops == 1)
@@ -269,11 +273,11 @@ struct VideoBackendTests {
             try await backend.capturePhoto(CaptureRequest(lens: lens, preference: .bayerRAWWhereAvailable))
         }
         await backend.stopSession()
-        await #expect(throws: RecordingError.notRunning) { try await backend.startRecording() }
+        await #expect(throws: RecordingError.notRunning) { try await backend.startRecording(metadata: []) }
         // Back in Photo, nothing records.
         try await backend.startVideoSession(request)
         try await backend.startSession(CaptureRequest(lens: lens, preference: .bayerRAWWhereAvailable))
-        await #expect(throws: RecordingError.notRunning) { try await backend.startRecording() }
+        await #expect(throws: RecordingError.notRunning) { try await backend.startRecording(metadata: []) }
     }
 
     @Test func theHardwaresErrorsAreReported() async throws {
@@ -283,11 +287,11 @@ struct VideoBackendTests {
         await #expect(throws: CaptureError.configurationFailed) {
             try await refusing.startVideoSession(Self.request(lens, plan: plan))
         }
-        await #expect(throws: RecordingError.notRunning) { try await refusing.startRecording() }
+        await #expect(throws: RecordingError.notRunning) { try await refusing.startRecording(metadata: []) }
         let full = Self.backend(FakeVideoHardware(recordingError: .storageFull))
         _ = await full.deviceCapabilities()
         try await full.startVideoSession(Self.request(lens, plan: plan))
-        await #expect(throws: RecordingError.storageFull) { try await full.startRecording() }
+        await #expect(throws: RecordingError.storageFull) { try await full.startRecording(metadata: []) }
     }
 
     @Test func aLensOrPlanTheCameraDoesntHaveIsRefused() async throws {

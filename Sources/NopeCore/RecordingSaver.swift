@@ -9,66 +9,68 @@ public protocol MovieLibrary: Sendable {
     /// May ask for add-only Photos access the first time. Sets no location or date on the asset:
     /// what the file says is what the person chose.
     ///
-    /// - Parameter url: The movie's file, which the library moves when it succeeds.
+    /// - Parameters:
+    ///   - url: The movie's file, which the library moves when it succeeds.
+    ///   - fileName: The name Photos keeps for it, with its extension.
     /// - Throws: ``RecordingError/photosAccessDenied`` or ``RecordingError/saveFailed``.
-    func add(_ url: URL) async throws(RecordingError)
+    func add(_ url: URL, named fileName: String) async throws(RecordingError)
 }
 
-/// Checks each recording against its allowlist and adds it to Photos.
+/// Makes each recording hold only what the person's details allow, and adds it to Photos.
 ///
 /// Stability: stable since 1.3.
 ///
 /// Privacy rules it enforces (AGENTS.md):
 /// - **Fail closed.** The finished file is read back with the project's own reader
-///   (``MovieReader``). One with anything beyond what it needs to play is not saved.
-/// - **Photos never linger.** The recording's file is gone when ``save(_:plan:end:settings:)``
-///   returns or throws: moved into Photos, or deleted.
+///   (``MovieReader``). One with anything its ``MovieMetadataPlan`` doesn't allow is copied without
+///   it, and the copy is read back the same way. If that doesn't pass either, nothing is saved.
+/// - **Photos never linger.** The recording's file, and any copy, is gone when
+///   ``save(_:plan:end:settings:details:)`` returns or throws: moved into Photos, or deleted.
 ///
 /// ```swift
-/// model.video.saver = RecordingSaver(library: PhotoKitMovieLibrary(brand: .app))
+/// model.video.saver = RecordingSaver(
+///     library: PhotoKitMovieLibrary(brand: .app), rewriter: SystemMovieRewriter(brand: .app))
 /// ```
 public struct RecordingSaver: RecordingSaving {
     /// Where recordings go.
     private let library: any MovieLibrary
+    /// Checks each recording, and copies it when it has to.
+    private let preparer: MoviePreparer
 
     /// Creates a saver.
     ///
-    /// - Parameter library: Where recordings go.
-    public init(library: any MovieLibrary) {
+    /// - Parameters:
+    ///   - library: Where recordings go.
+    ///   - rewriter: Copies a recording without what isn't allowed and with its timecode, or `nil`
+    ///     to save only recordings that already pass, without a timecode.
+    public init(library: any MovieLibrary, rewriter: (any MovieRewriting)?) {
         self.library = library
+        preparer = MoviePreparer(rewriter: rewriter)
     }
 
-    /// Checks a recording, adds it to Photos and deletes what is left of its file.
+    /// Prepares a recording, adds it to Photos and deletes what is left of its file.
     ///
     /// - Parameters:
     ///   - movie: The recording.
-    ///   - plan: What was recorded: its codec is the only one the file may hold.
+    ///   - plan: What was recorded.
     ///   - end: Why it ended.
-    ///   - settings: The person's details and signing choices when the recording started. A
+    ///   - settings: The person's signing and naming choices when the recording started. A
     ///     recording isn't signed yet (docs/plans/1.3.0.md, group VK), so with signing on it is
     ///     saved unsigned and says so.
+    ///   - details: What the file may hold: its codec is the only one it may use.
     /// - Returns: What was saved.
     /// - Throws: ``RecordingError/metadataNotAllowed`` when the file didn't pass, or the library's
     ///   error.
-    public func save(_ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings)
-        async throws(RecordingError) -> SavedRecording
-    {
+    public func save(
+        _ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan
+    ) async throws(RecordingError) -> SavedRecording {
         defer { try? FileManager.default.removeItem(at: movie.url) }
-        guard Self.passes(movie.url, codec: plan.format.codec) else { throw .metadataNotAllowed }
-        try await library.add(movie.url)
+        let prepared = try await preparer.prepare(movie.url, plan: details)
+        defer { try? FileManager.default.removeItem(at: prepared.url) }
+        let name = ClipName.base(for: prepared.inventory, neutral: settings.neutralFileNames)
+        try await library.add(prepared.url, named: "\(name).mov")
         return SavedRecording(
-            duration: movie.duration, byteCount: movie.byteCount, plan: plan, end: end,
-            signature: settings.metadata.signsPhotos ? .failed : .off)
-    }
-
-    /// Whether a movie carries only what it needs to play.
-    ///
-    /// - Parameters:
-    ///   - url: The movie's file.
-    ///   - codec: The codec recorded.
-    /// - Returns: `false` for anything else, and for a file that can't be read.
-    static func passes(_ url: URL, codec: VideoFormat.Codec) -> Bool {
-        guard let file = try? MovieFile(url: url) else { return false }
-        return MovieAllowlist.playable(codec).violations(in: MovieInventory(reading: file)).isEmpty
+            duration: movie.duration, byteCount: Int64(prepared.byteCount), plan: plan, end: end,
+            signature: settings.metadata.signsPhotos ? .failed : .off, isMissingTimecode: !prepared.hasPlannedTimecode)
     }
 }

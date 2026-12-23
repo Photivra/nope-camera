@@ -25,10 +25,12 @@ public struct PhotoKitMovieLibrary: MovieLibrary {
 
     /// Asks for add-only access if it hasn't been asked yet, then moves a movie into the library.
     ///
-    /// - Parameter url: The movie's file.
+    /// - Parameters:
+    ///   - url: The movie's file.
+    ///   - fileName: The name Photos keeps for it.
     /// - Throws: `RecordingError.photosAccessDenied` without access, or
     ///   `RecordingError.saveFailed` if PhotoKit reports an error.
-    public func add(_ url: URL) async throws(RecordingError) {
+    public func add(_ url: URL, named fileName: String) async throws(RecordingError) {
         var status = PHPhotoLibrary.authorizationStatus(for: .addOnly)
         if status == .notDetermined {
             status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
@@ -38,6 +40,7 @@ public struct PhotoKitMovieLibrary: MovieLibrary {
             try await PHPhotoLibrary.shared().performChanges {
                 let options = PHAssetResourceCreationOptions()
                 options.shouldMoveFile = true
+                options.originalFilename = fileName
                 PHAssetCreationRequest.forAsset().addResource(with: .video, fileURL: url, options: options)
             }
         } catch {

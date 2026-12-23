@@ -3,7 +3,7 @@ import XCTest
 /// UI tests for When Sharing and Neutral File Names (issues #132 and #133;
 /// docs/design/release-1.1.md, 7.2 and section 8): the When Sharing row after Sign Each Photo
 /// with its value, the page's three choices and its footer; Neutral File Names under Date and
-/// Time on Details in Each Photo, off by default, with its explanation, and left as it is by
+/// Time on Details in Each File, off by default, with its explanation, and left as it is by
 /// Remove All Optional Details and by Factory Defaults; search for both. Each screen is audited,
 /// also in Night Mode, at the largest text size and right to left.
 extension NopeAppUITests {
@@ -50,14 +50,14 @@ extension NopeAppUITests {
         app.descendants(matching: .any).matching(identifier: "settings.whenSharing.\(choice)").firstMatch
     }
 
-    /// Opens Details in Each Photo and returns the Neutral File Names row, scrolled into view.
+    /// Opens Details in Each File and returns the Neutral File Names row, scrolled into view.
     @MainActor
     func openNeutralFileNamesRow(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         openSettingsScreen(app, file: file, line: line)
         settingsElement(app, "settings.details").tap()
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5), file: file, line: line)
+        XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5), file: file, line: line)
         let row = settingsElement(app, "settings.details.neutralFileNames")
-        XCTAssertTrue(row.exists && row.isHittable, "Neutral File Names is on Details in Each Photo", file: file, line: line)
+        XCTAssertTrue(row.exists && row.isHittable, "Neutral File Names is on Details in Each File", file: file, line: line)
         return row
     }
 
@@ -143,9 +143,9 @@ extension NopeAppUITests {
         }
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
 
-        // Choosing Neutral File Names opens Details in Each Photo at the switch.
+        // Choosing Neutral File Names opens Details in Each File at the switch.
         app.buttons["settings.search.settings.details.neutralFileNames"].tap()
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5))
         let neutral = app.descendants(matching: .any).matching(identifier: "settings.details.neutralFileNames").firstMatch
         XCTAssertTrue(neutral.appears(timeout: 5))
         settle()
