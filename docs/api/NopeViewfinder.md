@@ -95,6 +95,28 @@ Viewfinder(source: model.previewSource)
 - Parameter table: The table, or `nil` for none.
 - Returns: The view with the table set for its viewfinders.
 
+## `CameraPreviewView/viewfinderColorTable(_:input:)`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@MainActor func viewfinderColorTable(_ table: ColorLookupTable?, input: ViewfinderTableInput) -> some View
+
+```
+
+Draws the live picture through a color lookup table, as ``viewfinderColorTable(_:)`` does,
+with a choice of what the table reads (issue #393).
+
+```swift
+Viewfinder(source: model.previewSource)
+    .viewfinderColorTable(logTable, input: .recordedSignal)
+```
+
+- Parameters:
+  - table: The table, or `nil` for none.
+  - input: What the table reads.
+- Returns: The view with the table set for its viewfinders.
+
 ## `EnvironmentValues/viewfinderColorTable`
 
 internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
@@ -105,6 +127,17 @@ var viewfinderColorTable: ColorLookupTable? { get set }
 
 The color table the viewfinder draws the live picture through, or `nil` for the preview
 layer as it is. Set it with ``SwiftUICore/View/viewfinderColorTable(_:)``.
+
+## `EnvironmentValues/viewfinderColorTableInput`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+var viewfinderColorTableInput: ViewfinderTableInput { get set }
+```
+
+What the color table reads. Set it with
+``SwiftUICore/View/viewfinderColorTable(_:input:)``.
 
 ## `PreviewFrameSource`
 
@@ -155,12 +188,12 @@ internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
 
 The color table to draw the live picture through, or `nil`.
 
-## `PreviewHost/init(source:colorTable:)`
+## `PreviewHost/init(source:colorTable:tableInput:)`
 
 internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
 
 ```swift
-@MainActor init(source: CaptureSessionPreviewSource, colorTable: ColorLookupTable?)
+@MainActor init(source: CaptureSessionPreviewSource, colorTable: ColorLookupTable?, tableInput: ViewfinderTableInput = .displayedColor)
 ```
 
 Creates a host for a preview handle.
@@ -168,6 +201,7 @@ Creates a host for a preview handle.
 - Parameters:
   - source: The preview handle whose session to show.
   - colorTable: The color table to draw the live picture through, or `nil`.
+  - tableInput: What the color table reads.
 
 ## `PreviewHost/makeUIView(context:)`
 
@@ -191,6 +225,16 @@ internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
 ```
 
 The preview handle whose session to show.
+
+## `PreviewHost/tableInput`
+
+internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
+
+```swift
+@MainActor let tableInput: ViewfinderTableInput
+```
+
+What the color table reads.
 
 ## `PreviewHost/updateUIView(_:context:)`
 
@@ -236,6 +280,28 @@ Viewfinder(source: model.previewSource)
 ```
 
 - Parameter table: The table, or `nil` for none.
+- Returns: The view with the table set for its viewfinders.
+
+## `PreviewHost/viewfinderColorTable(_:input:)`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@MainActor func viewfinderColorTable(_ table: ColorLookupTable?, input: ViewfinderTableInput) -> some View
+
+```
+
+Draws the live picture through a color lookup table, as ``viewfinderColorTable(_:)`` does,
+with a choice of what the table reads (issue #393).
+
+```swift
+Viewfinder(source: model.previewSource)
+    .viewfinderColorTable(logTable, input: .recordedSignal)
+```
+
+- Parameters:
+  - table: The table, or `nil` for none.
+  - input: What the table reads.
 - Returns: The view with the table set for its viewfinders.
 
 ## `PreviewHostView`
@@ -347,6 +413,21 @@ Makes the table mode's view and switch for a preview handle.
 - Parameter source: The preview handle.
 - Returns: The view and the mode, or `nil` on a device without Metal.
 
+## `PreviewHostView/setTable(_:input:)`
+
+internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
+
+```swift
+@MainActor func setTable(_ table: ColorLookupTable?, input: ViewfinderTableInput)
+```
+
+Sets the color table and what it reads together, so no frame is drawn through a table with
+another table's input.
+
+- Parameters:
+  - table: The table, or `nil` for the preview layer.
+  - input: What the table reads.
+
 ## `PreviewHostView/source`
 
 internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
@@ -356,6 +437,16 @@ internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
 ```
 
 The preview handle whose layer to show.
+
+## `PreviewHostView/tableInput`
+
+internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
+
+```swift
+@MainActor var tableInput: ViewfinderTableInput { get }
+```
+
+What the color table reads. Set it with ``setTable(_:input:)``.
 
 ## `PreviewHostView/tableMode`
 
@@ -548,12 +639,12 @@ analysis rounds it; the rotation coordinator gives only quarter turns
 - Parameter angle: The clockwise angle, in degrees.
 - Returns: The EXIF orientation value.
 
-## `TableFrameGeometry/image(for:cube:area:)`
+## `TableFrameGeometry/image(for:cube:input:area:)`
 
 internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
 
 ```swift
-static func image(for frame: PreviewFrame, cube: (size: Int, data: Data), area: CGSize) -> CIImage
+static func image(for frame: PreviewFrame, cube: (size: Int, data: Data), input: ViewfinderTableInput = .displayedColor, area: CGSize) -> CIImage
 ```
 
 The picture to draw for a frame: turned and mirrored as the viewfinder shows it, through
@@ -562,8 +653,26 @@ the table, fitted into the drawing area over black.
 - Parameters:
   - frame: The frame.
   - cube: The table's size and Core Image data (``TableCubeData``).
+  - input: What the table reads.
   - area: The drawing area's size, in pixels.
 - Returns: The picture, with the drawing area as its extent.
+
+## `TableFrameGeometry/looked(_:cube:input:)`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+static func looked(_ picture: CIImage, cube: (size: Int, data: Data), input: ViewfinderTableInput) -> CIImage?
+```
+
+A picture through a table.
+
+- Parameters:
+  - picture: The picture, read for the same input (``picture(of:input:)``).
+  - cube: The table's size and Core Image data (``TableCubeData``).
+  - input: What the table reads.
+- Returns: The picture, in Core Image's working color space, or `nil` when Core Image
+  can't make it.
 
 ## `TableFrameGeometry/mirroredOrientation`
 
@@ -574,6 +683,21 @@ static let mirroredOrientation: Int32
 ```
 
 The EXIF orientation that mirrors left to right: 2.
+
+## `TableFrameGeometry/picture(of:input:)`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+static func picture(of pixelBuffer: CVPixelBuffer, input: ViewfinderTableInput) -> CIImage
+```
+
+A frame as Core Image reads it for a table.
+
+- Parameters:
+  - pixelBuffer: The frame's pixels.
+  - input: What the table reads.
+- Returns: The picture, in the sensor's orientation.
 
 ## `TableFrameRate`
 
@@ -656,17 +780,19 @@ Draws a frame, if one is due. Called on the video queue.
 
 - Parameter frame: The frame.
 
-## `TableFrameReceiving/setTable(_:)`
+## `TableFrameReceiving/setTable(_:input:)`
 
 internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
 
 ```swift
-func setTable(_ table: ColorLookupTable?)
+func setTable(_ table: ColorLookupTable?, input: ViewfinderTableInput)
 ```
 
 Uses a new table, or none.
 
-- Parameter table: The table.
+- Parameters:
+  - table: The table.
+  - input: What the table reads.
 
 ## `TableFrameRenderer`
 
@@ -743,17 +869,19 @@ Follows the drawing area's size. Called on the main thread.
 
 - Parameter size: The size, in pixels.
 
-## `TableFrameRenderer/setTable(_:)`
+## `TableFrameRenderer/setTable(_:input:)`
 
 internal, declared in `Sources/NopeViewfinder/TableFrameRenderer.swift`
 
 ```swift
-func setTable(_ table: ColorLookupTable?)
+func setTable(_ table: ColorLookupTable?, input: ViewfinderTableInput)
 ```
 
 Uses a new table, or none. Called on the main thread.
 
-- Parameter table: The table.
+- Parameters:
+  - table: The table.
+  - input: What the table reads.
 
 ## `TableFrameView`
 
@@ -837,6 +965,16 @@ Creates the mode, off.
   - source: The preview handle whose frames to draw.
   - receiver: What draws the frames.
 
+## `TableMode/input`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@MainActor var input: ViewfinderTableInput { get }
+```
+
+What the table reads.
+
 ## `TableMode/isActive`
 
 internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
@@ -867,18 +1005,19 @@ internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
 
 The table in use, or `nil`.
 
-## `TableMode/update(table:isOnScreen:)`
+## `TableMode/update(table:input:isOnScreen:)`
 
 internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
 
 ```swift
-@discardableResult @MainActor func update(table: ColorLookupTable?, isOnScreen: Bool) -> Bool
+@discardableResult @MainActor func update(table: ColorLookupTable?, input: ViewfinderTableInput = .displayedColor, isOnScreen: Bool) -> Bool
 ```
 
 Follows the viewfinder's table and whether it is on screen.
 
 - Parameters:
   - table: The table set on the viewfinder, or `nil`.
+  - input: What the table reads.
   - isOnScreen: Whether the viewfinder is on screen.
 - Returns: Whether the mode is on afterwards.
 
@@ -912,6 +1051,28 @@ Viewfinder(source: model.previewSource)
 ```
 
 - Parameter table: The table, or `nil` for none.
+- Returns: The view with the table set for its viewfinders.
+
+## `View/viewfinderColorTable(_:input:)`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@MainActor func viewfinderColorTable(_ table: ColorLookupTable?, input: ViewfinderTableInput) -> some View
+
+```
+
+Draws the live picture through a color lookup table, as ``viewfinderColorTable(_:)`` does,
+with a choice of what the table reads (issue #393).
+
+```swift
+Viewfinder(source: model.previewSource)
+    .viewfinderColorTable(logTable, input: .recordedSignal)
+```
+
+- Parameters:
+  - table: The table, or `nil` for none.
+  - input: What the table reads.
 - Returns: The view with the table set for its viewfinders.
 
 ## `Viewfinder`
@@ -1051,6 +1212,28 @@ Viewfinder(source: model.previewSource)
 - Parameter table: The table, or `nil` for none.
 - Returns: The view with the table set for its viewfinders.
 
+## `Viewfinder/viewfinderColorTable(_:input:)`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@MainActor func viewfinderColorTable(_ table: ColorLookupTable?, input: ViewfinderTableInput) -> some View
+
+```
+
+Draws the live picture through a color lookup table, as ``viewfinderColorTable(_:)`` does,
+with a choice of what the table reads (issue #393).
+
+```swift
+Viewfinder(source: model.previewSource)
+    .viewfinderColorTable(logTable, input: .recordedSignal)
+```
+
+- Parameters:
+  - table: The table, or `nil` for none.
+  - input: What the table reads.
+- Returns: The view with the table set for its viewfinders.
+
 ## `ViewfinderPlaceholder`
 
 public, declared in `Sources/NopeViewfinder/Viewfinder.swift`
@@ -1129,3 +1312,65 @@ Viewfinder(source: model.previewSource)
 
 - Parameter table: The table, or `nil` for none.
 - Returns: The view with the table set for its viewfinders.
+
+## `ViewfinderPlaceholder/viewfinderColorTable(_:input:)`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@MainActor func viewfinderColorTable(_ table: ColorLookupTable?, input: ViewfinderTableInput) -> some View
+
+```
+
+Draws the live picture through a color lookup table, as ``viewfinderColorTable(_:)`` does,
+with a choice of what the table reads (issue #393).
+
+```swift
+Viewfinder(source: model.previewSource)
+    .viewfinderColorTable(logTable, input: .recordedSignal)
+```
+
+- Parameters:
+  - table: The table, or `nil` for none.
+  - input: What the table reads.
+- Returns: The view with the table set for its viewfinders.
+
+## `ViewfinderTableInput`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+Conforms to: `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum ViewfinderTableInput
+```
+
+What a viewfinder's color table reads from the live picture.
+
+Stability: stable since 1.3.
+
+## `ViewfinderTableInput/displayedColor`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+case displayedColor
+```
+
+The color the viewfinder would show, sRGB-encoded: for a table made for ordinary pictures.
+
+## `ViewfinderTableInput/recordedSignal`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+case recordedSignal
+```
+
+The values the camera records, with no color conversion before the table: for a table made
+for log video, which reads the log signal itself. The table's output is drawn as Rec. 709
+video.
+
+**Assumptions,** to be checked on a device (docs/plans/1.3.0.md, VS2 and VS13): while the
+camera records Log, its live frames hold the log signal too; and the table was made for
+Rec. 709 output, which the file doesn't say.
