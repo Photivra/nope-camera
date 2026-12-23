@@ -36,15 +36,15 @@ enum ShortcutDialog {
         case .timerFinishedWithoutPhoto:
             LocalizedStringResource(
                 "The timer finished, but the photo couldn't be taken. No photo was taken.", table: "Honesty",
-                comment: "Siri's answer when the self-timer reached zero but nope. couldn't take the photo then, for example because a photo was still being saved or the compare view was open. Not a canceled timer. Draft for the Honesty review. Must not claim more than the English: no photo was taken.")
+                comment: "Siri's answer when the self-timer reached zero but nope. couldn't take the photo then, for example because a photo was still being saved or the compare view was open. Not a canceled timer. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English: no photo was taken.")
         case .photoNotConfirmed:
             LocalizedStringResource(
                 "nope. didn't finish taking the photo in time. Open nope. to see whether it was saved.", table: "Honesty",
-                comment: "Siri's answer when it stopped waiting for the photo after a time limit, before the photo was taken and saved. The photo may still be saved; nope.'s camera screen shows it. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera. Draft for the Honesty review. Must not claim more than the English: it doesn't say whether a photo was taken or saved.")
+                comment: "Siri's answer when it stopped waiting for the photo after a time limit, before the photo was taken and saved. The photo may still be saved; nope.'s camera screen shows it. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English: it doesn't say whether a photo was taken or saved.")
         case .timerStarted(let seconds):
             LocalizedStringResource(
                 "Timer started, \(seconds) seconds. nope. shows the result.", table: "Honesty",
-                comment: "Siri's answer when a photo was asked for with a delay longer than Siri waits: the self-timer started, and nope. takes the photo when it ends and shows the result on its camera screen. The number is the delay in seconds, more than 10. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Draft for the Honesty review. Must not claim more than the English: it doesn't say a photo was taken.")
+                comment: "Siri's answer when a photo was asked for with a delay longer than Siri waits: the self-timer started, and nope. takes the photo when it ends and shows the result on its camera screen. The number is the delay in seconds, more than 10. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English: it doesn't say a photo was taken.")
         case .busy:
             LocalizedStringResource(
                 "nope. is already taking a photo.",

@@ -46,12 +46,12 @@ enum ShareText {
 
     /// "Share Without Optional Details", the first option of the step (string 31).
     static var withoutOptionalDetails: Text {
-        Text("Share Without Optional Details", tableName: "Honesty", bundle: .module, comment: "First option of the share step: share a copy with the optional details removed (issue #132, string 31). \"Optional details\" are the details people choose on the Details in Each File page; use the same words. Draft for the string review.")
+        Text("Share Without Optional Details", tableName: "Honesty", bundle: .module, comment: "First option of the share step: share a copy with the optional details removed (issue #132, string 31). \"Optional details\" are the details people choose on the Details in Each File page; use the same words. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// What the first option shares (string 31).
     static var withoutOptionalDetailsExplanation: Text {
-        Text("A copy with the optional details removed. It has no date and no signature.", tableName: "Honesty", bundle: .module, comment: "Under Share Without Optional Details in the share step (issue #132, string 31). Must not claim more than the English: the copy has no date and no signature. Draft for the Honesty review.")
+        Text("A copy with the optional details removed. It has no date and no signature.", tableName: "Honesty", bundle: .module, comment: "Under Share Without Optional Details in the share step (issue #132, string 31). Must not claim more than the English: the copy has no date and no signature. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// "As Saved", the second option of the step (string 102's name).
@@ -61,12 +61,12 @@ enum ShareText {
 
     /// What the second option shares (string 31).
     static var asSavedExplanation: Text {
-        Text("Every detail in the file, and its signature.", tableName: "Honesty", bundle: .module, comment: "Under As Saved in the share step (issue #132, string 31): the file is shared as it is. Draft for the Honesty review.")
+        Text("Every detail in the file, and its signature.", tableName: "Honesty", bundle: .module, comment: "Under As Saved in the share step (issue #132, string 31): the file is shared as it is. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// The note under the choices and on the summary (string 105).
     static var note: Text {
-        Text("The app or place you send it to keeps its own copy. The photo in Photos is not changed.", tableName: "Honesty", bundle: .module, comment: "Note in the share step and the summary (issue #132, string 105). Photos is the system photo library app. Draft for the Honesty review.")
+        Text("The app or place you send it to keeps its own copy. The photo in Photos is not changed.", tableName: "Honesty", bundle: .module, comment: "Note in the share step and the summary (issue #132, string 105). Photos is the system photo library app. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// "File name", the row's title (string 51).
@@ -76,7 +76,7 @@ enum ShareText {
 
     /// The note under the file name (string 51).
     static var fileNameNote: Text {
-        Text("The name holds the date and time only when the file itself holds them.", tableName: "Honesty", bundle: .module, comment: "Note under the file name in the share step and the summary (issues #132 and #133, string 51). Must not claim more than the English. Draft for the Honesty review.")
+        Text("The name holds the date and time only when the file itself holds them.", tableName: "Honesty", bundle: .module, comment: "Note under the file name in the share step and the summary (issues #132 and #133, string 51). Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// The file name row's VoiceOver label (string 242): a random name read letter by letter is
@@ -128,7 +128,7 @@ enum ShareText {
 
     /// Why the copy isn't signed (string 32), when the saved file was.
     static var notSigned: Text {
-        Text("The copy is not signed: a signature does not survive a change to the file.", tableName: "Honesty", bundle: .module, comment: "Under the summary's Signature row when the saved file was signed (issue #132, string 32). Must not claim more than the English. Draft for the Honesty review.")
+        Text("The copy is not signed: a signature does not survive a change to the file.", tableName: "Honesty", bundle: .module, comment: "Under the summary's Signature row when the saved file was signed (issue #132, string 32). Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// "What Stays in the File" (string 109).
@@ -138,7 +138,7 @@ enum ShareText {
 
     /// What stays (string 33).
     static var whatStaysBody: Text {
-        Text("Color and size data that the file needs to open can point to the phone model, and possibly to the individual phone. Every camera sensor also leaves a faint, unique noise pattern in the picture. With enough of your photos, forensic tools can match them to the same camera. No app can fully remove it. The picture itself is not changed.", tableName: "Honesty", bundle: .module, comment: "Summary, under What Stays in the File (issue #132, string 33). The sensor sentences are the Honesty screen's wording of the same claim; translate them the same way. Must not claim more than the English. Draft for the Honesty review.")
+        Text("Color and size data that the file needs to open can point to the phone model, and possibly to the individual phone. Every camera sensor also leaves a faint, unique noise pattern in the picture. With enough of your photos, forensic tools can match them to the same camera. No app can fully remove it. The picture itself is not changed.", tableName: "Honesty", bundle: .module, comment: "Summary, under What Stays in the File (issue #132, string 33). The sensor sentences are the Honesty screen's wording of the same claim; translate them the same way. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// "Making the copy…" (string 239).
@@ -157,7 +157,7 @@ enum ShareText {
         String(
             localized: "Photivra Nope Camera no longer holds this photo's file. Share it from Photos; When Sharing does not apply there.",
             table: "Honesty", bundle: .module,
-            comment: "Note line on the photo in the Last Photo viewer while Share… is dimmed, and Share…'s VoiceOver hint (issue #132, string 106). Photos is the system photo library app; When Sharing is the setting's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review.")
+            comment: "Note line on the photo in the Last Photo viewer while Share… is dimmed, and Share…'s VoiceOver hint (issue #132, string 106). Photos is the system photo library app; When Sharing is the setting's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// Why Share… is unavailable (string 106), as a text.

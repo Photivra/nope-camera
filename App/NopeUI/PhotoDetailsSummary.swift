@@ -195,8 +195,8 @@ struct PhotoSummaryCard: View {
         }
         return Row(
             id: .kind, symbol: NoticeSeverity.warning.systemImage, tone: .warning,
-            title: String(localized: "Processed by this iPhone", table: "Honesty", bundle: .module, comment: "Summary row in the photo details: the phone's camera processed this photo, because the lens can't save RAW. Shown with a warning symbol. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft wording for the Honesty review."),
-            detail: String(localized: "This lens can't save RAW", table: "Honesty", bundle: .module, comment: "Second line of the summary row Processed by this iPhone in the photo details: why the photo was processed. RAW is a file format name. Draft wording for the Honesty review."))
+            title: String(localized: "Processed by this iPhone", table: "Honesty", bundle: .module, comment: "Summary row in the photo details: the phone's camera processed this photo, because the lens can't save RAW. Shown with a warning symbol. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0."),
+            detail: String(localized: "This lens can't save RAW", table: "Honesty", bundle: .module, comment: "Second line of the summary row Processed by this iPhone in the photo details: why the photo was processed. RAW is a file format name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0."))
     }
 
     /// The signature: Signed; or Not signed with the reason, a warning unless signing is off by
@@ -208,7 +208,7 @@ struct PhotoSummaryCard: View {
         let symbol = PhotoDetailsSections.signatureSymbol(signature)
         let notSigned = String(
             localized: "Summary row: Not signed", defaultValue: "Not signed", table: "Honesty", bundle: .module,
-            comment: "Summary row in the photo details: the photo has no Content Credentials signature. A second line says why. Honesty wording: never imply the photo is signed. Draft wording for the Honesty review.")
+            comment: "Summary row in the photo details: the photo has no Content Credentials signature. A second line says why. Honesty wording: never imply the photo is signed. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         let reason: String
         switch signature {
         case .signed:
@@ -216,18 +216,18 @@ struct PhotoSummaryCard: View {
                 id: .signature, symbol: symbol, tone: .fact,
                 title: String(
                     localized: "Summary row: Signed", defaultValue: "Signed", table: "Honesty", bundle: .module,
-                    comment: "Summary row in the photo details, with a seal: every file of the photo has a Content Credentials signature. Draft wording for the Honesty review."),
+                    comment: "Summary row in the photo details, with a seal: every file of the photo has a Content Credentials signature. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0."),
                 detail: nil)
         case .unsigned(.turnedOff):
             return Row(
                 id: .signature, symbol: symbol, tone: .plain, title: notSigned,
-                detail: String(localized: "Signing is off in Settings", table: "Honesty", bundle: .module, comment: "Second line of the summary row Not signed in the photo details: the person turned the Sign Each File setting off. Not a warning. Draft wording for the Honesty review."))
+                detail: String(localized: "Signing is off in Settings", table: "Honesty", bundle: .module, comment: "Second line of the summary row Not signed in the photo details: the person turned the Sign Each File setting off. Not a warning. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0."))
         case .unsigned(.failed):
-            reason = String(localized: "The signature couldn't be made", table: "Honesty", bundle: .module, comment: "Second line of the summary row Not signed in the photo details: signing was on, but creating the Content Credentials signature failed, so the photo was saved without one. Shown as a warning. Draft wording for the Honesty review.")
+            reason = String(localized: "The signature couldn't be made", table: "Honesty", bundle: .module, comment: "Second line of the summary row Not signed in the photo details: signing was on, but creating the Content Credentials signature failed, so the photo was saved without one. Shown as a warning. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         case .unsigned(.unavailable):
-            reason = String(localized: "This version of the app can't sign photos", table: "Honesty", bundle: .module, comment: "Second line of the summary row Not signed in the photo details: signing was on, but this build of the app has no signer. Shown as a warning. Draft wording for the Honesty review.")
+            reason = String(localized: "This version of the app can't sign photos", table: "Honesty", bundle: .module, comment: "Second line of the summary row Not signed in the photo details: signing was on, but this build of the app has no signer. Shown as a warning. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         case .unsigned(.signedFileFailedCheck):
-            reason = String(localized: "The signed file didn't pass the check", table: "Honesty", bundle: .module, comment: "Second line of the summary row Not signed in the photo details: a signed file failed the app's read-back check, so the unsigned file, which passed, was saved instead. Shown as a warning. Draft wording for the Honesty review.")
+            reason = String(localized: "The signed file didn't pass the check", table: "Honesty", bundle: .module, comment: "Second line of the summary row Not signed in the photo details: a signed file failed the app's read-back check, so the unsigned file, which passed, was saved instead. Shown as a warning. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         }
         return Row(id: .signature, symbol: symbol, tone: .warning, title: notSigned, detail: reason)
     }
@@ -239,8 +239,8 @@ struct PhotoSummaryCard: View {
     static func detailsRow(_ count: Int) -> Row {
         let title =
             count == 0
-            ? String(localized: "No optional details in the files", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: the saved files hold none of the optional details (date, camera, lens and so on). Draft wording for the Honesty review.")
-            : String(localized: "\(count) optional details in the files", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: how many of the optional details (date, camera, lens and so on) the saved files hold. The location is not counted: it has its own line. Draft wording for the Honesty review.")
+            ? String(localized: "No optional details in the files", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: the saved files hold none of the optional details (date, camera, lens and so on). Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
+            : String(localized: "\(count) optional details in the files", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: how many of the optional details (date, camera, lens and so on) the saved files hold. The location is not counted: it has its own line. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         return Row(id: .details, symbol: "list.bullet", tone: .plain, title: title, detail: nil)
     }
 
@@ -252,11 +252,11 @@ struct PhotoSummaryCard: View {
         holdsLocation
             ? Row(
                 id: .location, symbol: NoticeSeverity.warning.systemImage, tone: .warning,
-                title: String(localized: "Location is in the files", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: the saved files hold the location where the photo was taken (GPS). Shown with a warning symbol. Draft wording for the Honesty review."),
+                title: String(localized: "Location is in the files", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: the saved files hold the location where the photo was taken (GPS). Shown with a warning symbol. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0."),
                 detail: nil)
             : Row(
                 id: .location, symbol: "location.slash", tone: .plain,
-                title: String(localized: "No location in the files", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: the saved files hold no location. Draft wording for the Honesty review."),
+                title: String(localized: "No location in the files", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: the saved files hold no location. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0."),
                 detail: nil)
     }
 
@@ -273,11 +273,11 @@ struct PhotoSummaryCard: View {
         let names = copies.map { FormatsSettingsView.name(of: $0.format) }.formatted(.list(type: .and))
         switch copies.count {
         case 0:
-            return String(localized: "RAW: one frame of sensor data", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: the photo is a RAW file, one frame of the sensor's data. It must not be read as 'no processing': it says only what the file is. RAW is a file format name. Draft wording for the Honesty review.")
+            return String(localized: "RAW: one frame of sensor data", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: the photo is a RAW file, one frame of the sensor's data. It must not be read as 'no processing': it says only what the file is. RAW is a file format name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         case 1:
-            return String(localized: "RAW: one frame of sensor data, and a \(names) copy developed by Photivra Nope Camera", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: a RAW file, one frame of the sensor's data, and one copy (the placeholder is its format, such as HEIF) that the app developed from it. RAW is a file format name. Draft wording for the Honesty review.")
+            return String(localized: "RAW: one frame of sensor data, and a \(names) copy developed by Photivra Nope Camera", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: a RAW file, one frame of the sensor's data, and one copy (the placeholder is its format, such as HEIF) that the app developed from it. RAW is a file format name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         default:
-            return String(localized: "RAW: one frame of sensor data, and \(names) copies developed by Photivra Nope Camera", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: a RAW file, one frame of the sensor's data, and copies (the placeholder lists their formats, such as HEIF and JPEG) that the app developed from it. RAW is a file format name. Draft wording for the Honesty review.")
+            return String(localized: "RAW: one frame of sensor data, and \(names) copies developed by Photivra Nope Camera", table: "Honesty", bundle: .module, comment: "Summary line in the photo details: a RAW file, one frame of the sensor's data, and copies (the placeholder lists their formats, such as HEIF and JPEG) that the app developed from it. RAW is a file format name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         }
     }
 
@@ -435,11 +435,11 @@ enum PhotoDetailsText {
 
     /// "Not in the files", the note under a value the files don't hold.
     static var notInFiles: Text {
-        Text("Not in the files", tableName: "Honesty", bundle: .module, comment: "In the photo details, under a value the saved files don't hold: it is what the camera reported or the lens that was selected, kept by the app in memory. Must stay true if those values stop being kept. Draft wording for the Honesty review.")
+        Text("Not in the files", tableName: "Honesty", bundle: .module, comment: "In the photo details, under a value the saved files don't hold: it is what the camera reported or the lens that was selected, kept by the app in memory. Must stay true if those values stop being kept. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// "As written in the files.", the footer of the Exposure and Lens and Camera groups.
     static var asWritten: Text {
-        Text("As written in the files.", tableName: "Honesty", bundle: .module, comment: "Footer of the Exposure and the Lens and Camera groups in the photo details: the values are exactly what the saved files hold. Draft wording for the Honesty review.")
+        Text("As written in the files.", tableName: "Honesty", bundle: .module, comment: "Footer of the Exposure and the Lens and Camera groups in the photo details: the values are exactly what the saved files hold. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 }

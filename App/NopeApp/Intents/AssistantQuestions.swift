@@ -335,13 +335,13 @@ enum AssistantQuestions {
             return AssistantQuestion(
                 question: LocalizedStringResource(
                     "Apply Factory Defaults? Privacy settings stay as they are.", table: "Honesty",
-                    comment: "Question Siri asks before nope. applies Factory Defaults through Siri or Shortcuts, which leaves every Privacy setting as it is. Factory Defaults and Privacy are names in nope.'s Settings. Draft for the Honesty review. Must not claim more than the English."),
+                    comment: "Question Siri asks before nope. applies Factory Defaults through Siri or Shortcuts, which leaves every Privacy setting as it is. Factory Defaults and Privacy are names in nope.'s Settings. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English."),
                 button: LocalizedStringResource("Apply", comment: "Button of the question Siri asks before nope. applies Factory Defaults."))
         }
         return AssistantQuestion(
             question: LocalizedStringResource(
                 "Apply the preset “\(name)”? Its privacy settings are not applied.", table: "Honesty",
-                comment: "Question Siri asks before nope. applies a saved preset through Siri or Shortcuts, which leaves every Privacy setting as it is. The placeholder is the preset's name, in the language's quotation marks. Draft for the Honesty review. Must not claim more than the English."),
+                comment: "Question Siri asks before nope. applies a saved preset through Siri or Shortcuts, which leaves every Privacy setting as it is. The placeholder is the preset's name, in the language's quotation marks. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English."),
             button: LocalizedStringResource(
                 "Apply Preset", comment: "The name of nope.'s action that applies a settings preset (Factory Defaults or one the person saved), in the Shortcuts app."))
     }

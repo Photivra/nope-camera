@@ -220,9 +220,9 @@ struct AboutScreen: View {
             }
             Section {
                 Link(destination: Self.privacyPolicyURL) {
-                    Text("Privacy Policy", tableName: "Honesty", bundle: .module, comment: "Row on the About screen that opens the privacy policy in the browser. Draft for the Honesty review.")
+                    Text("Privacy Policy", tableName: "Honesty", bundle: .module, comment: "Row on the About screen that opens the privacy policy in the browser. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
                 }
-                .accessibilityHint(Text("Opens in your browser.", tableName: "Honesty", bundle: .module, comment: "Footer under the Privacy Policy row on the About screen, and the row's VoiceOver hint: the policy opens in the browser, not in the app. Draft for the Honesty review."))
+                .accessibilityHint(Text("Opens in your browser.", tableName: "Honesty", bundle: .module, comment: "Footer under the Privacy Policy row on the About screen, and the row's VoiceOver hint: the policy opens in the browser, not in the app. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0."))
                 .accessibilityValue(Text(verbatim: Self.privacyPolicyAddress))
                 // A link, not a button, for VoiceOver: the iOS 26.5 Simulator reports a `Link` in
                 // a `Form` as a button unless the button trait is removed; the same on the other
@@ -230,7 +230,7 @@ struct AboutScreen: View {
                 .accessibilityAddTraits(.isLink)
                 .accessibilityRemoveTraits(.isButton)
             } footer: {
-                Text("Opens in your browser.", tableName: "Honesty", bundle: .module, comment: "Footer under the Privacy Policy row on the About screen, and the row's VoiceOver hint: the policy opens in the browser, not in the app. Draft for the Honesty review.")
+                Text("Opens in your browser.", tableName: "Honesty", bundle: .module, comment: "Footer under the Privacy Policy row on the About screen, and the row's VoiceOver hint: the policy opens in the browser, not in the app. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
             }
             Section {
                 Link(destination: Self.sourceURL) {
@@ -330,7 +330,7 @@ struct AboutScreen: View {
             Link(destination: Self.issuesURL) {
                 Text(SettingsText.reportProblem)
             }
-            .accessibilityHint(Text("Opens in your browser.", tableName: "Honesty", bundle: .module, comment: "Footer under the Privacy Policy row on the About screen, and the row's VoiceOver hint: the policy opens in the browser, not in the app. Draft for the Honesty review."))
+            .accessibilityHint(Text("Opens in your browser.", tableName: "Honesty", bundle: .module, comment: "Footer under the Privacy Policy row on the About screen, and the row's VoiceOver hint: the policy opens in the browser, not in the app. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0."))
             .accessibilityValue(Text(verbatim: Self.issuesValue))
             .accessibilityAddTraits(.isLink)
             .accessibilityRemoveTraits(.isButton)
@@ -535,7 +535,7 @@ struct AboutScreen: View {
             }
             .accessibilityLabel(Text(Self.commitTitle))
             .accessibilityValue(commitSpokenValue(short: short))
-            .accessibilityHint(Text("Opens in your browser.", tableName: "Honesty", bundle: .module, comment: "Footer under the Privacy Policy row on the About screen, and the row's VoiceOver hint: the policy opens in the browser, not in the app. Draft for the Honesty review."))
+            .accessibilityHint(Text("Opens in your browser.", tableName: "Honesty", bundle: .module, comment: "Footer under the Privacy Policy row on the About screen, and the row's VoiceOver hint: the policy opens in the browser, not in the app. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0."))
             .accessibilityInputLabels([Text(Self.commitTitle)])
             .accessibilityAddTraits(.isLink)
             .accessibilityRemoveTraits(.isButton)

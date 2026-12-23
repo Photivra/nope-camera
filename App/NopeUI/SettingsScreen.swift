@@ -478,7 +478,7 @@ public struct SettingsScreen: View {
                 title: Text(SettingsText.mirrorFrontCamera),
                 explanation: Text(
                     "Saves front camera photos mirrored, as the viewfinder shows them.", tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Mirror Front Camera switch: when on, front camera photos are saved mirrored, as the viewfinder shows them. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release."))
+                    comment: "Explains the Mirror Front Camera switch: when on, front camera photos are saved mirrored, as the viewfinder shows them. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release."))
             .settingsRow(.mirrorFrontCamera, learnMore: nil)
         case .distortionCorrection:
             ExplainedToggle(
@@ -658,7 +658,7 @@ public struct SettingsScreen: View {
                 title: Text(SettingsText.showProcessedMarker),
                 explanation: Text(
                     "Shows Processed on the camera when a lens can't save RAW.", tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Show Processed Marker switch. \"Processed\" is the marker's text on the camera; use the same word as its translation. RAW is a file format name. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release."))
+                    comment: "Explains the Show Processed Marker switch. \"Processed\" is the marker's text on the camera; use the same word as its translation. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release."))
             .settingsRow(.showProcessedMarker)
         case .showSteadyHint:
             ExplainedToggle(
@@ -675,7 +675,7 @@ public struct SettingsScreen: View {
                 explanation: Text(
                     "Red on black, to keep your eyes used to the dark. Night Mode doesn't change the screen's brightness.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Night Mode switch. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English: Keep Screen On and interval shooting may dim the screen, Night Mode doesn't. Draft wording for the Honesty review (issue #97). Honesty wording: a fluent speaker must review every translation before release."))
+                    comment: "Explains the Night Mode switch. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English: Keep Screen On and interval shooting may dim the screen, Night Mode doesn't. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release."))
             .settingsRow(.nightMode)
         case .keepNightModeAfterAstro:
             ExplainedToggle(
@@ -694,7 +694,7 @@ public struct SettingsScreen: View {
                 explanation: Text(
                     "In Night Mode, shows the live picture in red too. Only the screen changes; photos keep their colors.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release."))
+                    comment: "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release."))
             .settingsRow(.redViewfinder, learnMore: SettingsID.nightMode.rawValue)
         case .keepScreenOn:
             ExplainedToggle(

@@ -48,14 +48,14 @@ struct MetadataItemsSection: View {
                     DetailRow(title: Text(PrivacySettingsView.title(of: receipt.item)), value: Self.value(of: receipt))
                 }
             } label: {
-                CountLabel(title: Text("Photo details: In the Files", tableName: "Honesty", bundle: .module, comment: "Disclosure row in the photo details: the optional details the saved files hold, each with its value. Draft wording for the Honesty review."), count: written.count)
+                CountLabel(title: Text("Photo details: In the Files", tableName: "Honesty", bundle: .module, comment: "Disclosure row in the photo details: the optional details the saved files hold, each with its value. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0."), count: written.count)
             }
             DisclosureGroup {
                 ForEach(leftOut, id: \.item) { receipt in
                     DetailRow(title: Text(PrivacySettingsView.title(of: receipt.item)), value: PhotoDetailsSections.reason(receipt.state))
                 }
             } label: {
-                CountLabel(title: Text("Left Out", tableName: "Honesty", bundle: .module, comment: "Disclosure row in the photo details: the optional details the saved files don't hold, each with the reason. Draft wording for the Honesty review."), count: leftOut.count)
+                CountLabel(title: Text("Left Out", tableName: "Honesty", bundle: .module, comment: "Disclosure row in the photo details: the optional details the saved files don't hold, each with the reason. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0."), count: leftOut.count)
             }
             DisclosureGroup {
                 ForEach(details.lockedItems, id: \.self) { item in
@@ -64,7 +64,7 @@ struct MetadataItemsSection: View {
                         value: Text("Always kept", tableName: "Honesty", bundle: .module, comment: "In the photo details, next to a metadata item every file keeps because the photo can't be opened without it."))
                 }
             } label: {
-                CountLabel(title: Text("Always Saved", tableName: "Honesty", bundle: .module, comment: "Disclosure row in the photo details: the details every file keeps because the photo can't be opened without them. Draft wording for the Honesty review."), count: details.lockedItems.count)
+                CountLabel(title: Text("Always Saved", tableName: "Honesty", bundle: .module, comment: "Disclosure row in the photo details: the details every file keeps because the photo can't be opened without them. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0."), count: details.lockedItems.count)
             }
             DetailRow(
                 title: Text("Standard File Tags", tableName: "Honesty", bundle: .module, comment: "Settings switch, on by default: whether files carry the tags the Exif standard requires that say nothing about the photo, the device or the person (version numbers and the color space)."),
@@ -72,7 +72,7 @@ struct MetadataItemsSection: View {
                     ? Self.inTheFiles
                     : PhotoDetailsSections.reason(.removed))
         } header: {
-            Text("Details in This Photo", tableName: "Honesty", bundle: .module, comment: "Heading in the photo details: which metadata details the saved files hold and which they don't. Draft wording for the Honesty review.")
+            Text("Details in This Photo", tableName: "Honesty", bundle: .module, comment: "Heading in the photo details: which metadata details the saved files hold and which they don't. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         } footer: {
             Text("To change what the next photos hold, open Details in Each File in Settings. The files of this photo stay as they are.", tableName: "Honesty", bundle: .module, comment: "Footer of Details in This Photo in the photo details. Details in Each File is the name of the Settings page. Draft wording for the Honesty review.")
         }
@@ -97,7 +97,7 @@ struct MetadataItemsSection: View {
 
     /// "In the files", for a detail the files hold.
     static var inTheFiles: Text {
-        Text("In the files", tableName: "Honesty", bundle: .module, comment: "In the photo details: the saved files hold this detail. Draft wording for the Honesty review.")
+        Text("In the files", tableName: "Honesty", bundle: .module, comment: "In the photo details: the saved files hold this detail. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// A written item's value: its text, date or place, or what stands for it.
@@ -108,7 +108,7 @@ struct MetadataItemsSection: View {
         if let value = receipt.value { return text(of: value) }
         switch receipt.item {
         case .exposureSettings:
-            return Text("Shown under Exposure", tableName: "Honesty", bundle: .module, comment: "In the photo details, the value of the Exposure Settings detail: its values are listed in the Exposure group. Draft wording for the Honesty review.")
+            return Text("Shown under Exposure", tableName: "Honesty", bundle: .module, comment: "In the photo details, the value of the Exposure Settings detail: its values are listed in the Exposure group. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         case .lensCorrections:
             return Text("Stored, not applied", tableName: "Honesty", bundle: .module, comment: "In the photo details: the RAW file holds lens correction instructions that editors can use, but the app didn't apply them to the pixels.")
         default:

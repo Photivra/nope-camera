@@ -318,10 +318,10 @@ enum AssistantAccessText {
     static let bundle = SettingsText.bundle
 
     /// The row's note (text 1).
-    static let rowNote = LocalizedStringResource("For Siri, Shortcuts and other assistants.", table: "Honesty", bundle: bundle, comment: "Note under the Assistant Access row in the app's Settings. Siri and Shortcuts are Apple's names. Draft for the Honesty review. Must not claim more than the English.")
+    static let rowNote = LocalizedStringResource("For Siri, Shortcuts and other assistants.", table: "Honesty", bundle: bundle, comment: "Note under the Assistant Access row in the app's Settings. Siri and Shortcuts are Apple's names. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.")
 
     /// The note of the read-only row in the Lock Screen camera (text 24).
-    static let unlockToChange = LocalizedStringResource("Unlock to change.", table: "Honesty", bundle: bundle, comment: "Note under the Assistant Access row in the Settings of the app's Lock Screen camera, where the setting can't be changed. Draft for the Honesty review.")
+    static let unlockToChange = LocalizedStringResource("Unlock to change.", table: "Honesty", bundle: bundle, comment: "Note under the Assistant Access row in the Settings of the app's Lock Screen camera, where the setting can't be changed. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
 
     /// The row's value while access is off (text 2).
     static let valueOff = LocalizedStringResource("Assistant Access: Off", defaultValue: "Off", table: "Honesty", bundle: bundle, comment: "Value of the Assistant Access row in the app's Settings: assistants can't use the app's actions.")
@@ -339,10 +339,10 @@ enum AssistantAccessText {
     }
 
     /// The line at the top while access is off (text 3).
-    static let offLine = LocalizedStringResource("Assistant Access is off, so Ask First is not used now.", table: "Honesty", bundle: bundle, comment: "First row of the Assistant Access page in the app's Settings while the switch is off. Assistant Access and Ask First are names on the page. Draft for the Honesty review. Must not claim more than the English.")
+    static let offLine = LocalizedStringResource("Assistant Access is off, so Ask First is not used now.", table: "Honesty", bundle: bundle, comment: "First row of the Assistant Access page in the app's Settings while the switch is off. Assistant Access and Ask First are names on the page. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.")
 
     /// The switch's explanation (text 4).
-    static let switchExplanation = LocalizedStringResource("Lets Siri, Shortcuts and other assistants on this device use Photivra Nope Camera's actions, such as taking a photo or switching lenses. While this is off, the app refuses its actions.", table: "Honesty", bundle: bundle, comment: "Explains the Assistant Access switch in the app's Settings. Siri and Shortcuts are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English.")
+    static let switchExplanation = LocalizedStringResource("Lets Siri, Shortcuts and other assistants on this device use Photivra Nope Camera's actions, such as taking a photo or switching lenses. While this is off, the app refuses its actions.", table: "Honesty", bundle: bundle, comment: "Explains the Assistant Access switch in the app's Settings. Siri and Shortcuts are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.")
 
     /// An Ask First choice's name (text 5).
     ///
@@ -362,26 +362,26 @@ enum AssistantAccessText {
     /// - Returns: The sentence.
     static func sentence(of level: AssistantAskLevel) -> LocalizedStringResource {
         switch level {
-        case .everyAction: LocalizedStringResource("Photivra Nope Camera names each action and asks before it runs.", table: "Honesty", bundle: bundle, comment: "Explains the Every Action choice of Ask First on the app's Assistant Access page. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English.")
-        case .beforePhoto: LocalizedStringResource("Changes run without asking. Photivra Nope Camera asks before an action that takes photos.", table: "Honesty", bundle: bundle, comment: "Explains the Only Before a Photo choice of Ask First on the app's Assistant Access page. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English.")
-        case .never: LocalizedStringResource("Actions run without asking.", table: "Honesty", bundle: bundle, comment: "Explains the Never choice of Ask First on the app's Assistant Access page. Draft for the Honesty review. Must not claim more than the English.")
+        case .everyAction: LocalizedStringResource("Photivra Nope Camera names each action and asks before it runs.", table: "Honesty", bundle: bundle, comment: "Explains the Every Action choice of Ask First on the app's Assistant Access page. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.")
+        case .beforePhoto: LocalizedStringResource("Changes run without asking. Photivra Nope Camera asks before an action that takes photos.", table: "Honesty", bundle: bundle, comment: "Explains the Only Before a Photo choice of Ask First on the app's Assistant Access page. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.")
+        case .never: LocalizedStringResource("Actions run without asking.", table: "Honesty", bundle: bundle, comment: "Explains the Never choice of Ask First on the app's Assistant Access page. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.")
         }
     }
 
     /// The Ask First footer (text 9).
-    static let askFooter = LocalizedStringResource("An automation that runs with no one there can’t answer, so it stops at the question.", table: "Honesty", bundle: bundle, comment: "Under the Ask First choices on the app's Assistant Access page: a Shortcuts automation that runs unattended stops at the app's question. Draft for the Honesty review. Must not claim more than the English.")
+    static let askFooter = LocalizedStringResource("An automation that runs with no one there can’t answer, so it stops at the question.", table: "Honesty", bundle: bundle, comment: "Under the Ask First choices on the app's Assistant Access page: a Shortcuts automation that runs unattended stops at the app's question. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.")
 
     /// The What Assistants Get header.
     static let whatAssistantsGetHeader = LocalizedStringResource("What Assistants Get", table: "Honesty", bundle: bundle, comment: "Section header on the app's Assistant Access page: what Siri, Shortcuts and other assistants can learn from nope.")
 
     /// What Assistants Get, 1 (text 10).
-    static let whatAssistantsGet1 = LocalizedStringResource("After an action, the assistant gets one sentence about what happened, such as “Photo saved.” It never gets a photo, a location or a photo’s details from Photivra Nope Camera.", table: "Honesty", bundle: bundle, comment: "On the app's Assistant Access page. \"Photo saved.\" quotes Siri's answer; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English: \"from nope.\" is part of the claim.")
+    static let whatAssistantsGet1 = LocalizedStringResource("After an action, the assistant gets one sentence about what happened, such as “Photo saved.” It never gets a photo, a location or a photo’s details from Photivra Nope Camera.", table: "Honesty", bundle: bundle, comment: "On the app's Assistant Access page. \"Photo saved.\" quotes Siri's answer; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English: \"from nope.\" is part of the claim.")
 
     /// What Assistants Get, 2 (text 11).
-    static let whatAssistantsGet2 = LocalizedStringResource("While access is on, assistants can see the names of your presets. No action changes a Privacy setting, and a preset applied this way leaves your privacy settings as they are.", table: "Honesty", bundle: bundle, comment: "On the app's Assistant Access page. Privacy is the name of the group in the app's Settings. Draft for the Honesty review. Must not claim more than the English.")
+    static let whatAssistantsGet2 = LocalizedStringResource("While access is on, assistants can see the names of your presets. No action changes a Privacy setting, and a preset applied this way leaves your privacy settings as they are.", table: "Honesty", bundle: bundle, comment: "On the app's Assistant Access page. Privacy is the name of the group in the app's Settings. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.")
 
     /// What Assistants Get, 3 (text 12).
-    static let whatAssistantsGet3 = LocalizedStringResource("This covers Photivra Nope Camera’s own actions. The shutter, the volume buttons, Camera Control, the Apple Watch app and the Control Center controls are not affected. Photos saved to Photos, and what Siri or other apps can see or do outside the app, are up to iOS.", table: "Honesty", bundle: bundle, comment: "On the app's Assistant Access page. Camera Control, Apple Watch, Control Center, Photos, Siri and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English.")
+    static let whatAssistantsGet3 = LocalizedStringResource("This covers Photivra Nope Camera’s own actions. The shutter, the volume buttons, Camera Control, the Apple Watch app and the Control Center controls are not affected. Photos saved to Photos, and what Siri or other apps can see or do outside the app, are up to iOS.", table: "Honesty", bundle: bundle, comment: "On the app's Assistant Access page. Camera Control, Apple Watch, Control Center, Photos, Siri and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.")
 
     /// The This Session header (text 13).
     static let sessionHeader = LocalizedStringResource("This Session", table: "Honesty", bundle: bundle, comment: "Section header on the app's Assistant Access page: the assistant requests since the app opened.")
@@ -390,11 +390,11 @@ enum AssistantAccessText {
     static let noRequests = LocalizedStringResource("No requests since Photivra Nope Camera opened.", table: "Honesty", bundle: bundle, comment: "On the app's Assistant Access page when no assistant asked for anything since the app opened. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
 
     /// The This Session footer (text 13).
-    static let sessionFooter = LocalizedStringResource("Kept in memory only. Cleared when Photivra Nope Camera closes.", table: "Honesty", bundle: bundle, comment: "Under the This Session list on the app's Assistant Access page. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English.")
+    static let sessionFooter = LocalizedStringResource("Kept in memory only. Cleared when Photivra Nope Camera closes.", table: "Honesty", bundle: bundle, comment: "Under the This Session list on the app's Assistant Access page. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.")
 
     /// The tip (text 22).
     static var tip: String {
-        String(localized: "You’ve confirmed 5 assistant requests. You can change how Photivra Nope Camera asks.", table: "Honesty", bundle: .module, comment: "Tip on the app's camera, shown once after the person confirmed five Siri or Shortcuts requests. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review.")
+        String(localized: "You’ve confirmed 5 assistant requests. You can change how Photivra Nope Camera asks.", table: "Honesty", bundle: .module, comment: "Tip on the app's camera, shown once after the person confirmed five Siri or Shortcuts requests. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// The refusal card (text 21).
@@ -402,7 +402,7 @@ enum AssistantAccessText {
     /// - Parameter count: The requests refused since the app opened, at least 1.
     /// - Returns: The sentence.
     static func refusals(_ count: Int) -> String {
-        String(localized: "Assistant Access is off. Photivra Nope Camera refused \(count) requests since it opened.", table: "Honesty", bundle: .module, comment: "Card on the app's camera after Siri, Shortcuts or another assistant asked for an action while Assistant Access was off. The number is how many requests were refused. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review.")
+        String(localized: "Assistant Access is off. Photivra Nope Camera refused \(count) requests since it opened.", table: "Honesty", bundle: .module, comment: "Card on the app's camera after Siri, Shortcuts or another assistant asked for an action while Assistant Access was off. The number is how many requests were refused. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// The camera hint's text (text 20), shown and spoken: who ran the action, then what

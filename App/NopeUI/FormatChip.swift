@@ -495,7 +495,7 @@ struct FormatDetailsSheet: View {
                     title: Text(SettingsText.showProcessedMarker),
                     explanation: Text(
                         "Shows Processed on the camera when a lens can't save RAW.", tableName: "Honesty", bundle: .module,
-                        comment: "Explains the Show Processed Marker switch. \"Processed\" is the marker's text on the camera; use the same word as its translation. RAW is a file format name. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release."))
+                        comment: "Explains the Show Processed Marker switch. \"Processed\" is the marker's text on the camera; use the same word as its translation. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release."))
             }
             if openSettingsAt != nil {
                 Section {
@@ -557,7 +557,7 @@ struct FormatDetailsSheet: View {
                     Text(
                         "Each photo is one frame from the sensor. RAW is off, so Photivra Nope Camera saves only the HEIF or JPEG copies it develops from that frame, with no frames merged.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Explains the format chip on the camera while RAW is not among the chosen formats: each photo is saved only as the HEIF or JPEG copy the app develops from one frame. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. Must not claim more than the English: one frame, never merged; don't say the saved file is RAW or unprocessed. Draft for the Honesty review.")
+                        comment: "Explains the format chip on the camera while RAW is not among the chosen formats: each photo is saved only as the HEIF or JPEG copy the app develops from one frame. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. Must not claim more than the English: one frame, never merged; don't say the saved file is RAW or unprocessed. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
                 } else {
                     Text(
                         "This lens can't save unprocessed RAW. Its photos have some device processing.",

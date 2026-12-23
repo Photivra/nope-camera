@@ -64,7 +64,7 @@ struct AccessibilitySettingsView: View {
                     Text(
                         "“Take a photo with nope.” works after you turn on Assistant Access in Settings › Privacy. Photivra Nope Camera then asks before each action; Only Before a Photo or Never asks less. VoiceOver, Voice Control, Switch Control, the volume buttons and Camera Control always work.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Accessibility screen: Siri and Shortcuts need Assistant Access (issue #82; docs/design/assistant-access.md, text 26). \"Take a photo with nope.\" is the Siri phrase; use its translation. Assistant Access, Settings, Privacy, Only Before a Photo and Never are names in the app's Settings. VoiceOver, Voice Control, Switch Control and Camera Control are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English."))
+                        comment: "Accessibility screen: Siri and Shortcuts need Assistant Access (issue #82; docs/design/assistant-access.md, text 26). \"Take a photo with nope.\" is the Siri phrase; use its translation. Assistant Access, Settings, Privacy, Only Before a Photo and Never are names in the app's Settings. VoiceOver, Voice Control, Switch Control and Camera Control are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English."))
             } header: {
                 Text("Siri and Shortcuts", bundle: .module, comment: "Accessibility screen section header: taking photos with Siri and the Shortcuts app. Siri and Shortcuts are Apple's names.")
             }
@@ -83,15 +83,15 @@ struct AccessibilitySettingsView: View {
                     Text(
                         "Tap the picture to focus there. Lock appears under the focus square for a few seconds. Touch and hold the picture to lock right away.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Accessibility screen: the focus square and Lock fade a few seconds after a tap (docs/design/device-feedback-1.0.md, section 5). Lock is the button under the focus square; use its translation. \"A few seconds\" stays true from 2 to 5 seconds. Draft for the Honesty review. Must not claim more than the English."))
+                        comment: "Accessibility screen: the focus square and Lock fade a few seconds after a tap (docs/design/device-feedback-1.0.md, section 5). Lock is the button under the focus square; use its translation. \"A few seconds\" stays true from 2 to 5 seconds. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English."))
                 row(
                     systemImage: "lock",
                     Text(
                         "With VoiceOver or Switch Control on, the focus square and Lock stay until the scene changes. VoiceOver also has the action Lock Focus and Exposure on the viewfinder.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Accessibility screen: with VoiceOver or Switch Control on, the focus square and Lock don't fade (docs/design/device-feedback-1.0.md, section 5). VoiceOver and Switch Control are Apple's names; Lock and Lock Focus and Exposure are the app's names; use their translations. Draft for the Honesty review. Must not claim more than the English."))
+                        comment: "Accessibility screen: with VoiceOver or Switch Control on, the focus square and Lock don't fade (docs/design/device-feedback-1.0.md, section 5). VoiceOver and Switch Control are Apple's names; Lock and Lock Focus and Exposure are the app's names; use their translations. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English."))
             } header: {
-                Text("Focus and Exposure Lock", tableName: "Honesty", bundle: .module, comment: "Accessibility screen section header: tapping the picture to focus, and locking focus and exposure. Draft for the Honesty review.")
+                Text("Focus and Exposure Lock", tableName: "Honesty", bundle: .module, comment: "Accessibility screen section header: tapping the picture to focus, and locking focus and exposure. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
             }
             Section {
                 row(
@@ -128,7 +128,7 @@ struct AccessibilitySettingsView: View {
                     Text(
                         "Siri, the Shortcuts app and the question asked before an action are drawn by iOS, so they aren’t red. Only Before a Photo or Never in Assistant Access asks less often, or use the shutter.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Accessibility screen, Night Mode: what the app can't turn red (issue #82). Siri, Shortcuts and iOS are Apple's names; Only Before a Photo, Never and Assistant Access are names in the app's Settings. Draft for the Honesty review. Must not claim more than the English."))
+                        comment: "Accessibility screen, Night Mode: what the app can't turn red (issue #82). Siri, Shortcuts and iOS are Apple's names; Only Before a Photo, Never and Assistant Access are names in the app's Settings. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English."))
             } header: {
                 Text(SettingsText.nightMode)
             }

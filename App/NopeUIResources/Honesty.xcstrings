@@ -6,7 +6,7 @@
       "extractionState" : "manual"
     },
     "%@, of which preview %@" : {
-      "comment" : "In the photo details: the RAW file's size, and how much of it is the preview for file browsers, such as 24.6 MB, of which preview 0.2 MB. Both placeholders are sizes in the system's file size format. Draft wording for the Honesty review (issue #131).",
+      "comment" : "In the photo details: the RAW file's size, and how much of it is the preview for file browsers, such as 24.6 MB, of which preview 0.2 MB. Both placeholders are sizes in the system's file size format. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "%@, with uncommitted changes" : {
@@ -94,7 +94,7 @@
       "extractionState" : "manual"
     },
     "A copy with the optional details removed. It has no date and no signature." : {
-      "comment" : "Under Share Without Optional Details in the share step (issue #132, string 31). Must not claim more than the English: the copy has no date and no signature. Draft for the Honesty review.",
+      "comment" : "Under Share Without Optional Details in the share step (issue #132, string 31). Must not claim more than the English: the copy has no date and no signature. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "A copy's name includes the date and time only when the file itself holds them. With this on, every shared copy gets a random name, and the app gives each photo and video it saves to Photos a random name too. Photos may show or keep a name of its own." : {
@@ -102,11 +102,11 @@
       "extractionState" : "manual"
     },
     "A photo can't be opened or shown correctly without these. They describe the camera's sensor and color, not you." : {
-      "comment" : "Explains why the locked details are always saved. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Don't say these details can't identify a device or link photos: whether any value differs between two devices of the same model hasn't been checked. Draft for the Honesty review.",
+      "comment" : "Explains why the locked details are always saved. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Don't say these details can't identify a device or link photos: whether any value differs between two devices of the same model hasn't been checked. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "%lld optional details in the files" : {
-      "comment" : "Summary line in the photo details: how many of the optional details (date, camera, lens and so on) the saved files hold. The location is not counted: it has its own line. Draft wording for the Honesty review.",
+      "comment" : "Summary line in the photo details: how many of the optional details (date, camera, lens and so on) the saved files hold. The location is not counted: it has its own line. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -130,7 +130,7 @@
       }
     },
     "%lld tags, blocks and properties in this file, as Photivra Nope Camera read them back before saving it. Names are the standards' own." : {
-      "comment" : "Top of a file's Every Tag page in the photo details: how many metadata items the file holds. Tag, block and property names are not translated. Draft wording for the Honesty review.",
+      "comment" : "Top of a file's Every Tag page in the photo details: how many metadata items the file holds. Tag, block and property names are not translated. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -166,7 +166,7 @@
       "extractionState" : "manual"
     },
     "A screen-size preview, not the full photo." : {
-      "comment" : "Hint in the Last Photo viewer while the photo is zoomed in: what is shown is a screen-size preview held in memory, not the saved file. Honesty wording: must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Hint in the Last Photo viewer while the photo is zoomed in: what is shown is a screen-size preview held in memory, not the saved file. Honesty wording: must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "A second photo, started %@ after the photo from Photivra Nope Camera, with the processing iOS applies when an app asks for the highest quality. It may combine several frames, and it may differ from what other camera apps save." : {
@@ -238,7 +238,7 @@
       "extractionState" : "manual"
     },
     "Always Saved" : {
-      "comment" : "Disclosure row in the photo details: the details every file keeps because the photo can't be opened without them. Draft wording for the Honesty review.\nSection header above the details every photo keeps. Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Disclosure row in the photo details: the details every file keeps because the photo can't be opened without them. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.\nSection header above the details every photo keeps. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Analysis in Photos" : {
@@ -294,11 +294,11 @@
       "extractionState" : "manual"
     },
     "As Saved shares the file as it is, with every detail in it and its signature. Without Optional Details shares a copy with those details removed. The copy has no date and no signature, so it suits publishing, not a record. Every camera sensor also leaves a faint, unique noise pattern in the picture. With enough of your photos, forensic tools can match them to the same camera. No app can fully remove it. This applies to Share in Photivra Nope Camera, not to sharing from the Photos app." : {
-      "comment" : "Footer of the When Sharing page (issue #132, string 103). As Saved and Without Optional Details are the names of the choices; use their translations. The sensor sentences are the Honesty screen's wording of the same claim; translate them the same way. Share is the name of the app's button. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the copy has no date and no signature; the sensor pattern can't be removed by any app; the setting doesn't change sharing from the Photos app. Draft for the Honesty review.",
+      "comment" : "Footer of the When Sharing page (issue #132, string 103). As Saved and Without Optional Details are the names of the choices; use their translations. The sensor sentences are the Honesty screen's wording of the same claim; translate them the same way. Share is the name of the app's button. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the copy has no date and no signature; the sensor pattern can't be removed by any app; the setting doesn't change sharing from the Photos app. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "As written in the files." : {
-      "comment" : "Footer of the Exposure and the Lens and Camera groups in the photo details: the values are exactly what the saved files hold. Draft wording for the Honesty review.",
+      "comment" : "Footer of the Exposure and the Lens and Camera groups in the photo details: the values are exactly what the saved files hold. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Black and White Levels" : {
@@ -326,7 +326,7 @@
       "extractionState" : "manual"
     },
     "Color and size data that the file needs to open can point to the phone model, and possibly to the individual phone. Every camera sensor also leaves a faint, unique noise pattern in the picture. With enough of your photos, forensic tools can match them to the same camera. No app can fully remove it. The picture itself is not changed." : {
-      "comment" : "Summary, under What Stays in the File (issue #132, string 33). The sensor sentences are the Honesty screen's wording of the same claim; translate them the same way. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Summary, under What Stays in the File (issue #132, string 33). The sensor sentences are the Honesty screen's wording of the same claim; translate them the same way. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Color Data and White Balance" : {
@@ -342,7 +342,7 @@
       "extractionState" : "manual"
     },
     "Content Credentials" : {
-      "comment" : "Heading in the photo details: the photo's Content Credentials signature. Content Credentials is the name of the C2PA standard's signatures. Draft wording for the Honesty review.",
+      "comment" : "Heading in the photo details: the photo's Content Credentials signature. Content Credentials is the name of the C2PA standard's signatures. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Copies have no tone curve: closest to the sensor, so they look flat and low in contrast. Edit them to taste." : {
@@ -370,7 +370,7 @@
       "extractionState" : "manual"
     },
     "Details in Each File" : {
-      "comment" : "Settings row and screen title: which optional details, such as the location, date or camera model, are saved in each photo and video. Replaces Choose Details. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Settings row and screen title: which optional details, such as the location, date or camera model, are saved in each photo and video. Replaces Choose Details. Approved by the maintainer, 2026-12-19. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Details in each photo: Location" : {
@@ -385,7 +385,7 @@
       }
     },
     "Details in This Photo" : {
-      "comment" : "Heading in the photo details: which metadata details the saved files hold and which they don't. Draft wording for the Honesty review.",
+      "comment" : "Heading in the photo details: which metadata details the saved files hold and which they don't. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Developed by Photivra Nope Camera from the RAW" : {
@@ -485,7 +485,7 @@
       }
     },
     "Each photo is one frame from the sensor. RAW is off, so Photivra Nope Camera saves only the HEIF or JPEG copies it develops from that frame, with no frames merged." : {
-      "comment" : "Explains the format chip on the camera while RAW is not among the chosen formats: each photo is saved only as the HEIF or JPEG copy the app develops from one frame. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. Must not claim more than the English: one frame, never merged; don't say the saved file is RAW or unprocessed. Draft for the Honesty review.",
+      "comment" : "Explains the format chip on the camera while RAW is not among the chosen formats: each photo is saved only as the HEIF or JPEG copy the app develops from one frame. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. Must not claim more than the English: one frame, never merged; don't say the saved file is RAW or unprocessed. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Each photo is separate. Nothing is combined. Keep Photivra Nope Camera open while the series runs." : {
@@ -497,7 +497,7 @@
       "extractionState" : "manual"
     },
     "Even steps on this lens’s own focus scale, from 0 (its closest focus) to 1 (far). iPhone doesn’t report focus as a distance, so Photivra Nope Camera shows none." : {
-      "comment" : "Footer under Focus Step in Bracket Settings. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: no distance is shown or known. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
+      "comment" : "Footer under Focus Step in Bracket Settings. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: no distance is shown or known. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -531,11 +531,11 @@
       "extractionState" : "manual"
     },
     "Every detail in the file, and its signature." : {
-      "comment" : "Under As Saved in the share step (issue #132, string 31): the file is shared as it is. Draft for the Honesty review.",
+      "comment" : "Under As Saved in the share step (issue #132, string 31): the file is shared as it is. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Every tag, block and property Photivra Nope Camera read back from each file before saving it, with its value." : {
-      "comment" : "Footer of Every Tag in the photo details. Draft wording for the Honesty review.",
+      "comment" : "Footer of Every Tag in the photo details. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Exact Model for RAW Editors" : {
@@ -547,7 +547,7 @@
       "extractionState" : "manual"
     },
     "Exposure Settings is off, so the files don't hold the exposure. These are the values the camera reported for this photo. Photivra Nope Camera keeps them only until it closes." : {
-      "comment" : "Footer of the Exposure group in the photo details when the files hold no exposure: the shutter and ISO shown are what the camera reported, kept in memory until the app closes. Exposure Settings is the name of the setting. Draft wording for the Honesty review.",
+      "comment" : "Footer of the Exposure group in the photo details when the files hold no exposure: the shutter and ISO shown are what the camera reported, kept in memory until the app closes. Exposure Settings is the name of the setting. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Faces and Autofocus" : {
@@ -571,7 +571,7 @@
       "extractionState" : "manual"
     },
     "Fixed values the file standard asks for, such as version numbers and the color space. Nothing in them identifies you or your phone." : {
-      "comment" : "Explains the Standard File Tags switch. No default note. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
+      "comment" : "Explains the Standard File Tags switch. No default note. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -669,11 +669,11 @@
       "extractionState" : "manual"
     },
     "In Night Mode, shows the live picture in red too. Only the screen changes; photos keep their colors." : {
-      "comment" : "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "In Photos" : {
-      "comment" : "Row in the photo details: how the files were added to the Photos app. Photos is the system photo library app. Draft wording for the Honesty review.",
+      "comment" : "Row in the photo details: how the files were added to the Photos app. Photos is the system photo library app. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "In the Copy" : {
@@ -681,7 +681,7 @@
       "extractionState" : "manual"
     },
     "In the files" : {
-      "comment" : "In the photo details: the saved files hold this detail. Draft wording for the Honesty review.",
+      "comment" : "In the photo details: the saved files hold this detail. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Interval series finished. Photos saved: %lld. Missed: %lld." : {
@@ -729,11 +729,11 @@
       "extractionState" : "manual"
     },
     "JPEG, %@ px" : {
-      "comment" : "In the photo details: the value of the Preview for file browsers row, its format and the pixels on its longest side, such as JPEG, 1024 px. px is the short form of pixels. JPEG is a file format name. Draft wording for the Honesty review (issue #131).",
+      "comment" : "In the photo details: the value of the Preview for file browsers row, its format and the pixels on its longest side, such as JPEG, 1024 px. px is the short form of pixels. JPEG is a file format name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Keep Screen On" : {
-      "comment" : "Honesty heading: what the Keep Screen On switch does to the screen, the battery and locking. Keep Screen On is the name of the app's own switch; use its translation. Draft wording for the Honesty review (issue #97). Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Honesty heading: what the Keep Screen On switch does to the screen, the battery and locking. Keep Screen On is the name of the app's own switch; use its translation. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Keep Screen On stops the screen from locking by itself while the camera is showing, so the camera keeps running and uses more battery. The screen dims after the time chosen in Dim After without a touch, 2 minutes unless you change it, and the camera pauses then. With Never it doesn't dim, which uses more battery and can warm the phone; it still dims after 30 seconds in Low Power Mode and when the phone is hot. After 1 hour without a touch or a photo, the phone's Auto-Lock applies again. While the screen is on, the phone is unlocked. The side button always locks it." : {
@@ -775,11 +775,11 @@
       "extractionState" : "manual"
     },
     "Left Out" : {
-      "comment" : "Disclosure row in the photo details: the optional details the saved files don't hold, each with the reason. Draft wording for the Honesty review.",
+      "comment" : "Disclosure row in the photo details: the optional details the saved files don't hold, each with the reason. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Lens and camera names are off in Settings, so the files don't hold them." : {
-      "comment" : "Footer of the Lens and Camera group in the photo details when the files hold no lens or camera names: the lens shown is the one that was selected. Draft wording for the Honesty review.",
+      "comment" : "Footer of the Lens and Camera group in the photo details when the files hold no lens or camera names: the lens shown is the one that was selected. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Lens Correction Instructions" : {
@@ -791,7 +791,7 @@
       "extractionState" : "manual"
     },
     "Lenses Without RAW" : {
-      "comment" : "Honesty heading: on lenses that can't save RAW, the phone processes the photo. RAW is a file format name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Honesty heading: on lenses that can't save RAW, the phone processes the photo. RAW is a file format name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Live aids are measured on the preview, a few times a second, only while they show. Nothing is saved." : {
@@ -811,7 +811,7 @@
       "extractionState" : "manual"
     },
     "Location is in the files" : {
-      "comment" : "Summary line in the photo details: the saved files hold the location where the photo was taken (GPS). Shown with a warning symbol. Draft wording for the Honesty review.",
+      "comment" : "Summary line in the photo details: the saved files hold the location where the photo was taken (GPS). Shown with a warning symbol. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Location is off unless you turn it on under Details in Each File in Photivra Nope Camera's settings. Then the app uses your location only while the camera is open, and each photo gets its latitude and longitude, and its altitude when iOS reports one. A photo taken before iOS has a position, or from the Lock Screen, gets none. No direction, speed or GPS time is written, and the app never sends your location anywhere." : {
@@ -851,7 +851,7 @@
       "extractionState" : "manual"
     },
     "Manual Controls are on, so this choice is not used now." : {
-      "comment" : "First row of the Fast Shutter page in Settings while the app's Manual Controls are on: the choice is kept, but not used until Manual Controls are off. Manual Controls is the name of the app's button; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/SETTING-SCOPE.md). Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "First row of the Fast Shutter page in Settings while the app's Manual Controls are on: the choice is kept, but not used until Manual Controls are off. Manual Controls is the name of the app's button; use its translation. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Manifest SHA-256" : {
@@ -871,11 +871,11 @@
       "extractionState" : "manual"
     },
     "Neutral File Names" : {
-      "comment" : "Switch on Details in Each File, under Date and Time: when on, every name the app gives a file is random, also when the file holds its date and time (issue #133). A name in the app's Settings. Draft wording for the Honesty review.",
+      "comment" : "Switch on Details in Each File, under Date and Time: when on, every name the app gives a file is random, also when the file holds its date and time (issue #133). A name in the app's Settings. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Never uses more battery and can warm the phone. The screen still dims in Low Power Mode and when the phone is hot." : {
-      "comment" : "Added to the note under the Dim After menu when Never is chosen. Never is the menu choice; Low Power Mode is Apple's name: use the name iOS shows in this language. The catalog has device variants (phone, iPad, device). \"Hot\" means the device's own heat warning level (serious), not the weather. Must not claim more than the English. Draft wording for the Honesty review (issue #119).",
+      "comment" : "Added to the note under the Dim After menu when Never is chosen. Never is the menu choice; Low Power Mode is Apple's name: use the name iOS shows in this language. The catalog has device variants (phone, iPad, device). \"Hot\" means the device's own heat warning level (serious), not the weather. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -913,7 +913,7 @@
       "extractionState" : "manual"
     },
     "No location in the files" : {
-      "comment" : "Summary line in the photo details: the saved files hold no location. Draft wording for the Honesty review.",
+      "comment" : "Summary line in the photo details: the saved files hold no location. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "No Network" : {
@@ -921,7 +921,7 @@
       "extractionState" : "manual"
     },
     "No optional details in the files" : {
-      "comment" : "Summary line in the photo details: the saved files hold none of the optional details (date, camera, lens and so on). Draft wording for the Honesty review.",
+      "comment" : "Summary line in the photo details: the saved files hold none of the optional details (date, camera, lens and so on). Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "No Photo Taken" : {
@@ -933,7 +933,7 @@
       "extractionState" : "manual"
     },
     "No Preview" : {
-      "comment" : "Title in the Last Photo viewer when the photo shown has no preview, so only its small thumbnail is shown: in the camera opened from the Lock Screen, which makes no previews, or when the app couldn't make one. Honesty wording: must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Title in the Last Photo viewer when the photo shown has no preview, so only its small thumbnail is shown: in the camera opened from the Lock Screen, which makes no previews, or when the app couldn't make one. Honesty wording: must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "No RAW" : {
@@ -973,7 +973,7 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera asks to add photos, never to read them. With that permission, iOS doesn't let the app see or change what is in your library. The small pictures the app shows of the photos you just took are kept in memory only, until the app closes. So each time the app opens, the Last Photo spot starts with a button that opens the Photos app." : {
-      "comment" : "Claim 29 in docs/research/privacy-claims.md (PHAccessLevel.addOnly); docs/PRIVACY.md, \"Last photo and its details\"; docs/design/device-feedback-1.0.md, section 1. Last Photo is the name of the spot beside the shutter; Photos and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Claim 29 in docs/research/privacy-claims.md (PHAccessLevel.addOnly); docs/PRIVACY.md, \"Last photo and its details\"; docs/design/device-feedback-1.0.md, section 1. Last Photo is the name of the spot beside the shutter; Photos and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera comes with no picture styles and applies none unless you add one and choose it. A style changes the HEIF and JPEG copies. The RAW data is never changed. With Picture Style in RAW Files on, the RAW file holds the style as settings a RAW editor can apply or turn off. Its colors are applied in sRGB, so colors outside sRGB are clipped in the styled copy." : {
@@ -997,7 +997,7 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera couldn't make a preview of this photo. The photo is saved in Photos." : {
-      "comment" : "Sentence under No Preview in the Last Photo viewer when the app couldn't make a screen-size preview of the saved photo (the file couldn't be read for one), so only its small thumbnail is shown. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Sentence under No Preview in the Last Photo viewer when the app couldn't make a screen-size preview of the saved photo (the file couldn't be read for one), so only its small thumbnail is shown. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera develops the HEIF and JPEG copies from the RAW, by default with no tone curve. The RAW data itself is never changed." : {
@@ -1005,7 +1005,7 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera didn't change this file's picture." : {
-      "comment" : "In the photo details, for a file the phone's camera processed (a lens without RAW): the app didn't change its picture. Draft wording for the Honesty review.",
+      "comment" : "In the photo details, for a file the phone's camera processed (a lens without RAW): the app didn't change its picture. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera isn't allowed to add videos to Photos. You can allow it in the Settings app." : {
@@ -1049,7 +1049,7 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full, open the Photos app." : {
-      "comment" : "Under \"Saved in Photos\" in the Last Photo viewer when the preview is gone but Share… still works. Keep \"Photivra Nope Camera\" unchanged. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Under \"Saved in Photos\" in the Last Photo viewer when the preview is gone but Share… still works. Keep \"Photivra Nope Camera\" unchanged. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera isn't allowed to add photos. You can allow it in the Settings app." : {
@@ -1057,11 +1057,11 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera never connects to the internet and collects nothing about you." : {
-      "comment" : "First-run statement 3 of 3. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. \"Collects\" matches the Honesty heading No Data Collected: the app keeps settings and presets on the device, but sends nothing. Draft for the Honesty review.",
+      "comment" : "First-run statement 3 of 3. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. \"Collects\" matches the Honesty heading No Data Collected: the app keeps settings and presets on the device, but sends nothing. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera never connects to the internet, and you choose which details each photo keeps." : {
-      "comment" : "Page 3 of the Quick Start guide. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the app makes no network connections, and the person chooses the photo's optional details in Details in Each File. Draft for the Honesty review.",
+      "comment" : "Page 3 of the Quick Start guide. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the app makes no network connections, and the person chooses the photo's optional details in Details in Each File. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera never writes this." : {
@@ -1069,15 +1069,15 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera no longer holds this photo's file. Share it from Photos; When Sharing does not apply there." : {
-      "comment" : "Note line on the photo in the Last Photo viewer while Share… is dimmed, and Share…'s VoiceOver hint (issue #132, string 106). Photos is the system photo library app; When Sharing is the setting's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review.\nUnder the Last Photo viewer's controls while Share… is dimmed, and its VoiceOver hint (issue #132, string 106). Photos is the system photo library app; When Sharing is the setting's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review.",
+      "comment" : "Note line on the photo in the Last Photo viewer while Share… is dimmed, and Share…'s VoiceOver hint (issue #132, string 106). Photos is the system photo library app; When Sharing is the setting's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.\nUnder the Last Photo viewer's controls while Share… is dimmed, and its VoiceOver hint (issue #132, string 106). Photos is the system photo library app; When Sharing is the setting's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera on Apple Watch sends only your commands, such as the shutter and the delay, to the app on your iPhone, and gets back only short status, such as \"Saved and signed\". No photos or photo details go to the watch. watchOS and iOS carry these messages between your paired devices in their own way; the app opens no network connection." : {
-      "comment" : "Claim 19 in docs/research/privacy-claims.md; issue #63. Apple Watch, iPhone, watchOS and iOS are Apple's names. \"Saved and signed\" is the watch app's own result text; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Don't name a transport: Apple doesn't document how the system carries these messages. Draft for the Honesty review.",
+      "comment" : "Claim 19 in docs/research/privacy-claims.md; issue #63. Apple Watch, iPhone, watchOS and iOS are Apple's names. \"Saved and signed\" is the watch app's own result text; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Don't name a transport: Apple doesn't document how the system carries these messages. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera saves each photo with as little processing as the camera allows, so it can look flatter or noisier at first." : {
-      "comment" : "Page 2 of the Quick Start guide. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: as little processing as the camera allows, never none. Draft for the Honesty review.",
+      "comment" : "Page 2 of the Quick Start guide. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: as little processing as the camera allows, never none. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera takes single frames one after another and saves each one as its own photo, in the formats you chose. It never stacks or merges them: stack them in other software." : {
@@ -1093,7 +1093,7 @@
       "extractionState" : "manual"
     },
     "Not in the files" : {
-      "comment" : "In the photo details, under a value the saved files don't hold: it is what the camera reported or the lens that was selected, kept by the app in memory. Must stay true if those values stop being kept. Draft wording for the Honesty review.",
+      "comment" : "In the photo details, under a value the saved files don't hold: it is what the camera reported or the lens that was selected, kept by the app in memory. Must stay true if those values stop being kept. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Not measured: Photivra Nope Camera can't read how this camera lays out its RAW samples." : {
@@ -1141,23 +1141,23 @@
       "extractionState" : "manual"
     },
     "Off: Photivra Nope Camera asks iOS to take photos silently. iOS still plays the sound where it is required." : {
-      "comment" : "Explains the Shutter Sound switch while it is off (issue #128). Photivra Nope Camera is the app's full name; keep it unchanged. Must not claim more than the English: the app asks iOS for silence, and iOS still plays it wherever it is required. Draft for the Honesty review.",
+      "comment" : "Explains the Shutter Sound switch while it is off (issue #128). Photivra Nope Camera is the app's full name; keep it unchanged. Must not claim more than the English: the app asks iOS for silence, and iOS still plays it wherever it is required. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Off: the file doesn't name the app that made it." : {
-      "comment" : "What turning off the app name costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds; Photos keeps its own record of which app added a photo. Draft for the Honesty review.",
+      "comment" : "What turning off the app name costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds; Photos keeps its own record of which app added a photo. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Off: the file doesn't name the device." : {
-      "comment" : "What turning off the camera model costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds, not what software can infer from it. Draft for the Honesty review.",
+      "comment" : "What turning off the camera model costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds, not what software can infer from it. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Off: the file doesn't name the lens." : {
-      "comment" : "What turning off the lens model costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds, not what software can infer from it. Draft for the Honesty review.",
+      "comment" : "What turning off the lens model costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds, not what software can infer from it. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Off: editors can't automatically correct this lens's distortion and vignetting. The RAW's pixels are never corrected either way." : {
-      "comment" : "What turning off lens correction instructions costs. Honesty wording: a fluent speaker must review every translation before release. Scoped to the RAW: on a lens without RAW the device may correct its processed file. Draft for the Honesty review.",
+      "comment" : "What turning off lens correction instructions costs. Honesty wording: a fluent speaker must review every translation before release. Scoped to the RAW: on a lens without RAW the device may correct its processed file. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Off: nothing is lost. Only written if you enter them." : {
@@ -1181,7 +1181,7 @@
       "extractionState" : "manual"
     },
     "On a lens that can't save RAW, the phone processes the photo before Photivra Nope Camera receives it, and the app can't turn that processing off. The camera marks these lenses Processed, unless you turn off Show Processed Marker in the app's settings, and the photo's details always say so." : {
-      "comment" : "Issue #80; docs/PRIVACY.md, \"Processing\". \"Processed\" is the marker on the camera and Show Processed Marker the name of the app's own switch; use their translations. RAW is a file format name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
+      "comment" : "Issue #80; docs/PRIVACY.md, \"Processing\". \"Processed\" is the marker on the camera and Show Processed Marker the name of the app's own switch; use their translations. RAW is a file format name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -1210,7 +1210,7 @@
       }
     },
     "On the Lock Screen, Photivra Nope Camera doesn't make previews. The photo is saved in Photos." : {
-      "comment" : "Sentence under No Preview in the Last Photo viewer of the camera opened from the Lock Screen, which makes no previews. Lock Screen is the system's name for it; Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Sentence under No Preview in the Last Photo viewer of the camera opened from the Lock Screen, which makes no previews. Lock Screen is the system's name for it; Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "On, but there was nothing to write" : {
@@ -1218,11 +1218,11 @@
       "extractionState" : "manual"
     },
     "One photo: the RAW with its %@" : {
-      "comment" : "In the photo details: the RAW and its copy (the placeholder is its format, such as HEIF) were added to Photos as one photo. States what the app asked Photos to do. RAW is a file format name. Draft wording for the Honesty review.",
+      "comment" : "In the photo details: the RAW and its copy (the placeholder is its format, such as HEIF) were added to Photos as one photo. States what the app asked Photos to do. RAW is a file format name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "One photo: the RAW with its %@. The %@ is a photo of its own." : {
-      "comment" : "In the photo details: the RAW and one copy (first placeholder, such as HEIF) were added to Photos as one photo, and the other copy (second placeholder, such as JPEG) as a photo of its own. States what the app asked Photos to do. Draft wording for the Honesty review.",
+      "comment" : "In the photo details: the RAW and one copy (first placeholder, such as HEIF) were added to Photos as one photo, and the other copy (second placeholder, such as JPEG) as a photo of its own. States what the app asked Photos to do. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Only for photos taken since Photivra Nope Camera opened: the app can't read your photo library, and these details aren't stored." : {
@@ -1234,7 +1234,7 @@
       "extractionState" : "manual"
     },
     "Only in Phone Version" : {
-      "comment" : "Heading in the compare view's details, also spoken for each item: metadata only the phone-processed version holds. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
+      "comment" : "Heading in the compare view's details, also spoken for each item: metadata only the phone-processed version holds. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1310,7 +1310,7 @@
       }
     },
     "Photo details: In the Files" : {
-      "comment" : "Disclosure row in the photo details: the optional details the saved files hold, each with its value. Draft wording for the Honesty review.",
+      "comment" : "Disclosure row in the photo details: the optional details the saved files hold, each with its value. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1345,11 +1345,11 @@
       "extractionState" : "manual"
     },
     "Photos as the camera took them" : {
-      "comment" : "Title of page 2 of the Quick Start guide: photos are saved with as little processing as possible. A heading. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Title of page 2 of the Quick Start guide: photos are saved with as little processing as possible. A heading. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Photos couldn't be opened." : {
-      "comment" : "Shown in the Last Photo viewer and on the camera, with a warning symbol, when iOS reported that the Photos app did not open after Open in Photos or Open Photos was tapped (design string 148). Photos is the system photo library app. Says only that it did not open. Draft for the Honesty review.",
+      "comment" : "Shown in the Last Photo viewer and on the camera, with a warning symbol, when iOS reported that the Photos app did not open after Open in Photos or Open Photos was tapped (design string 148). Photos is the system photo library app. Says only that it did not open. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1369,7 +1369,7 @@
       "extractionState" : "manual"
     },
     "Photos with as little processing as this phone allows." : {
-      "comment" : "First-run statement 1 of 3. Must not claim more than the English: as little processing as the phone allows, never zero. Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
+      "comment" : "First-run statement 1 of 3. Must not claim more than the English: as little processing as the phone allows, never zero. Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1399,7 +1399,7 @@
       }
     },
     "Photivra Nope Camera doesn't sync or send presets. Your device backups include them, like other app settings." : {
-      "comment" : "Privacy note under the settings presets: presets are never synced or sent, but device backups (iCloud Backup or a computer) include them with the other settings (docs/PRIVACY.md, \"Settings presets\"). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Draft for the Honesty review.",
+      "comment" : "Privacy note under the settings presets: presets are never synced or sent, but device backups (iCloud Backup or a computer) include them with the other settings (docs/PRIVACY.md, \"Settings presets\"). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Picture Style Name" : {
@@ -1411,15 +1411,15 @@
       "extractionState" : "manual"
     },
     "Preview for file browsers" : {
-      "comment" : "Row in the photo details, under the RAW file: the small JPEG picture inside the RAW file that Finder, Files and other file browsers show as its thumbnail. Name it as a preview, never as the photo. Draft wording for the Honesty review (issue #131).",
+      "comment" : "Row in the photo details, under the RAW file: the small JPEG picture inside the RAW file that Finder, Files and other file browsers show as its thumbnail. Name it as a preview, never as the photo. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Preview for file browsers, JPEG, %@ pixels" : {
-      "comment" : "VoiceOver label of the Preview for file browsers row in the photo details: the row's title, then its value with pixels in full, such as Preview for file browsers, JPEG, 1024 pixels. JPEG is a file format name. Draft wording for the Honesty review (issue #131).",
+      "comment" : "VoiceOver label of the Preview for file browsers row in the photo details: the row's title, then its value with pixels in full, such as Preview for file browsers, JPEG, 1024 pixels. JPEG is a file format name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Private by design" : {
-      "comment" : "Title of page 3 of the Quick Start guide: the app's privacy. A heading. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Title of page 3 of the Quick Start guide: the app's privacy. A heading. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Processed" : {
@@ -1427,7 +1427,7 @@
       "extractionState" : "manual"
     },
     "Processed by the phone's camera: this lens can't save RAW" : {
-      "comment" : "In the photo details, the processing of the fallback file of a lens without RAW: the phone's camera processed it. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
+      "comment" : "In the photo details, the processing of the fallback file of a lens without RAW: the phone's camera processed it. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1457,7 +1457,7 @@
       }
     },
     "Processed by this iPhone" : {
-      "comment" : "Summary row in the photo details: the phone's camera processed this photo, because the lens can't save RAW. Shown with a warning symbol. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft wording for the Honesty review.",
+      "comment" : "Summary row in the photo details: the phone's camera processed this photo, because the lens can't save RAW. Shown with a warning symbol. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1499,15 +1499,15 @@
       }
     },
     "RAW: one frame of sensor data" : {
-      "comment" : "Summary line in the photo details: the photo is a RAW file, one frame of the sensor's data. It must not be read as 'no processing': it says only what the file is. RAW is a file format name. Draft wording for the Honesty review.",
+      "comment" : "Summary line in the photo details: the photo is a RAW file, one frame of the sensor's data. It must not be read as 'no processing': it says only what the file is. RAW is a file format name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "RAW: one frame of sensor data, and %@ copies developed by Photivra Nope Camera" : {
-      "comment" : "Summary line in the photo details: a RAW file, one frame of the sensor's data, and copies (the placeholder lists their formats, such as HEIF and JPEG) that the app developed from it. RAW is a file format name. Draft wording for the Honesty review.",
+      "comment" : "Summary line in the photo details: a RAW file, one frame of the sensor's data, and copies (the placeholder lists their formats, such as HEIF and JPEG) that the app developed from it. RAW is a file format name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "RAW: one frame of sensor data, and a %@ copy developed by Photivra Nope Camera" : {
-      "comment" : "Summary line in the photo details: a RAW file, one frame of the sensor's data, and one copy (the placeholder is its format, such as HEIF) that the app developed from it. RAW is a file format name. Draft wording for the Honesty review.",
+      "comment" : "Summary line in the photo details: a RAW file, one frame of the sensor's data, and one copy (the placeholder is its format, such as HEIF) that the app developed from it. RAW is a file format name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Records single frames, one at each interval, into one video that plays faster than life. It records no sound." : {
@@ -1515,7 +1515,7 @@
       "extractionState" : "manual"
     },
     "Red on black, to keep your eyes used to the dark. Night Mode doesn't change the screen's brightness." : {
-      "comment" : "Explains the Night Mode switch. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English: Keep Screen On and interval shooting may dim the screen, Night Mode doesn't. Draft wording for the Honesty review (issue #97). Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Explains the Night Mode switch. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English: Keep Screen On and interval shooting may dim the screen, Night Mode doesn't. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Remove All Optional Details" : {
@@ -1543,7 +1543,7 @@
       "extractionState" : "manual"
     },
     "Saved in Photos" : {
-      "comment" : "Title of the centered group in the Last Photo viewer when the app no longer holds this photo's screen-size preview. The photo is in the Photos library. Replaces \"Preview Not Kept\". Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Title of the centered group in the Last Photo viewer when the app no longer holds this photo's screen-size preview. The photo is in the Photos library. Replaces \"Preview Not Kept\". Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Saved. Not signed: signing is off in Settings." : {
@@ -1563,7 +1563,7 @@
       "extractionState" : "manual"
     },
     "Saves front camera photos mirrored, as the viewfinder shows them." : {
-      "comment" : "Explains the Mirror Front Camera switch: when on, front camera photos are saved mirrored, as the viewfinder shows them. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Explains the Mirror Front Camera switch: when on, front camera photos are saved mirrored, as the viewfinder shows them. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Share" : {
@@ -1575,7 +1575,7 @@
       "extractionState" : "manual"
     },
     "Share Without Optional Details" : {
-      "comment" : "First option of the share step: share a copy with the optional details removed (issue #132, string 31). \"Optional details\" are the details people choose on the Details in Each File page; use the same words. Draft for the string review.",
+      "comment" : "First option of the share step: share a copy with the optional details removed (issue #132, string 31). \"Optional details\" are the details people choose on the Details in Each File page; use the same words. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Sharing from Photos" : {
@@ -1587,7 +1587,7 @@
       "extractionState" : "manual"
     },
     "Shown under Exposure" : {
-      "comment" : "In the photo details, the value of the Exposure Settings detail: its values are listed in the Exposure group. Draft wording for the Honesty review.",
+      "comment" : "In the photo details, the value of the Exposure Settings detail: its values are listed in the Exposure group. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Shows the brightness of the processed live preview, not of the RAW." : {
@@ -1599,7 +1599,7 @@
       "extractionState" : "manual"
     },
     "Shows Processed on the camera when a lens can't save RAW." : {
-      "comment" : "Explains the Show Processed Marker switch. \"Processed\" is the marker's text on the camera; use the same word as its translation. RAW is a file format name. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Explains the Show Processed Marker switch. \"Processed\" is the marker's text on the camera; use the same word as its translation. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Shutter speed, ISO, aperture and focal length. Off: you can't see later how the photo was taken." : {
@@ -1623,23 +1623,23 @@
       "extractionState" : "manual"
     },
     "Signing is off in Settings" : {
-      "comment" : "Second line of the summary row Not signed in the photo details: the person turned the Sign Each File setting off. Not a warning. Draft wording for the Honesty review.",
+      "comment" : "Second line of the summary row Not signed in the photo details: the person turned the Sign Each File setting off. Not a warning. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Signing Is Your Choice" : {
-      "comment" : "Honesty heading: photos are signed with Content Credentials only when the person turns signing on. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Honesty heading: photos are signed with Content Credentials only when the person turns signing on. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Signing was on, but Photivra Nope Camera couldn't create the signature for this photo. The files were saved without one. The camera shows Not Signed after a photo that could not be signed, until the next photo is signed or signing is turned off." : {
-      "comment" : "In the photo details: signing was on but failed for this photo, so it was saved unsigned. Not Signed is the warning chip on the camera. The last sentence says when the camera's warning goes away (issue #113): it follows the last photo, and also goes when signing is turned off. Draft wording for the Honesty review.",
+      "comment" : "In the photo details: signing was on but failed for this photo, so it was saved unsigned. Not Signed is the warning chip on the camera. The last sentence says when the camera's warning goes away (issue #113): it follows the last photo, and also goes when signing is turned off. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Signing was on, but the signed file didn't pass Photivra Nope Camera's check, so the file that passed was saved without a signature. The camera shows Not Signed after a photo that could not be signed, until the next photo is signed or signing is turned off." : {
-      "comment" : "In the photo details: a signed file failed the read-back check, so the unsigned file, which passed, was saved instead. Not Signed is the warning chip on the camera. The last sentence says when the camera's warning goes away (issue #113): it follows the last photo, and also goes when signing is turned off. Draft wording for the Honesty review.",
+      "comment" : "In the photo details: a signed file failed the read-back check, so the unsigned file, which passed, was saved instead. Not Signed is the warning chip on the camera. The last sentence says when the camera's warning goes away (issue #113): it follows the last photo, and also goes when signing is turned off. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Signing was on, but this version of the app can't sign photos. The files were saved without a signature." : {
-      "comment" : "In the photo details: signing was on, but this build of the app has no signer, so the photo was saved unsigned. Draft wording for the Honesty review.",
+      "comment" : "In the photo details: signing was on, but this build of the app has no signer, so the photo was saved unsigned. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "single-frame RAW" : {
@@ -1715,7 +1715,7 @@
       "extractionState" : "manual"
     },
     "Summary row: Not signed" : {
-      "comment" : "Summary row in the photo details: the photo has no Content Credentials signature. A second line says why. Honesty wording: never imply the photo is signed. Draft wording for the Honesty review.",
+      "comment" : "Summary row in the photo details: the photo has no Content Credentials signature. A second line says why. Honesty wording: never imply the photo is signed. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1727,7 +1727,7 @@
       }
     },
     "Summary row: Signed" : {
-      "comment" : "Summary row in the photo details, with a seal: every file of the photo has a Content Credentials signature. Draft wording for the Honesty review.",
+      "comment" : "Summary row in the photo details, with a seal: every file of the photo has a Content Credentials signature. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1771,7 +1771,7 @@
       "extractionState" : "manual"
     },
     "The app or place you send it to keeps its own copy. The photo in Photos is not changed." : {
-      "comment" : "Note in the share step and the summary (issue #132, string 105). Photos is the system photo library app. Draft for the Honesty review.",
+      "comment" : "Note in the share step and the summary (issue #132, string 105). Photos is the system photo library app. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "The camera is paused." : {
@@ -1799,7 +1799,7 @@
       "extractionState" : "manual"
     },
     "The copy is not signed: a signature does not survive a change to the file." : {
-      "comment" : "Under the summary's Signature row when the saved file was signed (issue #132, string 32). Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Under the summary's Signature row when the saved file was signed (issue #132, string 32). Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "The device is too hot. What was recorded is saved. Let it cool before you record again." : {
@@ -1899,15 +1899,15 @@
       "extractionState" : "manual"
     },
     "The Moment of the Press" : {
-      "comment" : "Honesty heading: zero shutter lag, which can give the frame from the moment of the press (issue #179, design string 290). Draft for the Honesty review.",
+      "comment" : "Honesty heading: zero shutter lag, which can give the frame from the moment of the press (issue #179, design string 290). Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "The name holds the date and time only when the file itself holds them." : {
-      "comment" : "Note under the file name in the share step and the summary (issues #132 and #133, string 51). Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Note under the file name in the share step and the summary (issues #132 and #133, string 51). Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "The phone's camera processes this file before Photivra Nope Camera receives it. The app can't turn that processing off." : {
-      "comment" : "Processing note of a lens that can't save RAW. Must not name any processing step: it says only that the phone processes the file and that the app can't turn it off. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
+      "comment" : "Processing note of a lens that can't save RAW. Must not name any processing step: it says only that the phone processes the file and that the app can't turn it off. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1941,7 +1941,7 @@
       "extractionState" : "manual"
     },
     "The preview is a small processed picture that Photivra Nope Camera makes from the same RAW data, so Finder and Files can show a thumbnail. The RAW data is not changed by it." : {
-      "comment" : "Footer in the photo details when the RAW file holds a preview for file browsers. the app makes the preview from the RAW data; the RAW data itself stays as the camera recorded it. Finder and Files are Apple app names. Draft wording for the Honesty review (issue #131).",
+      "comment" : "Footer in the photo details when the RAW file holds a preview for file browsers. the app makes the preview from the RAW data; the RAW data itself stays as the camera recorded it. Finder and Files are Apple app names. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "The RAW Is Never Changed" : {
@@ -1957,19 +1957,19 @@
       "extractionState" : "manual"
     },
     "The Shutter Sound" : {
-      "comment" : "Honesty heading, last in What iOS May Still Do: who decides whether a photo makes the shutter sound (issue #128). Draft for the Honesty review.",
+      "comment" : "Honesty heading, last in What iOS May Still Do: who decides whether a photo makes the shutter sound (issue #128). Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "The signature couldn't be made" : {
-      "comment" : "Second line of the summary row Not signed in the photo details: signing was on, but creating the Content Credentials signature failed, so the photo was saved without one. Shown as a warning. Draft wording for the Honesty review.",
+      "comment" : "Second line of the summary row Not signed in the photo details: signing was on, but creating the Content Credentials signature failed, so the photo was saved without one. Shown as a warning. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "The signature lets anyone check that a file hasn't changed since Photivra Nope Camera saved it. It doesn't show who took the photo or on which device." : {
-      "comment" : "In the photo details, under a signed photo: what the Content Credentials signature shows and doesn't show. Draft wording for the Honesty review.",
+      "comment" : "In the photo details, under a signed photo: what the Content Credentials signature shows and doesn't show. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "The signed file didn't pass the check" : {
-      "comment" : "Second line of the summary row Not signed in the photo details: a signed file failed the app's read-back check, so the unsigned file, which passed, was saved instead. Shown as a warning. Draft wording for the Honesty review.",
+      "comment" : "Second line of the summary row Not signed in the photo details: a signed file failed the app's read-back check, so the unsigned file, which passed, was saved instead. Shown as a warning. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "The source commit recorded when this build was made. It opens on GitHub in your browser. It is not proof that the app on your device matches that source." : {
@@ -2037,7 +2037,7 @@
       "extractionState" : "manual"
     },
     "This lens can't save RAW" : {
-      "comment" : "Second line of the summary row Processed by this iPhone in the photo details: why the photo was processed. RAW is a file format name. Draft wording for the Honesty review.",
+      "comment" : "Second line of the summary row Processed by this iPhone in the photo details: why the photo was processed. RAW is a file format name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "This lens can't save unprocessed RAW. Its photos have some device processing." : {
@@ -2057,7 +2057,7 @@
       "extractionState" : "manual"
     },
     "This version of the app can't sign photos" : {
-      "comment" : "Second line of the summary row Not signed in the photo details: signing was on, but this build of the app has no signer. Shown as a warning. Draft wording for the Honesty review.",
+      "comment" : "Second line of the summary row Not signed in the photo details: signing was on, but this build of the app has no signer. Shown as a warning. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Time of Day writes the time you recorded into the video. While Date and Time Taken is off, timecode starts at zero instead." : {
@@ -2089,7 +2089,7 @@
       "extractionState" : "manual"
     },
     "To check a file, open it in a Content Credentials checker. Each photo is signed with its own one-time key, so a checker should report the file as unchanged and the signer as unknown or untrusted. Checkers word this differently." : {
-      "comment" : "In the photo details, under a signed photo's manifests: how to check a file. Names no product. Must be checked against the checker people are most likely to use before it ships. Draft wording for the Honesty review. \"should\": the wording of the checker people use isn't checked yet; c2patool reports the file as valid and the signer as untrusted. Draft for the Honesty review.",
+      "comment" : "In the photo details, under a signed photo's manifests: how to check a file. Names no product. Must be checked against the checker people are most likely to use before it ships. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. \"should\": the wording of the checker people use isn't checked yet; c2patool reports the file as valid and the signer as untrusted.",
       "extractionState" : "manual"
     },
     "Tone Curve with Styles" : {
@@ -2109,11 +2109,11 @@
       "extractionState" : "manual"
     },
     "Used only while Manual Controls are off." : {
-      "comment" : "Note under the Fast Shutter row in Settings: the choice is used only while the app's Manual Controls are off. Manual Controls is the name of the app's button; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/SETTING-SCOPE.md). Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Note under the Fast Shutter row in Settings: the choice is used only while the app's Manual Controls are off. Manual Controls is the name of the app's button; use its translation. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Used only while Manual Controls are off. The camera keeps the shutter at least as fast as your choice while there is enough light, and uses a higher ISO to do it. In low light the shutter can be slower. Standard aims for a speed you can hold by hand." : {
-      "comment" : "First paragraph of the Fast Shutter page in Settings. Manual Controls is the name of the app's button; use its translation. Standard is the name of the first choice. ISO is a standard name. Must not claim more than the English: the app sets a limit for the camera's auto exposure, which is lifted when there isn't enough light. Draft wording for the Honesty review (docs/design/SETTING-SCOPE.md). Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "First paragraph of the Fast Shutter page in Settings. Manual Controls is the name of the app's button; use its translation. Standard is the name of the first choice. ISO is a standard name. Must not claim more than the English: the app sets a limit for the camera's auto exposure, which is lifted when there isn't enough light. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Video Not Saved" : {
@@ -2189,7 +2189,7 @@
       "extractionState" : "manual"
     },
     "What the Phone Does on This Lens" : {
-      "comment" : "Heading in the processing note of a lens that can't save RAW: what the phone's camera does to the file. Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
+      "comment" : "Heading in the processing note of a lens that can't save RAW: what the phone's camera does to the file. Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2219,7 +2219,7 @@
       }
     },
     "When the Camera Pauses" : {
-      "comment" : "Honesty heading: the camera pauses after a while without use, to save battery (issue #179, design string 291). Draft for the Honesty review.",
+      "comment" : "Honesty heading: the camera pauses after a while without use, to save battery (issue #179, design string 291). Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "When you share from Photos, location is included unless you turn it off under Options. Other details, such as the date and device model, may still be sent." : {
@@ -2227,7 +2227,7 @@
       "extractionState" : "manual"
     },
     "Where iOS offers it, the camera keeps its most recent frames in memory, so a photo can be the frame from the moment you pressed. That frame was captured a moment before the press was registered. Each photo is still one frame from the sensor, never merged. Photivra Nope Camera turns this off wherever iOS would merge or process frames." : {
-      "comment" : "Issue #179; docs/design/release-1.1.md, 37.4 and string 290; docs/PRIVACY.md, \"Processing\". iOS is Apple's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"A moment\" stands only if device check 39 finds the frame no more than about half a second before the press. Must not claim more than the English: one frame, never merged. Draft for the Honesty review.",
+      "comment" : "Issue #179; docs/design/release-1.1.md, 37.4 and string 290; docs/PRIVACY.md, \"Processing\". iOS is Apple's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"A moment\" stands only if device check 39 finds the frame no more than about half a second before the press. Must not claim more than the English: one frame, never merged. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "While the camera is showing, the screen stays on, and the camera stays live until the screen dims. After 1 hour without a touch, the phone's Auto-Lock applies again. Uses more battery. Not used while Battery Low shows." : {
@@ -2243,7 +2243,7 @@
       "extractionState" : "manual"
     },
     "With Compare on, Photivra Nope Camera takes a second photo with the phone's processing, only to show it next to yours. That photo is never saved, signed or shared, and it is discarded when you close the comparison. Only your own photo goes to Photos." : {
-      "comment" : "Issue #55; docs/PRIVACY.md, \"Comparison shot\". Compare is the name of the app's own camera switch; use its translation. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
+      "comment" : "Issue #55; docs/PRIVACY.md, \"Comparison shot\". Compare is the name of the app's own camera switch; use its translation. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2273,7 +2273,7 @@
       }
     },
     "With Manual Controls on, this choice is not used. A shutter you set is used as set. A shutter on Auto is chosen by the camera." : {
-      "comment" : "Second paragraph of the Fast Shutter page in Settings. Manual Controls is the name of the app's button; use its translation. \"Auto\" is the word on a manual readout; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/SETTING-SCOPE.md). Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Second paragraph of the Fast Shutter page in Settings. Manual Controls is the name of the app's button; use its translation. \"Auto\" is the word on a manual readout; use its translation. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "With standard protection, Apple holds the keys to iCloud Photos. With Advanced Data Protection, only your devices do. Some photo metadata and Shared Albums stay under standard protection." : {
@@ -2309,7 +2309,7 @@
       "extractionState" : "manual"
     },
     "Your photo was saved. The second photo, with the phone's processing, couldn't be taken, so there is nothing to compare. You can try again." : {
-      "comment" : "Compare view, when the second photo of the comparison shot failed. Must not claim more than the English. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
+      "comment" : "Compare view, when the second photo of the comparison shot failed. Must not claim more than the English. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2339,15 +2339,15 @@
       }
     },
     "Actions run without asking." : {
-      "comment" : "Explains the Never choice of Ask First on the app's Assistant Access page. Draft for the Honesty review. Must not claim more than the English.",
+      "comment" : "Explains the Never choice of Ask First on the app's Assistant Access page. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "After an action, the assistant gets one sentence about what happened, such as “Photo saved.” It never gets a photo, a location or a photo’s details from Photivra Nope Camera." : {
-      "comment" : "On the app's Assistant Access page. \"Photo saved.\" quotes Siri's answer; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English: \"from nope.\" is part of the claim.",
+      "comment" : "On the app's Assistant Access page. \"Photo saved.\" quotes Siri's answer; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English: \"from nope.\" is part of the claim.",
       "extractionState" : "manual"
     },
     "An automation that runs with no one there can’t answer, so it stops at the question." : {
-      "comment" : "Under the Ask First choices on the app's Assistant Access page: a Shortcuts automation that runs unattended stops at the app's question. Draft for the Honesty review. Must not claim more than the English.",
+      "comment" : "Under the Ask First choices on the app's Assistant Access page: a Shortcuts automation that runs unattended stops at the app's question. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "Ask Before a Photo" : {
@@ -2387,11 +2387,11 @@
       "extractionState" : "manual"
     },
     "Assistant Access is off, so Ask First is not used now." : {
-      "comment" : "First row of the Assistant Access page in the app's Settings while the switch is off. Assistant Access and Ask First are names on the page. Draft for the Honesty review. Must not claim more than the English.",
+      "comment" : "First row of the Assistant Access page in the app's Settings while the switch is off. Assistant Access and Ask First are names on the page. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "Assistant Access is off. Photivra Nope Camera refused %lld requests since it opened." : {
-      "comment" : "Card on the app's camera after Siri, Shortcuts or another assistant asked for an action while Assistant Access was off. The number is how many requests were refused. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review.",
+      "comment" : "Card on the app's camera after Siri, Shortcuts or another assistant asked for an action while Assistant Access was off. The number is how many requests were refused. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2427,7 +2427,7 @@
       }
     },
     "Changes run without asking. Photivra Nope Camera asks before an action that takes photos." : {
-      "comment" : "Explains the Only Before a Photo choice of Ask First on the app's Assistant Access page. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English.",
+      "comment" : "Explains the Only Before a Photo choice of Ask First on the app's Assistant Access page. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "Every Action" : {
@@ -2435,15 +2435,15 @@
       "extractionState" : "manual"
     },
     "For Siri, Shortcuts and other assistants." : {
-      "comment" : "Note under the Assistant Access row in the app's Settings. Siri and Shortcuts are Apple's names. Draft for the Honesty review. Must not claim more than the English.",
+      "comment" : "Note under the Assistant Access row in the app's Settings. Siri and Shortcuts are Apple's names. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "Kept in memory only. Cleared when Photivra Nope Camera closes." : {
-      "comment" : "Under the This Session list on the app's Assistant Access page. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English.",
+      "comment" : "Under the This Session list on the app's Assistant Access page. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "Lets Siri, Shortcuts and other assistants on this device use Photivra Nope Camera's actions, such as taking a photo or switching lenses. While this is off, the app refuses its actions." : {
-      "comment" : "Explains the Assistant Access switch in the app's Settings. Siri and Shortcuts are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English.",
+      "comment" : "Explains the Assistant Access switch in the app's Settings. Siri and Shortcuts are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "Never Ask" : {
@@ -2475,11 +2475,11 @@
       "extractionState" : "manual"
     },
     "Siri, Shortcuts and other assistants can use Photivra Nope Camera only if you turn on Assistant Access, and the app asks before each action unless you choose otherwise. An assistant gets one sentence about what happened. It never gets a photo, a location or a photo’s details from the app. This covers the app’s own actions; photos you save to Photos, and what you let an assistant see on your screen, are up to iOS." : {
-      "comment" : "Issue #82; docs/design/assistant-access.md, text 25. Assistant Access is the name of the app's setting. Siri, Shortcuts, Photos and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English.",
+      "comment" : "Issue #82; docs/design/assistant-access.md, text 25. Assistant Access is the name of the app's setting. Siri, Shortcuts, Photos and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "Siri, the Shortcuts app and the question asked before an action are drawn by iOS, so they aren’t red. Only Before a Photo or Never in Assistant Access asks less often, or use the shutter." : {
-      "comment" : "Accessibility screen, Night Mode: what the app can't turn red (issue #82). Siri, Shortcuts and iOS are Apple's names; Only Before a Photo, Never and Assistant Access are names in the app's Settings. Draft for the Honesty review. Must not claim more than the English.",
+      "comment" : "Accessibility screen, Night Mode: what the app can't turn red (issue #82). Siri, Shortcuts and iOS are Apple's names; Only Before a Photo, Never and Assistant Access are names in the app's Settings. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "This Session" : {
@@ -2487,11 +2487,11 @@
       "extractionState" : "manual"
     },
     "This covers Photivra Nope Camera’s own actions. The shutter, the volume buttons, Camera Control, the Apple Watch app and the Control Center controls are not affected. Photos saved to Photos, and what Siri or other apps can see or do outside the app, are up to iOS." : {
-      "comment" : "On the app's Assistant Access page. Camera Control, Apple Watch, Control Center, Photos, Siri and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English.",
+      "comment" : "On the app's Assistant Access page. Camera Control, Apple Watch, Control Center, Photos, Siri and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "Unlock to change." : {
-      "comment" : "Note under the Assistant Access row in the Settings of the app's Lock Screen camera, where the setting can't be changed. Draft for the Honesty review.",
+      "comment" : "Note under the Assistant Access row in the Settings of the app's Lock Screen camera, where the setting can't be changed. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "What Assistants Get" : {
@@ -2499,19 +2499,19 @@
       "extractionState" : "manual"
     },
     "While access is on, assistants can see the names of your presets. No action changes a Privacy setting, and a preset applied this way leaves your privacy settings as they are." : {
-      "comment" : "On the app's Assistant Access page. Privacy is the name of the group in the app's Settings. Draft for the Honesty review. Must not claim more than the English.",
+      "comment" : "On the app's Assistant Access page. Privacy is the name of the group in the app's Settings. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "You’ve confirmed 5 assistant requests. You can change how Photivra Nope Camera asks." : {
-      "comment" : "Tip on the app's camera, shown once after the person confirmed five Siri or Shortcuts requests. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review.",
+      "comment" : "Tip on the app's camera, shown once after the person confirmed five Siri or Shortcuts requests. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera names each action and asks before it runs." : {
-      "comment" : "Explains the Every Action choice of Ask First on the app's Assistant Access page. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English.",
+      "comment" : "Explains the Every Action choice of Ask First on the app's Assistant Access page. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "“Take a photo with nope.” works after you turn on Assistant Access in Settings › Privacy. Photivra Nope Camera then asks before each action; Only Before a Photo or Never asks less. VoiceOver, Voice Control, Switch Control, the volume buttons and Camera Control always work." : {
-      "comment" : "Accessibility screen: Siri and Shortcuts need Assistant Access (issue #82; docs/design/assistant-access.md, text 26). \"Take a photo with nope.\" is the Siri phrase; use its translation. Assistant Access, Settings, Privacy, Only Before a Photo and Never are names in the app's Settings. VoiceOver, Voice Control, Switch Control and Camera Control are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review. Must not claim more than the English.",
+      "comment" : "Accessibility screen: Siri and Shortcuts need Assistant Access (issue #82; docs/design/assistant-access.md, text 26). \"Take a photo with nope.\" is the Siri phrase; use its translation. Assistant Access, Settings, Privacy, Only Before a Photo and Never are names in the app's Settings. VoiceOver, Voice Control, Switch Control and Camera Control are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "Assistant session line" : {
@@ -2527,123 +2527,123 @@
       }
     },
     "Your Photo Library Is Never Read" : {
-      "comment" : "Honesty heading: the app can only add photos to the photo library, never see what is in it. Draft for the Honesty review.",
+      "comment" : "Honesty heading: the app can only add photos to the photo library, never see what is in it. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Lenses Never Switch on Their Own" : {
-      "comment" : "Honesty heading: the app never changes lenses by itself, not even for a close-up. Draft for the Honesty review.",
+      "comment" : "Honesty heading: the app never changes lenses by itself, not even for a close-up. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera never changes lenses for you, not even for a close-up. Each lens is a separate camera with its own sensor, so the photo comes from the lens you chose. Every lens has a closest distance it can focus at. Nearer than that, the picture stays soft. For a close-up, try the Ultra Wide lens (%@), or move back until the picture is sharp." : {
-      "comment" : "Honesty statement under Lenses Never Switch on Their Own, on a device whose Ultra Wide lens can autofocus. The value is that lens's label on the lens buttons, such as 0.5×. docs/design/device-feedback-1.0.md, section 3. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: no distance, no other app. Draft for the Honesty review.",
+      "comment" : "Honesty statement under Lenses Never Switch on Their Own, on a device whose Ultra Wide lens can autofocus. The value is that lens's label on the lens buttons, such as 0.5×. docs/design/device-feedback-1.0.md, section 3. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: no distance, no other app. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera never changes lenses for you, not even for a close-up. Each lens is a separate camera with its own sensor, so the photo comes from the lens you chose. Every lens has a closest distance it can focus at. Nearer than that, the picture stays soft. For a close-up, move back until the picture is sharp." : {
-      "comment" : "Honesty statement under Lenses Never Switch on Their Own, on a device without an Ultra Wide lens that can autofocus. docs/design/device-feedback-1.0.md, section 3. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: no distance, no other app. Draft for the Honesty review.",
+      "comment" : "Honesty statement under Lenses Never Switch on Their Own, on a device without an Ultra Wide lens that can autofocus. docs/design/device-feedback-1.0.md, section 3. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: no distance, no other app. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Focus and Exposure Lock" : {
-      "comment" : "Accessibility screen section header: tapping the picture to focus, and locking focus and exposure. Draft for the Honesty review.",
+      "comment" : "Accessibility screen section header: tapping the picture to focus, and locking focus and exposure. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Tap the picture to focus there. Lock appears under the focus square for a few seconds. Touch and hold the picture to lock right away." : {
-      "comment" : "Accessibility screen: the focus square and Lock fade a few seconds after a tap (docs/design/device-feedback-1.0.md, section 5). Lock is the button under the focus square; use its translation. \"A few seconds\" stays true from 2 to 5 seconds. Draft for the Honesty review. Must not claim more than the English.",
+      "comment" : "Accessibility screen: the focus square and Lock fade a few seconds after a tap (docs/design/device-feedback-1.0.md, section 5). Lock is the button under the focus square; use its translation. \"A few seconds\" stays true from 2 to 5 seconds. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "With VoiceOver or Switch Control on, the focus square and Lock stay until the scene changes. VoiceOver also has the action Lock Focus and Exposure on the viewfinder." : {
-      "comment" : "Accessibility screen: with VoiceOver or Switch Control on, the focus square and Lock don't fade (docs/design/device-feedback-1.0.md, section 5). VoiceOver and Switch Control are Apple's names; Lock and Lock Focus and Exposure are the app's names; use their translations. Draft for the Honesty review. Must not claim more than the English.",
+      "comment" : "Accessibility screen: with VoiceOver or Switch Control on, the focus square and Lock don't fade (docs/design/device-feedback-1.0.md, section 5). VoiceOver and Switch Control are Apple's names; Lock and Lock Focus and Exposure are the app's names; use their translations. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "How a RAW Looks in Photos" : {
-      "comment" : "Honesty heading: Photos and other apps show a RAW with their own development. Draft for the Honesty review.",
+      "comment" : "Honesty heading: Photos and other apps show a RAW with their own development. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Photos and other apps develop a RAW their own way when they show it. The file doesn't change." : {
-      "comment" : "Claim 20 in docs/research/privacy-claims.md. Photos is the system photo library app; RAW is a file format name. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Claim 20 in docs/research/privacy-claims.md. Photos is the system photo library app; RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "What Photos Records" : {
-      "comment" : "Honesty heading: what the Photos app records about each photo outside the file. Draft for the Honesty review.",
+      "comment" : "Honesty heading: what the Photos app records about each photo outside the file. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Photos keeps its own record of when each photo was added and which app added it. That record isn't in the file, and Photivra Nope Camera can't change it." : {
-      "comment" : "Claim 21 in docs/research/privacy-claims.md; to confirm on a device (Photos' info panel for a photo saved with every detail off). Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Claim 21 in docs/research/privacy-claims.md; to confirm on a device (Photos' info panel for a photo saved with every detail off). Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Signatures and Sharing" : {
-      "comment" : "Honesty heading: what editing and sharing do to a Content Credentials signature. Draft for the Honesty review.",
+      "comment" : "Honesty heading: what editing and sharing do to a Content Credentials signature. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "A signature covers the file exactly as Photivra Nope Camera saved it. An edit, or sharing in a way that converts the file, removes or breaks it. To keep it, share the original file." : {
-      "comment" : "Claim 22 in docs/research/privacy-claims.md; docs/PRIVACY.md, \"Content Credentials\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Claim 22 in docs/research/privacy-claims.md; docs/PRIVACY.md, \"Content Credentials\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Finding Your Location" : {
-      "comment" : "Honesty heading: how iOS finds the location when Location is on. Draft for the Honesty review.",
+      "comment" : "Honesty heading: how iOS finds the location when Location is on. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "With Location on, iOS works out where you are from GPS, nearby Wi-Fi networks and cell towers, and it may exchange data with Apple to do that. Photivra Nope Camera receives only the location iOS reports." : {
-      "comment" : "Claim 23 in docs/research/privacy-claims.md (Apple's Location Services and Privacy page). Location is the name of the app's own switch; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Claim 23 in docs/research/privacy-claims.md (Apple's Location Services and Privacy page). Location is the name of the app's own switch; use its translation. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Siri Requests" : {
-      "comment" : "Honesty heading: what Siri may send to Apple. Siri is Apple's name. Draft for the Honesty review.",
+      "comment" : "Honesty heading: what Siri may send to Apple. Siri is Apple's name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "When you ask Siri to use Photivra Nope Camera, Siri may send your request to Apple." : {
-      "comment" : "Claim 24 in docs/research/privacy-claims.md (Apple's Siri and privacy page). Siri is Apple's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Claim 24 in docs/research/privacy-claims.md (Apple's Siri and privacy page). Siri is Apple's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Live Activities on Other Devices" : {
-      "comment" : "Honesty heading: iOS may show the Live Activity on other devices. Draft for the Honesty review.",
+      "comment" : "Honesty heading: iOS may show the Live Activity on other devices. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "iOS may also show Photivra Nope Camera's Live Activity on a paired Apple Watch, in CarPlay or on a Mac. It shows the same counts." : {
-      "comment" : "Claim 25 in docs/research/privacy-claims.md. Live Activity, Apple Watch, CarPlay and Mac are Apple's names: use the names iOS shows in this language. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Keep \"may\". Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Claim 25 in docs/research/privacy-claims.md. Live Activity, Apple Watch, CarPlay and Mac are Apple's names: use the names iOS shows in this language. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Keep \"may\". Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Apple Watch Messages" : {
-      "comment" : "Honesty heading: how watchOS and iOS carry messages between Apple Watch and iPhone. Apple Watch is Apple's product name. Draft for the Honesty review.",
+      "comment" : "Honesty heading: how watchOS and iOS carry messages between Apple Watch and iPhone. Apple Watch is Apple's product name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "watchOS and iOS decide how messages travel between your Apple Watch and iPhone. When the two aren't near each other, the system may carry them over Wi-Fi or a cellular network." : {
-      "comment" : "Claim 26 in docs/research/privacy-claims.md. Apple doesn't document the transport, so keep \"may\" and don't name one. watchOS, iOS, Apple Watch and iPhone are Apple's names. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Claim 26 in docs/research/privacy-claims.md. Apple doesn't document the transport, so keep \"may\" and don't name one. watchOS, iOS, Apple Watch and iPhone are Apple's names. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "App Use Records" : {
-      "comment" : "Honesty heading: iOS keeps its own record of app use. Draft for the Honesty review.",
+      "comment" : "Honesty heading: iOS keeps its own record of app use. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "iOS keeps its own record of when you use any app, for Screen Time and suggestions." : {
-      "comment" : "Claim 27 in docs/research/privacy-claims.md. Screen Time is Apple's name: use the name iOS shows in this language. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Claim 27 in docs/research/privacy-claims.md. Screen Time is Apple's name: use the name iOS shows in this language. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Before an App Gets the RAW" : {
-      "comment" : "Honesty heading: the camera's own electronics handle the sensor data before any app receives the RAW. RAW is a file format name. Draft for the Honesty review.",
+      "comment" : "Honesty heading: the camera's own electronics handle the sensor data before any app receives the RAW. RAW is a file format name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Even a RAW has passed through the camera's own electronics before any app gets it." : {
-      "comment" : "Claim 28 in docs/research/privacy-claims.md. Never read as \"no processing\": it says the RAW comes from the camera hardware, not from the sensor untouched. RAW is a file format name. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Claim 28 in docs/research/privacy-claims.md. Never read as \"no processing\": it says the RAW comes from the camera hardware, not from the sensor untouched. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Privacy Policy" : {
-      "comment" : "Row on the About screen that opens the privacy policy in the browser. Draft for the Honesty review.",
+      "comment" : "Row on the About screen that opens the privacy policy in the browser. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Opens in your browser." : {
-      "comment" : "Footer under the Privacy Policy row on the About screen, and the row's VoiceOver hint: the policy opens in the browser, not in the app. Draft for the Honesty review.",
+      "comment" : "Footer under the Privacy Policy row on the About screen, and the row's VoiceOver hint: the policy opens in the browser, not in the app. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Each photo takes longer than the interval" : {
-      "comment" : "Interval card on the camera while a series runs: the last photo took longer to take and save than the time between photo starts, so the next photo starts as soon as the camera is ready instead of on schedule. No photo is skipped or taken twice. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Interval card on the camera while a series runs: the last photo took longer to take and save than the time between photo starts, so the next photo starts as soon as the camera is ready instead of on schedule. No photo is skipped or taken twice. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "The shutter time is longer than the interval, so photos follow one another." : {
-      "comment" : "Under the rows of Interval Shooting, before a series starts, when the shutter time set by hand is longer than the time between photo starts: each photo starts as soon as the one before it is saved, so the photos can't keep to the interval. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Under the rows of Interval Shooting, before a series starts, when the shutter time set by hand is longer than the time between photo starts: each photo starts as soon as the one before it is saved, so the photos can't keep to the interval. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Takes %lld photos, starting one every %@." : {
-      "comment" : "Under the rows of Interval Shooting: how the series' photos are spaced. Each photo starts one interval after the last one started, however long a photo takes to be taken and saved. The number is a count of photos, at least 2; the placeholder is a duration formatted by the system, such as \"10 seconds\". Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Under the rows of Interval Shooting: how the series' photos are spaced. Each photo starts one interval after the last one started, however long a photo takes to be taken and saved. The number is a count of photos, at least 2; the placeholder is a duration formatted by the system, such as \"10 seconds\". Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2667,7 +2667,7 @@
       }
     },
     "Takes photos for %@, starting one every %@." : {
-      "comment" : "Under the rows of Interval Shooting, for a series that stops after a time: how long it runs and how its photos are spaced. Each photo starts one interval after the last one started. Both placeholders are durations formatted by the system, such as \"1 hour, 30 minutes\" and \"10 seconds\". Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Under the rows of Interval Shooting, for a series that stops after a time: how long it runs and how its photos are spaced. Each photo starts one interval after the last one started. Both placeholders are durations formatted by the system, such as \"1 hour, 30 minutes\" and \"10 seconds\". Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Last photo, saving" : {
@@ -2687,23 +2687,23 @@
       "extractionState" : "manual"
     },
     "The light reflected from the scene, as the camera's own exposure meter reads it through the selected lens. It assumes an average scene: snow, backlight or a dark stage can mislead it. It is not an incident meter and is not calibrated against a reference. Flash isn't measured." : {
-      "comment" : "Help's Light Meter topic and the Honesty screen's Light Meter entry. A reflected-light meter measures light coming from the subject; an incident meter measures light falling on it. Never claim more accuracy than this. Draft wording for the Honesty review (issue #184).",
+      "comment" : "Help's Light Meter topic and the Honesty screen's Light Meter entry. A reflected-light meter measures light coming from the subject; an incident meter measures light falling on it. Never claim more accuracy than this. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Readings are approximate." : {
-      "comment" : "Help's Light Meter topic and the Honesty screen's Light Meter entry: the accuracy sentence. No number until the readings are checked against a reference meter. Draft wording for the Honesty review (issue #184).",
+      "comment" : "Help's Light Meter topic and the Honesty screen's Light Meter entry: the accuracy sentence. No number until the readings are checked against a reference meter. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Too dark to meter" : {
-      "comment" : "Light Meter page, in place of the exposure value: the camera is at its brightest exposure and the scene is darker still, so there is no reading. Draft wording for the Honesty review (issue #184).",
+      "comment" : "Light Meter page, in place of the exposure value: the camera is at its brightest exposure and the scene is darker still, so there is no reading. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Too bright to meter" : {
-      "comment" : "Light Meter page, in place of the exposure value: the camera is at its darkest exposure and the scene is brighter still, so there is no reading. Draft wording for the Honesty review (issue #184).",
+      "comment" : "Light Meter page, in place of the exposure value: the camera is at its darkest exposure and the scene is brighter still, so there is no reading. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "The meter is at the end of its range, so no value is shown." : {
-      "comment" : "Light Meter page, under Too dark to meter or Too bright to meter. Draft wording for the Honesty review (issue #184).",
+      "comment" : "Light Meter page, under Too dark to meter or Too bright to meter. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Saving %lld photos" : {
@@ -2715,7 +2715,7 @@
       "extractionState" : "manual"
     },
     "Help is part of the app. It works without a connection. It describes version %@." : {
-      "comment" : "Help's home page, the last line. The placeholder is the app's version number, such as 1.1.0. Must not claim more than the English: Help is inside the app and needs no internet connection; it describes the version that is installed. Draft for the Honesty review.",
+      "comment" : "Help's home page, the last line. The placeholder is the app's version number, such as 1.1.0. Must not claim more than the English: Help is inside the app and needs no internet connection; it describes the version that is installed. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Opens Mail with a message to hello@photivra.com. It starts with the app's version and your iOS version; you can edit or delete them. Photivra Nope Camera sends nothing itself." : {
@@ -2773,7 +2773,7 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera adds no AI image processing. It has no machine-learning models, no AI enhancement and no generated pixels. A RAW photo is one frame from the sensor. A HEIF or JPEG copy is developed by the app from that same single frame, with no frames merged. On a lens that can't save RAW, the phone processes the photo before the app receives it; the app can't turn that off or say what it includes. The comparison shot is the phone's fully processed photo, on purpose." : {
-      "comment" : "Issue #216, string 328 (decision 88): claim 34 in docs/research/privacy-claims.md, kept true by scripts/check-no-ai.sh and scripts/check-archive.sh. The site shows this text word for word. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. Must not claim more than the English: never that a HEIF or JPEG from a lens that can't save RAW is free of AI processing, and nothing about the phone's own processing beyond that the app can't turn it off. Draft for the Honesty review.",
+      "comment" : "Issue #216, string 328 (decision 88): claim 34 in docs/research/privacy-claims.md, kept true by scripts/check-no-ai.sh and scripts/check-archive.sh. The site shows this text word for word. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. Must not claim more than the English: never that a HEIF or JPEG from a lens that can't save RAW is free of AI processing, and nothing about the phone's own processing beyond that the app can't turn it off. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "A Preview Inside RAW Files" : {
@@ -2781,7 +2781,7 @@
       "extractionState" : "manual"
     },
     "Each RAW file holds a small preview picture, made from the same RAW data, so file browsers can show a thumbnail. The preview is processed; the RAW data is not. The preview holds no details of its own, and a signature covers it with the rest of the file." : {
-      "comment" : "Issue #131, string 147; claim 39 in docs/research/privacy-claims.md; docs/PRIVACY.md, \"Preview for file browsers\". RAW is a file format name. Must not claim more than the English: the preview is processed, the RAW data is not. Draft for the Honesty review.",
+      "comment" : "Issue #131, string 147; claim 39 in docs/research/privacy-claims.md; docs/PRIVACY.md, \"Preview for file browsers\". RAW is a file format name. Must not claim more than the English: the preview is processed, the RAW data is not. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Sharing from the App" : {
@@ -2789,7 +2789,7 @@
       "extractionState" : "manual"
     },
     "Share in Photivra Nope Camera sends the file as saved, or a copy without optional details, as you choose in When Sharing. The app you send it to may rename it or add its own details." : {
-      "comment" : "Issue #132, string 119; claim 36 in docs/research/privacy-claims.md. Share and When Sharing are the names of the app's own button and setting; use their translations. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Keep \"may\": what each receiving app does is not checked. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Issue #132, string 119; claim 36 in docs/research/privacy-claims.md. Share and When Sharing are the names of the app's own button and setting; use their translations. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Keep \"may\": what each receiving app does is not checked. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "What the App Leaves on This iPhone" : {
@@ -2823,7 +2823,7 @@
       }
     },
     "Photivra Nope Camera keeps your settings. It adds nothing about your photos to system search or the clipboard, and removes its temporary files after each save and share." : {
-      "comment" : "Issue #135, string 121; claim 38 in docs/research/privacy-claims.md. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: it says what the app itself adds and removes, not what iOS records. Draft for the Honesty review.",
+      "comment" : "Issue #135, string 121; claim 38 in docs/research/privacy-claims.md. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: it says what the app itself adds and removes, not what iOS records. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "The Lock Screen Camera's Settings" : {
@@ -2831,7 +2831,7 @@
       "extractionState" : "manual"
     },
     "The Lock Screen camera uses a copy of your settings. Photivra Nope Camera sends it each change, and Settings tells you when it knows one has not arrived." : {
-      "comment" : "Issue #134, string 120 as changed in docs/design/release-1.1.md, 39.6; claim 37 in docs/research/privacy-claims.md. Lock Screen is Apple's name; Settings is the app's own settings. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: Settings tells only when the app knows a change did not arrive. Draft for the Honesty review.",
+      "comment" : "Issue #134, string 120 as changed in docs/design/release-1.1.md, 39.6; claim 37 in docs/research/privacy-claims.md. Lock Screen is Apple's name; Settings is the app's own settings. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: Settings tells only when the app knows a change did not arrive. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Copies Outside the App" : {
@@ -2839,7 +2839,7 @@
       "extractionState" : "manual"
     },
     "A copy you shared, or saved somewhere else, is held by the person, app or service that has it. Photivra Nope Camera can't reach, change or delete it." : {
-      "comment" : "Issue #137, string 116; claim 31 in docs/research/privacy-claims.md. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Issue #137, string 116; claim 31 in docs/research/privacy-claims.md. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "Backups to a Computer" : {
@@ -2847,7 +2847,7 @@
       "extractionState" : "manual"
     },
     "A backup of this iPhone to a Mac or PC is not encrypted unless you select Encrypt local backup." : {
-      "comment" : "Issue #137, string 117 as far as its source supports it; claim 32 in docs/research/privacy-claims.md (Apple, \"About encrypted backups on your iPhone, iPad, or iPod touch\"). Encrypt local backup is Apple's name for the option: use the name Finder or the Apple Devices app shows in this language. Mac and PC are product names. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Issue #137, string 117 as far as its source supports it; claim 32 in docs/research/privacy-claims.md (Apple, \"About encrypted backups on your iPhone, iPad, or iPod touch\"). Encrypt local backup is Apple's name for the option: use the name Finder or the Apple Devices app shows in this language. Mac and PC are product names. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2881,7 +2881,7 @@
       "extractionState" : "manual"
     },
     "An update to Photivra Nope Camera can read everything the app can read, and could add a network connection this version does not have. The app can't protect against its own updates." : {
-      "comment" : "Issue #137, string 118; claim 33 in docs/research/privacy-claims.md; pairs with This Build and the Source (claim 15). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Issue #137, string 118; claim 33 in docs/research/privacy-claims.md; pairs with This Build and the Source (claim 15). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "The Light Meter" : {
@@ -2889,11 +2889,11 @@
       "extractionState" : "manual"
     },
     "The App Store gives the developer totals from Apple's own records, such as how many times the app was viewed in the store and downloaded. The app itself sends nothing." : {
-      "comment" : "Honesty, the second paragraph of Share with App Developers (issue #168, string 176); claim 30 in docs/research/privacy-claims.md. The privacy policy has the same two sentences; scripts/site_checks.py compares them. App Store is Apple's name. Must not claim more than the English: totals from Apple's records, not from the app. Draft for the Honesty review.",
+      "comment" : "Honesty, the second paragraph of Share with App Developers (issue #168, string 176); claim 30 in docs/research/privacy-claims.md. The privacy policy has the same two sentences; scripts/site_checks.py compares them. App Store is Apple's name. Must not claim more than the English: totals from Apple's records, not from the app. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "On: iOS plays its shutter sound for each photo, except when your iPhone is in Silent Mode." : {
-      "comment" : "Explains the Shutter Sound switch while it is on (issue #232). Replaces \"On: iOS plays its shutter sound for each photo.\" The sound is iOS's own; the app plays none. Silent Mode is the iOS name; use the name iOS shows in this language. Device variant: ipad says \"your iPad\". Must not claim more than the English. Wording approved by the owner. Draft for the Honesty review.",
+      "comment" : "Explains the Shutter Sound switch while it is on (issue #232). Replaces \"On: iOS plays its shutter sound for each photo.\" The sound is iOS's own; the app plays none. Silent Mode is the iOS name; use the name iOS shows in this language. Device variant: ipad says \"your iPad\". Must not claim more than the English. Wording approved by the owner. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2923,11 +2923,11 @@
       }
     },
     "The shutter sound belongs to iOS. While Shutter Sound is on, iOS plays it for each photo unless Silent Mode is on. While it is off, Photivra Nope Camera asks for silence. In some countries and regions iOS always plays it." : {
-      "comment" : "Honesty statement under The Shutter Sound (issue #233). Replaces the 1.1.0 statement, which was written for the off default. Photivra Nope Camera is the app's full name; keep it unchanged. Shutter Sound is the name of the app's switch; use its translation. Silent Mode is the iOS name. Name no country or region. Must not claim more than the English: the app asks; iOS decides. Draft for the Honesty review.",
+      "comment" : "Honesty statement under The Shutter Sound (issue #233). Replaces the 1.1.0 statement, which was written for the off default. Photivra Nope Camera is the app's full name; keep it unchanged. Shutter Sound is the name of the app's switch; use its translation. Silent Mode is the iOS name. Name no country or region. Must not claim more than the English: the app asks; iOS decides. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
     "The shutter sound belongs to iOS. On this iPhone, iOS always plays it for each photo, so Photivra Nope Camera has no Shutter Sound setting here." : {
-      "comment" : "Honesty statement under The Shutter Sound on a device where iOS doesn't allow the shutter sound to be turned off; Settings has no Shutter Sound row there (issue #233). Photivra Nope Camera is the app's full name; keep it unchanged. Shutter Sound is the name of the app's switch; use its translation. Device variant: ipad says \"this iPad\". Name no country or region. Must not claim more than the English. Draft for the Honesty review.",
+      "comment" : "Honesty statement under The Shutter Sound on a device where iOS doesn't allow the shutter sound to be turned off; Settings has no Shutter Sound row there (issue #233). Photivra Nope Camera is the app's full name; keep it unchanged. Shutter Sound is the name of the app's switch; use its translation. Device variant: ipad says \"this iPad\". Name no country or region. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

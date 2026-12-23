@@ -61,7 +61,7 @@ enum DimAfterText {
     static let neverNote = LocalizedStringResource(
         "Never uses more battery and can warm the phone. The screen still dims in Low Power Mode and when the phone is hot.",
         table: "Honesty", bundle: SettingsText.bundle,
-        comment: "Added to the note under the Dim After menu when Never is chosen. Never is the menu choice; Low Power Mode is Apple's name: use the name iOS shows in this language. The catalog has device variants (phone, iPad, device). \"Hot\" means the device's own heat warning level (serious), not the weather. Must not claim more than the English. Draft wording for the Honesty review (issue #119).")
+        comment: "Added to the note under the Dim After menu when Never is chosen. Never is the menu choice; Low Power Mode is Apple's name: use the name iOS shows in this language. The catalog has device variants (phone, iPad, device). \"Hot\" means the device's own heat warning level (serious), not the weather. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
 }
 
 /// The Dim After menu in Settings › Screen, under Keep Screen On (issues #119 and #260): 1 Minute,

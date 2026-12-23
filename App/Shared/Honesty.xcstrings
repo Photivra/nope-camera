@@ -30,7 +30,7 @@
       "extractionState" : "manual"
     },
     "Open nope. to do this. Nothing changed." : {
-      "comment" : "Siri's answer when an action of nope. needs its camera, nope. isn't on screen, and Siri can't open it from this request; nothing was taken or changed. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Draft for the Honesty review. Must not claim more than the English.",
+      "comment" : "Siri's answer when an action of nope. needs its camera, nope. isn't on screen, and Siri can't open it from this request; nothing was taken or changed. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -46,15 +46,15 @@
       "extractionState" : "manual"
     },
     "Apply Factory Defaults? Privacy settings stay as they are." : {
-      "comment" : "Question Siri asks before nope. applies Factory Defaults through Siri or Shortcuts, which leaves every Privacy setting as it is. Factory Defaults and Privacy are names in nope.'s Settings. Draft for the Honesty review. Must not claim more than the English.",
+      "comment" : "Question Siri asks before nope. applies Factory Defaults through Siri or Shortcuts, which leaves every Privacy setting as it is. Factory Defaults and Privacy are names in nope.'s Settings. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "Apply the preset “%@”? Its privacy settings are not applied." : {
-      "comment" : "Question Siri asks before nope. applies a saved preset through Siri or Shortcuts, which leaves every Privacy setting as it is. The placeholder is the preset's name, in the language's quotation marks. Draft for the Honesty review. Must not claim more than the English.",
+      "comment" : "Question Siri asks before nope. applies a saved preset through Siri or Shortcuts, which leaves every Privacy setting as it is. The placeholder is the preset's name, in the language's quotation marks. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "Assistant Access is off. You can turn it on in nope. › Settings › Privacy." : {
-      "comment" : "Siri's answer when Assistant Access is off: the action was refused and nothing changed. Assistant Access, Settings and Privacy are names in nope.'s Settings. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Draft for the Honesty review. Must not claim more than the English.",
+      "comment" : "Siri's answer when Assistant Access is off: the action was refused and nothing changed. Assistant Access, Settings and Privacy are names in nope.'s Settings. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -66,7 +66,7 @@
       }
     },
     "Timer started, %lld seconds. nope. shows the result." : {
-      "comment" : "Siri's answer when a photo was asked for with a delay longer than Siri waits: the self-timer started, and nope. takes the photo when it ends and shows the result on its camera screen. The number is the delay in seconds, more than 10. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Draft for the Honesty review. Must not claim more than the English: it doesn't say a photo was taken.",
+      "comment" : "Siri's answer when a photo was asked for with a delay longer than Siri waits: the self-timer started, and nope. takes the photo when it ends and shows the result on its camera screen. The number is the delay in seconds, more than 10. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English: it doesn't say a photo was taken.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -90,7 +90,7 @@
       }
     },
     "Unlock this device to use nope.'s actions. Nothing changed." : {
-      "comment" : "Siri's answer when an action was asked for while the iPhone or iPad is locked; nothing was taken or changed. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Draft for the Honesty review. Must not claim more than the English.",
+      "comment" : "Siri's answer when an action was asked for while the iPhone or iPad is locked; nothing was taken or changed. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -102,7 +102,7 @@
       }
     },
     "You can change this in nope. › Settings › Privacy." : {
-      "comment" : "Shown under the question Siri or Shortcuts asks before one of nope.'s actions. Settings and Privacy are names in nope.'s Settings. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Draft for the Honesty review.",
+      "comment" : "Shown under the question Siri or Shortcuts asks before one of nope.'s actions. Settings and Privacy are names in nope.'s Settings. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -114,11 +114,11 @@
       }
     },
     "May be out of date" : {
-      "comment" : "Live Activity, when its content is out of date because nope. may no longer be running: the label beside the warning triangle, above the last count it knew. Draft for the Honesty review. Must not claim more than the English: it says only that the activity may be out of date.",
+      "comment" : "Live Activity, when its content is out of date because nope. may no longer be running: the label beside the warning triangle, above the last count it knew. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English: it says only that the activity may be out of date.",
       "extractionState" : "manual"
     },
     "Open nope. to check. Photos already saved are in Photos." : {
-      "comment" : "Live Activity, the last sentence when its content is out of date: opening nope. shows what happened, and the photos saved before are already in the Photos app. \"the app\" is Photivra Nope Camera. Draft for the Honesty review. Must not claim more than the English: it doesn't say any photo was saved.",
+      "comment" : "Live Activity, the last sentence when its content is out of date: opening nope. shows what happened, and the photos saved before are already in the Photos app. \"the app\" is Photivra Nope Camera. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English: it doesn't say any photo was saved.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -130,11 +130,11 @@
       }
     },
     "%lld of %lld photos taken when last updated" : {
-      "comment" : "Live Activity, out of date: the last count of interval shooting with a set number of photos. Both numbers are counts of photos. Draft for the Honesty review. Must not claim more than the English: it is the count when the activity was last updated.",
+      "comment" : "Live Activity, out of date: the last count of interval shooting with a set number of photos. Both numbers are counts of photos. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English: it is the count when the activity was last updated.",
       "extractionState" : "manual"
     },
     "%lld photos taken when last updated" : {
-      "comment" : "Live Activity, out of date: the last count of interval shooting that stops after a time, or of a burst. The number is a count of photos. Draft for the Honesty review. Must not claim more than the English: it is the count when the activity was last updated.",
+      "comment" : "Live Activity, out of date: the last count of interval shooting that stops after a time, or of a burst. The number is a count of photos. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English: it is the count when the activity was last updated.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -158,23 +158,23 @@
       }
     },
     "%lld of %lld frames taken when last updated" : {
-      "comment" : "Live Activity, out of date: the last count of the night sky helper's frames or a focus bracket. Both numbers are counts of frames. Draft for the Honesty review. Must not claim more than the English: it is the count when the activity was last updated.",
+      "comment" : "Live Activity, out of date: the last count of the night sky helper's frames or a focus bracket. Both numbers are counts of frames. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English: it is the count when the activity was last updated.",
       "extractionState" : "manual"
     },
     "%lld of %lld photos saved when last updated" : {
-      "comment" : "Live Activity, out of date: the last count while photos were being saved. The first number is the photos saved, the second the photos taken. Draft for the Honesty review. Must not claim more than the English: it is the count when the activity was last updated.",
+      "comment" : "Live Activity, out of date: the last count while photos were being saved. The first number is the photos saved, the second the photos taken. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English: it is the count when the activity was last updated.",
       "extractionState" : "manual"
     },
     "No photo saved when last updated" : {
-      "comment" : "Live Activity, out of date: a self-timer, or the countdown before the night sky helper or a focus bracket, had saved no photo when the activity was last updated. Draft for the Honesty review. Must not claim more than the English.",
+      "comment" : "Live Activity, out of date: a self-timer, or the countdown before the night sky helper or a focus bracket, had saved no photo when the activity was last updated. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "The timer finished, but the photo couldn't be taken. No photo was taken." : {
-      "comment" : "Siri's answer when the self-timer reached zero but nope. couldn't take the photo then, for example because a photo was still being saved or the compare view was open. Not a canceled timer. Draft for the Honesty review. Must not claim more than the English: no photo was taken.",
+      "comment" : "Siri's answer when the self-timer reached zero but nope. couldn't take the photo then, for example because a photo was still being saved or the compare view was open. Not a canceled timer. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English: no photo was taken.",
       "extractionState" : "manual"
     },
     "nope. didn't finish taking the photo in time. Open nope. to see whether it was saved." : {
-      "comment" : "Siri's answer when it stopped waiting for the photo after a time limit, before the photo was taken and saved. The photo may still be saved; nope.'s camera screen shows it. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera. Draft for the Honesty review. Must not claim more than the English: it doesn't say whether a photo was taken or saved.",
+      "comment" : "Siri's answer when it stopped waiting for the photo after a time limit, before the photo was taken and saved. The photo may still be saved; nope.'s camera screen shows it. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English: it doesn't say whether a photo was taken or saved.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

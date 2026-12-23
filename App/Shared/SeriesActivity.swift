@@ -215,13 +215,13 @@ enum SeriesActivityText {
 
     /// The out-of-date label (issue #150; string 151, its first part).
     static var staleLabel: Text {
-        Text("May be out of date", tableName: "Honesty", comment: "Live Activity, when its content is out of date because nope. may no longer be running: the label beside the warning triangle, above the last count it knew. Draft for the Honesty review. Must not claim more than the English: it says only that the activity may be out of date.")
+        Text("May be out of date", tableName: "Honesty", comment: "Live Activity, when its content is out of date because nope. may no longer be running: the label beside the warning triangle, above the last count it knew. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English: it says only that the activity may be out of date.")
     }
 
     /// The last sentence of the out-of-date activity (issue #150; string 151, its last part,
     /// approved by the owner on 2026-11-29: docs/plans/1.1.0.md, decision 67).
     static var staleClosing: Text {
-        Text("Open nope. to check. Photos already saved are in Photos.", tableName: "Honesty", comment: "Live Activity, the last sentence when its content is out of date: opening nope. shows what happened, and the photos saved before are already in the Photos app. \"the app\" is Photivra Nope Camera. Draft for the Honesty review. Must not claim more than the English: it doesn't say any photo was saved.")
+        Text("Open nope. to check. Photos already saved are in Photos.", tableName: "Honesty", comment: "Live Activity, the last sentence when its content is out of date: opening nope. shows what happened, and the photos saved before are already in the Photos app. \"the app\" is Photivra Nope Camera. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English: it doesn't say any photo was saved.")
     }
 
     /// The VoiceOver name of the warning triangle.
@@ -236,15 +236,15 @@ enum SeriesActivityText {
     static func staleCount(_ line: LiveActivityStaleCountLine) -> Text {
         switch line {
         case .photosTakenOf(let taken, let total):
-            Text("\(taken) of \(total) photos taken when last updated", tableName: "Honesty", comment: "Live Activity, out of date: the last count of interval shooting with a set number of photos. Both numbers are counts of photos. Draft for the Honesty review. Must not claim more than the English: it is the count when the activity was last updated.")
+            Text("\(taken) of \(total) photos taken when last updated", tableName: "Honesty", comment: "Live Activity, out of date: the last count of interval shooting with a set number of photos. Both numbers are counts of photos. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English: it is the count when the activity was last updated.")
         case .photosTaken(let taken):
-            Text("\(taken) photos taken when last updated", tableName: "Honesty", comment: "Live Activity, out of date: the last count of interval shooting that stops after a time, or of a burst. The number is a count of photos. Draft for the Honesty review. Must not claim more than the English: it is the count when the activity was last updated.")
+            Text("\(taken) photos taken when last updated", tableName: "Honesty", comment: "Live Activity, out of date: the last count of interval shooting that stops after a time, or of a burst. The number is a count of photos. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English: it is the count when the activity was last updated.")
         case .framesTaken(let taken, let total):
-            Text("\(taken) of \(total) frames taken when last updated", tableName: "Honesty", comment: "Live Activity, out of date: the last count of the night sky helper's frames or a focus bracket. Both numbers are counts of frames. Draft for the Honesty review. Must not claim more than the English: it is the count when the activity was last updated.")
+            Text("\(taken) of \(total) frames taken when last updated", tableName: "Honesty", comment: "Live Activity, out of date: the last count of the night sky helper's frames or a focus bracket. Both numbers are counts of frames. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English: it is the count when the activity was last updated.")
         case .photosSaved(let saved, let taken):
-            Text("\(saved) of \(taken) photos saved when last updated", tableName: "Honesty", comment: "Live Activity, out of date: the last count while photos were being saved. The first number is the photos saved, the second the photos taken. Draft for the Honesty review. Must not claim more than the English: it is the count when the activity was last updated.")
+            Text("\(saved) of \(taken) photos saved when last updated", tableName: "Honesty", comment: "Live Activity, out of date: the last count while photos were being saved. The first number is the photos saved, the second the photos taken. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English: it is the count when the activity was last updated.")
         case .noPhotoSaved:
-            Text("No photo saved when last updated", tableName: "Honesty", comment: "Live Activity, out of date: a self-timer, or the countdown before the night sky helper or a focus bracket, had saved no photo when the activity was last updated. Draft for the Honesty review. Must not claim more than the English.")
+            Text("No photo saved when last updated", tableName: "Honesty", comment: "Live Activity, out of date: a self-timer, or the countdown before the night sky helper or a focus bracket, had saved no photo when the activity was last updated. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English.")
         }
     }
 

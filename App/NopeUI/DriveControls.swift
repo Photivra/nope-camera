@@ -607,7 +607,7 @@ enum ModeCardText {
     static var behindScheduleString: String {
         String(
             localized: "Each photo takes longer than the interval", table: "Honesty", bundle: .module,
-            comment: "Interval card on the camera while a series runs: the last photo took longer to take and save than the time between photo starts, so the next photo starts as soon as the camera is ready instead of on schedule. No photo is skipped or taken twice. Must not claim more than the English. Draft for the Honesty review.")
+            comment: "Interval card on the camera while a series runs: the last photo took longer to take and save than the time between photo starts, so the next photo starts as soon as the camera is ready instead of on schedule. No photo is skipped or taken twice. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// "Next photo in 6s" (BUILD-SPEC.md, figure drive-interval-running).
