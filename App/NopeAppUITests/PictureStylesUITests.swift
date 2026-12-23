@@ -11,7 +11,8 @@ import XCTest
 /// empty library, or with the styles `-NopeSimulatedPictureStyles` names. A camera with styles is
 /// checked on a device.
 extension NopeAppUITests {
-    /// Checks the empty library's page from its top to its foot, and audits both: the empty note,
+    /// Checks the empty library's page from its top to its foot, and audits both: the note that
+    /// only the RAW is saved (the launch's formats) at the top, the empty note,
     /// Import available, Export Backup unavailable, and the three switches at the foot.
     ///
     /// - Parameters:
@@ -24,6 +25,9 @@ extension NopeAppUITests {
     ) throws {
         XCTAssertTrue(app.navigationBars["Picture Styles"].appears(timeout: 10), "the page opens", file: file, line: line)
         XCTAssertFalse(app.navigationBars["Picture Styles"].buttons["Edit"].exists, "nothing to edit", file: file, line: line)
+        XCTAssertEqual(
+            settingsElement(app, "settings.pictureStyles.rawOnly").label,
+            "Only RAW is saved, so picture styles aren't used. Add HEIF or JPEG in Formats.", file: file, line: line)
         try audit(app, checksDynamicType: checksDynamicType, checksContrast: !isPad, file: file, line: line)
         XCTAssertTrue(settingsElement(app, "settings.pictureStyles.empty").exists, "the empty note", file: file, line: line)
         XCTAssertFalse(
@@ -166,6 +170,9 @@ extension NopeAppUITests {
         XCTAssertTrue(hint.appears(timeout: 5), "a swipe to the right shows the hint")
         app.buttons["pictureStyleHint.open"].tap()
         XCTAssertTrue(app.navigationBars["Picture Styles"].appears(timeout: 10), "the hint opens the page")
+        XCTAssertTrue(settingsElement(app, "settings.pictureStyles.empty").exists)
+        XCTAssertFalse(
+            app.descendants(matching: .any)["settings.pictureStyles.rawOnly"].exists, "a HEIF copy is saved, so no RAW note")
 
         // Show Swipe Hint, turned off there: the camera's next swipe shows none.
         let toggle = settingsElement(app, "settings.pictureStyles.showSwipeHint")
