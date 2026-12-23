@@ -32,7 +32,9 @@ extension NopeAppUITests {
         try app.performCompleteAccessibilityAudit { _ in false }
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.descendants(matching: .any)["settings.video.formatLine"].appears(timeout: 5))
-        try app.performCompleteAccessibilityAudit { _ in false }
+        // This page's text size is checked at the largest size instead
+        // (`testVideoSettingsAtTheLargestTextSize`; docs/TESTING.md, "The Video page's text size").
+        try app.performCompleteAccessibilityAudit(for: Self.auditTypes(contrast: true, dynamicType: false)) { _ in false }
         // Video's own page is above the Settings list, which has Done.
         app.navigationBars.buttons.firstMatch.tap()
         app.buttons["Done"].tap()
@@ -102,48 +104,79 @@ extension NopeAppUITests {
         XCTAssertTrue(record.appears(timeout: 10))
     }
 
-    /// The Timecode row on the Video page: at the default text size the audit reported its value, and
-    /// in another run its explanation, as "Dynamic Type font sizes are partially unsupported". Each
-    /// of its three texts is larger at every one of the nine text sizes than at the size before.
+    /// The texts of the Video page that the audit reported at the default text size as "Dynamic Type
+    /// font sizes are partially unsupported", with the row that holds each, from the top down.
+    static let measuredVideoTexts: [(name: String, row: String, predicate: String)] = [
+        ("Resolution", "settings.video.resolution", "label == 'Resolution'"),
+        ("4K", "settings.video.resolution", "label == '4K'"),
+        ("Frame Rate", "settings.video.frameRate", "label == 'Frame Rate'"),
+        ("30 fps", "settings.video.frameRate", "label == '30 fps'"),
+        ("Timecode", "settings.video.timecode", "label == 'Timecode'"),
+        ("Time of Day", "settings.video.timecode", "label == 'Time of Day'"),
+        ("the Timecode explanation", "settings.video.timecode", "label BEGINSWITH 'Time of Day writes the time'"),
+        ("Sound", "settings.video.sound", "label == 'Sound'"),
+        ("the Sound explanation", "settings.video.sound", "label BEGINSWITH 'Sound is recorded as'"),
+    ]
+
+    /// Each of ``measuredVideoTexts`` is larger at every one of the nine text sizes than at the size
+    /// before, and stays inside its row.
     @MainActor
-    func testTimecodeRowGrowsAtEveryTextSize() throws {
+    func testVideoSettingsTextsGrowAtEveryTextSize() throws {
         // Every text and size is measured, and each failure reported, not only the first.
         continueAfterFailure = true
-        let texts = [
-            ("title", "label == 'Timecode'"), ("value", "label == 'Time of Day'"),
-            ("explanation", "label BEGINSWITH 'Time of Day writes the time'"),
-        ]
         var areas: [String: [CGFloat]] = [:]
         for category in Self.textSizeCategories {
             let app = launch(
                 "manual",
                 extraArguments: ["-NopeSimulatedVideo", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category]
-                    + Self.settingsPageArguments("settings.video", row: "settings.video.timecode"))
+                    + Self.settingsPageArguments("settings.video"))
             XCTAssertTrue(app.navigationBars["Video"].appears(timeout: 20), category)
-            // The list makes a row only as it scrolls near.
-            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Timecode, '")).firstMatch
-            for _ in 0..<12 where !(row.exists && row.isHittable) { app.swipeUp() }
-            XCTAssertTrue(row.exists, category)
-            for (name, predicate) in texts {
-                let text = app.staticTexts.matching(NSPredicate(format: predicate)).firstMatch
+            for (name, identifier, predicate) in Self.measuredVideoTexts {
+                let row = settingsElement(app, identifier)
+                let text = row.descendants(matching: .staticText).matching(NSPredicate(format: predicate)).firstMatch
+                // The list makes a row only as it scrolls near.
+                for _ in 0..<12 where !text.exists { app.swipeUp() }
                 XCTAssertTrue(text.exists, "\(name) at \(category)")
+                guard text.exists else { continue }
                 let frame = text.frame
-                NSLog("Timecode row %@: %@ %@", category, name, NSCoder.string(for: frame))
-                XCTAssertTrue(row.frame.insetBy(dx: -1, dy: -1).contains(frame), "\(name) runs out of the row at \(category)")
+                NSLog("Video text %@: %@ %.1f x %.1f", category, name, frame.width, frame.height)
+                XCTAssertTrue(row.frame.insetBy(dx: -1, dy: -1).contains(frame), "\(name) runs out of its row at \(category)")
                 areas[name, default: []].append(frame.width * frame.height)
             }
-            let shot = XCTAttachment(screenshot: app.screenshot())
-            shot.name = "Timecode row at \(category)"
-            shot.lifetime = .keepAlways
-            add(shot)
             app.terminate()
         }
-        for (name, _) in texts {
+        for (name, _, _) in Self.measuredVideoTexts {
             let grown = areas[name] ?? []
             XCTAssertEqual(grown.count, Self.textSizeCategories.count, name)
             if let index = Self.firstSizeNotLarger(grown) {
-                XCTFail("The \(name) isn't larger at \(Self.textSizeCategories[index]) than at the size before (\(grown))")
+                XCTFail("\(name) isn't larger at \(Self.textSizeCategories[index]) than at the size before (\(grown))")
             }
+        }
+    }
+
+    /// The Video page at the largest text size, audited in full where it opens and again
+    /// with each row of ``measuredVideoTexts`` in view. The page's text size is checked
+    /// here and not at the default size (the maintainer's decision of 2026-12-23; docs/TESTING.md,
+    /// "The Video page's text size").
+    @MainActor
+    func testVideoSettingsAtTheLargestTextSize() throws {
+        var rows: [String?] = [nil]
+        for text in Self.measuredVideoTexts where !rows.contains(text.row) { rows.append(text.row) }
+        for row in rows {
+            let app = launch(
+                "manual",
+                extraArguments: ["-NopeSimulatedVideo"] + Self.largestTextSize + Self.settingsPageArguments("settings.video", row: row))
+            XCTAssertTrue(app.navigationBars["Video"].appears(timeout: 20))
+            if let row {
+                let shown = settingsElement(app, row)
+                XCTAssertTrue(shown.exists && shown.isHittable, "\(row) is in view")
+            }
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "Video at \(row ?? "the top")"
+            shot.lifetime = .keepAlways
+            add(shot)
+            try audit(app)
+            app.terminate()
         }
     }
 }

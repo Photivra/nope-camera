@@ -3483,7 +3483,9 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › When Sharing | Without Optional Details chosen | default | left to right | Night Mode | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testWhenSharingInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Settings › When Sharing | Without Optional Details chosen | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testWhenSharingInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Settings › When Sharing | Without Optional Details chosen | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testWhenSharingInNightModeAtTheLargestTextSizeAndRightToLeft` |
-| Settings › Video | the page | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
+| Settings › Video | the page | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
+| Settings › Video | the page | largest | left to right | light | both | all | `NopeAppUITests/testVideoSettingsAtTheLargestTextSize` |
+| Settings › Video | the Resolution, Frame Rate, Timecode and Sound rows, each in view | largest | left to right | light | both | all | `NopeAppUITests/testVideoSettingsAtTheLargestTextSize` |
 | Settings › Video | the format choices | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Settings › Video › Record To | a drive chosen | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
 | Share a Copy | neither option chosen, Continue unavailable | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
@@ -4743,6 +4745,32 @@ Simulator (Xcode 27.3), where the page number measured 38 × 18 points. The audi
 on a Dynamic Type finding on it (`measuredDynamicTypeIdentifiers`), and
 `testGuidePageNumberGrowsAtEveryTextSize` measures it instead, on iPhone and iPad: it is larger at
 every one of the nine text sizes than at the size before.
+
+#### The Video page's text size
+
+At the default text size the audit reported texts of Settings › Video as "Dynamic Type font sizes
+are partially unsupported" (iPhone 18 Pro Simulator, iOS 27.2, Xcode 27.3): Resolution, 4K, Frame
+Rate, 30 fps, Timecode, Time of Day and the explanation under it, Sound and the explanation under
+it. It named nine in one run that listed every finding. The cause wasn't found. By the
+maintainer's decision of 2026-12-23 the Dynamic Type check alone is left out of this page's audit
+at the default size, in `testVideoRecordsAndReturnsToPhoto`, on two conditions, each kept by a test:
+
+- `testVideoSettingsTextsGrowAtEveryTextSize` measures the nine texts at each of the nine text
+  sizes: each is larger than at the size before, and inside its row. Their heights in points, from
+  the default size (Large) to AccessibilityXXXL:
+
+  | Text | L | XL | XXL | XXXL | AX M | AX L | AX XL | AX XXL | AX XXXL |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | the seven titles and values | 20.3 | 23 | 25.3 | 27.7 | 33.7 | 39.7 | 48 | 56.3 | 63.3 |
+  | the Timecode explanation | 51.7 | 58 | 64.3 | 95 | 114.7 | 164.3 | 239.7 | 321.7 | 416.7 |
+  | the Sound explanation | 33.7 | 58 | 64.3 | 71 | 85.7 | 98.3 | 159.7 | 183.7 | 312.7 |
+
+- `testVideoSettingsAtTheLargestTextSize` audits the page in full at the largest text size, where
+  it opens and with each row that holds one of the nine texts in view.
+
+With the Frame Rate and Timecode rows in view, the first audit at the largest size reported
+"Dynamic Type font sizes are unsupported" with no element; the second didn't, so the test passes
+under the rule above. If either test fails, the exception is withdrawn.
 
 #### Help pages in the iPad sheet
 
