@@ -2608,6 +2608,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | zebras on at Clipping | default | left to right | Night Mode | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testFalseColorAndZebrasInNightMode` |
 | Camera | zebras on at Clipping | default | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testZebrasAtClipping` |
 | Camera | zebras on at Clipping, line under the picture | largest | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testLegendUnderThePictureAtTheLargestTextSize` |
+| Camera | Video, ready to record | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
+| Camera | Video, recording | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Camera Access Is Off | default | default | left to right | dark | both | all | `NopeAppUITests/testDeniedAndUnavailableScreens` |
 | Camera Access Is Off | default | default | left to right | light | both | all | `NopeAppUITests/testDeniedAndUnavailableScreens` |
 | Camera Access Is Off | default | default | right to left | light | both | all | `NopeAppUITests/testDeniedAndUnavailableScreens` |
@@ -3465,6 +3467,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › When Sharing | Without Optional Details chosen | default | left to right | Night Mode | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testWhenSharingInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Settings › When Sharing | Without Optional Details chosen | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testWhenSharingInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Settings › When Sharing | Without Optional Details chosen | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testWhenSharingInNightModeAtTheLargestTextSizeAndRightToLeft` |
+| Settings › Video | the page | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
+| Settings › Video | the format choices | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Share a Copy | neither option chosen, Continue unavailable | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Share a Copy | neither option chosen, Continue unavailable | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Share a Copy | neither option chosen, Continue unavailable | default | left to right | dark | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testAskEachTimeOffersBothWithNeitherChosen` |
