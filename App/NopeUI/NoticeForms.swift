@@ -294,7 +294,8 @@ struct NoticeBanner: View {
 /// One line of status type on the backing (``NopeMaterial/backing``, small radius) with the hint's
 /// own symbol: no severity mark and no title, because nothing went wrong. A hint that offers an
 /// action puts the shared action row under its sentence, and one that can be dismissed has the
-/// shared close button. It is announced when it appears (today's `HintLabel`).
+/// shared close button: a hint shorter than the button's target is centered on it, and a taller
+/// one keeps the button at its top corner. It is announced when it appears (today's `HintLabel`).
 struct NoticeHint: View {
     /// The hint's own SF Symbol.
     let systemImage: String
@@ -311,6 +312,12 @@ struct NoticeHint: View {
     /// Hides the hint, or `nil`.
     let dismiss: (@MainActor () -> Void)?
 
+    /// The close button's spoken name, or `nil` for "Dismiss" (``NoticeDismissButton/title``).
+    let dismissLabel: String?
+
+    /// Shorter names Voice Control also answers to for the close button.
+    let dismissInputLabels: [String]
+
     /// Whether the hint announces itself when it appears; `false` when its owner decides.
     let announces: Bool
 
@@ -322,16 +329,21 @@ struct NoticeHint: View {
     ///   - primary: The action the hint offers, or `nil`.
     ///   - learnMore: The help map's identifier of Learn More's topic, or `nil`.
     ///   - announces: Whether it is announced when it appears. Defaults to `true`.
+    ///   - dismissLabel: The close button's spoken name, or `nil` for "Dismiss".
+    ///   - dismissInputLabels: Shorter names Voice Control also answers to for the close button.
     ///   - dismiss: Hides the hint, or `nil`.
     init(
         systemImage: String, sentence: String, primary: NoticeAction? = nil, learnMore: String? = nil,
-        announces: Bool = true, dismiss: (@MainActor () -> Void)? = nil
+        announces: Bool = true, dismissLabel: String? = nil, dismissInputLabels: [String] = [],
+        dismiss: (@MainActor () -> Void)? = nil
     ) {
         self.systemImage = systemImage
         self.sentence = sentence
         self.primary = primary
         self.learnMore = learnMore
         self.announces = announces
+        self.dismissLabel = dismissLabel
+        self.dismissInputLabels = dismissInputLabels
         self.dismiss = dismiss
     }
 
@@ -355,9 +367,13 @@ struct NoticeHint: View {
                     actions.font(NopeFont.status)
                 }
             }
-            .frame(maxWidth: dismiss == nil ? nil : .infinity, alignment: .leading)
+            // At least as tall as the close button's target, so a short hint is centered on the
+            // button; a taller one grows, and the button stays at its top corner.
+            .frame(
+                maxWidth: dismiss == nil ? nil : .infinity, minHeight: dismiss == nil ? nil : NopeSize.minTarget,
+                alignment: .leading)
             if let dismiss {
-                NoticeDismissButton(action: dismiss)
+                NoticeDismissButton(label: dismissLabel, inputLabels: dismissInputLabels, action: dismiss)
                     .fixedSize()
             }
         }
@@ -648,7 +664,9 @@ public struct NopeNoticeGallery: View {
                     NoticeBanner(severity: .failure, title: "Photo Not Saved")
                 }
                 section("Hint") {
-                    NoticeHint(systemImage: "hand.raised", sentence: "Hold it steady or use a tripod.", announces: false)
+                    NoticeHint(
+                        systemImage: "hand.raised", sentence: "Hold it steady or use a tripod.", announces: false,
+                        dismissLabel: "Close Hint", dismissInputLabels: ["Close"], dismiss: {})
                     NoticeHint(
                         systemImage: "camera.macro", sentence: "The subject may be too close to focus.",
                         primary: NoticeAction("Switch to 0.5×") {}, announces: false, dismiss: {})

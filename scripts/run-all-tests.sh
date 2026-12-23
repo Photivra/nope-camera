@@ -16,6 +16,12 @@
 #                   tool's tests (swift test --package-path Tools/StorePage) (unit-tests-run, unit-tests)
 #   file-compat     scripts/check-file-compat.sh on the unit tests' fixtures, when c2patool and
 #                   exiftool are installed (scripts/install-file-validators.sh); otherwise skipped
+#   package-consumer
+#                   Tools/PackageConsumer built for a generic iOS device with plain imports of the
+#                   package's six products (package-consumer; issue #202). No Simulator
+#   example-app     Examples/ExampleCamera built for a generic iOS device, then
+#                   scripts/check-brand.sh --products on the built app (example-app; issue #206).
+#                   No Simulator. The brand check fails until #380 (docs/TESTING.md)
 #   ui-build        build-for-testing of the app and its UI tests, and the launch screen checks of
 #                   the built app (ui-build)
 #   ui-tests        every iPhone shard (scripts/run-ui-test-shard.sh; ui-tests-shard, ui-tests)
@@ -47,7 +53,8 @@
 # source and is run by hand when a change touches the library.
 #
 # --affected BASE is for the runs while a change is built (docs/TESTING.md, "Run the tests a change
-# affects"). The repository checks, the unit tests, file-compat and docs always run. The UI steps
+# affects"). The repository checks, the unit tests, file-compat, package-consumer, example-app and
+# docs always run. The UI steps
 # run what scripts/affected_tests.py chooses from the paths changed since BASE (committed or not)
 # and scripts/affected-tests-rules.txt: every shard when a shared path changed; otherwise only
 # the chosen iPhone and iPad tests in one run each, and the watch tests only when a watch path
@@ -72,7 +79,7 @@ build_yml="$workflows/build.yml"
 
 usage() { echo "usage: $0 [--site] [--oldest-os] [--only STEP | --from STEP] [--dry-run] | --affected BASE [--dry-run] | --list | --jobs" >&2; exit 2; }
 
-steps=(repo-checks unit-tests file-compat ui-build ui-tests ui-tests-ipad ui-tests-watch docs)
+steps=(repo-checks unit-tests file-compat package-consumer example-app ui-build ui-tests ui-tests-ipad ui-tests-watch docs)
 site_steps=(site)
 oldest_steps=(unit-tests-ios26 ui-tests-ios26 ui-tests-watch-watchos26)
 
@@ -86,10 +93,13 @@ build.yml	release-checks	-	the Release builds of the signing link check and the 
 build.yml	scope	-	decides which jobs a change needs; not a test
 build.yml	unit-tests-run	unit-tests	unit tests with the coverage gate
 build.yml	unit-tests	unit-tests	the reporting job: passes when unit-tests-run and release-checks passed, or when the scope says the change doesn't need it
+build.yml	package-consumer	package-consumer	Tools/PackageConsumer built for a generic iOS device with plain imports (issue #202)
+build.yml	example-app	example-app	the example app built for a generic iOS device and the brand check of its products (issue #206)
 build.yml	ui-build	ui-build	build-for-testing and the built app's launch screen checks
 build.yml	ui-tests-shard	ui-tests	the iPhone shards
 build.yml	ui-tests-smoke	ui-tests	the smoke tests, run in place of the shards when a proof from the owner's Mac covers the change; the ui-tests step runs every one of them
 build.yml	ui-tests-targeted	-	only a test-only fix after a failed CI run (issue #329): the chosen tests; on the Mac, scripts/owner-mac-ui-proof.sh --after does the same
+build.yml	ui-tests-hot	ui-tests	only a hot release (issue #384): the smoke tests and the tests the change can affect; the ui-tests and ui-tests-ipad steps run every one of them
 build.yml	ui-tests	ui-tests	passes when the iPhone shards pass, or with a Mac proof and the smoke tests
 build.yml	ui-tests-ipad-shard	ui-tests-ipad	the iPad shards
 build.yml	ui-tests-ipad	ui-tests-ipad	passes when the iPad shards pass
@@ -161,10 +171,10 @@ if [[ -n $affected ]]; then
   sed -n 's/^why /  /p' <<<"$choice"
   case $mode in
     full) echo "Affected since $affected: a shared path changed, so every UI test runs." ;;
-    none) plan=(repo-checks unit-tests file-compat docs)
+    none) plan=(repo-checks unit-tests file-compat package-consumer example-app docs)
       echo "Affected since $affected: no UI test uses what changed; the UI steps are skipped." ;;
     some) selected_ids=$(sed -n 's/^ids=//p' <<<"$choice")
-      plan=(repo-checks unit-tests file-compat)
+      plan=(repo-checks unit-tests file-compat package-consumer example-app)
       [[ -z $selected_ids ]] || plan+=(ui-build ui-tests ui-tests-ipad)
       [[ $watch != true ]] || plan+=(ui-tests-watch)
       plan+=(docs)
@@ -293,6 +303,25 @@ step_file_compat() {
   fi
   needs "$out/compat-fixtures" unit-tests || return 1
   part file-compat - scripts/check-file-compat.sh --require "c2patool exiftool" "$out/compat-fixtures"
+}
+
+# Tools/PackageConsumer builds from its own folder, as build.yml's job does (working-directory).
+step_package_consumer() {
+  part package-consumer - in_folder Tools/PackageConsumer xcodebuild build -quiet -scheme PackageConsumer \
+    -destination generic/platform=iOS -derivedDataPath "$out/DerivedData-package-consumer" CODE_SIGNING_ALLOWED=NO
+}
+in_folder() { # in_folder <folder> <command…>: runs the command in that folder of the repository
+  local folder=$1
+  shift
+  (cd "$root/$folder" && "$@")
+}
+
+# The example app and the brand check of its built products, as build.yml's example-app job.
+step_example_app() {
+  local derived="$out/DerivedData-example-app"
+  part "example-app: build" - xcodebuild build -quiet -project Examples/ExampleCamera/ExampleCamera.xcodeproj \
+    -scheme ExampleCamera -destination generic/platform=iOS -derivedDataPath "$derived" CODE_SIGNING_ALLOWED=NO || return 1
+  part "example-app: brand check" - scripts/check-brand.sh --products "$derived/Build/Products/Debug-iphoneos/ExampleCamera.app"
 }
 
 products="$out/DerivedData-ui/Build/Products"

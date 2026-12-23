@@ -18,15 +18,15 @@ import os
 public struct PreviewFrame: @unchecked Sendable {
     /// The frame's pixels, in the video output's format (bi-planar 4:2:0, full range where the
     /// device offers it).
-    public let pixelBuffer: CVPixelBuffer
+    @_spi(NopeInternals) public let pixelBuffer: CVPixelBuffer
 
     /// The clockwise angle, in degrees, to turn the frame by to show it upright: the
     /// viewfinder's rotation, 0 before one is known.
-    public let rotationAngle: Double
+    @_spi(NopeInternals) public let rotationAngle: Double
 
     /// Whether to mirror the turned frame left to right, as the viewfinder does for the front
     /// camera.
-    public let isMirrored: Bool
+    @_spi(NopeInternals) public let isMirrored: Bool
 
     /// Creates a frame.
     ///

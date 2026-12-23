@@ -157,6 +157,10 @@
       "comment" : "Explanation of the Retake Interrupted Photos switch in Interval Shooting (issue #213). Must not claim more than the English.",
       "extractionState" : "manual"
     },
+    "A picture style is in use, so those copies also get it. A file from this lens never does." : {
+      "comment" : "Processing note of a lens that can't save RAW, while the person has a picture style in use (issue #362): the style goes on the HEIF and JPEG copies developed from a RAW, never on this lens's own file. Must not claim more than the English. Approved by the maintainer, 2026-12-21. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
     "A screen-size preview, not the full photo." : {
       "comment" : "Hint in the Last Photo viewer while the photo is zoomed in: what is shown is a screen-size preview held in memory, not the saved file. Honesty wording: must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
@@ -213,8 +217,12 @@
         }
       }
     },
-    "After 3 minutes without a touch, the app pauses the camera to save battery. It never pauses during a series or a save, and a touch resumes it without taking a photo." : {
-      "comment" : "Issue #179; docs/design/release-1.1.md, 37.3 and string 291. The period is the one the app uses (IdlePause.period). Must not claim more than the English: don't say a button resumes it. Draft for the Honesty review.",
+    "After 3 minutes without a touch, or with Keep Screen On when the screen dims, the app pauses the camera to save battery. It never pauses during a series or a save, and a touch resumes it without taking a photo." : {
+      "comment" : "Issues #179 and #260; docs/design/release-1.1.md, 37.3 and string 291. The period is the one the app uses (IdlePause.period). Must not claim more than the English: don't say a button resumes it. Approved by the maintainer, 2026-12-21.",
+      "extractionState" : "manual"
+    },
+    "Also Save Unmodified" : {
+      "comment" : "Switch on Picture Styles: with a style in use, the copy without the style is saved too. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Always kept" : {
@@ -222,7 +230,7 @@
       "extractionState" : "manual"
     },
     "Always Saved" : {
-      "comment" : "Section header above the details every photo keeps. Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Disclosure row in the photo details: the details every file keeps because the photo can't be opened without them. Draft wording for the Honesty review.\nSection header above the details every photo keeps. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Analysis in Photos" : {
@@ -241,8 +249,12 @@
       "comment" : "Honesty heading: the Apple Watch app exchanges only commands and short status with the phone. Apple Watch is Apple's product name.",
       "extractionState" : "manual"
     },
+    "Apple's standard tone curve, because Tone Curve with Styles is on. No noise reduction, sharpening or local tone mapping." : {
+      "comment" : "In the photo details, under a styled copy that also got the decoder's global tone curve because the person's Tone Curve with Styles setting was on (issues #353, #362). \"Tone Curve with Styles\" is the setting's name. Approved by the maintainer, 2026-12-21.",
+      "extractionState" : "manual"
+    },
     "As Saved shares the file as it is, with every detail in it and its signature. Without Optional Details shares a copy with those details removed. The copy has no date and no signature, so it suits publishing, not a record. Every camera sensor also leaves a faint, unique noise pattern in the picture. With enough of your photos, forensic tools can match them to the same camera. No app can fully remove it. This applies to Share in Photivra Nope Camera, not to sharing from the Photos app." : {
-      "comment" : "Footer of the When Sharing page (issue #132, string 103). As Saved and Without Optional Details are the names of the choices; use their translations. The sensor sentences are the Honesty screen's wording of the same claim; translate them the same way. Share is the name of nope.'s button. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the copy has no date and no signature; the sensor pattern can't be removed by any app; the setting doesn't change sharing from the Photos app. Draft for the Honesty review.",
+      "comment" : "Footer of the When Sharing page (issue #132, string 103). As Saved and Without Optional Details are the names of the choices; use their translations. The sensor sentences are the Honesty screen's wording of the same claim; translate them the same way. Share is the name of the app's button. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the copy has no date and no signature; the sensor pattern can't be removed by any app; the setting doesn't change sharing from the Photos app. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "As written in the files." : {
@@ -289,6 +301,10 @@
       "comment" : "Heading in the photo details: the photo's Content Credentials signature. Content Credentials is the name of the C2PA standard's signatures. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
+    "Copies have no tone curve: closest to the sensor, so they look flat and low in contrast. Edit them to taste." : {
+      "comment" : "The one row under Development on the HEIF and JPEG Copies page: the app develops the HEIF and JPEG copies from the RAW with no tone curve (issue #353). Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
+      "extractionState" : "manual"
+    },
     "Counted on the RAW sensor data when the photo was taken, over every photosite of the active area. Clipped highlights are within 0.5% of the white level or above it; clipped shadows are within 0.5% of the black level or below it, where 0.5% is of the range between the two levels." : {
       "comment" : "Footer in the photo details: how the RAW clipping is defined and measured. A photosite is one sensor element. The white and black levels are the RAW file's own values. Must not claim more than the English.",
       "extractionState" : "manual"
@@ -298,7 +314,7 @@
       "extractionState" : "manual"
     },
     "Custom, Location On" : {
-      "comment" : "Value of the Details in Each Photo row in Settings: the person chose the optional details one by one, and Location is on, so photos include where they were taken. A whole value; use the translations of Custom and Location On. Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Value of the Details in Each Photo row in Settings: the details are chosen one by one, and Location is on, so photos include where they were taken. One whole value, not Custom joined to another phrase; use the translations of Custom and Location On. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Date and Time Taken" : {
@@ -306,7 +322,7 @@
       "extractionState" : "manual"
     },
     "Details in Each Photo" : {
-      "comment" : "Settings row and page title: which optional details (location, date, camera model and others) each photo includes. Replaces Choose Details and the Remove All Optional Details row. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Settings row and screen title: which optional details, such as the location, date or camera model, are saved in each photo. Replaces Choose Details. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Details in each photo: Location" : {
@@ -324,12 +340,12 @@
       "comment" : "Heading in the photo details: which metadata details the saved files hold and which they don't. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
-    "Developed by Photivra Nope Camera from the RAW, Flat look" : {
-      "comment" : "In the photo details, the processing of a HEIF or JPEG file: the app developed it from the RAW with the Flat look (no contrast curve).",
+    "Developed by Photivra Nope Camera from the RAW" : {
+      "comment" : "In the photo details, the processing of a HEIF or JPEG file: the app developed it from the RAW (issue #353). Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
-    "Developed by Photivra Nope Camera from the RAW, Standard look" : {
-      "comment" : "In the photo details, the processing of a HEIF or JPEG file: the app developed it from the RAW with the Standard look (one overall tone curve).",
+    "Develops a styled copy with Apple's standard tone curve before the style, as most styles expect. Off, the style goes on the neutral development." : {
+      "comment" : "Explains the Tone Curve with Styles switch: when on, a copy with a picture style is first developed with Apple's standard contrast curve. Off, the style is applied to the copy developed with no curve. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Different" : {
@@ -349,7 +365,7 @@
       "extractionState" : "manual"
     },
     "Distortion correction: this lens lets apps turn it off, and Photivra Nope Camera leaves it on because Distortion Correction is on in Settings." : {
-      "comment" : "Processing note and photo details: the lens lets the app turn off the camera's geometric distortion correction, which reshapes the picture, and the person turned on the Distortion Correction setting, so the app asked for the correction. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"Distortion Correction\" is the setting's name. Must not claim more than the English: the app asks for the correction, the camera applies it. Draft wording for the maintainer's review (decision 211, item A7). Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Processing note and photo details: the lens lets the app turn off the camera's geometric distortion correction, which reshapes the picture, and the person turned on the Distortion Correction setting, so the app asked for the correction. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"Distortion Correction\" is the setting's name. Must not claim more than the English: the app asks for the correction, the camera applies it. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Each frame is a separate single-frame photo. Nothing is merged." : {
@@ -460,6 +476,10 @@
       "comment" : "Honesty heading: iOS may detect faces to choose where to focus.",
       "extractionState" : "manual"
     },
+    "Fewest Details" : {
+      "comment" : "Row value: the master switch is on, so no optional detail from the list is saved; the separate switches (Lens Correction Instructions, Standard File Tags) may still add theirs. Replaces \"Required Only\" (the maintainer's decision of 2026-12-21); must not say more than it. Approved by the maintainer, 2026-12-21.",
+      "extractionState" : "manual"
+    },
     "File name" : {
       "comment" : "Row title in the share step and the summary; its value is the name the shared file will have (issue #132, string 51).",
       "extractionState" : "manual"
@@ -534,8 +554,12 @@
       "comment" : "Settings row and screen title: what the app does and doesn't do, and what it can't control. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
-    "Lets the camera correct lens distortion in processed photos, on lenses that allow it. RAW files are never corrected: they keep the lens correction instructions, so editors can correct them." : {
-      "comment" : "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW), where the lens lets apps turn it off. RAW (DNG) files are never corrected, but keep the instructions editors use to correct them, when Lens Correction Instructions is on in Details in Each Photo. Must not claim more than the English. Draft wording for the maintainer's review (decision 211, item A7). Honesty wording: a fluent speaker must review every translation before release.",
+    "Lets the camera correct lens distortion in processed photos, on lenses that allow it. RAW files are never corrected. With Lens Correction Instructions on, they keep the instructions editors use to correct them." : {
+      "comment" : "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW), where the lens lets apps turn it off. RAW (DNG) files are never corrected, but keep the instructions editors use to correct them, when Lens Correction Instructions is on in Details in Each Photo. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.",
+      "extractionState" : "manual"
+    },
+    "Most of the app's code and documentation was written with Claude, an AI model made by Anthropic, following the maintainer's planning direction and rules. Each change is checked by the project's automated tests before it is merged, and the history on GitHub shows which changes Claude helped write. The app itself adds no AI image processing to your photos." : {
+      "comment" : "Statement on the About screen: who wrote the app's code, and that the app does no AI processing of photos. The site's Support answer, word for word, so one review covers both. Keep Claude, Anthropic and GitHub unchanged. Must not claim more than the English: the code was written with an AI model's help; the app itself contains no AI and adds no AI processing to photos. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "iCloud Photos" : {
@@ -551,7 +575,7 @@
       "extractionState" : "manual"
     },
     "In Night Mode, shows the live picture in red too. Only the screen changes; photos keep their colors." : {
-      "comment" : "Explains the Red Viewfinder switch, which is always shown and takes effect in night mode. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Explains the Red Viewfinder switch, which is always shown and applies while Night Mode is on. Night Mode is the name of the app's switch; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "In Photos" : {
@@ -618,8 +642,8 @@
       "comment" : "Honesty heading: what the Keep Screen On switch does to the screen, the battery and locking. Keep Screen On is the name of the app's own switch; use its translation. Draft wording for the Honesty review (issue #97). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
-    "Keep Screen On stops the screen from locking by itself while the camera is showing, so the camera keeps running and uses more battery. The screen dims after the time chosen in Dim After without a touch, 2 minutes unless you change it. With Never it doesn't dim, which uses more battery and can warm the phone; it still dims after 30 seconds in Low Power Mode and when the phone is hot. After 30 minutes without a touch or a photo, the phone's Auto-Lock applies again. While the screen is on, the phone is unlocked. The side button always locks it." : {
-      "comment" : "Issues #97 and #119; docs/design/keep-screen-on.md, wording 7, and docs/design/finish-1.0.md, 4.4. Keep Screen On, Dim After and Never are the names of the app's own switch, menu and choice; Low Power Mode and Auto-Lock are Apple's names: use the names iOS shows in this language. Must not claim more than the English. Draft wording for the Honesty review.",
+    "Keep Screen On stops the screen from locking by itself while the camera is showing, so the camera keeps running and uses more battery. The screen dims after the time chosen in Dim After without a touch, 2 minutes unless you change it, and the camera pauses then. With Never it doesn't dim, which uses more battery and can warm the phone; it still dims after 30 seconds in Low Power Mode and when the phone is hot. After 1 hour without a touch or a photo, the phone's Auto-Lock applies again. While the screen is on, the phone is unlocked. The side button always locks it." : {
+      "comment" : "Issues #97 and #119; docs/design/keep-screen-on.md, wording 7, and docs/design/finish-1.0.md, 4.4. Keep Screen On, Dim After and Never are the names of the app's own switch, menu and choice; Low Power Mode and Auto-Lock are Apple's names: use the names iOS shows in this language. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -628,19 +652,19 @@
               "ipad" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Keep Screen On stops the screen from locking by itself while the camera is showing, so the camera keeps running and uses more battery. The screen dims after the time chosen in Dim After without a touch, 2 minutes unless you change it. With Never it doesn't dim, which uses more battery and can warm the iPad; it still dims after 30 seconds in Low Power Mode and when the iPad is hot. After 30 minutes without a touch or a photo, the iPad's Auto-Lock applies again. While the screen is on, the iPad is unlocked. The top button always locks it."
+                  "value" : "Keep Screen On stops the screen from locking by itself while the camera is showing, so the camera keeps running and uses more battery. The screen dims after the time chosen in Dim After without a touch, 2 minutes unless you change it, and the camera pauses then. With Never it doesn't dim, which uses more battery and can warm the iPad; it still dims after 30 seconds in Low Power Mode and when the iPad is hot. After 1 hour without a touch or a photo, the iPad's Auto-Lock applies again. While the screen is on, the iPad is unlocked. The top button always locks it."
                 }
               },
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Keep Screen On stops the screen from locking by itself while the camera is showing, so the camera keeps running and uses more battery. The screen dims after the time chosen in Dim After without a touch, 2 minutes unless you change it. With Never it doesn't dim, which uses more battery and can warm the phone; it still dims after 30 seconds in Low Power Mode and when the phone is hot. After 30 minutes without a touch or a photo, the phone's Auto-Lock applies again. While the screen is on, the phone is unlocked. The side button always locks it."
+                  "value" : "Keep Screen On stops the screen from locking by itself while the camera is showing, so the camera keeps running and uses more battery. The screen dims after the time chosen in Dim After without a touch, 2 minutes unless you change it, and the camera pauses then. With Never it doesn't dim, which uses more battery and can warm the phone; it still dims after 30 seconds in Low Power Mode and when the phone is hot. After 1 hour without a touch or a photo, the phone's Auto-Lock applies again. While the screen is on, the phone is unlocked. The side button always locks it."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Keep Screen On stops the screen from locking by itself while the camera is showing, so the camera keeps running and uses more battery. The screen dims after the time chosen in Dim After without a touch, 2 minutes unless you change it. With Never it doesn't dim, which uses more battery and can warm the device; it still dims after 30 seconds in Low Power Mode and when the device is hot. After 30 minutes without a touch or a photo, the device's Auto-Lock applies again. While the screen is on, the device is unlocked. Its lock button always locks it."
+                  "value" : "Keep Screen On stops the screen from locking by itself while the camera is showing, so the camera keeps running and uses more battery. The screen dims after the time chosen in Dim After without a touch, 2 minutes unless you change it, and the camera pauses then. With Never it doesn't dim, which uses more battery and can warm the device; it still dims after 30 seconds in Low Power Mode and when the device is hot. After 1 hour without a touch or a photo, the device's Auto-Lock applies again. While the screen is on, the device is unlocked. Its lock button always locks it."
                 }
               }
             }
@@ -673,7 +697,7 @@
       "extractionState" : "manual"
     },
     "Lenses Without RAW" : {
-      "comment" : "Honesty heading: on a lens that can't save RAW, the phone processes the photo. RAW is a file format name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Honesty heading: on lenses that can't save RAW, the phone processes the photo. RAW is a file format name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Live aids are measured on the preview, a few times a second, only while they show. Nothing is saved." : {
@@ -786,14 +810,6 @@
       "comment" : "Explanation of the Location On chip on the camera: new photos include their location. Details in Each Photo is the name of the app's own settings page; use its translation. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
-    "No contrast curve. Photivra Nope Camera turns off noise reduction, sharpening and local tone mapping." : {
-      "comment" : "In the photo details, under a copy developed with the Flat look: what the look does. The same claims as the processing note. Draft wording for the Honesty review.",
-      "extractionState" : "manual"
-    },
-    "No contrast curve: closest to the sensor, so it looks flat and low in contrast." : {
-      "comment" : "Explains the Flat look. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
-      "extractionState" : "manual"
-    },
     "No Data Collected" : {
       "comment" : "Honesty heading: the app collects no data. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
@@ -826,8 +842,24 @@
       "comment" : "Under a lens button: this lens can't save RAW. RAW is a file format name.",
       "extractionState" : "manual"
     },
+    "No tone curve, noise reduction, sharpening or local tone mapping." : {
+      "comment" : "In the photo details, under a copy the app developed from the RAW: what the development does (issue #353). The same claims as the processing note. Approved by the maintainer, 2026-12-21.",
+      "extractionState" : "manual"
+    },
+    "Nothing more to this lens's file. By default, copies developed from its RAW get no tone curve, noise reduction, sharpening or local tone mapping." : {
+      "comment" : "Processing note of a lens that can't save RAW: the app adds no processing to this lens's file, and what it does to copies developed from a RAW (no tone curve, issue #353). \"By default\": the Tone Curve with Styles setting can add a tone curve to styled copies. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-21. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "On: each photo keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below." : {
+      "comment" : "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions and Standard File Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
+      "extractionState" : "manual"
+    },
     "Photivra Nope Camera asks to add photos, never to read them. With that permission, iOS doesn't let the app see or change what is in your library. The small pictures the app shows of the photos you just took are kept in memory only, until the app closes. So each time the app opens, the Last Photo spot starts with a button that opens the Photos app." : {
       "comment" : "Claim 29 in docs/research/privacy-claims.md (PHAccessLevel.addOnly); docs/PRIVACY.md, \"Last photo and its details\"; docs/design/device-feedback-1.0.md, section 1. Last Photo is the name of the spot beside the shutter; Photos and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "Photivra Nope Camera comes with no picture styles and applies none unless you add one and choose it. A style changes only the HEIF and JPEG copies; the RAW is never changed. Its colors are applied in sRGB, so colors outside sRGB are clipped in the styled copy." : {
+      "comment" : "Issue #362, plan decisions PS1, PS2 and PS25; docs/PRIVACY.md, \"Picture styles\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF, JPEG and sRGB are names of file formats and a color space. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera contains no analytics, crash-reporting or advertising code, and collects no data." : {
@@ -846,12 +878,20 @@
       "comment" : "Sentence under No Preview in the Last Photo viewer when the app couldn't make a screen-size preview of the saved photo (the file couldn't be read for one), so only its small thumbnail is shown. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
+    "Photivra Nope Camera develops the HEIF and JPEG copies from the RAW, by default with no tone curve. The RAW itself is never changed." : {
+      "comment" : "Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. No tone curve: issue #353; \"by default\" because the Tone Curve with Styles setting can add one to styled copies. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
+      "extractionState" : "manual"
+    },
     "Photivra Nope Camera didn't change this file's picture." : {
       "comment" : "In the photo details, for a file the phone's camera processed (a lens without RAW): the app didn't change its picture. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
-    "Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full or share it, open the Photos app. When Sharing doesn't apply there." : {
-      "comment" : "Under \"Saved in Photos\" in the Last Photo viewer when the app holds neither the preview nor the files. Keep \"Photivra Nope Camera\" unchanged. \"When Sharing\" is the setting's name. Says \"open the Photos app\", not \"open it in Photos\": the app can't open Photos at this photo. Must not claim more than the English. Draft for the Honesty review.",
+    "Removes the photos Photivra Nope Camera no longer holds from Last Photo. They stay in Photos." : {
+      "comment" : "VoiceOver hint of Clear in the Last Photo viewer and on Last Photo. Keep \"Photivra Nope Camera\" unchanged. \"Photos\" is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
+      "extractionState" : "manual"
+    },
+    "Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full or share it, open the Photos app. The When Sharing setting doesn't apply to photos shared from there." : {
+      "comment" : "Under \"Saved in Photos\" in the Last Photo viewer when the app holds neither the preview nor the files (string 525, a complete sentence since 1.2, issue #327). Keep \"Photivra Nope Camera\" unchanged. \"When Sharing\" is the setting's name. Says \"open the Photos app\", not \"open it in Photos\": the app can't open Photos at this photo. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full, open the Photos app." : {
@@ -875,7 +915,7 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera no longer holds this photo's file. Share it from Photos; When Sharing does not apply there." : {
-      "comment" : "Under the Last Photo viewer's controls while Share… is dimmed, and its VoiceOver hint (issue #132, string 106). Photos is the system photo library app; When Sharing is the setting's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review.",
+      "comment" : "Note line on the photo in the Last Photo viewer while Share… is dimmed, and Share…'s VoiceOver hint (issue #132, string 106). Photos is the system photo library app; When Sharing is the setting's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review.\nUnder the Last Photo viewer's controls while Share… is dimmed, and its VoiceOver hint (issue #132, string 106). Photos is the system photo library app; When Sharing is the setting's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera on Apple Watch sends only your commands, such as the shutter and the delay, to the app on your iPhone, and gets back only short status, such as \"Saved and signed\". No photos or photo details go to the watch. watchOS and iOS carry these messages between your paired devices in their own way; the app opens no network connection." : {
@@ -940,14 +980,6 @@
     },
     "Not stored" : {
       "comment" : "In the photo details: the RAW file holds no lens correction instructions.",
-      "extractionState" : "manual"
-    },
-    "Nothing more to this lens's file. HEIF and JPEG copies that Photivra Nope Camera develops from a RAW get the Flat look: no contrast curve. For them, the app turns off noise reduction, sharpening and local tone mapping." : {
-      "comment" : "Processing note of a lens that can't save RAW, while the HEIF and JPEG look is Flat: the app adds no processing to this lens's file, and what it does to copies developed from a RAW. HEIF, JPEG and RAW are file format names; Flat is the name of the look in Settings, use its translation. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
-      "extractionState" : "manual"
-    },
-    "Nothing more to this lens's file. HEIF and JPEG copies that Photivra Nope Camera develops from a RAW get the Standard look: one overall tone curve. For them, the app turns off noise reduction, sharpening and local tone mapping." : {
-      "comment" : "Processing note of a lens that can't save RAW, while the HEIF and JPEG look is Standard: the app adds no processing to this lens's file, and what it does to copies developed from a RAW. HEIF, JPEG and RAW are file format names; Standard is the name of the look in Settings, use its translation. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Off in Settings" : {
@@ -1031,18 +1063,6 @@
       "comment" : "In the photo details, why a metadata item isn't in the files although its switch is on: the camera gave no value for it, such as no location or no lens corrections.",
       "extractionState" : "manual"
     },
-    "On: each photo keeps only what it needs to open. Off: choose each item below." : {
-      "comment" : "Explains the master switch. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
-      "extractionState" : "manual"
-    },
-    "One overall tone curve, so the photo looks normal." : {
-      "comment" : "Explains the Standard look: a single global tone curve, nothing local. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
-      "extractionState" : "manual"
-    },
-    "One overall tone curve. Photivra Nope Camera turns off noise reduction, sharpening and local tone mapping." : {
-      "comment" : "In the photo details, under a copy developed with the Standard look: what the look does. The same claims as the processing note. Draft wording for the Honesty review.",
-      "extractionState" : "manual"
-    },
     "One photo: the RAW with its %@" : {
       "comment" : "In the photo details: the RAW and its copy (the placeholder is its format, such as HEIF) were added to Photos as one photo. States what the app asked Photos to do. RAW is a file format name. Draft wording for the Honesty review.",
       "extractionState" : "manual"
@@ -1094,7 +1114,7 @@
       "extractionState" : "manual"
     },
     "Other Details" : {
-      "comment" : "Section header on the Details in Each Photo page, above the eleven optional details other than Location. Replaces the In Each Photo header. Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Section header on Details in Each Photo, above the switches for the optional details other than Location. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Paused: %lld of %lld photos taken, %lld missed" : {
@@ -1228,6 +1248,14 @@
       "comment" : "Privacy note under the settings presets: presets are never synced or sent, but device backups (iCloud Backup or a computer) include them with the other settings (docs/PRIVACY.md, \"Settings presets\"). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
+    "Picture Style Name" : {
+      "comment" : "Switch on Details in Each Photo: whether a photo saved with a picture style names the style in its Content Credentials. Approved by the maintainer, 2026-12-21.",
+      "extractionState" : "manual"
+    },
+    "Picture Styles Only When You Choose" : {
+      "comment" : "Honesty heading: the app applies a picture style (a .cube color table the person imports) only when the person chooses one (issue #362). Approved by the maintainer, 2026-12-21.",
+      "extractionState" : "manual"
+    },
     "Preview for file browsers" : {
       "comment" : "Row in the photo details, under the RAW file: the small JPEG picture inside the RAW file that Finder, Files and other file browsers show as its thumbnail. Name it as a preview, never as the photo. Draft wording for the Honesty review (issue #131).",
       "extractionState" : "manual"
@@ -1344,10 +1372,6 @@
       "comment" : "Why the DNG version is always saved. DNG is a file format name. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
-    "Required Only" : {
-      "comment" : "Row value: the master switch is on and no optional details are saved. Replaces \"All Optional Removed\"; must not say more than it. Draft for the Honesty review (string 420).",
-      "extractionState" : "manual"
-    },
     "Runs for at least %@. Needs up to %@ of storage." : {
       "comment" : "The estimate in Interval Shooting, for a series that stops after a number of photos (issue #213): the least time it runs (the interval times one less than the count; longer if a photo takes longer than the interval) and the most storage its photos can take. The placeholders are a duration and a size formatted by the system, such as \"1 minute, 30 seconds\" and \"486 MB\". Must not claim more than the English.",
       "extractionState" : "manual"
@@ -1381,7 +1405,7 @@
       "extractionState" : "manual"
     },
     "Saves front camera photos mirrored, as the viewfinder shows them." : {
-      "comment" : "Explains the Mirror Front Camera switch. No default note. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Explains the Mirror Front Camera switch: when on, front camera photos are saved mirrored, as the viewfinder shows them. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Share" : {
@@ -1400,24 +1424,24 @@
       "comment" : "Honesty heading: what is sent when a photo is shared from the Photos app. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
-    "Shown here as iOS displays RAW files." : {
-      "comment" : "Compare view, when only the RAW was saved: the RAW is displayed with the system's own RAW decoding, not developed by the app RAW is a file format name; iOS is a product name.",
+    "Shown in Compare as iOS displays RAW files." : {
+      "comment" : "Compare view's Details page, when only the RAW was saved: Compare displays the RAW with the system's own RAW decoding, not developed by the app. Compare is the name of the screen; RAW is a file format name; iOS is a product name. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Shown under Exposure" : {
       "comment" : "In the photo details, the value of the Exposure Settings detail: its values are listed in the Exposure group. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
-    "Shown with the manual controls. It measures the processed live preview, not the RAW." : {
+    "Shows the brightness of the processed live preview, not of the RAW." : {
       "comment" : "Explains the Histogram switch. RAW is a file format name. Must not claim more than the English.",
       "extractionState" : "manual"
     },
-    "Shows a series' progress on the Lock Screen and in the Dynamic Island when you leave Photivra Nope Camera. Counts only; the app sends nothing." : {
-      "comment" : "Explains the Live Activity switch. Privacy wording: the Live Activity shows only counts and nothing is sent. Lock Screen and Dynamic Island are names of iOS features: use their names in the language's iOS. No default note. Must not claim more than the English. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release. \"the app sends nothing\": iOS itself may show the Live Activity on other devices (see Live Activities on Other Devices). Draft for the Honesty review.",
+    "Shows a series' progress on the Lock Screen, and in the Dynamic Island on iPhones that have one, when you leave Photivra Nope Camera. Counts only; the app sends nothing." : {
+      "comment" : "Explains the Live Activity switch. Privacy wording: the Live Activity shows only counts and status, and nothing is sent. The Dynamic Island is named only for iPhones that have one: iPads and some iPhones don't (issue #282). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Lock Screen and Dynamic Island are names of iOS features: use their names in the language's iOS. \"the app sends nothing\": iOS itself may show the Live Activity on other devices (see Live Activities on Other Devices). Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Shows Processed on the camera when a lens can't save RAW." : {
-      "comment" : "Explains the Show Processed Marker switch. \"Processed\" is the marker's word; use the same translation. RAW is a file format name. No default note. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Explains the Show Processed Marker switch. \"Processed\" is the marker's text on the camera; use the same word as its translation. RAW is a file format name. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Shutter speed, ISO, aperture and focal length. Off: you can't see later how the photo was taken." : {
@@ -1477,7 +1501,7 @@
       "extractionState" : "manual"
     },
     "Standard File Tags" : {
-      "comment" : "Switch: files carry the fixed tags the photo file standard (Exif) asks for, such as version numbers and the color space.",
+      "comment" : "Settings switch, on by default: whether files carry the tags the Exif standard requires that say nothing about the photo, the device or the person (version numbers and the color space).\nSwitch: files carry the fixed tags the photo file standard (Exif) asks for, such as version numbers and the color space.",
       "extractionState" : "manual"
     },
     "Stops the series before a photo that might not fit. Off: a photo that doesn't fit isn't saved, and the series ends there." : {
@@ -1519,6 +1543,10 @@
           }
         }
       }
+    },
+    "Swipe left or right on the camera to change the style. Only the HEIF and JPEG copies are styled; the RAW is never changed." : {
+      "comment" : "Footer under the picture style picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
+      "extractionState" : "manual"
     },
     "Takes at most %lld photos. Needs up to %@ of storage." : {
       "comment" : "The estimate in Interval Shooting, for a series that stops after a time (issue #213): the most photos it can take, and the most storage they can take. The number is a count of photos; the placeholder is a size formatted by the system, such as \"8.7 GB\". Must not claim more than the English.",
@@ -1576,10 +1604,6 @@
       "comment" : "Shown in the photo details when the saved files hold no exposure values although the exposure settings item is on, because the camera didn't supply them.",
       "extractionState" : "manual"
     },
-    "The HEIF and JPEG look in Settings changes only the copies Photivra Nope Camera develops from the RAW. The RAW itself is never changed by it." : {
-      "comment" : "Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. Must not claim more than the English.",
-      "extractionState" : "manual"
-    },
     "The Lock Screen camera has your settings." : {
       "comment" : "Said by VoiceOver when the app read back that the Lock Screen camera received the settings, after the notice in Settings said it hadn't (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS. Must not claim more than the English.",
       "extractionState" : "manual"
@@ -1635,7 +1659,7 @@
       "extractionState" : "manual"
     },
     "The RAW Is Never Changed" : {
-      "comment" : "Honesty heading: the HEIF and JPEG look setting doesn't alter the RAW. RAW is a file format name. Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Honesty heading: developing the HEIF and JPEG copies doesn't alter the RAW. RAW is a file format name. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "The RAW sensor data as the camera delivered it. Photivra Nope Camera didn't develop it." : {
@@ -1691,7 +1715,7 @@
       "extractionState" : "manual"
     },
     "This changes only the HEIF and JPEG copies. The RAW is never changed." : {
-      "comment" : "Footer under the look picker. RAW, HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Footer of the HEIF and JPEG Copies page. RAW, HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "This device's cameras don't provide unprocessed RAW." : {
@@ -1728,6 +1752,10 @@
     },
     "To check a file, open it in a Content Credentials checker. Each photo is signed with its own one-time key, so a checker should report the file as unchanged and the signer as unknown or untrusted. Checkers word this differently." : {
       "comment" : "In the photo details, under a signed photo's manifests: how to check a file. Names no product. Must be checked against the checker people are most likely to use before it ships. Draft wording for the Honesty review. \"should\": the wording of the checker people use isn't checked yet; c2patool reports the file as valid and the signer as untrusted. Draft for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "Tone Curve with Styles" : {
+      "comment" : "Switch on Picture Styles: a copy with a picture style is developed with Apple's standard tone curve before the style. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Try again." : {
@@ -1828,8 +1856,16 @@
       "comment" : "Issue #179; docs/design/release-1.1.md, 37.4 and string 290; docs/PRIVACY.md, \"Processing\". iOS is Apple's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. \"A moment\" stands only if device check 39 finds the frame no more than about half a second before the press. Must not claim more than the English: one frame, never merged. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
-    "While the camera is showing, the screen stays on for 30 minutes after your last touch or photo. Uses more battery. Not used while Battery Low shows." : {
-      "comment" : "Explains the Keep Screen On switch. Battery Low is the camera's warning; use its translation. Must not claim more than the English: after 30 minutes the phone's Auto-Lock applies again; when the screen dims is the Dim After menu below it. Draft wording for the Honesty review (issues #97 and #119).",
+    "While the camera is showing, the screen stays on, and the camera stays live until the screen dims. After 1 hour without a touch, the phone's Auto-Lock applies again. Uses more battery. Not used while Battery Low shows." : {
+      "comment" : "Explains the Keep Screen On switch (issue #260; docs/design/release-1.2.md, section 11, string 557). Battery Low is the camera's warning and Auto-Lock is Apple's name: use their translations. Must not claim more than the English: the camera stays live until the screen dims at the Dim After time chosen below, then pauses; after 1 hour the phone's Auto-Lock applies again. No battery amount is stated until it is measured (device check D4). Approved by the maintainer, 2026-12-21.",
+      "extractionState" : "manual"
+    },
+    "With a picture style in use and Sign Each Photo on, the Content Credentials name the style. Off, they say only that a style was applied." : {
+      "comment" : "Explains the Picture Style Name switch. Content Credentials is the name of the signature standard; Sign Each Photo is a switch in Settings. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
+      "extractionState" : "manual"
+    },
+    "With a style in use, also saves the copy without the style, as a separate photo." : {
+      "comment" : "Explains the Also Save Unmodified switch: when on and a picture style is in use, the HEIF or JPEG copy without the style is saved too, as its own photo. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "With Compare on, Photivra Nope Camera takes a second photo with the phone's processing, only to show it next to yours. That photo is never saved, signed or shared, and it is discarded when you close the comparison. Only your own photo goes to Photos." : {
@@ -2273,11 +2309,11 @@
       "extractionState" : "manual"
     },
     "The light reflected from the scene, as the camera's own exposure meter reads it through the selected lens. It assumes an average scene: snow, backlight or a dark stage can mislead it. It is not an incident meter and is not calibrated against a reference. Flash isn't measured." : {
-      "comment" : "Light Meter page, What This Measures, and the Honesty screen's Light Meter entry. A reflected-light meter measures light coming from the subject; an incident meter measures light falling on it. Never claim more accuracy than this. Draft wording for the Honesty review (issue #184).",
+      "comment" : "Help's Light Meter topic and the Honesty screen's Light Meter entry. A reflected-light meter measures light coming from the subject; an incident meter measures light falling on it. Never claim more accuracy than this. Draft wording for the Honesty review (issue #184).",
       "extractionState" : "manual"
     },
     "Readings are approximate." : {
-      "comment" : "Light Meter page and the Honesty screen's Light Meter entry: the accuracy sentence. No number until the readings are checked against a reference meter. Draft wording for the Honesty review (issue #184).",
+      "comment" : "Help's Light Meter topic and the Honesty screen's Light Meter entry: the accuracy sentence. No number until the readings are checked against a reference meter. Draft wording for the Honesty review (issue #184).",
       "extractionState" : "manual"
     },
     "Too dark to meter" : {
@@ -2334,8 +2370,8 @@
         }
       }
     },
-    "If you write, your message and your email address are forwarded to us by Cloudflare Email Routing and stored by our email provider. We use them only to answer you. We delete messages after 1 year, and sooner if you ask." : {
-      "comment" : "Second paragraph of the footer under Send Feedback on the About screen: the support page's sentence, word for word, so one review covers both. Keep Cloudflare Email Routing unchanged. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
+    "If you write, we use your message and email address only to answer you. We delete messages after 1 year, or sooner if you ask." : {
+      "comment" : "Second paragraph of the footer under Send Feedback on the About screen: the support page's sentence, word for word, so one review covers both. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Opens in your browser. Issues are public and need a free GitHub account. Don't include personal information, and attach a photo only if you're willing to make it public: a photo can carry its location and other details." : {
@@ -2552,6 +2588,10 @@
     },
     "Live aids measure the preview on the screen, not the RAW file. They change nothing in a saved photo." : {
       "comment" : "Note under the live aids switches (focus peaking, histogram, readout, zebras, false color): they measure the on-screen preview, not the RAW file, and change nothing in a saved photo. RAW is a file format name. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "Lens buttons say No RAW on lenses that can't save a RAW file. With this off, the format on the camera still says when a photo won't be RAW." : {
+      "comment" : "Explains the Show No RAW on Lens Buttons switch (issue #267, string 530). \"No RAW\" is the words under a lens button; use the same translation. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     }
   },

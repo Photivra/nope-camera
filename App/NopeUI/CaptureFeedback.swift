@@ -548,6 +548,10 @@ struct ThumbnailSlot: View {
     /// What a tap on the last photo opens, when the app can open both (issue #263).
     let opens: LastPhotoOpens
 
+    /// Drops the photos the app no longer holds from Last Photo (issue #327), an accessibility
+    /// action, or `nil` when there is nothing to clear.
+    let clear: (() -> Void)?
+
     /// Counts the touches and holds that opened the viewer, for the light haptic.
     @State private var holds = 0
 
@@ -601,13 +605,15 @@ struct ThumbnailSlot: View {
     ///   - isCapturing: Whether a photo is being taken and not returned yet. Defaults to `false`.
     ///   - photosSaving: How many single photos are still saving. Defaults to 0.
     ///   - opens: What a tap on the last photo opens. Defaults to the viewer.
+    ///   - clear: Drops the photos the app no longer holds, or `nil`. Defaults to `nil`.
     init(
         photos: [SavedPhoto]?, image: Image? = nil, isBusy: Bool, openViewer: (() -> Void)? = nil,
         openPhoto: (() -> Void)? = nil, showDetails: (() -> Void)? = nil, isSeriesRunning: Bool = false,
         pending: PendingPhoto? = nil, showsFailure: Bool = false, isCapturing: Bool = false, photosSaving: Int = 0,
-        opens: LastPhotoOpens = .viewer
+        opens: LastPhotoOpens = .viewer, clear: (() -> Void)? = nil
     ) {
         self.opens = opens
+        self.clear = clear
         self.photosSaving = photosSaving
         self.isCapturing = isCapturing
         self.pending = pending
@@ -744,6 +750,21 @@ struct ThumbnailSlot: View {
             }
         }
         detailsItem
+        clearItem
+    }
+
+    /// Clear, an accessibility action while there are photos the app no longer holds (issue
+    /// #327): Last Photo is then empty until the next photo.
+    @ViewBuilder private var clearItem: some View {
+        if let clear {
+            Button(action: clear) {
+                Label {
+                    PhotoViewerText.clear
+                } icon: {
+                    Image(systemName: "xmark.circle")
+                }
+            }
+        }
     }
 
     /// The slot's name for VoiceOver and Voice Control.
@@ -763,6 +784,7 @@ struct ThumbnailSlot: View {
             }
         }
         detailsItem
+        clearItem
     }
 
     /// Photo Details, an accessibility action.

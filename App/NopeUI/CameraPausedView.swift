@@ -24,6 +24,10 @@ struct CameraIdlePause: ViewModifier {
         self.model = model
     }
 
+    /// The screen keeper the app gives, or `nil`: a resume brightens a screen Keep Screen On
+    /// dimmed when it paused the camera (issue #260).
+    @Environment(\.seriesScreenKeeper) private var keeper
+
     /// Whether VoiceOver is running.
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
 
@@ -60,8 +64,11 @@ struct CameraIdlePause: ViewModifier {
             .task { await model.runIdleRules(pauseAfter: Self.pauseAfter(model.timingOptions)) }
     }
 
-    /// Resumes the paused camera.
+    /// Resumes the paused camera, and brightens the screen when Keep Screen On dimmed it as the
+    /// camera paused (`docs/design/release-1.2.md`, section 11: a touch brightens the screen and
+    /// resumes the camera, and does nothing else).
     private func resume() {
+        keeper?.brighten()
         Task { await model.send(.resumeCamera) }
     }
 

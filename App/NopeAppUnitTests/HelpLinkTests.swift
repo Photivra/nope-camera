@@ -74,7 +74,7 @@ struct HelpLinkTests {
         }
         // The rows with Learn More, when their topics are in the file.
         let rows: [SettingsID: ManualTopicID] = [
-            .pairedWithRAW: "paired-with-raw", .copiesLook: "look", .mirrorFrontCamera: "mirror-front-camera",
+            .pairedWithRAW: "paired-with-raw", .copiesDevelopment: "neutral-copies", .mirrorFrontCamera: "mirror-front-camera",
             .distortionCorrection: "processed-marker",
             .detailsLocation: "location", .detailsStandardFileTags: "standard-file-tags", .signEachPhoto: "sign-each-photo",
             .focusOnFaces: "focus-on-faces", .shutterSound: "shutter-sound", .dimAfter: "keep-screen-on",
@@ -83,7 +83,7 @@ struct HelpLinkTests {
             #expect(HelpLink.topic(forScreen: row.rawValue, in: manual, offersHelp: true)?.id == topic, "\(row)")
         }
         #expect(SettingsSearchResults.helpTopicCount == 3)
-        #expect(HelpTopicPage(topic: "look", screen: "settings.copies.look") == HelpTopicPage(topic: "look", screen: "settings.copies.look"))
+        #expect(HelpTopicPage(topic: "neutral-copies", screen: "settings.copies.development") == HelpTopicPage(topic: "neutral-copies", screen: "settings.copies.development"))
         #expect(HelpHomePage(search: "raw") != HelpHomePage(search: ""))
     }
 

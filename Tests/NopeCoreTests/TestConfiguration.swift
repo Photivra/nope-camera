@@ -47,7 +47,7 @@ enum TestConfiguration {
             fastCapturePrioritization: false, constantColor: false, contentAwareDistortionCorrection: false,
             compressionQuality: .systemDefault)!,
         stabilizesBrackets: false, preferredBayerFormats: [], processedContainer: .heifWhereAvailable,
-        preference: .bayerRAWWhereAvailable)
+        preference: .bayerRAWWhereAvailable, frontLenses: .everyChoice)
 
     /// A second set of capture options, every field other than 1.1.0's, for the tests that show the
     /// options are the app's.
@@ -58,7 +58,7 @@ enum TestConfiguration {
             fastCapturePrioritization: true, constantColor: true, contentAwareDistortionCorrection: true,
             compressionQuality: .medium)!,
         stabilizesBrackets: true, preferredBayerFormats: ["bgg4"], processedContainer: .jpeg,
-        preference: .processedAlways)
+        preference: .processedAlways, frontLenses: .uncroppedOnly)
 
     /// A second set of limits, inside the bounds, for the tests that show the limits are the
     /// app's.
@@ -115,7 +115,6 @@ enum TestConfiguration {
         overlays.showsFocusPeaking = false
         overlays.showsHistogram = false
         overlays.showsLiveReadout = false
-        overlays.pinsLiveReadout = false
         overlays.showsZebras = false
         overlays.zebraLevel = .clipping
         overlays.showsFalseColor = false
@@ -124,10 +123,11 @@ enum TestConfiguration {
             overlays: overlays, fastShutter: .handheld, flashMode: .off, torchLevel: 0.25, isNightModeOn: false,
             tintsViewfinderInNightMode: false, keepsScreenOn: false, dimAfter: .twoMinutes, keepsNightModeAfterAstro: false,
             showsLiveActivity: false, followsFaces: false, pinch: .switchLenses, hiddenDriveModes: [],
-            timerDelay: .threeSeconds, burstSpeed: .fast, startsOnTimer: false, showsSteadyHint: true,
+            timerDelay: .threeSeconds, burstSpeed: .fast, startsOnTimer: false, interval: nil,
+            showsSteadyHint: true,
             appearance: "standard",
             customColors: ThemeCustomColors(background: NopeRGB(hex: 0x000000), foreground: NopeRGB(hex: 0xFFFFFF)),
-            shutterSound: true, whenSharing: .asSaved, neutralFileNames: false, showsProcessedMarker: true, photoSizes: [:],
+            shutterSound: true, whenSharing: .asSaved, neutralFileNames: false, showsProcessedMarker: true, showsNoRAWOnLensButtons: true, photoSizes: [:],
             assistantAccess: false, assistantAsk: .everyAction, correctsDistortion: false)
     }
 }
@@ -139,7 +139,7 @@ extension NopeConfiguration {
     /// options, timings and lists.
     static let test = NopeConfiguration(
         metadataPolicy: .documented, factorySettings: .empty, factoryCamera: .factory,
-        itemsOnWhenCustomizing: TestConfiguration.itemsOnWhenCustomizing, development: .neutral,
+        itemsOnWhenCustomizing: TestConfiguration.itemsOnWhenCustomizing, itemsOutsideRemoveAll: [], development: .neutral,
         metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview,
         viewer: TestConfiguration.viewer, capture: TestConfiguration.capture, timing: TestConfiguration.timing,
         drive: TestConfiguration.drive)

@@ -58,6 +58,20 @@ The look applied to an image: the curve, then the table.
   - image: The decoded image.
 - Returns: The image with the look, or `image` itself when the look changes nothing.
 
+## `CopyLookFilter/colorSpace(for:)`
+
+internal, declared in `Sources/NopeDevelop/CopyLookFilter.swift`
+
+```swift
+static func colorSpace(for space: ColorTableSpace) -> CGColorSpace?
+```
+
+The Core Graphics color space of a table space.
+
+- Parameter space: The table space.
+- Returns: sRGB (`CGColorSpace.sRGB`) or Display P3 (`CGColorSpace.displayP3`, which uses
+  the sRGB transfer function).
+
 ## `CopyLookFilter/curved(_:by:)`
 
 internal, declared in `Sources/NopeDevelop/CopyLookFilter.swift`
@@ -73,19 +87,24 @@ The image through the tone curve, in linear Display P3.
   - curve: The curve.
 - Returns: The curved image.
 
-## `CopyLookFilter/mapped(_:through:)`
+## `CopyLookFilter/mapped(_:through:in:)`
 
 internal, declared in `Sources/NopeDevelop/CopyLookFilter.swift`
 
 ```swift
-static func mapped(_ image: CIImage, through table: ColorLookupTable) -> CIImage
+static func mapped(_ image: CIImage, through table: ColorLookupTable, in space: ColorTableSpace) -> CIImage
 ```
 
-The image through the color table, in Display P3 with the sRGB transfer function.
+The image through the color table, applied in the table's color space.
+
+Core Image converts the image into `space` before the lookup and back after it
+(`CIColorCubeWithColorSpace`, its `inputColorSpace`), so a color outside `space` is
+clipped to it (`ColorTableSpace`).
 
 - Parameters:
   - image: The image.
   - table: The table.
+  - space: The color space the table is applied in.
 - Returns: The mapped image.
 
 ## `CopyLookFilter/render(_:look:colorSpace:)`
@@ -128,9 +147,9 @@ each property:
   correction take the app's `DevelopmentOptions` where the filter supports them (decision
   210); with `DevelopmentOptions/neutral` they are 0 and off (issue #1, "Formats"), and the
   pixels are never corrected (`docs/PRIVACY.md`).
-- The tone follows the copy's `CopyRendering`: `boostAmount` is its tone curve amount, 1
-  ("full global tone curve", the filter's default) for `DevelopedLook.standard`, and 0 ("no
-  global tone curve, i.e. linear response") for `DevelopedLook.flat` and Neutral.
+- The tone follows the copy's `CopyRendering`: `boostAmount` is its tone curve amount, from 0
+  ("no global tone curve, i.e. linear response"; Neutral) to 1 ("full global tone curve", the
+  filter's default).
   `boostShadowAmount` "has no effect if the boostAmount is 0".
 - Everything else (white balance, color matrices, highlight recovery, baseline exposure)
   keeps the filter's defaults for the file.
@@ -1836,7 +1855,7 @@ HEIF is written only with the system HEIF encoder; the app never bundles an enco
 
 ## `EncodingSettings/bitsPerChannel`
 
-public, declared in `Sources/NopeDevelop/EncodingSettings.swift`
+public (SPI, not promised), declared in `Sources/NopeDevelop/EncodingSettings.swift`
 
 ```swift
 let bitsPerChannel: Int
@@ -1846,7 +1865,7 @@ Bits per color channel in the encoded file.
 
 ## `EncodingSettings/colorSpace`
 
-public, declared in `Sources/NopeDevelop/EncodingSettings.swift`
+public (SPI, not promised), declared in `Sources/NopeDevelop/EncodingSettings.swift`
 
 ```swift
 let colorSpace: OutputColorSpace
@@ -1866,7 +1885,7 @@ The Core Graphics name of ``colorSpace``.
 
 ## `EncodingSettings/format`
 
-public, declared in `Sources/NopeDevelop/EncodingSettings.swift`
+public (SPI, not promised), declared in `Sources/NopeDevelop/EncodingSettings.swift`
 
 ```swift
 let format: PhotoFormat
@@ -1888,7 +1907,7 @@ image as a 10-bit HEIF (see `PhotoEncoder`) and as an 8-bit JPEG, the format's o
 
 ## `EncodingSettings/imageDestinationOptions()`
 
-public, declared in `Sources/NopeDevelop/EncodingSettings.swift`
+public (SPI, not promised), declared in `Sources/NopeDevelop/EncodingSettings.swift`
 
 ```swift
 func imageDestinationOptions() -> [String : Double]
@@ -1931,7 +1950,7 @@ Creates the encoding settings for a developed format with the person's options.
 
 ## `EncodingSettings/lossyCompressionQuality`
 
-public, declared in `Sources/NopeDevelop/EncodingSettings.swift`
+public (SPI, not promised), declared in `Sources/NopeDevelop/EncodingSettings.swift`
 
 ```swift
 let lossyCompressionQuality: Double?
@@ -1944,7 +1963,7 @@ choose another (`DevelopedFileOptions`, issue #57).
 
 ## `EncodingSettings/maximumJPEGQuality`
 
-public, declared in `Sources/NopeDevelop/EncodingSettings.swift`
+public (SPI, not promised), declared in `Sources/NopeDevelop/EncodingSettings.swift`
 
 ```swift
 static let maximumJPEGQuality: Double
@@ -1957,7 +1976,7 @@ Apple documents the value range as 0.0 to 1.0, where 1.0 is maximum image qualit
 
 ## `EncodingSettings/size`
 
-public, declared in `Sources/NopeDevelop/EncodingSettings.swift`
+public (SPI, not promised), declared in `Sources/NopeDevelop/EncodingSettings.swift`
 
 ```swift
 let size: OutputSize
@@ -1968,7 +1987,7 @@ The size of the encoded image, as a fraction of the developed image's.
 
 ## `EncodingSettings/typeIdentifier`
 
-public, declared in `Sources/NopeDevelop/EncodingSettings.swift`
+public (SPI, not promised), declared in `Sources/NopeDevelop/EncodingSettings.swift`
 
 ```swift
 let typeIdentifier: String
@@ -2252,7 +2271,7 @@ The JPEG type identifier, `public.jpeg` (Uniform Type Identifiers, `UTType.jpeg`
 
 ## `ImageIOPreviewer/maximumPixelSize`
 
-public, declared in `Sources/NopeDevelop/ImageIOPreviewer.swift`
+public (SPI, not promised), declared in `Sources/NopeDevelop/ImageIOPreviewer.swift`
 
 ```swift
 let maximumPixelSize: Int
@@ -2279,7 +2298,7 @@ Makes a compressed preview of a saved file.
 
 ## `ImageIOPreviewer/quality`
 
-public, declared in `Sources/NopeDevelop/ImageIOPreviewer.swift`
+public (SPI, not promised), declared in `Sources/NopeDevelop/ImageIOPreviewer.swift`
 
 ```swift
 let quality: Double
@@ -2432,7 +2451,7 @@ Creates a thumbnailer.
 
 ## `ImageIOThumbnailer/maximumPixelSize`
 
-public, declared in `Sources/NopeDevelop/ImageIOThumbnailer.swift`
+public (SPI, not promised), declared in `Sources/NopeDevelop/ImageIOThumbnailer.swift`
 
 ```swift
 let maximumPixelSize: Int
@@ -2482,31 +2501,7 @@ enum NeutralDevelopment
 ```
 
 The development settings for the HEIF and JPEG copies: the app's `DevelopmentOptions` and
-the look's tone.
-
-## `NeutralDevelopment/apply(to:look:options:)`
-
-internal, declared in `Sources/NopeDevelop/RAWDecoderOptions.swift`
-
-```swift
-static func apply(to decoder: some RAWDecoderOptions, look: DevelopedLook, options: DevelopmentOptions)
-```
-
-Sets the decoder's options from the app's and the look's tone.
-
-Noise reduction (luminance and color), sharpening, detail, moiré reduction, local contrast
-and local tone mapping get the app's amounts, and lens correction the app's choice, wherever
-the decoder supports changing them. With `DevelopmentOptions/neutral` every one is 0 or
-off, so the pixels are never corrected (`docs/PRIVACY.md`). The tone follows the look:
-`boostAmount` is 1 for `DevelopedLook.standard` and 0 for `DevelopedLook.flat`. A setting
-the decoder doesn't offer for a file can't be changed, so it is left as the decoder has it;
-the opt-in test with a camera DNG reads every value back (`docs/TESTING.md`, "Developed
-looks").
-
-- Parameters:
-  - decoder: The decoder's settings for one DNG.
-  - look: The tone: one global tone curve, or none.
-  - options: The app's development options (decision 210).
+the copy's tone curve amount.
 
 ## `NeutralDevelopment/apply(to:toneCurveAmount:options:)`
 
@@ -2519,6 +2514,15 @@ static func apply(to decoder: some RAWDecoderOptions, toneCurveAmount: Double, o
 Sets the decoder's options from the app's, and the global tone curve from one copy's
 `CopyRendering` (decisions PS23 and PS24): the same decoder processing for every
 copy, and each copy's own tone curve amount.
+
+Noise reduction (luminance and color), sharpening, detail, moiré reduction, local contrast
+and local tone mapping get the app's amounts, and lens correction the app's choice, wherever
+the decoder supports changing them. With `DevelopmentOptions/neutral` every one is 0 or
+off, so the pixels are never corrected (`docs/PRIVACY.md`). `boostAmount` is the copy's
+tone curve amount: the app's (`DevelopmentOptions/toneCurveAmount`; an app that wants
+no tone curve passes 0), or a styled copy's. A setting the decoder doesn't offer for a file
+can't be changed, so it is left as the decoder has it; the opt-in test with a camera DNG
+reads every value back (`docs/TESTING.md`, "Developed looks").
 
 - Parameters:
   - decoder: The decoder's settings for one DNG.
@@ -2865,8 +2869,9 @@ at capture, and its orientation is 1 (up) because the rendered image is upright.
 
 Each copy can be rendered with its own tone curve amount and look
 (``develop(_:to:rendering:options:metadata:)``, decisions PS23 and PS24), so one RAW can give a
-styled and an unmodified copy. The methods that take a `DevelopedLook` render with the Look's
-tone curve amount and the app's own look (`DevelopmentOptions/look`), as before.
+styled and an unmodified copy. The other methods render with the app's own tone curve amount
+and look (`DevelopmentOptions/toneCurveAmount` and `DevelopmentOptions/look`; decision 211,
+question 2 (a)).
 
 ## `RAWDeveloper/addingPreview(to:jpeg:)`
 
@@ -2885,15 +2890,16 @@ pipeline that develops with it, the Lock Screen camera's included, saves DNGs wi
   - jpeg: The app's preview size (`DNGPreviewOptions`), from the save's plan.
 - Returns: The file with the preview, or `nil` when none can be made.
 
-## `RAWDeveloper/appLook`
+## `RAWDeveloper/appRendering`
 
 internal, declared in `Sources/NopeDevelop/RAWDeveloper.swift`
 
 ```swift
-let appLook: CopyLook
+let appRendering: CopyRendering
 ```
 
-The look the `DevelopedLook` methods apply: the app's (`DevelopmentOptions/look`).
+The rendering of a copy without its own: the app's tone curve amount and look
+(`CopyRendering(_:)`).
 
 ## `RAWDeveloper/detailFreeCopy(of:plan:)`
 
@@ -2910,39 +2916,38 @@ The copy without optional details, written by ``DetailFreeCopyWriter``.
   - plan: The plan of the copy.
 - Returns: The copy, or `nil`.
 
-## `RAWDeveloper/develop(_:to:look:metadata:)`
+## `RAWDeveloper/develop(_:to:metadata:)`
 
 public, declared in `Sources/NopeDevelop/RAWDeveloper.swift`
 
 ```swift
-func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
+func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
 ```
 
-Develops a HEIF or JPEG from a DNG.
+Develops a HEIF or JPEG from a DNG with the app's rendering.
 
 - Parameters:
   - raw: The DNG.
   - format: `PhotoFormat.heif` or `PhotoFormat.jpeg`.
-  - look: The tone of the developed file.
   - metadata: The plan the file's metadata is built from.
 - Returns: The developed file.
 - Throws: `CaptureError.developmentFailed` if `format` is RAW, or rendering or encoding
   fails.
 
-## `RAWDeveloper/develop(_:to:look:options:metadata:)`
+## `RAWDeveloper/develop(_:to:options:metadata:)`
 
 public, declared in `Sources/NopeDevelop/RAWDeveloper.swift`
 
 ```swift
-func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, options: DevelopedFileOptions, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
+func develop(_ raw: PhotoFile, to format: PhotoFormat, options: DevelopedFileOptions, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
 ```
 
-Develops a HEIF or JPEG from a DNG with the person's encoding options.
+Develops a HEIF or JPEG from a DNG with the app's rendering and the person's encoding
+options.
 
 - Parameters:
   - raw: The DNG.
   - format: `PhotoFormat.heif` or `PhotoFormat.jpeg`.
-  - look: The tone of the developed file.
   - options: The compression, HEIF bit depth and color space (issue #57).
   - metadata: The plan the file's metadata is built from.
 - Returns: The developed file.
@@ -2983,19 +2988,20 @@ Creates the app's developer, with Core Image.
 - Parameter options: The app's development options (`NopeConfiguration/development`).
   Required: the package has no default.
 
-## `RAWDeveloper/init(renderer:appLook:)`
+## `RAWDeveloper/init(renderer:appRendering:)`
 
 internal, declared in `Sources/NopeDevelop/RAWDeveloper.swift`
 
 ```swift
-init(renderer: any RAWRendering, appLook: CopyLook = .none)
+init(renderer: any RAWRendering, appRendering: CopyRendering = .neutral)
 ```
 
 Creates a developer with another renderer. Tests pass a fake.
 
 - Parameters:
   - renderer: Renders the DNG.
-  - appLook: The look the `DevelopedLook` methods apply; none unless given.
+  - appRendering: The rendering of a copy without its own; `CopyRendering.neutral` unless
+    given.
 
 ## `RAWDeveloper/uprightOrientation`
 

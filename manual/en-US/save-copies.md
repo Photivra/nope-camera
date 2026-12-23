@@ -27,9 +27,9 @@ sharpening and local tone mapping turned off.
 
 - By default only {fact:formats.rawName} is on.
 - {ui:At least one format is required.} The last format that is on can't be turned off.
-- How the copies look, and their color space and size, are set in
+- The copies have no tone curve, and their color space and size are set in
   [HEIF and JPEG Copies](settings:settings.copies). See
-  [Choose the look of copies](topic:look) and
+  [How HEIF and JPEG copies are developed](topic:neutral-copies) and
   [File options for HEIF and JPEG copies](topic:copy-file-options). The copies are always saved
   at maximum quality.
 - With RAW and a copy, Photos keeps the two as one photo. See

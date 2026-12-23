@@ -60,6 +60,30 @@
       "comment" : "Focus bracket card while the start delay counts down, second line: the number of frames and the focus positions, on the lens's own scale from 0 to 1.",
       "extractionState" : "manual"
     },
+    "%lld Hours" : {
+      "comment" : "Dim After menu choice: the screen dims after this many hours without a touch or photo (1 Hour, issue #260). The number is a count of hours, with plural variants.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Hour"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Hours"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld Minutes" : {
       "comment" : "Dim After menu choice: the screen dims after this many minutes without a touch or photo. The number is a count of minutes, with plural variants.",
       "extractionState" : "manual",
@@ -85,11 +109,15 @@
       }
     },
     "%lld of %lld" : {
-      "comment" : "Caption in the Last Photo viewer: the position of the photo shown among the photos taken since the app opened, such as 3 of 5. Shown only when there is more than one photo. Also the page number under the Quick Start guide, between Back and Next, such as 2 of 9 (issue #117).",
+      "comment" : "Caption in the Last Photo viewer: the position of the photo shown among the photos taken since the app opened, such as 3 of 5. Shown only when there is more than one photo.\nPage number under the Quick Start guide, between Back and Next, such as \"2 of 9\": the page shown, of how many.\nValue of This Frame in the photo details: the frame's number, of how many frames.",
+      "extractionState" : "manual"
+    },
+    "%lld of %lld styles. Turned-off styles are skipped when you swipe." : {
+      "comment" : "Footer under the picture style list: how many styles there are, of the most allowed, and what turning one off does.",
       "extractionState" : "manual"
     },
     "%lld photos saved" : {
-      "comment" : "Card on the camera after an exposure bracket or a burst: how many separate photos were saved to the photo library.",
+      "comment" : "Burst card on the camera after a burst: how many photos it saved, at least 2.\nCard on the camera after an exposure bracket or a burst: how many separate photos were saved to the photo library.",
       "extractionState" : "manual"
     },
     "A preset holds every setting: photos, privacy, camera, the app's colors, and the lens, exposure and drive mode. A preset that includes Location still asks for location access." : {
@@ -102,6 +130,10 @@
     },
     "About processing" : {
       "comment" : "Link on page 2 of the Quick Start guide: closes the guide and opens the Honesty page in Settings, which explains what the app does and doesn't process.",
+      "extractionState" : "manual"
+    },
+    "Active Style" : {
+      "comment" : "Picker on Picture Styles: which of the person's picture styles the HEIF and JPEG copies use now, or None.",
       "extractionState" : "manual"
     },
     "App Store" : {
@@ -135,6 +167,18 @@
     "Ask Each Time" : {
       "comment" : "When Sharing choice and the row's value: Share… in the app asks each time whether to share the file as saved or a copy without optional details (issue #132). Draft wording for the string review.",
       "extractionState" : "manual"
+    },
+    "Assistant action: Choose Picture Style" : {
+      "comment" : "The name of the app's Choose Picture Style action, in the This Session list on the Assistant Access page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Picture Style"
+          }
+        }
+      }
     },
     "Astro can be turned off when the frames end." : {
       "comment" : "Shown under the disabled Astro switch of Interval Shooting while the night sky helper counts down or takes its frames (issue #214). Astro is the helper's name on the camera.",
@@ -341,7 +385,7 @@
       "extractionState" : "manual"
     },
     "Cancel" : {
-      "comment" : "Button beside the Night Mode search field: ends the search and closes the keyboard. Use the word iOS shows beside its own search fields (issue #88).",
+      "comment" : "Button beside the Night Mode search field: ends the search and closes the keyboard. Use the word iOS shows beside its own search fields (issue #88).\nButton that closes the share step or the location confirmation without sharing (issue #132).\nCloses the rename alert without renaming.",
       "extractionState" : "manual"
     },
     "Check Storage Before Each Photo" : {
@@ -357,7 +401,7 @@
       "extractionState" : "manual"
     },
     "Close" : {
-      "comment" : "Button in the Last Photo viewer that closes the viewer and returns to the camera. Drawn as an X where Last Photo is.",
+      "comment" : "Button in the Last Photo viewer that closes the viewer and returns to the camera. Drawn as an X where Last Photo is.\nCloses the picture style hint on the camera.",
       "extractionState" : "manual"
     },
     "Closes the guide and opens Help." : {
@@ -436,6 +480,10 @@
       "comment" : "Section header in Interval Shooting: the options a series checks while it runs (issue #213).",
       "extractionState" : "manual"
     },
+    "Export Backup" : {
+      "comment" : "Button on Picture Styles that saves every picture style, with their names, order and switches, as one ZIP file.",
+      "extractionState" : "manual"
+    },
     "Front Ultra Wide" : {
       "comment" : "Name of the front ultra wide camera. Some devices, such as some iPads, have two front cameras: this one sees wider than the one called Front.",
       "extractionState" : "manual"
@@ -458,6 +506,22 @@
     },
     "Help: %@" : {
       "comment" : "VoiceOver label of the Help button (a question mark) on a page or sheet: the word Help, then the title of the Help topic it opens. Help is the name of the app's user manual.",
+      "extractionState" : "manual"
+    },
+    "Import .cube Files" : {
+      "comment" : "Button on Picture Styles that opens the Files picker to add picture styles. .cube is a file name extension; keep it unchanged.",
+      "extractionState" : "manual"
+    },
+    "Import Finished" : {
+      "comment" : "Title of the alert after the person imports picture style files.",
+      "extractionState" : "manual"
+    },
+    "Import picks one or more .cube files, or the files of a backup. A backup is one ZIP of your styles and their names, order and switches." : {
+      "comment" : "Footer under Import and Export Backup in Picture Styles. .cube and ZIP are file name extensions or formats; keep them unchanged.",
+      "extractionState" : "manual"
+    },
+    "Importing Styles…" : {
+      "comment" : "Shown under Import in Picture Styles while the picked .cube files are read and checked.",
       "extractionState" : "manual"
     },
     "In This Sheet" : {
@@ -552,6 +616,10 @@
       "comment" : "Explanation of the Astro switch in Interval Shooting: the night sky helper takes long exposures one after another (issue #214). Astro is the helper's name on the camera.",
       "extractionState" : "manual"
     },
+    "Making Backup…" : {
+      "comment" : "Shown under Export Backup in Picture Styles while the backup ZIP of the styles is made.",
+      "extractionState" : "manual"
+    },
     "Making the Preview" : {
       "comment" : "Timing in the photo details: making the small preview picture inside the RAW file that file browsers show, and placing it in the file.",
       "extractionState" : "manual"
@@ -580,12 +648,40 @@
         }
       }
     },
+    "Next Style" : {
+      "comment" : "VoiceOver action on the viewfinder: chooses the next picture style, as a swipe to the left does.",
+      "extractionState" : "manual"
+    },
     "Night Mode is on. The theme you choose shows when Night Mode is off." : {
       "comment" : "First line of the Appearance sheet's footer while Night Mode (the red screens) is on: a theme can be chosen, and it shows once Night Mode is off.",
       "extractionState" : "manual"
     },
+    "No picture style" : {
+      "comment" : "VoiceOver announcement after a swipe chooses no picture style: the copies are saved without one.",
+      "extractionState" : "manual"
+    },
+    "No picture style is turned on. Add or turn on styles in Picture Styles." : {
+      "comment" : "Hint on the camera after a sideways swipe on the picture while no picture style is turned on. Picture Styles is the name of the Settings page.",
+      "extractionState" : "manual"
+    },
+    "No picture styles yet. Import .cube files to add some." : {
+      "comment" : "Shown in Picture Styles while the person has imported none. .cube is a file name extension; keep it unchanged.",
+      "extractionState" : "manual"
+    },
+    "Not .cube files: %lld." : {
+      "comment" : "Import alert: how many picked files weren't .cube files. .cube is a file name extension; keep it unchanged.",
+      "extractionState" : "manual"
+    },
+    "Not a .cube table the app can read: %lld. The file may be damaged, or written in a way the app doesn't support; see Help." : {
+      "comment" : "Import alert: how many picked files couldn't be read as a .cube color table, with what may be wrong. .cube is a file name extension; keep it unchanged. Help is the app's Help, opened with the question mark button.",
+      "extractionState" : "manual"
+    },
     "Not recorded" : {
       "comment" : "Value of the Built from Commit row on the About screen when the build recorded no source commit, as for a build made in Xcode.",
+      "extractionState" : "manual"
+    },
+    "OK" : {
+      "comment" : "Closes the export alert.\nCloses the import alert.",
       "extractionState" : "manual"
     },
     "On the camera, in Interval Shooting above the shutter" : {
@@ -634,6 +730,26 @@
     },
     "Photos shows your whole library. The viewer shows the photos taken since Photivra Nope Camera opened, with what's in each one and Share…." : {
       "comment" : "Under the Last Photo Opens row in Settings › Screen. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged. \"Share…\" is the viewer's button name; use its translation.",
+      "extractionState" : "manual"
+    },
+    "Picture style: %@" : {
+      "comment" : "VoiceOver announcement after a swipe chooses a picture style. The placeholder is the style's name, which the person chose.",
+      "extractionState" : "manual"
+    },
+    "Picture style: none" : {
+      "comment" : "The choice of no picture style: copies are saved without a style. Also the Picture Styles row's value then.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        }
+      }
+    },
+    "Picture Styles" : {
+      "comment" : "Settings row and screen title: the person's own color styles (.cube files) that can be applied to the HEIF and JPEG copies.",
       "extractionState" : "manual"
     },
     "Presets tile, spoken: %lld saved" : {
@@ -688,8 +804,16 @@
       "comment" : "Under \"Photo after 3 seconds\" on the Timer card.",
       "extractionState" : "manual"
     },
+    "Previous Style" : {
+      "comment" : "VoiceOver action on the viewfinder: chooses the previous picture style, as a swipe to the right does.",
+      "extractionState" : "manual"
+    },
     "Quick Start" : {
       "comment" : "Name of the short guide to the camera: its title, the rows in Settings and on Help's home page that open it, and the small card on the camera that offers it. Replaces \"How to Use nope.\" and the card's \"How to use nope.\".",
+      "extractionState" : "manual"
+    },
+    "Rename Style" : {
+      "comment" : "Title of the alert that renames a picture style.",
       "extractionState" : "manual"
     },
     "Retake Interrupted Photos" : {
@@ -720,8 +844,20 @@
         }
       }
     },
+    "Search keywords: Development" : {
+      "comment" : "Settings search keywords for Development on HEIF and JPEG Copies, separated by commas. Not shown on screen: list the words people in your language would type to find how the copies are developed (no tone curve), including the names of the removed Look choices, Standard and Flat.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "look, tone curve, contrast, flat, neutral, standard"
+          }
+        }
+      }
+    },
     "Search keywords: Distortion Correction" : {
-      "comment" : "Settings search keywords for the Distortion Correction setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Distortion Correction, the lens distortion setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -776,6 +912,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "name, file name, filename, random, rename"
+          }
+        }
+      }
+    },
+    "Search keywords: Picture Styles" : {
+      "comment" : "Settings search keywords for Picture Styles, separated by commas. Not shown on screen: list the words people in your language would type to find where their own color looks (LUT files) are added. LUT is a standard name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LUT, cube, look, filter, color grading, preset, style"
           }
         }
       }
@@ -880,6 +1028,18 @@
       "comment" : "VoiceOver hint of the Try Again button on the Lock Screen camera notice in Settings (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS.",
       "extractionState" : "manual"
     },
+    "Settings section: Development" : {
+      "comment" : "Section header on the HEIF and JPEG Copies page, and its Settings search result: how the app develops the HEIF and JPEG copies from the RAW (no tone curve). A heading, not a choice.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Development"
+          }
+        }
+      }
+    },
     "Share a Copy" : {
       "comment" : "Title of the share step, where the person chooses what to share (issue #132, string 108).",
       "extractionState" : "manual"
@@ -890,6 +1050,14 @@
     },
     "Show Estimate" : {
       "comment" : "Switch in Interval Shooting: shows the line with the series' time and the storage it can need (issue #213).",
+      "extractionState" : "manual"
+    },
+    "Show Style Name" : {
+      "comment" : "Switch on Picture Styles: whether the camera shows the name of the picture style in use next to the photo format.",
+      "extractionState" : "manual"
+    },
+    "Shows the active style's name beside the photo format at the top of the camera." : {
+      "comment" : "Explains the Show Style Name switch on Picture Styles: when on, the camera shows the name of the picture style in use next to the photo format, such as RAW + HEIF.",
       "extractionState" : "manual"
     },
     "Shows what's in this photo." : {
@@ -932,12 +1100,28 @@
       "comment" : "Switch in Interval Shooting: the series stops before the next photo when the battery is nearly empty and not charging (issue #213).",
       "extractionState" : "manual"
     },
+    "Style" : {
+      "comment" : "Start of the name given to a picture style recovered after the list of styles was damaged; the app adds a number, as in \"Style 2\". The person can rename it.",
+      "extractionState" : "manual"
+    },
+    "Styles" : {
+      "comment" : "Section header above the person's picture styles.",
+      "extractionState" : "manual"
+    },
+    "Styles added: %lld." : {
+      "comment" : "Import alert: how many picture styles were added.",
+      "extractionState" : "manual"
+    },
     "Swipe down on the picture, or on the empty space below it, to hide everything except the shutter. Swipe up to bring the controls back. While the controls are hidden, the status bar is hidden too. Hide Controls in the Quick Menu and the Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons." : {
       "comment" : "Page 5 of the Quick Start guide. Hide Controls is the Quick Menu's tile and Controls the word on the button that replaces Last Photo while the controls are hidden; Show Controls is that button's VoiceOver name: use the same translations. The status bar is the system's time and battery at the top of the screen. VoiceOver and Switch Control are Apple's names: use their names in the language's iOS.",
       "extractionState" : "manual"
     },
     "Switch Camera turns to the front cameras and back. On the front, tap a lens to choose between them." : {
       "comment" : "Page 4 of the Quick Start guide, on a device with one rear lens and two front cameras (such as some iPads). Switch Camera is the name of the round button with arrows; use its translation.",
+      "extractionState" : "manual"
+    },
+    "Table size not supported: %lld." : {
+      "comment" : "Import alert: how many picked .cube files had a table size the app doesn't accept.",
       "extractionState" : "manual"
     },
     "Takes photos at a set interval, as a series. Includes Astro." : {
@@ -954,6 +1138,22 @@
     },
     "Text and Buttons" : {
       "comment" : "Row in the Appearance sheet that opens the system's color picker for the color of the app's text and buttons.",
+      "extractionState" : "manual"
+    },
+    "The Backup Couldn't Be Made" : {
+      "comment" : "Title of the alert when the picture style backup ZIP couldn't be made.",
+      "extractionState" : "manual"
+    },
+    "The backup's names, order and switches were restored." : {
+      "comment" : "Import alert: the picture style settings file of a backup was read and applied.",
+      "extractionState" : "manual"
+    },
+    "The backup's settings file didn't match the picked styles, so it wasn't used." : {
+      "comment" : "Import alert: a picture style settings file was picked but couldn't be applied.",
+      "extractionState" : "manual"
+    },
+    "The last change couldn't be saved on this device. It applies until the app closes." : {
+      "comment" : "Shown in Picture Styles when a change to the styles couldn't be written to the device.",
       "extractionState" : "manual"
     },
     "Theme: Blue" : {
@@ -976,6 +1176,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Custom"
+          }
+        }
+      }
+    },
+    "Theme: Dark Blue" : {
+      "comment" : "Name of a color theme in the Appearance sheet: Dark Blue, a near-black blue background with white text; a very dark version of the Blue theme.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Blue"
+          }
+        }
+      }
+    },
+    "Theme: Dark Gray" : {
+      "comment" : "Name of a color theme in the Appearance sheet: Dark Gray, a near-black neutral background with white text; a very dark version of the Gray theme.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Gray"
+          }
+        }
+      }
+    },
+    "Theme: Dark Green" : {
+      "comment" : "Name of a color theme in the Appearance sheet: Dark Green, a near-black green background with white text; a very dark version of the Green theme.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Green"
+          }
+        }
+      }
+    },
+    "Theme: Dark Orange" : {
+      "comment" : "Name of a color theme in the Appearance sheet: Dark Orange, a near-black orange background with white text; a very dark version of the Orange theme.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Orange"
+          }
+        }
+      }
+    },
+    "Theme: Dark Pink" : {
+      "comment" : "Name of a color theme in the Appearance sheet: Dark Pink, a near-black pink background with white text; a very dark version of the Pink theme.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Pink"
+          }
+        }
+      }
+    },
+    "Theme: Dark Purple" : {
+      "comment" : "Name of a color theme in the Appearance sheet: Dark Purple, a near-black violet background with yellow text and buttons; a very dark version of the Purple theme.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Purple"
+          }
+        }
+      }
+    },
+    "Theme: Dark Red" : {
+      "comment" : "Name of a color theme in the Appearance sheet: Dark Red, a near-black red background with white text; a very dark version of the Red theme.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Red"
           }
         }
       }
@@ -1004,18 +1288,6 @@
         }
       }
     },
-    "Theme: Hot Pink" : {
-      "comment" : "Name of a color theme in the Appearance sheet: a hot pink background with black text.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hot Pink"
-          }
-        }
-      }
-    },
     "Theme: Orange" : {
       "comment" : "Name of a color theme in the Appearance sheet: an orange background with black text.",
       "extractionState" : "manual",
@@ -1028,14 +1300,26 @@
         }
       }
     },
-    "Theme: Purple and Yellow" : {
-      "comment" : "Name of a color theme in the Appearance sheet: a purple background with yellow text and buttons. One theme.",
+    "Theme: Pink" : {
+      "comment" : "Name of a color theme in the Appearance sheet: a hot pink background with black text. One word.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Purple and Yellow"
+            "value" : "Pink"
+          }
+        }
+      }
+    },
+    "Theme: Purple" : {
+      "comment" : "Name of a color theme in the Appearance sheet: a purple background with yellow text and buttons. One word.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purple"
           }
         }
       }
@@ -1080,8 +1364,20 @@
       "comment" : "Heading in the Appearance sheet, above the tiles of the color themes to choose from.",
       "extractionState" : "manual"
     },
+    "This preset's picture style was deleted or is turned off, so no style is in use." : {
+      "comment" : "Shown after applying a settings preset whose picture style (a .cube color look the person imported) was deleted or is turned off in Picture Styles; the copies are then saved without a style.",
+      "extractionState" : "manual"
+    },
     "Timer Settings" : {
       "comment" : "Name of the Timer card's button, which opens the Self-Timer sheet.",
+      "extractionState" : "manual"
+    },
+    "Too large: %lld." : {
+      "comment" : "Import alert: how many picked files were over the size limit.",
+      "extractionState" : "manual"
+    },
+    "Try again. If there isn't enough free space on this device, free some first." : {
+      "comment" : "Message of the alert when the picture style backup couldn't be made.",
       "extractionState" : "manual"
     },
     "Turn off Night Mode to choose custom colors." : {
@@ -1427,7 +1723,7 @@
       "extractionState" : "manual"
     },
     "%@ · %@" : {
-      "comment" : "Every Tag page of the photo details: a tag's number, then the setting that controls it, such as 0x829A · Exposure Settings. Keep the separator.",
+      "comment" : "Burst card on the camera: two details joined, such as a duration (\"4.2 seconds\") and a measured rate (\"2.6 a second\"), or a rate and \"Release to stop\" or \"Press to stop\".\nEvery Tag page of the photo details: a tag's number, then the setting that controls it, such as 0x829A · Exposure Settings. Keep the separator.\nSummary in the photo details: the photo's size in pixels, then the total size of its files, such as 4032 × 3024 pixels · 26.9 MB. Keep the separator.",
       "extractionState" : "manual"
     },
     "%@ · %lld-bit" : {
@@ -1751,7 +2047,7 @@
       "extractionState" : "manual"
     },
     "Saving: %lld of %lld photos saved" : {
-      "comment" : "Bracket card on the camera while the frames of an exposure bracket are saved to the photo library: how many are saved so far, of how many.",
+      "comment" : "Bracket card on the camera while the frames of an exposure bracket are saved to the photo library: how many are saved so far, of how many.\nBurst card on the camera after the shutter is let go: the photos still waiting are being saved. Both numbers are counts of photos. The Live Activity has the same sentence.",
       "extractionState" : "manual"
     },
     "Scene Brightness" : {
@@ -2068,6 +2364,10 @@
       "comment" : "When Sharing choice and the row's value: Share… in the app shares a copy with the optional details removed (issue #132). \"Optional details\" are the details people choose on the Details in Each Photo page; use the same words. Draft wording for the string review.",
       "extractionState" : "manual"
     },
+    "You picked %lld files, but there is room for %lld more styles. Nothing was imported." : {
+      "comment" : "Import alert: the person picked more picture style files than the library has room for. The first number is how many files, the second how many more styles fit.",
+      "extractionState" : "manual"
+    },
     "Zoomed in." : {
       "comment" : "Part of the VoiceOver value of the photo in the Last Photo viewer while it is zoomed in.",
       "extractionState" : "manual"
@@ -2103,7 +2403,7 @@
       "extractionState" : "manual"
     },
     "%@, %@" : {
-      "comment" : "Two names joined, as a list of two: the two overlays that are on (the Viewfinder Overlays row's value, such as Grid, Level), and where a Settings search result is (a group, then a page) as VoiceOver reads it.\nValue of the Viewfinder Overlays row in Settings: the names of the two overlays that are on, such as Grid, Level.\nVoiceOver value of a tag on the Every Tag page: the tag's value, then the setting that controls it.",
+      "comment" : "Two names joined, as a list of two: the two overlays that are on (the Viewfinder Overlays row's value, such as Grid, Level), and where a Settings search result is (a group, then a page) as VoiceOver reads it.\nValue of the Viewfinder Overlays row in Settings: the names of the two overlays that are on, such as Grid, Level.\nVoiceOver value of a tag on the Every Tag page: the tag's value, then the setting that controls it.\nVoiceOver value of a lens without RAW: its magnification, then No RAW, such as 2×, No RAW.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2141,23 +2441,11 @@
       "extractionState" : "manual"
     },
     "%lld Saved" : {
-      "comment" : "Value of the Presets tile in the Quick Menu and of the Presets row in Settings: how many presets the person has saved, at least 1. Keep it short: it sits in a small tile under the name Presets, so a counter word alone is enough where that reads naturally.",
+      "comment" : "Value of the Presets row in Settings and of the Presets tile in Q: how many presets are saved. Use plural rules.\nValue of the Presets tile in the Quick Menu and of the Presets row in Settings: how many presets the person has saved, at least 1. Keep it short: it sits in a small tile under the name Presets, so a counter word alone is enough where that reads naturally.",
       "extractionState" : "manual"
     },
     "4 × 4" : {
       "comment" : "Grid style: three lines each way, dividing the picture into 4 by 4.",
-      "extractionState" : "manual"
-    },
-    "8-bit" : {
-      "comment" : "HEIF bit depth choice: 8 bits per color channel.",
-      "extractionState" : "manual"
-    },
-    "10-bit" : {
-      "comment" : "HEIF bit depth choice: 10 bits per color channel.",
-      "extractionState" : "manual"
-    },
-    "10-bit keeps smoother gradients. 8-bit files are smaller." : {
-      "comment" : "Explains the HEIF bit depth picker.",
       "extractionState" : "manual"
     },
     "About and Licenses" : {
@@ -2316,7 +2604,7 @@
       "extractionState" : "manual"
     },
     "Camera" : {
-      "comment" : "Settings section header for how the camera screen looks and works. Also the name of the menu with camera commands in the iPad menu bar.",
+      "comment" : "Name of the menu with camera commands, in the iPad menu bar and keyboard shortcuts overlay.\nSettings section header for how the camera screen looks and works. Also the name of the menu with camera commands in the iPad menu bar.",
       "extractionState" : "manual"
     },
     "Camera Access Is Off" : {
@@ -2376,7 +2664,7 @@
       "extractionState" : "manual"
     },
     "Continue" : {
-      "comment" : "Button on the first-run screen: goes on to the system camera access prompt.",
+      "comment" : "Button in the share step and the summary that goes on to the system's share sheet (issue #132, string 108).\nButton on the first-run screen: goes on to the system camera access prompt.",
       "extractionState" : "manual"
     },
     "Continuous" : {
@@ -2415,7 +2703,7 @@
       "extractionState" : "manual"
     },
     "Decrease" : {
-      "comment" : "Button on a manual control's dial: one step lower.",
+      "comment" : "Button on a manual control's dial: one step lower.\nButton on the focus dial: moves the focus position 0.01 nearer.",
       "extractionState" : "manual"
     },
     "Deferred processing" : {
@@ -2423,7 +2711,7 @@
       "extractionState" : "manual"
     },
     "Delete" : {
-      "comment" : "Menu item, swipe action and VoiceOver action on a saved preset: asks first, then deletes it.",
+      "comment" : "Action in a saved preset's More menu, swipe actions and VoiceOver actions: deletes the preset after asking.\nDeletes a picture style.",
       "extractionState" : "manual"
     },
     "Delete “%@”?" : {
@@ -2548,7 +2836,7 @@
       "extractionState" : "manual"
     },
     "Exposure Mode" : {
-      "comment" : "Name of the picker for the exposure mode: P, S, I or M.",
+      "comment" : "Name of the picker for the exposure mode: P, S, I or M.\nRow in the photo details: the EXIF exposure mode, such as Auto or Manual.",
       "extractionState" : "manual"
     },
     "Exposure Time in All" : {
@@ -2568,7 +2856,7 @@
       "extractionState" : "manual"
     },
     "Far" : {
-      "comment" : "Focus position in the farthest third of the lens's relative range, toward infinity. Not a distance.",
+      "comment" : "Focus position in the farthest third of the lens's relative range, toward infinity. Not a distance.\nLabel under the trailing end of the focus bracket's track: the farthest the lens focuses (position 1).",
       "extractionState" : "manual"
     },
     "Far Focus" : {
@@ -2596,7 +2884,7 @@
       "extractionState" : "manual"
     },
     "Files" : {
-      "comment" : "Heading in the photo details: the files saved for this photo.",
+      "comment" : "Heading in the photo details: the files saved for this photo.\nSection header on the HEIF and JPEG Copies page, above the color space and size of the copies.",
       "extractionState" : "manual"
     },
     "Fired" : {
@@ -2650,10 +2938,6 @@
         }
       }
     },
-    "Flat" : {
-      "comment" : "Developed look: no contrast curve, closest to the sensor.",
-      "extractionState" : "manual"
-    },
     "Fluorescent" : {
       "comment" : "White balance preset for fluorescent light.",
       "extractionState" : "manual"
@@ -2699,7 +2983,7 @@
       "extractionState" : "manual"
     },
     "Frame %lld of %lld" : {
-      "comment" : "Progress of the night sky helper on the camera: which frame is being taken, of how many. Both numbers are counts of frames.",
+      "comment" : "Focus bracket card while it runs, and announced to VoiceOver: the frame being taken, of how many.\nProgress of the night sky helper on the camera: which frame is being taken, of how many. Both numbers are counts of frames.",
       "extractionState" : "manual"
     },
     "Frames" : {
@@ -2755,15 +3039,7 @@
       "extractionState" : "manual"
     },
     "HEIF and JPEG Copies" : {
-      "comment" : "Settings row and page title: the look and file options of the HEIF and JPEG copies the app develops from each RAW. HEIF, JPEG and RAW are file format names. Replaces the Look and File Options rows.",
-      "extractionState" : "manual"
-    },
-    "HEIF and JPEG Look" : {
-      "comment" : "Picker label: how the HEIF and JPEG copies are developed from the RAW. HEIF and JPEG are file format names.",
-      "extractionState" : "manual"
-    },
-    "HEIF Bit Depth" : {
-      "comment" : "Picker: bits per color channel of the HEIF copy. HEIF is a file format name.",
+      "comment" : "Settings row and screen title: how the HEIF and JPEG copies are developed from the RAW, and their file options. HEIF, JPEG and RAW are file format names.",
       "extractionState" : "manual"
     },
     "Hidden" : {
@@ -2795,7 +3071,7 @@
       "extractionState" : "manual"
     },
     "Histogram" : {
-      "comment" : "Name of the live brightness histogram shown with the manual controls, and of its switch.",
+      "comment" : "Name of the live brightness histogram over the picture, and of its switch.",
       "extractionState" : "manual"
     },
     "Hold it steady or use a tripod." : {
@@ -2815,7 +3091,7 @@
       "extractionState" : "manual"
     },
     "Increase" : {
-      "comment" : "Button on a manual control's dial: one step higher.",
+      "comment" : "Button on a manual control's dial: one step higher.\nButton on the focus dial: moves the focus position 0.01 farther.",
       "extractionState" : "manual"
     },
     "Interval" : {
@@ -2848,14 +3124,6 @@
     },
     "Keep Night Mode After Astro" : {
       "comment" : "Switch and its Voice Control name: night mode stays on after leaving Astro, the night sky drive mode, instead of going back off. Night Mode and Astro are names of the app's features; use their translations.",
-      "extractionState" : "manual"
-    },
-    "Keep Readout in Clean View" : {
-      "comment" : "Switch, and choice in the quick-controls tray: the live camera readout stays on screen when clean view hides the other controls.",
-      "extractionState" : "manual"
-    },
-    "Keeps the readout on screen when the other controls are hidden." : {
-      "comment" : "Explains the Keep Readout in Clean View switch. Clean view hides every control but the shutter.",
       "extractionState" : "manual"
     },
     "Last Photo" : {
@@ -2914,10 +3182,6 @@
       "comment" : "Live readout value: the control is locked at its current value.",
       "extractionState" : "manual"
     },
-    "Look" : {
-      "comment" : "Settings row and screen title: how the HEIF and JPEG copies are developed from the RAW (Standard or Flat).",
-      "extractionState" : "manual"
-    },
     "Low Power Mode" : {
       "comment" : "Live readout line: the device's Low Power Mode, shown only while it is on. Use the system's name for Low Power Mode.",
       "extractionState" : "manual"
@@ -2935,7 +3199,7 @@
       "extractionState" : "manual"
     },
     "Manual Controls button: Auto" : {
-      "comment" : "Word on the Manual Controls button in the lens row while the camera is in full auto; one tap turns manual controls on. Keep it short: the button sits beside the lenses. Not the Auto state of a single control, which has its own key.",
+      "comment" : "Word on the Manual Controls button on the camera while the camera sets everything automatically (manual controls off); one tap turns manual controls on. Keep it short: it shares a row with the lens buttons. Not the Auto state of a single control, which has its own key.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2947,7 +3211,7 @@
       }
     },
     "Manual Controls button: Manual" : {
-      "comment" : "Word on the Manual Controls button in the lens row while manual controls are on; one tap returns to full auto. Keep it short: the button sits beside the lenses. Not the Manual state of a single control, which has its own key.",
+      "comment" : "Word on the Manual Controls button on the camera while manual controls are on; one tap turns them off. Keep it short: it shares a row with the lens buttons. Not the Manual state of a single control, which has its own key.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2987,7 +3251,7 @@
       "extractionState" : "manual"
     },
     "More for %@" : {
-      "comment" : "VoiceOver and Voice Control name of the More menu on a saved preset's row (Rename, Delete). The placeholder is the preset's name.",
+      "comment" : "VoiceOver and Voice Control name of the menu button beside a saved preset, which holds Rename and Delete. The placeholder is the preset's name.",
       "extractionState" : "manual"
     },
     "Moving" : {
@@ -2999,7 +3263,7 @@
       "extractionState" : "manual"
     },
     "Name" : {
-      "comment" : "Label of the field for a settings preset's name.",
+      "comment" : "Label of the field for a settings preset's name.\nPlaceholder of the text field that renames a picture style.",
       "extractionState" : "manual"
     },
     "Near" : {
@@ -3030,7 +3294,7 @@
       "extractionState" : "manual"
     },
     "No HEIF or JPEG copy is saved now. Turn one on in Formats." : {
-      "comment" : "First row of the HEIF and JPEG Copies page while only the RAW is saved. Formats is the name of the Settings row and the Photo Format sheet where formats are chosen; use its translation.",
+      "comment" : "First row of the HEIF and JPEG Copies page while only RAW is saved. Formats is the name of the Settings page where the formats are chosen; use its translation. HEIF, JPEG and RAW are file format names.",
       "extractionState" : "manual"
     },
     "No saved presets yet. Save your current settings to come back to them with one tap." : {
@@ -3082,7 +3346,7 @@
       "extractionState" : "manual"
     },
     "Not Saved" : {
-      "comment" : "Value of the HEIF and JPEG Copies row in Settings: only the RAW is saved, so no HEIF or JPEG copy is made.",
+      "comment" : "Value of the HEIF and JPEG Copies row in Settings: only RAW is saved, so no copy is made.",
       "extractionState" : "manual"
     },
     "Nothing changed." : {
@@ -3142,7 +3406,7 @@
       "extractionState" : "manual"
     },
     "Paused: %lld of %lld frames" : {
-      "comment" : "Shown on the camera while the night sky helper's frames are paused because the camera is paused (for example by a call): they continue, after the start delay, when the camera is back. Both numbers are counts of frames.",
+      "comment" : "Focus bracket card while the series is paused: the frames taken, of how many.\nShown on the camera while the night sky helper's frames are paused because the camera is paused (for example by a call): they continue, after the start delay, when the camera is back. Both numbers are counts of frames.",
       "extractionState" : "manual"
     },
     "Paused: %lld of %lld photos taken" : {
@@ -3307,10 +3571,6 @@
       "comment" : "Shown in the compare view where a photo couldn't be decoded for display.",
       "extractionState" : "manual"
     },
-    "Pinned" : {
-      "comment" : "Value of the Readout tile in the Quick Menu: the live camera readout is on and stays on screen in clean view. Short: it sits in a small tile.",
-      "extractionState" : "manual"
-    },
     "Pointing down, not level" : {
       "comment" : "VoiceOver value of the top-down level when the device points down but is tilted.",
       "extractionState" : "manual"
@@ -3383,12 +3643,16 @@
       "comment" : "In the photo details: the red photosites of the RAW sensor's color filter.",
       "extractionState" : "manual"
     },
+    "Red %lld, green %lld, blue %lld" : {
+      "comment" : "VoiceOver value of a custom color row in the Appearance sheet: the color's red, green and blue components, each 0 to 255.",
+      "extractionState" : "manual"
+    },
     "Red Viewfinder" : {
       "comment" : "Switch: in night mode, the live camera picture on screen is shown in red too.",
       "extractionState" : "manual"
     },
     "Rename" : {
-      "comment" : "Menu item and VoiceOver action on a saved preset: opens the page to rename it.",
+      "comment" : "Action in a saved preset's More menu, swipe actions and VoiceOver actions: opens the page that renames the preset.\nRenames a picture style.\nRenames the picture style to the typed name.",
       "extractionState" : "manual"
     },
     "Rename Preset" : {
@@ -3487,7 +3751,7 @@
       }
     },
     "Search keywords: Details in Each Photo" : {
-      "comment" : "Settings search keywords for the Details in Each Photo setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Details in Each Photo: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. EXIF and GPS are standard names.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3521,7 +3785,7 @@
       }
     },
     "Search keywords: Fast Shutter" : {
-      "comment" : "Settings search keywords for the Fast Shutter setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Fast Shutter: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3533,7 +3797,7 @@
       }
     },
     "Search keywords: Focus on Faces" : {
-      "comment" : "Settings search keywords for the Focus on Faces setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Focus on Faces: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3545,7 +3809,7 @@
       }
     },
     "Search keywords: Formats" : {
-      "comment" : "Settings search keywords for the Formats setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Formats: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. RAW, DNG, HEIF, HEIC and JPEG are file format names.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3557,7 +3821,7 @@
       }
     },
     "Search keywords: HEIF and JPEG Copies" : {
-      "comment" : "Settings search keywords for the HEIF and JPEG Copies setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for HEIF and JPEG Copies: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3614,7 +3878,7 @@
       }
     },
     "Search keywords: Live Activity" : {
-      "comment" : "Settings search keywords for the Live Activity setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Live Activity: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. Lock Screen and Dynamic Island are iOS names: use the names iOS shows in this language.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3626,7 +3890,7 @@
       }
     },
     "Search keywords: Location" : {
-      "comment" : "Settings search keywords for the Location setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for the Location switch: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. GPS is a standard name.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3660,7 +3924,7 @@
       }
     },
     "Search keywords: Mirror Front Camera" : {
-      "comment" : "Settings search keywords for the Mirror Front Camera setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Mirror Front Camera: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3672,7 +3936,7 @@
       }
     },
     "Search keywords: Night Mode" : {
-      "comment" : "Settings search keywords for the Night Mode setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Night Mode and Red Viewfinder: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3684,7 +3948,7 @@
       }
     },
     "Search keywords: Photo Size" : {
-      "comment" : "Settings search keywords for the Photo Size setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Photo Size: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3696,7 +3960,7 @@
       }
     },
     "Search keywords: Presets" : {
-      "comment" : "Settings search keywords for the Presets setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Presets and Factory Defaults: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. They also find where every setting is reset.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3719,7 +3983,7 @@
       }
     },
     "Search keywords: Restore Defaults" : {
-      "comment" : "Settings search keywords for the Restore Defaults setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Restore Defaults on HEIF and JPEG Copies: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3742,7 +4006,7 @@
       }
     },
     "Search keywords: Show Processed Marker" : {
-      "comment" : "Settings search keywords for the Show Processed Marker setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Show Processed Marker: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. RAW is a file format name.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3754,7 +4018,7 @@
       }
     },
     "Search keywords: Sign Each Photo" : {
-      "comment" : "Settings search keywords for the Sign Each Photo setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Sign Each Photo: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. Content Credentials and C2PA are names; keep them unchanged.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3766,7 +4030,7 @@
       }
     },
     "Search keywords: Start in Clean View" : {
-      "comment" : "Settings search keywords for the Start in Clean View setting: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "comment" : "Settings search keywords for Start in Clean View: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3846,7 +4110,7 @@
       "extractionState" : "manual"
     },
     "Show Processed Marker" : {
-      "comment" : "Switch in Settings and on the processing note: whether the camera shows \"Processed\" before a photo on a lens that can't save RAW. \"Processed\" is the marker's word; use the same translation. RAW is a file format name.",
+      "comment" : "Switch and its Voice Control name: whether the camera shows the Processed marker before a photo on a lens that can't save RAW. \"Processed\" is the marker's word; use the same translation. RAW is a file format name.",
       "extractionState" : "manual"
     },
     "Show Value" : {
@@ -3941,10 +4205,6 @@
     },
     "Square" : {
       "comment" : "Grid style: a centered square frame, for photos cropped square later.",
-      "extractionState" : "manual"
-    },
-    "Standard" : {
-      "comment" : "Developed look: normal-looking HEIF and JPEG.",
       "extractionState" : "manual"
     },
     "Start" : {
@@ -4048,7 +4308,7 @@
       "extractionState" : "manual"
     },
     "The battery is low." : {
-      "comment" : "Announced to VoiceOver when the battery is low and the device isn't charging.",
+      "comment" : "Announced to VoiceOver when the battery is low and the device isn't charging.\nFocus bracket card: the series stopped because the battery is nearly empty and not charging.",
       "extractionState" : "manual"
     },
     "The camera couldn't start. Try another lens." : {
@@ -4661,10 +4921,6 @@
         }
       }
     },
-    "What This Measures" : {
-      "comment" : "Light Meter page: heading over what the meter measures and its limits.",
-      "extractionState" : "manual"
-    },
     "at ISO 100 · reflected light" : {
       "comment" : "Light Meter page, under the exposure value: the value is given for ISO 100 and measures the light reflected from the scene.",
       "extractionState" : "manual"
@@ -4702,11 +4958,11 @@
       "extractionState" : "manual"
     },
     "Calculate" : {
-      "comment" : "Light Meter page, the group for another camera: the choice of which value is worked out, Shutter or Aperture.",
+      "comment" : "Light Meter page, the group for another camera: the choice of which value is worked out, Shutter, Aperture or ISO.",
       "extractionState" : "manual"
     },
     "Nearest third of a stop. Exact: %@." : {
-      "comment" : "Light Meter page, the group for another camera: under the worked-out value, which is rounded to the nearest third of a stop; then the exact value, such as 1/29.9 s or f/5.53.",
+      "comment" : "Light Meter page, the group for another camera: under the worked-out value, which is rounded to the nearest third of a stop; then the exact value, such as 1/29.9 s, f/5.53 or ISO 387.",
       "extractionState" : "manual"
     },
     "Light Meter" : {
@@ -4723,6 +4979,14 @@
     },
     "ISO %@ at %@" : {
       "comment" : "Light Meter page, For This Photo: a suggested ISO, with the shutter time kept, such as ISO 160 at 1/250 s.",
+      "extractionState" : "manual"
+    },
+    "ISO, %@." : {
+      "comment" : "VoiceOver, Light Meter page, the group for another camera: the ISO worked out, outside the marked ISO 25 to 6400, so the exact value alone, such as ISO, 12. Keep ISO as it is.",
+      "extractionState" : "manual"
+    },
+    "ISO, %@. Nearest third of a stop. Exact: %@." : {
+      "comment" : "VoiceOver, Light Meter page, the group for another camera: the ISO worked out, rounded to the nearest third of a stop, then the exact value, such as ISO, 400. Nearest third of a stop. Exact: ISO 387. Keep ISO as it is.",
       "extractionState" : "manual"
     },
     "%@ at %@ · ISO %@" : {
@@ -5351,6 +5615,34 @@
         }
       }
     },
+    "Close Hint" : {
+      "comment" : "VoiceOver label of the close button on a camera hint, such as \"Hold it steady or use a tripod.\". Closing hides the hint until it applies again.",
+      "extractionState" : "manual"
+    },
+    "Hint: Close" : {
+      "comment" : "Voice Control name of the close button on a camera hint (say \"Tap Close\"). Keep it one short word.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
+    },
+    "Viewer: Clear" : {
+      "comment" : "Button in the Last Photo viewer on a photo shown as \"Saved in Photos\", and an action of Last Photo: removes the photos the app no longer holds from Last Photo, so it is empty until the next photo. Nothing is deleted from Photos. Its spoken and Voice Control name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        }
+      }
+    },
     "Notice: Dismiss" : {
       "comment" : "Button at the top corner of a notice that closes it (issue #221). Its spoken and Voice Control name.",
       "extractionState" : "manual",
@@ -5423,6 +5715,82 @@
     },
     "Shows the preview's brightness as colors, with a legend." : {
       "comment" : "Explains the False Color switch. While it is on, zebras are not drawn.",
+      "extractionState" : "manual"
+    },
+    "Show No RAW on Lens Buttons" : {
+      "comment" : "Switch in Settings › Camera and its Voice Control name: whether a lens button says \"No RAW\" under a lens that can't save RAW (issue #267). \"No RAW\" is the words under the lens button; use the same translation. RAW is a file format name.",
+      "extractionState" : "manual"
+    },
+    "Search keywords: Show No RAW on Lens Buttons" : {
+      "comment" : "Settings search keywords for Show No RAW on Lens Buttons, separated by commas. Not shown on screen: list the words people in your language would type to find the switch that hides \"No RAW\" under the lens buttons (issue #267). RAW is a file format name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no RAW, lens labels, lens buttons, processed"
+          }
+        }
+      }
+    },
+    "Move Up" : {
+      "comment" : "VoiceOver action that moves a viewfinder overlay (the histogram, the false-color legend, the readout) up by a tenth of the picture.",
+      "extractionState" : "manual"
+    },
+    "Move Down" : {
+      "comment" : "VoiceOver action that moves a viewfinder overlay (the histogram, the false-color legend, the readout) down by a tenth of the picture.",
+      "extractionState" : "manual"
+    },
+    "Move Leading" : {
+      "comment" : "VoiceOver action that moves a viewfinder overlay (the histogram, the false-color legend, the readout) a tenth of the picture toward the leading edge (left in English).",
+      "extractionState" : "manual"
+    },
+    "Move Trailing" : {
+      "comment" : "VoiceOver action that moves a viewfinder overlay (the histogram, the false-color legend, the readout) a tenth of the picture toward the trailing edge (right in English).",
+      "extractionState" : "manual"
+    },
+    "Move to Original Place" : {
+      "comment" : "VoiceOver action that returns a moved viewfinder overlay (the histogram, the false-color legend, the readout) to where the app puts it.",
+      "extractionState" : "manual"
+    },
+    "Moved to %@" : {
+      "comment" : "VoiceOver announcement after a viewfinder overlay moves; the value is a place in the picture such as \"top leading\" or \"center\".",
+      "extractionState" : "manual"
+    },
+    "top leading" : {
+      "comment" : "A place in the picture, the top leading corner (top left in English), read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "top" : {
+      "comment" : "A place in the picture, the middle of the top edge, read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "top trailing" : {
+      "comment" : "A place in the picture, the top trailing corner (top right in English), read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "leading" : {
+      "comment" : "A place in the picture, the middle of the leading edge (left in English), read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "center" : {
+      "comment" : "A place in the picture, its center, read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "trailing" : {
+      "comment" : "A place in the picture, the middle of the trailing edge (right in English), read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "bottom leading" : {
+      "comment" : "A place in the picture, the bottom leading corner (bottom left in English), read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "bottom" : {
+      "comment" : "A place in the picture, the middle of the bottom edge, read in \"Moved to %@\".",
+      "extractionState" : "manual"
+    },
+    "bottom trailing" : {
+      "comment" : "A place in the picture, the bottom trailing corner (bottom right in English), read in \"Moved to %@\".",
       "extractionState" : "manual"
     }
   },

@@ -32,8 +32,12 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
     /// The camera model, for the aids.
     let model: CameraModel
 
-    /// The person's settings, for the aids.
+    /// The person's settings, for the aids and the places of the overlays a person moved.
     let settings: NopeSettings
+
+    /// Whether this is the column layout, whose moved overlays keep places of their own
+    /// (`OverlayLayout`).
+    let isColumn: Bool
 
     /// What covers the picture's edges, in points, in the layout's direction: the lens row and
     /// drive strip where they overlay the picture, and Q's panel while it is open. The flow keeps
@@ -85,6 +89,7 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
     /// - Parameters:
     ///   - model: The camera model.
     ///   - settings: The person's settings.
+    ///   - isColumn: Whether this is the column layout.
     ///   - insets: What covers the picture's edges, in points.
     ///   - middleFrameChanged: Called with the middle row's frame in the camera's space.
     ///   - status: Row 1.
@@ -92,12 +97,14 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
     ///   - middle: Row 4's content.
     ///   - bottom: Row 5.
     init(
-        model: CameraModel, settings: NopeSettings, insets: EdgeInsets, middleFrameChanged: @escaping (CGRect) -> Void,
+        model: CameraModel, settings: NopeSettings, isColumn: Bool = false, insets: EdgeInsets,
+        middleFrameChanged: @escaping (CGRect) -> Void,
         @ViewBuilder status: () -> Status, @ViewBuilder notices: () -> Notices, @ViewBuilder middle: () -> Middle,
         @ViewBuilder bottom: () -> Bottom
     ) {
         self.model = model
         self.settings = settings
+        self.isColumn = isColumn
         self.insets = insets
         self.middleFrameChanged = middleFrameChanged
         self.status = status()
@@ -112,12 +119,13 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
         GeometryReader { proxy in
             let region = Self.uncoveredSize(of: proxy.size, insets: insets)
             let upright = Self.uprightSize(of: region, rotation: rotation)
-            rows
+            rows(in: upright)
                 .padding(NopeSpace.xs)
                 .frame(width: upright.width, height: upright.height)
                 .coordinateSpace(.named(pictureRowsSpace))
                 // Turned once here, so its parts don't turn again.
                 .environment(\.cameraUprightRotation, .portrait)
+                .environment(\.liveReadoutRoom, Self.readoutRoom(inWidth: upright.width))
                 .rotationEffect(rotation.angle)
                 .frame(width: region.width, height: region.height)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: NamedCoordinateSpace.camera) } action: {
@@ -182,6 +190,18 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
             height: max(size.height - insets.top - insets.bottom, 0))
     }
 
+    /// The widest the live readout may be, so that alone it always fits across the picture: where
+    /// the app puts it, the aids row keeps `NopeSpace.xs` before it inside the rows' padding; where
+    /// a person moved it, it keeps ``MovableOverlayFrames/edgeMargin`` from both edges. One point
+    /// less than that: offered 378 points, the readout's grid measured 378.33 at the XXXL text size
+    /// (iPhone 18 Pro Simulator), and an aid wider than its room is left out.
+    ///
+    /// - Parameter width: The rows' upright width with their padding, in points.
+    /// - Returns: The width, never negative.
+    static func readoutRoom(inWidth width: CGFloat) -> CGFloat {
+        max(width - max(3 * NopeSpace.xs, 2 * MovableOverlayFrames.edgeMargin) - 1, 0)
+    }
+
     /// The size the rows are laid out in: the region's own, or its width and height swapped
     /// while the iPhone is on its side.
     ///
@@ -193,17 +213,39 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
         rotation.isSideways ? CGSize(width: region.height, height: region.width) : region
     }
 
+    /// The measured room of the aids, no larger than the space the rows have now. While Q is open
+    /// and the iPhone is turned, Q's inset goes away for about 30 milliseconds and comes back; the
+    /// room was measured in that moment (520 points wide) and not again after it, so the aids kept
+    /// a live readout that didn't fit the 192 points left, squeezed and past the picture's edge
+    /// (`OverlapUITests.testMatrixPortrait`, iPhone 18 Pro Simulator, iOS 27.2).
+    ///
+    /// - Parameters:
+    ///   - measured: The room measured last, in points, or `nil` before it is measured.
+    ///   - upright: The rows' upright size with their padding, in points.
+    /// - Returns: The room, or `nil` before it is measured.
+    static func currentRoom(measured: CGSize?, in upright: CGSize) -> CGSize? {
+        measured.map {
+            CGSize(
+                width: min($0.width, max(upright.width - 2 * NopeSpace.xs, 0)),
+                height: min($0.height, max(upright.height - 2 * NopeSpace.xs, 0)))
+        }
+    }
+
     /// The five rows, and a clear probe of the room the aids have.
-    private var rows: some View {
+    ///
+    /// - Parameter upright: The rows' upright size with their padding, in points.
+    private func rows(in upright: CGSize) -> some View {
         PictureRowsLayout(gap: NopeSpace.xs) {
             ScrollingWhenTaller(room: rowsHeight) {
                 statusAndNotices
+                    .blocksMovedOverlays()
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            aids
+            aids(in: upright)
             // As tall as its content when asked for its natural size, so the layout keeps room
             // for the countdown, a message or Lock; otherwise as tall as it is offered.
             ZStack { middle }
+                .blocksMovedOverlays()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(pictureRowsSpace)) } action: {
                     middleInRows = $0
@@ -211,6 +253,7 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
                 }
             ScrollingWhenTaller(room: bottomRoom) {
                 bottom
+                    .blocksMovedOverlays()
                     .frame(maxWidth: .infinity)
             }
             Color.clear
@@ -220,6 +263,19 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowsHeight = $0 }
         .background { aidsMeasurements }
+        // The overlays a person can move, over the rows, in their upright space (issue #259).
+        .overlayPreferenceValue(PictureOverlayAnchors.self) { anchors in
+            MovableOverlaysLayer(
+                model: model, settings: settings, anchors: anchors,
+                layout: OverlayLayout.current(isColumn: isColumn, isSideways: rotation.isSideways), padding: NopeSpace.xs)
+        }
+    }
+
+    /// The overlays the person moved in the current layout: they leave the aids row and are
+    /// drawn at their places (``MovableOverlaysLayer``).
+    private var movedOverlays: Set<MovableOverlay> {
+        let layout = OverlayLayout.current(isColumn: isColumn, isSideways: rotation.isSideways)
+        return Set(MovableOverlay.allCases.filter { settings.overlays.places[$0, layout] != nil })
     }
 
     /// The status, then the notices.
@@ -234,7 +290,8 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
 
     /// The arrangements of the aids to try, most first.
     private var aidsOrder: [AidsArrangement] {
-        AidsArrangement.removalOrder(shown: LiveAidsPanel.shownParts(model), showsLegend: LiveAidsPanel.showsLegend(model))
+        AidsArrangement.removalOrder(
+            shown: LiveAidsPanel.shownParts(model), showsLegend: LiveAidsPanel.showsLegend(model), moved: movedOverlays)
     }
 
     /// Row 3: the first arrangement of the aids whose measured size fits the room
@@ -242,13 +299,15 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
     /// so a removed aid is gone from the accessibility tree too. (`ViewThatFits` left the
     /// children it didn't show in the tree that XCTest reads: iPhone SE (3rd generation)
     /// Simulator, iOS 27.2, `OverlapUITests`.)
-    private var aids: some View {
-        aidsRow(AidsArrangement.firstFitting(aidsOrder, sizes: aidsSizes, room: aidsRoom))
+    ///
+    /// - Parameter upright: The rows' upright size with their padding, in points.
+    private func aids(in upright: CGSize) -> some View {
+        aidsRow(AidsArrangement.firstFitting(aidsOrder, sizes: aidsSizes, room: Self.currentRoom(measured: aidsRoom, in: upright)))
             .allowsHitTesting(false)
     }
 
     /// Every arrangement at its natural size, hidden from sight and from assistive
-    /// technologies, measured for ``aids``.
+    /// technologies, measured for ``aids(in:)``.
     private var aidsMeasurements: some View {
         ZStack {
             ForEach(aidsOrder, id: \.self) { arrangement in
@@ -260,6 +319,8 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
         .hidden()
         .accessibilityHidden(true)
         .allowsHitTesting(false)
+        // Copies to measure: the moving overlays' layer reads only the row that is shown.
+        .reportsNoOverlayAnchors()
     }
 
     /// One arrangement of the aids: the legend leading, the panel trailing.
@@ -270,12 +331,15 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
             Color.clear.frame(width: 0, height: 0)
         } else {
             HStack(alignment: .top, spacing: 0) {
+                // Slots: ``MovableOverlaysLayer`` draws the legend, the histogram and the readout on
+                // them, so a drag can move each one (issue #259).
                 if arrangement.showsLegend {
                     FalseColorLegend(map: model.live.analysis?.falseColor)
+                        .movableOverlaySlot(.falseColorLegend)
                 }
                 Spacer(minLength: NopeSpace.xs)
                 if !arrangement.parts.isEmpty {
-                    LiveAidsPanel(model: model, settings: settings, parts: arrangement.parts)
+                    LiveAidsPanel(model: model, settings: settings, parts: arrangement.parts, holdsSlots: true)
                 }
             }
         }
@@ -305,14 +369,21 @@ struct AidsArrangement: Hashable {
 
     /// The arrangements to try, most first: all; no readout; no histogram; no zebra line; no
     /// legend (docs/design/BUILD-SPEC.md, 3.1). Arrangements that repeat the one before are
-    /// left out, and the last always shows nothing, so one always fits.
+    /// left out, and the last always shows nothing, so one always fits. An overlay the person
+    /// moved is never in the row (issue #259).
     ///
     /// - Parameters:
     ///   - shown: The panel's parts that are on and have something to show.
     ///   - showsLegend: Whether the legend is on.
+    ///   - moved: The overlays the person moved in the current layout.
     /// - Returns: The arrangements, in the order to try them.
-    static func removalOrder(shown: LiveAidsPanel.Parts, showsLegend: Bool) -> [AidsArrangement] {
+    static func removalOrder(shown: LiveAidsPanel.Parts, showsLegend: Bool, moved: Set<MovableOverlay> = [])
+        -> [AidsArrangement]
+    {
         var parts = shown
+        if moved.contains(.histogram) { parts.remove(.histogram) }
+        if moved.contains(.liveReadout) { parts.remove(.readout) }
+        let showsLegend = showsLegend && !moved.contains(.falseColorLegend)
         var order = [AidsArrangement(parts: parts, showsLegend: showsLegend)]
         for removed in [LiveAidsPanel.Parts.readout, .histogram, .zebraLine] {
             parts.remove(removed)

@@ -234,6 +234,9 @@ expect pass "a listed gated intent that runs the check and requires an unlock" "
 d=$(new_tree); mkdir -p "$d/App"; printf 'struct SneakyIntent: AppIntent {\n    func perform() async throws -> some IntentResult { .result() }\n}\n' >"$d/App/I.swift"
 expect fail "an intent not listed in assistant-entry-points.txt" "$d"
 
+d=$(new_tree); mkdir -p "$d/App"; printf 'struct SneakyControlIntent: OpenIntent {\n    func perform() async throws -> some IntentResult { .result() }\n}\n' >"$d/App/I.swift"
+expect fail "an intent that opens the app from a control and is not listed" "$d"
+
 d=$(new_tree); mkdir -p "$d/App"; printf 'struct TakePhotoIntent: AppIntent {\n    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication\n    func perform() async throws -> some IntentResult { await inbox.submit(.x) }\n}\n' >"$d/App/I.swift"
 expect fail "a gated intent that skips the check" "$d"
 
@@ -391,6 +394,73 @@ expect pass "a mailto: address in FeedbackMessage.swift" "$d"
 
 d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Link("Mail", destination: URL(string: "mailto:nope@example.com")!)\n' >"$d/App/NopeUI/AboutScreen.swift"
 expect fail "a mailto: address anywhere else" "$d"
+
+# File import (rule 17, issue #362).
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Form {}.fileImporter(isPresented: $shows, allowedContentTypes: [.json], allowsMultipleSelection: true) { _ in }\n' >"$d/App/NopeUI/PictureStylesSettingsView.swift"
+expect pass "the Files picker on Picture Styles" "$d"
+
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Form {}.fileImporter(isPresented: $shows, allowedContentTypes: [.json]) { _ in }\n' >"$d/App/NopeUI/PresetsScreen.swift"
+expect fail "a Files picker anywhere else" "$d"
+
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Form {}.onOpenURL { _ in }\n' >"$d/App/NopeUI/PictureStylesSettingsView.swift"
+expect fail "an opened URL, even on Picture Styles" "$d"
+
+d=$(new_tree); mkdir -p "$d/App/NopeApp"; printf '<key>CFBundleDocumentTypes</key>\n' >"$d/App/NopeApp/Info.plist"
+expect fail "a document type" "$d"
+
+# The .cube Open in (rule 17, the maintainer's decision of 2026-12-22).
+cube_plist() { # cube_plist <file> <content type> <opens in place: true|false>
+  cat >"$1" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDocumentTypes</key>
+	<array><dict><key>LSItemContentTypes</key><array><string>$2</string></array></dict></array>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<$3/>
+	<key>UTImportedTypeDeclarations</key>
+	<array><dict>
+		<key>UTTypeIdentifier</key><string>com.photivra.nope.cube</string>
+		<key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>cube</string></array></dict>
+	</dict></array>
+</dict>
+</plist>
+PLIST
+}
+open_line='            .onOpenURL { url in ScreenRequest.shared.requestPictureStyleImport(url) }'
+
+d=$(new_tree); mkdir -p "$d/App/NopeApp"; cube_plist "$d/App/NopeApp-Info.plist" com.photivra.nope.cube false
+printf '%s\n' "$open_line" >"$d/App/NopeApp/NopeApp.swift"
+expect pass "the .cube document type and its one opened-URL handler" "$d"
+
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf '%s\n' "$open_line" >"$d/App/NopeUI/CameraScreen.swift"
+expect fail "the opened-URL handler outside the app's scene" "$d"
+
+d=$(new_tree); mkdir -p "$d/App/NopeApp"; printf '            .onOpenURL { url in open(url) }\n' >"$d/App/NopeApp/NopeApp.swift"
+expect fail "an opened-URL handler that doesn't go to the .cube import" "$d"
+
+d=$(new_tree); mkdir -p "$d/App"; cube_plist "$d/App/NopeApp-Info.plist" public.zip-archive false
+expect fail "a document type other than .cube" "$d"
+
+d=$(new_tree); mkdir -p "$d/App"; cube_plist "$d/App/NopeApp-Info.plist" com.photivra.nope.cube true
+expect fail "documents opened in place" "$d"
+
+d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Image("x").dropDestination(for: Data.self) { _, _ in true }\n' >"$d/App/NopeUI/Camera.swift"
+expect fail "a drop target" "$d"
+
+# No bundled picture style (rule 18, issue #362).
+d=$(new_tree); mkdir -p "$d/App/NopeUIResources"; printf 'LUT_3D_SIZE 2\n' >"$d/App/NopeUIResources/Warm.cube"
+expect fail "a .cube file in the app" "$d"
+
+d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf 'LUT_3D_SIZE 2\n' >"$d/Sources/NopeCore/Warm.CUBE"
+expect fail "a .cube file in the package" "$d"
+
+d=$(new_tree); mkdir -p "$d/Tests/NopeCoreTests"; printf 'LUT_3D_SIZE 2\n' >"$d/Tests/NopeCoreTests/Identity.cube"
+expect pass "a .cube file in the tests" "$d"
+
+d=$(new_tree); mkdir -p "$d/Examples/ExampleCamera/ExampleCamera"; printf 'LUT_3D_SIZE 2\n' >"$d/Examples/ExampleCamera/ExampleCamera/Warm.cube"
+expect pass "a .cube file in a developer example app" "$d"
 
 # Review of group J (2026-11-29): the rules' gaps, each closed with its cases.
 d=$(new_tree); mkdir -p "$d/App"; printf 'struct TakePhotoIntent {\n    @Parameter(title: "Seconds")\n    var seconds = 5\n}\n' >"$d/App/P.swift"

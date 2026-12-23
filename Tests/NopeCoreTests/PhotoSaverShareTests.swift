@@ -27,10 +27,10 @@ struct CopyingDeveloper: PhotoDeveloping, DetailFreeCopying {
     var mode = Mode.clean
     var developer = FakeDeveloper()
 
-    func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan)
+    func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan)
         async throws(CaptureError) -> PhotoFile
     {
-        try await developer.develop(raw, to: format, look: look, metadata: metadata)
+        try await developer.develop(raw, to: format, metadata: metadata)
     }
 
     func detailFreeCopy(of file: PhotoFile, plan: MetadataPlan) -> PhotoFile? {

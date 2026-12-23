@@ -256,6 +256,7 @@
 				Configs/MetadataConfig.swift,
 				"Configs/NopeConfiguration+App.swift",
 				Configs/README.md,
+				Configs/PictureStylesConfig.swift,
 				Configs/RedViewfinderConfig.swift,
 				Configs/TimingConfig.swift,
 				Configs/ViewfinderConfig.swift,

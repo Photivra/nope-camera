@@ -139,6 +139,10 @@ struct LensPinchLabel: View {
     /// The lens to show, or `nil` for none.
     let lens: Lens?
 
+    /// Whether Show No RAW on Lens Buttons is on (issue #267): the label says "No RAW" only where
+    /// the lens button does.
+    @Environment(\.showsNoRAWOnLensButtons) private var showsNoRAW
+
     /// Creates the label.
     ///
     /// - Parameter lens: The lens a pinch has reached, or `nil`.
@@ -159,7 +163,7 @@ struct LensPinchLabel: View {
                     }
                     Text(verbatim: LensName.string(for: lens))
                         .font(NopeFont.status)
-                    if !lens.supportsBayerRAW {
+                    if LensNoRAWLabel.isShown(for: lens, isOn: showsNoRAW) {
                         Text("No RAW", tableName: "Honesty", bundle: .module, comment: "Under a lens button: this lens can't save RAW. RAW is a file format name.")
                             .font(NopeFont.readoutMode)
                     }

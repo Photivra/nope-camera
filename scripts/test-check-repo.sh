@@ -189,5 +189,29 @@ done
 d=$(new_tree set-no-readme 2027-01-15 2026); sed -i.bak '/^© /d' "$d/README.md"
 if "$set_year" --root "$d" >/dev/null 2>&1; then echo "FAIL set-copyright-year.sh ran without README.md's line"; failures=$((failures + 1)); else echo "ok   set-copyright-year.sh refuses a README.md without the line"; fi
 
+# Every commit in the range is signed off, by its own trailer or by a later signed-off commit that
+# names it by its full SHA.
+commit() { # commit <tree> <message>: an empty commit with that message
+  git -C "$1" -c user.name=Example -c user.email=example@example.com commit -q --allow-empty -m "$2"
+}
+signature="Signed-off-by: Example <example@example.com>"
+expect_range() { # expect_range pass|fail "name" <tree> [text]: the check over every commit after the first
+  BASE_SHA=$(git -C "$3" rev-list --max-parents=0 HEAD) HEAD_SHA=$(git -C "$3" rev-parse HEAD) expect "$@"
+}
+d=$(new_tree signed 2026-12-20 2026); commit "$d" "Base"; commit "$d" "Signed"$'\n\n'"$signature"
+expect_range pass "a commit with its own sign-off" "$d"
+commit "$d" "Unsigned"; unsigned=$(git -C "$d" rev-parse HEAD)
+expect_range fail "a commit without a sign-off" "$d" "commit $unsigned has no Signed-off-by trailer"
+commit "$d" "Sign off"$'\n\n'"Signs-off-commit: ${unsigned:0:12}"$'\n'"$signature"
+expect_range fail "a later sign-off that names a short SHA" "$d" "commit $unsigned has no Signed-off-by trailer"
+commit "$d" "Sign off"$'\n\n'"Signs-off-commit: $unsigned"
+expect_range fail "a later sign-off that isn't signed off itself" "$d" "commit $unsigned has no Signed-off-by trailer"
+commit "$d" "Sign off"$'\n\n'"Signs-off-commit: $unsigned"$'\n'"$signature"
+expect_range fail "the unsigned later commit still needs its own sign-off" "$d" "commit $(git -C "$d" rev-parse HEAD~1) has no Signed-off-by trailer"
+if grep -q "commit $unsigned has" "$work/out"; then echo "FAIL a later signed-off commit signs off the one it names"; failures=$((failures + 1)); fi
+d=$(new_tree signed-later 2026-12-20 2026); commit "$d" "Base"; commit "$d" "Unsigned"; unsigned=$(git -C "$d" rev-parse HEAD)
+commit "$d" "Sign off"$'\n\n'"Signs-off-commit: $unsigned"$'\n'"$signature"
+expect_range pass "a commit signed off by a later commit" "$d"
+
 if [[ $failures -ne 0 ]]; then echo "$failures repository check test(s) failed"; exit 1; fi
 echo "all repository check tests passed"

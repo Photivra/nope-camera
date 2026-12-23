@@ -425,7 +425,7 @@ final class NopeAppUITests: XCTestCase {
     static func isLiveActivityRowText(_ label: String) -> Bool {
         let label = String(label.unicodeScalars.filter { $0.properties.generalCategory != .format })
         return label == "Live Activity"
-            || label.hasPrefix("Shows a series' progress on the Lock Screen and in the Dynamic Island")
+            || label.hasPrefix("Shows a series' progress on the Lock Screen, and in the Dynamic Island")
     }
 
     /// Whether an issue is a contrast issue of an element that isn't wholly on screen, or of no
@@ -685,9 +685,12 @@ final class NopeAppUITests: XCTestCase {
     /// - Parameter checksOnlyContrast: Runs only the contrast check on each screen
     ///   (``audit(_:afterScrolling:checksDynamicType:checksContrast:checksOnlyContrast:measuredTexts:alsoIgnoring:file:line:)``),
     ///   for an appearance whose other checks the dark run makes (issue #331, S2).
+    /// - Parameter ignoringOnScrolledHonesty: The findings to set aside in the audit of the
+    ///   scrolled Honesty page only; none by default.
     @MainActor
     func auditSettingsScreens(
-        _ app: XCUIApplication, checksDynamicType: Bool = true, checksContrast: Bool = true, checksOnlyContrast: Bool = false
+        _ app: XCUIApplication, checksDynamicType: Bool = true, checksContrast: Bool = true, checksOnlyContrast: Bool = false,
+        ignoringOnScrolledHonesty: ((XCUIAccessibilityAuditIssue) -> Bool)? = nil
     ) throws {
         openSettings(app)
         try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
@@ -724,7 +727,9 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Honesty"].appears(timeout: 5))
         try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
         app.swipeUp()
-        try audit(app, afterScrolling: true, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
+        try audit(
+            app, afterScrolling: true, checksDynamicType: checksDynamicType, checksContrast: checksContrast,
+            checksOnlyContrast: checksOnlyContrast, alsoIgnoring: ignoringOnScrolledHonesty ?? { _ in false })
         goBack(app)
 
         open(app, row: "About and Licenses")
@@ -785,6 +790,7 @@ final class NopeAppUITests: XCTestCase {
                 || (!checksContrast && issue.auditType == .dynamicType && issue.element == nil)
                 || Self.isOpenIPadFinding(issue)
                 || Self.isCompareBarTextFinding(issue, in: app)
+                || Self.isMeasuredCompareHeadingFinding(issue, in: app)
                 || self.isApprovedAuditException(issue)
                 || Self.isMeasuredDynamicTypeFinding(issue)
                 || Self.isMeasuredShutterSoundRowFinding(issue, in: app)
@@ -934,7 +940,7 @@ final class NopeAppUITests: XCTestCase {
     /// Photo" before). `testChooseDetailsTextGrowsAtEveryTextSize` measures both at all nine text
     /// sizes instead.
     static let measuredNightDetailsLabels = [
-        "On: each photo keeps only what it needs to open. Off: choose each item below.", "Location",
+        "On: each photo keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below.", "Location",
     ]
 
     /// The Details in Each Photo texts measured in the light setting instead of audited for
@@ -1119,6 +1125,24 @@ final class NopeAppUITests: XCTestCase {
                 && (element.identifier == "settings.assistantAccess.switch" || element.label.contains("Lets Siri, Shortcuts"))
         }
         return false
+    }
+
+    /// The first group's heading on Compare's Details page on iPad.
+    static let measuredCompareHeading = "Only in iPad Version"
+
+    /// Whether an issue is a Dynamic Type finding on ``measuredCompareHeading`` on Compare's
+    /// Details page on iPad. The page starts with what each photo is (issue #290), and the audit
+    /// enlarges the text where it is, so that text grows above the heading. On the iPad Air
+    /// 11-inch (M4) Simulator (iOS 27.2) the audit reported the heading in each of its three
+    /// rounds; on the iPhone 18 Pro Simulator it reported nothing.
+    /// `testCompareDetailsHeadingGrowsWithTheTextSize` measures the heading instead. Only this
+    /// check, on this text, on this page and on iPad, is skipped.
+    @MainActor
+    private static func isMeasuredCompareHeadingFinding(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
+        guard UIDevice.current.userInterfaceIdiom == .pad, issue.auditType == .dynamicType,
+            issue.currentElement?.label == measuredCompareHeading
+        else { return false }
+        return app.navigationBars["Details"].exists && app.descendants(matching: .any)["Comparison"].exists
     }
 
     /// Whether an issue is "Dynamic Type font sizes are partially unsupported" on Details in the
@@ -1472,11 +1496,11 @@ final class NopeAppUITests: XCTestCase {
         let app = launch("denied")
         openSettings(app)
         XCTAssertTrue(element(app, containing: "RAW (DNG)").appears(timeout: 5))
-        XCTAssertTrue(element(app, containing: "Required Only").exists)
+        XCTAssertTrue(element(app, containing: "Fewest Details").exists)
 
         // RAW only by default (issue #80), and at least one format: with only RAW, RAW can't be
         // turned off. HEIF and JPEG Copies says no copy is saved until a developed format is
-        // selected, then shows the look.
+        // selected, then shows no value (there is no look to name, issue #353).
         let copiesRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "HEIF and JPEG Copies")).firstMatch
         XCTAssertTrue(copiesRow.appears(timeout: 5))
         XCTAssertTrue(copiesRow.label.contains("Not Saved"), copiesRow.label)
@@ -1493,15 +1517,12 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(raw.isEnabled)
         goBack(app)
         XCTAssertTrue(copiesRow.appears(timeout: 5))
-        XCTAssertTrue(copiesRow.label.contains("Standard"), copiesRow.label)
+        XCTAssertFalse(copiesRow.label.contains("Not Saved"), copiesRow.label)
 
         open(app, row: "HEIF and JPEG Copies")
-        let flat = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Flat")).firstMatch
-        XCTAssertTrue(flat.appears(timeout: 5))
-        flat.tap()
-        XCTAssertTrue(flat.isSelected)
+        XCTAssertTrue(element(app, containing: "Copies have no tone curve").appears(timeout: 5))
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Flat")).firstMatch.exists)
         goBack(app)
-        XCTAssertTrue(copiesRow.label.contains("Flat"), copiesRow.label)
 
         // The master switch is on and signing off by default (issue #80); turning on one detail
         // makes it "Custom". The master switch is on the Details in Each Photo page.
@@ -1789,7 +1810,8 @@ final class NopeAppUITests: XCTestCase {
     @MainActor
     func testManualToolsGrowsWithTheLargestTextSize() throws {
         // The Interval section left Manual Tools (BUILD-SPEC.md, 3.4); its other rows are measured.
-        let labels = ["Metering", "Exposure Mode"]
+        // In the page's order: rowTextHeight scrolls down only.
+        let labels = ["Exposure Mode", "Metering"]
         let regular = launch("manual", extraArguments: Self.manualOn)
         openManualTools(regular)
         XCTAssertTrue(regular.staticTexts["Metering"].appears(timeout: 20))
@@ -2295,7 +2317,8 @@ final class NopeAppUITests: XCTestCase {
         // No compression rows: the copies are always at maximum quality (2026-12-19).
         XCTAssertFalse(element(app, containing: "HEIF Compression").exists)
         XCTAssertFalse(element(app, containing: "JPEG Compression").exists)
-        XCTAssertTrue(element(app, containing: "HEIF Bit Depth").exists)
+        // No bit depth row: a HEIF copy is always 10-bit (2026-12-22).
+        XCTAssertFalse(element(app, containing: "HEIF Bit Depth").exists)
         XCTAssertFalse(app.buttons["Restore Defaults"].exists)
         chooseCopiesOption(app, "sRGB", inRow: "settings.copies.colorSpace")
         let restore = app.buttons["Restore Defaults"]
@@ -2379,7 +2402,12 @@ final class NopeAppUITests: XCTestCase {
         let app = launch("denied", extraArguments: Self.largestTextSize + ["-NopeSimulatedLocation", "denied"])
         openSettings(app)
         open(app, row: "Details in Each Photo")
+        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
+        waitForStillLayout(app, timeout: .seconds(5))
+        // At this size the row starts below the window: the explanation above it is longer since the
+        // switches outside Remove All Optional Details were added.
         let location = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Location")).firstMatch
+        scrollUntilHittable(app, location)
         XCTAssertTrue(location.appears(timeout: 5))
         // In an iPad run (build 50742325904, ui-tests-ipad 3/7) the tap landed on the switch while
         // the navigation bar was still settling, about 1.4 s after the page opened: the switch

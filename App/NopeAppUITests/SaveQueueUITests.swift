@@ -10,6 +10,10 @@ extension NopeAppUITests {
     /// photo and audit, short enough to wait for both results.
     static let shortHeldSave = ["-NopeSimulatedSaveSeconds", "8"]
 
+    /// The launch argument that holds each save open for longer than an audit takes, for a launch
+    /// that only audits photos that are still saving and doesn't wait for them.
+    static let saveHeldPastAnAudit = ["-NopeSimulatedSaveSeconds", "120"]
+
     /// Waits up to 10 seconds for an element to be enabled.
     @MainActor
     func waitUntilEnabled(_ element: XCUIElement) -> Bool {
@@ -35,6 +39,10 @@ extension NopeAppUITests {
     /// Two photos waiting: the spot reads "Saving 2 photos" and is not a button, the shutter is
     /// unavailable at the limit, and nothing says "Saved"; then each photo is reported saved
     /// after its own save, the first while the second still saves.
+    ///
+    /// The two saving photos are audited in a launch of their own: the audit took 17 seconds on a
+    /// CI runner, so both 8-second saves had ended before the first photo's result was looked for
+    /// (build 51038575635).
     @MainActor
     func testTheNextPhotoIsTakenWhileTheLastSaves() throws {
         let app = launch("slowSaving", extraArguments: Self.shortHeldSave)
@@ -44,7 +52,6 @@ extension NopeAppUITests {
         XCTAssertTrue(spotShowsThePreview(app, counted), "the newest photo's own preview")
         XCTAssertFalse(app.buttons["Take Photo"].isEnabled, "the shutter is unavailable at the limit, as during a 1.0.0 save")
         XCTAssertEqual(savedTexts(app).count, 0, "nothing says Saved while both photos save")
-        try audit(app)
 
         // The first is saved; the second still saves.
         XCTAssertTrue(spot(app, "Last photo, saving").appears(timeout: 20))
@@ -52,6 +59,13 @@ extension NopeAppUITests {
         XCTAssertTrue(lastPhoto(app, says: "Saved", timeout: 30))
         XCTAssertFalse(counted.exists)
         try audit(app)
+        app.terminate()
+
+        // The counted spot, audited while both photos still save.
+        let saving = launch("slowSaving", extraArguments: Self.saveHeldPastAnAudit)
+        let stillCounted = takeTwoPhotos(saving)
+        try audit(saving)
+        XCTAssertTrue(stillCounted.exists, "both photos were still saving during the audit")
     }
 
     /// Two photos that fail while both wait: one banner, "2 of 2 Photos Not Saved", with the first

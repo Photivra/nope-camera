@@ -147,14 +147,14 @@ struct NightSearchField: View {
                 .contentShape(.rect)
         }
         .buttonStyle(NightSearchButtonStyle())
-        .accessibilityLabel(Text("Clear text", bundle: .module, comment: "VoiceOver and Voice Control name of the button in the Night Mode search field that empties it. Use the name iOS gives the same button in its search fields."))
+        .accessibilityLabel(Text("Clear text", bundle: .module, comment: "VoiceOver and Voice Control name of the button in the Night Mode search field that empties it. Use the name iOS gives the same button in its search fields (issue #88)."))
         .accessibilityIdentifier("nightSearchField.clear")
     }
 
     /// Cancel: empties the field and closes the keyboard.
     private var cancelButton: some View {
         Button(action: cancel) {
-            Text("Cancel", bundle: .module, comment: "Button beside the Night Mode search field: ends the search and closes the keyboard. Use the word iOS shows beside its own search fields.")
+            Text("Cancel", bundle: .module, comment: "Button beside the Night Mode search field: ends the search and closes the keyboard. Use the word iOS shows beside its own search fields (issue #88).")
                 .font(.body)
                 .foregroundStyle(NopeColor.label)
                 .frame(minHeight: NopeSize.minTarget)
@@ -207,7 +207,7 @@ struct NightSearchable: ViewModifier {
     /// "Search": the night field's placeholder, and its name where the page's system field has
     /// no name of its own (Every Tag).
     static var prompt: Text {
-        Text("Search", bundle: .module, comment: "Placeholder of the Night Mode search field, and its VoiceOver name on the Every Tag page. Use the word iOS shows in its own search fields.")
+        Text("Search", bundle: .module, comment: "Placeholder of the Night Mode search field, and its VoiceOver name on the Every Tag page. Use the word iOS shows in its own search fields (issues #88 and #98).")
     }
 
     /// Creates the modifier.

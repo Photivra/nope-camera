@@ -164,3 +164,60 @@ struct NoticeTests {
         #expect(NopeSize.noticeLineMaxWidth == 480)
     }
 }
+
+/// The hint drawn with and without its close button: a short hint's symbol and words are centered
+/// on the button, and a longer one makes the card taller.
+@MainActor
+struct NoticeHintLayoutTests {
+    /// The drawing's pixels per point.
+    static let scale: CGFloat = 3
+
+    /// The card's vertical padding, both edges together, in points.
+    static let padding = NopeSpace.xs * 2
+
+    /// Draws a hint at a width, in Night Mode, whose backing is a solid color: a material isn't
+    /// drawn reliably outside a window.
+    static func draw(
+        _ sentence: String, width: CGFloat = 360, size: DynamicTypeSize = .large, isClosable: Bool = true
+    ) -> ReadoutValueDrawingTests.Drawing? {
+        let hint = NoticeHint(
+            systemImage: "hand.raised", sentence: sentence, announces: false, dismiss: isClosable ? {} : nil
+        )
+        .fixedSize(horizontal: false, vertical: true)
+        .environment(\.isNightMode, true)
+        .environment(\.dynamicTypeSize, size)
+        return ReadoutValueDrawingTests.draw(hint, width: width, scale: scale)
+    }
+
+    /// The middle of the symbol's ink, in points from the card's top. The symbol is looked for in
+    /// the 24 points after the card's leading padding; ink is a pixel with a bright red channel,
+    /// which the text color has in every appearance.
+    static func symbolMiddle(_ drawing: ReadoutValueDrawingTests.Drawing) -> CGFloat? {
+        let columns = Int(NopeSpace.s * scale)..<Int((NopeSpace.s + 24) * scale)
+        let rows = (0..<drawing.height).filter { y in
+            columns.contains { x in drawing.bytes[(y * drawing.width + x) * 4] > 128 }
+        }
+        guard let first = rows.first, let last = rows.last else { return nil }
+        return CGFloat(first + last + 1) / 2 / scale
+    }
+
+    @Test func aShortHintIsCenteredOnItsCloseButton() throws {
+        let drawing = try #require(Self.draw(SteadyHint.text))
+        let height = CGFloat(drawing.height) / Self.scale
+        #expect(abs(height - (NopeSize.minTarget + Self.padding)) <= 1, "one line: as tall as the button's target")
+        let middle = try #require(Self.symbolMiddle(drawing))
+        // The symbol sits on the text's baseline, so its ink is not exactly at the line's middle.
+        #expect(abs(middle - height / 2) <= 2, "\(middle) of \(height)")
+    }
+
+    @Test func aLongHintMakesTheCardTaller() throws {
+        let drawing = try #require(Self.draw(SteadyHint.text, width: 240, size: .accessibility3))
+        let height = CGFloat(drawing.height) / Self.scale
+        #expect(height > NopeSize.minTarget + Self.padding + 1, "\(height)")
+    }
+
+    @Test func aHintWithoutACloseButtonIsAsTallAsItsWords() throws {
+        let drawing = try #require(Self.draw(SteadyHint.text, isClosable: false))
+        #expect(CGFloat(drawing.height) / Self.scale < NopeSize.minTarget + Self.padding)
+    }
+}

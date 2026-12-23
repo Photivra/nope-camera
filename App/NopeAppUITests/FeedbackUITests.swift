@@ -42,7 +42,7 @@ extension NopeAppUITests {
 
     /// The footer's second paragraph (string 136b), the support page's sentence.
     static let mailHandlingFooter =
-        "If you write, your message and your email address are forwarded to us by Cloudflare Email Routing and stored by our email provider. We use them only to answer you. We delete messages after 1 year, and sooner if you ask."
+        "If you write, we use your message and email address only to answer you. We delete messages after 1 year, or sooner if you ask."
 
     /// The sentence when the mail link did not open (string 141).
     static let mailDidNotOpen =

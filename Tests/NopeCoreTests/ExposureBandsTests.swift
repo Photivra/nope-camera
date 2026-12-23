@@ -221,20 +221,20 @@ struct ExposureBandsTests {
 
     @Test func needsFollowFocusPeakingsRuleAndFalseColorWins() {
         var options = OverlayOptions()
-        #expect(LiveAnalysisNeeds.needed(for: options, manualControlsShown: false, isCleanView: false).isEmpty)
+        #expect(LiveAnalysisNeeds.needed(for: options, isCleanView: false).isEmpty)
         options.showsZebras = true
         // In full auto and in clean view, like focus peaking.
-        #expect(LiveAnalysisNeeds.needed(for: options, manualControlsShown: false, isCleanView: false) == .zebras)
-        #expect(LiveAnalysisNeeds.needed(for: options, manualControlsShown: true, isCleanView: true) == .zebras)
+        #expect(LiveAnalysisNeeds.needed(for: options, isCleanView: false) == .zebras)
+        #expect(LiveAnalysisNeeds.needed(for: options, isCleanView: true) == .zebras)
         options.showsFalseColor = true
         // Both on: false color is drawn and zebras are not.
-        #expect(LiveAnalysisNeeds.needed(for: options, manualControlsShown: false, isCleanView: true) == .falseColor)
+        #expect(LiveAnalysisNeeds.needed(for: options, isCleanView: true) == .falseColor)
         options.showsZebras = false
-        #expect(LiveAnalysisNeeds.needed(for: options, manualControlsShown: false, isCleanView: false) == .falseColor)
+        #expect(LiveAnalysisNeeds.needed(for: options, isCleanView: false) == .falseColor)
         options.showsFocusPeaking = true
         options.showsHistogram = true
         #expect(
-            LiveAnalysisNeeds.needed(for: options, manualControlsShown: true, isCleanView: false) == [.histogram, .focusPeaking, .falseColor])
+            LiveAnalysisNeeds.needed(for: options, isCleanView: false) == [.histogram, .focusPeaking, .falseColor])
     }
 
     @Test @MainActor func theLiveModelKeepsTheZebraLevel() {

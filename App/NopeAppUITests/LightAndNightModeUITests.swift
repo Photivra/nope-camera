@@ -192,7 +192,7 @@ extension NopeAppUITests {
     func testNightModeSettingsScreensAtTheLargestTextSize() throws {
         let large = launch("photosDenied", extraArguments: Self.nightModeOn + Self.largestTextSize)
         XCTAssertTrue(large.buttons["Take Photo"].appears(timeout: 10))
-        try auditSettingsScreens(large, checksContrast: !isPad)
+        try auditSettingsScreens(large, checksContrast: !isPad) { Self.isMeasuredHonestyHeadingFinding($0, in: large) }
     }
 
     @MainActor

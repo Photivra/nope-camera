@@ -106,8 +106,12 @@ for any user-facing claim comes from
     background gets none;
   - pixels are decoded from a preview only on request (`SessionPhotos.picture(of:maximumPixelSize:)`),
     and `SessionPhotos` keeps no decoded pixels;
-  - the records (formats, signature, thumbnail, details, lens and time) follow the rule above
-    for the thumbnail and details: in memory until the app quits.
+  - the records (formats, signature, thumbnail, details, lens and time) of photos whose preview
+    and files the app no longer holds are dropped when the app goes to the background and when
+    the person taps Clear in the viewer (`CameraIntent.clearReleasedPhotos`; issue #327, decision
+    214), so Last Photo is empty until the next photo; a photo of a series or press still being
+    taken or saved keeps its record until then. Before 1.2 the records stayed until the app quit.
+    A record still held is in memory only, as above, and gone when the app quits.
   The viewer decodes pictures only for the page shown and its two neighbors, and lets them go
   when the page changes or a preview is released. Its contents are hidden while the app isn't
   the active app, so the app switcher's snapshot shows no photo, and it closes when the app goes
@@ -288,7 +292,8 @@ drive and astro values, saved when the person taps Save Current Settings.
 - **What is stored:** the preset's name as typed, a random identifier, an encoding version, the
   same settings values as above and the camera values (lens identifier, kind and magnification,
   ISO, shutter, aperture, focus position, white balance, exposure compensation, metering, Close-Up,
-  drive mode, bracket (frames, step and order), interval and astro choices). No photo, location, date, counter or
+  drive mode, bracket (frames, step and order), interval and astro choices), and the random
+  identifiers of the picture styles turned on, never their tables or names. No photo, location, date, counter or
   device identifier. The lens identifier is the app's own name for the lens on this device and is
   never written to a photo.
 - **Where:** in the same on-device store as the settings (the App Group's `UserDefaults`, key
@@ -336,6 +341,54 @@ Shortcuts app and other assistants that run App Intents may use the app's action
   number that stops at six, outside the settings snapshot and presets.
 - **Outside the app's control:** photos saved to Photos, what a person lets an assistant see on
   the screen, and opening the app are the system's.
+
+## Picture styles (issue #362)
+
+Picture styles (plan `docs/plans/1.2.0-picture-styles.md`, decisions PS1 to PS25) are `.cube`
+color tables the person imports. They change only the HEIF and JPEG copies, never the RAW.
+
+- **File import, the one exception.** The app reads a `.cube` file only when the person picks it
+  in Settings › Picture Styles › Import, through the system Files picker (`.fileImporter` in
+  `App/NopeUI/PictureStylesSettingsView.swift`), or opens it in the app from another app ("Open
+  in" or the share sheet; the maintainer's decision of 2026-12-22). For that, the app declares
+  one document type, its `.cube` type (`com.photivra.nope.cube`), not opened in place: iOS copies
+  the file into the app's `Documents/Inbox` folder, the app reads it as a picked file is read, and
+  then deletes the whole folder. There is no share extension, no other document type and no drop
+  target; `scripts/check-security.sh` enforces this. The app gets access to the picked files
+  only, for as long as it reads them.
+- **Every file is validated before anything is kept.** Each file is read as data, at most the
+  `.cube` reader's size limit plus one byte, and checked by the package's reader (issue #357):
+  size caps, an exact table size, a strict number grammar with no NaN, infinity or hexadecimal,
+  and values in range. A file that fails is refused, and the import summary counts it; no text from
+  a file is shown except a cleaned style name. A style's name is cleaned of control, bidirectional and
+  zero-width characters, and capped in length and in combining marks.
+- **What is stored.** In the app's own container (Application Support › Picture Styles), with
+  complete file protection: each style's table, re-written by the app from the checked values (so
+  no imported byte is kept), and an index (`styles.json`) of each style's random identifier,
+  name and switch. At most 25 styles. The index and every table are size-checked before they
+  are read, and a table is read, through the same value checks, only when its style is first
+  used. A damaged index never leads to deleting the tables: their styles come back, turned off,
+  as "Style 1", "Style 2" and so on. A backup is made and written one file at a time. No
+  photo, location, date or device identifier. Device backups include the folder as they include
+  the app's other data; the app never syncs or sends it. The app bundles no style.
+- **The Lock Screen camera** never reads the folder and applies no style.
+- **Export Backup** writes one ZIP of the stored tables and a settings file (names, order,
+  switches) to a temporary file with complete file protection, which the system Files mover
+  saves where the person chooses; the temporary file is deleted afterwards and at the next
+  launch.
+- **What a styled copy carries.** The same metadata as any copy: the style adds no EXIF, XMP or
+  other tag. With Sign Each Photo on, the Content Credentials add a `c2pa.color_adjustments`
+  action after `c2pa.created` (wording approved by the maintainer, 2026-12-21): "A picture
+  style the person chose was applied to this copy." With
+  Settings › Privacy › Details in Each Photo › Picture Style Name on (off by default), the
+  action also carries the style's name, in its own `name` parameter; the sentence stays the
+  same, so text from an imported file never becomes part of a signed sentence. The name is the
+  person's own text, so it is off by default. The RAW and an unmodified
+  copy (Also Save Unmodified) carry no style action.
+- **Siri and Shortcuts.** Choose Picture Style offers the names of turned-on styles only while
+  Assistant Access is on, like preset names, and is a gated action.
+- **Colors.** The table is applied in sRGB; colors outside sRGB are clipped in the styled copy
+  only (decision PS25).
 
 ## The Quick Start guide (issues #117, #237)
 
@@ -486,9 +539,8 @@ and zoom 1.0.
 - **A lens with Bayer RAW:** the DNG holds the sensor data. Apple's documentation says "RAW photo
   captures never have GDC applied, regardless of the value of
   AVCaptureDevice.geometricDistortionCorrectionEnabled" (`AVCaptureDevice.h`). HEIF and JPEG
-  copies are developed by the app from the RAW (`DevelopedLook`): one global tone curve
-  (Standard) or none (Flat), with noise reduction, sharpening, local tone mapping and lens
-  correction turned off. The default is RAW only (issue #80).
+  copies are developed by the app from the RAW with no tone curve (issue #353), and with noise
+  reduction, sharpening, local tone mapping and lens correction turned off. The default is RAW only (issue #80).
 - **A lens without Bayer RAW (the processed fallback):** the phone's camera makes the HEIF (or
   JPEG, on a lens without HEVC). AVFoundation offers apps no switch for how it turns the sensor
   data into that image (its colors, tone and any noise reduction and sharpening). The app saves
@@ -607,33 +659,38 @@ app's statement to document. A statement on this page is true of a file only whe
 every file is read back against it before it is saved.
 
 **Master switch: "Remove all optional details", on by default.**
-- **When on,** every switch below is off, so files carry only the locked items, plus the
-  Content Credentials signature, which has its own switch outside the master.
+- **When on,** every switch below is off, so files carry only the locked items, plus what the
+  switches outside the master add: the Content Credentials signature (off by default), Standard
+  File Tags (on) and, from 1.2, Lens Correction Instructions (on), which Photivra Nope Camera
+  keeps outside the master (`NopeConfiguration.app.itemsOutsideRemoveAll`, the maintainer's
+  decision of 2026-12-21). The Settings row then shows "Fewest Details".
 - **Turning on any single item** turns the master off, and the screen shows "Custom".
 - **Turning the master back on** turns every item off again.
 - **With the master off,** the user sets each item one by one.
 
 The "Default" column below is each item's setting when the user turns the master off: Photivra
-Nope Camera's choice, `NopeConfiguration.app.itemsOnWhenCustomizing`. Because
-turning the master on clears every item, turning it off always starts from these defaults.
+Nope Camera's choice, `NopeConfiguration.app.itemsOnWhenCustomizing`, which is empty from 1.2
+(the maintainer's decision of 2026-12-21: the least metadata by default, and the person turns on
+each item they want; 1.1 turned on seven). Because turning the master on clears every item,
+turning it off always starts from these defaults.
 
 ### Switches (removing these never breaks the photo)
 
 | Item | Default | What turning it off costs (shown in the app) | Device tag check |
 |---|---|---|---|
 | Location (latitude, longitude, altitude) | Off | Nothing. Location is only added if you turn it on | Not written by the system; written by the app from the device's location (see "Location") |
-| Date and time taken | On | Photos sorts by the date you saved it instead | Present (`DateTime*`, XMP dates) |
+| Date and time taken | Off | Photos sorts by the date you saved it instead | Present (`DateTime*`, XMP dates) |
 | Sub-second time | Off | Nothing visible | Present (`SubSecTime*`) |
 | Time zone | Off | The photo's local time can't be converted to other zones | Present (`OffsetTime*`) |
-| Camera make and model | On | Apps can't show which phone took it | Present (`Make`, `Model`, HEIF `HostComputer`) |
-| Lens make and model | On | Apps can't show which lens took it | Present (`LensMake`, `LensModel`) |
-| Exact camera model for RAW editors (`UniqueCameraModel`) | On | Some RAW editors can't choose their camera-specific color profile and use the file's own color data instead. The DNG standard requires this tag, so when it's off, the app writes a generic value rather than none | Present |
-| Lens correction instructions (DNG opcodes) | On | Editors can't automatically correct this lens's distortion and vignetting. The pixels are never corrected either way | Present (`OpcodeList3`) |
-| Exposure settings (shutter, ISO, aperture, focal length) | On | You can't see later how the photo was taken | Present (`ExposureTime`, `ISOSpeedRatings`, `FNumber`, `FocalLength` and related EXIF tags, in RAW and HEIF) |
+| Camera make and model | Off | Apps can't show which phone took it | Present (`Make`, `Model`, HEIF `HostComputer`) |
+| Lens make and model | Off | Apps can't show which lens took it | Present (`LensMake`, `LensModel`) |
+| Exact camera model for RAW editors (`UniqueCameraModel`) | Off | Some RAW editors can't choose their camera-specific color profile and use the file's own color data instead. The DNG standard requires this tag, so when it's off, the app writes a generic value rather than none | Present |
+| Lens correction instructions (DNG opcodes) | On, with a switch of its own outside the master (from 1.2); settings and presets saved by 1.1.0 read it as on until the switch is set | Editors can't automatically correct this lens's distortion and vignetting. The pixels are never corrected either way | Present (`OpcodeList3`) |
+| Exposure settings (shutter, ISO, aperture, focal length) | Off | You can't see later how the photo was taken | Present (`ExposureTime`, `ISOSpeedRatings`, `FNumber`, `FocalLength` and related EXIF tags, in RAW and HEIF) |
 | iOS version | Off | Nothing visible | Present (`Software`, XMP `CreatorTool`) |
 | Maker notes (Apple) | Off | Nothing visible; they hold time since restart and per-photo IDs | Present (`0x927C`) |
 | Your name and copyright | Off | Nothing; only written if you enter them | Not written by the system |
-| App name and version ("Photivra Nope Camera" and its version) | On | Apps can't show what made the file | Written by the app |
+| App name and version ("Photivra Nope Camera" and its version) | Off | Apps can't show what made the file | Written by the app |
 | Content Credentials signature (outside the master switch) | Off (issue #80) | The photo can't be checked for changes. The signature never has a timestamp (see "Content Credentials") | Written by the app |
 
 Serial numbers, unique image IDs and raw data IDs are never written, by the system or by the app,
@@ -689,13 +746,15 @@ copy. Orientation is a locked item and the read-back accepts all eight values.
 
 ### Developed file options
 
-Settings › Photos › HEIF and JPEG Copies (issue #57; File Options before 1.0.0): the HEIF bit
-depth (10 or 8), the color space (Display P3 or sRGB) and the copy size (full, half or a quarter
+Settings › Photos › HEIF and JPEG Copies (issue #57; File Options before 1.0.0): the color
+space (Display P3 or sRGB) and the copy size (full, half or a quarter
 of the RAW's width and height). They change only how the developed copies are encoded, never the
 RAW; the only metadata they touch is EXIF `PixelXDimension` and `PixelYDimension` of a smaller
 copy, set to its size. The defaults are the earlier encoding. The copies are always compressed at
 maximum quality, 1.0 (`FilesConfig.copyQuality`; maintainer's decision of 2026-12-19); there is
-no compression setting, and a lower quality saved before is ignored. Every combination is encoded and read back in the unit tests. The full list of what an
+no compression setting, and a lower quality saved before is ignored. A HEIF copy is always 10-bit
+(`FilesConfig.heifBitDepth`; maintainer's decision of 2026-12-22) and a JPEG 8-bit; an 8-bit HEIF
+choice saved before is ignored. Every combination is encoded and read back in the unit tests. The full list of what an
 app can control, and what the app offers, is in
 [`research/capture-and-file-settings.md`](research/capture-and-file-settings.md).
 
@@ -758,19 +817,19 @@ allow, from the system's metadata. A tag the system adds that isn't listed here 
   re-encoded by the app (`docs/ARCHITECTURE.md`, "From capture to Photos").
 - **HEIF and JPEG developed from the RAW:** encoded by ImageIO from a rendered image that has no
   metadata, with the dictionary built from the DNG's (already allowlisted) metadata, orientation
-  "up", no embedded thumbnail, maximum quality, and the person's file options (HEIF bit depth,
-  color space; see "Developed file options"). Both looks (`SaveSettings.developedLook`, owner decision
-  2026-11-12) demosaic the sensor data and apply the file's white balance and color matrices,
-  with noise reduction, sharpening, local contrast, local tone mapping and lens correction
-  turned off:
-  - **Standard** (default): one global tone curve, Core Image's default for the camera, so the
-    photo looks like a normal photo.
-  - **Flat:** no tone curve; the image stays linear to the scene, and only Display P3's
-    standard transfer function is applied when it is encoded. It looks flat and low in
-    contrast, for editing afterwards.
+  "up", no embedded thumbnail, maximum quality, a 10-bit HEIF, and the person's file options (color
+  space and size; see "Developed file options"). The development demosaics the sensor data and
+  applies the file's white balance and color matrices, with noise reduction, sharpening, local
+  contrast, local tone mapping and lens correction turned off, and with no tone curve (issue
+  #353; `DevelopmentOptions.toneCurveAmount` 0 in `App/NopeUI/Configs/DevelopmentConfig.swift`):
+  the image stays linear to the scene, and only the output color space's standard transfer
+  function is applied when it is encoded. It looks flat and low in contrast, for editing
+  afterwards. Until 1.2.0 a Look setting also offered Standard, one global tone curve (Core
+  Image's default for the camera); a stored or preset Standard is now read as no curve. A
+  picture style can add that curve before the style, with Tone Curve with Styles.
 
-  The look never changes the RAW. (`CoreImageRAWRenderer`; on-screen appearance is a device
-  check.)
+  The development never changes the RAW. (`CoreImageRAWRenderer`; on-screen appearance is a
+  device check.)
 - **Processed fallback (a lens without RAW):** written by AVFoundation with the replacement
   dictionary, like the DNG.
 

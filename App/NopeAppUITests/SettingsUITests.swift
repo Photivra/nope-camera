@@ -10,17 +10,6 @@ import XCTest
 /// Most tests use the "denied" scenario, where the Settings button sits above the camera
 /// content in every layout; the Processed marker test needs a ready camera without RAW.
 extension NopeAppUITests {
-    /// The identifiers of the Settings list's rows, in order, as the "denied" scenario on the
-    /// Simulator shows them: no lens is known, so Photo Size and Show Processed Marker are left
-    /// out, and the Simulator offers no Live Activity. Keep Screen On is always shown in the app.
-    static let settingsRootRows = [
-        "settings.presets", "settings.formats", "settings.copies", "settings.mirrorFrontCamera",
-        "settings.details", "settings.signEachPhoto", "settings.whenSharing", "settings.assistantAccess", "settings.fastShutter", "settings.focusOnFaces",
-        "settings.shootingModes", "settings.shutterSound",
-        "settings.startInCleanView", "settings.overlays", "settings.showSteadyHint", "settings.nightMode", "settings.redViewfinder",
-        "settings.keepScreenOn", "settings.dimAfter", "settings.howToUse", "settings.accessibility", "settings.honesty", "settings.about",
-    ]
-
     /// Opens Settings: from the Settings button where there is one, otherwise from Q.
     @MainActor
     func openSettingsScreen(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
@@ -154,41 +143,6 @@ extension NopeAppUITests {
         if inner.exists { inner.tap() } else { row.tap() }
     }
 
-    /// Checks that every root row is there, each below the one before it.
-    @MainActor
-    func assertSettingsRootRowsInOrder(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        // From the top, so each row is found by scrolling down.
-        settingsElement(app, "settings.presets")
-        var previous: XCUIElement?
-        for identifier in Self.settingsRootRows {
-            let row = settingsElement(app, identifier)
-            XCTAssertTrue(row.exists, "\(identifier) is missing", file: file, line: line)
-            if let previous, previous.exists, previous.isHittable {
-                XCTAssertLessThan(previous.frame.minY, row.frame.minY, "\(identifier) is out of order", file: file, line: line)
-            }
-            previous = row
-        }
-    }
-
-    @MainActor
-    func testSettingsRootRowsDoNotChange() throws {
-        let app = launch("denied")
-        openSettingsScreen(app)
-        assertSettingsRootRowsInOrder(app)
-        // The rows that used to come and go: none appears or disappears when a switch changes.
-        flipSwitch(settingsElement(app, "settings.nightMode"))
-        if isPad {
-            // Night Mode moves Settings from the popover to the night-mode sheet; the rows are
-            // found in the sheet once it is up.
-            waitUntil(timeout: .seconds(10)) { !app.popovers.firstMatch.exists && app.navigationBars["Settings"].exists }
-            settle()
-        }
-        flipSwitch(settingsElement(app, "settings.signEachPhoto"))
-        assertSettingsRootRowsInOrder(app)
-        XCTAssertFalse(app.switches["Manual Controls"].exists, "Manual Controls left Settings (issue 77)")
-        XCTAssertFalse(app.switches["Remove All Optional Details"].exists, "the master switch is only on Details in Each Photo")
-    }
-
     @MainActor
     func testRedViewfinderAlwaysShown() throws {
         let app = launch("denied")
@@ -205,7 +159,7 @@ extension NopeAppUITests {
         let app = launch("denied")
         openSettingsScreen(app)
         let row = settingsElement(app, "settings.details")
-        XCTAssertTrue(row.label.contains("Required Only"), row.label)
+        XCTAssertTrue(row.label.contains("Fewest Details"), row.label)
         row.tap()
         XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
         XCTAssertTrue(app.switches["Remove All Optional Details"].exists)

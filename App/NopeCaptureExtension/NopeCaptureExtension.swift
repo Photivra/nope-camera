@@ -89,7 +89,7 @@ struct LockedCameraView: View {
     private var camera: some View {
         CameraScreen(model: model, settings: settings) { source in
             Viewfinder(source: source, background: Color(white: ViewfinderConfig.backgroundWhite))
-                .modifier(RedViewfinder())
+                .modifier(RedViewfinder(style: nil))  // The Lock Screen camera applies no style (PS22).
         }
         .environment(\.cameraGravitySource, MotionGravitySource(updateInterval: ViewfinderConfig.levelUpdateInterval))
         // The scene phase SwiftUI reports here stays background while the camera is on screen
@@ -116,7 +116,7 @@ struct LockedCameraView: View {
         .onChange(of: model.handlesHardwareButtons) { _, isOn in
             if !isOn { model.hardwareButtonsTurnedOff() }
         }
-        // The copies' compression is always the app's (`FilesConfig.copyQuality`).
+        // The copies' compression and bit depth are always the app's (`FilesConfig`).
         .onChange(of: settings.save, initial: true) { _, save in
             model.saveSettings = FilesConfig.withCopyQuality(save)
         }
@@ -177,5 +177,8 @@ struct LockedCameraView: View {
             thumbnailer: ImageIOThumbnailer(maximumPixelSize: NopeConfiguration.app.viewer.thumbnailPixelSize),
             metadataPolicy: NopeConfiguration.app.metadataPolicy, metadataText: NopeConfiguration.app.metadataText,
             dngPreview: NopeConfiguration.app.dngPreview, viewer: NopeConfiguration.app.viewer)
+            // Save, Sign and Read back in Instruments' Points of Interest, beside the capture's
+            // signposts (issue #254; docs/TESTING.md, "Capture timing").
+            .signposted(by: SystemSaveSignposter(brand: .app))
     }
 }

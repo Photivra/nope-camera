@@ -17,6 +17,11 @@ struct LiveAidsPanel: View {
     /// the camera leaves out the ones that don't fit (``PictureOverlay``).
     let parts: Parts
 
+    /// Whether the histogram and the readout are only slots that keep their room, drawn by
+    /// ``MovableOverlaysLayer`` so they can be moved: over the picture. The zebra line is drawn
+    /// here, and moved overlays keep clear of it.
+    let holdsSlots: Bool
+
     /// The panel's parts that can be left out one by one.
     struct Parts: OptionSet, Hashable {
         /// The raw bits.
@@ -49,10 +54,13 @@ struct LiveAidsPanel: View {
     ///   - model: The camera model.
     ///   - settings: The person's settings.
     ///   - parts: The parts to show when they are on; all of them by default.
-    init(model: CameraModel, settings: NopeSettings, parts: Parts = .all) {
+    ///   - holdsSlots: Whether the histogram and the readout are slots for
+    ///     ``MovableOverlaysLayer``: over the picture.
+    init(model: CameraModel, settings: NopeSettings, parts: Parts = .all, holdsSlots: Bool = false) {
         self.model = model
         self.settings = settings
         self.parts = parts
+        self.holdsSlots = holdsSlots
     }
 
     /// The parts that are on and have something to show now.
@@ -93,20 +101,37 @@ struct LiveAidsPanel: View {
     /// The histogram, the readout, the zebra line and, at accessibility sizes, the legend.
     var body: some View {
         VStack(alignment: .trailing, spacing: NopeSpace.xs) {
-            if parts.contains(.histogram), model.live.needs.contains(.histogram), let histogram = model.live.analysis?.histogram {
-                HistogramView(histogram: histogram)
+            if parts.contains(.histogram) {
+                movable(.histogram)
             }
-            if parts.contains(.readout), model.live.showsStats, let stats = model.live.stats {
-                LiveReadoutView(rows: LiveReadoutText.rows(
-                    for: stats, lens: model.selectedLens, format: model.captureFormat,
-                    savedFormats: settings.selectedFormats(deviceSupportsBayerRAW: model.captureFormat?.isBayerRAW ?? false)))
+            if parts.contains(.readout) {
+                movable(.liveReadout)
             }
             if parts.contains(.zebraLine), Self.showsZebraLine(model) {
-                ZebraLine(level: model.live.zebraLevel, map: model.live.analysis?.zebras)
+                if holdsSlots {
+                    ZebraLine(level: model.live.zebraLevel, map: model.live.analysis?.zebras)
+                        .blocksMovedOverlays()
+                } else {
+                    ZebraLine(level: model.live.zebraLevel, map: model.live.analysis?.zebras)
+                }
             }
             if dynamicTypeSize.isAccessibilitySize, Self.showsLegend(model) {
                 FalseColorLegend(map: model.live.analysis?.falseColor, isFullWidth: true)
             }
+        }
+    }
+}
+
+extension LiveAidsPanel {
+    /// The histogram or the readout, or its slot for ``MovableOverlaysLayer``.
+    ///
+    /// - Parameter overlay: The histogram or the readout.
+    @ViewBuilder private func movable(_ overlay: MovableOverlay) -> some View {
+        if holdsSlots {
+            MovableOverlayContent(overlay, model: model, settings: settings)
+                .movableOverlaySlot(overlay)
+        } else {
+            MovableOverlayContent(overlay, model: model, settings: settings)
         }
     }
 }
@@ -156,7 +181,7 @@ struct HistogramView: View {
         .padding(NopeSpace.xs)
         .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Histogram", bundle: .module, comment: "Name of the live brightness histogram shown with the manual controls, and of its switch."))
+        .accessibilityLabel(Text("Histogram", bundle: .module, comment: "Name of the live brightness histogram over the picture, and of its switch."))
         .accessibilityValue(HistogramText.description(of: histogram.clipping))
         .accessibilityIdentifier("histogram")
     }
@@ -217,8 +242,11 @@ enum HistogramText {
 /// The live camera readout ("stats for nerds", issue #52): one name and value per line, in small
 /// type with tabular digits, on a dark backing.
 ///
-/// VoiceOver reads it as a list on request (each line is one element, name then value); changes
-/// aren't announced.
+/// VoiceOver reads it as one element, as the histogram and the legend: its name, then every line,
+/// name then value (``LiveReadoutText/spokenValue(of:)``); changes aren't announced. That element
+/// carries the Move actions (``MovableOverlaysLayer``), so it is one touch target the size of the
+/// readout; with the actions on each line, each small line counted as a control too small to
+/// touch (owner's decision of 2026-12-21, issue #259). 1.1.0 read it line by line.
 struct LiveReadoutView: View {
     /// The lines.
     let rows: [LiveReadoutText.Row]
@@ -226,6 +254,17 @@ struct LiveReadoutView: View {
     /// The space between lines, in points: one point, so the lines read as one dense block of
     /// small type, as a camera's readout does.
     static let lineSpacing: CGFloat = 1
+
+    /// The widest the readout gets, in points at the default text size; longer values wrap. It
+    /// holds the longest exposure line ("1/71,429 · ISO 12,096 · f/1.48 · Custom") on one line, so
+    /// the readout doesn't change its height as the exposure changes.
+    static let widest: CGFloat = 340
+
+    /// ``widest``, growing with the text size.
+    @ScaledMetric(relativeTo: .caption2) private var scaledWidest: CGFloat = Self.widest
+
+    /// The width the picture leaves the readout, in points.
+    @Environment(\.liveReadoutRoom) private var room
 
     /// Creates the readout.
     ///
@@ -236,30 +275,88 @@ struct LiveReadoutView: View {
 
     /// The lines.
     var body: some View {
-        Grid(alignment: .leading, horizontalSpacing: NopeSpace.xs, verticalSpacing: Self.lineSpacing) {
-            ForEach(rows) { row in
-                GridRow {
-                    Text(row.name)
-                        .foregroundStyle(NopeColor.label.opacity(0.85))
-                    Text(row.value)
-                        .foregroundStyle(NopeColor.label)
-                        .monospacedDigit()
+        // Without a limit the longest value set the readout's width: a camera with zero shutter lag
+        // and responsive capture on lists six names after Processing Off, wider than any iPhone,
+        // so the readout never fitted and never showed (``PictureOverlay``).
+        WidthLimitLayout(limit: min(scaledWidest, room)) {
+            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: NopeSpace.xs, verticalSpacing: Self.lineSpacing) {
+                ForEach(rows) { row in
+                    GridRow {
+                        Text(row.name)
+                            .foregroundStyle(NopeColor.label.opacity(0.85))
+                        Text(row.value)
+                            .foregroundStyle(NopeColor.label)
+                            .monospacedDigit()
+                    }
                 }
-                .accessibilityElement(children: .combine)
             }
+            .font(.caption2)
+            .padding(NopeSpace.xs)
+            .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
         }
-        .font(.caption2)
-        .padding(NopeSpace.xs)
-        .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
-        .accessibilityElement(children: .contain)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(LiveReadoutText.title)
+        .accessibilityValue(LiveReadoutText.spokenValue(of: rows))
         .accessibilityIdentifier("liveReadout")
+        // The readout's Move actions, on the one element (``MovableOverlaysLayer``).
+        .movableOverlayActionsFromEnvironment()
+    }
+}
+
+extension EnvironmentValues {
+    /// The width the live readout may take where it is drawn, in points: over the picture,
+    /// ``PictureOverlay`` sets what the picture leaves it. Without a limit elsewhere.
+    @Entry var liveReadoutRoom: CGFloat = .infinity
+}
+
+/// One view at its own width up to a limit; past the limit it is offered the limit, so its text
+/// wraps, also where the view is asked for its natural size (`fixedSize()`).
+struct WidthLimitLayout: Layout {
+    /// The widest the view gets, in points.
+    let limit: CGFloat
+
+    /// Creates the layout.
+    ///
+    /// - Parameter limit: The widest the view gets, in points.
+    init(limit: CGFloat) {
+        self.limit = limit
+    }
+
+    /// The width to offer the view.
+    ///
+    /// - Parameters:
+    ///   - proposed: The width offered to the layout, or `nil` for the natural width.
+    ///   - limit: The limit, in points.
+    /// - Returns: The smaller of the two.
+    static func offered(_ proposed: CGFloat?, limit: CGFloat) -> CGFloat {
+        min(proposed ?? .infinity, limit)
+    }
+
+    /// The view's size in the width offered.
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let offer = ProposedViewSize(width: Self.offered(proposal.width, limit: limit), height: proposal.height)
+        return subviews.reduce(CGSize.zero) { _, view in view.sizeThatFits(offer) }
+    }
+
+    /// Places the view in the whole of the space.
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.forEach { $0.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size)) }
     }
 }
 
 /// The live readout's lines: names and values in words, from what the hardware reports.
 @MainActor
 enum LiveReadoutText {
+    /// What VoiceOver reads as the readout's value: every line, name then value, in order, as a
+    /// list in the person's language, such as "Exposure, 1/120 · ISO 100, Focus, 0.50".
+    ///
+    /// - Parameter rows: The lines.
+    /// - Returns: The words.
+    static func spokenValue(of rows: [Row]) -> String {
+        rows.map { [$0.name, $0.value].formatted(.list(type: .and, width: .narrow)) }
+            .formatted(.list(type: .and, width: .narrow))
+    }
+
     /// One line of the readout.
     struct Row: Identifiable, Equatable {
         /// A stable identifier, such as "iso".
@@ -290,11 +387,6 @@ enum LiveReadoutText {
     /// The readout's short name in the quick-controls tray, "Readout".
     static var shortTitle: Text {
         Text("Readout", bundle: .module, comment: "Name of the live camera readout in the quick-controls tray, where space is short; the full name is Live Camera Readout.")
-    }
-
-    /// The name of the choice that keeps the readout on screen in clean view.
-    static var pinTitle: Text {
-        Text("Keep Readout in Clean View", bundle: .module, comment: "Switch, and choice in the quick-controls tray: the live camera readout stays on screen when clean view hides the other controls.")
     }
 
     /// The readout's lines for a reading: several values share a line, separated by " · ", so

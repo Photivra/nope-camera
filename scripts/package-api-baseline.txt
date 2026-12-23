@@ -44,11 +44,8 @@ NopeCapture	CaptureSessionPreviewSource	: CameraPreviewSource
 NopeCapture	CaptureSessionPreviewSource	: Sendable
 NopeCapture	CaptureSessionPreviewSource	: SendableMetatype
 NopeCapture	CaptureSessionPreviewSource	final class CaptureSessionPreviewSource
-NopeCapture	CaptureSessionPreviewSource/connect(_:)	@MainActor func connect(_ previewLayer: AVCaptureVideoPreviewLayer)
 NopeCapture	CaptureSessionPreviewSource/devicePoint(forViewfinderPoint:)	@MainActor func devicePoint(forViewfinderPoint point: FramePoint) -> FramePoint?
 NopeCapture	CaptureSessionPreviewSource/init(session:)	init(session: AVCaptureSession)
-NopeCapture	CaptureSessionPreviewSource/session	let session: AVCaptureSession
-NopeCapture	CaptureSessionPreviewSource/setPreviewFrameHandler(_:)	func setPreviewFrameHandler(_ handler: PreviewFrameHandler?) async
 NopeCapture	CoreLocationProvider	: LocationProviding
 NopeCapture	CoreLocationProvider	: Sendable
 NopeCapture	CoreLocationProvider	: SendableMetatype
@@ -65,7 +62,6 @@ NopeCapture	MotionGravitySource	: SendableMetatype
 NopeCapture	MotionGravitySource	struct MotionGravitySource
 NopeCapture	MotionGravitySource/gravityUpdates()	func gravityUpdates() -> AsyncStream<GravityVector>
 NopeCapture	MotionGravitySource/init(updateInterval:)	init(updateInterval: Double)
-NopeCapture	MotionGravitySource/updateInterval	let updateInterval: Double
 NopeCapture	PhotoKitLibrary	: PhotoLibrary
 NopeCapture	PhotoKitLibrary	: Sendable
 NopeCapture	PhotoKitLibrary	: SendableMetatype
@@ -76,9 +72,6 @@ NopeCapture	PreviewFrame	: Sendable
 NopeCapture	PreviewFrame	: SendableMetatype
 NopeCapture	PreviewFrame	struct PreviewFrame
 NopeCapture	PreviewFrame/init(pixelBuffer:rotationAngle:isMirrored:)	init(pixelBuffer: CVPixelBuffer, rotationAngle: Double, isMirrored: Bool)
-NopeCapture	PreviewFrame/isMirrored	let isMirrored: Bool
-NopeCapture	PreviewFrame/pixelBuffer	let pixelBuffer: CVPixelBuffer
-NopeCapture	PreviewFrame/rotationAngle	let rotationAngle: Double
 NopeCapture	PreviewFrameHandler	typealias PreviewFrameHandler = @Sendable (PreviewFrame) -> Void
 NopeCapture	ShareStaging	: Sendable
 NopeCapture	ShareStaging	: SendableMetatype
@@ -94,6 +87,12 @@ NopeCapture	SystemCameraAuthorization	struct SystemCameraAuthorization
 NopeCapture	SystemCameraAuthorization/currentPermission()	func currentPermission() -> CameraPermission
 NopeCapture	SystemCameraAuthorization/init()	init()
 NopeCapture	SystemCameraAuthorization/requestPermission()	func requestPermission() async -> CameraPermission
+NopeCapture	SystemSaveSignposter	: SaveSignposting
+NopeCapture	SystemSaveSignposter	: Sendable
+NopeCapture	SystemSaveSignposter	: SendableMetatype
+NopeCapture	SystemSaveSignposter	struct SystemSaveSignposter
+NopeCapture	SystemSaveSignposter/begin(_:)	func begin(_ stage: SaveSignpostStage) -> SaveSignpostInterval
+NopeCapture	SystemSaveSignposter/init(brand:)	init(brand: NopeBrand)
 NopeCapture	TemporaryFiles	: Sendable
 NopeCapture	TemporaryFiles	: SendableMetatype
 NopeCapture	TemporaryFiles	final class TemporaryFiles
@@ -104,16 +103,9 @@ NopeCapture	TemporaryFiles/Folder	: RawRepresentable
 NopeCapture	TemporaryFiles/Folder	: Sendable
 NopeCapture	TemporaryFiles/Folder	: SendableMetatype
 NopeCapture	TemporaryFiles/Folder	enum Folder
-NopeCapture	TemporaryFiles/Folder/protection	var protection: FileProtectionType { get }
 NopeCapture	TemporaryFiles/Folder/share	case share
-NopeCapture	TemporaryFiles/Folder/staging	case staging
 NopeCapture	TemporaryFiles/app	static let app: TemporaryFiles
-NopeCapture	TemporaryFiles/empty(_:)	func empty(_ folder: Folder)
 NopeCapture	TemporaryFiles/init(root:)	init(root: URL = FileManager.default.temporaryDirectory)
-NopeCapture	TemporaryFiles/leftovers()	func leftovers() -> [URL]
-NopeCapture	TemporaryFiles/release(_:)	func release(_ url: URL)
-NopeCapture	TemporaryFiles/reserve(in:pathExtension:)	func reserve(in folder: Folder, pathExtension: String) throws -> URL
-NopeCapture	TemporaryFiles/root	let root: URL
 NopeCapture	TemporaryFiles/sweep()	func sweep()
 NopeCapture	TemporaryFiles/url(of:)	func url(of folder: Folder) -> URL
 NopeCore	ApertureRange	: Equatable
@@ -141,6 +133,13 @@ NopeCore	AppearanceIdentifier/custom	static let custom: AppearanceIdentifier
 NopeCore	AppearanceIdentifier/init(rawValue:)	init(rawValue: String)
 NopeCore	AppearanceIdentifier/init(stringLiteral:)	init(stringLiteral value: String)
 NopeCore	AppearanceIdentifier/rawValue	let rawValue: String
+NopeCore	AppliedPictureStyle	: Equatable
+NopeCore	AppliedPictureStyle	: Sendable
+NopeCore	AppliedPictureStyle	: SendableMetatype
+NopeCore	AppliedPictureStyle	struct AppliedPictureStyle
+NopeCore	AppliedPictureStyle/hasToneCurve	let hasToneCurve: Bool
+NopeCore	AppliedPictureStyle/init(name:hasToneCurve:)	init(name: String?, hasToneCurve: Bool = false)
+NopeCore	AppliedPictureStyle/name	let name: String?
 NopeCore	AssistSettings	: Equatable
 NopeCore	AssistSettings	: Sendable
 NopeCore	AssistSettings	: SendableMetatype
@@ -162,6 +161,7 @@ NopeCore	AssistantAccess/decision(for:)	func decision(for kind: AssistantActionK
 NopeCore	AssistantAccess/deviceIsLocked	var deviceIsLocked: Bool
 NopeCore	AssistantAccess/init(isOn:ask:deviceIsLocked:)	init(isOn: Bool, ask: AssistantAskLevel, deviceIsLocked: Bool = false)
 NopeCore	AssistantAccess/isOn	var isOn: Bool
+NopeCore	AssistantAccess/offeredPictureStyles(_:)	func offeredPictureStyles(_ library: PictureStyleLibrary) -> [PictureStyle]
 NopeCore	AssistantAccess/offeredPresets(_:)	func offeredPresets(_ saved: [SettingsPreset]) -> [SettingsPreset]
 NopeCore	AssistantAccess/offersPresetNames	var offersPresetNames: Bool { get }
 NopeCore	AssistantAction	: CaseIterable
@@ -172,6 +172,7 @@ NopeCore	AssistantAction	: Sendable
 NopeCore	AssistantAction	: SendableMetatype
 NopeCore	AssistantAction	enum AssistantAction
 NopeCore	AssistantAction/applyPreset	case applyPreset
+NopeCore	AssistantAction/choosePictureStyle	case choosePictureStyle
 NopeCore	AssistantAction/isGated	var isGated: Bool { get }
 NopeCore	AssistantAction/kind	var kind: AssistantActionKind { get }
 NopeCore	AssistantAction/liveActivityStop	case liveActivityStop
@@ -322,6 +323,7 @@ NopeCore	AutoControlIntent	: Sendable
 NopeCore	AutoControlIntent	: SendableMetatype
 NopeCore	AutoControlIntent	enum AutoControlIntent
 NopeCore	AutoControlIntent/dismissCloseUpSuggestion	case dismissCloseUpSuggestion
+NopeCore	AutoControlIntent/dismissSteadyHint	case dismissSteadyHint
 NopeCore	AutoControlIntent/focusAndExpose(at:)	case focusAndExpose(at: FramePoint)
 NopeCore	AutoControlIntent/lockFocusAndExposure(at:)	case lockFocusAndExposure(at: FramePoint?)
 NopeCore	AutoControlIntent/moveMeteringSpot(to:)	case moveMeteringSpot(to: FramePoint)
@@ -572,6 +574,7 @@ NopeCore	CameraIntent/astro(_:)	case astro(AstroIntent)
 NopeCore	CameraIntent/auto(_:)	case auto(AutoControlIntent)
 NopeCore	CameraIntent/bracket(_:)	case bracket(BracketIntent)
 NopeCore	CameraIntent/capture	case capture
+NopeCore	CameraIntent/clearReleasedPhotos	case clearReleasedPhotos
 NopeCore	CameraIntent/comparison(_:)	case comparison(ComparisonIntent)
 NopeCore	CameraIntent/dismissFailure	case dismissFailure
 NopeCore	CameraIntent/drive(_:)	case drive(DriveIntent)
@@ -587,6 +590,7 @@ NopeCore	CameraIntent/setCleanView(_:)	case setCleanView(Bool)
 NopeCore	CameraIntent/setDisplay(_:)	case setDisplay(Lens.Display?)
 NopeCore	CameraIntent/setDistortionCorrection(_:)	case setDistortionCorrection(Bool)
 NopeCore	CameraIntent/setInForeground(_:)	case setInForeground(Bool)
+NopeCore	CameraIntent/setKeepScreenOnHold(_:)	case setKeepScreenOnHold(KeepScreenOnIdleHold)
 NopeCore	CameraIntent/setLightMeterOpen(_:)	case setLightMeterOpen(Bool)
 NopeCore	CameraIntent/setPhotoSizes(_:)	case setPhotoSizes([Lens.ID : PhotoDimensions])
 NopeCore	CameraIntent/setViewerOpen(_:)	case setViewerOpen(Bool)
@@ -607,6 +611,7 @@ NopeCore	CameraModel/bracketing	@MainActor let bracketing: BracketModel
 NopeCore	CameraModel/burstSpeed	@MainActor var burstSpeed: BurstSpeed { get }
 NopeCore	CameraModel/burstSpeeds	@MainActor var burstSpeeds: [BurstSpeed] { get }
 NopeCore	CameraModel/canCapture	@MainActor var canCapture: Bool { get }
+NopeCore	CameraModel/canClearReleasedPhotos	@MainActor var canClearReleasedPhotos: Bool { get }
 NopeCore	CameraModel/canExposureBracket	@MainActor var canExposureBracket: Bool { get }
 NopeCore	CameraModel/canFocusBracket	@MainActor var canFocusBracket: Bool { get }
 NopeCore	CameraModel/canPressShutter	@MainActor var canPressShutter: Bool { get }
@@ -652,6 +657,7 @@ NopeCore	CameraModel/isLightMeterOpen	@MainActor var isLightMeterOpen: Bool { ge
 NopeCore	CameraModel/isMagnifying	@MainActor var isMagnifying: Bool { get set }
 NopeCore	CameraModel/isViewerOpen	@MainActor var isViewerOpen: Bool { get set }
 NopeCore	CameraModel/isWatchInUse	@MainActor var isWatchInUse: Bool { get set }
+NopeCore	CameraModel/keepScreenOnHold	@MainActor var keepScreenOnHold: KeepScreenOnIdleHold { get set }
 NopeCore	CameraModel/keepsOneBurstFrameWaiting	@MainActor var keepsOneBurstFrameWaiting: Bool
 NopeCore	CameraModel/keepsScreenForSeries	@MainActor var keepsScreenForSeries: Bool { get }
 NopeCore	CameraModel/lastPressPhotos	@MainActor var lastPressPhotos: [SavedPhoto] { get set }
@@ -668,6 +674,7 @@ NopeCore	CameraModel/pendingPhoto	@MainActor var pendingPhoto: PendingPhoto? { g
 NopeCore	CameraModel/perform(_:)	@MainActor func perform(_ effect: ShareCopy.Effect) async -> ShareCopy.Event?
 NopeCore	CameraModel/photoSizeChangeBlocker	@MainActor var photoSizeChangeBlocker: PhotoSizeChangeBlocker? { get }
 NopeCore	CameraModel/photoSizes	@MainActor var photoSizes: [Lens.ID : PhotoDimensions] { get set }
+NopeCore	CameraModel/pictureStyles	@MainActor var pictureStyles: PictureStyleLibrary { get set }
 NopeCore	CameraModel/pinchSwitchesLenses(setting:)	@MainActor func pinchSwitchesLenses(setting: PinchAction) -> Bool
 NopeCore	CameraModel/previewRate	@MainActor var previewRate: PreviewRate { get set }
 NopeCore	CameraModel/previewSource	@MainActor var previewSource: (any CameraPreviewSource)? { get }
@@ -881,7 +888,8 @@ NopeCore	CaptureOptions	: Equatable
 NopeCore	CaptureOptions	: Sendable
 NopeCore	CaptureOptions	: SendableMetatype
 NopeCore	CaptureOptions	struct CaptureOptions
-NopeCore	CaptureOptions/init(raw:processed:stabilizesBrackets:preferredBayerFormats:processedContainer:preference:)	init(raw: RAWSessionOptions, processed: ProcessedCaptureOptions, stabilizesBrackets: Bool, preferredBayerFormats: [String], processedContainer: ProcessedContainerPreference, preference: CapturePreference)
+NopeCore	CaptureOptions/frontLenses	var frontLenses: FrontLensOffer
+NopeCore	CaptureOptions/init(raw:processed:stabilizesBrackets:preferredBayerFormats:processedContainer:preference:frontLenses:)	init(raw: RAWSessionOptions, processed: ProcessedCaptureOptions, stabilizesBrackets: Bool, preferredBayerFormats: [String], processedContainer: ProcessedContainerPreference, preference: CapturePreference, frontLenses: FrontLensOffer)
 NopeCore	CaptureOptions/leastProcessing	static let leastProcessing: CaptureOptions
 NopeCore	CaptureOptions/preference	var preference: CapturePreference
 NopeCore	CaptureOptions/preferredBayerFormats	var preferredBayerFormats: [String]
@@ -969,14 +977,17 @@ NopeCore	ColorLookupTable/Color/init(red:green:blue:)	init(red: Float, green: Fl
 NopeCore	ColorLookupTable/Color/red	var red: Float
 NopeCore	ColorLookupTable/color(for:)	func color(for input: Color) -> Color
 NopeCore	ColorLookupTable/cubeData	var cubeData: Data { get }
+NopeCore	ColorLookupTable/cubeText(title:)	func cubeText(title: String?) -> String
 NopeCore	ColorLookupTable/defaultDomainMaximum	static let defaultDomainMaximum: ColorLookupTable.Color
 NopeCore	ColorLookupTable/defaultDomainMinimum	static let defaultDomainMinimum: ColorLookupTable.Color
 NopeCore	ColorLookupTable/domainMaximum	let domainMaximum: Color
 NopeCore	ColorLookupTable/domainMinimum	let domainMinimum: Color
 NopeCore	ColorLookupTable/entries	let entries: [Color]
 NopeCore	ColorLookupTable/entry(red:green:blue:)	func entry(red: Int, green: Int, blue: Int) -> Color
+NopeCore	ColorLookupTable/expandedSize	static let expandedSize: Int
 NopeCore	ColorLookupTable/hasDefaultDomain	var hasDefaultDomain: Bool { get }
 NopeCore	ColorLookupTable/init(cubeFile:)	init(cubeFile data: Data) throws(ColorLookupTableError)
+NopeCore	ColorLookupTable/init(expanding:)	init(expanding table: OneDimensionalColorLookupTable)
 NopeCore	ColorLookupTable/init(size:entries:domainMinimum:domainMaximum:title:)	init(size: Int, entries: [Color], domainMinimum: Color = Self.defaultDomainMinimum, domainMaximum: Color = Self.defaultDomainMaximum, title: String? = nil) throws(ColorLookupTableError)
 NopeCore	ColorLookupTable/size	let size: Int
 NopeCore	ColorLookupTable/sizeRange	static let sizeRange: ClosedRange<Int>
@@ -1006,6 +1017,17 @@ NopeCore	ColorLookupTableError/tableDataBeforeSize(line:)	case tableDataBeforeSi
 NopeCore	ColorLookupTableError/tooManyEntries(line:)	case tooManyEntries(line: Int)
 NopeCore	ColorLookupTableError/unsupportedKeyword(line:)	case unsupportedKeyword(line: Int)
 NopeCore	ColorLookupTableError/wrongEntryCount(expected:found:)	case wrongEntryCount(expected: Int, found: Int)
+NopeCore	ColorTableSpace	: CaseIterable
+NopeCore	ColorTableSpace	: Decodable
+NopeCore	ColorTableSpace	: Encodable
+NopeCore	ColorTableSpace	: Equatable
+NopeCore	ColorTableSpace	: Hashable
+NopeCore	ColorTableSpace	: RawRepresentable
+NopeCore	ColorTableSpace	: Sendable
+NopeCore	ColorTableSpace	: SendableMetatype
+NopeCore	ColorTableSpace	enum ColorTableSpace
+NopeCore	ColorTableSpace/displayP3	case displayP3
+NopeCore	ColorTableSpace/sRGB	case sRGB
 NopeCore	ComparisonCaptureBackend	: CaptureBackend
 NopeCore	ComparisonCaptureBackend	: Sendable
 NopeCore	ComparisonCaptureBackend	: SendableMetatype
@@ -1083,19 +1105,19 @@ NopeCore	CopyLook	: SendableMetatype
 NopeCore	CopyLook	struct CopyLook
 NopeCore	CopyLook/changesCopies	var changesCopies: Bool { get }
 NopeCore	CopyLook/colorTable	var colorTable: ColorLookupTable?
-NopeCore	CopyLook/dngLookTableSize	var dngLookTableSize: DNGLookTableSize?
-NopeCore	CopyLook/init(toneCurve:colorTable:profileName:dngLookTableSize:)	init(toneCurve: ToneCurve?, colorTable: ColorLookupTable?, profileName: ProfileName?, dngLookTableSize: DNGLookTableSize?)
+NopeCore	CopyLook/colorTableSpace	var colorTableSpace: ColorTableSpace
+NopeCore	CopyLook/init(toneCurve:colorTable:colorTableSpace:)	init(toneCurve: ToneCurve?, colorTable: ColorLookupTable?, colorTableSpace: ColorTableSpace)
 NopeCore	CopyLook/none	static let none: CopyLook
-NopeCore	CopyLook/profileName	var profileName: ProfileName?
 NopeCore	CopyLook/toneCurve	var toneCurve: ToneCurve?
 NopeCore	CopyRendering	: Equatable
 NopeCore	CopyRendering	: Sendable
 NopeCore	CopyRendering	: SendableMetatype
 NopeCore	CopyRendering	struct CopyRendering
-NopeCore	CopyRendering/init(developedLook:look:)	init(developedLook: DevelopedLook, look: CopyLook)
+NopeCore	CopyRendering/init(_:)	init(_ options: DevelopmentOptions)
 NopeCore	CopyRendering/init(toneCurveAmount:look:)	init(toneCurveAmount: Double, look: CopyLook)
 NopeCore	CopyRendering/look	var look: CopyLook
 NopeCore	CopyRendering/neutral	static let neutral: CopyRendering
+NopeCore	CopyRendering/styled(with:toneCurve:options:)	static func styled(with style: PictureStyle, toneCurve: Bool, options: PictureStyleRenderingOptions) -> CopyRendering
 NopeCore	CopyRendering/toneCurveAmount	var toneCurveAmount: Double { get set }
 NopeCore	CopyrightNotice	: Equatable
 NopeCore	CopyrightNotice	: Sendable
@@ -1147,19 +1169,6 @@ NopeCore	CubeFile/maximumFileSize	static let maximumFileSize: Int
 NopeCore	CubeFile/maximumLineLength	static let maximumLineLength: Int
 NopeCore	CubeFile/oneDimensional(_:)	case oneDimensional(OneDimensionalColorLookupTable)
 NopeCore	CubeFile/threeDimensional(_:)	case threeDimensional(ColorLookupTable)
-NopeCore	DNGLookTableSize	: Equatable
-NopeCore	DNGLookTableSize	: Sendable
-NopeCore	DNGLookTableSize	: SendableMetatype
-NopeCore	DNGLookTableSize	struct DNGLookTableSize
-NopeCore	DNGLookTableSize/dataByteCount	var dataByteCount: Int { get }
-NopeCore	DNGLookTableSize/hue	let hue: Int
-NopeCore	DNGLookTableSize/hueRange	static let hueRange: ClosedRange<Int>
-NopeCore	DNGLookTableSize/init(hue:saturation:value:)	init(hue: Int, saturation: Int, value: Int) throws(LookInputError)
-NopeCore	DNGLookTableSize/maximumDataByteCount	static let maximumDataByteCount: Int
-NopeCore	DNGLookTableSize/saturation	let saturation: Int
-NopeCore	DNGLookTableSize/saturationRange	static let saturationRange: ClosedRange<Int>
-NopeCore	DNGLookTableSize/value	let value: Int
-NopeCore	DNGLookTableSize/valueRange	static let valueRange: ClosedRange<Int>
 NopeCore	DNGPreviewOptions	: Equatable
 NopeCore	DNGPreviewOptions	: Sendable
 NopeCore	DNGPreviewOptions	: SendableMetatype
@@ -1208,24 +1217,13 @@ NopeCore	DevelopedFileOptions/isDefault	var isDefault: Bool { get }
 NopeCore	DevelopedFileOptions/jpegQuality	var jpegQuality: CompressionQuality
 NopeCore	DevelopedFileOptions/quality(for:)	func quality(for format: PhotoFormat) -> CompressionQuality
 NopeCore	DevelopedFileOptions/size	var size: OutputSize { get set }
-NopeCore	DevelopedLook	: CaseIterable
-NopeCore	DevelopedLook	: Decodable
-NopeCore	DevelopedLook	: Encodable
-NopeCore	DevelopedLook	: Equatable
-NopeCore	DevelopedLook	: Hashable
-NopeCore	DevelopedLook	: RawRepresentable
-NopeCore	DevelopedLook	: Sendable
-NopeCore	DevelopedLook	: SendableMetatype
-NopeCore	DevelopedLook	enum DevelopedLook
-NopeCore	DevelopedLook/flat	case flat
-NopeCore	DevelopedLook/standard	case standard
 NopeCore	DevelopmentOptions	: Equatable
 NopeCore	DevelopmentOptions	: Sendable
 NopeCore	DevelopmentOptions	: SendableMetatype
 NopeCore	DevelopmentOptions	struct DevelopmentOptions
 NopeCore	DevelopmentOptions/colorNoiseReduction	var colorNoiseReduction: Double { get set }
 NopeCore	DevelopmentOptions/detail	var detail: Double { get set }
-NopeCore	DevelopmentOptions/init(luminanceNoiseReduction:colorNoiseReduction:sharpness:lensCorrection:detail:moireReduction:localContrast:localToneMapping:look:)	init(luminanceNoiseReduction: Double, colorNoiseReduction: Double, sharpness: Double, lensCorrection: Bool, detail: Double, moireReduction: Double, localContrast: Double, localToneMapping: Double, look: CopyLook)
+NopeCore	DevelopmentOptions/init(luminanceNoiseReduction:colorNoiseReduction:sharpness:lensCorrection:detail:moireReduction:localContrast:localToneMapping:toneCurveAmount:look:)	init(luminanceNoiseReduction: Double, colorNoiseReduction: Double, sharpness: Double, lensCorrection: Bool, detail: Double, moireReduction: Double, localContrast: Double, localToneMapping: Double, toneCurveAmount: Double, look: CopyLook)
 NopeCore	DevelopmentOptions/isNeutral	var isNeutral: Bool { get }
 NopeCore	DevelopmentOptions/lensCorrection	var lensCorrection: Bool
 NopeCore	DevelopmentOptions/localContrast	var localContrast: Double { get set }
@@ -1236,6 +1234,7 @@ NopeCore	DevelopmentOptions/maximumDetail	static let maximumDetail: Double
 NopeCore	DevelopmentOptions/moireReduction	var moireReduction: Double { get set }
 NopeCore	DevelopmentOptions/neutral	static let neutral: DevelopmentOptions
 NopeCore	DevelopmentOptions/sharpness	var sharpness: Double { get set }
+NopeCore	DevelopmentOptions/toneCurveAmount	var toneCurveAmount: Double { get set }
 NopeCore	DeviceCapabilities	: Equatable
 NopeCore	DeviceCapabilities	: Sendable
 NopeCore	DeviceCapabilities	: SendableMetatype
@@ -1331,10 +1330,14 @@ NopeCore	DimAfter	: RawRepresentable
 NopeCore	DimAfter	: Sendable
 NopeCore	DimAfter	: SendableMetatype
 NopeCore	DimAfter	enum DimAfter
+NopeCore	DimAfter/fifteenMinutes	case fifteenMinutes
 NopeCore	DimAfter/fiveMinutes	case fiveMinutes
+NopeCore	DimAfter/fortyFiveMinutes	case fortyFiveMinutes
 NopeCore	DimAfter/never	case never
+NopeCore	DimAfter/oneHour	case oneHour
 NopeCore	DimAfter/oneMinute	case oneMinute
 NopeCore	DimAfter/standard	static let standard: DimAfter
+NopeCore	DimAfter/thirtyMinutes	case thirtyMinutes
 NopeCore	DimAfter/twoMinutes	case twoMinutes
 NopeCore	DistortionCorrection	: CaseIterable
 NopeCore	DistortionCorrection	: Equatable
@@ -1483,7 +1486,8 @@ NopeCore	FactorySettings/flashMode	var flashMode: FlashMode
 NopeCore	FactorySettings/followsFaces	var followsFaces: Bool
 NopeCore	FactorySettings/hiddenDriveModes	var hiddenDriveModes: Set<ShootingMode>
 NopeCore	FactorySettings/init(_:)	@MainActor init(_ settings: NopeSettings)
-NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:photoSizes:assistantAccess:assistantAsk:correctsDistortion:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool)
+NopeCore	FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:photoSizes:assistantAccess:assistantAsk:correctsDistortion:)	init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool)
+NopeCore	FactorySettings/interval	var interval: IntervalSettings?
 NopeCore	FactorySettings/isNightModeOn	var isNightModeOn: Bool
 NopeCore	FactorySettings/keepsNightModeAfterAstro	var keepsNightModeAfterAstro: Bool
 NopeCore	FactorySettings/keepsScreenOn	var keepsScreenOn: Bool
@@ -1495,6 +1499,7 @@ NopeCore	FactorySettings/pinch	var pinch: PinchAction
 NopeCore	FactorySettings/save	var save: SaveSettings
 NopeCore	FactorySettings/showsLiveActivity	var showsLiveActivity: Bool
 NopeCore	FactorySettings/showsManualControls	var showsManualControls: Bool
+NopeCore	FactorySettings/showsNoRAWOnLensButtons	var showsNoRAWOnLensButtons: Bool
 NopeCore	FactorySettings/showsProcessedMarker	var showsProcessedMarker: Bool
 NopeCore	FactorySettings/showsSteadyHint	var showsSteadyHint: Bool
 NopeCore	FactorySettings/shutterSound	var shutterSound: Bool
@@ -1728,6 +1733,14 @@ NopeCore	FramePoint/normalized(locationX:locationY:width:height:)	static func no
 NopeCore	FramePoint/unmagnified(scale:anchor:)	func unmagnified(scale: Double, anchor: FramePoint) -> FramePoint
 NopeCore	FramePoint/x	let x: Double
 NopeCore	FramePoint/y	let y: Double
+NopeCore	FrontLensOffer	: CaseIterable
+NopeCore	FrontLensOffer	: Equatable
+NopeCore	FrontLensOffer	: Hashable
+NopeCore	FrontLensOffer	: Sendable
+NopeCore	FrontLensOffer	: SendableMetatype
+NopeCore	FrontLensOffer	enum FrontLensOffer
+NopeCore	FrontLensOffer/everyChoice	case everyChoice
+NopeCore	FrontLensOffer/uncroppedOnly	case uncroppedOnly
 NopeCore	GravitySource	: Sendable
 NopeCore	GravitySource	: SendableMetatype
 NopeCore	GravitySource	protocol GravitySource : Sendable
@@ -1849,6 +1862,7 @@ NopeCore	IdlePause/Blockers/assistiveTechnology	static let assistiveTechnology: 
 NopeCore	IdlePause/Blockers/compare	static let compare: IdlePause.Blockers
 NopeCore	IdlePause/Blockers/countdown	static let countdown: IdlePause.Blockers
 NopeCore	IdlePause/Blockers/init(rawValue:)	init(rawValue: Int)
+NopeCore	IdlePause/Blockers/keepScreenOn	static let keepScreenOn: IdlePause.Blockers
 NopeCore	IdlePause/Blockers/lightMeter	static let lightMeter: IdlePause.Blockers
 NopeCore	IdlePause/Blockers/rawValue	let rawValue: Int
 NopeCore	IdlePause/Blockers/saving	static let saving: IdlePause.Blockers
@@ -1876,7 +1890,7 @@ NopeCore	IdlePause/lastActivity	var lastActivity: ContinuousClock.Instant { get 
 NopeCore	IdlePause/noteActivity(at:)	mutating func noteActivity(at instant: ContinuousClock.Instant)
 NopeCore	IdlePause/pauseAfter	let pauseAfter: Duration
 NopeCore	IdlePause/resume(at:by:)	mutating func resume(at instant: ContinuousClock.Instant, by cause: ResumeCause) -> ResumeOutcome
-NopeCore	IdlePause/update(at:blockers:)	mutating func update(at instant: ContinuousClock.Instant, blockers: Blockers) -> Action
+NopeCore	IdlePause/update(at:blockers:pausesNow:)	mutating func update(at instant: ContinuousClock.Instant, blockers: Blockers, pausesNow: Bool = false) -> Action
 NopeCore	ImageIOKey	: CustomStringConvertible
 NopeCore	ImageIOKey	: Equatable
 NopeCore	ImageIOKey	: Hashable
@@ -2035,10 +2049,11 @@ NopeCore	KeepScreenOnConditions/dimAfter	var dimAfter: DimAfter
 NopeCore	KeepScreenOnConditions/dimsSooner	var dimsSooner: Bool { get }
 NopeCore	KeepScreenOnConditions/heatLevel	var heatLevel: HeatLevel
 NopeCore	KeepScreenOnConditions/hotHeatLevel	static let hotHeatLevel: HeatLevel
-NopeCore	KeepScreenOnConditions/init(isSwitchOn:isActive:isCameraInFront:isCameraRunning:isBatteryLow:isLowPowerMode:dimAfter:heatLevel:)	init(isSwitchOn: Bool, isActive: Bool, isCameraInFront: Bool, isCameraRunning: Bool, isBatteryLow: Bool, isLowPowerMode: Bool, dimAfter: DimAfter = .standard, heatLevel: HeatLevel = .nominal)
+NopeCore	KeepScreenOnConditions/init(isSwitchOn:isActive:isCameraInFront:isCameraRunning:isCameraPausedWhileIdle:isBatteryLow:isLowPowerMode:dimAfter:heatLevel:)	init(isSwitchOn: Bool, isActive: Bool, isCameraInFront: Bool, isCameraRunning: Bool, isCameraPausedWhileIdle: Bool = false, isBatteryLow: Bool, isLowPowerMode: Bool, dimAfter: DimAfter = .standard, heatLevel: HeatLevel = .nominal)
 NopeCore	KeepScreenOnConditions/isActive	var isActive: Bool
 NopeCore	KeepScreenOnConditions/isBatteryLow	var isBatteryLow: Bool
 NopeCore	KeepScreenOnConditions/isCameraInFront	var isCameraInFront: Bool
+NopeCore	KeepScreenOnConditions/isCameraPausedWhileIdle	var isCameraPausedWhileIdle: Bool
 NopeCore	KeepScreenOnConditions/isCameraRunning	var isCameraRunning: Bool
 NopeCore	KeepScreenOnConditions/isLowPowerMode	var isLowPowerMode: Bool
 NopeCore	KeepScreenOnConditions/isSwitchOn	var isSwitchOn: Bool
@@ -2049,11 +2064,20 @@ NopeCore	KeepScreenOnDecision	: Sendable
 NopeCore	KeepScreenOnDecision	: SendableMetatype
 NopeCore	KeepScreenOnDecision	struct KeepScreenOnDecision
 NopeCore	KeepScreenOnDecision/dims	let dims: Bool
-NopeCore	KeepScreenOnDecision/init(isUsed:keepsAwake:dims:nextChange:)	init(isUsed: Bool, keepsAwake: Bool, dims: Bool, nextChange: Duration?)
+NopeCore	KeepScreenOnDecision/idleHold	let idleHold: KeepScreenOnIdleHold
+NopeCore	KeepScreenOnDecision/init(isUsed:keepsAwake:dims:nextChange:idleHold:)	init(isUsed: Bool, keepsAwake: Bool, dims: Bool, nextChange: Duration?, idleHold: KeepScreenOnIdleHold = .none)
 NopeCore	KeepScreenOnDecision/isUsed	let isUsed: Bool
 NopeCore	KeepScreenOnDecision/keepsAwake	let keepsAwake: Bool
 NopeCore	KeepScreenOnDecision/nextChange	let nextChange: Duration?
 NopeCore	KeepScreenOnDecision/unused	static let unused: KeepScreenOnDecision
+NopeCore	KeepScreenOnIdleHold	: Equatable
+NopeCore	KeepScreenOnIdleHold	: Hashable
+NopeCore	KeepScreenOnIdleHold	: Sendable
+NopeCore	KeepScreenOnIdleHold	: SendableMetatype
+NopeCore	KeepScreenOnIdleHold	enum KeepScreenOnIdleHold
+NopeCore	KeepScreenOnIdleHold/holdsLive	case holdsLive
+NopeCore	KeepScreenOnIdleHold/none	case none
+NopeCore	KeepScreenOnIdleHold/released	case released
 NopeCore	KeepScreenOnRule	: Equatable
 NopeCore	KeepScreenOnRule	: Sendable
 NopeCore	KeepScreenOnRule	: SendableMetatype
@@ -2063,10 +2087,14 @@ NopeCore	KeepScreenOnRule/DimDelays	: Sendable
 NopeCore	KeepScreenOnRule/DimDelays	: SendableMetatype
 NopeCore	KeepScreenOnRule/DimDelays	struct DimDelays
 NopeCore	KeepScreenOnRule/DimDelays/delay(for:)	func delay(for choice: DimAfter) -> Duration?
+NopeCore	KeepScreenOnRule/DimDelays/fifteenMinutes	var fifteenMinutes: Duration
 NopeCore	KeepScreenOnRule/DimDelays/fiveMinutes	var fiveMinutes: Duration
-NopeCore	KeepScreenOnRule/DimDelays/init(oneMinute:twoMinutes:fiveMinutes:)	init(oneMinute: Duration, twoMinutes: Duration, fiveMinutes: Duration)
+NopeCore	KeepScreenOnRule/DimDelays/fortyFiveMinutes	var fortyFiveMinutes: Duration
+NopeCore	KeepScreenOnRule/DimDelays/init(oneMinute:twoMinutes:fiveMinutes:fifteenMinutes:thirtyMinutes:fortyFiveMinutes:oneHour:)	init(oneMinute: Duration, twoMinutes: Duration, fiveMinutes: Duration, fifteenMinutes: Duration, thirtyMinutes: Duration, fortyFiveMinutes: Duration, oneHour: Duration)
+NopeCore	KeepScreenOnRule/DimDelays/oneHour	var oneHour: Duration
 NopeCore	KeepScreenOnRule/DimDelays/oneMinute	var oneMinute: Duration
 NopeCore	KeepScreenOnRule/DimDelays/standard	static let standard: KeepScreenOnRule.DimDelays
+NopeCore	KeepScreenOnRule/DimDelays/thirtyMinutes	var thirtyMinutes: Duration
 NopeCore	KeepScreenOnRule/DimDelays/twoMinutes	var twoMinutes: Duration
 NopeCore	KeepScreenOnRule/decide(_:lastActivity:now:)	func decide(_ conditions: KeepScreenOnConditions, lastActivity: ContinuousClock.Instant, now: ContinuousClock.Instant) -> KeepScreenOnDecision
 NopeCore	KeepScreenOnRule/dimDelays	var dimDelays: DimDelays
@@ -2158,6 +2186,7 @@ NopeCore	Lens/magnification	let magnification: Double?
 NopeCore	Lens/manualControls	let manualControls: ManualCapabilities
 NopeCore	Lens/maxBracketedPhotoCount	let maxBracketedPhotoCount: Int
 NopeCore	Lens/minimumFocusDistance	let minimumFocusDistance: Double?
+NopeCore	Lens/offered(_:front:)	static func offered(_ lenses: [Lens], front offer: FrontLensOffer) -> [Lens]
 NopeCore	Lens/photoDimensions	let photoDimensions: [PhotoDimensions]
 NopeCore	Lens/photoSize(for:)	func photoSize(for choice: PhotoDimensions?) -> PhotoDimensions?
 NopeCore	Lens/photoSizeChoices	var photoSizeChoices: [PhotoDimensions] { get }
@@ -2237,6 +2266,7 @@ NopeCore	LightMeter	enum LightMeter
 NopeCore	LightMeter/aperture(forExposureValue:iso:shutter:)	static func aperture(forExposureValue exposureValue: Double, iso: Double, shutter: Double) -> Double
 NopeCore	LightMeter/exposureValue(iso:shutter:aperture:offset:bias:)	static func exposureValue(iso: Double, shutter: Double, aperture: Double, offset: Double, bias: Double = 0) -> Double
 NopeCore	LightMeter/isBeyondScale(_:)	static func isBeyondScale(_ offset: Double) -> Bool
+NopeCore	LightMeter/iso(forExposureValue:aperture:shutter:)	static func iso(forExposureValue exposureValue: Double, aperture: Double, shutter: Double) -> Double
 NopeCore	LightMeter/matchTolerance	static let matchTolerance: Double
 NopeCore	LightMeter/matches(_:)	static func matches(_ offset: Double) -> Bool
 NopeCore	LightMeter/nearest(to:in:)	static func nearest(to value: Double, in series: [Double]) -> Double
@@ -2263,6 +2293,7 @@ NopeCore	LightMeterCalculator/Calculated	: Sendable
 NopeCore	LightMeterCalculator/Calculated	: SendableMetatype
 NopeCore	LightMeterCalculator/Calculated	enum Calculated
 NopeCore	LightMeterCalculator/Calculated/aperture	case aperture
+NopeCore	LightMeterCalculator/Calculated/iso	case iso
 NopeCore	LightMeterCalculator/Calculated/shutter	case shutter
 NopeCore	LightMeterCalculator/Choices	: Equatable
 NopeCore	LightMeterCalculator/Choices	: Sendable
@@ -2470,7 +2501,7 @@ NopeCore	LiveAnalysisNeeds/falseColor	static let falseColor: LiveAnalysisNeeds
 NopeCore	LiveAnalysisNeeds/focusPeaking	static let focusPeaking: LiveAnalysisNeeds
 NopeCore	LiveAnalysisNeeds/histogram	static let histogram: LiveAnalysisNeeds
 NopeCore	LiveAnalysisNeeds/init(rawValue:)	init(rawValue: Int)
-NopeCore	LiveAnalysisNeeds/needed(for:manualControlsShown:isCleanView:)	static func needed(for options: OverlayOptions, manualControlsShown: Bool, isCleanView: Bool) -> LiveAnalysisNeeds
+NopeCore	LiveAnalysisNeeds/needed(for:isCleanView:)	static func needed(for options: OverlayOptions, isCleanView: Bool) -> LiveAnalysisNeeds
 NopeCore	LiveAnalysisNeeds/rawValue	let rawValue: Int
 NopeCore	LiveAnalysisNeeds/zebras	static let zebras: LiveAnalysisNeeds
 NopeCore	LiveViewBackend	: CaptureBackend
@@ -2637,13 +2668,8 @@ NopeCore	LookInputError	: Error
 NopeCore	LookInputError	: Sendable
 NopeCore	LookInputError	: SendableMetatype
 NopeCore	LookInputError	enum LookInputError
-NopeCore	LookInputError/bidirectionalCharacterInName	case bidirectionalCharacterInName
-NopeCore	LookInputError/controlCharacterInName	case controlCharacterInName
-NopeCore	LookInputError/emptyName	case emptyName
 NopeCore	LookInputError/endPointsNotFixed	case endPointsNotFixed
 NopeCore	LookInputError/inputsNotIncreasing(index:)	case inputsNotIncreasing(index: Int)
-NopeCore	LookInputError/lookTableSizeOutOfRange	case lookTableSizeOutOfRange
-NopeCore	LookInputError/nameTooLong	case nameTooLong
 NopeCore	LookInputError/pointOutOfRange(index:)	case pointOutOfRange(index: Int)
 NopeCore	LookInputError/tooFewPoints	case tooFewPoints
 NopeCore	LookInputError/tooManyPoints	case tooManyPoints
@@ -3198,10 +3224,11 @@ NopeCore	MetadataSettings/enabledItems	var enabledItems: Set<MetadataItem> { get
 NopeCore	MetadataSettings/init()	init()
 NopeCore	MetadataSettings/isCustom	var isCustom: Bool { get }
 NopeCore	MetadataSettings/isOn(_:)	func isOn(_ item: MetadataItem) -> Bool
+NopeCore	MetadataSettings/namesPictureStyle	var namesPictureStyle: Bool { get set }
 NopeCore	MetadataSettings/ownerName	var ownerName: String
 NopeCore	MetadataSettings/removesAllOptionalDetails	var removesAllOptionalDetails: Bool { get }
-NopeCore	MetadataSettings/set(_:isOn:)	mutating func set(_ item: MetadataItem, isOn: Bool)
-NopeCore	MetadataSettings/setRemovesAllOptionalDetails(_:customizing:)	mutating func setRemovesAllOptionalDetails(_ isOn: Bool, customizing items: Set<MetadataItem>)
+NopeCore	MetadataSettings/set(_:isOn:outsideRemoveAll:)	mutating func set(_ item: MetadataItem, isOn: Bool, outsideRemoveAll: Set<MetadataItem> = [])
+NopeCore	MetadataSettings/setRemovesAllOptionalDetails(_:customizing:keeping:)	mutating func setRemovesAllOptionalDetails(_ isOn: Bool, customizing items: Set<MetadataItem>, keeping outside: Set<MetadataItem> = [])
 NopeCore	MetadataSettings/signsPhotos	var signsPhotos: Bool
 NopeCore	MetadataSettings/writesStandardFileTags	var writesStandardFileTags: Bool { get set }
 NopeCore	MetadataTextOptions	: Equatable
@@ -3275,6 +3302,16 @@ NopeCore	MeteringSpotPlace/stepped(by:)	func stepped(by steps: Int) -> MeteringS
 NopeCore	MeteringSpotPlace/top	case top
 NopeCore	MeteringSpotPlace/topLeft	case topLeft
 NopeCore	MeteringSpotPlace/topRight	case topRight
+NopeCore	MovableOverlay	: CaseIterable
+NopeCore	MovableOverlay	: Equatable
+NopeCore	MovableOverlay	: Hashable
+NopeCore	MovableOverlay	: RawRepresentable
+NopeCore	MovableOverlay	: Sendable
+NopeCore	MovableOverlay	: SendableMetatype
+NopeCore	MovableOverlay	enum MovableOverlay
+NopeCore	MovableOverlay/falseColorLegend	case falseColorLegend
+NopeCore	MovableOverlay/histogram	case histogram
+NopeCore	MovableOverlay/liveReadout	case liveReadout
 NopeCore	NeutralFileName	enum NeutralFileName
 NopeCore	NeutralFileName/make()	static func make() -> String
 NopeCore	NightStatus	: Equatable
@@ -3337,8 +3374,9 @@ NopeCore	NopeConfiguration/dngPreview	var dngPreview: DNGPreviewOptions
 NopeCore	NopeConfiguration/drive	var drive: DriveOptions
 NopeCore	NopeConfiguration/factoryCamera	var factoryCamera: CameraSetup
 NopeCore	NopeConfiguration/factorySettings	var factorySettings: NopeSettingsSnapshot
-NopeCore	NopeConfiguration/init(metadataPolicy:factorySettings:factoryCamera:itemsOnWhenCustomizing:development:metadataText:dngPreview:viewer:capture:timing:drive:)	init(metadataPolicy: MetadataPolicy, factorySettings: NopeSettingsSnapshot, factoryCamera: CameraSetup, itemsOnWhenCustomizing: Set<MetadataItem>, development: DevelopmentOptions, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits, capture: CaptureOptions, timing: TimingOptions, drive: DriveOptions)
+NopeCore	NopeConfiguration/init(metadataPolicy:factorySettings:factoryCamera:itemsOnWhenCustomizing:itemsOutsideRemoveAll:development:metadataText:dngPreview:viewer:capture:timing:drive:)	init(metadataPolicy: MetadataPolicy, factorySettings: NopeSettingsSnapshot, factoryCamera: CameraSetup, itemsOnWhenCustomizing: Set<MetadataItem>, itemsOutsideRemoveAll: Set<MetadataItem>, development: DevelopmentOptions, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits, capture: CaptureOptions, timing: TimingOptions, drive: DriveOptions)
 NopeCore	NopeConfiguration/itemsOnWhenCustomizing	var itemsOnWhenCustomizing: Set<MetadataItem>
+NopeCore	NopeConfiguration/itemsOutsideRemoveAll	var itemsOutsideRemoveAll: Set<MetadataItem>
 NopeCore	NopeConfiguration/metadataPolicy	var metadataPolicy: MetadataPolicy
 NopeCore	NopeConfiguration/metadataText	var metadataText: MetadataTextOptions
 NopeCore	NopeConfiguration/timing	var timing: TimingOptions
@@ -3380,7 +3418,6 @@ NopeCore	NopeSettings/burstSpeed	@MainActor var burstSpeed: BurstSpeed { get set
 NopeCore	NopeSettings/canTurnOff(_:deviceSupportsBayerRAW:)	@MainActor func canTurnOff(_ format: PhotoFormat, deviceSupportsBayerRAW: Bool) -> Bool
 NopeCore	NopeSettings/correctsDistortion	@MainActor var correctsDistortion: Bool { get set }
 NopeCore	NopeSettings/customColors	@MainActor var customColors: ThemeCustomColors { get set }
-NopeCore	NopeSettings/developedLook	@MainActor var developedLook: DevelopedLook { get }
 NopeCore	NopeSettings/dimAfter	@MainActor var dimAfter: DimAfter { get set }
 NopeCore	NopeSettings/fastShutter	@MainActor var fastShutter: FastShutter { get set }
 NopeCore	NopeSettings/fileOptions	@MainActor var fileOptions: DevelopedFileOptions { get }
@@ -3390,9 +3427,11 @@ NopeCore	NopeSettings/forgetTimerStartIfHidden()	@MainActor func forgetTimerStar
 NopeCore	NopeSettings/formats	@MainActor var formats: Set<PhotoFormat> { get }
 NopeCore	NopeSettings/hiddenDriveModes	@MainActor var hiddenDriveModes: Set<ShootingMode> { get set }
 NopeCore	NopeSettings/init(store:configuration:)	@MainActor init(store: any SettingsStoring, configuration: NopeConfiguration)
+NopeCore	NopeSettings/interval	@MainActor var interval: IntervalSettings? { get set }
 NopeCore	NopeSettings/isAvailable(_:deviceSupportsBayerRAW:)	@MainActor static func isAvailable(_ format: PhotoFormat, deviceSupportsBayerRAW: Bool) -> Bool
 NopeCore	NopeSettings/isNightModeFromAstro	@MainActor var isNightModeFromAstro: Bool { get set }
 NopeCore	NopeSettings/isNightModeOn	@MainActor var isNightModeOn: Bool { get set }
+NopeCore	NopeSettings/itemsOutsideRemoveAll	@MainActor var itemsOutsideRemoveAll: Set<MetadataItem> { get }
 NopeCore	NopeSettings/keepsNightModeAfterAstro	@MainActor var keepsNightModeAfterAstro: Bool { get set }
 NopeCore	NopeSettings/keepsScreenOn	@MainActor var keepsScreenOn: Bool { get set }
 NopeCore	NopeSettings/lastPhotoOpens	@MainActor var lastPhotoOpens: LastPhotoOpens { get set }
@@ -3412,12 +3451,13 @@ NopeCore	NopeSettings/rememberedDrive	@MainActor var rememberedDrive: Remembered
 NopeCore	NopeSettings/save	@MainActor var save: SaveSettings { get set }
 NopeCore	NopeSettings/savesDevelopedFormat	@MainActor var savesDevelopedFormat: Bool { get }
 NopeCore	NopeSettings/selectedFormats(deviceSupportsBayerRAW:)	@MainActor func selectedFormats(deviceSupportsBayerRAW: Bool) -> [PhotoFormat]
+NopeCore	NopeSettings/setAlsoSaveUnmodified(_:)	@MainActor func setAlsoSaveUnmodified(_ isOn: Bool)
 NopeCore	NopeSettings/setAppearance(_:)	@MainActor func setAppearance(_ identifier: AppearanceIdentifier)
 NopeCore	NopeSettings/setAssistantAccess(_:)	@MainActor func setAssistantAccess(_ isOn: Bool)
 NopeCore	NopeSettings/setAssistantAsk(_:)	@MainActor func setAssistantAsk(_ level: AssistantAskLevel)
+NopeCore	NopeSettings/setChosenPictureStyle(_:)	@MainActor func setChosenPictureStyle(_ id: PictureStyleID?)
 NopeCore	NopeSettings/setCorrectsDistortion(_:)	@MainActor func setCorrectsDistortion(_ isOn: Bool)
 NopeCore	NopeSettings/setCustomColor(_:for:)	@MainActor func setCustomColor(_ color: NopeRGB, for role: ThemeColorRole)
-NopeCore	NopeSettings/setDevelopedLook(_:)	@MainActor func setDevelopedLook(_ look: DevelopedLook)
 NopeCore	NopeSettings/setDimAfter(_:)	@MainActor func setDimAfter(_ choice: DimAfter)
 NopeCore	NopeSettings/setFastShutter(_:)	@MainActor func setFastShutter(_ choice: FastShutter)
 NopeCore	NopeSettings/setFileOptions(_:)	@MainActor func setFileOptions(_ options: DevelopedFileOptions)
@@ -3430,12 +3470,13 @@ NopeCore	NopeSettings/setKeepsScreenOn(_:)	@MainActor func setKeepsScreenOn(_ is
 NopeCore	NopeSettings/setLastPhotoOpens(_:)	@MainActor func setLastPhotoOpens(_ choice: LastPhotoOpens)
 NopeCore	NopeSettings/setMetadataItem(_:isIncluded:)	@MainActor func setMetadataItem(_ item: MetadataItem, isIncluded: Bool)
 NopeCore	NopeSettings/setMirrorsFrontCamera(_:)	@MainActor func setMirrorsFrontCamera(_ isOn: Bool)
+NopeCore	NopeSettings/setNamesPictureStyle(_:)	@MainActor func setNamesPictureStyle(_ isOn: Bool)
 NopeCore	NopeSettings/setNeutralFileNames(_:)	@MainActor func setNeutralFileNames(_ isOn: Bool)
 NopeCore	NopeSettings/setNightMode(_:)	@MainActor func setNightMode(_ isOn: Bool)
+NopeCore	NopeSettings/setOverlayPlace(_:for:in:)	@MainActor func setOverlayPlace(_ place: OverlayPlace?, for overlay: MovableOverlay, in layout: OverlayLayout)
 NopeCore	NopeSettings/setOverlays(_:)	@MainActor func setOverlays(_ options: OverlayOptions)
 NopeCore	NopeSettings/setPhotoSize(_:for:)	@MainActor func setPhotoSize(_ size: PhotoDimensions, for lens: Lens)
 NopeCore	NopeSettings/setPinch(_:)	@MainActor func setPinch(_ action: PinchAction)
-NopeCore	NopeSettings/setPinsLiveReadout(_:)	@MainActor func setPinsLiveReadout(_ isOn: Bool)
 NopeCore	NopeSettings/setRAWPairing(_:)	@MainActor func setRAWPairing(_ pairing: RAWPairing)
 NopeCore	NopeSettings/setRemovesAllOptionalDetails(_:)	@MainActor func setRemovesAllOptionalDetails(_ isOn: Bool)
 NopeCore	NopeSettings/setShootingMode(_:isShown:)	@MainActor func setShootingMode(_ mode: ShootingMode, isShown: Bool)
@@ -3447,6 +3488,8 @@ NopeCore	NopeSettings/setShowsLevel(_:)	@MainActor func setShowsLevel(_ isOn: Bo
 NopeCore	NopeSettings/setShowsLiveActivity(_:)	@MainActor func setShowsLiveActivity(_ isOn: Bool)
 NopeCore	NopeSettings/setShowsLiveReadout(_:)	@MainActor func setShowsLiveReadout(_ isOn: Bool)
 NopeCore	NopeSettings/setShowsManualControls(_:)	@MainActor func setShowsManualControls(_ isOn: Bool)
+NopeCore	NopeSettings/setShowsNoRAWOnLensButtons(_:)	@MainActor func setShowsNoRAWOnLensButtons(_ isOn: Bool)
+NopeCore	NopeSettings/setShowsPictureStyleName(_:)	@MainActor func setShowsPictureStyleName(_ isOn: Bool)
 NopeCore	NopeSettings/setShowsProcessedMarker(_:)	@MainActor func setShowsProcessedMarker(_ isOn: Bool)
 NopeCore	NopeSettings/setShowsSteadyHint(_:)	@MainActor func setShowsSteadyHint(_ isOn: Bool)
 NopeCore	NopeSettings/setShowsZebras(_:)	@MainActor func setShowsZebras(_ isOn: Bool)
@@ -3454,12 +3497,14 @@ NopeCore	NopeSettings/setShutterSound(_:)	@MainActor func setShutterSound(_ isOn
 NopeCore	NopeSettings/setSignsPhotos(_:)	@MainActor func setSignsPhotos(_ isOn: Bool)
 NopeCore	NopeSettings/setStartsInCleanView(_:)	@MainActor func setStartsInCleanView(_ isOn: Bool)
 NopeCore	NopeSettings/setTintsViewfinderInNightMode(_:)	@MainActor func setTintsViewfinderInNightMode(_ isOn: Bool)
+NopeCore	NopeSettings/setToneCurveWithStyles(_:)	@MainActor func setToneCurveWithStyles(_ isOn: Bool)
 NopeCore	NopeSettings/setTorchLevel(_:)	@MainActor func setTorchLevel(_ level: Double)
 NopeCore	NopeSettings/setWhenSharing(_:)	@MainActor func setWhenSharing(_ choice: WhenSharing)
 NopeCore	NopeSettings/setWritesStandardFileTags(_:)	@MainActor func setWritesStandardFileTags(_ isOn: Bool)
 NopeCore	NopeSettings/setZebraLevel(_:)	@MainActor func setZebraLevel(_ level: ZebraLevel)
 NopeCore	NopeSettings/showsLiveActivity	@MainActor var showsLiveActivity: Bool { get set }
 NopeCore	NopeSettings/showsManualControls	@MainActor var showsManualControls: Bool { get set }
+NopeCore	NopeSettings/showsNoRAWOnLensButtons	@MainActor var showsNoRAWOnLensButtons: Bool { get set }
 NopeCore	NopeSettings/showsProcessedMarker	@MainActor var showsProcessedMarker: Bool { get set }
 NopeCore	NopeSettings/showsSteadyHint	@MainActor var showsSteadyHint: Bool { get set }
 NopeCore	NopeSettings/shutterSound	@MainActor var shutterSound: Bool { get set }
@@ -3524,6 +3569,34 @@ NopeCore	OutputSize/full	case full
 NopeCore	OutputSize/half	case half
 NopeCore	OutputSize/quarter	case quarter
 NopeCore	OutputSize/scale	var scale: Double { get }
+NopeCore	OverlayFrame	: Equatable
+NopeCore	OverlayFrame	: Sendable
+NopeCore	OverlayFrame	: SendableMetatype
+NopeCore	OverlayFrame	struct OverlayFrame
+NopeCore	OverlayFrame/grown(by:)	func grown(by distance: Double) -> OverlayFrame
+NopeCore	OverlayFrame/height	var height: Double
+NopeCore	OverlayFrame/init(centerX:centerY:width:height:)	init(centerX: Double, centerY: Double, width: Double, height: Double)
+NopeCore	OverlayFrame/init(x:y:width:height:)	init(x: Double, y: Double, width: Double, height: Double)
+NopeCore	OverlayFrame/isEmpty	var isEmpty: Bool { get }
+NopeCore	OverlayFrame/maxX	var maxX: Double { get }
+NopeCore	OverlayFrame/maxY	var maxY: Double { get }
+NopeCore	OverlayFrame/midX	var midX: Double { get }
+NopeCore	OverlayFrame/midY	var midY: Double { get }
+NopeCore	OverlayFrame/overlaps(_:)	func overlaps(_ other: OverlayFrame) -> Bool
+NopeCore	OverlayFrame/width	var width: Double
+NopeCore	OverlayFrame/x	var x: Double
+NopeCore	OverlayFrame/y	var y: Double
+NopeCore	OverlayLayout	: CaseIterable
+NopeCore	OverlayLayout	: Equatable
+NopeCore	OverlayLayout	: Hashable
+NopeCore	OverlayLayout	: RawRepresentable
+NopeCore	OverlayLayout	: Sendable
+NopeCore	OverlayLayout	: SendableMetatype
+NopeCore	OverlayLayout	enum OverlayLayout
+NopeCore	OverlayLayout/column	case column
+NopeCore	OverlayLayout/current(isColumn:isSideways:)	static func current(isColumn: Bool, isSideways: Bool) -> OverlayLayout
+NopeCore	OverlayLayout/stackedSideways	case stackedSideways
+NopeCore	OverlayLayout/stackedUpright	case stackedUpright
 NopeCore	OverlayOptions	: Equatable
 NopeCore	OverlayOptions	: Sendable
 NopeCore	OverlayOptions	: SendableMetatype
@@ -3531,7 +3604,7 @@ NopeCore	OverlayOptions	struct OverlayOptions
 NopeCore	OverlayOptions/gridStyle	var gridStyle: GridStyle
 NopeCore	OverlayOptions/init()	init()
 NopeCore	OverlayOptions/isAnyOn	var isAnyOn: Bool { get }
-NopeCore	OverlayOptions/pinsLiveReadout	var pinsLiveReadout: Bool
+NopeCore	OverlayOptions/places	var places: OverlayPlaces
 NopeCore	OverlayOptions/showsFalseColor	var showsFalseColor: Bool
 NopeCore	OverlayOptions/showsFocusPeaking	var showsFocusPeaking: Bool
 NopeCore	OverlayOptions/showsGrid	var showsGrid: Bool
@@ -3541,6 +3614,53 @@ NopeCore	OverlayOptions/showsLiveReadout	var showsLiveReadout: Bool
 NopeCore	OverlayOptions/showsLiveReadout(inCleanView:)	func showsLiveReadout(inCleanView isCleanView: Bool) -> Bool
 NopeCore	OverlayOptions/showsZebras	var showsZebras: Bool
 NopeCore	OverlayOptions/zebraLevel	var zebraLevel: ZebraLevel
+NopeCore	OverlayPlace	: Equatable
+NopeCore	OverlayPlace	: Sendable
+NopeCore	OverlayPlace	: SendableMetatype
+NopeCore	OverlayPlace	struct OverlayPlace
+NopeCore	OverlayPlace/init(x:y:)	init?(x: Double, y: Double)
+NopeCore	OverlayPlace/region	var region: OverlayRegion { get }
+NopeCore	OverlayPlace/x	let x: Double
+NopeCore	OverlayPlace/y	let y: Double
+NopeCore	OverlayPlacement	enum OverlayPlacement
+NopeCore	OverlayPlacement/clamped(_:in:)	static func clamped(_ frame: OverlayFrame, in area: OverlayFrame) -> OverlayFrame
+NopeCore	OverlayPlacement/frame(width:height:at:in:)	static func frame(width: Double, height: Double, at place: OverlayPlace, in picture: OverlayFrame) -> OverlayFrame
+NopeCore	OverlayPlacement/place(of:in:)	static func place(of frame: OverlayFrame, in picture: OverlayFrame) -> OverlayPlace?
+NopeCore	OverlayPlacement/resolved(_:in:avoiding:gap:)	static func resolved(_ wanted: OverlayFrame, in area: OverlayFrame, avoiding blocked: [OverlayFrame], gap: Double) -> OverlayFrame?
+NopeCore	OverlayPlacement/stepShare	static let stepShare: Double
+NopeCore	OverlayPlacement/stepped(_:_:picture:area:avoiding:gap:)	static func stepped(_ frame: OverlayFrame, _ step: OverlayStep, picture: OverlayFrame, area: OverlayFrame, avoiding blocked: [OverlayFrame], gap: Double) -> OverlayFrame?
+NopeCore	OverlayPlaces	: Equatable
+NopeCore	OverlayPlaces	: Sendable
+NopeCore	OverlayPlaces	: SendableMetatype
+NopeCore	OverlayPlaces	struct OverlayPlaces
+NopeCore	OverlayPlaces/init()	init()
+NopeCore	OverlayPlaces/isEmpty	var isEmpty: Bool { get }
+NopeCore	OverlayPlaces/subscript(_:_:)	subscript(overlay: MovableOverlay, layout: OverlayLayout) -> OverlayPlace? { get set }
+NopeCore	OverlayRegion	: CaseIterable
+NopeCore	OverlayRegion	: Equatable
+NopeCore	OverlayRegion	: Hashable
+NopeCore	OverlayRegion	: Sendable
+NopeCore	OverlayRegion	: SendableMetatype
+NopeCore	OverlayRegion	enum OverlayRegion
+NopeCore	OverlayRegion/bottom	case bottom
+NopeCore	OverlayRegion/bottomLeading	case bottomLeading
+NopeCore	OverlayRegion/bottomTrailing	case bottomTrailing
+NopeCore	OverlayRegion/center	case center
+NopeCore	OverlayRegion/leading	case leading
+NopeCore	OverlayRegion/top	case top
+NopeCore	OverlayRegion/topLeading	case topLeading
+NopeCore	OverlayRegion/topTrailing	case topTrailing
+NopeCore	OverlayRegion/trailing	case trailing
+NopeCore	OverlayStep	: CaseIterable
+NopeCore	OverlayStep	: Equatable
+NopeCore	OverlayStep	: Hashable
+NopeCore	OverlayStep	: Sendable
+NopeCore	OverlayStep	: SendableMetatype
+NopeCore	OverlayStep	enum OverlayStep
+NopeCore	OverlayStep/down	case down
+NopeCore	OverlayStep/leading	case leading
+NopeCore	OverlayStep/trailing	case trailing
+NopeCore	OverlayStep/up	case up
 NopeCore	PendingPhoto	: Equatable
 NopeCore	PendingPhoto	: Sendable
 NopeCore	PendingPhoto	: SendableMetatype
@@ -3742,11 +3862,13 @@ NopeCore	PhotoDetails/Preview/byteCount	let byteCount: Int
 NopeCore	PhotoDetails/Preview/init(longestSide:byteCount:)	init(longestSide: Int, byteCount: Int)
 NopeCore	PhotoDetails/Preview/longestSide	let longestSide: Int
 NopeCore	PhotoDetails/Processing	: Equatable
+NopeCore	PhotoDetails/Processing	: Hashable
 NopeCore	PhotoDetails/Processing	: Sendable
 NopeCore	PhotoDetails/Processing	: SendableMetatype
 NopeCore	PhotoDetails/Processing	enum Processing
 NopeCore	PhotoDetails/Processing/byDevice	case byDevice
-NopeCore	PhotoDetails/Processing/developed(_:)	case developed(DevelopedLook)
+NopeCore	PhotoDetails/Processing/developed	case developed
+NopeCore	PhotoDetails/Processing/developedWithToneCurve	case developedWithToneCurve
 NopeCore	PhotoDetails/Processing/none	case none
 NopeCore	PhotoDetails/RAWCompression	: Equatable
 NopeCore	PhotoDetails/RAWCompression	: Sendable
@@ -3840,8 +3962,8 @@ NopeCore	PhotoDetails/writtenReceipts	var writtenReceipts: [ItemReceipt] { get }
 NopeCore	PhotoDeveloping	: Sendable
 NopeCore	PhotoDeveloping	: SendableMetatype
 NopeCore	PhotoDeveloping	protocol PhotoDeveloping : Sendable
-NopeCore	PhotoDeveloping/develop(_:to:look:metadata:)	func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
-NopeCore	PhotoDeveloping/develop(_:to:look:options:metadata:)	func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, options: DevelopedFileOptions, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
+NopeCore	PhotoDeveloping/develop(_:to:metadata:)	func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
+NopeCore	PhotoDeveloping/develop(_:to:options:metadata:)	func develop(_ raw: PhotoFile, to format: PhotoFormat, options: DevelopedFileOptions, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
 NopeCore	PhotoDimensions	: Decodable
 NopeCore	PhotoDimensions	: Encodable
 NopeCore	PhotoDimensions	: Equatable
@@ -3857,13 +3979,15 @@ NopeCore	PhotoFile	: Equatable
 NopeCore	PhotoFile	: Sendable
 NopeCore	PhotoFile	: SendableMetatype
 NopeCore	PhotoFile	struct PhotoFile
+NopeCore	PhotoFile/applying(_:)	func applying(_ style: AppliedPictureStyle) -> PhotoFile
 NopeCore	PhotoFile/contentCredentials	let contentCredentials: ContentCredentialsSummary?
 NopeCore	PhotoFile/data	let data: Data
 NopeCore	PhotoFile/format	let format: PhotoFormat
-NopeCore	PhotoFile/init(format:data:isProcessedByDevice:isProcessedByChoice:mayMergeFrames:contentCredentials:)	init(format: PhotoFormat, data: Data, isProcessedByDevice: Bool = false, isProcessedByChoice: Bool = false, mayMergeFrames: Bool = false, contentCredentials: ContentCredentialsSummary? = nil)
+NopeCore	PhotoFile/init(format:data:isProcessedByDevice:isProcessedByChoice:mayMergeFrames:contentCredentials:pictureStyle:)	init(format: PhotoFormat, data: Data, isProcessedByDevice: Bool = false, isProcessedByChoice: Bool = false, mayMergeFrames: Bool = false, contentCredentials: ContentCredentialsSummary? = nil, pictureStyle: AppliedPictureStyle? = nil)
 NopeCore	PhotoFile/isProcessedByChoice	let isProcessedByChoice: Bool
 NopeCore	PhotoFile/isProcessedByDevice	let isProcessedByDevice: Bool
 NopeCore	PhotoFile/mayMergeFrames	let mayMergeFrames: Bool
+NopeCore	PhotoFile/pictureStyle	let pictureStyle: AppliedPictureStyle?
 NopeCore	PhotoFormat	: CaseIterable
 NopeCore	PhotoFormat	: Decodable
 NopeCore	PhotoFormat	: Encodable
@@ -3927,13 +4051,15 @@ NopeCore	PhotoSaver	: SendableMetatype
 NopeCore	PhotoSaver	struct PhotoSaver
 NopeCore	PhotoSaver/appVersion	let appVersion: String
 NopeCore	PhotoSaver/dngPreview	let dngPreview: DNGPreviewOptions
-NopeCore	PhotoSaver/init(developer:signer:reader:library:appVersion:softwareName:thumbnailer:previewer:now:makesPreviews:shareStaging:copyImageDataCheck:metadataPolicy:metadataText:dngPreview:viewer:)	init(developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading, library: any PhotoLibrary, appVersion: String, softwareName: String, thumbnailer: (any PhotoThumbnailing)? = nil, previewer: (any PhotoPreviewing)? = nil, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true, shareStaging: (any SharedFileStaging)? = nil, copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool = ShareWithoutDetails.imageDataMatches, metadataPolicy: MetadataPolicy, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits)
+NopeCore	PhotoSaver/init(developer:signer:reader:library:appVersion:softwareName:thumbnailer:previewer:now:makesPreviews:shareStaging:copyImageDataCheck:metadataPolicy:metadataText:dngPreview:viewer:pictureStyleOptions:)	init(developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading, library: any PhotoLibrary, appVersion: String, softwareName: String, thumbnailer: (any PhotoThumbnailing)? = nil, previewer: (any PhotoPreviewing)? = nil, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true, shareStaging: (any SharedFileStaging)? = nil, copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool = ShareWithoutDetails.imageDataMatches, metadataPolicy: MetadataPolicy, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits, pictureStyleOptions: PictureStyleRenderingOptions? = nil)
 NopeCore	PhotoSaver/makesPreviews	let makesPreviews: Bool
 NopeCore	PhotoSaver/metadataPolicy	let metadataPolicy: MetadataPolicy
 NopeCore	PhotoSaver/metadataText	let metadataText: MetadataTextOptions
+NopeCore	PhotoSaver/pictureStyleOptions	let pictureStyleOptions: PictureStyleRenderingOptions?
 NopeCore	PhotoSaver/plan(for:)	func plan(for settings: MetadataSettings) -> MetadataPlan
 NopeCore	PhotoSaver/save(_:settings:captureDuration:distortionCorrection:)	func save(_ photo: CapturedPhoto, settings: SaveSettings, captureDuration: Duration? = nil, distortionCorrection: DistortionCorrection? = nil) async throws(CaptureError) -> SavedPhoto
 NopeCore	PhotoSaver/shareStaging	let shareStaging: (any SharedFileStaging)?
+NopeCore	PhotoSaver/signposted(by:)	func signposted(by signposter: any SaveSignposting) -> PhotoSaver
 NopeCore	PhotoSaver/softwareName	let softwareName: String
 NopeCore	PhotoSaver/viewer	let viewer: ViewerLimits
 NopeCore	PhotoShortcut	: Equatable
@@ -4014,6 +4140,184 @@ NopeCore	PhotosOpenStatus/showsMessage(in:)	@MainActor func showsMessage(in plac
 NopeCore	PhotosOpenStatus/showsMessageInPhotoDetails	@MainActor var showsMessageInPhotoDetails: Bool { get }
 NopeCore	PhotosOpenStatus/viewerClosed()	@MainActor func viewerClosed()
 NopeCore	PhotosOpenStatus/viewerOpened()	@MainActor func viewerOpened()
+NopeCore	PictureStyle	: Equatable
+NopeCore	PictureStyle	: Identifiable
+NopeCore	PictureStyle	: Sendable
+NopeCore	PictureStyle	: SendableMetatype
+NopeCore	PictureStyle	struct PictureStyle
+NopeCore	PictureStyle/==(_:_:)	static func == (lhs: PictureStyle, rhs: PictureStyle) -> Bool
+NopeCore	PictureStyle/id	let id: PictureStyleID
+NopeCore	PictureStyle/isEnabled	var isEnabled: Bool { get }
+NopeCore	PictureStyle/name	var name: String { get }
+NopeCore	PictureStyle/table	var table: ColorLookupTable? { get }
+NopeCore	PictureStyleArchiving	: Sendable
+NopeCore	PictureStyleArchiving	: SendableMetatype
+NopeCore	PictureStyleArchiving	protocol PictureStyleArchiving : Sendable
+NopeCore	PictureStyleArchiving/archive(_:to:)	func archive(_ folder: URL, to destination: URL) throws(PictureStyleExportError)
+NopeCore	PictureStyleBackup	enum PictureStyleBackup
+NopeCore	PictureStyleBackup/Settings	: Decodable
+NopeCore	PictureStyleBackup/Settings	: Encodable
+NopeCore	PictureStyleBackup/Settings	: Equatable
+NopeCore	PictureStyleBackup/Settings	: Sendable
+NopeCore	PictureStyleBackup/Settings	: SendableMetatype
+NopeCore	PictureStyleBackup/Settings	struct Settings
+NopeCore	PictureStyleBackup/Settings/Entry	: Decodable
+NopeCore	PictureStyleBackup/Settings/Entry	: Encodable
+NopeCore	PictureStyleBackup/Settings/Entry	: Equatable
+NopeCore	PictureStyleBackup/Settings/Entry	: Sendable
+NopeCore	PictureStyleBackup/Settings/Entry	: SendableMetatype
+NopeCore	PictureStyleBackup/Settings/Entry	struct Entry
+NopeCore	PictureStyleBackup/Settings/Entry/enabled	var enabled: Bool
+NopeCore	PictureStyleBackup/Settings/Entry/file	var file: String
+NopeCore	PictureStyleBackup/Settings/Entry/init(name:file:enabled:)	init(name: String, file: String, enabled: Bool)
+NopeCore	PictureStyleBackup/Settings/Entry/name	var name: String
+NopeCore	PictureStyleBackup/Settings/init(version:styles:)	init(version: Int, styles: [Entry])
+NopeCore	PictureStyleBackup/Settings/styles	var styles: [Entry]
+NopeCore	PictureStyleBackup/Settings/version	var version: Int
+NopeCore	PictureStyleBackup/archiveName	static let archiveName: String
+NopeCore	PictureStyleBackup/encodingVersion	static let encodingVersion: Int
+NopeCore	PictureStyleBackup/files(of:)	static func files(of library: PictureStyleLibrary) -> [PictureStyleFile]
+NopeCore	PictureStyleBackup/isSettingsFile(_:)	static func isSettingsFile(_ fileName: String) -> Bool
+NopeCore	PictureStyleBackup/makeArchive(of:in:archiver:)	static func makeArchive(of library: PictureStyleLibrary, in staging: URL, archiver: any PictureStyleArchiving) throws(PictureStyleExportError) -> URL
+NopeCore	PictureStyleBackup/makeArchiveInBackground(of:in:archiver:)	static func makeArchiveInBackground(of library: PictureStyleLibrary, in staging: URL, archiver: any PictureStyleArchiving) async -> URL?
+NopeCore	PictureStyleBackup/maximumSettingsFileSize	static let maximumSettingsFileSize: Int
+NopeCore	PictureStyleBackup/removeStaging(_:)	static func removeStaging(_ staging: URL)
+NopeCore	PictureStyleBackup/settings(from:)	static func settings(from data: Data) -> Settings?
+NopeCore	PictureStyleBackup/settingsFileName	static let settingsFileName: String
+NopeCore	PictureStyleExportError	: Equatable
+NopeCore	PictureStyleExportError	: Error
+NopeCore	PictureStyleExportError	: Hashable
+NopeCore	PictureStyleExportError	: Sendable
+NopeCore	PictureStyleExportError	: SendableMetatype
+NopeCore	PictureStyleExportError	enum PictureStyleExportError
+NopeCore	PictureStyleExportError/failed	case failed
+NopeCore	PictureStyleFile	: Equatable
+NopeCore	PictureStyleFile	: Sendable
+NopeCore	PictureStyleFile	: SendableMetatype
+NopeCore	PictureStyleFile	struct PictureStyleFile
+NopeCore	PictureStyleFile/data	var data: Data
+NopeCore	PictureStyleFile/fileName	var fileName: String
+NopeCore	PictureStyleFile/init(fileName:data:)	init(fileName: String, data: Data)
+NopeCore	PictureStyleFileStore	: PictureStyleStoring
+NopeCore	PictureStyleFileStore	: Sendable
+NopeCore	PictureStyleFileStore	: SendableMetatype
+NopeCore	PictureStyleFileStore	struct PictureStyleFileStore
+NopeCore	PictureStyleFileStore/folder	let folder: URL
+NopeCore	PictureStyleFileStore/init(folder:recoveredName:)	init(folder: URL, recoveredName: String = "Style")
+NopeCore	PictureStyleFileStore/isReadable	var isReadable: Bool { get }
+NopeCore	PictureStyleFileStore/load()	func load() -> [PictureStyle]
+NopeCore	PictureStyleFileStore/maximumIndexSize	static let maximumIndexSize: Int
+NopeCore	PictureStyleFileStore/recoveredName	let recoveredName: String
+NopeCore	PictureStyleFileStore/save(_:)	func save(_ styles: [PictureStyle]) throws(PictureStyleStoreError)
+NopeCore	PictureStyleID	: Decodable
+NopeCore	PictureStyleID	: Encodable
+NopeCore	PictureStyleID	: Equatable
+NopeCore	PictureStyleID	: Hashable
+NopeCore	PictureStyleID	: RawRepresentable
+NopeCore	PictureStyleID	: Sendable
+NopeCore	PictureStyleID	: SendableMetatype
+NopeCore	PictureStyleID	struct PictureStyleID
+NopeCore	PictureStyleID/init(rawValue:)	init(rawValue: UUID)
+NopeCore	PictureStyleID/random()	static func random() -> PictureStyleID
+NopeCore	PictureStyleID/rawValue	let rawValue: UUID
+NopeCore	PictureStyleImportItem	: Equatable
+NopeCore	PictureStyleImportItem	: Sendable
+NopeCore	PictureStyleImportItem	: SendableMetatype
+NopeCore	PictureStyleImportItem	enum PictureStyleImportItem
+NopeCore	PictureStyleImportItem/added(_:)	case added(PictureStyleID)
+NopeCore	PictureStyleImportItem/refused(fileName:reason:)	case refused(fileName: String, reason: PictureStyleRefusal)
+NopeCore	PictureStyleImportItem/refusedSettings	case refusedSettings
+NopeCore	PictureStyleImportItem/restoredSettings	case restoredSettings
+NopeCore	PictureStyleImportResult	: Equatable
+NopeCore	PictureStyleImportResult	: Sendable
+NopeCore	PictureStyleImportResult	: SendableMetatype
+NopeCore	PictureStyleImportResult	enum PictureStyleImportResult
+NopeCore	PictureStyleImportResult/finished(_:)	case finished([PictureStyleImportItem])
+NopeCore	PictureStyleImportResult/notEnoughRoom(selected:room:)	case notEnoughRoom(selected: Int, room: Int)
+NopeCore	PictureStyleLibrary	: Equatable
+NopeCore	PictureStyleLibrary	: Sendable
+NopeCore	PictureStyleLibrary	: SendableMetatype
+NopeCore	PictureStyleLibrary	struct PictureStyleLibrary
+NopeCore	PictureStyleLibrary/ReadFile	: Sendable
+NopeCore	PictureStyleLibrary/ReadFile	: SendableMetatype
+NopeCore	PictureStyleLibrary/ReadFile	struct ReadFile
+NopeCore	PictureStyleLibrary/add(_:newID:)	mutating func add(_ files: [ReadFile], newID: () -> PictureStyleID) -> PictureStyleImportResult
+NopeCore	PictureStyleLibrary/capacity	let capacity: Int
+NopeCore	PictureStyleLibrary/cubeFileCount(_:)	static func cubeFileCount(_ fileNames: [String]) -> Int
+NopeCore	PictureStyleLibrary/delete(_:)	mutating func delete(_ id: PictureStyleID)
+NopeCore	PictureStyleLibrary/enabledStyles	var enabledStyles: [PictureStyle] { get }
+NopeCore	PictureStyleLibrary/importFiles(_:newID:)	mutating func importFiles(_ files: [PictureStyleFile], newID: () -> PictureStyleID = PictureStyleID.random) -> PictureStyleImportResult
+NopeCore	PictureStyleLibrary/init(styles:capacity:)	init(styles: [PictureStyle] = [], capacity: Int)
+NopeCore	PictureStyleLibrary/move(_:to:)	mutating func move(_ id: PictureStyleID, to index: Int)
+NopeCore	PictureStyleLibrary/read(_:)	static func read(_ file: PictureStyleFile) -> ReadFile
+NopeCore	PictureStyleLibrary/rename(_:to:)	@discardableResult mutating func rename(_ id: PictureStyleID, to name: String) -> Bool
+NopeCore	PictureStyleLibrary/room	var room: Int { get }
+NopeCore	PictureStyleLibrary/setEnabled(_:_:)	mutating func setEnabled(_ id: PictureStyleID, _ isEnabled: Bool)
+NopeCore	PictureStyleLibrary/setEnabledStyles(_:)	@discardableResult mutating func setEnabledStyles(_ ids: Set<PictureStyleID>) -> Bool
+NopeCore	PictureStyleLibrary/step(_:from:)	func step(_ direction: PictureStyleStep, from current: PictureStyleID?) -> PictureStyleID?
+NopeCore	PictureStyleLibrary/style(_:)	func style(_ id: PictureStyleID) -> PictureStyle?
+NopeCore	PictureStyleLibrary/styles	var styles: [PictureStyle] { get }
+NopeCore	PictureStyleName	enum PictureStyleName
+NopeCore	PictureStyleName/cleaned(_:)	static func cleaned(_ raw: String) -> String?
+NopeCore	PictureStyleName/cleaned(fileName:)	static func cleaned(fileName: String) -> String?
+NopeCore	PictureStyleName/cubeExtension	static let cubeExtension: String
+NopeCore	PictureStyleName/isCubeFileName(_:)	static func isCubeFileName(_ fileName: String) -> Bool
+NopeCore	PictureStyleName/maximumByteCount	static let maximumByteCount: Int
+NopeCore	PictureStyleName/maximumLength	static let maximumLength: Int
+NopeCore	PictureStyleName/maximumMarksPerCharacter	static let maximumMarksPerCharacter: Int
+NopeCore	PictureStyleRefusal	: Equatable
+NopeCore	PictureStyleRefusal	: Hashable
+NopeCore	PictureStyleRefusal	: Sendable
+NopeCore	PictureStyleRefusal	: SendableMetatype
+NopeCore	PictureStyleRefusal	enum PictureStyleRefusal
+NopeCore	PictureStyleRefusal/malformed	case malformed
+NopeCore	PictureStyleRefusal/notCubeFile	case notCubeFile
+NopeCore	PictureStyleRefusal/tooLarge	case tooLarge
+NopeCore	PictureStyleRefusal/unsupportedTableSize	case unsupportedTableSize
+NopeCore	PictureStyleRenderingOptions	: Equatable
+NopeCore	PictureStyleRenderingOptions	: Sendable
+NopeCore	PictureStyleRenderingOptions	: SendableMetatype
+NopeCore	PictureStyleRenderingOptions	struct PictureStyleRenderingOptions
+NopeCore	PictureStyleRenderingOptions/init(tableSpace:)	init(tableSpace: ColorTableSpace)
+NopeCore	PictureStyleRenderingOptions/tableSpace	var tableSpace: ColorTableSpace
+NopeCore	PictureStyleStep	: Equatable
+NopeCore	PictureStyleStep	: Hashable
+NopeCore	PictureStyleStep	: Sendable
+NopeCore	PictureStyleStep	: SendableMetatype
+NopeCore	PictureStyleStep	enum PictureStyleStep
+NopeCore	PictureStyleStep/next	case next
+NopeCore	PictureStyleStep/previous	case previous
+NopeCore	PictureStyleStoreError	: Equatable
+NopeCore	PictureStyleStoreError	: Error
+NopeCore	PictureStyleStoreError	: Hashable
+NopeCore	PictureStyleStoreError	: Sendable
+NopeCore	PictureStyleStoreError	: SendableMetatype
+NopeCore	PictureStyleStoreError	enum PictureStyleStoreError
+NopeCore	PictureStyleStoreError/writeFailed	case writeFailed
+NopeCore	PictureStyleStoring	: Sendable
+NopeCore	PictureStyleStoring	: SendableMetatype
+NopeCore	PictureStyleStoring	protocol PictureStyleStoring : Sendable
+NopeCore	PictureStyleStoring/isReadable	var isReadable: Bool { get }
+NopeCore	PictureStyleStoring/load()	func load() -> [PictureStyle]
+NopeCore	PictureStyleStoring/save(_:)	func save(_ styles: [PictureStyle]) throws(PictureStyleStoreError)
+NopeCore	PictureStyles	: Copyable
+NopeCore	PictureStyles	: Escapable
+NopeCore	PictureStyles	: Observable
+NopeCore	PictureStyles	: Sendable
+NopeCore	PictureStyles	@MainActor final class PictureStyles
+NopeCore	PictureStyles/delete(_:)	@MainActor func delete(_ id: PictureStyleID)
+NopeCore	PictureStyles/importFiles(_:newID:)	@MainActor func importFiles(_ files: [PictureStyleFile], newID: () -> PictureStyleID = PictureStyleID.random) -> PictureStyleImportResult
+NopeCore	PictureStyles/importFiles(named:read:newID:)	@MainActor func importFiles(named fileNames: [String], read: @escaping @Sendable (_ index: Int, _ limit: Int) -> PictureStyleFile, newID: () -> PictureStyleID = PictureStyleID.random) async -> PictureStyleImportResult
+NopeCore	PictureStyles/init(store:capacity:)	@MainActor init(store: any PictureStyleStoring, capacity: Int)
+NopeCore	PictureStyles/isImporting	@MainActor var isImporting: Bool { get set }
+NopeCore	PictureStyles/isLoaded	@MainActor var isLoaded: Bool { get set }
+NopeCore	PictureStyles/lastSaveFailed	@MainActor var lastSaveFailed: Bool { get set }
+NopeCore	PictureStyles/library	@MainActor var library: PictureStyleLibrary { get set }
+NopeCore	PictureStyles/move(_:to:)	@MainActor func move(_ id: PictureStyleID, to index: Int)
+NopeCore	PictureStyles/reloadIfNeeded()	@MainActor func reloadIfNeeded()
+NopeCore	PictureStyles/rename(_:to:)	@discardableResult @MainActor func rename(_ id: PictureStyleID, to name: String) -> Bool
+NopeCore	PictureStyles/setEnabled(_:_:)	@MainActor func setEnabled(_ id: PictureStyleID, _ isEnabled: Bool)
+NopeCore	PictureStyles/setEnabledStyles(_:)	@MainActor func setEnabledStyles(_ ids: Set<PictureStyleID>)
 NopeCore	PinchAction	: CaseIterable
 NopeCore	PinchAction	: Decodable
 NopeCore	PinchAction	: Encodable
@@ -4064,6 +4368,7 @@ NopeCore	PresetNotice/cameraNotReady	case cameraNotReady
 NopeCore	PresetNotice/cameraValuesAdjusted	case cameraValuesAdjusted
 NopeCore	PresetNotice/lensUnavailable	case lensUnavailable
 NopeCore	PresetNotice/locationNotAllowed	case locationNotAllowed
+NopeCore	PresetNotice/pictureStyleUnavailable	case pictureStyleUnavailable
 NopeCore	PresetNotice/unreadable	case unreadable
 NopeCore	PreviewRate	: Equatable
 NopeCore	PreviewRate	: Hashable
@@ -4146,14 +4451,6 @@ NopeCore	ProcessingFeature/geometricDistortionCorrection	case geometricDistortio
 NopeCore	ProcessingFeature/qualityPrioritization	case qualityPrioritization
 NopeCore	ProcessingFeature/responsiveCapture	case responsiveCapture
 NopeCore	ProcessingFeature/zeroShutterLag	case zeroShutterLag
-NopeCore	ProfileName	: Equatable
-NopeCore	ProfileName	: Sendable
-NopeCore	ProfileName	: SendableMetatype
-NopeCore	ProfileName	struct ProfileName
-NopeCore	ProfileName/dngBytes	var dngBytes: [UInt8] { get }
-NopeCore	ProfileName/init(_:)	init(_ text: String) throws(LookInputError)
-NopeCore	ProfileName/maximumByteCount	static let maximumByteCount: Int
-NopeCore	ProfileName/text	let text: String
 NopeCore	RAWClipping	: Equatable
 NopeCore	RAWClipping	: Sendable
 NopeCore	RAWClipping	: SendableMetatype
@@ -4218,7 +4515,8 @@ NopeCore	RememberedDrive	: Sendable
 NopeCore	RememberedDrive	: SendableMetatype
 NopeCore	RememberedDrive	struct RememberedDrive
 NopeCore	RememberedDrive/burstSpeed	var burstSpeed: BurstSpeed
-NopeCore	RememberedDrive/init(timerDelay:burstSpeed:startsOnTimer:)	init(timerDelay: SelfTimerDelay = .threeSeconds, burstSpeed: BurstSpeed = .fast, startsOnTimer: Bool = false)
+NopeCore	RememberedDrive/init(timerDelay:burstSpeed:startsOnTimer:interval:)	init(timerDelay: SelfTimerDelay = .threeSeconds, burstSpeed: BurstSpeed = .fast, startsOnTimer: Bool = false, interval: IntervalSettings? = nil)
+NopeCore	RememberedDrive/interval	var interval: IntervalSettings?
 NopeCore	RememberedDrive/startsOnTimer	var startsOnTimer: Bool
 NopeCore	RememberedDrive/timerDelay	var timerDelay: SelfTimerDelay
 NopeCore	SaveFailureCount	: Equatable
@@ -4250,7 +4548,8 @@ NopeCore	SaveSettings	: Equatable
 NopeCore	SaveSettings	: Sendable
 NopeCore	SaveSettings	: SendableMetatype
 NopeCore	SaveSettings	struct SaveSettings
-NopeCore	SaveSettings/developedLook	var developedLook: DevelopedLook
+NopeCore	SaveSettings/alsoSaveUnmodified	var alsoSaveUnmodified: Bool { get set }
+NopeCore	SaveSettings/chosenPictureStyle	var chosenPictureStyle: PictureStyleID?
 NopeCore	SaveSettings/fileOptions	var fileOptions: DevelopedFileOptions { get set }
 NopeCore	SaveSettings/formats	var formats: Set<PhotoFormat> { get }
 NopeCore	SaveSettings/init()	init()
@@ -4258,10 +4557,32 @@ NopeCore	SaveSettings/metadata	var metadata: MetadataSettings
 NopeCore	SaveSettings/mirrorsFrontCamera	var mirrorsFrontCamera: Bool { get set }
 NopeCore	SaveSettings/neutralFileNames	var neutralFileNames: Bool
 NopeCore	SaveSettings/offersRAWPairingChoice	var offersRAWPairingChoice: Bool { get }
+NopeCore	SaveSettings/pictureStyle	var pictureStyle: PictureStyle?
 NopeCore	SaveSettings/rawPairing	var rawPairing: RAWPairing { get set }
 NopeCore	SaveSettings/setFormat(_:isSelected:)	@discardableResult mutating func setFormat(_ format: PhotoFormat, isSelected: Bool) -> Bool
+NopeCore	SaveSettings/showsPictureStyleName	var showsPictureStyleName: Bool { get set }
 NopeCore	SaveSettings/showsSteadyHint	var showsSteadyHint: Bool
+NopeCore	SaveSettings/toneCurveWithStyles	var toneCurveWithStyles: Bool { get set }
 NopeCore	SaveSettings/whenSharing	var whenSharing: WhenSharing
+NopeCore	SaveSignpostInterval	: Sendable
+NopeCore	SaveSignpostInterval	: SendableMetatype
+NopeCore	SaveSignpostInterval	struct SaveSignpostInterval
+NopeCore	SaveSignpostInterval/end()	func end()
+NopeCore	SaveSignpostInterval/init(ending:)	init(ending: @escaping @Sendable () -> Void)
+NopeCore	SaveSignpostStage	: CaseIterable
+NopeCore	SaveSignpostStage	: Equatable
+NopeCore	SaveSignpostStage	: Hashable
+NopeCore	SaveSignpostStage	: RawRepresentable
+NopeCore	SaveSignpostStage	: Sendable
+NopeCore	SaveSignpostStage	: SendableMetatype
+NopeCore	SaveSignpostStage	enum SaveSignpostStage
+NopeCore	SaveSignpostStage/readBack	case readBack
+NopeCore	SaveSignpostStage/save	case save
+NopeCore	SaveSignpostStage/sign	case sign
+NopeCore	SaveSignposting	: Sendable
+NopeCore	SaveSignposting	: SendableMetatype
+NopeCore	SaveSignposting	protocol SaveSignposting : Sendable
+NopeCore	SaveSignposting/begin(_:)	func begin(_ stage: SaveSignpostStage) -> SaveSignpostInterval
 NopeCore	SaveTimings	: Equatable
 NopeCore	SaveTimings	: Sendable
 NopeCore	SaveTimings	: SendableMetatype
@@ -4314,6 +4635,7 @@ NopeCore	SeriesScreenKeeper	: Sendable
 NopeCore	SeriesScreenKeeper	@MainActor final class SeriesScreenKeeper
 NopeCore	SeriesScreenKeeper/brighten()	@MainActor func brighten()
 NopeCore	SeriesScreenKeeper/dimmedBrightness	@MainActor let dimmedBrightness: Double
+NopeCore	SeriesScreenKeeper/idleHold	@MainActor var idleHold: KeepScreenOnIdleHold { get set }
 NopeCore	SeriesScreenKeeper/init(screen:dimmedBrightness:rule:now:sleep:)	@MainActor init(screen: any ScreenControlling, dimmedBrightness: Double, rule: KeepScreenOnRule = .standard, now: @escaping @MainActor () -> ContinuousClock.Instant = { ContinuousClock.now }, sleep: @escaping @Sendable (ContinuousClock.Instant) async throws -> Void = { try await Task.sleep(until: $0, clock: .continuous) })
 NopeCore	SeriesScreenKeeper/isDimmed	@MainActor var isDimmed: Bool { get set }
 NopeCore	SeriesScreenKeeper/isKeepingAwake	@MainActor var isKeepingAwake: Bool { get set }
@@ -4327,6 +4649,7 @@ NopeCore	SessionPhoto	struct SessionPhoto
 NopeCore	SessionPhoto/holdsFiles	var holdsFiles: Bool { get }
 NopeCore	SessionPhoto/id	let id: Int
 NopeCore	SessionPhoto/init(id:photo:lens:takenAt:preview:previewWasReleased:)	init(id: Int, photo: SavedPhoto, lens: Lens?, takenAt: Date, preview: PhotoPreview?, previewWasReleased: Bool = false)
+NopeCore	SessionPhoto/isReleased	var isReleased: Bool { get }
 NopeCore	SessionPhoto/lens	let lens: Lens?
 NopeCore	SessionPhoto/photo	let photo: SavedPhoto
 NopeCore	SessionPhoto/photoLongestSide	var photoLongestSide: Int? { get }
@@ -4373,11 +4696,12 @@ NopeCore	SettingsPreset	: Sendable
 NopeCore	SettingsPreset	: SendableMetatype
 NopeCore	SettingsPreset	struct SettingsPreset
 NopeCore	SettingsPreset/camera	let camera: CameraSetup
+NopeCore	SettingsPreset/enabledPictureStyles	let enabledPictureStyles: [PictureStyleID]?
 NopeCore	SettingsPreset/encodingVersion	static let encodingVersion: Int
 NopeCore	SettingsPreset/factorySettings	static var factorySettings: NopeSettingsSnapshot { get }
 NopeCore	SettingsPreset/id	let id: UUID
 NopeCore	SettingsPreset/init(from:)	init(from decoder: any Decoder) throws
-NopeCore	SettingsPreset/init(id:name:settings:camera:)	init(id: UUID = UUID(), name: String, settings: NopeSettingsSnapshot, camera: CameraSetup)
+NopeCore	SettingsPreset/init(id:name:settings:camera:enabledPictureStyles:)	init(id: UUID = UUID(), name: String, settings: NopeSettingsSnapshot, camera: CameraSetup, enabledPictureStyles: [PictureStyleID]? = nil)
 NopeCore	SettingsPreset/name	var name: String { get }
 NopeCore	SettingsPreset/settings	let settings: NopeSettingsSnapshot
 NopeCore	SettingsPreset/verbatimName	var verbatimName: LocalizedStringResource { get }
@@ -4391,7 +4715,7 @@ NopeCore	SettingsPresets/apply(_:camera:location:keepsPrivacySettings:)	@discard
 NopeCore	SettingsPresets/canUndo	@MainActor var canUndo: Bool { get }
 NopeCore	SettingsPresets/delete(_:)	@MainActor func delete(_ id: UUID)
 NopeCore	SettingsPresets/handlesManualControlsChange(to:)	@MainActor func handlesManualControlsChange(to isOn: Bool) -> Bool
-NopeCore	SettingsPresets/init(settings:)	@MainActor init(settings: NopeSettings)
+NopeCore	SettingsPresets/init(settings:pictureStyles:)	@MainActor init(settings: NopeSettings, pictureStyles: PictureStyles? = nil)
 NopeCore	SettingsPresets/isApplying	@MainActor var isApplying: Bool { get set }
 NopeCore	SettingsPresets/lastResult	@MainActor var lastResult: PresetApplyResult? { get set }
 NopeCore	SettingsPresets/maximumNameLength	@MainActor var maximumNameLength: Int { get }
@@ -4771,6 +5095,12 @@ NopeCore	SystemBarsRule/Screen/cameraAccess	case cameraAccess
 NopeCore	SystemBarsRule/Screen/viewer	case viewer
 NopeCore	SystemBarsRule/bars(on:isCleanView:isNightMode:)	static func bars(on screen: Screen, isCleanView: Bool, isNightMode: Bool) -> Bars
 NopeCore	SystemBarsRule/screen(for:)	static func screen(for state: CameraState) -> Screen
+NopeCore	SystemFolderArchiver	: PictureStyleArchiving
+NopeCore	SystemFolderArchiver	: Sendable
+NopeCore	SystemFolderArchiver	: SendableMetatype
+NopeCore	SystemFolderArchiver	struct SystemFolderArchiver
+NopeCore	SystemFolderArchiver/archive(_:to:)	func archive(_ folder: URL, to destination: URL) throws(PictureStyleExportError)
+NopeCore	SystemFolderArchiver/init()	init()
 NopeCore	SystemPressureReading	: Equatable
 NopeCore	SystemPressureReading	: Hashable
 NopeCore	SystemPressureReading	: Sendable
@@ -5202,25 +5532,15 @@ NopeDevelop	EncodingSettings	: Equatable
 NopeDevelop	EncodingSettings	: Sendable
 NopeDevelop	EncodingSettings	: SendableMetatype
 NopeDevelop	EncodingSettings	struct EncodingSettings
-NopeDevelop	EncodingSettings/bitsPerChannel	let bitsPerChannel: Int
-NopeDevelop	EncodingSettings/colorSpace	let colorSpace: OutputColorSpace
-NopeDevelop	EncodingSettings/format	let format: PhotoFormat
-NopeDevelop	EncodingSettings/imageDestinationOptions()	func imageDestinationOptions() -> [String : Double]
 NopeDevelop	EncodingSettings/init(format:)	init?(format: PhotoFormat)
 NopeDevelop	EncodingSettings/init(format:options:)	init?(format: PhotoFormat, options: DevelopedFileOptions)
-NopeDevelop	EncodingSettings/lossyCompressionQuality	let lossyCompressionQuality: Double?
-NopeDevelop	EncodingSettings/maximumJPEGQuality	static let maximumJPEGQuality: Double
-NopeDevelop	EncodingSettings/size	let size: OutputSize
-NopeDevelop	EncodingSettings/typeIdentifier	let typeIdentifier: String
 NopeDevelop	ImageIOPreviewer	: PhotoPreviewing
 NopeDevelop	ImageIOPreviewer	: Sendable
 NopeDevelop	ImageIOPreviewer	: SendableMetatype
 NopeDevelop	ImageIOPreviewer	struct ImageIOPreviewer
 NopeDevelop	ImageIOPreviewer/decode(_:maximumPixelSize:)	func decode(_ preview: PhotoPreview, maximumPixelSize: Int?) -> PhotoThumbnail?
 NopeDevelop	ImageIOPreviewer/init(maximumPixelSize:quality:)	init(maximumPixelSize: Int, quality: Double)
-NopeDevelop	ImageIOPreviewer/maximumPixelSize	let maximumPixelSize: Int
 NopeDevelop	ImageIOPreviewer/preview(of:maximumPixelSize:)	func preview(of file: PhotoFile, maximumPixelSize: Int) -> PhotoPreview?
-NopeDevelop	ImageIOPreviewer/quality	let quality: Double
 NopeDevelop	ImageIOReadBack	: MetadataReading
 NopeDevelop	ImageIOReadBack	: Sendable
 NopeDevelop	ImageIOReadBack	: SendableMetatype
@@ -5232,7 +5552,6 @@ NopeDevelop	ImageIOThumbnailer	: Sendable
 NopeDevelop	ImageIOThumbnailer	: SendableMetatype
 NopeDevelop	ImageIOThumbnailer	struct ImageIOThumbnailer
 NopeDevelop	ImageIOThumbnailer/init(maximumPixelSize:)	init(maximumPixelSize: Int)
-NopeDevelop	ImageIOThumbnailer/maximumPixelSize	let maximumPixelSize: Int
 NopeDevelop	ImageIOThumbnailer/thumbnail(of:)	func thumbnail(of file: PhotoFile) -> PhotoThumbnail?
 NopeDevelop	RAWDeveloper	: Copyable
 NopeDevelop	RAWDeveloper	: DNGPreviewing
@@ -5245,8 +5564,8 @@ NopeDevelop	RAWDeveloper	: SendableMetatype
 NopeDevelop	RAWDeveloper	struct RAWDeveloper
 NopeDevelop	RAWDeveloper/addingPreview(to:jpeg:)	func addingPreview(to dng: PhotoFile, jpeg: DNGPreviewOptions.JPEG) -> PhotoFile?
 NopeDevelop	RAWDeveloper/detailFreeCopy(of:plan:)	func detailFreeCopy(of file: PhotoFile, plan: MetadataPlan) -> PhotoFile?
-NopeDevelop	RAWDeveloper/develop(_:to:look:metadata:)	func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
-NopeDevelop	RAWDeveloper/develop(_:to:look:options:metadata:)	func develop(_ raw: PhotoFile, to format: PhotoFormat, look: DevelopedLook, options: DevelopedFileOptions, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
+NopeDevelop	RAWDeveloper/develop(_:to:metadata:)	func develop(_ raw: PhotoFile, to format: PhotoFormat, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
+NopeDevelop	RAWDeveloper/develop(_:to:options:metadata:)	func develop(_ raw: PhotoFile, to format: PhotoFormat, options: DevelopedFileOptions, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
 NopeDevelop	RAWDeveloper/develop(_:to:rendering:options:metadata:)	func develop(_ raw: PhotoFile, to format: PhotoFormat, rendering: CopyRendering, options: DevelopedFileOptions, metadata: MetadataPlan) async throws(CaptureError) -> PhotoFile
 NopeDevelop	RAWDeveloper/init(options:)	init(options: DevelopmentOptions)
 NopeSigning	ClaimGenerator	: Equatable
@@ -5254,8 +5573,6 @@ NopeSigning	ClaimGenerator	: Sendable
 NopeSigning	ClaimGenerator	: SendableMetatype
 NopeSigning	ClaimGenerator	struct ClaimGenerator
 NopeSigning	ClaimGenerator/init(name:version:)	init(name: String, version: String)
-NopeSigning	ClaimGenerator/name	let name: String
-NopeSigning	ClaimGenerator/version	let version: String
 NopeSigning	ContentCredentialsSigner	: PhotoSigning
 NopeSigning	ContentCredentialsSigner	: Sendable
 NopeSigning	ContentCredentialsSigner	: SendableMetatype
@@ -5273,8 +5590,6 @@ NopeSigning	PhotoSigningError	: Hashable
 NopeSigning	PhotoSigningError	: Sendable
 NopeSigning	PhotoSigningError	: SendableMetatype
 NopeSigning	PhotoSigningError	enum PhotoSigningError
-NopeSigning	PhotoSigningError/keyCreationFailed	case keyCreationFailed
-NopeSigning	PhotoSigningError/signingFailed	case signingFailed
 NopeSigning	SecureEnclave/P256/Signing/PrivateKey/certificateKey	var certificateKey: Certificate.PrivateKey { get }
 NopeSigning	SecureEnclave/P256/Signing/PrivateKey/signatureDER(for:)	func signatureDER(for data: Data) throws -> Data
 NopeSigning	SecureEnclaveKeyProvider	: Sendable

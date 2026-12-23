@@ -468,8 +468,7 @@ struct BracketSheet: View {
                     exposureSections
                 }
             }
-            .navigationTitle(BracketText.settings)
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetTitle(BracketText.settings)
             // Done is in the top bar after the "?", as on every sheet (decision 128 (a)).
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -559,7 +558,7 @@ struct BracketSheet: View {
                 Section {
                     startDelayPicker
                 } footer: {
-                    Text("Waits before the first frame, so touching the phone doesn't shake it.", bundle: .module, comment: "Footer under Start Delay in Bracket Settings.")
+                    Text("Waits before the first frame, so touching the phone doesn't shake it.", bundle: .module, comment: "Footer under Start Delay in Bracket Settings. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
                 }
                 if let plan = manual.bracketPlan {
                     Section {

@@ -68,6 +68,12 @@ public struct NopeConfiguration: Equatable, Sendable {
     /// none of its own.
     public var itemsOnWhenCustomizing: Set<MetadataItem>
 
+    /// The optional details that have a switch of their own, outside Remove All Optional
+    /// Details: turning one on leaves the master switch as it is, and the master switch leaves
+    /// it as it is (``MetadataSettings/set(_:isOn:outsideRemoveAll:)``). Whether one starts on is
+    /// in ``factorySettings``. The app's choice; the package has none of its own.
+    public var itemsOutsideRemoveAll: Set<MetadataItem>
+
     /// The RAW decoder's processing for the HEIF and JPEG copies (decision 210): the app passes
     /// the same value to the package's developer (`RAWDeveloper(options:)`).
     public var development: DevelopmentOptions
@@ -113,6 +119,8 @@ public struct NopeConfiguration: Equatable, Sendable {
     ///     as ``CameraSetup/factory``.
     ///   - itemsOnWhenCustomizing: The details that come on when Remove All Optional Details is
     ///     turned off.
+    ///   - itemsOutsideRemoveAll: The details with a switch of their own, outside Remove All
+    ///     Optional Details.
     ///   - development: The copies' processing, such as ``DevelopmentOptions/neutral``.
     ///   - metadataText: The generic camera model's text.
     ///   - dngPreview: The DNG's preview, such as ``DNGPreviewOptions/none``.
@@ -125,6 +133,7 @@ public struct NopeConfiguration: Equatable, Sendable {
         factorySettings: NopeSettingsSnapshot,
         factoryCamera: CameraSetup,
         itemsOnWhenCustomizing: Set<MetadataItem>,
+        itemsOutsideRemoveAll: Set<MetadataItem>,
         development: DevelopmentOptions,
         metadataText: MetadataTextOptions,
         dngPreview: DNGPreviewOptions,
@@ -137,6 +146,7 @@ public struct NopeConfiguration: Equatable, Sendable {
         self.factorySettings = factorySettings
         self.factoryCamera = factoryCamera
         self.itemsOnWhenCustomizing = itemsOnWhenCustomizing
+        self.itemsOutsideRemoveAll = itemsOutsideRemoveAll
         self.development = development
         self.metadataText = metadataText
         self.dngPreview = dngPreview

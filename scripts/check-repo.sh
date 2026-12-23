@@ -137,10 +137,19 @@ if [[ -d Examples/ExampleCamera ]]; then
   rm -rf "$notices_out"
 fi
 
-# Sign-off: every commit in the range BASE..HEAD needs a Signed-off-by trailer.
+# Sign-off: every commit in the range BASE..HEAD needs a Signed-off-by trailer. A commit pushed
+# without one is signed off afterwards by a later commit in the range that has its own
+# Signed-off-by trailer and names it by its full SHA, on a line "Signs-off-commit: <sha>", so a
+# shared branch's history isn't rewritten.
 if [[ -n "${BASE_SHA:-}" && -n "${HEAD_SHA:-}" ]]; then
+  signed_off() { git show -s --format=%B "$1" | grep -q "^Signed-off-by: "; }
   while read -r sha; do
-    if ! git show -s --format=%B "$sha" | grep -q "^Signed-off-by: "; then
+    signed_off "$sha" && continue
+    remedied=0
+    while read -r later; do
+      if signed_off "$later"; then remedied=1; break; fi
+    done < <(git rev-list --ancestry-path --grep="^Signs-off-commit: $sha\$" "$sha..$HEAD_SHA")
+    if [[ $remedied == 0 ]]; then
       echo "commit $sha has no Signed-off-by trailer"; fail=1
     fi
   done < <(git rev-list "$BASE_SHA..$HEAD_SHA")

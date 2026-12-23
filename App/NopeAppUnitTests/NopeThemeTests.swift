@@ -18,8 +18,10 @@ struct NopeThemeTests {
     // MARK: The provided themes
 
     @Test func theProvidedThemesAreTheDecidedOnesInOrder() {
+        // Standard and White, then each theme beside its dark version (1.2.0, decision 193).
         #expect(NopeTheme.provided.map(\.identifier) == [
-            .standard, .hotPink, .green, .red, .blue, .orange, .purpleAndYellow, .white, .gray,
+            .standard, .white, .hotPink, .darkHotPink, .green, .darkGreen, .red, .darkRed, .blue, .darkBlue, .orange,
+            .darkOrange, .purpleAndYellow, .darkPurpleAndYellow, .gray, .darkGray,
         ])
         #expect(NopeTheme.Identifier.allCases.count == NopeTheme.provided.count + 1)
         #expect(NopeTheme.provided(.custom) == nil)
@@ -33,6 +35,10 @@ struct NopeThemeTests {
         (NopeTheme.standard, "#000000", "#FFFFFF"), (.hotPink, "#FF69B4", "#000000"), (.green, "#46552C", "#FFFFFF"),
         (.red, "#A3120F", "#FFFFFF"), (.blue, "#0B3C8C", "#FFFFFF"), (.orange, "#FF8A1F", "#000000"),
         (.purpleAndYellow, "#3F2378", "#FFD60A"), (.white, "#FFFFFF", "#1C1C1E"), (.gray, "#4A4A4A", "#FFFFFF"),
+        // The dark themes (issue #257; docs/design/release-1.2.md, 9.1).
+        (.darkHotPink, "#33051E", "#FFFFFF"), (.darkGreen, "#141A0A", "#FFFFFF"), (.darkRed, "#2E0504", "#FFFFFF"),
+        (.darkBlue, "#031330", "#FFFFFF"), (.darkOrange, "#331A02", "#FFFFFF"),
+        (.darkPurpleAndYellow, "#150A2B", "#FFD60A"), (.darkGray, "#1A1A1A", "#FFFFFF"),
     ])
     func theProvidedColors(theme: NopeTheme, background: String, foreground: String) {
         #expect(theme.background.description == background)
@@ -80,6 +86,11 @@ struct NopeThemeTests {
         (.blue, 10.30, 13.84, 16.38, 5.76, 5.09), (.orange, 8.91, 11.41, 13.54, 5.29, 4.86),
         (.purpleAndYellow, 8.63, 10.89, 12.26, 5.43, 4.59), (.white, 17.01, 13.63, 11.25, 5.60, 4.62),
         (.gray, 8.86, 12.45, 15.33, 5.24, 4.62),
+        // The dark themes: plan 1.2.0-developer-base.md, 5.10.
+        (.darkHotPink, 17.78, 13.59, 9.99, 6.67, 4.90), (.darkGreen, 17.77, 12.99, 9.42, 6.49, 4.71),
+        (.darkRed, 18.43, 14.18, 10.42, 6.88, 5.06), (.darkBlue, 18.43, 13.77, 10.12, 6.76, 4.97),
+        (.darkOrange, 16.29, 11.83, 8.63, 6.18, 4.51), (.darkPurpleAndYellow, 13.40, 10.96, 8.53, 5.89, 4.58),
+        (.darkGray, 17.40, 12.63, 9.15, 6.37, 4.61),
     ])
     func theRatiosOfTheDesign(
         theme: NopeTheme, onBackground: Double, onRows: Double, onButtons: Double, secondary: Double,
@@ -162,6 +173,30 @@ struct NopeThemeTests {
         #expect(!NopeTheme.blue.prefersLightAppearance)
     }
 
+    /// The dark themes (issue #257; plan 1.2.0-developer-base.md, 5.10): each is between 1.11:1
+    /// and 1.29:1 against black (decision 195); none has room to step away from its text, so
+    /// rows, fills and panels step toward it, as Standard's do, and rows stand 1.22:1 to 1.38:1
+    /// from the background. Dark Purple's rows, mixed toward yellow, are the muted `#2F2027`.
+    @Test(arguments: [
+        (NopeTheme.darkHotPink, "#492037"), (.darkGreen, "#2E3325"), (.darkRed, "#452020"), (.darkBlue, "#1F2D47"),
+        (.darkOrange, "#49331E"), (.darkPurpleAndYellow, "#2F2027"), (.darkGray, "#333333"),
+    ])
+    func darkThemesStepTowardTheirText(theme: NopeTheme, row: String) {
+        let black = theme.background.contrast(with: .black)
+        #expect(black >= 1.11 && black <= 1.29, "\(theme.identifier): \(black) against black")
+        let away = theme.background.mixed(toward: .black, by: NopeThemePalette.rowStepAway)
+        #expect(away.contrast(with: theme.background) < NopeThemePalette.minimumStep)
+        let palette = theme.palette
+        #expect(palette.row.description == row, "\(theme.identifier)")
+        #expect(palette.row == theme.background.mixed(toward: theme.foreground, by: NopeThemePalette.rowStepToward))
+        #expect(palette.controlFill == theme.background.mixed(toward: theme.foreground, by: NopeThemePalette.fillStepToward))
+        #expect(palette.panel == theme.background.mixed(toward: theme.foreground, by: NopeThemePalette.panelStepToward))
+        let step = palette.row.contrast(with: theme.background)
+        #expect(step >= 1.22 && step <= 1.38, "\(theme.identifier): rows at \(step)")
+        #expect(!theme.prefersLightAppearance)
+        #expect(theme.accent == nil)
+    }
+
     @Test func secondaryTextIsRaisedUntilItKeepsItsContrast() {
         // Red needs 0.71 of the way to white for 4.5:1 on its rows; the others keep 0.69.
         let red = NopeTheme.red
@@ -173,6 +208,10 @@ struct NopeThemeTests {
         for (theme, share) in [
             (NopeTheme.green, 0.71), (.white, 0.73), (.purpleAndYellow, 0.75), (.standard, 0.69), (.hotPink, 0.69),
             (.blue, 0.69), (.orange, 0.69), (.gray, 0.69),
+            // The dark themes: Dark Orange and Dark Purple are raised for the backing over the
+            // picture.
+            (.darkHotPink, 0.69), (.darkGreen, 0.69), (.darkRed, 0.69), (.darkBlue, 0.69), (.darkOrange, 0.70),
+            (.darkPurpleAndYellow, 0.72), (.darkGray, 0.69),
         ] {
             let palette = theme.palette
             #expect(palette.labelSecondary == theme.background.mixed(toward: theme.foreground, by: share))
@@ -308,6 +347,10 @@ struct NopeThemeTests {
         (.blue, "#093070", "#7490BD", "#9DB1D1"), (.orange, "#FFA14C", "#804510", "#59300B"),
         (.purpleAndYellow, "#331C60", "#9F7C41", "#C29D2D"), (.white, "#EDEDED", "#808081", "#656566"),
         (.gray, "#3B3B3B", "#9B9B9B", "#BCBCBC"),
+        (.darkHotPink, "#431930", "#8D7381", "#A7949E"), (.darkGreen, "#272C1E", "#7B7F76", "#9A9D96"),
+        (.darkRed, "#3F1918", "#8A7372", "#A39191"), (.darkBlue, "#172640", "#727B8B", "#9097A4"),
+        (.darkOrange, "#432C16", "#918376", "#ABA197"), (.darkPurpleAndYellow, "#281A28", "#886E1B", "#A88B16"),
+        (.darkGray, "#2C2C2C", "#7F7F7F", "#9D9D9D"),
     ])
     func theDisabledColorsOfTheDesign(theme: NopeTheme, fill: String, label: String, highContrast: String) {
         let palette = theme.palette
@@ -325,6 +368,11 @@ struct NopeThemeTests {
         (.orange, [3.21, 4.11, 3.77], [4.81, 6.16, 5.64]),
         (.purpleAndYellow, [3.15, 3.98, 3.68], [4.73, 5.97, 5.53]),
         (.white, [3.95, 3.16, 3.37], [5.82, 4.67, 4.97]), (.gray, [3.19, 4.48, 4.03], [4.67, 6.56, 5.90]),
+        (.darkHotPink, [4.15, 3.17, 3.45], [6.24, 4.77, 5.19]), (.darkGreen, [4.35, 3.18, 3.51], [6.46, 4.72, 5.21]),
+        (.darkRed, [4.19, 3.23, 3.50], [6.16, 4.74, 5.15]), (.darkBlue, [4.32, 3.23, 3.55], [6.27, 4.69, 5.15]),
+        (.darkOrange, [4.43, 3.22, 3.55], [6.42, 4.66, 5.14]),
+        (.darkPurpleAndYellow, [3.87, 3.16, 3.38], [5.74, 4.69, 5.02]),
+        (.darkGray, [4.35, 3.16, 3.49], [6.42, 4.66, 5.15]),
     ])
     func theDisabledRatiosOfTheDesign(theme: NopeTheme, normal: [Double], increased: [Double]) {
         let palette = theme.palette

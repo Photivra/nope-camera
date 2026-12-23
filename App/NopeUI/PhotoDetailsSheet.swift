@@ -136,8 +136,7 @@ struct PhotoDetailsSheet: View {
                     withAnimation(reduceMotion ? nil : NopeMotion.panel) { proxy.scrollTo(Self.openInPhotosRow, anchor: .bottom) }
                 }
             }
-            .navigationTitle(Text("What's in This Photo", bundle: .module, comment: "Title of the sheet that lists the facts read back from the photo the app just saved: files, exposure, signature, details kept and removed."))
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetTitle(Text("What's in This Photo", bundle: .module, comment: "Title of the sheet that lists the facts read back from the photo the app just saved: files, exposure, signature, details kept and removed."))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     DoneButton { dismiss() }
@@ -314,13 +313,11 @@ struct PhotoDetailsSections: View {
     static func processingText(_ processing: PhotoDetails.Processing) -> String {
         switch processing {
         case .none:
-            String(localized: "The RAW sensor data as the camera delivered it. Photivra Nope Camera didn't develop it.", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of the RAW (DNG) file: Photivra Nope Camera didn't develop or change it. Must not claim more than the English: it doesn't say the phone did nothing.")
-        case .developed(.standard):
-            String(localized: "Developed by Photivra Nope Camera from the RAW, Standard look", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of a HEIF or JPEG file: the app developed it from the RAW with the Standard look (one overall tone curve).")
-        case .developed(.flat):
-            String(localized: "Developed by Photivra Nope Camera from the RAW, Flat look", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of a HEIF or JPEG file: the app developed it from the RAW with the Flat look (no contrast curve).")
+            String(localized: "The RAW sensor data as the camera delivered it. Photivra Nope Camera didn't develop it.", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of the RAW (DNG) file: the app didn't develop or change it. Must not claim more than the English: it doesn't say the phone did nothing.")
+        case .developed, .developedWithToneCurve:
+            String(localized: "Developed by Photivra Nope Camera from the RAW", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of a HEIF or JPEG file: the app developed it from the RAW (issue #353). Approved by the maintainer, 2026-12-21.")
         case .byDevice:
-            String(localized: "Processed by the phone's camera: this lens can't save RAW", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of the fallback file of a lens without RAW: the phone's camera processed it.")
+            String(localized: "Processed by the phone's camera: this lens can't save RAW", table: "Honesty", bundle: .module, comment: "In the photo details, the processing of the fallback file of a lens without RAW: the phone's camera processed it. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
         }
     }
 
@@ -374,6 +371,10 @@ struct DetailRow: View {
                     note.map { $0.font(.footnote).multilineTextAlignment(.trailing) }
                 }
                 .foregroundStyle(CameraStyle.secondaryText)
+                // A value or note squeezed beside the title wraps onto more lines instead of
+                // being cut to one: the audit found "Not in the files" cut, right to left, on a
+                // Pro Max Simulator (iOS 27.2).
+                .fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: NopeSpace.xxs) {
                 title

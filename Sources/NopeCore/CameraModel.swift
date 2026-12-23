@@ -138,7 +138,16 @@ public final class CameraModel {
 
     /// The formats and metadata choices used for the next photo. A Settings screen changes them
     /// through ``SaveSettings`` and ``MetadataSettings``, whose methods hold the rules.
-    public var saveSettings = SaveSettings()
+    public var saveSettings = SaveSettings() {
+        didSet { resolvePictureStyle() }
+    }
+
+    /// The person's picture styles (plan group PS). The interface sets it from its
+    /// ``PictureStyles`` whenever the library changes; the chosen style's table then reaches the
+    /// next photo through ``SaveSettings/pictureStyle``. Empty, with no room, until it is set.
+    public var pictureStyles = PictureStyleLibrary(capacity: 0) {
+        didSet { resolvePictureStyle() }
+    }
 
     /// Whether Shutter Sound is on (``NopeSettings/shutterSound``), read when each photo is
     /// requested, so a change applies from the next photo (issue #128).
@@ -324,6 +333,17 @@ public final class CameraModel {
     /// (``CameraIntent/setAssistiveTechnologyRunning(_:)``). While it is `true` the camera never
     /// pauses for being idle (plan 1.1.0, decision 73).
     public internal(set) var isAssistiveTechnologyRunning = false
+
+    /// What Keep Screen On asks of the idle pause, as the interface last said
+    /// (``CameraIntent/setKeepScreenOnHold(_:)``, issue #260): while it holds the camera live
+    /// the idle pause waits, and once it releases it the camera pauses with the dimmed screen.
+    public internal(set) var keepScreenOnHold = KeepScreenOnIdleHold.none
+
+    /// Whether Keep Screen On released the camera after holding it live and the camera hasn't
+    /// paused yet (``applyIdleRules()``): the moment the screen dims. Cleared by the pause, by
+    /// any activity and by a new hold, so a release left over from before a resume never pauses
+    /// the camera again.
+    @ObservationIgnored var pausesForKeepScreenOn = false
 
     /// Whether the Light Meter page is open, as the interface last said
     /// (``CameraIntent/setLightMeterOpen(_:)``). The camera never pauses for being idle then.
@@ -602,7 +622,7 @@ public final class CameraModel {
             await pressShutter()
         case .manual(let intent):
             if case .startInterval = intent, intervalBlocker != nil { return }
-            await manual.handle(intent) { [weak self] in await self?.takeIntervalPhoto() ?? .failed }
+            await manual.handle(intent, capture: intervalCapture)
             await manualControlsDidChange(after: intent)
             bracketDidChange(after: intent)
         case .setCleanView(let isOn):
@@ -630,6 +650,7 @@ public final class CameraModel {
             if !isInForeground {
                 isViewerOpen = false
                 sessionPhotos.releasePreviews()
+                clearReleasedPhotos()
                 pendingPhoto?.preview = nil
                 saveQueue.dropPreviews()
                 // A shutter held down as the app left may never report coming up (issue #101).
@@ -637,6 +658,8 @@ public final class CameraModel {
             }
         case .dismissFailure:
             dropNotSavedPhoto()
+        case .clearReleasedPhotos:
+            clearReleasedPhotos()
         case .releasePhotoPreviews:
             sessionPhotos.releasePreviews()
             // Fewer photos wait to be saved while memory is low (decision 10).
@@ -647,6 +670,10 @@ public final class CameraModel {
             await resumeFromIdlePause(by: .touch)
         case .setAssistiveTechnologyRunning(let isRunning):
             isAssistiveTechnologyRunning = isRunning
+        case .setKeepScreenOnHold(let hold):
+            // Only the change from holding to released is the screen dimming now.
+            pausesForKeepScreenOn = keepScreenOnHold == .holdsLive && hold == .released
+            keepScreenOnHold = hold
         case .setLightMeterOpen(let isOpen):
             isLightMeterOpen = isOpen
             await manual.setLightMeterOpen(isOpen)
@@ -766,6 +793,8 @@ public final class CameraModel {
             await manual.setFastShutter(choice)
         case .dismissCloseUpSuggestion:
             manual.dismissCloseUpSuggestion()
+        case .dismissSteadyHint:
+            manual.dismissSteadyHint()
         case .setMagnifier(let isOn):
             isMagnifying = isOn
         }
@@ -1252,6 +1281,32 @@ public final class CameraModel {
             if let number = pendingPhoto?.number, saveQueue.contains(number: number) { return }
             pendingPhoto = nil
         }
+    }
+
+    /// Drops the records of photos the app no longer holds (``CameraIntent/clearReleasedPhotos``;
+    /// issue #327, decision 214), and those photos from ``lastPressPhotos``, so Last Photo is
+    /// empty until the next photo. While a photo or a series is being taken or saved
+    /// (``photoSizeChangeBlocker``), the press's photos keep their records and
+    /// ``lastPressPhotos`` is left as it is: the press's result (Last Photo, Shortcuts, the Apple
+    /// Watch) is read from it when the press ends.
+    func clearReleasedPhotos() {
+        let dropped = sessionPhotos.dropReleasedRecords(keeping: photosKeptByClearing)
+        guard photoSizeChangeBlocker == nil, !dropped.isEmpty else { return }
+        lastPressPhotos.removeAll { dropped.contains($0) }
+    }
+
+    /// The photos whose records ``clearReleasedPhotos()`` keeps whatever they hold: the press's
+    /// photos while a photo or a series is being taken or saved, otherwise none.
+    private var photosKeptByClearing: [SavedPhoto] {
+        photoSizeChangeBlocker != nil ? lastPressPhotos : []
+    }
+
+    /// Whether ``CameraIntent/clearReleasedPhotos`` would drop a record now: a photo the app no
+    /// longer holds (``SessionPhoto/isReleased``) that isn't part of a press still being taken or
+    /// saved. An interface offers its Clear action only then (issue #327).
+    public var canClearReleasedPhotos: Bool {
+        let kept = photosKeptByClearing
+        return sessionPhotos.photos.contains { $0.isReleased && !kept.contains($0.photo) }
     }
 
     /// Adds a saved photo and its preview to ``sessionPhotos``, and the photo to

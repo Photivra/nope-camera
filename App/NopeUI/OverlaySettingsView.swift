@@ -124,8 +124,7 @@ struct OverlaySettingsView: View {
     }
 
     /// The Settings row's value: "Off"; the names when one or two overlays are on ("Grid,
-    /// Level"); a count from three ("3 On"). Keep Readout in Clean View is part of the readout,
-    /// not an overlay of its own.
+    /// Level"); a count from three ("3 On").
     ///
     /// - Parameter options: The overlay options.
     /// - Returns: The value text.
@@ -139,7 +138,7 @@ struct OverlaySettingsView: View {
         case 2:
             return Text("\(names[0]), \(names[1])", bundle: .module, comment: "Value of the Viewfinder Overlays row in Settings: the names of the two overlays that are on, such as Grid, Level.")
         default:
-            return Text("\(names.count) On", bundle: .module, comment: "Value of the Viewfinder Overlays row in Settings: how many overlays are on, three or more.")
+            return Text("\(names.count) On", bundle: .module, comment: "Value of the Viewfinder Overlays row in Settings when three or more overlays are on: how many. The number is at least 3.")
         }
     }
 
@@ -196,8 +195,8 @@ struct LiveAidToggles: View {
         .settingsRow(.overlaysFocusPeaking)
         Toggle(isOn: Binding(get: { options.showsHistogram }, set: { settings.setShowsHistogram($0) })) {
             SettingLabel(
-                title: Text("Histogram", bundle: .module, comment: "Name of the live brightness histogram shown with the manual controls, and of its switch."),
-                explanation: Text("Shown with the manual controls. It measures the processed live preview, not the RAW.", tableName: "Honesty", bundle: .module, comment: "Explains the Histogram switch. RAW is a file format name. Must not claim more than the English."))
+                title: Text("Histogram", bundle: .module, comment: "Name of the live brightness histogram over the picture, and of its switch."),
+                explanation: Text("Shows the brightness of the processed live preview, not of the RAW.", tableName: "Honesty", bundle: .module, comment: "Explains the Histogram switch. RAW is a file format name. Must not claim more than the English."))
         }
         .settingsRow(.overlaysHistogram)
         Toggle(isOn: Binding(get: { options.showsLiveReadout }, set: { settings.setShowsLiveReadout($0) })) {
@@ -206,14 +205,6 @@ struct LiveAidToggles: View {
                 explanation: Text("The camera's live values, such as shutter, ISO, focus and white balance.", bundle: .module, comment: "Explains the Live Camera Readout switch. ISO is the usual camera abbreviation."))
         }
         .settingsRow(.overlaysLiveReadout)
-        if options.showsLiveReadout {
-            Toggle(isOn: Binding(get: { options.pinsLiveReadout }, set: { settings.setPinsLiveReadout($0) })) {
-                SettingLabel(
-                    title: LiveReadoutText.pinTitle,
-                    explanation: Text("Keeps the readout on screen when the other controls are hidden.", bundle: .module, comment: "Explains the Keep Readout in Clean View switch. Clean view hides every control but the shutter."))
-            }
-            .settingsRow(.overlaysKeepReadout)
-        }
         exposureAidRows(options)
     }
 
@@ -294,31 +285,16 @@ extension QuickControls {
             id: "grid", title: OverlaySettingsView.gridTitle, systemImage: "grid", kind: .menu([off] + styles))
     }
 
-    /// Live camera readout: a menu of Off, On, and On that stays in clean view (issue #52), the
-    /// same choices as the switches in Settings and Manual Tools.
+    /// Live camera readout: a switch for the same value as Settings › Viewfinder Overlays and
+    /// Manual Tools (issue #52). Clean view hides the readout.
     ///
     /// - Parameter context: The model and settings.
     static func liveReadout(_ context: CameraControlContext) -> QuickControlItem? {
         guard context.model.live.isSupported else { return nil }
         let settings = context.settings
-        let options = settings.overlays
-        let choices: [(id: String, title: Text, isOn: Bool, isPinned: Bool)] = [
-            ("off", Text("Off", bundle: .module, comment: "Live readout value: a feature is off."), false, false),
-            ("on", Text("On", bundle: .module, comment: "Live readout value: a feature is on."), true, false),
-            ("pinned", LiveReadoutText.pinTitle, true, true),
-        ]
         return QuickControlItem(
             id: "liveReadout", title: LiveReadoutText.shortTitle, systemImage: "list.bullet.rectangle",
-            kind: .menu(
-                choices.map { choice in
-                    QuickControlItem.Option(
-                        id: choice.id, title: choice.title,
-                        isSelected: options.showsLiveReadout == choice.isOn && (!choice.isOn || options.pinsLiveReadout == choice.isPinned)
-                    ) {
-                        settings.setShowsLiveReadout(choice.isOn)
-                        settings.setPinsLiveReadout(choice.isPinned)
-                    }
-                }))
+            kind: .toggle(isOn: settings.overlays.showsLiveReadout) { settings.setShowsLiveReadout($0) })
     }
 
     /// Focus Peaking: a switch for the same value as Settings › Viewfinder Overlays and Manual Tools

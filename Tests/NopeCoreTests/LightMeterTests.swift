@@ -78,6 +78,29 @@ struct LightMeterTests {
         }
     }
 
+    @Test("The ISO worked out gives back the exposure value, and the sunny 16 rule gives ISO 100")
+    func isoEquation() {
+        // EV 15, f/16, 1/125 s: 100 × 256 ÷ (0.008 × 32,768) = 97.7, ISO 100 within the rounding
+        // of the marked 1/125 s, which stands for 1/128 s.
+        let sunny = LightMeter.iso(forExposureValue: 15, aperture: 16, shutter: 1.0 / 125)
+        #expect(abs(sunny - 97.65625) < 1e-9)
+        #expect(LightMeter.nearest(to: sunny, in: LightMeter.otherCameraISOValues) == 100)
+        for exposure in Self.knownExposures {
+            let iso = LightMeter.iso(
+                forExposureValue: exposure.exposureValue, aperture: exposure.aperture, shutter: exposure.shutter)
+            #expect(abs(log2(iso / exposure.iso)) < Self.markedRounding, "\(exposure)")
+            // The round trip: the ISO worked out, with the same aperture and shutter, is the
+            // scene's exposure value exactly.
+            let back = LightMeter.exposureValue(iso: iso, shutter: exposure.shutter, aperture: exposure.aperture, offset: 0)
+            #expect(abs(back - exposure.exposureValue) < 1e-9, "\(exposure)")
+            // And the two existing rearrangements give back the given aperture and shutter at it.
+            let shutter = LightMeter.shutter(forExposureValue: exposure.exposureValue, iso: iso, aperture: exposure.aperture)
+            let aperture = LightMeter.aperture(forExposureValue: exposure.exposureValue, iso: iso, shutter: exposure.shutter)
+            #expect(abs(shutter / exposure.shutter - 1) < 1e-9, "\(exposure)")
+            #expect(abs(aperture / exposure.aperture - 1) < 1e-9, "\(exposure)")
+        }
+    }
+
     @Test("Rounding to the nearest third of a stop")
     func nearestThird() {
         #expect(LightMeter.nearest(to: 1 / 29.9, in: LightMeter.otherCameraShutterValues) == 1.0 / 30)
@@ -370,7 +393,7 @@ struct LightMeterTests {
         #expect(calculator.choices.aperture == 8)
         #expect(calculator.choices.calculates == .shutter)
         #expect(LightMeterCalculator.session.choices.calculates == .shutter)
-        #expect(LightMeterCalculator.Calculated.allCases == [.shutter, .aperture])
+        #expect(LightMeterCalculator.Calculated.allCases == [.shutter, .aperture, .iso])
     }
 
     @Test("Shutter worked out: the nearest third and the exact value")
@@ -391,6 +414,57 @@ struct LightMeterTests {
         let result = calculator.result(for: 15)
         #expect(abs(result.exact - 16) < 0.3)
         #expect(result.nearestThird == 16)
+    }
+
+    @Test("ISO worked out: the nearest third and the exact value, from the aperture and the shutter")
+    func calculateISO() {
+        let calculator = LightMeterCalculator()
+        calculator.choices.calculates = .iso
+        calculator.choices.aperture = 16
+        calculator.choices.shutter = 1.0 / 125
+        // The given ISO plays no part.
+        calculator.choices.iso = 6400
+        let sunny = calculator.result(for: 15)
+        #expect(abs(sunny.exact - 97.65625) < 1e-9)
+        #expect(sunny.nearestThird == 100)
+        // EV 11.37 at f/8 and 1/125 s: ISO 387, nearest third ISO 400 (the design's figure).
+        calculator.choices.aperture = 8
+        let exposureValue = log2(100 * 64 / (1.0 / 125 * 387))
+        let result = calculator.result(for: exposureValue)
+        #expect(abs(result.exact - 387) < 1e-9)
+        #expect(result.nearestThird == 400)
+    }
+
+    @Test("The ISO's nearest third at each end of 25 to 6400, and the exact value alone outside it")
+    func isoResultsAtTheEnds() {
+        let calculator = LightMeterCalculator()
+        calculator.choices.calculates = .iso
+        calculator.choices.aperture = 8
+        calculator.choices.shutter = 1.0 / 125
+        /// The exposure value at which the ISO worked out is `iso`.
+        func exposureValue(for iso: Double) -> Double {
+            LightMeter.exposureValue(iso: iso, shutter: 1.0 / 125, aperture: 8, offset: 0)
+        }
+        // At the ends, and within a sixth of a stop beyond them, the end is the nearest third.
+        #expect(calculator.result(for: exposureValue(for: 25)).nearestThird == 25)
+        #expect(calculator.result(for: exposureValue(for: 6400)).nearestThird == 6400)
+        #expect(calculator.result(for: exposureValue(for: 25 / pow(2, 0.16))).nearestThird == 25)
+        #expect(calculator.result(for: exposureValue(for: 6400 * pow(2, 0.16))).nearestThird == 6400)
+        // The first third inside each end.
+        #expect(calculator.result(for: exposureValue(for: 31)).nearestThird == 32)
+        #expect(calculator.result(for: exposureValue(for: 5000)).nearestThird == 5000)
+        // More than a sixth of a stop beyond an end: the exact value alone (decision 191 (a)).
+        let low = calculator.result(for: exposureValue(for: 12))
+        #expect(abs(low.exact - 12) < 1e-9)
+        #expect(low.nearestThird == nil)
+        #expect(calculator.result(for: exposureValue(for: 25 / pow(2, 0.18))).nearestThird == nil)
+        let high = calculator.result(for: exposureValue(for: 25_600))
+        #expect(abs(high.exact - 25_600) < 1e-6)
+        #expect(high.nearestThird == nil)
+        #expect(calculator.result(for: exposureValue(for: 6400 * pow(2, 0.18))).nearestThird == nil)
+        let belowOne = calculator.result(for: exposureValue(for: 0.4))
+        #expect(abs(belowOne.exact - 0.4) < 1e-9)
+        #expect(belowOne.nearestThird == nil)
     }
 
     @Test("A result outside 30 s to 1/8000 s or f/1 to f/32 has no nearest third")

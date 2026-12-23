@@ -125,6 +125,14 @@ struct NopeSwitchRowStyle: ToggleStyle {
     }
 }
 
+extension EnvironmentValues {
+    /// Whether a switch the app draws (``NightModeSwitch``), 3 points taller than the system's,
+    /// reaches into its row's inset by as much, so the row is as tall as with the system's
+    /// switch. `false` by default. For rows with swipe buttons: on a taller row the system puts
+    /// their words below the buttons (measured on the iPhone 18 Pro Simulator, iOS 27.2).
+    @Entry var switchReachesIntoRowInset = false
+}
+
 extension VerticalAlignment {
     /// The center of a switch row's first line (``NopeSwitchRowStyle``).
     private enum NopeSwitchLine: AlignmentID {
@@ -156,6 +164,9 @@ struct NopeSwitchRow: View {
     /// Whether night mode is on.
     @Environment(\.isNightMode) private var isNightMode
 
+    /// Whether the drawn switch reaches into the row's inset.
+    @Environment(\.switchReachesIntoRowInset) private var switchReachesIntoRowInset
+
     /// The height of one line of the label's text in the label's font, measured.
     @State private var lineHeight: CGFloat?
 
@@ -164,7 +175,7 @@ struct NopeSwitchRow: View {
 
     /// The system switch's frame on iOS 27, measured (iPhone 18 Pro Max Simulator, iOS 27.2):
     /// the switch's size until it is measured.
-    private static let systemSwitchSize = CGSize(width: 63, height: 28)
+    static let systemSwitchSize = CGSize(width: 63, height: 28)
 
     /// The switch's size: measured, or until then the system switch's or the drawn switch's
     /// frame (``switchControl``).
@@ -173,6 +184,17 @@ struct NopeSwitchRow: View {
             ?? (isDrawnSwitch
                 ? CGSize(width: NightModeSwitch.trackSize.width + NopeSpace.s, height: NightModeSwitch.trackSize.height)
                 : Self.systemSwitchSize)
+    }
+
+    /// The least height of the row's content.
+    ///
+    /// - Parameters:
+    ///   - switchHeight: The switch's height, in points.
+    ///   - reachesIntoInset: Whether the switch reaches into the row's inset.
+    /// - Returns: The switch's height, or no more than the system switch's where the switch
+    ///   reaches into the row's inset, in points.
+    static func minHeight(switchHeight: CGFloat, reachesIntoInset: Bool) -> CGFloat {
+        reachesIntoInset ? min(switchHeight, systemSwitchSize.height) : switchHeight
     }
 
     /// Creates the row.
@@ -204,7 +226,9 @@ struct NopeSwitchRow: View {
                     NopeSwitchRowStyle.switchCenter(lineHeight: lineHeight, labelHeight: dimensions.height)
                 }
                 .padding(.trailing, switchSize.width + (isDrawnSwitch ? 0 : NopeSpace.xs))
-                .frame(minHeight: switchSize.height, alignment: .leading)
+                .frame(
+                    minHeight: Self.minHeight(switchHeight: switchSize.height, reachesIntoInset: switchReachesIntoRowInset),
+                    alignment: .leading)
                 .overlay(alignment: Alignment(horizontal: .trailing, vertical: .nopeSwitchLine)) {
                     switchControl
                         .onGeometryChange(for: CGSize.self, of: \.size) { size in

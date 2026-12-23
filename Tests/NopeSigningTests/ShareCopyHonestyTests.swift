@@ -42,7 +42,6 @@ struct ShareCopyHonestyTests {
         var settings = SaveSettings()
         for format in PhotoFormat.allCases { settings.setFormat(format, isSelected: compatibilityCase.formats.contains(format)) }
         settings.metadata = compatibilityCase.metadata
-        settings.developedLook = compatibilityCase.look
         settings.fileOptions = compatibilityCase.options
         settings.mirrorsFrontCamera = compatibilityCase.mirrored
         let saved = try await saver.save(try CompatibilityRun.capturedPhoto(for: compatibilityCase), settings: settings)

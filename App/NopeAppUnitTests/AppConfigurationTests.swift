@@ -30,17 +30,31 @@ struct AppConfigurationTests {
         #expect(MetadataConfig.policy.fields == MetadataField.catalog)
     }
 
-    /// The seven details of docs/PRIVACY.md's "Default" column; Location stays off.
-    @Test func theDetailsOnWhenCustomizingAre110s() {
-        let seven: Set<MetadataItem> = [
-            .dateAndTime, .cameraMakeAndModel, .lensMakeAndModel, .exactCameraModel, .lensCorrections,
-            .exposureSettings, .appNameAndVersion,
-        ]
-        #expect(NopeConfiguration.app.itemsOnWhenCustomizing == seven)
-        #expect(!NopeConfiguration.app.itemsOnWhenCustomizing.contains(.location))
+    /// Lens Correction Instructions has a switch of its own, outside Remove All Optional
+    /// Details, and starts on (the maintainer's decision of 2026-12-21).
+    @Test func lensCorrectionsAreOutsideTheMasterAndStartOn() {
+        #expect(NopeConfiguration.app.itemsOutsideRemoveAll == [.lensCorrections])
+        let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
+        #expect(settings.metadata.removesAllOptionalDetails && settings.metadata.isOn(.lensCorrections))
+        settings.setRemovesAllOptionalDetails(false)
+        settings.setRemovesAllOptionalDetails(true)
+        #expect(settings.metadata.isOn(.lensCorrections))
+        settings.setMetadataItem(.lensCorrections, isIncluded: false)
+        #expect(settings.metadata.removesAllOptionalDetails && !settings.metadata.isOn(.lensCorrections))
+        settings.setMetadataItem(.lensCorrections, isIncluded: true)
+        #expect(settings.metadata.removesAllOptionalDetails)
+        #expect(settings.itemsOutsideRemoveAll == [.lensCorrections])
+    }
+
+    /// No detail comes on when the master is turned off: the person turns on each one
+    /// (the maintainer's decision of 2026-12-21). Only Lens Correction Instructions, which has a
+    /// switch of its own, is on, as it was before.
+    @Test func noDetailComesOnWhenCustomizing() {
+        #expect(NopeConfiguration.app.itemsOnWhenCustomizing.isEmpty)
         let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
         settings.setRemovesAllOptionalDetails(false)
-        #expect(settings.metadata.enabledItems == seven)
+        #expect(settings.metadata.isCustom)
+        #expect(settings.metadata.enabledItems == [.lensCorrections])
     }
 
     // MARK: - Factory settings
@@ -48,13 +62,15 @@ struct AppConfigurationTests {
     /// Every setting's factory value, written out.
     @Test func everyFactoryValueIs110s() {
         let values = FactorySettingsConfig.values
-        #expect(values.save == SaveSettings())
+        var save = SaveSettings()
+        save.metadata.set(.lensCorrections, isOn: true, outsideRemoveAll: [.lensCorrections])
+        #expect(values.save == save)
+        #expect(values.save.metadata.removesAllOptionalDetails && values.save.metadata.isOn(.lensCorrections))
         #expect(values.save.formats == [.raw])
         #expect(values.save.metadata.removesAllOptionalDetails)
-        #expect(values.save.metadata.enabledItems.isEmpty)
+        #expect(values.save.metadata.enabledItems == [.lensCorrections])
         #expect(!values.save.metadata.signsPhotos)
         #expect(values.save.metadata.ownerName.isEmpty && values.save.metadata.copyrightNotice.isEmpty)
-        #expect(values.save.developedLook == .standard)
         #expect(!values.showsManualControls)
         #expect(!values.startsInCleanView)
         #expect(values.lastPhotoOpens == .photos)
@@ -62,6 +78,7 @@ struct AppConfigurationTests {
         #expect(!values.overlays.isAnyOn)
         #expect(values.overlays.gridStyle == .thirds && values.overlays.zebraLevel == .clipping)
         #expect(values.fastShutter == .handheld)
+        #expect(values.interval == nil)
         #expect(values.flashMode == .off)
         #expect(values.torchLevel == 0.25)
         #expect(!values.isNightModeOn)
@@ -84,6 +101,7 @@ struct AppConfigurationTests {
         #expect(values.whenSharing == .asSaved)
         #expect(!values.neutralFileNames)
         #expect(values.showsProcessedMarker)
+        #expect(values.showsNoRAWOnLensButtons)
         // Distortion Correction is off (decision 211, item A7, as decided by the maintainer on
         // 2026-12-19): processed photos are asked for as before the setting existed.
         #expect(!values.correctsDistortion)
@@ -93,7 +111,8 @@ struct AppConfigurationTests {
     }
 
     /// A fresh install reads every setting as the package's built-in values gave 1.1.0, and the
-    /// appearance as 1.1.0's Standard; nothing is written to the store.
+    /// appearance as 1.1.0's Standard, but Lens Correction Instructions is on (the maintainer's
+    /// decision of 2026-12-21); nothing is written to the store.
     @Test func aFreshInstallReadsAs110() {
         let store = InMemorySettingsStore()
         let app = NopeSettings(store: store, configuration: .app)
@@ -102,6 +121,7 @@ struct AppConfigurationTests {
         let builtIn = NopeSettings(store: InMemorySettingsStore(), configuration: builtInConfiguration)
         var expected = FactorySettings(builtIn)
         expected.appearance = "standard"  // 1.1.0's identifier was never empty: Standard
+        expected.save.metadata.set(.lensCorrections, isOn: true, outsideRemoveAll: [.lensCorrections])
         #expect(FactorySettings(app) == expected)
         #expect(FactorySettings(app) == FactorySettingsConfig.values)
         #expect(app.theme == .standard)
@@ -132,6 +152,8 @@ struct AppConfigurationTests {
         #expect(options.sharpness == 0 && !options.lensCorrection)
         #expect(options.detail == 0 && options.moireReduction == 0)
         #expect(options.localContrast == 0 && options.localToneMapping == 0)
+        // No global tone curve (#353; decision 211, question 2 (a)): the copies are Neutral.
+        #expect(options.toneCurveAmount == 0)
         // No look of the app's own (decision 208): no tone curve, no color table, no DNG profile.
         #expect(options.look == .none)
         #expect(!options.look.changesCopies)
@@ -213,6 +235,7 @@ struct AppConfigurationTests {
         #expect(capture.preferredBayerFormats == [])
         #expect(capture.processedContainer == .heifWhereAvailable)
         #expect(capture.preference == .bayerRAWWhereAvailable)
+        #expect(capture.frontLenses == .uncroppedOnly)
     }
 
     /// With the app's preference a lens with Bayer RAW always captures it, so no photo is ever
@@ -227,6 +250,29 @@ struct AppConfigurationTests {
         for lens in [withRAW, withoutRAW] {
             #expect(!CaptureFormat(for: lens, preference: preference).isProcessedByChoice(on: lens))
         }
+    }
+
+    // MARK: - Picture styles (#362)
+
+    /// A library of 25 styles, tables applied in sRGB, the no-style hint shown, and the styles'
+    /// own folder (plan decisions PS5, PS19, PS22 and PS25).
+    @Test func thePictureStyleOptionsAreThePlans() {
+        #expect(PictureStylesConfig.capacity == 25)
+        #expect(PictureStylesConfig.rendering == PictureStyleRenderingOptions(tableSpace: .sRGB))
+        #expect(PictureStylesConfig.showsNoStyleHint)
+        #expect(PictureStylesConfig.folderName == "Picture Styles")
+    }
+
+    /// No style is chosen, no copy gets the tone curve under a style, no unmodified copy is added
+    /// and no file names a style until the person turns each on (decisions PS4, PS8, PS23, PS24).
+    @Test func everyPictureStyleSettingStartsOff() {
+        let save = FactorySettingsConfig.values.save
+        #expect(save.chosenPictureStyle == nil)
+        #expect(!save.toneCurveWithStyles)
+        #expect(!save.alsoSaveUnmodified)
+        #expect(!save.metadata.namesPictureStyle)
+        // Show Style Name changes no file: the camera names the active style unless turned off.
+        #expect(save.showsPictureStyleName)
     }
 
     // MARK: - Timings and thresholds (decision 211, item A18)

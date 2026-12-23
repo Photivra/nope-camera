@@ -91,6 +91,8 @@ FAKE_RUN="completed success" expect "a run that passed" false "not a finished fa
 FAKE_FAIL_JOBS=1 expect "the jobs can't be read" false "couldn't be read"
 JOBS="scope=success unit-tests-run=failure unit-tests=failure ui-tests_2/6=failure" expect "a failed unit-test job isn't a base" false "the job unit-tests-run failed, and only UI test shards may"
 JOBS="scope=success ui-tests_1/6=cancelled" expect "a canceled job isn't a base" false "the job ui-tests 1/6 is cancelled"
+JOBS="scope=success ui-tests_hot_iPhone_18_Pro_1=success ui-tests-watch_1/2=failure ui-tests-watch=failure" expect "a hot release run isn't a base" false "it was a hot release run"
+JOBS="ui-tests_hot_iPhone_18_Pro_1=skipped ui-tests_2/6=failure" FAKE_NO_ARTIFACT=1 expect "a skipped hot job doesn't matter" false "has no artifact test-results-ui-tests-2"
 JOBS="scope=success docs=failure" expect "no UI shard failed" false "the job docs failed"
 JOBS="scope=success ui-tests=failure" expect "only a reporting job failed" false "no UI shard failed"
 JOBS="ui-tests-ipad_3/5=failure ui-tests-watch_1/1=failure ui-tests-watch_1/1_(second_runner)=failure ui-tests-ipad=failure" \

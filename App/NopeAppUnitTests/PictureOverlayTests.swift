@@ -20,6 +20,33 @@ struct PictureOverlayTests {
         #expect(order.last?.isEmpty == true)
     }
 
+    @Test func movedOverlaysAreNeverInTheAidsRow() {
+        let order = AidsArrangement.removalOrder(shown: .all, showsLegend: true, moved: [.histogram, .falseColorLegend])
+        #expect(order == [
+            AidsArrangement(parts: [.readout, .zebraLine], showsLegend: false),
+            AidsArrangement(parts: [.zebraLine], showsLegend: false),
+            AidsArrangement(parts: [], showsLegend: false),
+        ])
+        let readoutMoved = AidsArrangement.removalOrder(shown: .all, showsLegend: true, moved: [.liveReadout])
+        #expect(readoutMoved.first == AidsArrangement(parts: [.histogram, .zebraLine], showsLegend: true))
+    }
+
+    @Test func theReadoutLeavesTheRowsPaddingAndAMovedOverlaysMargins() {
+        #expect(PictureOverlay<EmptyView, EmptyView, EmptyView, EmptyView>.readoutRoom(inWidth: 402) == 377)
+        #expect(PictureOverlay<EmptyView, EmptyView, EmptyView, EmptyView>.readoutRoom(inWidth: 10) == 0)
+    }
+
+    /// A room measured before the space shrank doesn't let the aids be wider or taller than the
+    /// space now (Q open, the iPhone turned on its side).
+    @Test func theAidsRoomIsNoLargerThanTheSpaceNow() {
+        typealias Overlay = PictureOverlay<EmptyView, EmptyView, EmptyView, EmptyView>
+        let upright = CGSize(width: 208, height: 402)
+        #expect(Overlay.currentRoom(measured: CGSize(width: 520, height: 282), in: upright) == CGSize(width: 192, height: 282))
+        #expect(Overlay.currentRoom(measured: CGSize(width: 192, height: 500), in: upright) == CGSize(width: 192, height: 386))
+        #expect(Overlay.currentRoom(measured: CGSize(width: 100, height: 100), in: .zero) == .zero)
+        #expect(Overlay.currentRoom(measured: nil, in: upright) == nil)
+    }
+
     @Test func arrangementsThatRepeatAreLeftOut() {
         let order = AidsArrangement.removalOrder(shown: [.histogram], showsLegend: false)
         #expect(order == [AidsArrangement(parts: [.histogram], showsLegend: false), AidsArrangement(parts: [], showsLegend: false)])

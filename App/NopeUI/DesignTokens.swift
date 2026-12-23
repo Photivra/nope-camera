@@ -70,10 +70,19 @@ enum NopeSpace {
     /// below.
     static let lensLines: CGFloat = 2
 
+    /// 4 points: the least space between the "No RAW" text's frame, or the struck "RAW" that
+    /// stands for it, and the lens item's outline on each side (issue #266; docs/design/release-1.2.md,
+    /// section 2.1). Upright the two-line item grows from 36 to about 39 points to keep it, inside
+    /// the 44-point row.
+    static let noRAWInset: CGFloat = 4
+
     /// The spacings named for one use, each equal to or derived from the scale, that aren't rows
     /// of the scale's table in docs/design/tokens.md: they are listed under the table there.
     static var additional: [(name: String, value: CGFloat)] {
-        [("rowLines", rowLines), ("rowTitleToValue", rowTitleToValue), ("panelMargin", panelMargin), ("lensLines", lensLines)]
+        [
+            ("rowLines", rowLines), ("rowTitleToValue", rowTitleToValue), ("panelMargin", panelMargin), ("lensLines", lensLines),
+            ("noRAWInset", noRAWInset),
+        ]
     }
 }
 
@@ -689,6 +698,20 @@ enum NopeColor {
     /// 0.3.0 audit reported for small text. Not in tokens.md (design-system.html, `--fill`).
     static var controlFillNight: Color { Color(white: 0.08) }
 
+    /// A 20% gray, shown as `#330000` under the night multiply: the fill of the buttons a swipe on
+    /// a row uncovers (``NopeSwipeButton``), which lie on the black page, where
+    /// ``controlFillNight`` is hardly seen. The night red is 4.6:1 on it. Not in tokens.md.
+    static var swipeFillNight: Color { Color(white: 0.2) }
+
+    /// The system red: the fill of a Delete under a swiped row that asks first
+    /// (``NopeSwipeButton``), the same color as the system gives a destructive one. Not in tokens.md.
+    static var swipeFillDelete: Color { Color.red }
+
+    /// A gray (`#6C6C70`): the fill of Rename under a swiped row in the light appearance
+    /// (``NopeSwipeButton``). White is 5.2:1 on it; on the system's own light gray it was 1.68:1.
+    /// Not in tokens.md.
+    static var swipeFillLight: Color { Color(.sRGB, red: 0x6C / 255, green: 0x6C / 255, blue: 0x70 / 255) }
+
     /// Black (`#000000`): night mode's background, behind and inside the Night Mode search field
     /// (docs/design/night-search-field.md), which stays black under the red multiply. Not in
     /// tokens.md.
@@ -789,6 +812,7 @@ enum NopeColor {
     static var additional: [(name: String, color: Color)] {
         [
             ("nightOutlineUnderMultiply", nightOutlineUnderMultiply), ("controlFillNight", controlFillNight),
+            ("swipeFillNight", swipeFillNight), ("swipeFillDelete", swipeFillDelete), ("swipeFillLight", swipeFillLight),
             ("selectedLabel", selectedLabel), ("selectedLabelSecondary", selectedLabelSecondary),
             ("nightBackground", nightBackground), ("hairline", hairline), ("nightInk", nightInk),
             ("nightInkDark", nightInkDark), ("nightTrackUnderMultiply", nightTrackUnderMultiply),
@@ -874,6 +898,8 @@ enum NopeMaterial: CaseIterable, Sendable {
 
     /// The opacity of the panel over the live picture for a theme (issue #250; decision 138):
     /// 80% with Standard, 88% with Blue and White, 90% with the other provided themes and Custom.
+    /// The dark themes of 1.2.0 (issue #257) follow the same rule: 84% with Dark Pink, Dark Red
+    /// and Dark Blue, 86% with Dark Green, Dark Orange and Dark Gray, 90% with Dark Purple.
     ///
     /// Chosen from the secondary text color of each theme, drawn on the panel at this opacity over
     /// a white and over a black scene: the lowest value in steps of 2 at which it keeps 4.5:1
@@ -889,8 +915,10 @@ enum NopeMaterial: CaseIterable, Sendable {
     static func backingDimming(for theme: NopeTheme.Identifier) -> Double {
         switch theme {
         case .standard: 0.8
+        case .darkHotPink, .darkRed, .darkBlue: 0.84
+        case .darkGreen, .darkOrange, .darkGray: 0.86
         case .blue, .white: 0.88
-        case .hotPink, .green, .red, .orange, .purpleAndYellow, .gray, .custom: 0.9
+        case .hotPink, .green, .red, .orange, .purpleAndYellow, .darkPurpleAndYellow, .gray, .custom: 0.9
         }
     }
 
@@ -1159,12 +1187,6 @@ enum NopeMotion {
     static func select(reduceMotion: Bool) -> Animation? {
         reduceMotion ? nil : select
     }
-
-    /// How long a single photo or bracket must last before the lens controls are drawn dimmed:
-    /// 0.5 seconds (docs/design/lens-while-busy.md, "When the dimming is drawn"). They are
-    /// disabled at once; a photo that ends sooner draws nothing, so a normal photo doesn't make
-    /// the lens row blink.
-    static let busyDimDelay: Duration = .milliseconds(500)
 
     /// How long the focus square and Lock stay after a tap before they fade: 3 seconds
     /// (docs/design/device-feedback-1.0.md, section 5). Provisional until device check F1, which

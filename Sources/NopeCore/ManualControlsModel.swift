@@ -195,6 +195,14 @@ public final class ManualControlsModel {
     /// Whether the person dismissed the close-up suggestion on this lens.
     var closeUpDismissed = false
 
+    /// Whether the person closed "Hold it steady or use a tripod." while it was wanted
+    /// (``AutoControlIntent/dismissSteadyHint``). Cleared once ``showsSteadyHint`` turns `false`,
+    /// that is, once the shutter is fast enough again or the readings start over (issue #258,
+    /// decision 170 (a)), so the hint returns the next time the shutter is too slow to hold.
+    /// ``CameraModel/showsSteadyHint`` reads it; ``showsSteadyHint`` itself still says what the
+    /// camera finds.
+    var steadyHintDismissed = false
+
     /// Whether the readings were turned on.
     var readingsStarted = false
 

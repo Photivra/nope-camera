@@ -73,7 +73,7 @@ final class OverlayUITests: XCTestCase {
             // In the scrolling layout the shutter row is pinned over the bottom of the scroll
             // view; an element partly under it is measured against the shutter row.
             if let visibleBottom, let element, element.frame.maxY > visibleBottom { continue }
-            if isMeasuredGridStyleFinding(issue) || isMeasuredKeepReadoutFinding(issue) { continue }
+            if isMeasuredGridStyleFinding(issue) { continue }
             XCTFail(issue.failureDescription, file: file, line: line)
         }
     }
@@ -92,30 +92,6 @@ final class OverlayUITests: XCTestCase {
             let element = issue.currentElement
         else { return false }
         return element.identifier == "settings.overlays.gridStyle" && element.label == "Grid Style"
-    }
-
-    /// The Keep Readout in Clean View row's two texts, measured growing at every text size by
-    /// `testKeepReadoutTextGrowsAtEveryTextSize`.
-    private static let keepReadoutTexts = [
-        "Keep Readout in Clean View", "Keeps the readout on screen when the other controls are hidden.",
-    ]
-
-    /// Whether an issue is a Dynamic Type finding ("unsupported" or "partially unsupported") on
-    /// the Keep Readout in Clean View row's title or explanation in
-    /// `testOverlaySettingsAtTheLargestTextSize`. On the iPad Air 11-inch (M4) Simulator (iOS
-    /// 27.2, 2026-12-09) the audit reported it after the two swipes once the Live Aids section
-    /// grew by the zebra and false color rows (issue #207); at the commit before them the audit
-    /// already reported it on the explanation, then below the window, where the finding is
-    /// skipped. `testKeepReadoutTextGrowsAtEveryTextSize` measures both texts growing at every
-    /// size, from 20.5 and 34 points high at Large to 125.5 and 157 at the largest, so the finding
-    /// is taken to be a false one, as for Grid Style (docs/TESTING.md). Only this type, on these
-    /// two texts, in this test; every other finding still fails.
-    @MainActor
-    private func isMeasuredKeepReadoutFinding(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
-        guard name.contains("testOverlaySettingsAtTheLargestTextSize"), issue.auditType == .dynamicType,
-            let element = issue.currentElement
-        else { return false }
-        return element.elementType == .staticText && Self.keepReadoutTexts.contains(element.label)
     }
 
     /// Q, the quick menu that replaced the quick-controls tray (docs/design/BUILD-SPEC.md, 3.6).
@@ -215,8 +191,10 @@ final class OverlayUITests: XCTestCase {
         let histogram = app.otherElements["Histogram"]
         XCTAssertTrue(histogram.appears(timeout: 10))
         XCTAssertEqual(histogram.value as? String, "Highlights and shadows clipped")
-        XCTAssertTrue(app.otherElements["Live Camera Readout"].appears(timeout: 5))
-        XCTAssertTrue(app.staticTexts["1/120 · ISO 100 · f/1.8 · Auto"].exists)
+        let readout = app.otherElements["Live Camera Readout"]
+        XCTAssertTrue(readout.appears(timeout: 5))
+        // One VoiceOver item that speaks every line (owner's decision of 2026-12-21, issue #259).
+        XCTAssertTrue((readout.value as? String)?.contains("1/120 · ISO 100 · f/1.8 · Auto") == true)
         try audit(app)
 
         // Clean view hides both; the guides and peaking would stay.
@@ -226,48 +204,11 @@ final class OverlayUITests: XCTestCase {
         XCTAssertFalse(app.otherElements["Live Camera Readout"].exists)
     }
 
-    /// The readout pinned from Q stays in clean view (issue #52).
     @MainActor
-    func testPinnedReadoutStaysInCleanView() throws {
-        let app = launch("manual", ["-NopeSettings.overlays.showsLiveReadout", "YES"])
-        let readout = app.otherElements["Live Camera Readout"]
-        XCTAssertTrue(readout.appears(timeout: 10))
-        openTray(app)
-        let menu = app.buttons["Readout"]
-        XCTAssertTrue(menu.appears(timeout: 5))
-        menu.tap()
-        let pin = app.buttons["Keep Readout in Clean View"]
-        XCTAssertTrue(pin.appears(timeout: 5))
-        pin.tap()
-        let hide = app.buttons["Hide Controls"]
-        XCTAssertTrue(hide.appears(timeout: 5))
-        hide.tap()
-        XCTAssertTrue(app.buttons["Show Controls"].appears(timeout: 5))
-        // Waited for, not read at once (issue #158): clean view lays the camera out again, and
-        // the new copy of the overlays shows the readout only once its first reading arrives,
-        // which can be after Show Controls appears.
-        XCTAssertTrue(readout.appears(timeout: 10), "the pinned readout stays in clean view")
-        try audit(app)
-        app.terminate()
-
-        // Starting in clean view: the readout shows only when pinned. (UI test launches start
-        // from empty settings, so each launch sets the switches it needs.)
-        let unpinned = launch("manual", ["-NopeSettings.overlays.showsLiveReadout", "YES", "-NopeSettings.startsInCleanView", "YES"])
-        XCTAssertTrue(unpinned.buttons["Show Controls"].appears(timeout: 10))
-        XCTAssertFalse(unpinned.otherElements["Live Camera Readout"].appears(timeout: 3))
-        unpinned.terminate()
-        let pinned = launch("manual", [
-            "-NopeSettings.overlays.showsLiveReadout", "YES", "-NopeSettings.overlays.pinsLiveReadout", "YES",
-            "-NopeSettings.startsInCleanView", "YES",
-        ])
-        XCTAssertTrue(pinned.otherElements["Live Camera Readout"].appears(timeout: 10))
-    }
-
-    @MainActor
-    func testHistogramIsNeverShownInFullAuto() throws {
+    func testHistogramShowsInFullAuto() throws {
         let app = launch("manual", ["-NopeSettings.overlays.showsHistogram", "YES", "-NopeSettings.overlays.showsLiveReadout", "YES"])
         XCTAssertTrue(app.otherElements["Live Camera Readout"].appears(timeout: 10))
-        XCTAssertFalse(app.otherElements["Histogram"].exists)
+        XCTAssertTrue(app.otherElements["Histogram"].appears(timeout: 10))
     }
 
     @MainActor
@@ -323,7 +264,7 @@ final class OverlayUITests: XCTestCase {
         app.buttons["manualRowManualTools"].tap()
         XCTAssertTrue(app.navigationBars["Manual Tools"].waitForExistence(timeout: 10))
         // The form loads rows as they scroll in; the live aids are its last section.
-        for name in ["Focus Peaking", "Histogram", "Live Camera Readout", "Keep Readout in Clean View"] {
+        for name in ["Focus Peaking", "Histogram", "Live Camera Readout"] {
             let toggle = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
             var proSwipes = 0
             while !(toggle.exists && toggle.isHittable) && proSwipes < 8 {
@@ -361,49 +302,6 @@ final class OverlayUITests: XCTestCase {
             .press(
                 forDuration: 0.05, thenDragTo: element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)),
                 withVelocity: .slow, thenHoldForDuration: 0.3)
-    }
-
-    /// Scrolls a list until every one of the texts lies wholly in it, below the navigation bar.
-    ///
-    /// While none of the texts is there yet, the list moves by ``scrollUp(_:)``. Once one is,
-    /// a slow drag that ends held moves the middle of the texts to the middle of the list's
-    /// visible part, so the row can't be stepped over; the search stops when a drag no longer
-    /// moves them. The texts are placed by their frames: a text inside a switch row, which is one
-    /// accessibility element (issue #261), is never hittable by itself, so a search that waited
-    /// for `isHittable` ran to the list's end every time, and at the largest text size the list
-    /// had removed the row by then.
-    ///
-    /// - Parameters:
-    ///   - page: The popover, or the app when Settings is a sheet.
-    ///   - app: The app.
-    ///   - texts: The texts to bring into view together.
-    /// - Returns: Whether every text is wholly in view.
-    @MainActor
-    private func scroll(_ page: XCUIElement, of app: XCUIApplication, untilInView texts: [XCUIElement]) -> Bool {
-        var last: CGRect?
-        for _ in 0..<24 {
-            // The page below its navigation bar, which the popover's list runs under.
-            let pageFrame = page.frame
-            let barBottom = (try? app.navigationBars.firstMatch.snapshot())?.frame.maxY ?? pageFrame.minY
-            let top = min(max(pageFrame.minY, barBottom), pageFrame.maxY)
-            let visible = CGRect(x: pageFrame.minX, y: top, width: pageFrame.width, height: pageFrame.maxY - top)
-            let frames = texts.filter(\.exists).map(\.frame)
-            if frames.count == texts.count, frames.allSatisfy({ visible.contains($0) }) { return true }
-            guard let first = frames.first else {
-                scrollUp(page)
-                continue
-            }
-            let together = frames.dropFirst().reduce(first) { $0.union($1) }
-            // The same place as after the last drag: the list is at its end, or the texts don't fit.
-            if together == last { return false }
-            last = together
-            let shift = max(-0.35, min(0.35, (visible.midY - together.midY) / pageFrame.height))
-            page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-                .press(
-                    forDuration: 0.05, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5 + shift)),
-                    withVelocity: .slow, thenHoldForDuration: 0.3)
-        }
-        return false
     }
 
     /// The "Grid Style" text grows at every text size, the measurement behind the audit's
@@ -452,60 +350,10 @@ final class OverlayUITests: XCTestCase {
         add(attachment)
     }
 
-    /// The Keep Readout in Clean View row's title and explanation grow at every text size, the
-    /// measurement behind `isMeasuredKeepReadoutFinding`: their heights at each size from Large
-    /// to the largest, attached to the result, each taller than the last.
-    @MainActor
-    func testKeepReadoutTextGrowsAtEveryTextSize() throws {
-        let categories = [
-            "L", "XL", "XXL", "XXXL", "AccessibilityM", "AccessibilityL", "AccessibilityXL", "AccessibilityXXL",
-            "AccessibilityXXXL",
-        ]
-        var previous: [String: CGFloat] = [:]
-        var measured: [String] = []
-        for category in categories {
-            // Opened at launch on the page, scrolled to the row (issue #157).
-            let app = launch("manual", [
-                "-NopeSettings.overlays.showsLiveReadout", "YES",
-                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category,
-            ] + NopeAppUITests.settingsPageArguments("settings.overlays", row: "settings.overlays.keepReadout"))
-            XCTAssertTrue(app.navigationBars["Viewfinder Overlays"].appears(timeout: 20), category)
-            let texts = Self.keepReadoutTexts.map { app.staticTexts[$0] }
-            let popover = app.popovers.firstMatch
-            let page: XCUIElement = popover.exists ? popover : app
-            // In view by their frames, not by `isHittable` (docs/TESTING.md, "UI test repairs from
-            // the 1.1.0 Mac proof"): the row is one switch element, and a text inside it isn't
-            // hittable by itself.
-            XCTAssertTrue(scroll(page, of: app, untilInView: texts), "the row's texts aren't in view at \(category)")
-            for (label, text) in zip(Self.keepReadoutTexts, texts) {
-                XCTAssertTrue(text.exists, "\(label) at \(category)")
-                let frame = text.frame
-                measured.append("\(category), \(label): \(frame.width) × \(frame.height)")
-                if let height = previous[label] {
-                    XCTAssertGreaterThan(frame.height, height, "\(label) isn't taller at \(category)")
-                }
-                previous[label] = frame.height
-            }
-            if category == categories.last {
-                let shot = XCTAttachment(screenshot: app.screenshot())
-                shot.name = "Keep Readout in Clean View at the largest text size"
-                shot.lifetime = .keepAlways
-                add(shot)
-            }
-            app.terminate()
-        }
-        let attachment = XCTAttachment(string: measured.joined(separator: "\n"))
-        attachment.name = "Keep Readout in Clean View heights"
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
-
     @MainActor
     func testOverlaySettingsAtTheLargestTextSize() throws {
-        // The readout on, so its Keep Readout in Clean View switch is audited too.
         let app = launch("manual", Self.largestTextSize + [
             "-NopeSettings.overlays.showsGrid", "YES", "-NopeSettings.overlays.gridStyle", "fourByFour",
-            "-NopeSettings.overlays.showsLiveReadout", "YES",
         ])
         openOverlaySettings(app)
         // iPad: Settings is a popover, whose section headers the audit reports as low contrast

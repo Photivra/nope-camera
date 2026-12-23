@@ -51,6 +51,12 @@ public final class SeriesScreenKeeper {
     /// Whether the idle timer is off now.
     public private(set) var isKeepingAwake = false
 
+    /// What Keep Screen On asks of the camera's idle pause now (issue #260,
+    /// ``KeepScreenOnIdleHold``): ``KeepScreenOnIdleHold/none`` during a series and while Keep
+    /// Screen On isn't used. The interface passes each change to the camera
+    /// (``CameraIntent/setKeepScreenOnHold(_:)``).
+    public private(set) var idleHold = KeepScreenOnIdleHold.none
+
     /// Why the screen is kept now.
     private enum Reason {
         /// A series runs.
@@ -152,6 +158,7 @@ public final class SeriesScreenKeeper {
     private func apply() {
         if isSeriesRunning && isInForeground {
             cancelWakeUp()
+            idleHold = .none
             guard reason != .series else { return }
             reason = .series
             setKeepsAwake(true)
@@ -163,7 +170,12 @@ public final class SeriesScreenKeeper {
             reason = nil
             restoreBrightness()
         }
-        let decision = rule.decide(keepScreenOn, lastActivity: reason == .keepScreenOn ? lastActivity : now(), now: now())
+        var conditions = keepScreenOn
+        // A camera that paused while Keep Screen On wasn't in use (the switch turned on later, a
+        // series that just ended) doesn't start it: only the pause it asked for keeps it.
+        if reason != .keepScreenOn { conditions.isCameraPausedWhileIdle = false }
+        let decision = rule.decide(conditions, lastActivity: reason == .keepScreenOn ? lastActivity : now(), now: now())
+        idleHold = decision.idleHold
         guard decision.isUsed else {
             reason = nil
             cancelWakeUp()
