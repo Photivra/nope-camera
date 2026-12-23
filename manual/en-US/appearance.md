@@ -29,8 +29,8 @@ a near-black version of the theme beside it.
 
 Under **{ui:Theme: Custom}**, tap **{ui:Appearance: Background}** or **{ui:Text and Buttons}**
 and pick a color. That selects **{ui:Theme: Custom}**. Your two colors are kept when you
-choose another theme. The provided themes are made for strong contrast; custom colors aren't
-checked.
+choose another theme. The provided themes are made for strong contrast; yours are used
+exactly as picked.
 
 ## Good to know {#notes}
 

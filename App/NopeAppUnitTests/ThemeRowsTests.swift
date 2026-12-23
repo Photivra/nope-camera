@@ -1,4 +1,3 @@
-import NopeCore
 import Testing
 
 @testable import NopeUI
@@ -29,18 +28,5 @@ struct ThemeRowsTests {
         let rows = ThemeRow.rows(isAccessibilitySize: true)
         #expect(rows.map(\.name) == NopeTheme.provided.map(\.identifier))
         #expect(rows.map(\.onlyTheme) == rows.map(\.name))
-    }
-
-    @Test(arguments: NopeTheme.provided)
-    func aProvidedThemesNamesAreInItsTextColor(_ theme: NopeTheme) {
-        #expect(ThemeRow.nameInk(in: theme.palette) == theme.foreground)
-    }
-
-    @Test func namesStayReadableWhenTwoCustomColorsAreAlike() {
-        let gray = NopeRGB(hex: 0x808080)
-        let palette = NopeTheme.custom(background: gray, foreground: gray).palette
-        let ink = ThemeRow.nameInk(in: palette)
-        #expect(ink == palette.row.readableInk)
-        #expect(ink.contrast(with: palette.row) >= 4.5)
     }
 }
