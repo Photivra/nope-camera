@@ -118,7 +118,7 @@ struct VideoSettingsView: View {
         NopeForm {
             if let plan = camera.videoChoices(settings.video)?.plan {
                 Section {
-                    Text(verbatim: VideoText.formatLine(plan, guide: settings.video.frameGuide))
+                    Text(verbatim: VideoText.formatLine(plan, place: camera.video.place, guide: settings.video.frameGuide))
                         .accessibilityIdentifier("settings.video.formatLine")
                 }
             }
@@ -165,10 +165,16 @@ struct VideoSettingsView: View {
             }
         case .videoFrameRate:
             if let choices = camera.videoChoices(settings.video), let plan = choices.plan {
+                // A time-lapse plays at its own rate, on its page.
+                let isTimeLapse = plan.timeLapse != nil
                 SettingsChoiceRow(
                     title: SettingsText.videoFrameRate,
-                    selection: Binding(get: { plan.frameRate }, set: { rate in settings.changeVideo { $0.frameRate = rate } }),
-                    choices: [choices.frameRates], menuName: { VideoText.frameRate($0) })
+                    selection: Binding(
+                        get: { isTimeLapse ? settings.video.frameRate : plan.frameRate },
+                        set: { rate in settings.changeVideo { $0.frameRate = rate } }),
+                    choices: [choices.frameRates], details: isTimeLapse ? [TimeLapseText.frameRateNote] : [],
+                    menuName: { VideoText.frameRate($0) })
+                .disabled(isTimeLapse)
                 .settingsContainerRow(id)
             }
         case .videoStabilization:
@@ -182,6 +188,12 @@ struct VideoSettingsView: View {
             SettingsPageRow(page: .videoMicrophone, value: nil)
         case .videoMonitoring:
             SettingsPageRow(page: .videoMonitoring, value: nil)
+        case .videoRecordTo:
+            SettingsPageRow(page: .videoRecordTo, value: Text(verbatim: DriveText.name(of: camera.video.drives.place(for: settings.video))))
+        case .videoClipNames:
+            ClipNamesSettingRows(video: Binding(get: { settings.video }, set: { video in settings.changeVideo { $0 = video } }))
+        case .videoTimeLapse:
+            SettingsPageRow(page: .videoTimeLapse, value: TimeLapseText.value(of: settings.video))
         case .videoViewfinderLook:
             SettingsPageRow(
                 page: .videoViewfinderLook, value: ViewfinderLookText.value(of: settings.video, tables: viewfinderTables))

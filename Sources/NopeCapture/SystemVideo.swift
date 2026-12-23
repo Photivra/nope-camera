@@ -5,7 +5,8 @@ import os
 // Hardware adapter: every call here needs a camera, so this file is listed in
 // scripts/coverage-exclusions.txt and verified on a device (docs/TESTING.md, "On-device checks").
 // Decisions are made in tested files: VideoCatalog (which formats, and which one records a plan),
-// VideoSessionConfiguration (what to configure) and MovieOutputEnd (how a recording ended).
+// VideoSessionConfiguration (what to configure), MovieOutputEnd (how a recording ended) and
+// TimeLapseWriter (a time-lapse's file).
 
 /// The video side of ``SystemCaptureHardware``: the movie output, the microphone and the
 /// camera's video format (issue #22).
@@ -43,6 +44,12 @@ final class SystemVideo: @unchecked Sendable {
     /// Writes the movie.
     private let movieOutput = AVCaptureMovieFileOutput()
 
+    /// Writes a time-lapse, in the movie output's place.
+    private let timeLapse: SystemTimeLapse
+
+    /// What the session is configured to record, or `nil` outside Video. Queue-confined.
+    private var configuration: VideoSessionConfiguration?
+
     /// The audio session, the level meter and the headphones.
     let sound: SystemSound
 
@@ -61,16 +68,19 @@ final class SystemVideo: @unchecked Sendable {
     ///   - rotation: The viewfinder's rotation.
     ///   - continuation: Where the recording's end is sent.
     ///   - soundQueueLabel: The label of the queue the sound arrives on.
+    ///   - framesQueueLabel: The label of the queue a time-lapse's frames arrive on.
     ///   - logger: The capture's log.
     init(
         session: AVCaptureSession, queue: DispatchQueue, rotation: PreviewRotation,
-        continuation: AsyncStream<CaptureEvent>.Continuation, soundQueueLabel: String, logger: Logger
+        continuation: AsyncStream<CaptureEvent>.Continuation, soundQueueLabel: String, framesQueueLabel: String,
+        logger: Logger
     ) {
         self.session = session
         self.queue = queue
         self.rotation = rotation
         self.continuation = continuation
         self.logger = logger
+        timeLapse = SystemTimeLapse(queueLabel: framesQueueLabel, continuation: continuation)
         sound = SystemSound(session: session, queue: queue, soundQueueLabel: soundQueueLabel, logger: logger)
     }
 
@@ -103,7 +113,7 @@ final class SystemVideo: @unchecked Sendable {
 
     // MARK: - The session
 
-    /// Adds the movie output and the microphone and sets the camera's format. Call only on
+    /// Adds the movie output, or a time-lapse's own, and the microphone, and sets the camera's format. Call only on
     /// `queue`, inside a configuration transaction, with the camera attached and the photo
     /// output removed.
     ///
@@ -117,9 +127,14 @@ final class SystemVideo: @unchecked Sendable {
     /// - Throws: `CaptureError.configurationFailed` when anything asked for is refused.
     func attach(_ configuration: VideoSessionConfiguration, device: AVCaptureDevice) throws(CaptureError) {
         session.automaticallyConfiguresCaptureDeviceForWideColor = false
-        if !session.outputs.contains(movieOutput) {
-            guard session.canAddOutput(movieOutput) else { throw refused("the movie output was refused") }
-            session.addOutput(movieOutput)
+        self.configuration = nil
+        let isTimeLapse = configuration.timeLapse != nil
+        let output: AVCaptureOutput = isTimeLapse ? timeLapse.output : movieOutput
+        let other: AVCaptureOutput = isTimeLapse ? movieOutput : timeLapse.output
+        if session.outputs.contains(other) { session.removeOutput(other) }
+        if !session.outputs.contains(output) {
+            guard session.canAddOutput(output) else { throw refused("the movie output was refused") }
+            session.addOutput(output)
         }
         try setMicrophone(configuration.soundChannels, id: configuration.microphoneID)
         guard device.formats.indices.contains(configuration.formatIndex) else {
@@ -166,17 +181,23 @@ final class SystemVideo: @unchecked Sendable {
     /// - Throws: `CaptureError.configurationFailed` when the output can't write the codec from
     ///   this format: a recording in another codec would not be what the format line says.
     func prepareOutput(_ configuration: VideoSessionConfiguration) throws(CaptureError) {
-        guard let connection = movieOutput.connection(with: .video) else { throw refused("the movie has no picture") }
-        guard let codec = Self.codecs(for: configuration.format.codec).first(where: movieOutput.availableVideoCodecTypes.contains)
-        else { throw refused("the codec is not available") }
-        movieOutput.setOutputSettings([AVVideoCodecKey: codec], for: connection)
-        movieOutput.movieFragmentInterval = CMTime(seconds: Self.fragmentSeconds, preferredTimescale: Self.frameTimescale)
-        // The app adds no metadata of its own; what iOS writes is read back before the file is
-        // saved (MovieAllowlist).
-        movieOutput.metadata = []
-        // The way the phone is held is the track's transform, never a timed metadata track
-        // (docs/plans/1.3.0.md, 3.2).
-        movieOutput.setRecordsVideoOrientationAndMirroringChangesAsMetadataTrack(false, for: connection)
+        let output: AVCaptureOutput = configuration.timeLapse == nil ? movieOutput : timeLapse.output
+        guard let connection = output.connection(with: .video) else { throw refused("the movie has no picture") }
+        if configuration.timeLapse == nil {
+            guard let codec = movieCodec(for: configuration.format) else { throw refused("the codec is not available") }
+            movieOutput.setOutputSettings([AVVideoCodecKey: codec], for: connection)
+            movieOutput.movieFragmentInterval = CMTime(seconds: Self.fragmentSeconds, preferredTimescale: Self.frameTimescale)
+            // The app adds no metadata of its own; what iOS writes is read back before the file is
+            // saved (MovieAllowlist).
+            movieOutput.metadata = []
+            // The way the phone is held is the track's transform, never a timed metadata track
+            // (docs/plans/1.3.0.md, 3.2).
+            movieOutput.setRecordsVideoOrientationAndMirroringChangesAsMetadataTrack(false, for: connection)
+        } else {
+            timeLapse.prepare()
+            guard timeLapseCodec(for: configuration.format) != nil else { throw refused("the codec is not available") }
+        }
+        self.configuration = configuration
         if connection.isVideoStabilizationSupported {
             connection.preferredVideoStabilizationMode = configuration.stabilizes ? .standard : .off
         }
@@ -187,10 +208,31 @@ final class SystemVideo: @unchecked Sendable {
         }
     }
 
-    /// Removes the movie output and the microphone, before the camera is configured for photos.
+    /// The codec the movie output writes a format in.
+    ///
+    /// - Parameter format: The format.
+    /// - Returns: `nil` when it can't from the camera's format.
+    private func movieCodec(for format: VideoFormat) -> AVVideoCodecType? {
+        Self.codecs(for: format.codec).first(where: movieOutput.availableVideoCodecTypes.contains)
+    }
+
+    /// The codec a time-lapse is written in.
+    ///
+    /// - Parameter format: The format.
+    /// - Returns: `nil` when the system has no settings for it from the camera's format.
+    private func timeLapseCodec(for format: VideoFormat) -> AVVideoCodecType? {
+        Self.codecs(for: format.codec).first(
+            where: timeLapse.output.availableVideoCodecTypesForAssetWriter(writingTo: .mov).contains)
+    }
+
+    /// Removes the movie output, a time-lapse's own and the microphone, before the camera is configured for photos.
     /// A recording in progress ends and is reported. Call only on `queue`, inside a configuration
     /// transaction.
     func detach() {
+        configuration = nil
+        // Unlike the movie output, this one doesn't end a recording by itself.
+        timeLapse.stop(end: .cameraStopped)
+        if session.outputs.contains(timeLapse.output) { session.removeOutput(timeLapse.output) }
         if session.outputs.contains(movieOutput) { session.removeOutput(movieOutput) }
         if let microphone { session.removeInput(microphone) }
         microphone = nil
@@ -198,9 +240,11 @@ final class SystemVideo: @unchecked Sendable {
         session.automaticallyConfiguresCaptureDeviceForWideColor = true
     }
 
-    /// Forgets the microphone after the session's teardown removed every input. Call only on
-    /// `queue`.
+    /// Forgets the microphone after the session's teardown removed every input, and ends a
+    /// time-lapse. Call only on `queue`.
     func sessionWasTornDown() {
+        configuration = nil
+        timeLapse.stop(end: .cameraStopped)
         microphone = nil
         sound.sessionWasTornDown()
         session.automaticallyConfiguresCaptureDeviceForWideColor = true
@@ -282,15 +326,28 @@ final class SystemVideo: @unchecked Sendable {
     ///
     /// - Parameters:
     ///   - metadata: The items to write into the file. The output keeps them until the next start.
+    ///   - file: Where to write, or `nil` for a new temporary file.
     ///   - started: Called once, with an error when no file was started.
-    func start(metadata: [MovieMetadataItem], _ started: @escaping @Sendable (RecordingError?) -> Void) {
-        guard session.isRunning, session.outputs.contains(movieOutput), recording == nil, !movieOutput.isRecording else {
+    func start(metadata: [MovieMetadataItem], to file: URL?, _ started: @escaping @Sendable (RecordingError?) -> Void) {
+        guard session.isRunning, let configuration, recording == nil, !movieOutput.isRecording else {
             started(.notRunning)
             return
         }
-        guard let url = try? TemporaryFiles.app.reserve(in: .recording, pathExtension: "mov") else {
+        guard let url = try? file ?? TemporaryFiles.app.reserve(in: .recording, pathExtension: "mov") else {
             logger.error("Video: no file could be made for the recording")
             started(.startFailed)
+            return
+        }
+        if let lapse = configuration.timeLapse {
+            // Checked when the output was prepared.
+            guard let codec = timeLapseCodec(for: configuration.format) else {
+                TemporaryFiles.app.release(url)
+                started(.startFailed)
+                return
+            }
+            timeLapse.start(
+                url, configuration: configuration, timeLapse: lapse, codec: codec, rotation: Double(rotation.captureAngle ?? 0),
+                metadata: metadata, started: started)
             return
         }
         if let connection = movieOutput.connection(with: .video), let angle = rotation.captureAngle,
@@ -314,6 +371,7 @@ final class SystemVideo: @unchecked Sendable {
     /// Asks the recording to end. Call only on `queue`.
     func stop() {
         if movieOutput.isRecording { movieOutput.stopRecording() }
+        timeLapse.stop()
     }
 }
 

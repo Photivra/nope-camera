@@ -240,15 +240,15 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     }
 
     /// The description of a recording: its format, what the device's camera did to the picture in
-    /// that format (the Honesty rows VT11 to VT14 of docs/design/release-1.3.md), and
-    /// stabilization when it was on (docs/plans/1.3.0.md, 3.1).
+    /// that format (the Honesty rows VT11 to VT14 of docs/design/release-1.3.md), stabilization
+    /// when it was on (docs/plans/1.3.0.md, 3.1), and how a time-lapse was made.
     ///
     /// As the description of a photo, it isn't localized and claims no more than is true.
     ///
     /// - Parameters:
     ///   - plan: What was recorded.
     ///   - app: The app's name.
-    /// - Returns: One to three plain sentences.
+    /// - Returns: One to four plain sentences.
     static func description(of plan: VideoPlan, by app: String) -> String {
         let recorded =
             switch plan.format {
@@ -263,8 +263,18 @@ struct ContentCredentialsManifest: Encodable, Equatable {
                 "Recorded by \(app) in HEVC and processed by the device's camera: noise reduction, sharpening "
                     + "and tone."
             }
-        guard plan.stabilizes else { return recorded }
-        return recorded + " Stabilization was on: the camera cropped and warped each frame."
+        let stabilized = plan.stabilizes ? " Stabilization was on: the camera cropped and warped each frame." : ""
+        return recorded + stabilized + (plan.timeLapse.map(timeLapseDescription) ?? "")
+    }
+
+    /// The sentence that says a recording is a time-lapse, so its speed isn't taken for the
+    /// scene's.
+    ///
+    /// - Parameter timeLapse: The time-lapse.
+    /// - Returns: One plain sentence after a space.
+    private static func timeLapseDescription(_ timeLapse: TimeLapse) -> String {
+        let spacing = timeLapse.interval.map { "one frame every \($0.formatted(.number.locale(Locale(identifier: "en_US_POSIX")))) s" }
+        return " A time-lapse: \(spacing ?? "single frames, spaced by the app"), played at \(timeLapse.playbackRate) frames per second."
     }
 
     /// The description of a Log recording.

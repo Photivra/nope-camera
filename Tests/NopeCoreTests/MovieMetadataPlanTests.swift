@@ -224,14 +224,14 @@ struct ClipNameTests {
     @Test func aNewSceneStartsAtTakeOne() {
         var settings = VideoSettings.neutral
         settings.setClipScene("Kitchen")
-        settings.advanceClipTake()
+        settings.advanceClipTake(after: settings.nextClipName)
         #expect(settings.nextClipName == "Kitchen_T2")
         settings.setClipScene("Kitchen")
         #expect(settings.clipTake == 2)
         settings.setClipScene(String(repeating: "a", count: 99))
         #expect(settings.clipTake == 1 && settings.clipScene.count == VideoSettings.maximumSceneLength)
         settings.clipTake = 9999
-        settings.advanceClipTake()
+        settings.advanceClipTake(after: settings.nextClipName)
         #expect(settings.clipTake == 9999)
         #expect(!VideoSettings.offeredTimecodeSources.contains(.midi))
     }

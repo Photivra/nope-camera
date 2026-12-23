@@ -7,7 +7,7 @@ keywords: histogram, video, log, shutter angle, readout, timecode, frame rate, s
 index: Histogram, in Video > #histogram; Shutter angle > #readout; Status line, in Video > #status
 needs: offersVideo
 since: 1.3.0
-related: histogram-and-readout, photo-and-video, video-settings, camera-screen
+related: histogram-and-readout, manual-controls, photo-and-video, video-settings, camera-screen
 tests: VideoReadingsTests, VideoReadoutTests, VideoPillTests
 ---
 
@@ -24,6 +24,9 @@ For Apple Log, the graph measures the picture as it is recorded, and says
 
 It names the format of the video, and adds the shutter's angle at the video's frame rate: 1/60 s at
 30 frames a second is 180°. With Show Timecode on, it also shows the timecode while you record.
+
+[Manual Controls](topic:manual-controls) show the angle too: beside **A** or **M** on the
+**{ui:Shutter}** readout, rounded to a whole degree from 10° up, and beside the value on its dial.
 
 ## The status line {#status}
 

@@ -168,6 +168,19 @@ struct RecordingSigningTests {
             #expect(ContentCredentialsManifest.description(of: FixtureMovie.plan(format, stabilizes: true), by: "App") == off + sentence)
         }
     }
+
+    /// The speed of a time-lapse isn't the scene's, so the claim says how it was made.
+    @Test func aTimeLapseIsStated() {
+        let cases: [(Double?, String)] = [
+            (2, "one frame every 2 s"), (0.5, "one frame every 0.5 s"), (nil, "single frames, spaced by the app"),
+        ]
+        for (interval, spacing) in cases {
+            let text = ContentCredentialsManifest.description(
+                of: FixtureMovie.plan(.appleLogHEVC, timeLapse: TimeLapse(interval: interval, playbackRate: 25)), by: "App")
+            #expect(text.hasSuffix(" A time-lapse: \(spacing), played at 25 frames per second."))
+        }
+        #expect(!ContentCredentialsManifest.description(of: FixtureMovie.plan(.standard), by: "App").contains("time-lapse"))
+    }
 }
 
 /// The file on disk that a recording is signed in, and its connection to the C2PA library.

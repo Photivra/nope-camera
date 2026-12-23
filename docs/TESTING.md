@@ -509,7 +509,9 @@ The only files excluded are hardware adapters listed in `scripts/coverage-exclus
 | `Sources/NopeCapture/SystemCameraAuthorization.swift` | Requesting access shows a system prompt | On-device check |
 | `Sources/NopeCapture/SystemCaptureHardware.swift` | The capture session, camera input and photo output need camera hardware | On-device check |
 | `Sources/NopeCapture/SystemLiveView.swift` | The live analysis video output and the readout's key-value observations need a running camera | On-device check |
+| `Sources/NopeCapture/SystemTimeLapse.swift` | A time-lapse's video output needs a running camera | On-device check ("Slow motion and time-lapse on a device") |
 | `Sources/NopeCapture/SystemSound.swift` | The audio session, the level meter's audio output and the headphones need a microphone and an audio route | On-device check ("Sound for video on a device") |
+| `Sources/NopeCapture/SystemExternalStorage.swift` | External drives need a device with a drive connected, and access shows a system prompt | On-device check ("External drives") |
 | `Sources/NopeCapture/PreviewRotation.swift` | `AVCaptureDevice.RotationCoordinator` needs a camera device | On-device check |
 | `Sources/NopeSigning/SecureEnclaveSigningKey.swift` | The Simulator has no Secure Enclave (the key, its signing and `SecureEnclaveKeyProvider`) | On-device check |
 | `Sources/NopeCapture/PhotoKitLibrary.swift` | Asking for add-only access shows a system prompt, and adding changes the person's library | On-device check |
@@ -1703,6 +1705,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | Scenario | Test |
 |---|---|
 | `manual` with `-NopeSimulatedVideo` | Video (issue #22, `VideoUITests.swift`): the Photo and Video button, the format line in the drive strip's place, the record button, the clock and the disabled lenses while recording, and the way back to Photo. The argument gives the simulated lenses something to record (`SimulatedVideo.swift`); without it the camera has no Video |
+| `manual` with `-NopeSimulatedVideo` and `-NopeSimulatedDrive` | Recording to an external drive (issue #251, `VideoUITests.swift`): Record To in Settings, access allowed without a prompt, one drive, and the drive on the format line. The drive is a folder in the app's temporary directory |
 | `manual` with `-NopeSimulatedVideo` and `-NopeSimulatedShortcut mode-video,record` | Set Camera Mode and Start Recording from Siri (issue #22, `VideoShortcutUITests.swift`): the camera changes to Video and records, and Siri says so |
 | `allow` | First-run screen (three statements, Continue); camera ready with the format chip ("single-frame RAW, RAW") and the wide lens selected; no thumbnail before the first photo; the shutter gives the last-photo slot "Saved and signed." (a simulated signer stands in for the real one, which `NopeSigningTests` cover); the telephoto (no RAW) turns the format status into the "Processed" marker; full auto shows only the default controls (no Settings button on the stacked camera); the camera flip; the format status's sheet, read-only on a lens without RAW; Q, the quick menu (closes on the shutter and on Q; Settings opens from its foot); signing off is stated after each photo without a warning chip; landscape on iPhone (layout fixed, Settings rotates) and iPad (column); the first run at the largest text size and right-to-left |
 | `allow`, `signingFails`, `noRAW` | The last photo (issues #36, #53): after a save the thumbnail is a button named "Last Photo" with a simulated picture; a tap opens the Last Photo viewer (the UI test store holds Last Photo Opens: Viewer unless `-NopeSimulatedLastPhotoInstall` is given; `LastPhotoOpensUITests.swift` covers Photos), whose Photo Details opens "What's in This Photo", which lists the files, signature (signed, or "Not signed" with the reason), processing (the fallback's "processed by the phone's camera"), the details left out with "Off in Settings", and the timings, at the default and largest text sizes and right-to-left; tapping the thumbnail opens the viewer and not another app, and its Open in Photos brings the Photos app to the front; with `manual` and a bracket, each frame is its own page of the viewer |
@@ -2613,6 +2616,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | zebras on at Clipping, line under the picture | largest | left to right | dark | both | all (iPad: the format status's contrast measured on its capsule) | `ExposureAidsUITests/testLegendUnderThePictureAtTheLargestTextSize` |
 | Camera | Video, ready to record | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Camera | Video, recording | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
+| Camera | Video, recording to a drive | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
 | Camera Access Is Off | default | default | left to right | dark | both | all | `NopeAppUITests/testDeniedAndUnavailableScreens` |
 | Camera Access Is Off | default | default | left to right | light | both | all | `NopeAppUITests/testDeniedAndUnavailableScreens` |
 | Camera Access Is Off | default | default | right to left | light | both | all | `NopeAppUITests/testDeniedAndUnavailableScreens` |
@@ -3472,6 +3476,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › When Sharing | Without Optional Details chosen | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testWhenSharingInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Settings › Video | the page | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Settings › Video | the format choices | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
+| Settings › Video › Record To | a drive chosen | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
 | Share a Copy | neither option chosen, Continue unavailable | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Share a Copy | neither option chosen, Continue unavailable | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Share a Copy | neither option chosen, Continue unavailable | default | left to right | dark | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testAskEachTimeOffersBothWithNeitherChosen` |
@@ -7262,6 +7267,38 @@ Not run yet: every line is an open question or an assumption until it is (spikes
    records them.
 10. **Energy** in Video with Sound on, with and without monitoring.
 
+### External drives (issue #251, to be run)
+
+Not run yet: every line is an open question or an assumption until it is (checks VS4, VS6 and VD3 of
+the 1.3.0 plan). Use an iPhone that supports recording to drives, a fast USB-C drive and a slow one.
+
+1. **Who has it.** Note `AVExternalStorageDeviceDiscoverySession.isSupported` for each iPhone and iPad:
+   Record To shows only where it is true.
+2. **Access.** Opening Settings › Video › Record To asks for nothing. "Record to a Drive…" shows iOS's
+   prompt once; note its words. Declined, the page says so, and Open Settings leads to the switch.
+   Changing the switch there: note whether iOS closes the app, and that the page is right afterwards.
+3. **A recording.** In each format, a recording to the drive opens on a Mac and isn't in Photos,
+   and `exiftool` lists only what the switches allow.
+4. **The name.** With Clip Names on, the file is `<scene>_T<take>.mov` in the folder iOS chose. If iOS
+   refuses to rename it, the camera says that it has another name; note whether it refuses. With Clip
+   Names off, the name is the date, or a random one while the date is off.
+5. **The copies.** With a timecode, and with Sign Each Photo on, the drive holds one file afterwards,
+   and every write went to the drive, not to the device.
+6. **Pulled out** while recording, while stopping and while signing: the recording stops, the camera
+   says that the drive was removed, the app goes on working, and what is left on the drive is noted:
+   whether the file plays, up to where, and whether more than one file is left.
+7. **Connected again.** The same drive is found again by its identifier, also after a restart, and by
+   another USB port or cable. Two drives of the same kind are told apart.
+8. **Full.** The recording stops, and the camera says that the drive is full; what was recorded plays.
+   Note whether there is room left for the copy that removes details.
+9. **A slow drive.** Whether iOS marks it, what the page then says, and what a 4K ProRes recording to
+   it does.
+10. **File systems.** exFAT, APFS and a write-protected drive: each is listed or not, and what a
+    recording does.
+11. **Leaving the app, a call and the lock button** while recording to a drive.
+12. **What needs the drive.** Which formats the camera offers only with a drive (ProRes RAW, open
+    gate, 4K at 120): `VideoCatalog` marks them from published specifications.
+
 ### Live aids in Video on a device (issue #22, to be run)
 
 Not run yet: every line is an open question or an assumption until it is (spikes VS1 and VS5 of the
@@ -7295,6 +7332,31 @@ Not run yet: every line is an open question or an assumption until it is (spikes
     must change.
 11. **Energy** in Video with every aid off (the output attached, its connection off) and with the
    histogram on.
+
+### Slow motion and time-lapse on a device (issue #22, to be run)
+
+Not run yet: every line is an open question or an assumption until it is (spike VS12 of the 1.3.0
+plan). Use an iPhone with the app in Video.
+
+1. **Frame rates.** For each lens and format, whether 120 and 240 fps are listed, and at which sizes.
+   Record ten seconds at each: the file's rate, that no frame is missing, and whether it has sound.
+2. **Slow motion in Photos.** Whether Photos plays a 120 or 240 fps file at normal speed, and whether
+   any documented way lets an app mark one as slow motion. Until one is found, Slow Motion Playback has
+   no row in Settings.
+3. **A time-lapse in each format** (Apple Log and Apple Log 2 in ProRes and HEVC, standard video): the
+   camera starts, with the histogram on and off (a second video data output), and an editor reads the
+   same color tags and bit depth as from a normal recording of that format.
+4. **Upright, sideways and on the front camera,** a time-lapse plays the right way up, and not mirrored.
+5. **Every frame is there.** A clock with seconds, at 0.5, 1 and 2 seconds for five minutes: one frame
+   an interval, none twice, none missing. The encoder must not hold the camera's frames back.
+6. **Automatic.** Under ten minutes every frame is kept. After 25 minutes the video is evenly spaced
+   and plays for 20 to 40 seconds at 30 fps. Compare the picture of an HEVC frame with one of a
+   recording at a fixed interval: each frame is encoded on its own at the system's recommended bit
+   rate, which may be too low.
+7. **One hour at 1 second:** the device's heat and battery use, that the screen stays on and dims, and
+   that touching it brings the brightness back.
+8. **Ends.** Leaving the app, a call, and nearly full storage each leave a saved video that plays, with
+   the reason shown.
 
 ### Container scan (issue #135)
 

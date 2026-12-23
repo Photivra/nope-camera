@@ -350,12 +350,16 @@ struct NopeApp: App {
         model.video.metadataOptions = VideoConfig.metadata(appVersion: appVersion)
         #if DEBUG
         if SimulatedCameraLaunch.scenario != nil {
-            model.video.saver = SimulatedRecordingSaver()
+            model.video.storage = SimulatedVideo.storage
+            model.video.saver = SimulatedRecordingSaver(storage: SimulatedVideo.storage)
             return model
         }
         #endif
+        let storage = SystemExternalStorage(brand: .app)
+        model.video.storage = storage
         model.video.saver = RecordingSaver(
-            library: PhotoKitMovieLibrary(brand: .app), rewriter: SystemMovieRewriter(brand: .app), signer: makeSigner())
+            library: PhotoKitMovieLibrary(brand: .app), rewriter: SystemMovieRewriter(brand: .app), signer: makeSigner(),
+            storage: storage)
         return model
     }
 

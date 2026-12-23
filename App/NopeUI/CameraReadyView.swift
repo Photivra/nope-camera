@@ -384,7 +384,8 @@ struct CameraReadyView: View {
         if model.video.isOn {
             // While a recording is being finished the button is dimmed, and what it does next is
             // start one.
-            return model.video.state.isActive && model.video.state != .stopping ? .stopRecording : .record
+            return model.video.state.isActive && model.video.state != .stopping
+                ? .stopRecording : .record(isTimeLapse: model.video.plan?.timeLapse != nil)
         }
         if isSeriesRunning, model.drive.burstProgress?.start != .held { return .stop }
         if !model.astro.isOn, case .timer(let delay) = model.drive.mode { return .timer(seconds: delay.seconds) }
@@ -556,7 +557,7 @@ struct CameraReadyView: View {
         .onChange(of: presentsOwnSheet) { _, isPresenting in presentsSheet(isPresenting) }
         // Keep Screen On is used only while no sheet is over the camera (SeriesScreen).
         .preference(key: CameraCoveredPreference.self, value: presentsOwnSheet)
-        .modifier(RecordingFeedback(state: model.video.state))
+        .modifier(RecordingFeedback(state: model.video.state, place: model.video.place))
         .task { await recordCaptureResults() }
         .task(id: model.pendingPhoto?.number) { await announceSlowSave() }
         // A failed photo goes with its message, whichever way the message closes (decision 9).
@@ -893,7 +894,9 @@ struct CameraReadyView: View {
             layout {
                 RecordingStatusView(
                     state: model.video.state, saveStep: model.video.saveStep,
-                    timecode: model.video.settings.showsTimecode ? model.video.details?.timecode : nil)
+                    // A time-lapse's timecode counts the file's frames, not the time that passes.
+                    timecode: model.video.settings.showsTimecode && model.video.plan?.timeLapse == nil
+                        ? model.video.details?.timecode : nil)
                 if showsControls, model.video.isOn, let plan = model.video.plan {
                     VideoFormatStatus(format: plan.format, isRecording: model.video.state.isActive)
                 }

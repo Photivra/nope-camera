@@ -12,6 +12,9 @@ public struct MovieRewrite: Equatable, Sendable {
     public let items: [MovieMetadataItem]
     /// The timecode to add, or `nil` for none.
     public let timecode: MovieTimecode?
+    /// The picture's frames to keep, played one after the other at the selection's rate, or `nil`
+    /// to keep all of them at their own times.
+    public let selection: MovieFrameSelection?
 
     /// Creates instructions.
     ///
@@ -19,17 +22,23 @@ public struct MovieRewrite: Equatable, Sendable {
     ///   - keptKeys: See ``keptKeys``.
     ///   - items: See ``items``.
     ///   - timecode: See ``timecode``.
-    public init(keptKeys: Set<String>, items: [MovieMetadataItem], timecode: MovieTimecode?) {
+    ///   - selection: See ``selection``.
+    public init(
+        keptKeys: Set<String>, items: [MovieMetadataItem], timecode: MovieTimecode?, selection: MovieFrameSelection? = nil
+    ) {
         self.keptKeys = keptKeys
         self.items = items
         self.timecode = timecode
+        self.selection = selection
     }
 
     /// Creates the instructions of a plan.
     ///
-    /// - Parameter plan: The recording's metadata plan.
-    init(_ plan: MovieMetadataPlan) {
-        self.init(keptKeys: plan.keptKeys, items: plan.items, timecode: plan.timecode)
+    /// - Parameters:
+    ///   - plan: The recording's metadata plan.
+    ///   - selection: The frames to keep, or `nil` for all.
+    init(_ plan: MovieMetadataPlan, selection: MovieFrameSelection? = nil) {
+        self.init(keptKeys: plan.keptKeys, items: plan.items, timecode: plan.timecode, selection: selection)
     }
 }
 
@@ -42,11 +51,11 @@ public protocol MovieRewriting: Sendable {
     ///
     /// - Parameters:
     ///   - source: The recording, which is left as it is.
+    ///   - target: Where the new file goes. No file is there yet; the caller deletes or moves it.
     ///   - rewrite: What the new file holds.
-    /// - Returns: The new file, which the caller deletes or moves.
     /// - Throws: ``RecordingError/storageFull`` or ``RecordingError/saveFailed``; no new file is
     ///   left then.
-    func rewrite(_ source: URL, as rewrite: MovieRewrite) async throws(RecordingError) -> URL
+    func rewrite(_ source: URL, to target: URL, as rewrite: MovieRewrite) async throws(RecordingError)
 }
 
 /// Makes a finished recording hold exactly what its plan allows, or refuses it (AGENTS.md, "Fail
@@ -62,6 +71,8 @@ struct MoviePreparer: Sendable {
         let byteCount: Int
         /// Whether it holds the plan's timecode, or the plan has none.
         let hasPlannedTimecode: Bool
+        /// Whether frames that were to be left out are still in it.
+        var isUnevenlySpaced = false
     }
 
     /// Makes the copy, or `nil` when the app has no way to.
@@ -71,7 +82,8 @@ struct MoviePreparer: Sendable {
     /// isn't allowed, and with the timecode, is made and checked in the same way.
     ///
     /// A recording is never lost for its timecode alone: when only that is missing and the copy
-    /// can't be made, for example for lack of room, the recording is used without it.
+    /// can't be made, for example for lack of room, the recording is used without it. The same goes
+    /// for frames that were to be left out: then all of them stay.
     ///
     /// Side effects: deletes the recording once a copy replaces it, and a copy that doesn't pass.
     /// The recording itself is left when an error is thrown.
@@ -79,20 +91,28 @@ struct MoviePreparer: Sendable {
     /// - Parameters:
     ///   - url: The recording.
     ///   - plan: Its metadata plan.
+    ///   - selection: The frames to keep, or `nil` for all.
+    ///   - files: Where the copy goes.
     /// - Returns: The file to save.
     /// - Throws: ``RecordingError/metadataNotAllowed`` when neither passes.
-    func prepare(_ url: URL, plan: MovieMetadataPlan) async throws(RecordingError) -> Prepared {
-        if let passed = Self.passing(url, plan.allowlist()) { return passed }
-        if let copy = try? await rewriter?.rewrite(url, as: MovieRewrite(plan)) {
-            if let passed = Self.passing(copy, plan.allowlist()) {
-                try? FileManager.default.removeItem(at: url)
+    func prepare(
+        _ url: URL, plan: MovieMetadataPlan, selection: MovieFrameSelection? = nil, files: RecordingFiles
+    ) async throws(RecordingError) -> Prepared {
+        let original = Self.passing(url, plan.allowlist())
+        if let original, selection == nil { return original }
+        if let rewriter, let copy = try? await files.newFile(beside: url) {
+            if (try? await rewriter.rewrite(url, to: copy, as: MovieRewrite(plan, selection: selection))) != nil,
+                let passed = Self.passing(copy, plan.allowlist())
+            {
+                files.discard(url)
                 return passed
             }
-            try? FileManager.default.removeItem(at: copy)
+            files.discard(copy)
         }
-        guard let passed = Self.passing(url, plan.allowlist(withTimecode: false), hasPlannedTimecode: false) else {
-            throw .metadataNotAllowed
-        }
+        guard
+            var passed = original ?? Self.passing(url, plan.allowlist(withTimecode: false), hasPlannedTimecode: false)
+        else { throw .metadataNotAllowed }
+        passed.isUnevenlySpaced = selection != nil
         return passed
     }
 

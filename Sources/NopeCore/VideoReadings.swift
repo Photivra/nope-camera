@@ -54,6 +54,18 @@ extension CameraModel {
         guard video.isOn, let format = video.plan?.format else { return false }
         return format != .standard
     }
+
+    /// The shutter angle of the exposure in use, in degrees, for an interface to show beside the
+    /// shutter's value: the person's shutter speed, or the camera's while it is on Auto, at the
+    /// recording's frame rate (``ShutterAngle``).
+    ///
+    /// `nil` in Photo, with nothing to record, on a lens whose shutter can't be set, and before the
+    /// camera's first reading.
+    public var shutterAngle: Double? {
+        guard video.isOn, let plan = video.plan, manual.availability(of: .shutter).isAdjustable, let duration = manual.value(of: .shutter)
+        else { return nil }
+        return ShutterAngle.degrees(exposureDuration: duration, frameRate: plan.frameRate)
+    }
 }
 
 extension VideoFormat {

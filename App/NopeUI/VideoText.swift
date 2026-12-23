@@ -73,10 +73,15 @@ enum VideoText {
 
     /// The record button's name.
     ///
-    /// - Parameter state: The recording.
-    /// - Returns: "Record" or "Stop Recording".
-    static func recordButtonName(_ state: RecordingState) -> String {
-        state.isActive
+    /// - Parameters:
+    ///   - state: The recording.
+    ///   - isTimeLapse: Whether a press records a time-lapse.
+    /// - Returns: "Record", "Record time-lapse" (string VT89) or "Stop Recording".
+    static func recordButtonName(_ state: RecordingState, isTimeLapse: Bool = false) -> String {
+        if isTimeLapse, !state.isActive {
+            return String(localized: "Record time-lapse", bundle: .module, comment: "VoiceOver and Voice Control name of the shutter button in Video while Time-lapse is on: a press starts recording a time-lapse (issue #22, string VT89). Starts with a verb.")
+        }
+        return state.isActive
             ? String(localized: "Stop Recording", bundle: .module, comment: "VoiceOver and Voice Control name of the shutter button while a video is being recorded: a press stops the recording (issue #22).")
             : String(localized: "Record", bundle: .module, comment: "VoiceOver and Voice Control name of the shutter button in Video: a press starts recording a video (issue #22). A verb.")
     }
@@ -187,15 +192,31 @@ enum VideoText {
         String(localized: "\(rate) fps", bundle: .module, comment: "Frame rate on the camera's video format line, such as 30 fps: frames per second (issue #22).")
     }
 
-    /// The values of the format line, in order: the format, the size, the frame rate, and
-    /// "Stabilized" only while stabilization is on (string VT15a).
+    /// What a time-lapse is, first on the format line, so nobody takes it for a normal recording
+    /// (string VT60; decision V22).
+    ///
+    /// - Parameters:
+    ///   - timeLapse: The time-lapse.
+    ///   - locale: The locale the interval is written for.
+    /// - Returns: Such as "Time-lapse, 1 frame every 2 sec", or "Time-lapse, automatic interval".
+    static func name(of timeLapse: TimeLapse, locale: Locale = .current) -> String {
+        guard let interval = timeLapse.interval else {
+            return String(localized: "Time-lapse, automatic interval", table: "Honesty", bundle: .module, comment: "First value on the camera's video format line while Time-lapse is on and the app chooses how far apart the frames are (issue #22). Keep it short.")
+        }
+        let time = TimeLapseText.interval(interval, locale: locale)
+        return String(localized: "Time-lapse, 1 frame every \(time)", table: "Honesty", bundle: .module, comment: "First value on the camera's video format line while Time-lapse is on, such as \"Time-lapse, 1 frame every 2 s\" (issue #22, string VT60). The value is a time, written by the system. Keep it short.")
+    }
+
+    /// The values of the format line, in order: a time-lapse's, the format, the size, the rate the
+    /// file plays at, and "Stabilized" only while stabilization is on (string VT15a).
     ///
     /// - Parameter plan: What the camera is configured to record.
     /// - Returns: The values.
     static func formatValues(_ plan: VideoPlan) -> [String] {
-        var values = [
+        var values = plan.timeLapse.map { [name(of: $0)] } ?? []
+        values += [
             name(of: plan.format), name(of: plan.option.resolution),
-            frameRate(plan.frameRate),
+            frameRate(plan.fileFrameRate),
         ]
         if plan.stabilizes {
             values.append(stabilized)
@@ -204,16 +225,23 @@ enum VideoText {
     }
 
     /// The format line, such as "Apple Log · ProRes · 4K · 30 fps · Guide 2.39:1 · 40 min left": a row
-    /// of separate values, not a sentence.
+    /// of separate values, not a sentence. Where a recording goes is first, while that is an external
+    /// drive.
     ///
     /// - Parameters:
     ///   - plan: What the camera is configured to record.
+    ///   - place: Where the recording goes.
+    ///   - isRecording: Whether it is being recorded.
     ///   - guide: The frame guide drawn on the picture.
     ///   - secondsLeft: About how long a recording can go on, or `nil` to leave it out.
     /// - Returns: The line.
-    static func formatLine(_ plan: VideoPlan, guide: VideoSettings.FrameGuide = .off, secondsLeft: Double? = nil) -> String {
-        let extras = [FrameGuideText.lineValue(guide), secondsLeft.map { timeLeft($0) }].compactMap { $0 }
-        return (formatValues(plan) + extras).joined(separator: " · ")
+    static func formatLine(
+        _ plan: VideoPlan, place: RecordingPlace = .device, isRecording: Bool = false,
+        guide: VideoSettings.FrameGuide = .off, secondsLeft: Double? = nil
+    ) -> String {
+        let before = [DriveText.indicator(for: place, isRecording: isRecording)].compactMap { $0 }
+        let after = [FrameGuideText.lineValue(guide), secondsLeft.map { timeLeft($0) }].compactMap { $0 }
+        return (before + formatValues(plan) + after).joined(separator: " · ")
     }
 
     /// The time left on the format line, such as "3 hr, 10 min left", in whole minutes. Its spaces
@@ -249,10 +277,12 @@ enum VideoText {
     /// - Returns: The title.
     static func title(for error: RecordingError) -> String {
         switch error {
-        case .notRunning, .noFormat, .driveNotConnected, .storageFull, .startFailed:
+        case .notRunning, .noFormat, .driveNotConnected, .driveAccessDenied, .storageFull, .startFailed:
             String(localized: "Nothing Recorded", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video recording didn't start (issue #22). A sentence under it says why. Honesty wording: says only that nothing was recorded.")
-        case .recordingFailed, .metadataNotAllowed, .photosAccessDenied, .saveFailed, .savingUnavailable:
+        case .recordingFailed, .driveFull, .metadataNotAllowed, .photosAccessDenied, .saveFailed, .savingUnavailable:
             String(localized: "Video Not Saved", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was recorded but could not be saved (issue #22). A sentence under it says why. Honesty wording: says only that it was not saved.")
+        case .driveDisconnected:
+            stoppedTitle
         }
     }
 
@@ -267,7 +297,12 @@ enum VideoText {
         case .noFormat:
             String(localized: "This lens can't record video.", table: "Honesty", bundle: .module, comment: "Sentence under \"Nothing Recorded\": the lens in use has no video format the app offers (issue #22).")
         case .driveNotConnected:
-            String(localized: "The drive isn't connected.", table: "Honesty", bundle: .module, comment: "Sentence under \"Nothing Recorded\": the external drive chosen for recordings isn't connected (issue #22).")
+            String(localized: "Drive not connected. Connect it, or choose This iPhone in Record To.", table: "Honesty", bundle: .module, comment: "Sentence under \"Nothing Recorded\", and in Settings under the chosen drive: the external drive chosen for videos isn't connected (issue #251, string VT30). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad.")
+        case .driveAccessDenied: DriveText.accessDenied
+        case .driveFull:
+            String(localized: "The drive is full. Free up space on it, or choose This iPhone in Record To.", table: "Honesty", bundle: .module, comment: "Sentence under \"Video Not Saved\": the external drive has no room for a video (issue #251). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad. Draft for the Honesty review.")
+        case .driveDisconnected:
+            String(localized: "The drive was removed. The video may be on it, but it wasn't checked, named or signed. Connect the drive again, or choose This iPhone in Record To.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the external drive was disconnected during a recording or before the video was finished, so the app can't say whether the file on it is complete (issue #251, string VT23). This iPhone is a choice, and Record To a setting: use their translations. Has an iPad variation, with This iPad. Honesty wording: never say that the video is saved. Draft for the Honesty review.")
         case .storageFull:
             String(localized: "Storage is full. Free up space to record.", table: "Honesty", bundle: .module, comment: "Sentence under \"Nothing Recorded\": the device has no room for a video (issue #22).")
         case .recordingFailed:
@@ -285,11 +320,15 @@ enum VideoText {
 
     /// Why a saved recording ended, when the person didn't end it (strings VT19 to VT23).
     ///
-    /// - Parameter end: Why it ended.
+    /// - Parameters:
+    ///   - end: Why it ended.
+    ///   - place: Where it was saved.
     /// - Returns: The sentences under "Recording Stopped", or `nil` when the person stopped it.
-    static func sentence(for end: RecordingEnd) -> String? {
+    static func sentence(for end: RecordingEnd, savedTo place: SavedRecordingPlace = .photos) -> String? {
         switch end {
         case .person: nil
+        case .storageFull where place.drive != nil:
+            String(localized: "The drive is full. What was recorded is saved. Free up space on it to record again.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the external drive ran out of room during the recording (issue #251). Draft for the Honesty review.")
         case .leftForeground:
             String(localized: "You left the camera. What was recorded is saved.", table: "Honesty", bundle: .module, comment: "Sentence under \"Recording Stopped\": the app left the foreground, and nothing records in the background (issue #22, string VT22).")
         case .interrupted:
@@ -328,7 +367,7 @@ enum VideoText {
     static func announcement(for state: RecordingState) -> String? {
         switch state {
         case .saving: saving
-        case .saved(let recording): RecordingNotice(state) == nil ? saved(recording.signature) : nil
+        case .saved(let recording): RecordingNotice(state) == nil ? saved(recording) : nil
         case .idle, .starting, .recording, .stopping, .failed: nil
         }
     }
@@ -339,7 +378,28 @@ enum VideoText {
         String(localized: "The video has no timecode: it couldn't be added.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without its timecode, for example because there was no room for the copy that adds it (issue #22). The video itself is complete. Draft for the Honesty review.")
     }
 
-    /// Announced when a video is saved and nothing needs a banner (strings VT24 and VT25).
+    /// Announced when a video is saved and nothing needs a banner: that it is in Photos, or on which
+    /// drive (string VT31).
+    ///
+    /// - Parameter recording: What was saved.
+    /// - Returns: The announcement.
+    static func saved(_ recording: SavedRecording) -> String {
+        guard case .drive(let drive, _, _) = recording.place else { return saved(recording.signature) }
+        return DriveText.saved(to: drive, isSigned: recording.signature == .signed)
+    }
+
+    /// "Recording Stopped", over why.
+    static var stoppedTitle: String {
+        String(localized: "Recording Stopped", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video recording ended without the person stopping it (issue #22). Sentences under it say why and what became of the recording.")
+    }
+
+    /// Said of an automatic time-lapse saved with every frame, because the evenly spaced copy
+    /// couldn't be made.
+    static var unevenTimeLapse: String {
+        String(localized: "The time-lapse isn't evenly spaced: its beginning plays slower than its end. The copy that evens it out couldn't be made.", table: "Honesty", bundle: .module, comment: "Shown after a time-lapse with the Automatic interval was saved with all its frames, for example because there was no room for the evenly spaced copy (issue #22). Draft for the Honesty review.")
+    }
+
+    /// Announced when a video is saved to Photos and nothing needs a banner (strings VT24 and VT25).
     ///
     /// - Parameter signature: Whether it is signed.
     /// - Returns: The announcement.
@@ -354,7 +414,8 @@ enum VideoText {
 }
 
 /// The banner a finished recording needs, or none: for a failure, a recording the person didn't
-/// stop, a missing signature, which is always stated (issue #1), and a missing timecode.
+/// stop, a missing signature, which is always stated (issue #1), a missing timecode, a time-lapse
+/// that isn't evenly spaced, and a file on a drive without the name the person chose.
 struct RecordingNotice: Equatable {
     /// How serious it is.
     let severity: NoticeSeverity
@@ -377,18 +438,27 @@ struct RecordingNotice: Equatable {
             sentence = VideoText.sentence(for: error)
         case .saved(let recording):
             let unsigned = VideoText.notSigned(recording.signature)
-            let end = VideoText.sentence(for: recording.end)
-            guard end != nil || unsigned != nil || recording.isMissingTimecode else { return nil }
+            let end = VideoText.sentence(for: recording.end, savedTo: recording.place)
+            let unnamed = DriveText.otherName(recording.place)
+            guard
+                end != nil || unsigned != nil || recording.isMissingTimecode || recording.isUnevenlySpaced || unnamed != nil
+            else { return nil }
             severity = .warning
             title =
-                end == nil && unsigned == nil
+                end == nil && unsigned == nil && recording.isUnevenlySpaced
+                ? String(localized: "Time-lapse Saved Unevenly Spaced", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a time-lapse with the Automatic interval was saved with all its frames, not evenly spaced (issue #22). A sentence under it says why. Draft for the Honesty review.")
+                : end == nil && unsigned == nil && !recording.isMissingTimecode
+                ? DriveText.otherNameTitle
+                : end == nil && unsigned == nil
                 ? String(localized: "Video Saved Without Timecode", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved but its timecode couldn't be added (issue #22). A sentence under it says so. Draft for the Honesty review.")
                 : end == nil
                 ? String(localized: "Video Saved, Not Signed", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved without the Content Credentials signature the person asked for (issue #22, string VT26). Honesty wording: never imply the video is signed.")
-                : String(localized: "Recording Stopped", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video recording ended without the person stopping it (issue #22). Sentences under it say why and that what was recorded is saved.")
+                : VideoText.stoppedTitle
             // Whole sentences, each complete on its own.
-            sentence = [end, unsigned, recording.isMissingTimecode ? VideoText.noTimecode : nil]
-                .compactMap(\.self).joined(separator: " ")
+            sentence = [
+                end, unsigned, recording.isUnevenlySpaced ? VideoText.unevenTimeLapse : nil,
+                recording.isMissingTimecode ? VideoText.noTimecode : nil, unnamed,
+            ].compactMap(\.self).joined(separator: " ")
         case .idle, .starting, .recording, .stopping, .saving:
             return nil
         }

@@ -111,6 +111,7 @@ struct SeriesScreen: ViewModifier {
             }
             .animation(NopeMotion.fade, value: keeper?.isDimmed)
             .onChange(of: isSeriesRunning, initial: true) { update() }
+            .onChange(of: model.keepsScreenForRecording, initial: true) { update() }
             .onChange(of: sceneActivity) { update() }
             .onChange(of: keepScreenOn) { update() }
             .onChange(of: model.activityCount) { keeper?.noteActivity() }
@@ -135,11 +136,12 @@ struct SeriesScreen: ViewModifier {
             }
     }
 
-    /// Tells the keeper whether a series runs in the foreground, and Keep Screen On's
+    /// Tells the keeper whether a series or a recording runs in the foreground, and Keep Screen On's
     /// conditions.
     private func update() {
         keeper?.update(
-            isSeriesRunning: isSeriesRunning, isInForeground: sceneActivity != .background, keepScreenOn: keepScreenOn)
+            isSeriesRunning: isSeriesRunning, isRecording: model.keepsScreenForRecording,
+            isInForeground: sceneActivity != .background, keepScreenOn: keepScreenOn)
     }
 
     /// Posts a VoiceOver announcement.

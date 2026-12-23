@@ -34,8 +34,9 @@ struct ShutterButton: View {
         case stop
 
         /// A red disc: in Video, a press starts a recording (docs/design/release-1.3.md,
-        /// section 2). In Night Mode it says "REC", since everything is red there.
-        case record
+        /// section 2). In Night Mode it says "REC", since everything is red there. For a
+        /// time-lapse it carries a small clock (decision V22), also in Night Mode.
+        case record(isTimeLapse: Bool)
 
         /// A red rounded square: a recording runs, and a press stops it.
         case stopRecording
@@ -43,7 +44,10 @@ struct ShutterButton: View {
         /// Whether the button records: its haptic is then the recording's own
         /// (``RecordingFeedback``), not the press's.
         var records: Bool {
-            self == .record || self == .stopRecording
+            switch self {
+            case .record, .stopRecording: true
+            case .photo, .timer, .stop: false
+            }
         }
     }
 
@@ -150,13 +154,13 @@ struct ShutterButton: View {
     /// The button's name for VoiceOver, Voice Control and the Large Content Viewer.
     ///
     /// - Parameter face: What the disc shows.
-    /// - Returns: "Take Photo", or in Video "Record" or "Stop Recording".
+    /// - Returns: "Take Photo", or in Video "Record", "Record time-lapse" or "Stop Recording".
     static func name(for face: Face) -> Text {
         switch face {
         case .photo, .timer, .stop:
             Text("Take Photo", bundle: .module, comment: "VoiceOver and Voice Control name of the shutter button.")
-        case .record:
-            Text(verbatim: VideoText.recordButtonName(.idle))
+        case .record(let isTimeLapse):
+            Text(verbatim: VideoText.recordButtonName(.idle, isTimeLapse: isTimeLapse))
         case .stopRecording:
             Text(verbatim: VideoText.recordButtonName(.starting))
         }
@@ -328,11 +332,16 @@ struct ShutterStyle: ButtonStyle {
             RoundedRectangle(cornerRadius: NopeRadius.small / 2)
                 .fill(color)
                 .frame(width: ShutterButton.stopSide, height: ShutterButton.stopSide)
-        case .record:
+        case .record(let isTimeLapse):
             Circle().fill(isEnabled ? NopeColor.recording : color)
                 .frame(width: NopeSize.shutterDisc, height: NopeSize.shutterDisc)
                 .overlay {
-                    if isNightMode {
+                    if isTimeLapse {
+                        Image(systemName: "timelapse")
+                            .font(NopeFont.q)
+                            .foregroundStyle(isNightMode ? NopeColor.nightInkDark : NopeColor.selectedLabel)
+                            .accessibilityHidden(true)
+                    } else if isNightMode {
                         Text(verbatim: VideoText.rec)
                             .font(NopeFont.status)
                             .foregroundStyle(NopeColor.nightInkDark)

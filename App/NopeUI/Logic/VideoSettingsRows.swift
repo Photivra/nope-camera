@@ -48,8 +48,8 @@ enum VideoSettingsRows {
         switch group {
         case .whatIsRecorded: [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoTimecode]
         case .sound: [.videoSound, .videoMicrophone, .videoMonitoring]
-        case .whereItIsSaved: []
-        case .otherWays: []
+        case .whereItIsSaved: [.videoRecordTo, .videoClipNames]
+        case .otherWays: [.videoTimeLapse]
         case .onTheScreenOnly: [.videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame]
         case .appleWatch: [.videoWatchHaptics]
         }
@@ -82,14 +82,17 @@ extension SettingsSearch.Availability {
     ///   - choices: The lens's choices (`VideoModel.choices(for:settings:)`), or `nil` where the
     ///     camera can't record video, or hasn't said yet.
     ///   - canPairAppleWatch: Whether an Apple Watch can be paired with this device.
+    ///   - offersDrives: Whether this device can record to an external drive
+    ///     (`ExternalDrivesModel.isSupported`).
     /// - Returns: The availability.
-    func withVideo(_ choices: VideoChoices?, canPairAppleWatch: Bool) -> Self {
+    func withVideo(_ choices: VideoChoices?, canPairAppleWatch: Bool, offersDrives: Bool = false) -> Self {
         var result = self
         result.offersVideo = choices != nil
         result.hasVideoFormat = choices?.plan != nil
         result.offersVideoStabilization = choices?.offersStabilization ?? false
         // The tables are made for a Log signal, so there is nothing to choose for another format.
         result.offersViewfinderLook = choices?.plan?.format.logCurve != nil
+        result.offersDrives = choices != nil && offersDrives
         result.offersWatchHaptics = choices != nil && canPairAppleWatch
         return result
     }

@@ -1,0 +1,166 @@
+import AVFoundation
+@_spi(NopeInternals) import NopeCore
+
+/// Writes a time-lapse: takes the camera's frames that are due (`TimeLapseSchedule`) and writes
+/// each one as it is into a movie that plays them one after the other (decision V17). Apart from the
+/// camera, so tests write one from frames they make.
+///
+/// The file is complete only after ``finish(end:_:)``: nothing of a time-lapse survives if the app
+/// is closed while it records. No movie fragments are asked for, because the read-back refuses a
+/// file that holds any (`MovieAllowlist`), and what the app leaves behind is deleted at the next
+/// launch anyway (AGENTS.md, "Photos never linger").
+///
+/// `@unchecked Sendable`: everything is used from the caller's one queue, apart from the end of
+/// `AVAssetWriter.finishWriting`, after which the caller uses nothing.
+final class TimeLapseWriter: @unchecked Sendable {
+    /// What became of a frame.
+    enum Step: Equatable {
+        /// It wasn't due, or the encoder wasn't ready: a later one takes its place.
+        case skipped
+        /// It is in the file.
+        case written
+        /// The file can take no more: call ``finish(end:_:)`` with this end.
+        case full(RecordingEnd?)
+    }
+
+    /// The free space below which a time-lapse ends, in bytes, so there is room left to finish the
+    /// file and for the device to work. A 4K ProRes 422 HQ frame is under 4 MB (Apple ProRes White
+    /// Paper, "Target Data Rates").
+    static let reservedBytes: Int64 = 200_000_000
+
+    /// The file.
+    private let url: URL
+    /// Writes the file.
+    private let writer: AVAssetWriter
+    /// Encodes the frames.
+    private let input: AVAssetWriterInput
+    /// The frames the file plays each second.
+    private let playbackRate: Int
+    /// Reads the free space, in bytes; `nil` when unknown.
+    private let freeBytes: () -> Int64?
+    /// Decides which frames are due.
+    private var schedule: TimeLapseSchedule
+    /// The camera's time of the first frame written.
+    private var start: CMTime?
+
+    /// Starts the file.
+    ///
+    /// - Parameters:
+    ///   - url: Where to write it; no file may be there.
+    ///   - timeLapse: What to record.
+    ///   - cameraFrameRate: The frames the camera gives each second.
+    ///   - settings: The encoder's settings (``videoSettings(_:codec:timeLapse:)``).
+    ///   - rotation: How far the picture is turned to be upright, in degrees clockwise.
+    ///   - metadata: The items to write into the file.
+    ///   - freeBytes: Reads the free space, in bytes; asked for each frame that is due.
+    /// - Returns: `nil` when AVFoundation refuses any of it.
+    init?(
+        _ url: URL, timeLapse: TimeLapse, cameraFrameRate: Int, settings: [String: Any], rotation: Double,
+        metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?
+    ) {
+        guard let writer = try? AVAssetWriter(outputURL: url, fileType: .mov),
+            writer.canApply(outputSettings: settings, forMediaType: .video)
+        else { return nil }
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
+        input.expectsMediaDataInRealTime = true
+        input.mediaTimeScale = CMTimeScale(timeLapse.playbackRate)
+        // The way the phone is held is the track's transform, as in every other recording
+        // (docs/plans/1.3.0.md, 3.2): the frames are written as the camera gave them.
+        input.transform = CGAffineTransform(rotationAngle: rotation * .pi / 180)
+        writer.metadata = MovieMetadataMapping.items(metadata)
+        guard writer.canAdd(input) else { return nil }
+        writer.add(input)
+        guard writer.startWriting() else { return nil }
+        writer.startSession(atSourceTime: .zero)
+        self.url = url
+        self.writer = writer
+        self.input = input
+        self.freeBytes = freeBytes
+        playbackRate = timeLapse.playbackRate
+        schedule = TimeLapseSchedule(timeLapse, cameraFrameRate: cameraFrameRate)
+    }
+
+    /// The settings of a time-lapse's encoder: the system's own for the camera's format, changed only
+    /// where a time-lapse needs it.
+    ///
+    /// HEVC frames are never reordered: the encoder would hold camera frames back until later ones
+    /// arrive, here seconds later, and the camera has only a few. In an automatic time-lapse each
+    /// HEVC frame is also encoded on its own, so that some can be left out at the end
+    /// (``FrameSelector``). Every ProRes frame is on its own already.
+    ///
+    /// - Parameters:
+    ///   - recommended: The system's settings
+    ///     (`AVCaptureVideoDataOutput.recommendedVideoSettings(forVideoCodecType:assetWriterOutputFileType:)`).
+    ///   - codec: The codec.
+    ///   - timeLapse: The time-lapse.
+    /// - Returns: The settings.
+    static func videoSettings(_ recommended: [String: Any], codec: VideoFormat.Codec, timeLapse: TimeLapse) -> [String: Any] {
+        guard codec == .hevc else { return recommended }
+        var settings = recommended
+        var compression = settings[AVVideoCompressionPropertiesKey] as? [String: Any] ?? [:]
+        compression[AVVideoAllowFrameReorderingKey] = false
+        if timeLapse.interval == nil { compression[AVVideoMaxKeyFrameIntervalKey] = 1 }
+        settings[AVVideoCompressionPropertiesKey] = compression
+        return settings
+    }
+
+    /// Writes a frame of the camera if one is due.
+    ///
+    /// - Parameter frame: The frame.
+    /// - Returns: What became of it.
+    func append(_ frame: CMSampleBuffer) -> Step {
+        guard writer.status == .writing else { return .full(nil) }
+        let time = frame.presentationTimeStamp
+        let seconds = (time - (start ?? time)).seconds
+        guard seconds.isFinite, schedule.isDue(at: seconds) else { return .skipped }
+        if let free = freeBytes(), free < Self.reservedBytes { return .full(.storageFull) }
+        guard input.isReadyForMoreMediaData else { return .skipped }
+        guard let timed = frame.timed(asFrame: schedule.count, rate: playbackRate), input.append(timed) else {
+            return .full(nil)
+        }
+        start = start ?? time
+        schedule.take(at: seconds)
+        return .written
+    }
+
+    /// Completes the file.
+    ///
+    /// - Parameters:
+    ///   - end: Why the camera ended it by itself, or `nil` when it was asked to stop.
+    ///   - finished: Called once on a queue of AVFoundation's, with the recording, or why there is
+    ///     none. The caller deletes the file then.
+    func finish(end: RecordingEnd?, _ finished: @escaping @Sendable (Result<RecordedMovie, RecordingError>) -> Void) {
+        guard schedule.count > 0, writer.status == .writing else {
+            let error = Self.error(for: writer.error)
+            writer.cancelWriting()
+            finished(.failure(end == .storageFull ? .storageFull : error))
+            return
+        }
+        let duration = CMTime(value: CMTimeValue(schedule.count), timescale: CMTimeScale(playbackRate))
+        input.markAsFinished()
+        writer.endSession(atSourceTime: duration)
+        writer.finishWriting { [self] in
+            guard writer.status == .completed else {
+                finished(.failure(Self.error(for: writer.error)))
+                return
+            }
+            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+            finished(
+                .success(
+                    RecordedMovie(
+                        url: url, duration: duration.seconds, byteCount: Int64(size), systemEnd: end,
+                        selection: schedule.selection)))
+        }
+    }
+
+    /// What the writer's error means for the recording.
+    ///
+    /// - Parameter error: AVFoundation's error, or `nil`.
+    /// - Returns: `storageFull` when the disk is full, otherwise `recordingFailed`.
+    static func error(for error: (any Error)?) -> RecordingError {
+        guard let error, SystemMovieRewriter.recordingError(for: error as NSError) == .storageFull else {
+            return .recordingFailed
+        }
+        return .storageFull
+    }
+}

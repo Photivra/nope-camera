@@ -1184,7 +1184,7 @@ line shows it, and the file is made with it.
 ```
  CameraModel ── VideoRequest(lens, plan) ──► VideoCaptureBackend
    │                                          AVFoundationCaptureBackend / SystemVideo
-   │                                          (AVCaptureMovieFileOutput, tmp/NopeRecording)
+   │                                          (AVCaptureMovieFileOutput, tmp/NopeRecording or a drive)
    ▼
  recordingFinished(RecordedMovie) ──► RecordingSaver (NopeCore)
    1. MovieReader reads every box of the file; MovieAllowlist, from the recording's
@@ -1193,7 +1193,8 @@ line shows it, and the file is made with it.
       samples into a new file, which is read back in the same way
    3. RecordingSigning (ContentCredentialsSigner) when signing is on: a signed copy of the
       checked file is written beside it and read back; the file that isn't used is deleted
-   4. MovieLibrary (PhotoKitMovieLibrary) moves the file into Photos, add-only, named by ClipName
+   4. MovieLibrary (PhotoKitMovieLibrary) moves the file into Photos, add-only, named by ClipName;
+      on an external drive the file stays there and gets its name
    5. any other failure: nothing is saved, the files are deleted and the reason is shown
 ```
 
@@ -1202,6 +1203,23 @@ line shows it, and the file is made with it.
 the texts the app writes, the keys of iOS's own items it keeps, and the first frame's
 `MovieTimecode`, which the camera screen counts on from with Show Timecode. A recording that needs
 only its timecode is saved without it when the copy can't be made (`SavedRecording.isMissingTimecode`).
+
+**Slow motion and time-lapse.** Slow motion is only a frame rate: `VideoCatalog` offers 100, 120 and
+240 fps where the camera has them, and the file plays at the rate recorded (decision V16).
+
+A time-lapse (`VideoPlan.timeLapse`, decision V17) replaces the movie output, which writes every
+frame, with a video data output (`SystemTimeLapse`). The camera runs at its rate nearest the playback
+rate, `TimeLapseSchedule` says which frames are due, and `TimeLapseWriter` gives each to an
+`AVAssetWriter` as the camera made it, with its new time. `VideoPlan.fileFrameRate` is the rate the
+file plays at, which the format line and the timecode use.
+
+With the Automatic interval the schedule starts at two frames a second and doubles the spacing each
+time it has 1,200 evenly spaced frames. The extra frames taken earlier are left out at the end:
+`RecordedMovie.selection` names the frames to keep, and `SystemMovieRewriter` leaves the others out
+of its copy without decoding any (`FrameSelector`), which is why each HEVC frame of such a recording is
+encoded on its own. When the copy can't be made, every frame is saved and the camera says so
+(`SavedRecording.isUnevenlySpaced`). A time-lapse counts as a series for the screen, which stays on
+and dims (`CameraModel.keepsScreenForSeries`).
 
 **Signing a recording.** A signed copy is written, not the checked file changed, so a signature that
 fails leaves that file as it was; it is then saved unsigned, and the camera says why
@@ -1224,6 +1242,21 @@ Settings › Video (`VideoSettingsView`) draws the groups and rows of `VideoSett
 `VideoModel.choices(for:settings:)`, worked out with the plan, so the page, search and the format
 line agree. The time left on the format line is `CameraModel.recordingSecondsLeft(at:)`: an estimate
 from the free space and the format's published data rate, and nothing for a format without one.
+
+**External drives (issue #251).** `VideoModel.storage` is the app's `ExternalStorage`
+(`SystemExternalStorage` in `NopeCapture`; none in the Lock Screen camera). `VideoModel.drives` holds
+the access and the connected drives, and `VideoModel.place` says where recordings go: the device, a
+drive, or a chosen drive that is missing, with which nothing is recorded. `CameraModel.observeDrives()`,
+which the interface runs beside `observeEvents()`, follows drives as they come and go; a recording
+whose drive is gone stops.
+
+- **The file.** `ExternalStorage.newFile(on:)` gives the place of each new file, which iOS chooses, and
+  starts the app's access to it. The camera writes there, and `RecordingSaver` makes its copies there
+  too (`RecordingFiles`). Every file ends with `finish(_:named:)`, `discard(_:)` or, on a drive that is
+  gone, `leave(_:)`, each of which ends the access.
+- **The result.** A `RecordingDestination.drive` skips Photos. `SavedRecording.place` says which drive
+  and which name the file has; `FollowsVideoSettings` raises the take when it is the clip's name.
+- **Access** is asked for only by `VideoIntent.findDrives`, which the Record To page sends.
 
 **Sound.** `VideoModel.sound` (`SoundModel`) holds the level meter, the microphones and the
 headphones. A `VideoCaptureBackend` that also conforms to `SoundCaptureBackend` feeds it through
@@ -1265,7 +1298,8 @@ headphones. A `VideoCaptureBackend` that also conforms to `SoundCaptureBackend` 
   `AppleLogCurve` to where the same light is. Each cell is still compared with the bounds, with no
   table. The legend says "Approximate" while `CameraModel.falseColorIsApproximate`.
 - **Readout and status line.** The readout adds the format, the timecode and the shutter angle
-  (`ShutterAngle`). The status line starts with the short format name, and `VideoPill`
+  (`ShutterAngle`), which Manual Controls show beside the shutter's value (`CameraModel.shutterAngle`).
+  The status line starts with the short format name, and `VideoPill`
   (`App/NopeUI/Logic/`), whose comment says how to add one, lists the settings that aren't at their
   defaults. The pills a recording fixes are dimmed while it runs.
 

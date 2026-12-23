@@ -552,6 +552,10 @@
       "comment" : "VoiceOver hint of the shutter in burst mode: a double tap takes one photo; a double tap and hold takes photos until the finger lifts.",
       "extractionState" : "manual"
     },
+    "Drive not connected" : {
+      "comment" : "First value on the camera's video format line, and the value of Record To in Settings: the external drive chosen for videos isn't connected, so nothing can be recorded (issue #251, string VT30).",
+      "extractionState" : "manual"
+    },
     "Drive strip: Bracket" : {
       "comment" : "Drive mode word in the strip above the shutter: one press takes an exposure bracket, several separate photos at different exposures. A short word; the strip holds six.",
       "extractionState" : "manual",
@@ -570,6 +574,10 @@
     },
     "Export Backup" : {
       "comment" : "Button on Picture Styles that saves every picture style, with their names, order and switches, as one ZIP file.",
+      "extractionState" : "manual"
+    },
+    "External Drive" : {
+      "comment" : "Stands for the name of a connected external drive that has none (issue #251).",
       "extractionState" : "manual"
     },
     "Format" : {
@@ -683,6 +691,10 @@
           }
         }
       }
+    },
+    "iOS doesn't recommend this drive for recording." : {
+      "comment" : "Under an external drive's name in the video settings: the system reports that the drive isn't suitable for recording, for example because it is too slow. It can still be chosen (issue #251).",
+      "extractionState" : "manual"
     },
     "Last Photo Opens" : {
       "comment" : "Name of the setting in Settings › Screen that chooses what a tap on Last Photo, the small picture beside the shutter, opens: Photos or the viewer. \"Last Photo\" is that button's name; use its translation.",
@@ -842,6 +854,10 @@
     },
     "Night Mode is on. The theme you choose shows when Night Mode is off." : {
       "comment" : "First line of the Appearance sheet's footer while Night Mode (the red screens) is on: a theme can be chosen, and it shows once Night Mode is off.",
+      "extractionState" : "manual"
+    },
+    "No drive is connected." : {
+      "comment" : "Under Record To in the video settings: the app may use external drives, but none is connected (issue #251).",
       "extractionState" : "manual"
     },
     "No picture style" : {
@@ -1044,6 +1060,18 @@
       "comment" : "VoiceOver and Voice Control name of the shutter button in Video: a press starts recording a video (issue #22). A verb.",
       "extractionState" : "manual"
     },
+    "Record To" : {
+      "comment" : "Row on the Video page in Settings, its page's title and its Voice Control name: where videos are recorded to, this iPhone or an external drive (issue #251).",
+      "extractionState" : "manual"
+    },
+    "Record to a Drive…" : {
+      "comment" : "Button under Record To in the video settings: iOS then asks whether the app may use external drives (issue #251).",
+      "extractionState" : "manual"
+    },
+    "Record time-lapse" : {
+      "comment" : "VoiceOver and Voice Control name of the shutter button in Video while Time-lapse is on: a press starts recording a time-lapse (issue #22, string VT89). Starts with a verb.",
+      "extractionState" : "manual"
+    },
     "Recording" : {
       "comment" : "VoiceOver name of the clock shown while a video is being recorded; its value is the elapsed time (issue #22).",
       "extractionState" : "manual"
@@ -1054,6 +1082,10 @@
     },
     "Recording stopped." : {
       "comment" : "Announced by VoiceOver when a video recording has stopped (issue #22, string VT6).",
+      "extractionState" : "manual"
+    },
+    "Recording to %@" : {
+      "comment" : "First value on the camera's video format line while a video is being recorded to an external drive, and announced by VoiceOver when it starts (issue #251, string VT29). The value is the drive's name.",
       "extractionState" : "manual"
     },
     "Red Frame While Recording" : {
@@ -1100,6 +1132,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "version, build, commit, source code, open source, copyright, credits"
+          }
+        }
+      }
+    },
+    "Search keywords: Clip Names" : {
+      "comment" : "Settings search keywords for Clip Names, separated by commas. Not shown on screen: list the words people in your language would type to name video files (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, file name, scene, take, external drive"
           }
         }
       }
@@ -1224,6 +1268,18 @@
         }
       }
     },
+    "Search keywords: Record To" : {
+      "comment" : "Settings search keywords for Record To, separated by commas. Not shown on screen: list the words people in your language would type to record videos to an external drive (issue #251). USB-C is a name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, save, storage, external drive, SSD, disk, USB-C"
+          }
+        }
+      }
+    },
     "Search keywords: Red Frame While Recording" : {
       "comment" : "Settings search keywords for Red Frame While Recording, separated by commas. Not shown on screen (issue #22).",
       "extractionState" : "manual",
@@ -1256,6 +1312,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "sound, silent, shutter, mute, country, region"
+          }
+        }
+      }
+    },
+    "Search keywords: Time-lapse" : {
+      "comment" : "Settings search keywords for Time-lapse, separated by commas. Not shown on screen: include other spellings (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, timelapse, time lapse, interval, speed up, fast motion"
           }
         }
       }
@@ -1297,13 +1365,13 @@
       }
     },
     "Search keywords: Video Frame Rate" : {
-      "comment" : "Settings search keywords for the video Frame Rate, separated by commas. Not shown on screen (issue #22).",
+      "comment" : "Settings search keywords for the video Frame Rate, separated by commas. Not shown on screen: include the words people use for slow motion (issue #22).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "video, fps, frames per second, 24, 25, 30, 60, 120"
+            "value" : "video, fps, frames per second, 24, 25, 30, 60, 120, 240, slow motion, slo-mo"
           }
         }
       }
@@ -1864,9 +1932,95 @@
       "comment" : "Heading in the Appearance sheet, above the rows of color themes to choose from.",
       "extractionState" : "manual"
     },
+    "This iPhone" : {
+      "comment" : "Choice of Record To in the video settings: videos are recorded on this device and saved to Photos (issue #251). Has an iPad variation: This iPad.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "ipad" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPad"
+                }
+              },
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPhone"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This Device"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "This preset's picture style was deleted or is turned off, so no style is in use." : {
       "comment" : "Shown after applying a settings preset whose picture style (a .cube color look the person imported) was deleted or is turned off in Picture Styles; the copies are then saved without a style.",
       "extractionState" : "manual"
+    },
+    "Time-lapse" : {
+      "comment" : "Row on the Video page in Settings, its page's title, the page's switch and their Voice Control name: records one frame every few seconds, so the video plays faster than life (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Time-lapse has its own playback rate." : {
+      "comment" : "In Settings › Video, under the dimmed Frame Rate row while Time-lapse is on (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Time-lapse interval: Automatic" : {
+      "comment" : "Choice of a time-lapse's interval in Settings: the app spaces the frames by how long the recording gets (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic"
+          }
+        }
+      }
+    },
+    "Time-lapse: Interval" : {
+      "comment" : "Row on the Time-lapse page in Settings: the time between two frames of a time-lapse (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interval"
+          }
+        }
+      }
+    },
+    "Time-lapse: Off" : {
+      "comment" : "Value of the Time-lapse row in Settings: videos are recorded with every frame (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "Time-lapse: Playback" : {
+      "comment" : "Row on the Time-lapse page in Settings: how many frames a second a time-lapse plays at (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playback"
+          }
+        }
+      }
     },
     "Timer Settings" : {
       "comment" : "Name of the Timer card's button, which opens the Self-Timer sheet.",
@@ -1940,6 +2094,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ left"
+          }
+        }
+      }
+    },
+    "Video: Drive" : {
+      "comment" : "First value on the camera's video format line: videos are recorded to an external drive (issue #251, string VT28). Keep it short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drive"
           }
         }
       }

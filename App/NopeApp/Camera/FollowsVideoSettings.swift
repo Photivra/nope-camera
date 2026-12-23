@@ -2,7 +2,7 @@ import NopeCore
 import SwiftUI
 
 /// Gives the camera the person's Photo or Video mode and their video settings, keeps the mode the
-/// camera was left in, and asks iOS for time to finish a recording when the app leaves the
+/// camera was left in, counts the takes of clips saved to a drive (issue #251), and asks iOS for time to finish a recording when the app leaves the
 /// foreground (issue #22).
 ///
 /// The camera waits for a photo, series or recording in progress before it applies a change
@@ -40,6 +40,13 @@ struct FollowsVideoSettings: ViewModifier {
             .task(id: settings.cameraMode) { await model.send(.video(.setMode(settings.cameraMode))) }
             .onChange(of: model.video.mode) { _, mode in
                 if storesMode, settings.cameraMode != mode { settings.setCameraMode(mode) }
+            }
+            // The next take, once a clip is saved to a drive under its name.
+            .onChange(of: model.video.state) { _, state in
+                guard case .saved(let recording) = state, let name = recording.place.savedClipName else { return }
+                var video = settings.video
+                video.advanceClipTake(after: name)
+                settings.setVideo(video)
             }
             // Leaving the camera stops the recording; what was recorded is still finished and
             // saved, in the limited time iOS gives (not a background mode; AGENTS.md, "Battery").

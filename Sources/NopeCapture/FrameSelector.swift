@@ -1,0 +1,67 @@
+import CoreMedia
+import NopeCore
+
+/// Passes on the chosen frames of a movie's picture, each with a new time, so they play one after
+/// the other at the selection's rate. The frames' bytes are not touched.
+///
+/// It counts the frames in the order they are stored, which is the order they play in: the writer
+/// of a time-lapse never reorders frames, and makes each frame of an automatic one independent of
+/// the others (``TimeLapseWriter/videoSettings(_:codec:timeLapse:)``), so any can be left out.
+///
+/// Not `Sendable`: one copy uses it, from one queue at a time.
+final class FrameSelector {
+    /// The frames to pass on.
+    private let selection: MovieFrameSelection
+    /// Gives the next stored sample, or `nil` after the last.
+    private let source: () -> CMSampleBuffer?
+    /// The frames read so far.
+    private var readCount = 0
+    /// The frames passed on so far.
+    private var keptCount = 0
+
+    /// Whether every chosen frame was passed on.
+    var isComplete: Bool { keptCount == selection.frames.count }
+
+    /// Creates a selector.
+    ///
+    /// - Parameters:
+    ///   - selection: The frames to pass on.
+    ///   - source: Gives the next stored sample, or `nil` after the last.
+    init(_ selection: MovieFrameSelection, source: @escaping () -> CMSampleBuffer?) {
+        self.selection = selection
+        self.source = source
+    }
+
+    /// The next chosen frame with its new time.
+    ///
+    /// - Returns: `nil` after the last sample of the movie, or when a frame can't be given a new
+    ///   time; ``isComplete`` then says whether any is missing.
+    func next() -> CMSampleBuffer? {
+        while let sample = source() {
+            // A buffer without samples only marks a place in the movie.
+            guard sample.numSamples > 0 else { continue }
+            readCount += 1
+            guard keptCount < selection.frames.count, selection.frames[keptCount] == readCount - 1 else { continue }
+            guard let timed = sample.timed(asFrame: keptCount, rate: selection.playbackRate) else { return nil }
+            keptCount += 1
+            return timed
+        }
+        return nil
+    }
+}
+
+extension CMSampleBuffer {
+    /// The same frame at its place in a file of a fixed rate.
+    ///
+    /// - Parameters:
+    ///   - number: The frame's number in the file, from 0.
+    ///   - rate: The file's frame rate.
+    /// - Returns: A copy that shares the frame's data, or `nil` when Core Media refuses it.
+    func timed(asFrame number: Int, rate: Int) -> CMSampleBuffer? {
+        let timescale = CMTimeScale(rate)
+        let timing = CMSampleTimingInfo(
+            duration: CMTime(value: 1, timescale: timescale),
+            presentationTimeStamp: CMTime(value: CMTimeValue(number), timescale: timescale), decodeTimeStamp: .invalid)
+        return try? CMSampleBuffer(copying: self, withNewTiming: [timing])
+    }
+}

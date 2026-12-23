@@ -55,4 +55,66 @@ struct VideoReadingsTests {
     @Test func aFormatsLiveFramesHoldLogOnlyWithALogCurve() {
         #expect(VideoFormat.allCases.filter { $0.liveSignal == .log } == VideoFormat.allCases.filter { $0.logCurve != nil })
     }
+
+    // MARK: - The angle of the shutter in use
+
+    /// A simulated camera whose shutter reads 1/120 s, that records at 30 frames a second.
+    private func manualModel(supportsShutter: Bool = true) async -> CameraModel {
+        let lens = Lens(
+            id: "wide", kind: .wide, bayerRAWFormat: "bgg4", isoRange: 50...3200, exposureDurationRange: 0.0001...1,
+            manualControls: ManualCapabilities(
+                supportsManualExposure: supportsShutter, supportsShutterPriority: false, supportsISOPriority: false,
+                supportsAperturePriority: false, exposureCompensationRange: nil, supportsExposureLock: false,
+                supportsAutoFocus: false, supportsFocusLock: false, supportsManualFocus: false,
+                supportsManualWhiteBalance: false, meteringModes: [.center]))
+        let backend = SimulatedCaptureBackend(
+            permission: .authorized, capabilities: DeviceCapabilities(lenses: [lens]),
+            recordable: VideoCapabilities(options: ["wide": [VideoFixture.option(.appleLogHEVC)]]),
+            capturePreference: .bayerRAWWhereAvailable)
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: nil)
+        model.video.options = VideoFixture.app
+        await model.send(.start)
+        await model.send(.manual(.setEnabled(true)))
+        return model
+    }
+
+    /// Lets the camera's reading arrive.
+    private func read(_ model: CameraModel) async {
+        let readings = Task { await model.manual.observeReadings() }
+        while model.manual.reading == nil { await Task.yield() }
+        readings.cancel()
+    }
+
+    @Test func theShutterInUseHasAnAngleOnlyInVideo() async throws {
+        let model = await manualModel()
+        await model.send(.video(.setMode(.video)))
+        #expect(model.shutterAngle == nil, "no reading yet")
+        await read(model)
+        let duration = try #require(model.manual.reading?.exposureDuration)
+        #expect(model.shutterAngle == ShutterAngle.degrees(exposureDuration: duration, frameRate: 30), "the camera's own shutter")
+
+        await model.send(.manual(.setValue(.shutter, 1.0 / 60)))
+        let set = try #require(model.manual.value(of: .shutter))
+        let angle = try #require(model.shutterAngle)
+        #expect(abs(angle - set * 30 * 360) < 0.0001)
+        #expect(abs(angle - 180) < 1)
+
+        await model.send(.video(.setMode(.photo)))
+        #expect(model.shutterAngle == nil, "a photo has no frame rate")
+    }
+
+    @Test func aShutterThatCannotBeSetHasNoAngle() async {
+        let model = await manualModel(supportsShutter: false)
+        await read(model)
+        await model.send(.video(.setMode(.video)))
+        #expect(model.shutterAngle == nil)
+    }
+
+    @Test func nothingToRecordHasNoAngle() async {
+        let model = await manualModel()
+        await read(model)
+        await model.send(.video(.setMode(.video)))
+        model.video.plan = nil
+        #expect(model.shutterAngle == nil)
+    }
 }

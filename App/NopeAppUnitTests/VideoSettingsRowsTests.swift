@@ -31,7 +31,7 @@ struct VideoSettingsRowsTests {
         #expect(
             Self.shown(Self.choices()) == [
                 [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoTimecode],
-                [.videoSound, .videoMicrophone, .videoMonitoring],
+                [.videoSound, .videoMicrophone, .videoMonitoring], [.videoTimeLapse],
                 [.videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame], [.videoWatchHaptics],
             ])
     }
@@ -62,6 +62,19 @@ struct VideoSettingsRowsTests {
         #expect(iPad.offers(.videoRedFrame))
     }
 
+    /// Record To and Clip Names are only for a device that can record to a drive (issue #251).
+    @Test func whereItIsSavedNeedsADevicesDrives() {
+        let video = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true, offersDrives: true)
+        #expect(VideoSettingsRows.rows(in: .whereItIsSaved, availability: video) == [.videoRecordTo, .videoClipNames])
+        for (word, id) in [("SSD", SettingsID.videoRecordTo), ("take", .videoClipNames)] {
+            #expect(SettingsSearch.settings(matching: word, availability: video).contains(id))
+        }
+        #expect(SettingsID.videoRecordTo.navigationPath == [.video, .videoRecordTo])
+        #expect(SettingsID.videoClipNames.scrollTarget == .videoClipNames)
+        let photosOnly = SettingsSearch.Availability().withVideo(nil, canPairAppleWatch: true, offersDrives: true)
+        #expect(!photosOnly.offers(.videoRecordTo))
+    }
+
     @Test func withoutVideoThereIsNoPage() {
         #expect(Self.shown(nil).isEmpty)
         #expect(!SettingsSearch.Availability().withVideo(nil, canPairAppleWatch: true).offers(.video))
@@ -86,6 +99,7 @@ struct VideoSettingsRowsTests {
         #expect(SettingsID.videoFormat.navigationPath == [.video, .videoFormat])
         #expect(SettingsID.videoFormat.scrollTarget == nil)
         #expect(SettingsID.videoWatchHaptics.navigationPath == [.video, .videoWatchHaptics])
+        #expect(SettingsID.videoTimeLapse.navigationPath == [.video, .videoTimeLapse])
         #expect(SettingsID.videoFrameRate.navigationPath == [.video])
         #expect(SettingsID.videoFrameRate.scrollTarget == .videoFrameRate)
         #expect(SettingsSearch.place(of: .videoFrameRate) == "Camera › Video")
@@ -93,7 +107,8 @@ struct VideoSettingsRowsTests {
         for (word, id) in [
             ("ProRes", SettingsID.videoFormat), ("4K", .videoResolution), ("fps", .videoFrameRate), ("shake", .videoStabilization),
             ("audio", .videoSound), ("Bluetooth", .videoMicrophone), ("headphone", .videoMonitoring), ("tally", .videoRedFrame),
-            ("vibration", .videoWatchHaptics), ("letterbox", .videoFrameGuides), ("false colour", .videoFalseColor),
+            ("vibration", .videoWatchHaptics), ("timelapse", .videoTimeLapse), ("slow motion", .videoFrameRate),
+            ("letterbox", .videoFrameGuides), ("false colour", .videoFalseColor),
             ("time code", .videoTimecode), ("sync", .videoShowTimecode), ("movie", .video),
         ] {
             #expect(SettingsSearch.settings(matching: word, availability: video).contains(id), "\(word)")

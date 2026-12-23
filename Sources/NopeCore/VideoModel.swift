@@ -25,6 +25,10 @@ public enum VideoIntent: Equatable, Sendable {
     /// Stop recording. Ignored while nothing records.
     case stopRecording
 
+    /// Look for external drives, for ``VideoModel/drives``. The first time it shows the system's
+    /// question about access, so send it only for the person's own tap in Settings.
+    case findDrives
+
     /// Remove the level meter's clip mark (``SoundMeter/isClipped``).
     case clearClipping
 
@@ -89,6 +93,15 @@ public final class VideoModel {
     /// The level meter, the microphones and the headphones.
     public let sound = SoundModel()
 
+    /// The external drives.
+    public let drives = ExternalDrivesModel()
+
+    /// The device's external drives, or `nil` in an app that records to none. The app sets it once,
+    /// before the camera starts.
+    @ObservationIgnored public var storage: (any ExternalStorage)? {
+        didSet { drives.isSupported = storage?.isSupported ?? false }
+    }
+
     /// The app's own video choices, or `nil` in an app without Video: the mode then never leaves
     /// Photo. The app sets it once, before the camera starts.
     public var options: VideoOptions?
@@ -120,6 +133,15 @@ public final class VideoModel {
     /// something while it hadn't been answered: they never raise the system's alert (decision V20).
     /// Ends when the person changes the mode or comes back to the app, which then asks.
     @ObservationIgnored var defersMicrophoneQuestion = false
+
+    /// Where the recording in progress is written; ``place`` between recordings is the settings'.
+    var recordingPlace = RecordingPlace.device
+
+    /// Where the recording in progress is to be kept.
+    @ObservationIgnored var destination = RecordingDestination.photos
+
+    /// The drive's file being recorded to, until the saver takes it over.
+    @ObservationIgnored var driveFile: URL?
 
     /// The seconds there was room for when the recording started, or `nil` when unknown.
     var secondsLeftAtStart: Double?
@@ -167,10 +189,9 @@ public final class VideoModel {
     /// - Returns: The choices, or `nil` in an app without Video.
     public func choices(for lens: Lens, settings: VideoSettings) -> VideoChoices? {
         guard let options else { return nil }
-        // Drives are group VX (issue #251): until they are read, no recording has one.
         return VideoChoices(
-            settings: settings, options: capabilities.options(for: lens.id), app: options, hasDrive: false,
-            microphoneIsAllowed: microphoneAccess == .allowed)
+            settings: settings, options: capabilities.options(for: lens.id), app: options,
+            hasDrive: drives.place(for: settings).drive != nil, microphoneIsAllowed: microphoneAccess == .allowed)
     }
 
     /// Records that the camera confirmed the start.
@@ -193,7 +214,7 @@ public final class VideoModel {
     /// - Parameter date: When its first frame is taken.
     func setTimecode(at date: Date) {
         guard let plan, var details else { return }
-        details.timecode = details.timecode(settings.timecode, frameRate: plan.frameRate, at: date)
+        details.timecode = details.timecode(settings.timecode, frameRate: plan.fileFrameRate, at: date)
         self.details = details
     }
 
@@ -201,9 +222,10 @@ public final class VideoModel {
     ///
     /// - Parameter error: Why.
     func didFailToStart(_ error: RecordingError) {
+        discardDriveFile()
         guard state == .starting else { return }
         requestedEnd = nil
-        state = .failed(error, nil)
+        state = .failed(driveError(error, hasStarted: false), nil)
     }
 
     /// Asks the camera to stop, once; a later reason doesn't replace the first.
@@ -240,7 +262,8 @@ public final class VideoModel {
         sound.clearClipping()
         state = .saving
         saveStep = .saving
-        let settings = saveSettings
+        let settings = saveSettings, destination = destination
+        driveFile = nil
         // Only the newest step matters; an interface that is behind skips the others.
         let (steps, progress) = AsyncStream.makeStream(of: RecordingSaveStep.self, bufferingPolicy: .bufferingNewest(1))
         let following = Task { for await step in steps { saveStep = step } }
@@ -252,9 +275,11 @@ public final class VideoModel {
                     throw .savingUnavailable
                 }
                 result = .saved(
-                    try await saver.save(movie, plan: plan, end: end, settings: settings, details: details) { progress.yield($0) })
+                    try await saver.save(movie, plan: plan, end: end, settings: settings, details: details, to: destination) { progress.yield($0) })
             } catch {
-                result = .failed(error, end)
+                // A drive pulled out while the file was checked or signed is why that failed.
+                if recordingPlace.drive != nil { await readDrives() }
+                result = .failed(driveError(error, hasStarted: true), hasLostDrive ? .driveDisconnected : end)
             }
             progress.finish()
             // The last step is taken before the result, so none arrives during the next save.
@@ -268,9 +293,10 @@ public final class VideoModel {
     /// - Parameter error: Why.
     func didFail(_ error: RecordingError) {
         guard state.isActive else { return }
-        let end = requestedEnd
+        let end = hasLostDrive ? .driveDisconnected : requestedEnd
         requestedEnd = nil
         sound.clearClipping()
-        state = .failed(error, end)
+        state = .failed(driveError(error, hasStarted: true), end)
+        discardDriveFile()
     }
 }

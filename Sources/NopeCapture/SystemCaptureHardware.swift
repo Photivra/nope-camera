@@ -178,7 +178,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             analysisQueueLabel: brand.label("live-analysis"), frameFeed: preview.frameFeed)
         video = SystemVideo(
             session: session, queue: queue, rotation: preview.rotation, continuation: continuation,
-            soundQueueLabel: brand.label("sound"), logger: logger)
+            soundQueueLabel: brand.label("sound"), framesQueueLabel: brand.label("time-lapse"), logger: logger)
         observeNotifications()
         continuation.yield(.heat(HeatLevel(ProcessInfo.processInfo.thermalState)))
     }
@@ -1331,10 +1331,12 @@ extension SystemCaptureHardware: VideoHardware {
 
     /// Starts recording; returns once the output reports that it writes the file.
     ///
-    /// - Parameter metadata: The items to write into the file.
-    func startRecording(metadata: [MovieMetadataItem]) async throws(RecordingError) {
+    /// - Parameters:
+    ///   - metadata: The items to write into the file.
+    ///   - file: Where to write, or `nil` for a new temporary file.
+    func startRecording(metadata: [MovieMetadataItem], to file: URL?) async throws(RecordingError) {
         let error: RecordingError? = await withCheckedContinuation { continuation in
-            queue.async { self.video.start(metadata: metadata) { continuation.resume(returning: $0) } }
+            queue.async { self.video.start(metadata: metadata, to: file) { continuation.resume(returning: $0) } }
         }
         if let error { throw error }
     }

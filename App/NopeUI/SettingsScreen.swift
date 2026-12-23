@@ -219,7 +219,9 @@ public struct SettingsScreen: View {
             offersPictureStyles: pictureStyles != nil,
             hasPictureStyles: !(pictureStyles?.library.styles.isEmpty ?? true)
         )
-        .withVideo(camera?.videoChoices(settings.video), canPairAppleWatch: watchHapticTrial != nil)
+        .withVideo(
+            camera?.videoChoices(settings.video), canPairAppleWatch: watchHapticTrial != nil,
+            offersDrives: camera?.video.drives.isSupported ?? false)
     }
 
     /// The list or the search results, in the navigation stack.
@@ -404,6 +406,12 @@ public struct SettingsScreen: View {
             MicrophoneSettingsView(settings: settings, camera: camera)
         case .videoMonitoring:
             HeadphoneMonitoringView(settings: settings, camera: camera)
+        case .videoRecordTo:
+            if let camera {
+                RecordToSettingsView(settings: settings, camera: camera)
+            }
+        case .videoTimeLapse:
+            TimeLapseSettingsView(settings: settings, camera: camera)
         case .videoViewfinderLook:
             if let viewfinderTables {
                 ViewfinderLookSettingsView(settings: settings, tables: viewfinderTables)
