@@ -35,4 +35,4 @@ It is {fact:details.removeAllDefault} until you change it.
 - The details under **{ui:Always Saved}** stay in every photo either way. See
   [Choose the details in each file](topic:details-in-each-photo#always).
 - This switch doesn't change {ui:Lens Correction Instructions}, which is on until you turn it
-  off, [Standard File Tags](topic:standard-file-tags) or [Sign Each Photo](topic:sign-each-photo).
+  off, [Standard File Tags](topic:standard-file-tags) or [Sign Each File](topic:sign-each-photo).

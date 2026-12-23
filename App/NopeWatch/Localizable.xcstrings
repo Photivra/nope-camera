@@ -250,8 +250,8 @@
     "Saving video…" : {
       "comment" : "Watch status after a recording stopped, while the phone checks and saves the video (string VT71)."
     },
-    "Sign Each Photo is off in the app's settings on your phone." : {
-      "comment" : "Watch, the Last Photo sheet: the photo isn't signed because the person turned signing off. \"Sign Each Photo\" is the setting's name in the app. Draft wording for the Honesty review."
+    "Sign Each File is off in the app's settings on your phone." : {
+      "comment" : "Watch, the Last Photo sheet: the photo isn't signed because the person turned signing off. \"Sign Each File\" is the setting's name in the app. Draft wording for the Honesty review."
     },
     "Signing failed, so the photo was saved without a signature. Open the photo on your phone for details." : {
       "comment" : "Watch, the Last Photo sheet: signing was on and failed, so the photo was saved unsigned. Draft wording for the Honesty review."

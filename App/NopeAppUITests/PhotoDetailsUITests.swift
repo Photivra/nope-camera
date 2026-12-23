@@ -269,7 +269,7 @@ extension NopeAppUITests {
     func testDetailsSignatureStates() throws {
         let cases: [(scenario: String, arguments: [String], sentence: String)] = [
             ("manual", Self.signingOn, "The signature lets anyone check"),
-            ("manual", [], "Sign Each Photo is off in Settings"),
+            ("manual", [], "Sign Each File is off in Settings"),
             ("signingFails", Self.signingOn, "couldn't create the signature for this photo"),
         ]
         for (scenario, arguments, sentence) in cases {

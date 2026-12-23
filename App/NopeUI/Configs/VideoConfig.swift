@@ -20,9 +20,8 @@ enum VideoConfig {
     /// (docs/PRIVACY.md, "Videos"), under the same switches as a photo's details.
     ///
     /// While the person's Date and Time detail is off, a timecode of the time of day would still
-    /// say when the video was recorded, so it counts from zero then. The maintainer has not decided
-    /// this yet: `.timeOfDay` follows decision V15 as written, and `.omitted` leaves the timecode
-    /// out. `VideoTimecodeText.timecodeExplanation` describes the value; change both together.
+    /// say when the video was recorded, so it counts from zero then (the maintainer's decision of
+    /// 2026-12-23, which narrows V15). `VideoTimecodeText.timecodeExplanation` describes the value; change both together.
     /// For another app: any `MovieMetadataPolicy`, which is then that app's allowlist to document.
     ///
     /// - Parameter appVersion: The app's version, written only while its detail is on.

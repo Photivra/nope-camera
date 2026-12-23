@@ -89,7 +89,7 @@ struct ContentCredentialsSection: View {
         case .signed:
             Text("The signature lets anyone check that a file hasn't changed since Photivra Nope Camera saved it. It doesn't show who took the photo or on which device.", tableName: "Honesty", bundle: .module, comment: "In the photo details, under a signed photo: what the Content Credentials signature shows and doesn't show. Draft wording for the Honesty review.")
         case .unsigned(.turnedOff):
-            Text("Sign Each Photo is off in Settings, so these files have no signature.", tableName: "Honesty", bundle: .module, comment: "In the photo details: the photo isn't signed because the person turned the Sign Each Photo setting off. Not a warning. Draft wording for the Honesty review.")
+            Text("Sign Each File is off in Settings, so these files have no signature.", tableName: "Honesty", bundle: .module, comment: "In the photo details: the photo isn't signed because the person turned the Sign Each File setting off. Not a warning. Draft wording for the Honesty review.")
         case .unsigned(.failed):
             Text("Signing was on, but Photivra Nope Camera couldn't create the signature for this photo. The files were saved without one. The camera shows Not Signed after a photo that could not be signed, until the next photo is signed or signing is turned off.", tableName: "Honesty", bundle: .module, comment: "In the photo details: signing was on but failed for this photo, so it was saved unsigned. Not Signed is the warning chip on the camera. The last sentence says when the camera's warning goes away (issue #113): it follows the last photo, and also goes when signing is turned off. Draft wording for the Honesty review.")
         case .unsigned(.unavailable):

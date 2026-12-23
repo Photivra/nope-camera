@@ -276,12 +276,12 @@ extension NopeAppUITests {
         XCTAssertTrue(found.isHittable, "About is scrolled to the row")
     }
 
-    /// Sign Each Photo's explanation is string 131, which says "cryptographic" first and names
+    /// Sign Each File's explanation is string 131, which says "cryptographic" first and names
     /// the app by its full name (issue #139), at the default and the largest text size.
     @MainActor
     func testSignEachPhotoExplanationSaysCryptographic() throws {
         let explanation =
-            "Adds a cryptographic signature to each photo. It lets anyone check that the photo hasn't changed since it was signed. The signature names Photivra Nope Camera and its version as the maker. It is not proof: anyone could make a file that says the same."
+            "Adds a cryptographic signature to each photo and video. It lets anyone check that the file hasn't changed since it was signed. The signature names Photivra Nope Camera and its version as the maker. It is not proof: anyone could make a file that says the same."
         for arguments in [[String](), Self.largestTextSize] {
             let app = launch("denied", extraArguments: arguments)
             openSettingsScreen(app)
