@@ -96,12 +96,28 @@ actor FakeRecordingSaver: RecordingSaving {
     private let error: RecordingError?
     private(set) var saved: [(movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings)] = []
 
-    init(error: RecordingError? = nil) { self.error = error }
+    /// Steps to report before the end, each once the test lets it.
+    private let steps: [RecordingSaveStep]
+    private let whenReported: @Sendable (RecordingSaveStep) async -> Void
 
-    func save(_ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings)
-        async throws(RecordingError) -> SavedRecording
-    {
+    init(
+        error: RecordingError? = nil, steps: [RecordingSaveStep] = [],
+        whenReported: @escaping @Sendable (RecordingSaveStep) async -> Void = { _ in }
+    ) {
+        self.error = error
+        self.steps = steps
+        self.whenReported = whenReported
+    }
+
+    func save(
+        _ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings,
+        progress: @escaping @Sendable (RecordingSaveStep) -> Void
+    ) async throws(RecordingError) -> SavedRecording {
         saved.append((movie, plan, end, settings))
+        for step in steps {
+            progress(step)
+            await whenReported(step)
+        }
         if let error { throw error }
         return SavedRecording(
             duration: movie.duration, byteCount: movie.byteCount, plan: plan, end: end, signature: .off)

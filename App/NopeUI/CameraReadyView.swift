@@ -874,10 +874,11 @@ struct CameraReadyView: View {
     /// and VoiceOver still says it is processed (``FormatChip``).
     ///
     /// In Video its place shows the recording: the clock, or that the video is being saved
+    /// or signed
     /// (``RecordingStatusView``); the format line says what is recorded.
     @ViewBuilder private var formatChip: some View {
         if model.video.isOn || model.video.state == .saving {
-            RecordingStatusView(state: model.video.state)
+            RecordingStatusView(state: model.video.state, saveStep: model.video.saveStep)
         } else if let format = model.captureFormat,
             FormatChip.isShown(for: format, showsControls: showsControls, showsProcessedMarker: settings.showsProcessedMarker)
         {

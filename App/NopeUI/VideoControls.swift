@@ -176,17 +176,23 @@ struct VideoFormatLine: View {
 }
 
 /// Where a recording stands, in the format status's place in Video: a red dot, "REC" and the
-/// elapsed time while recording, "Saving video…" after it, otherwise nothing
-/// (docs/design/release-1.3.md, section 2).
+/// elapsed time while recording, then "Saving video…" and "Signing video…" with their progress,
+/// otherwise nothing (docs/design/release-1.3.md, section 2; release-1.3-ux.md, section 7).
 struct RecordingStatusView: View {
     /// The recording.
     let state: RecordingState
 
+    /// What a save is doing, shown while the recording is saved.
+    let saveStep: RecordingSaveStep
+
     /// Creates the view.
     ///
-    /// - Parameter state: The recording.
-    init(state: RecordingState) {
+    /// - Parameters:
+    ///   - state: The recording.
+    ///   - saveStep: What a save is doing (`VideoModel.saveStep`).
+    init(state: RecordingState, saveStep: RecordingSaveStep = .saving) {
         self.state = state
+        self.saveStep = saveStep
     }
 
     /// The status, on its solid backing.
@@ -197,14 +203,51 @@ struct RecordingStatusView: View {
             TimelineView(.periodic(from: Self.firstTick(since: start), by: 1)) { _ in
                 clock(RecordingClockTime.elapsed(since: start, now: .now))
             }
-        case .stopping, .saving:
-            VideoText.saving
-                .font(NopeFont.status)
-                .modifier(RecordingStatusBacking())
-                .accessibilityIdentifier("savingVideo")
+        case .stopping:
+            saving
+        case .saving:
+            switch saveStep {
+            case .saving: saving
+            case .signing(let done): signing(done)
+            }
         case .idle, .starting, .saved, .failed:
             EmptyView()
         }
+    }
+
+    /// "Saving video…", with the system's spinner, as how long it takes isn't known.
+    private var saving: some View {
+        HStack(spacing: NopeSpace.xs) {
+            ProgressView()
+                .controlSize(.mini)
+                .accessibilityHidden(true)
+            Text(verbatim: VideoText.saving)
+        }
+        .font(NopeFont.status)
+        .modifier(RecordingStatusBacking())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: VideoText.saving))
+        .accessibilityIdentifier("savingVideo")
+    }
+
+    /// "Signing video…" over a bar with the part done, one element for VoiceOver, which reads the
+    /// percentage when asked.
+    ///
+    /// - Parameter done: The part done, from 0 to 1.
+    private func signing(_ done: Double) -> some View {
+        ProgressView(value: done) {
+            Text(verbatim: VideoText.signing)
+                .font(NopeFont.status)
+        }
+        // The bar is as wide as the words.
+        .fixedSize()
+        .padding(.vertical, NopeSpace.xs)
+        .modifier(RecordingStatusBacking())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: VideoText.signing))
+        .accessibilityValue(Text(done, format: .percent.precision(.fractionLength(0))))
+        .accessibilityAddTraits(.updatesFrequently)
+        .accessibilityIdentifier("signingVideo")
     }
 
     /// The date the recording started on the wall clock, so the ticks fall on its whole seconds.
@@ -349,9 +392,8 @@ struct RecordingFeedback: ViewModifier {
                 }
             }
             .onChange(of: state) { _, new in
-                // A result with a banner is announced by the banner.
-                guard case .saved(let recording) = new, RecordingNotice(new) == nil else { return }
-                var announcement = AttributedString(VideoText.saved(recording.signature))
+                guard let words = VideoText.announcement(for: new) else { return }
+                var announcement = AttributedString(words)
                 announcement.accessibilitySpeechAnnouncementPriority = .low
                 AccessibilityNotification.Announcement(announcement).post()
             }

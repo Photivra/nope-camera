@@ -92,8 +92,13 @@ enum VideoText {
     }
 
     /// "Saving video…" (string VT71).
-    static var saving: Text {
-        Text("Saving video…", bundle: .module, comment: "Shown on the camera after a recording stopped, while the video is checked and added to Photos (issue #22, string VT71).")
+    static var saving: String {
+        String(localized: "Saving video…", bundle: .module, comment: "Shown on the camera after a recording stopped, while the video is checked and added to Photos (issue #22, string VT71).")
+    }
+
+    /// "Signing video…" (string VT72).
+    static var signing: String {
+        String(localized: "Signing video…", bundle: .module, comment: "Shown on the camera with a progress bar after a recording stopped, while the video gets its Content Credentials signature, before it is added to Photos (issue #22, string VT72).")
     }
 
     /// Announced when a recording starts (string VT5).
@@ -239,9 +244,32 @@ enum VideoText {
         }
     }
 
-    /// "The signature couldn't be created.": a video saved unsigned although signing is on.
-    static var notSigned: String {
-        String(localized: "The video isn't signed: the signature couldn't be created.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without a Content Credentials signature although signing is on (issue #22, string VT26). Honesty wording: never imply the video is signed.")
+    /// Why a video was saved unsigned although signing is on, and what to do where something helps
+    /// (string VT26, V40).
+    ///
+    /// - Parameter signature: Whether it is signed.
+    /// - Returns: One or two sentences, or `nil` when no signature is missing.
+    static func notSigned(_ signature: RecordingSignature) -> String? {
+        switch signature {
+        case .off, .signed: nil
+        case .noRoom:
+            String(localized: "The video isn't signed: there was no room for the signed copy. Free up space to sign the next one.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without a Content Credentials signature although signing is on: signing writes a second copy of the video, and the device's storage had no room for it (issue #22, string VT26). Honesty wording: never imply the video is signed.")
+        case .failed:
+            String(localized: "The video isn't signed: the signature couldn't be created.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without a Content Credentials signature although signing is on (issue #22, string VT26). Honesty wording: never imply the video is signed.")
+        }
+    }
+
+    /// What VoiceOver says when a recording is being saved and when it is saved. A result with a
+    /// banner is announced by the banner.
+    ///
+    /// - Parameter state: The recording.
+    /// - Returns: The announcement, or `nil` for none.
+    static func announcement(for state: RecordingState) -> String? {
+        switch state {
+        case .saving: saving
+        case .saved(let recording): RecordingNotice(state) == nil ? saved(recording.signature) : nil
+        case .idle, .starting, .recording, .stopping, .failed: nil
+        }
     }
 
     /// Announced when a video is saved and nothing needs a banner (strings VT24 and VT25).
@@ -252,7 +280,7 @@ enum VideoText {
         switch signature {
         case .signed:
             String(localized: "Video saved and signed.", table: "Honesty", bundle: .module, comment: "Announced by VoiceOver when a video was added to Photos with a Content Credentials signature (issue #22, string VT25). Honesty wording: says only that it was saved and signed.")
-        case .off, .failed:
+        case .off, .failed, .noRoom:
             String(localized: "Video saved.", table: "Honesty", bundle: .module, comment: "Announced by VoiceOver when a video was added to Photos (issue #22, string VT24).")
         }
     }
@@ -281,16 +309,16 @@ struct RecordingNotice: Equatable {
             title = VideoText.title(for: error)
             sentence = VideoText.sentence(for: error)
         case .saved(let recording):
-            let isUnsigned = recording.signature == .failed
+            let unsigned = VideoText.notSigned(recording.signature)
             let end = VideoText.sentence(for: recording.end)
-            guard end != nil || isUnsigned else { return nil }
+            guard end != nil || unsigned != nil else { return nil }
             severity = .warning
             title =
                 end == nil
                 ? String(localized: "Video Saved, Not Signed", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved without the Content Credentials signature the person asked for (issue #22, string VT26). Honesty wording: never imply the video is signed.")
                 : String(localized: "Recording Stopped", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video recording ended without the person stopping it (issue #22). Sentences under it say why and that what was recorded is saved.")
-            // Two whole sentences, each complete on its own.
-            sentence = [end, isUnsigned ? VideoText.notSigned : nil].compactMap(\.self).joined(separator: " ")
+            // Whole sentences, each complete on its own.
+            sentence = [end, unsigned].compactMap(\.self).joined(separator: " ")
         case .idle, .starting, .recording, .stopping, .saving:
             return nil
         }

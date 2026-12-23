@@ -1176,9 +1176,18 @@ line shows it, and the file is made with it.
    ▼
  recordingFinished(RecordedMovie) ──► RecordingSaver (NopeCore)
    1. MovieReader reads every box of the file; MovieAllowlist says what may be there
-   2. MovieLibrary (PhotoKitMovieLibrary) moves the file into Photos, add-only
-   3. any failure: nothing is saved, the file is deleted and the reason is shown
+   2. RecordingSigning (ContentCredentialsSigner) when signing is on: a signed copy is written
+      beside the recording and read back; the file that isn't used is deleted
+   3. MovieLibrary (PhotoKitMovieLibrary) moves the one file into Photos, add-only
+   4. any other failure: nothing is saved, the files are deleted and the reason is shown
 ```
+
+**Signing a recording.** A signed copy is written, not the recording itself changed, so a signature
+that fails leaves the recording as it was; it is then saved unsigned, and the camera says why
+(`RecordingSignature`). The copy may differ from the recording by the Content Credentials box and
+nothing else (`RecordingSaver.isSignedCopy(_:of:)`). It needs as much room again, which the time
+left already counts (`RecordingTimeLeft`). `VideoModel.saveStep` says whether the recording is being
+saved or signed, and how much of the signing is done.
 
 The app passes `VideoConfig.options` and the saver in `NopeApp.makeModel()`, and
 `FollowsVideoSettings` sends the person's settings to the camera. The Lock Screen camera passes
@@ -1230,8 +1239,17 @@ says so. `NopeSigning` implements the hook:
    ├─ OfflineC2PAContext: every fetch off, no network host
    ├─ DNGManifestSlot: a DNG's tag 52545 inserted into IFD0 in place, so iOS still opens it
    │                   as a DNG; signed with the library's data-hash workflow (issue #66)
-   └─ InMemoryFile and InMemoryStream: the C2PA library reads and writes memory, never a file
+   ├─ InMemoryFile and InMemoryStream: the C2PA library reads and writes memory, never a file
+   └─ MovieManifestSlot and DiskFile, for a recording, which doesn't fit in memory: the copy is
+                       written with an empty box after `ftyp`, the library hashes it and signs, and
+                       the box is filled in place (issue #22)
 ```
+
+For a recording the library is only given the finished copy to hash, and never writes a file. Its own
+writer (`Builder.sign`, c2pa-rs 0.92.9) first copies the whole movie to a temporary file of its own,
+which would be outside the app's protected folder and take the space of a third copy.
+`MovieManifestSlot` moves the media offsets (`stco` and `co64`) by the length of the box and refuses
+a movie it can't move them in: one in fragments, or a 32-bit offset that would no longer fit.
 
 The C2PA library is c2pa-rs built from source with every network feature off
 (`c2pa-lib/README.md`), and its Swift wrapper is vendored without its networking code

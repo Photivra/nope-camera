@@ -392,6 +392,36 @@ struct VideoModelTests {
         #expect(model.video.state == .failed(.metadataNotAllowed, .person))
     }
 
+    /// The interface follows the signing, and the next save starts again from the first step.
+    @Test func theStepOfASaveIsShown() async {
+        let backend = ScriptedVideoBackend()
+        let (model, events) = await Self.recordingModel(backend, saver: nil)
+        defer { events.cancel() }
+        let video = model.video
+        let steps: [RecordingSaveStep] = [.signing(0), .signing(0.5), .saving]
+        video.saver = FakeRecordingSaver(steps: steps) { @MainActor step in
+            await waitUntil { video.saveStep == step }
+            #expect(video.saveStep == step && video.state == .saving)
+        }
+        #expect(video.saveStep == .saving)
+        for _ in 0..<2 {
+            await model.send(.video(.startRecording))
+            await model.send(.video(.stopRecording))
+            video.didFinish(Self.movie())
+            #expect(video.saveStep == .saving)
+            await video.save?.value
+            guard case .saved = video.state else { return #expect(Bool(false), "not saved") }
+            // A save that ends while signing leaves nothing for the next one.
+            video.saver = FakeRecordingSaver(steps: [.signing(0.9)])
+        }
+        #expect(video.saveStep == .signing(0.9))
+        await model.send(.video(.startRecording))
+        await model.send(.video(.stopRecording))
+        video.didFinish(Self.movie())
+        #expect(video.saveStep == .saving)
+        await video.save?.value
+    }
+
     /// A file nobody can save, or nobody waits for, is deleted (AGENTS.md, "Photos never linger").
     @Test func noFileIsLeftBehind() async throws {
         let backend = SimulatedCaptureBackend(

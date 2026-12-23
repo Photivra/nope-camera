@@ -329,7 +329,7 @@ struct NopeApp: App {
             return model
         }
         #endif
-        model.video.saver = RecordingSaver(library: PhotoKitMovieLibrary(brand: .app))
+        model.video.saver = RecordingSaver(library: PhotoKitMovieLibrary(brand: .app), signer: makeSigner())
         return model
     }
 
@@ -655,9 +655,7 @@ struct NopeApp: App {
         #endif
         return PhotoSaver(
             developer: RAWDeveloper(options: NopeConfiguration.app.development),
-            signer: ContentCredentialsSigner(
-                keyProvider: platformKeyProvider(), generator: ClaimGenerator(name: NopeBrand.app.signerName, version: version),
-                certificateName: NopeBrand.app.certificateName),
+            signer: makeSigner(),
             reader: ImageIOReadBack(), library: PhotoKitLibrary(brand: .app),
             appVersion: version, softwareName: NopeBrand.app.softwareName,
             thumbnailer: ImageIOThumbnailer(maximumPixelSize: NopeConfiguration.app.viewer.thumbnailPixelSize),
@@ -668,6 +666,14 @@ struct NopeApp: App {
             // Save, Sign and Read back in Instruments' Points of Interest, beside the capture's
             // signposts (issue #254; docs/TESTING.md, "Capture timing").
             .signposted(by: SystemSaveSignposter(brand: .app))
+    }
+
+    /// The signer of photos and recordings, with a new key for each file.
+    private static func makeSigner() -> ContentCredentialsSigner {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        return ContentCredentialsSigner(
+            keyProvider: platformKeyProvider(), generator: ClaimGenerator(name: NopeBrand.app.signerName, version: version),
+            certificateName: NopeBrand.app.certificateName)
     }
 
     /// The picture style library for this launch, in Application Support's
