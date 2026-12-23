@@ -1414,9 +1414,9 @@ which would be outside the app's protected folder and take the space of a third 
 `MovieManifestSlot` moves the media offsets (`stco` and `co64`) by the length of the box and refuses
 a movie it can't move them in: one in fragments, or a 32-bit offset that would no longer fit.
 
-The C2PA library is c2pa-rs built from source with every network feature off
-(`c2pa-lib/README.md`), and its Swift wrapper is vendored without its networking code
-(`Vendor/c2pa-swift`). Details and the exact contents are in [`PRIVACY.md`](PRIVACY.md),
+The C2PA library is c2pa-rs built from source with every network feature off, with its Swift
+wrapper without its networking code, as one Swift package:
+[c2pa-swift-offline](https://github.com/Shackelford-Creative/c2pa-swift-offline) (issue #401). Details and the exact contents are in [`PRIVACY.md`](PRIVACY.md),
 "Content Credentials".
 
 ### Comparison shot (issue #55)

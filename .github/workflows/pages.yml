@@ -186,11 +186,6 @@ jobs:
           # other license fails the pull request until it is reviewed (AGENTS.md, "Third-party
           # licenses").
           allow-licenses: MIT, ISC, BSD-2-Clause, BSD-3-Clause, 0BSD, Apache-2.0, MPL-2.0, BlueOak-1.0.0
-          # GitHub's review also reads c2pa-lib/Cargo.lock, whose crates are checked against
-          # c2pa-lib/deny.toml instead (scripts/check-c2pa-lib-licenses.sh). zlib-rs (Zlib, allowed
-          # there) is the one crate of that lock outside the list above that a change has touched
-          # (c2pa-rs 0.92.9, issue #315); it is not a site dependency.
-          allow-dependencies-licenses: pkg:cargo/zlib-rs
 
   deploy:
     name: site deploy

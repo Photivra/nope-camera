@@ -350,13 +350,13 @@ expect_workflow_fails() { # expect_workflow_fails <name> <file>
   if out=$(check_workflow "$2"); then bad "the workflow check finds $1"; else ok "the workflow check finds $1 (${out//$'\n'/; })"; fi
 }
 cp "$workflow" "$work/no-scope.yml"
-printf '\n  extra:\n    name: extra\n    needs: c2pa-lib\n    runs-on: xcode-27\n    steps:\n      - run: true\n' >>"$work/no-scope.yml"
+printf '\n  extra:\n    name: extra\n    needs: release-checks\n    runs-on: xcode-27\n    steps:\n      - run: true\n' >>"$work/no-scope.yml"
 expect_workflow_fails "a job that doesn't need scope" "$work/no-scope.yml"
 cp "$workflow" "$work/no-gate.yml"
-printf '\n  extra:\n    name: extra\n    needs: [scope, c2pa-lib]\n    runs-on: xcode-27\n    steps:\n      - run: true\n' >>"$work/no-gate.yml"
+printf '\n  extra:\n    name: extra\n    needs: [scope, release-checks]\n    runs-on: xcode-27\n    steps:\n      - run: true\n' >>"$work/no-gate.yml"
 expect_workflow_fails "a work job without the app=false condition" "$work/no-gate.yml"
 cp "$workflow" "$work/list-needs.yml"
-printf '\n  extra:\n    name: extra\n    needs:\n      - c2pa-lib\n    if: always()\n    runs-on: xcode-27\n    steps:\n      - run: true\n' >>"$work/list-needs.yml"
+printf '\n  extra:\n    name: extra\n    needs:\n      - release-checks\n    if: always()\n    runs-on: xcode-27\n    steps:\n      - run: true\n' >>"$work/list-needs.yml"
 expect_workflow_fails "a job whose needs list leaves out scope" "$work/list-needs.yml"
 sed 's#scripts/ci-required.sh unit-tests #scripts/check-something.sh unit-tests #' "$workflow" >"$work/no-report.yml"
 expect_workflow_fails "a required check that stops reporting" "$work/no-report.yml"

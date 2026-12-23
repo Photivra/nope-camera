@@ -4,8 +4,9 @@ The app contains the software below. Each entry gives its license; the numbered 
 in full. The licenses of the C2PA library and of the Rust code compiled into it come after
 this list.
 
-c2pa-swift 0.1.0 (https://github.com/contentauth/c2pa-swift), changed: its networking code is
-removed. MIT or Apache-2.0, at your option. Texts [1], [2].
+c2pa-swift-offline 1.0.0 (https://github.com/Shackelford-Creative/c2pa-swift-offline):
+the C2PA library below and c2pa-swift 0.1.0 (https://github.com/contentauth/c2pa-swift),
+changed: its networking code is removed. MIT or Apache-2.0, at your option. Texts [1], [2].
 
 swift-asn1 1.7.4 (https://github.com/apple/swift-asn1). Apache-2.0. License [3], notice [4].
 

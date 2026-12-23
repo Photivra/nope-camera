@@ -517,7 +517,7 @@ the file as valid. That is expected.
    authority, no certificate status check (OCSP), no remote manifest and no trust list. The
    library the app links is built from source with every network feature off, and contains no
    networking code at all; CI checks the library and a linked iOS binary for networking symbols
-   on every pull request (`c2pa-lib/README.md`). Its settings also turn every fetch off and allow
+   on every pull request (c2pa-swift-offline's `docs/NETWORK-FREE.md`). Its settings also turn every fetch off and allow
    no network host. No App Attest.
 
 **What the signature contains.** Nothing in it identifies the person or the device, and nothing

@@ -1,8 +1,10 @@
 # Swift package and Gradle dependencies allowed in the app, one identity per line.
 # Adding a line is a reviewed decision: see AGENTS.md, "Security checks".
 
-# The C2PA library (contentauth/c2pa-swift, MIT or Apache-2.0) is the only non-platform dependency.
-c2pa-swift
+# The C2PA library is the only non-platform dependency: c2pa-swift-offline (MIT or Apache-2.0,
+# https://github.com/Shackelford-Creative/c2pa-swift-offline), the network-free build of c2pa-rs with the
+# c2pa-swift wrapper, moved out of this repository (issue #401).
+c2pa-swift-offline
 # Apple's open-source Swift packages that c2pa-swift depends on (Apache-2.0); maintainer-approved 2026-11-11.
 swift-certificates
 swift-asn1

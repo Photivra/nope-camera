@@ -77,11 +77,10 @@ TagCheckOutput/
 tags-report.txt
 tags-report.json
 
-# Local build of the network-free C2PA library (scripts/build-c2pa-lib.sh; c2pa-lib/README.md).
-# The testflight and build workflows build it in c2pa-lib-work/, which must not count as an
-# uncommitted change when scripts/archive-app.sh reads the tree (scripts/source-commit.sh).
+# Local build output, such as the archive the testflight workflow makes in build/, which must not
+# count as an uncommitted change when scripts/archive-app.sh reads the tree
+# (scripts/source-commit.sh).
 build/
-c2pa-lib-work/
 
 # Finder's folder settings, which macOS writes by itself. Ignored here, not only in a person's
 # own git settings, so one never makes a release tree count as changed (scripts/source-commit.sh).

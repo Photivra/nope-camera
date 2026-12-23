@@ -18,7 +18,6 @@ app Tools/*
 # no file under Examples/ is a light change (it comes before "*.md").
 app Examples/*
 app Vendor/*
-app c2pa-lib/*
 app Config/*
 app security/*
 app Package.swift
