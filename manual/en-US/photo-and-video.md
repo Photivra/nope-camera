@@ -6,7 +6,7 @@ kind: task
 keywords: video, record, recording, movie, film, switch, mode, photo only, video only, REC, microphone, sound
 index: Photo and Video; Video, recording > #record; Record a video > #record; Photo Only > #choose; Video Only > #choose
 since: 1.3.0
-related: video-settings, shooting-modes, take-a-photo, camera-screen
+related: video-settings, watch-video, siri-video, shooting-modes, take-a-photo, camera-screen
 tests: VideoModelTests, VideoControlsTests, VideoUITests
 ---
 
@@ -33,4 +33,6 @@ Open [Shooting Modes](settings:settings.shootingModes) in Settings. Under
 ## Good to know {#notes}
 
 - While the camera offers both, the Manual Controls button reads "A" for Auto or "M" for Manual.
+- The [Apple Watch](topic:watch-video) and [Siri](topic:siri-video) can start and stop a
+  recording too.
 - Shooting modes such as Timer and Burst are for photos.

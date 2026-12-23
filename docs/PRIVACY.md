@@ -173,9 +173,10 @@ for any user-facing claim comes from
   saved, it asks iOS for a little time to finish saving them
   (`UIApplication.beginBackgroundTask`), which is not a background mode.
 - **Apple Watch app (issue #63):** the watch app sends the iPhone app only commands (the
-  status, take a photo after none, 3 or 10 seconds, cancel the timer) and gets back only short
-  status: whether the camera is ready, the seconds left, and whether a photo was saved and signed
-  or why not. No image data, preview, thumbnail or metadata goes to the watch. The messages go
+  status, take a photo or start a recording after none, 3 or 10 seconds, stop the recording, cancel
+  the timer) and gets back only short status: whether the camera is ready, the seconds left, how
+  long a recording runs, whether a photo or video was saved and signed or why not, and which tap to
+  play. No image data, sound, preview, thumbnail or metadata goes to the watch. The messages go
   through WatchConnectivity (`WCSession.sendMessageData`), which watchOS and iOS carry on their own
   connection between the paired devices; neither app opens a network connection, and
   `scripts/check-no-networking.sh` checks the watch app's binary too. The watch app stores nothing

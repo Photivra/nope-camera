@@ -6382,6 +6382,66 @@
     "Open Photivra Nope Camera on your Apple Watch to feel it." : {
       "comment" : "Under the dimmed Try on Apple Watch button in Settings: the app isn't open on the watch (issue #22, string VT49). Photivra Nope Camera is the app's full name: keep it.",
       "extractionState" : "manual"
+    },
+    "Assistant action: Start Recording" : {
+      "comment" : "The name of the app's Start Recording action, in the This Session list on its Assistant Access page and in Help. The same name as in the Shortcuts app (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Recording"
+          }
+        }
+      }
+    },
+    "Assistant action: Stop Recording" : {
+      "comment" : "The name of the app's Stop Recording action, in the This Session list on its Assistant Access page and in Help. The same name as in the Shortcuts app (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop Recording"
+          }
+        }
+      }
+    },
+    "Assistant action: Set Camera Mode" : {
+      "comment" : "The name of the app's Set Camera Mode action, in the This Session list on its Assistant Access page and in Help. The same name as in the Shortcuts app (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set Camera Mode"
+          }
+        }
+      }
+    },
+    "Assistant action: Set Sound" : {
+      "comment" : "The name of the app's Set Sound action, in the This Session list on its Assistant Access page and in Help. The same name as in the Shortcuts app (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set Sound"
+          }
+        }
+      }
+    },
+    "Assistant action: Set Video Option" : {
+      "comment" : "The name of the app's Set Video Option action, in the This Session list on its Assistant Access page and in Help. The same name as in the Shortcuts app (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set Video Option"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

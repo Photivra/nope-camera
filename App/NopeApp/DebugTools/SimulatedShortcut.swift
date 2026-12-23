@@ -16,7 +16,8 @@ import SwiftUI
 /// `bracket<count>-brightest` for another order), `focus<count>` for Take Bracket with the type Focus
 /// (`focus<count>-whole` for the whole range), `lens-ultraWide`, `lens-front` or
 /// `lens-frontUltraWide` for Switch Lens,
-/// `preset-factory` for Apply Preset with Factory Defaults, or `interval` for Start Interval
+/// `preset-factory` for Apply Preset with Factory Defaults, `mode-video` for Set Camera Mode,
+/// `record` for Start Recording, `stop-recording` for Stop Recording, or `interval` for Start Interval
 /// Shooting with the interval and count already chosen. Several requests separated by commas
 /// are sent one after another, each once the one before has ended; the last one's answer is
 /// shown. For example `interval,lens-ultraWide` asks for a lens while a series runs.
@@ -63,6 +64,9 @@ enum SimulatedShortcut {
             return .takeBracket(BracketShortcut(frameCount: count, step: 1, order: order))
         }
         if value == "preset-factory" { return .applyPreset(.factoryDefaults) }
+        if value == "record" { return .startRecording(delaySeconds: 0) }
+        if value == "stop-recording" { return .stopRecording }
+        if value == "mode-video" { return .setCameraMode(.video) }
         if value == "interval" { return .startInterval(IntervalShortcut()) }
         let lenses: [String: ShortcutLens] = [
             "lens-ultraWide": .ultraWide, "lens-front": .front, "lens-frontUltraWide": .frontUltraWide,
@@ -106,6 +110,10 @@ enum SimulatedShortcut {
         case .setFocusRange: .setFocusRange
         case .setPhotoSize: .setPhotoSize
         case .applyPreset: .applyPreset
+        case .startRecording: .startRecording
+        case .stopRecording: .stopRecording
+        case .setCameraMode: .setCameraMode
+        case .setSound: .setSound
         }
     }
 

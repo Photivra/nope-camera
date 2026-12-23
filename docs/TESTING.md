@@ -329,7 +329,7 @@ What `check-manual.sh` fails on:
   output, or one that is no `SettingsID` or is named by no topic; an app picture
   over 60 KB, or all of them over 2 MB, or more than 50 pictures. A picture that isn't captured
   yet is left out of the output.
-- **Size.** The app's file over 260 KB (266,240 bytes).
+- **Size.** The app's file over 280 KB (286,720 bytes).
 - **The app's file.** Missing, or not byte for byte what `manual/` builds.
 
 Options:
@@ -1397,6 +1397,7 @@ then name in their failure message.
 
 The Apple Watch app (issue #63) has its own UI tests on the watch Simulator, with a simulated
 phone (`-NopeSimulatedPhone ready|notSigned|notRunning|permissionDenied|unreachable|countdown`,
+and for Video `video|videoNoSound|videoNotSigned|videoDrive|videoNight|videoSaving|timeLapse`,
 Debug builds only), because a UI test can't drive a paired iPhone:
 
 ```sh
@@ -1701,6 +1702,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | Scenario | Test |
 |---|---|
 | `manual` with `-NopeSimulatedVideo` | Video (issue #22, `VideoUITests.swift`): the Photo and Video button, the format line in the drive strip's place, the record button, the clock and the disabled lenses while recording, and the way back to Photo. The argument gives the simulated lenses something to record (`SimulatedVideo.swift`); without it the camera has no Video |
+| `manual` with `-NopeSimulatedVideo` and `-NopeSimulatedShortcut mode-video,record` | Set Camera Mode and Start Recording from Siri (issue #22, `VideoShortcutUITests.swift`): the camera changes to Video and records, and Siri says so |
 | `allow` | First-run screen (three statements, Continue); camera ready with the format chip ("single-frame RAW, RAW") and the wide lens selected; no thumbnail before the first photo; the shutter gives the last-photo slot "Saved and signed." (a simulated signer stands in for the real one, which `NopeSigningTests` cover); the telephoto (no RAW) turns the format status into the "Processed" marker; full auto shows only the default controls (no Settings button on the stacked camera); the camera flip; the format status's sheet, read-only on a lens without RAW; Q, the quick menu (closes on the shutter and on Q; Settings opens from its foot); signing off is stated after each photo without a warning chip; landscape on iPhone (layout fixed, Settings rotates) and iPad (column); the first run at the largest text size and right-to-left |
 | `allow`, `signingFails`, `noRAW` | The last photo (issues #36, #53): after a save the thumbnail is a button named "Last Photo" with a simulated picture; a tap opens the Last Photo viewer (the UI test store holds Last Photo Opens: Viewer unless `-NopeSimulatedLastPhotoInstall` is given; `LastPhotoOpensUITests.swift` covers Photos), whose Photo Details opens "What's in This Photo", which lists the files, signature (signed, or "Not signed" with the reason), processing (the fallback's "processed by the phone's camera"), the details left out with "Off in Settings", and the timings, at the default and largest text sizes and right-to-left; tapping the thumbnail opens the viewer and not another app, and its Open in Photos brings the Photos app to the front; with `manual` and a bracket, each frame is its own page of the viewer |
 | `manual`, `noRAW`, `signingFails` with `-NopeSimulatedSaveSettings` and `-NopeSimulatedFileTags` | What's in This Photo in the 1.0.0 design (`PhotoDetailsUITests.swift`, `docs/design/BUILD-SPEC.md` 3.15; the summary card of issue #118): the summary's head and its four rows, each one element with exact words, in order, a warning row beginning with "Warning"; with the default settings the simulated camera's 1/60 s and ISO 100 and the lens marked "Not in the files"; the group headings in order; Files with "lossless", Display P3 and "One photo: the RAW with its HEIF"; each disclosure row opens and closes (In the Files open at first); the processed fallback's warning, distortion and "didn't change this file's picture" lines and no RAW Sensor Data; the three signature states; the location "Hidden" until Show Value, hidden again after reopening, "nothing to write" and "Off in Settings"; the Every Tag page (groups, a tag's value and setting, search, Show Hidden Values); the value hidden again after the app leaves the screen and returns; audits at the default and largest text sizes, right to left, in night mode (no non-red pixel), sideways and on iPad. `-NopeSimulatedSaveSettings <base64>` (debug builds) writes the save settings JSON, Base64-encoded so the arguments domain still reads the launch's other arguments, into the emptied UI test settings store; `-NopeSimulatedFileTags full` (or `fullNoLocation`) makes the simulated read-back return realistic tags, each only where the current settings' allowlist allows it |
@@ -3506,7 +3508,10 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Watch › Last Photo | photo saved, not signed (no reason) | default | left to right | dark | watch | all | `NopeWatchUITests/testTheSheetNamesTheReasonForEachUnsignedCase` |
 | Watch › Last Photo | photo saved, not signed (signing failed) | default | left to right | dark | watch | all | `NopeWatchUITests/testTheSheetNamesTheReasonForEachUnsignedCase` |
 | Watch › Last Photo | photo saved, not signed (signing off) | default | left to right | dark | watch | all | `NopeWatchUITests/testTheSheetNamesTheReasonForEachUnsignedCase` |
+| Watch › Last Photo | recording stopped | default | left to right | dark | watch | all | `NopeWatchUITests/testARecordingThatStoppedWarnsUntilItIsSeen` |
 | Watch › Last Photo | several photos saved, not all signed (signing failed) | default | left to right | dark | watch | all | `NopeWatchUITests/testTheSheetNamesTheReasonForEachUnsignedCase` |
+| Watch › Last Photo | video not signed (signing failed) | default | left to right | dark | watch | all | `NopeWatchUITests/testAVideoNotSignedSaysWhy` |
+| Watch › Last Photo | video saved and signed | default | left to right | dark | watch | all | `NopeWatchUITests/testStartRecordingAndStop` |
 | Watch › Remote Shutter | burst countdown | default | left to right | dark | watch | all | `NopeWatchUITests/testADelayedBurstCountsDownAndCanBeCancelled` |
 | Watch › Remote Shutter | burst ready | default | left to right | dark | watch | all | `NopeWatchUITests/testEveryStateShowsOneStatusAndNothingIsCut` |
 | Watch › Remote Shutter | burst ready | largest | left to right | dark | watch | all | `NopeWatchUITests/testEveryStateAtTheLargestTextSize` |
@@ -3553,10 +3558,18 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Watch › Remote Shutter | photo saved, not signed (signing failed) | default | left to right | dark | watch | all | `NopeWatchUITests/testAnUnsignedPhotoIsAWarning` |
 | Watch › Remote Shutter | photo saved, not signed (signing off) | default | left to right | dark | watch | all | `NopeWatchUITests/testSavedNotSignedWithSigningOffIsPlainStatus` |
 | Watch › Remote Shutter | photo saved, not signed (signing off) | default | right to left | dark | watch | all | `NopeWatchUITests/testRightToLeft` |
+| Watch › Remote Shutter | recording stopped | default | left to right | dark | watch | all | `NopeWatchUITests/testARecordingThatStoppedWarnsUntilItIsSeen` |
+| Watch › Remote Shutter | recording | default | left to right | dark | watch | all | `NopeWatchUITests/testStartRecordingAndStop` |
+| Watch › Remote Shutter | recording | largest | left to right | dark | watch | all | `NopeWatchUITests/testTheRecordingScreenInNightModeAndAtTheLargestTextSize` |
+| Watch › Remote Shutter | recording, the phone in Night Mode | default | left to right | dark | watch | all | `NopeWatchUITests/testTheRecordingScreenInNightModeAndAtTheLargestTextSize` |
+| Watch › Remote Shutter | saving a video | default | left to right | dark | watch | all | `NopeWatchUITests/testSavingAVideoKeepsStartRecordingUnavailable` |
 | Watch › Remote Shutter | several photos saved and signed | default | left to right | dark | watch | all | `NopeWatchUITests/testSeveralPhotosSavedAndSigned` |
 | Watch › Remote Shutter | several photos saved, not all signed (signing failed) | default | left to right | dark | watch | all | `NopeWatchUITests/testSeveralPhotosSavedNotAllSigned` |
 | Watch › Remote Shutter | several photos saved, not all signed (signing off) | default | left to right | dark | watch | all | `NopeWatchUITests/testSeveralPhotosSavedNotAllSigned` |
 | Watch › Remote Shutter | taking photo | default | left to right | dark | watch | all | `NopeWatchUITests/testEveryStateShowsOneStatusAndNothingIsCut` |
+| Watch › Remote Shutter | time-lapse ready | default | left to right | dark | watch | all | `NopeWatchUITests/testVideoReadyStates` |
+| Watch › Remote Shutter | video ready | default | left to right | dark | watch | all | `NopeWatchUITests/testVideoReadyStates` |
+| Watch › Remote Shutter | video ready, no sound | default | left to right | dark | watch | all | `NopeWatchUITests/testVideoReadyStates` |
 <!-- audit-coverage:end -->
 
 ## Documentation
@@ -5092,7 +5105,8 @@ XCTest can't speak to Siri or run a shortcut, so Debug builds take
 `-NopeSimulatedShortcut <request>`: a number for Take Photo with that delay in seconds,
 `burst<count>` for Take Photo with a count, `bracket<count>` for Take Bracket (darkest first;
 `bracket<count>-metered` or `bracket<count>-brightest` for another order),
-`lens-ultraWide` for Switch Lens, `preset-factory` for Apply Preset or `interval` for Start
+`lens-ultraWide` for Switch Lens, `preset-factory` for Apply Preset, `mode-video` for Set Camera
+Mode, `record` for Start Recording, `stop-recording` for Stop Recording or `interval` for Start
 Interval Shooting; several requests separated by commas are sent one after another, and the last
 one's answer is shown (`interval,lens-ultraWide` asks for a lens while a series runs). The app sends
 the request through the Assistant Access check and the same `ShortcutInbox` the intents use
@@ -5773,6 +5787,11 @@ the device is locked (if it can't, photos are saved unsigned and the "Not Signed
   the Action button, the Open Light Meter action in Shortcuts, and "Open the Light Meter in nope."
   each open the meter over the camera, with the app closed, open on the camera, and open in
   Settings. A locked iPhone asks to unlock first. During an interval series the series goes on.
+- Video (issue #22): "Start recording with nope." with the camera in Video, in Photo and set to Photo
+  Only; Start Recording, Stop Recording, Set Camera Mode, Set Sound and Set Video Option in
+  Shortcuts, with Assistant Access off and on; the "Open nope. in Video" control in Control Center, on
+  the Lock Screen and on the Action button opens the camera in Video, with the app closed and open,
+  and records nothing. A locked iPhone asks to unlock first.
 - Interval phrases (issue #390): "Start interval shooting in nope." and "Stop interval shooting in
   nope." work as before, and a shortcut made in 1.1.0 with each of the two earlier actions still runs.
 - Siri on the iPhone: "Take a photo with nope." takes a photo and Siri says "Photo saved and
@@ -6036,6 +6055,14 @@ what needs no hardware, the watchOS Simulator.
   during a burst (the burst ends after the grace period, the photos are saved, the watch's result
   sheet says why) and brought back within it; the watch's words while out of reach; a phone and
   watch of different versions.
+- Video (issue #22, not done yet): with the iPhone in Video, "Camera ready · Video"; Start Recording
+  and Stop from the watch, with a Delay too; the time beside the iPhone's own (within a second);
+  Stop from the iPhone; the red screen from a few steps away; Always On (whole minutes, no Stop);
+  Night Mode on the iPhone; the drive disconnected while it records ("Recording stopped. Check your
+  iPhone."); a watch out of range while it records, and back.
+- Watch Haptics (issue #22; plan check VD5, not done yet): each pattern with Try on Apple Watch; a
+  recording started, saved and failed with the wrist up, with it down, and with the watch app in the
+  background. watchOS plays them only while the app is active, which Help says.
 - Try Again (issue #226; decision 144 (a); plan section 8, not done yet): with the iPhone app
   closed or the iPhone locked, open the watch app and wait about 30 seconds. On the owner's watch,
   and on a 40 mm watch if one is at hand: at the default text size Try Again appears with

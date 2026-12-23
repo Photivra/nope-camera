@@ -3,21 +3,26 @@
 # build run 49959345634 (2026-12-17, the ui-tests-watch job's per-test results, a flaky test's
 # two runs together). Balanced longest test first into the shard with the least time; add a new
 # test to the shard with the least time, with twice its local time.
+# The eight video tests of issue #22 (WatchVideoUITests.swift) have estimates: no run has timed them yet.
 1 NopeWatchUITests/testABurstEndedByTheLostLinkSaysWhyInTheSheet 133
 2 NopeWatchUITests/testABurstNotAllSignedSaysWhy 79
 1 NopeWatchUITests/testABusyPhoneTakesNothing 13
 2 NopeWatchUITests/testADelayedBurstCountsDownAndCanBeCancelled 19
+2 NopeWatchUITests/testADelayedRecordingCountsDownAndCanBeCancelled 20
 2 NopeWatchUITests/testALostLinkDuringABurstSaysThePhoneEndsIt 22
 1 NopeWatchUITests/testAPartSavedBracketSaysHowManyWereSaved 22
 1 NopeWatchUITests/testAPartSavedBracketsRowAtTheLargestTextSize 30
 2 NopeWatchUITests/testAPhoneThatCannotBeReachedIsShown 8
 1 NopeWatchUITests/testAPhotoNotConfirmedPointsToThePhone 21
 1 NopeWatchUITests/testAPhotoNotSavedPointsToThePhone 11
+2 NopeWatchUITests/testARecordingThatStoppedWarnsUntilItIsSeen 30
 2 NopeWatchUITests/testARunningBurstAtTheLargestTextSize 49
 1 NopeWatchUITests/testAStoppedBurstSavingKeepsStartBurstUnavailable 10
+1 NopeWatchUITests/testAVideoNotSignedSaysWhy 25
 1 NopeWatchUITests/testAWarningAfterAPhotoKeepsTheResultAsTheChip 14
 2 NopeWatchUITests/testAlwaysOnDrawsTheButtonAsAnOutline 14
 2 NopeWatchUITests/testAlwaysOnDuringABurstShowsNoCount 10
+1 NopeWatchUITests/testAlwaysOnWhileRecordingHasNoStop 12
 1 NopeWatchUITests/testAnUnsignedPhotoIsAWarning 10
 2 NopeWatchUITests/testBackInReachWithinTheGracePeriodShowsTheBurstAgain 10
 2 NopeWatchUITests/testConnectingDisablesTheShutter 7
@@ -33,9 +38,11 @@
 2 NopeWatchUITests/testRightToLeft 15
 1 NopeWatchUITests/testSavedNotSignedWithSigningOffIsPlainStatus 11
 2 NopeWatchUITests/testSavedNotSignedWithoutAReasonKeepsTheWarning 11
+2 NopeWatchUITests/testSavingAVideoKeepsStartRecordingUnavailable 15
 1 NopeWatchUITests/testSeveralPhotosSavedAndSigned 11
 2 NopeWatchUITests/testSeveralPhotosSavedNotAllSigned 22
 1 NopeWatchUITests/testStartBurstAndStop 24
+1 NopeWatchUITests/testStartRecordingAndStop 30
 2 NopeWatchUITests/testTakingThePhotoDisablesTheShutter 9
 1 NopeWatchUITests/testTheButtonsKeepTheirMinimumHeight 12
 1 NopeWatchUITests/testTheCountdownCanBeCancelled 11
@@ -46,8 +53,10 @@
 2 NopeWatchUITests/testTheLargestTextSizeHasNoBottomBar 23
 1 NopeWatchUITests/testTheLargestTextSizePassesTheAudit 18
 1 NopeWatchUITests/testTheLargestTextSizeScrollsToEveryControl 63
+2 NopeWatchUITests/testTheRecordingScreenInNightModeAndAtTheLargestTextSize 50
 2 NopeWatchUITests/testTheRowsAfterAPhotoAtTheLargestTextSize 33
 2 NopeWatchUITests/testTheSheetNamesTheReasonForEachUnsignedCase 117
 2 NopeWatchUITests/testTheShutterTakesASignedPhoto 10
 1 NopeWatchUITests/testTheTryAgainRow 96
 1 NopeWatchUITests/testTimerCanceledIsPlainAndAWarningIsAmber 19
+1 NopeWatchUITests/testVideoReadyStates 50

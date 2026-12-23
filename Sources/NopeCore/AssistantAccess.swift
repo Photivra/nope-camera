@@ -92,7 +92,7 @@ public enum AssistantAction: String, CaseIterable, Sendable {
     case setCameraMode
     /// Set Sound.
     case setSound
-    /// Turn a Video Setting On or Off.
+    /// Set Video Option.
     case setVideoSwitch
     /// Open the Camera, also the Open Camera control.
     case openCamera
