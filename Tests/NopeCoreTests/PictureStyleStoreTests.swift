@@ -202,7 +202,9 @@ struct PictureStyleStoreTests {
         #expect(model.saveSettings.pictureStyle == nil)
         var settings = model.saveSettings
         settings.chosenPictureStyle = style.id
-        // With only the RAW saved, no style applies; the choice is kept.
+        // With only the RAW saved by an app that writes no style into it, no style applies; the
+        // choice is kept.
+        #expect(!model.savesStyleInRAW)
         settings.setFormat(.raw, isSelected: true)
         settings.setFormat(.heif, isSelected: false)
         settings.setFormat(.jpeg, isSelected: false)
@@ -220,6 +222,32 @@ struct PictureStyleStoreTests {
         library.delete(style.id)
         model.pictureStyles = library
         #expect(model.saveSettings.pictureStyle == nil)
+    }
+
+    /// An app that writes the style into the RAW applies it with RAW as the only format, and the
+    /// saved DNG holds it (issue #362). A model that can't save writes none.
+    @Test func withTheStyleInTheRAWAStyleAppliesToRAWAlone() async throws {
+        let library = FakeLibrary()
+        let model = CameraModel(
+            driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens),
+            saver: DNGLookSaveTests.saver(library: library), sleep: { _ in })
+        #expect(model.savesStyleInRAW)
+        let style = Self.style(try Self.table(), name: "A", number: 1)
+        model.pictureStyles = PictureStyleLibrary(styles: [style], capacity: 1)
+        var settings = model.saveSettings
+        settings.chosenPictureStyle = style.id
+        settings.setFormat(.raw, isSelected: true)
+        settings.setFormat(.heif, isSelected: false)
+        settings.setFormat(.jpeg, isSelected: false)
+        model.saveSettings = settings
+        #expect(model.saveSettings.pictureStyle == style)
+        settings.chosenPictureStyle = nil
+        model.saveSettings = settings
+        #expect(model.saveSettings.pictureStyle == nil)
+        let viewer = CameraModel(
+            driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens),
+            saver: nil, sleep: { _ in })
+        #expect(!viewer.savesStyleInRAW)
     }
 
     @Test func theSettingsSaveTheStyleChoices() {

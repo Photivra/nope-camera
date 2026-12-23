@@ -36,16 +36,17 @@ enum PictureStyleSwipe: Equatable {
     ///   - step: The swipe's direction.
     ///   - library: The person's styles.
     ///   - current: The chosen style, or `nil` for None.
-    ///   - savesCopy: Whether a HEIF or JPEG copy is saved. With only the RAW, which a style never
-    ///     changes, the swipe does nothing (the maintainer's decision of 2026-12-23).
+    ///   - stylesApply: Whether a style has an effect on a saved file: a HEIF or JPEG copy, or a
+    ///     RAW file that holds the style (`CameraModel.savesStyleInRAW`). Otherwise the swipe
+    ///     does nothing.
     ///   - showsHint: Whether the app shows the hint when no style is turned on (its
     ///     configuration, PS19).
     /// - Returns: The style to choose, the hint, or nothing.
     static func outcome(
-        of step: PictureStyleStep, library: PictureStyleLibrary, current: PictureStyleID?, savesCopy: Bool = true,
+        of step: PictureStyleStep, library: PictureStyleLibrary, current: PictureStyleID?, stylesApply: Bool = true,
         showsHint: Bool
     ) -> PictureStyleSwipe {
-        guard savesCopy else { return .none }
+        guard stylesApply else { return .none }
         guard !library.enabledStyles.isEmpty else { return showsHint ? .showHint : .none }
         return .choose(library.step(step, from: current))
     }

@@ -64,19 +64,17 @@ struct ViewfinderTableChoiceTests {
     }
 }
 
-/// The format status names the style in use only while a copy is saved (issue #362, PS4).
+/// The format status names the applied style on a lens with RAW (issue #362, PS4).
 @MainActor
 struct FormatChipStyleNameTests {
-    @Test func theNameShowsWithACopyFromTheRAW() {
+    @Test func theAppliedStylesNameShowsOnALensWithRAW() {
         let raw = CaptureFormat.bayerRAW(pixelFormat: "bgg4")
-        #expect(FormatChip.shownStyleName("Warm", format: raw, savedFormats: [.raw, .heif]) == "Warm")
-        #expect(FormatChip.shownStyleName("Warm", format: raw, savedFormats: [.jpeg]) == "Warm")
-        #expect(FormatChip.shownStyleName(nil, format: raw, savedFormats: [.raw, .heif]) == nil)
+        #expect(FormatChip.shownStyleName("Warm", format: raw) == "Warm")
+        #expect(FormatChip.shownStyleName(nil, format: raw) == nil)
     }
 
-    @Test func noNameWithTheRAWAloneOrAProcessedLens() {
-        #expect(FormatChip.shownStyleName("Warm", format: .bayerRAW(pixelFormat: "bgg4"), savedFormats: [.raw]) == nil)
-        #expect(FormatChip.shownStyleName("Warm", format: .processedFallback(.heif), savedFormats: [.heif]) == nil)
+    @Test func noNameOnAProcessedLens() {
+        #expect(FormatChip.shownStyleName("Warm", format: .processedFallback(.heif)) == nil)
     }
 }
 
@@ -102,13 +100,14 @@ struct PictureStyleStatusTests {
     }
 
 
-    /// With only the RAW saved, a swipe neither changes the style nor shows the hint.
-    @Test func aSwipeDoesNothingWithOnlyRAW() {
+    /// While a style has no effect on any saved file, a swipe neither changes the style nor shows
+    /// the hint.
+    @Test func aSwipeDoesNothingWhileNoStyleApplies() {
         var library = PictureStyleLibrary(capacity: 25)
         let id = PictureStyleID(rawValue: UUID())
         _ = library.importFiles([PictureStyleFile(fileName: "Warm.cube", data: PictureStylesTextTests.identityCube)]) { id }
-        #expect(PictureStyleSwipe.outcome(of: .next, library: library, current: nil, savesCopy: false, showsHint: true) == .none)
-        #expect(PictureStyleSwipe.outcome(of: .next, library: PictureStyleLibrary(capacity: 1), current: nil, savesCopy: false, showsHint: true) == .none)
-        #expect(PictureStyleSwipe.outcome(of: .next, library: library, current: nil, savesCopy: true, showsHint: true) == .choose(id))
+        #expect(PictureStyleSwipe.outcome(of: .next, library: library, current: nil, stylesApply: false, showsHint: true) == .none)
+        #expect(PictureStyleSwipe.outcome(of: .next, library: PictureStyleLibrary(capacity: 1), current: nil, stylesApply: false, showsHint: true) == .none)
+        #expect(PictureStyleSwipe.outcome(of: .next, library: library, current: nil, stylesApply: true, showsHint: true) == .choose(id))
     }
 }
