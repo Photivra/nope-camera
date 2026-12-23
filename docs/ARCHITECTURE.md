@@ -1184,6 +1184,12 @@ The app passes `VideoConfig.options` and the saver in `NopeApp.makeModel()`, and
 `FollowsVideoSettings` sends the person's settings to the camera. The Lock Screen camera passes
 neither, so it has no Video.
 
+Settings › Video (`VideoSettingsView`) draws the groups and rows of `VideoSettingsRows`
+(`App/NopeUI/Logic/`), whose comment says how to add a row. What each row offers comes from
+`VideoModel.choices(for:settings:)`, worked out with the plan, so the page, search and the format
+line agree. The time left on the format line is `CameraModel.recordingSecondsLeft(at:)`: an estimate
+from the free space and the format's published data rate, and nothing for a format without one.
+
 ### Picture styles (issue #362)
 
 The person's `.cube` styles (plan `docs/plans/1.2.0-picture-styles.md`) are package logic in

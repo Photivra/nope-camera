@@ -16,7 +16,7 @@ extension EnvironmentValues {
 /// - Photos: Formats, HEIF and JPEG Copies, Photo Size, Mirror Front Camera;
 /// - Privacy: Details in Each Photo, Sign Each Photo, When Sharing (issue #132), Assistant Access
 ///   (issue #82), last in the group;
-/// - Camera: Fast Shutter, Focus on Faces, Shooting Modes (issue #172), Pinch (with two or more
+/// - Camera: Fast Shutter, Focus on Faces, Shooting Modes (issue #172), Video (issue #22), Pinch (with two or more
 ///   rear lenses), Shutter Sound;
 /// - Screen: Start in Clean View, Last Photo Opens (issue #263; not in the Lock Screen camera),
 ///   Viewfinder Overlays, Show Processed Marker, Show Steady Hint (issue #178), Night Mode, Keep
@@ -210,7 +210,9 @@ public struct SettingsScreen: View {
             offersLastPhotoOpens: openPhotosApp != nil,
             offersLightMeter: camera?.manual.isSupported ?? true,
             offersPictureStyles: pictureStyles != nil,
-            hasPictureStyles: !(pictureStyles?.library.styles.isEmpty ?? true))
+            hasPictureStyles: !(pictureStyles?.library.styles.isEmpty ?? true)
+        )
+        .withVideo(camera?.videoChoices(settings.video))
     }
 
     /// The list or the search results, in the navigation stack.
@@ -223,7 +225,9 @@ public struct SettingsScreen: View {
                 if SettingsSearch.words(of: navigation.searchText).isEmpty {
                     list
                 } else {
-                    SettingsSearchResults(query: navigation.searchText, availability: availability) { id in
+                    SettingsSearchResults(
+                        query: navigation.searchText, availability: availability, offer: settings.cameraModeOffer
+                    ) { id in
                         navigation.openSearchResult(id)
                     }
                 }
@@ -381,6 +385,14 @@ public struct SettingsScreen: View {
                 settings: settings, manualControlsAreOn: camera?.manual.isEnabled ?? settings.showsManualControls)
         case .shootingModes:
             ShootingModesSettingsView(settings: settings, offered: offeredShootingModes, camera: camera)
+        case .video:
+            if let camera {
+                VideoSettingsView(settings: settings, camera: camera, availability: availability)
+            }
+        case .videoFormat:
+            if let camera {
+                VideoFormatSettingsView(settings: settings, camera: camera)
+            }
         case .overlays:
             OverlaySettingsView(settings: settings)
         case .accessibility:
@@ -515,7 +527,7 @@ public struct SettingsScreen: View {
         camera?.capabilities?.allowsSilentCapture ?? true
     }
 
-    /// Fast Shutter, Focus on Faces, Shooting Modes, Pinch, Show No RAW on Lens Buttons and
+    /// Fast Shutter, Focus on Faces, Shooting Modes, Video, Pinch, Show No RAW on Lens Buttons and
     /// Shutter Sound: how the camera focuses and exposes, which modes its row shows, how it
     /// answers a pinch, whether the lens buttons say "No RAW" and whether it asks for silence.
     private var cameraSection: some View {
@@ -549,6 +561,10 @@ public struct SettingsScreen: View {
                 .shootingModes,
                 value: ShootingModesText.summary(offered: offeredShootingModes, hidden: settings.hiddenDriveModes),
                 note: ShootingModesText.rowExplanation)
+        case .video:
+            pageRow(
+                .video,
+                value: camera?.videoChoices(settings.video)?.plan.map { Text(verbatim: VideoText.name(of: $0.format)) })
         case .pinch:
             PinchSettingRow(settings: settings)
         case .showNoRAWOnLensButtons:

@@ -168,6 +168,82 @@ extension Lens {
     }
 }
 
+/// What an interface offers for one lens, and what the lens records with the person's choices: the
+/// formats, sizes and frame rates of Settings, worked out in one place with ``VideoPlan``.
+///
+/// Stability: stable since 1.3.
+///
+/// Read it from ``VideoModel/choices(for:settings:)``.
+public struct VideoChoices: Equatable, Sendable {
+    /// One format the lens has and the app offers.
+    public struct FormatChoice: Equatable, Sendable {
+        /// The format.
+        public let format: VideoFormat
+
+        /// Whether it can be recorded only to an external drive, and none is connected. An
+        /// interface shows it dimmed, with the reason (decision V35).
+        public let needsDrive: Bool
+    }
+
+    /// The formats, the least processed first.
+    public let formats: [FormatChoice]
+
+    /// The sizes the format in use can be recorded in now, the largest first.
+    public let resolutions: [VideoResolution]
+
+    /// The frame rates of the format and size in use, in frames per second, rising.
+    public let frameRates: [Int]
+
+    /// Whether stabilization can be turned on for the format and size in use.
+    public let offersStabilization: Bool
+
+    /// What the lens records with the person's choices, or `nil` when it can record nothing now.
+    public let plan: VideoPlan?
+
+    /// Works out the choices. The arguments are ``VideoPlan``'s.
+    ///
+    /// - Parameters:
+    ///   - settings: The person's choices.
+    ///   - options: What the lens can record.
+    ///   - app: The app's own choices.
+    ///   - hasDrive: Whether the recording will be written to a connected external drive.
+    ///   - microphoneIsAllowed: Whether the app may use the microphone.
+    public init(
+        settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool
+    ) {
+        let offered = options.filter { app.offeredFormats.contains($0.format) && !$0.frameRates.isEmpty }
+        let usable = offered.filter { hasDrive || $0.storageNeed == .any }
+        let plan = VideoPlan(
+            settings: settings, options: options, app: app, hasDrive: hasDrive, microphoneIsAllowed: microphoneIsAllowed)
+        self.plan = plan
+        formats = VideoFormat.allCases.filter { format in offered.contains { $0.format == format } }.map { format in
+            FormatChoice(format: format, needsDrive: !usable.contains { $0.format == format })
+        }
+        let sizes = usable.filter { $0.format == plan?.format }
+            .sorted { $0.dimensions.pixelCount > $1.dimensions.pixelCount }
+        resolutions = sizes.map(\.resolution).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
+        frameRates = plan?.option.frameRates ?? []
+        offersStabilization = plan?.option.supportsStabilization ?? false
+    }
+}
+
+extension VideoPlan {
+    /// The bits ProRes 422 HQ aims to use for each pixel of a frame: 884 megabits a second at
+    /// 3840 × 2160 and 29.97 frames a second (Apple ProRes White Paper, April 2022, "Target Data
+    /// Rates"). The same table's other sizes and rates give the same number within 1%.
+    static let proRes422HQBitsPerPixel = 884_000_000 / (29.97 * 3840 * 2160)
+
+    /// About how many bytes a second the recording uses, or `nil` where no published figure says.
+    ///
+    /// An estimate for ProRes 422 HQ: the encoder aims for this rate, and a frame can use up to
+    /// about 10% more (the same paper). The sound, under 1% of it, isn't counted. ProRes RAW and
+    /// HEVC have no figure yet: spike VS1 measures them on a device.
+    public var estimatedBytesPerSecond: Double? {
+        guard format.codec == .proRes422HQ else { return nil }
+        return Self.proRes422HQBitsPerPixel / 8 * Double(option.dimensions.pixelCount) * Double(frameRate)
+    }
+}
+
 /// How long a recording can go on, from the free space and the rate it uses.
 ///
 /// Stability: stable since 1.3.

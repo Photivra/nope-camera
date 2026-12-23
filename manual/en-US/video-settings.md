@@ -1,0 +1,48 @@
+---
+id: video-settings
+title: Video Settings
+summary: Choose the format, size, frame rate, stabilization and sound of your videos.
+kind: task
+keywords: video, format, codec, Apple Log, ProRes, ProRes RAW, HEVC, resolution, 4K, 1080p, open gate, frame rate, fps, stabilization, sound, red frame, time left
+index: Video settings = settings.video; Format, video > #format = settings.video.format; Resolution, video > #format = settings.video.resolution; Frame Rate > #format = settings.video.frameRate; Stabilization > #stabilization = settings.video.stabilization; Sound in videos > #sound = settings.video.sound; Red Frame While Recording > #screen = settings.video.redFrame; Time left, video > #line
+settings: settings.video, settings.video.format, settings.video.resolution, settings.video.frameRate, settings.video.stabilization, settings.video.sound, settings.video.redFrame
+screens: settings.video, settings.video.format
+needs: offersVideo
+since: 1.3.0
+related: photo-and-video, shooting-modes, presets
+tests: VideoSettingsRowsTests, VideoChoicesTests, VideoControlsTests, VideoUITests
+---
+
+Every choice for a recording is in [Video](settings:settings.video) in Settings. The page starts
+with what will be recorded.
+
+## The line on the camera {#line}
+
+In Video, the line under the lens row says the format, the size and the frame rate. Tap it to choose
+another format. For Apple Log in ProRes it ends with about how much time the free space holds. The
+other formats don't show a time yet.
+
+## Format, size and frame rate {#format}
+
+1. Open [Format](settings:settings.video.format). The page lists the formats of the lens in use.
+2. Tap one. The checkmark is on the format that is recorded.
+3. Go back, and choose the **{ui:Resolution}** and the **{ui:Frame Rate}**.
+
+- **{ui:HEVC · Processed}** is ordinary video: {ui:The least processed standard video this device records.}
+- Apple Log looks flat, and ProRes RAW needs an editor.
+- A dimmed format can be recorded only to an external drive.
+- A lens that doesn't have the format you chose uses another. The line on the camera says which.
+
+## Stabilization {#stabilization}
+
+{ui:Crops and steadies each frame. This is processing.} It is off until you turn it on, and the line
+on the camera then ends with **{ui:Stabilized}**. The switch shows only where the format allows it.
+
+## Sound {#sound}
+
+{ui:Records sound with your videos.} Without microphone access, videos have no sound.
+
+## On the screen only {#screen}
+
+**{ui:Red Frame While Recording}**: {ui:Shows a red frame around the picture while recording, so you can see it from a distance.}
+{ui:These change what you see. They are never recorded.}
