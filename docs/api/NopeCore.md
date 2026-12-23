@@ -7063,7 +7063,7 @@ Sets ``SaveSettings/pictureStyle`` from the chosen style and the library, so the
 is saved with that style's table. While a style has no effect on any saved file (only the
 RAW is saved, and ``savesStyleInRAW`` is `false`), no style applies, so neither the
 viewfinder nor the format status shows one; the choice is kept and applies again once a
-HEIF or JPEG copy is saved. Assigning only on a change keeps observers quiet.
+HEIF or JPEG copy is saved or the setting is on. Assigning only on a change keeps observers quiet.
 
 ## `CameraModel/restoreCamera(from:)`
 
@@ -7274,8 +7274,9 @@ public, declared in `Sources/NopeCore/CameraModel+PictureStyles.swift`
 @MainActor var savesStyleInRAW: Bool { get }
 ```
 
-Whether a saved RAW holds the chosen picture style as develop settings
-(``PhotoSaver/savesStyleInRAW``); `false` for a model that can't save.
+Whether a saved RAW holds the chosen picture style as develop settings: the person's
+setting is on (``SaveSettings/storesPictureStyleInRAW``) and the saver can write them
+(``PhotoSaver/canStoreStyleInRAW``); `false` for a model that can't save.
 
 Stability: stable since 1.2.
 
@@ -14332,6 +14333,18 @@ may have as few as 2) couldn't follow the curve between them.
   - table: The style's table.
   - baseCurve: The app's base correction, or `nil`.
 - Returns: The points per axis.
+
+## `DNGLookSettings/styleName`
+
+internal, declared in `Sources/NopeCore/DNGLookSettings.swift`
+
+```swift
+var styleName: String?
+```
+
+The style's own name when the settings hold it, because the person's Picture Style Name
+switch is on (``MetadataSettings/namesPictureStyle``); `nil` when they hold the app's fixed
+word. The claim names the style only then.
 
 ## `DNGLookSettings/tableBlock(of:baseCurve:)`
 
@@ -40243,6 +40256,21 @@ Sets whether the camera screen starts in clean view, and saves the change.
 
 - Parameter isOn: Whether the camera starts in clean view.
 
+## `NopeSettings/setStoresPictureStyleInRAW(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setStoresPictureStyleInRAW(_ isOn: Bool)
+```
+
+Sets Picture Style in RAW Files (issue #362), and saves the change.
+
+Stability: stable since 1.2.
+
+- Parameter isOn: Whether a RAW file holds the style in use. See
+  ``SaveSettings/storesPictureStyleInRAW``.
+
 ## `NopeSettings/setTintsViewfinderInNightMode(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -45815,6 +45843,19 @@ let pictureStyle: AppliedPictureStyle?
 The picture style applied to this copy, or `nil` for a file without one (plan decision
 PS9). The signer records it in the Content Credentials as a color adjustment.
 
+## `PhotoFile/storedPictureStyleName`
+
+public, declared in `Sources/NopeCore/PhotoFile.swift`
+
+```swift
+var storedPictureStyleName: String? { get }
+```
+
+The name of the picture style this DNG holds, when the person's Picture Style Name switch is
+on (``MetadataSettings/namesPictureStyle``, PS8); otherwise `nil`. The signer writes it in the
+claim as it does a copy's (``AppliedPictureStyle/name``). Never set unless
+``storesPictureStyle`` is `true`.
+
 ## `PhotoFile/storesPictureStyle`
 
 public, declared in `Sources/NopeCore/PhotoFile.swift`
@@ -45824,21 +45865,22 @@ var storesPictureStyle: Bool { get }
 ```
 
 Whether this DNG holds a picture style as develop settings (``DNGLookSettings``).
-``PhotoSaver`` marks the DNG (``storingPictureStyle()``) only after the read-back found
+``PhotoSaver`` marks the DNG (``storingPictureStyle(name:)``) only after the read-back found
 exactly the settings it wrote. The signer then says so in the claim, so a DNG without the
 settings is never described as holding them (issue #362). Always `false` for a HEIF or JPEG.
 
-## `PhotoFile/storingPictureStyle()`
+## `PhotoFile/storingPictureStyle(name:)`
 
 public, declared in `Sources/NopeCore/PhotoFile.swift`
 
 ```swift
-func storingPictureStyle() -> PhotoFile
+func storingPictureStyle(name: String?) -> PhotoFile
 ```
 
 The same file, marked as a DNG that holds a picture style as develop settings
 (``storesPictureStyle``). The bytes stay as they are.
 
+- Parameter name: The style's name, or `nil` when the person's switch leaves it out.
 - Returns: The marked DNG, or the file itself for a HEIF or JPEG, which never holds them.
 
 ## `PhotoFormat`
@@ -46371,6 +46413,24 @@ let appVersion: String
 
 The app's version, written with its name when ``MetadataItem/appNameAndVersion`` is on.
 
+## `PhotoSaver/canStoreStyleInRAW`
+
+public, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+var canStoreStyleInRAW: Bool { get }
+```
+
+Whether this pipeline can write a chosen picture style into the DNG: the app passes
+``dngLook``, its developer can place the settings (``DNGLookWriting``), and its styles are
+applied in sRGB, the space the settings state (``DNGLookSettings``).
+
+It does so only for save settings with ``SaveSettings/storesPictureStyleInRAW`` on, which is
+off by default; ``CameraModel/savesStyleInRAW`` says whether both hold. Otherwise a style
+changes only the HEIF and JPEG copies.
+
+Stability: stable since 1.2.
+
 ## `PhotoSaver/detailFreeCopies(of:metadata:)`
 
 public (SPI, not promised), declared in `Sources/NopeCore/PhotoSaver.swift`
@@ -46418,7 +46478,8 @@ func dngLookSettings(for settings: SaveSettings) -> DNGLookSettings?
 ```
 
 The develop settings for a photo's DNG, or `nil` when none are written: this pipeline
-writes none (``savesStyleInRAW``), no style is chosen, or its table can't be read.
+can't write them (``canStoreStyleInRAW``), the settings don't ask for them
+(``SaveSettings/storesPictureStyleInRAW``), no style is chosen, or its table can't be read.
 
 - Parameter settings: The save settings, with the chosen style resolved.
 - Returns: The develop settings.
@@ -46646,24 +46707,6 @@ Side effects: may show the add-only Photos prompt; adds the photo to Photos.
 - Returns: What was saved, and its preview (`nil` without a previewer or when the file
   can't be decoded).
 - Throws: The same errors as ``save(_:settings:captureDuration:distortionCorrection:)``.
-
-## `PhotoSaver/savesStyleInRAW`
-
-public, declared in `Sources/NopeCore/PhotoSaver.swift`
-
-```swift
-var savesStyleInRAW: Bool { get }
-```
-
-Whether this pipeline writes a chosen picture style into the DNG: the app passes
-``dngLook``, its developer can place the settings (``DNGLookWriting``), and its styles are
-applied in sRGB, the space the settings state (``DNGLookSettings``).
-
-When it does, a style has an effect on every photo that saves a RAW, so an interface offers
-styles with RAW as the only format too. When it doesn't, a style changes only the HEIF and
-JPEG copies.
-
-Stability: stable since 1.2.
 
 ## `PhotoSaver/shareStaging`
 
@@ -52059,6 +52102,23 @@ Whether the camera may show "Hold it steady or use a tripod." (Show Steady Hint,
 with the save settings only because they are the settings the app already passes to the
 camera, so ``CameraModel/showsSteadyHint`` can read it without ``NopeSettings``. Like
 ``neutralFileNames`` it is never encoded: ``NopeSettings`` stores it under its own key.
+
+## `SaveSettings/storesPictureStyleInRAW`
+
+public, declared in `Sources/NopeCore/SaveSettings.swift`
+
+```swift
+var storesPictureStyleInRAW: Bool { get set }
+```
+
+Whether a RAW file holds the picture style in use as develop settings (Picture Style in RAW
+Files, issue #362), in an app whose saver can write them (``PhotoSaver/canStoreStyleInRAW``).
+
+Off by default, the private choice (the maintainer's decision of 2026-12-23): the same style
+is stored as the same bytes in every RAW, so it can link those photos to each other. Off, a
+DNG is written as if no style were in use, and with RAW as the only format no style applies.
+
+Stability: stable since 1.2.
 
 ## `SaveSettings/toneCurveWithStyles`
 

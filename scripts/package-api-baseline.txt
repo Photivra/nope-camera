@@ -3545,6 +3545,7 @@ NopeCore	NopeSettings/setShowsZebras(_:)	@MainActor func setShowsZebras(_ isOn: 
 NopeCore	NopeSettings/setShutterSound(_:)	@MainActor func setShutterSound(_ isOn: Bool)
 NopeCore	NopeSettings/setSignsPhotos(_:)	@MainActor func setSignsPhotos(_ isOn: Bool)
 NopeCore	NopeSettings/setStartsInCleanView(_:)	@MainActor func setStartsInCleanView(_ isOn: Bool)
+NopeCore	NopeSettings/setStoresPictureStyleInRAW(_:)	@MainActor func setStoresPictureStyleInRAW(_ isOn: Bool)
 NopeCore	NopeSettings/setTintsViewfinderInNightMode(_:)	@MainActor func setTintsViewfinderInNightMode(_ isOn: Bool)
 NopeCore	NopeSettings/setToneCurveWithStyles(_:)	@MainActor func setToneCurveWithStyles(_ isOn: Bool)
 NopeCore	NopeSettings/setTorchLevel(_:)	@MainActor func setTorchLevel(_ level: Double)
@@ -4038,8 +4039,9 @@ NopeCore	PhotoFile/isProcessedByChoice	let isProcessedByChoice: Bool
 NopeCore	PhotoFile/isProcessedByDevice	let isProcessedByDevice: Bool
 NopeCore	PhotoFile/mayMergeFrames	let mayMergeFrames: Bool
 NopeCore	PhotoFile/pictureStyle	let pictureStyle: AppliedPictureStyle?
+NopeCore	PhotoFile/storedPictureStyleName	var storedPictureStyleName: String? { get }
 NopeCore	PhotoFile/storesPictureStyle	var storesPictureStyle: Bool { get }
-NopeCore	PhotoFile/storingPictureStyle()	func storingPictureStyle() -> PhotoFile
+NopeCore	PhotoFile/storingPictureStyle(name:)	func storingPictureStyle(name: String?) -> PhotoFile
 NopeCore	PhotoFormat	: CaseIterable
 NopeCore	PhotoFormat	: Decodable
 NopeCore	PhotoFormat	: Encodable
@@ -4102,6 +4104,7 @@ NopeCore	PhotoSaver	: Sendable
 NopeCore	PhotoSaver	: SendableMetatype
 NopeCore	PhotoSaver	struct PhotoSaver
 NopeCore	PhotoSaver/appVersion	let appVersion: String
+NopeCore	PhotoSaver/canStoreStyleInRAW	var canStoreStyleInRAW: Bool { get }
 NopeCore	PhotoSaver/dngLook	let dngLook: DNGLookOptions?
 NopeCore	PhotoSaver/dngPreview	let dngPreview: DNGPreviewOptions
 NopeCore	PhotoSaver/init(developer:signer:reader:library:appVersion:softwareName:thumbnailer:previewer:now:makesPreviews:shareStaging:copyImageDataCheck:metadataPolicy:metadataText:dngPreview:viewer:pictureStyleOptions:dngLook:)	init(developer: any PhotoDeveloping, signer: (any PhotoSigning)?, reader: any MetadataReading, library: any PhotoLibrary, appVersion: String, softwareName: String, thumbnailer: (any PhotoThumbnailing)? = nil, previewer: (any PhotoPreviewing)? = nil, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makesPreviews: Bool = true, shareStaging: (any SharedFileStaging)? = nil, copyImageDataCheck: @escaping @Sendable (_ saved: PhotoFile, _ copy: PhotoFile) -> Bool = ShareWithoutDetails.imageDataMatches, metadataPolicy: MetadataPolicy, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions, viewer: ViewerLimits, pictureStyleOptions: PictureStyleRenderingOptions? = nil, dngLook: DNGLookOptions? = nil)
@@ -4111,7 +4114,6 @@ NopeCore	PhotoSaver/metadataText	let metadataText: MetadataTextOptions
 NopeCore	PhotoSaver/pictureStyleOptions	let pictureStyleOptions: PictureStyleRenderingOptions?
 NopeCore	PhotoSaver/plan(for:)	func plan(for settings: MetadataSettings) -> MetadataPlan
 NopeCore	PhotoSaver/save(_:settings:captureDuration:distortionCorrection:)	func save(_ photo: CapturedPhoto, settings: SaveSettings, captureDuration: Duration? = nil, distortionCorrection: DistortionCorrection? = nil) async throws(CaptureError) -> SavedPhoto
-NopeCore	PhotoSaver/savesStyleInRAW	var savesStyleInRAW: Bool { get }
 NopeCore	PhotoSaver/shareStaging	let shareStaging: (any SharedFileStaging)?
 NopeCore	PhotoSaver/signposted(by:)	func signposted(by signposter: any SaveSignposting) -> PhotoSaver
 NopeCore	PhotoSaver/softwareName	let softwareName: String
@@ -4617,6 +4619,7 @@ NopeCore	SaveSettings/setFormat(_:isSelected:)	@discardableResult mutating func 
 NopeCore	SaveSettings/showsPictureStyleName	var showsPictureStyleName: Bool { get set }
 NopeCore	SaveSettings/showsPictureStyleSwipeHint	var showsPictureStyleSwipeHint: Bool { get set }
 NopeCore	SaveSettings/showsSteadyHint	var showsSteadyHint: Bool
+NopeCore	SaveSettings/storesPictureStyleInRAW	var storesPictureStyleInRAW: Bool { get set }
 NopeCore	SaveSettings/toneCurveWithStyles	var toneCurveWithStyles: Bool { get set }
 NopeCore	SaveSettings/whenSharing	var whenSharing: WhenSharing
 NopeCore	SaveSignpostInterval	: Sendable
