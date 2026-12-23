@@ -15,6 +15,18 @@ import Foundation
         public let key: String
         /// Its value where it is text, or `nil`.
         public let text: String?
+
+        /// Creates an item.
+        ///
+        /// - Parameters:
+        ///   - place: See ``place``.
+        ///   - key: See ``key``.
+        ///   - text: See ``text``.
+        init(place: String, key: String, text: String?) {
+            self.place = place
+            self.key = key
+            self.text = text
+        }
     }
 
     /// One way a track's samples are coded: an entry of its `stsd` box.
@@ -27,6 +39,20 @@ import Foundation
         public let extensions: [String]
         /// The keys a timed metadata entry (`mebx`) declares, as ``Item/key``.
         public let timedKeys: [String]
+
+        /// Creates an entry.
+        ///
+        /// - Parameters:
+        ///   - codec: See ``codec``.
+        ///   - compressorName: See ``compressorName``.
+        ///   - extensions: See ``extensions``.
+        ///   - timedKeys: See ``timedKeys``.
+        init(codec: String, compressorName: String, extensions: [String], timedKeys: [String]) {
+            self.codec = codec
+            self.compressorName = compressorName
+            self.extensions = extensions
+            self.timedKeys = timedKeys
+        }
     }
 
     /// One track.
@@ -35,6 +61,9 @@ import Foundation
         public var handler = ""
         /// Its sample entries.
         public var entries: [SampleEntry] = []
+
+        /// Creates a track nothing is known of yet.
+        init() {}
     }
 
     /// The major brand, then the compatible ones, once each.
@@ -53,4 +82,7 @@ import Foundation
     public internal(set) var handlerNames: [String] = []
     /// What couldn't be read. A file with any problem can't be shown to be clean.
     public internal(set) var problems: [String] = []
+
+    /// Creates an empty inventory, which ``MovieReader`` fills.
+    init() {}
 }

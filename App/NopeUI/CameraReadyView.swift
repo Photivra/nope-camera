@@ -1538,12 +1538,6 @@ struct CameraReadyView: View {
             }
         }
         .clipped()
-        .overlay {
-            if case .recording = model.video.state, model.video.settings.showsRedFrame {
-                RecordingFrame(
-                    isRegularSize: CameraLayout.isRegularSize(horizontal: horizontalSizeClass, vertical: verticalSizeClass))
-            }
-        }
         .contentShape(.rect)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { swipeEdges.pictureTop = $0 }
     }
@@ -1564,6 +1558,14 @@ struct CameraReadyView: View {
             // enlarges the viewfinder the same way (FocusMagnifier).
             .background { Color.clear.anchorPreference(key: ViewfinderFrame.self, value: .bounds) { ViewfinderAnchors(frame: $0) } }
             .overlay { FocusSquareLayer(model: model, part: .square, isShown: showsFocusAids) }
+            // Inside the viewfinder's one element too: over the whole picture it was an element
+            // without a name of its own.
+            .overlay {
+                if case .recording = model.video.state, model.video.settings.showsRedFrame {
+                    RecordingFrame(
+                        isRegularSize: CameraLayout.isRegularSize(horizontal: horizontalSizeClass, vertical: verticalSizeClass))
+                }
+            }
             .accessibilityIgnoresInvertColors()
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Viewfinder", bundle: .module, comment: "VoiceOver name of the live camera view."))

@@ -155,7 +155,7 @@ public final class VideoModel {
     /// Asks the camera to stop, once; a later reason doesn't replace the first.
     ///
     /// While the camera is still starting, the end is remembered and applied when it has started
-    /// (``CameraModel/startRecording()``).
+    /// (`CameraModel.startRecording()`).
     ///
     /// - Parameter end: Why.
     func requestStop(_ end: RecordingEnd) async {

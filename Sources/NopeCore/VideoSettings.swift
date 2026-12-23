@@ -254,10 +254,58 @@ public struct WatchRecordingHaptics: Codable, Equatable, Sendable {
 extension VideoSettings: Codable {
     /// The stored names. They never change.
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case format, resolution, frameRate, stabilizes, recordsSound, soundChannels, microphoneID, inputGain
-        case monitorsSound, monitorVolume, driveID, alsoSavesUnmodified, timecode, showsTimecode, slowMotionPlayback
-        case isTimeLapse, timeLapseInterval, timeLapsePlaybackRate, photoWhileRecording, frameGuide, viewfinderLook
-        case showsRedFrame, namesClips, clipScene, clipTake, watchHaptics
+        /// ``VideoSettings/format``.
+        case format
+        /// ``VideoSettings/resolution``.
+        case resolution
+        /// ``VideoSettings/frameRate``.
+        case frameRate
+        /// ``VideoSettings/stabilizes``.
+        case stabilizes
+        /// ``VideoSettings/recordsSound``.
+        case recordsSound
+        /// ``VideoSettings/soundChannels``.
+        case soundChannels
+        /// ``VideoSettings/microphoneID``.
+        case microphoneID
+        /// ``VideoSettings/inputGain``.
+        case inputGain
+        /// ``VideoSettings/monitorsSound``.
+        case monitorsSound
+        /// ``VideoSettings/monitorVolume``.
+        case monitorVolume
+        /// ``VideoSettings/driveID``.
+        case driveID
+        /// ``VideoSettings/alsoSavesUnmodified``.
+        case alsoSavesUnmodified
+        /// ``VideoSettings/timecode``.
+        case timecode
+        /// ``VideoSettings/showsTimecode``.
+        case showsTimecode
+        /// ``VideoSettings/slowMotionPlayback``.
+        case slowMotionPlayback
+        /// ``VideoSettings/isTimeLapse``.
+        case isTimeLapse
+        /// ``VideoSettings/timeLapseInterval``.
+        case timeLapseInterval
+        /// ``VideoSettings/timeLapsePlaybackRate``.
+        case timeLapsePlaybackRate
+        /// ``VideoSettings/photoWhileRecording``.
+        case photoWhileRecording
+        /// ``VideoSettings/frameGuide``.
+        case frameGuide
+        /// ``VideoSettings/viewfinderLook``.
+        case viewfinderLook
+        /// ``VideoSettings/showsRedFrame``.
+        case showsRedFrame
+        /// ``VideoSettings/namesClips``.
+        case namesClips
+        /// ``VideoSettings/clipScene``.
+        case clipScene
+        /// ``VideoSettings/clipTake``.
+        case clipTake
+        /// ``VideoSettings/watchHaptics``.
+        case watchHaptics
     }
 
     /// The base value's place in a decoder's user info.

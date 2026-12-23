@@ -3,7 +3,7 @@ import Foundation
 /// What one recording may carry, and the check of a read-back movie against it (AGENTS.md,
 /// "Metadata is allowlisted and verified"; docs/plans/1.3.0.md, 3.2).
 ///
-/// ``playable`` is what a file needs to play. Everything else, such as a location or a device
+/// ``playable(_:)`` is what a file needs to play. Everything else, such as a location or a device
 /// model, is added only for the details the person turned on.
 @_spi(NopeInternals) public struct MovieAllowlist: Equatable, Sendable {
     /// The boxes a file may hold, by path (``MovieInventory/boxes``).

@@ -149,7 +149,7 @@ struct LeftBehindTests {
         #expect(try Self.names(in: root).isEmpty)
     }
 
-    /// The sweep at launch: what an earlier run left in either folder, and the files 1.0.0
+    /// The sweep at launch: what an earlier run left in any folder, and the files 1.0.0
     /// staged in the temporary directory itself, are deleted; nothing else in the temporary
     /// directory is touched.
     @Test func theSweepEmptiesEveryFolderAndRemoves100sStagedFiles() throws {
@@ -175,10 +175,12 @@ struct LeftBehindTests {
         #expect(files.leftovers().isEmpty)
         for url in legacy { #expect(!Self.exists(url)) }
         let remaining = try Self.names(in: root)
-        #expect(remaining.count == others.count + 4)
+        // The app's three folders and the two folders made above.
+        #expect(remaining.count == others.count + 5)
         for name in others { #expect(remaining.contains(name)) }
         #expect(remaining.contains("NopeStaging"))
         #expect(remaining.contains("NopeShare"))
+        #expect(remaining.contains("NopeRecording"))
     }
 
     @Test func only100sStagedFilesCountAsLegacy() throws {

@@ -273,7 +273,21 @@ struct MovieReaderTests {
         #expect(MovieInventory(reading: file) == Self.read(B.clean))
         #expect(file.bytes(in: file.count - 1..<file.count + 1) == nil)
         #expect(file.bytes(in: -1..<2) == nil && MovieData([1]).bytes(in: 0..<2) == nil)
+        #expect(file.bytes(in: 0..<0) == [])
         #expect(throws: (any Error).self) { try MovieFile(url: url.appendingPathExtension("none")) }
+    }
+
+    /// A file that gets shorter while it is open gives no part of a range it no longer holds.
+    @Test func aFileCutShortWhileOpenIsNotRead() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).mov")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try Data(B.clean).write(to: url)
+        let file = try MovieFile(url: url)
+        let writer = try FileHandle(forWritingTo: url)
+        try writer.truncate(atOffset: 4)
+        try writer.close()
+        #expect(file.bytes(in: 0..<8) == nil)
+        #expect(!MovieAllowlist.playable(.hevc).violations(in: MovieInventory(reading: file)).isEmpty)
     }
 
     /// Random damage never crashes or hangs the reader (AGENTS.md, "fuzz any byte-level code").

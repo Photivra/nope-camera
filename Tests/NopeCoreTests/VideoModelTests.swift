@@ -199,6 +199,21 @@ struct VideoModelTests {
         #expect(!model.video.settings.showsRedFrame)
     }
 
+    /// The remembered mode and settings arrive before the camera first starts: they don't start it,
+    /// and its start uses them.
+    @Test func settingsBeforeTheStartWaitForIt() async {
+        let backend = ScriptedVideoBackend()
+        let model = Self.model(backend)
+        await model.send(.video(.setMode(.video)))
+        var settings = VideoSettings()
+        settings.format = .standard
+        await model.send(.video(.setSettings(settings)))
+        #expect(model.sessionStatus == .stopped)
+        #expect(await backend.videoStarts.isEmpty)
+        await model.send(.start)
+        #expect(await backend.videoStarts.map(\.plan.format) == [.standard])
+    }
+
     /// Photo sizes don't touch Video; Distortion Correction, which both share, restarts it.
     @Test func thePhotoSettingsBothShareApply() async {
         let backend = ScriptedVideoBackend()

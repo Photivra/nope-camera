@@ -28,6 +28,39 @@ struct CameraVideoFormat: Equatable, Sendable {
     let isoRange: ClosedRange<Double>
     /// The exposure times, in seconds.
     let exposureDurationRange: ClosedRange<Double>
+
+    /// Creates a format's values.
+    ///
+    /// - Parameters:
+    ///   - index: See ``index``.
+    ///   - dimensions: See ``dimensions``.
+    ///   - pixelFormat: See ``pixelFormat``.
+    ///   - frameRateRanges: See ``frameRateRanges``.
+    ///   - logCurves: See ``logCurves``.
+    ///   - supportsStandardRange: See ``supportsStandardRange``.
+    ///   - supportsStabilization: See ``supportsStabilization``.
+    ///   - isBinned: See ``isBinned``.
+    ///   - fieldOfViewDegrees: See ``fieldOfViewDegrees``.
+    ///   - isoRange: See ``isoRange``.
+    ///   - exposureDurationRange: See ``exposureDurationRange``.
+    init(
+        index: Int, dimensions: PhotoDimensions, pixelFormat: String, frameRateRanges: [ClosedRange<Double>],
+        logCurves: Set<VideoFormat.LogCurve>, supportsStandardRange: Bool, supportsStabilization: Bool,
+        isBinned: Bool, fieldOfViewDegrees: Double, isoRange: ClosedRange<Double>,
+        exposureDurationRange: ClosedRange<Double>
+    ) {
+        self.index = index
+        self.dimensions = dimensions
+        self.pixelFormat = pixelFormat
+        self.frameRateRanges = frameRateRanges
+        self.logCurves = logCurves
+        self.supportsStandardRange = supportsStandardRange
+        self.supportsStabilization = supportsStabilization
+        self.isBinned = isBinned
+        self.fieldOfViewDegrees = fieldOfViewDegrees
+        self.isoRange = isoRange
+        self.exposureDurationRange = exposureDurationRange
+    }
 }
 
 /// Turns a camera's formats into what an interface offers, and a recording's plan back into the

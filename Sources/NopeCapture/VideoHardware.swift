@@ -21,7 +21,7 @@ struct VideoSessionConfiguration: Equatable, Sendable {
 
     /// Works out the configuration for a request.
     ///
-    /// The chosen microphone (``VideoRequest/microphoneID``) isn't used yet: the system's own
+    /// The chosen microphone (`VideoRequest.microphoneID`) isn't used yet: the system's own
     /// choice records (docs/plans/1.3.0.md, group VI).
     ///
     /// - Parameters:
