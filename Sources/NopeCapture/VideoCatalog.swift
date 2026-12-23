@@ -151,8 +151,11 @@ enum VideoCatalog {
     private static func options(
         for format: VideoFormat, at resolution: VideoResolution, from formats: [CameraVideoFormat]
     ) -> [VideoFormatOption] {
-        let sized = formats.filter { VideoResolution(dimensions: $0.dimensions) == resolution }
-        guard let first = sized.first else { return [] }
+        guard let first = formats.first(where: { VideoResolution(dimensions: $0.dimensions) == resolution }) else { return [] }
+        // Only the formats of the size the option names: open gate covers several sizes, and
+        // ``format(for:from:)`` records with a format of exactly this one, so a rate or a limit of
+        // another size's format would be offered and then not found.
+        let sized = formats.filter { $0.dimensions == first.dimensions }
         let rates = Set(sized.flatMap(rates(of:))).sorted()
         let option = { (rates: [Int], need: VideoFormatOption.StorageNeed) in
             // The limits every one of the formats has, so a value offered is accepted whichever
