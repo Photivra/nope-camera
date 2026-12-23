@@ -234,6 +234,18 @@ struct DiskFileTests {
         }
     }
 
+    /// The hash of a signed copy starts at its first byte, or signing fails.
+    @Test func itGoesBackToTheFirstByteOrFails() throws {
+        try Self.withFile { url in
+            let file = try DiskFile(creating: url)
+            try file.write(Data([1, 2, 3]))
+            try file.rewind()
+            #expect(try file.read(upTo: 2) == Data([1, 2]))
+            try file.close()
+            #expect(throws: (any Error).self) { try file.rewind() }
+        }
+    }
+
     @Test func aClosedFileFailsInsteadOfEnding() throws {
         try Self.withFile { url in
             let file = try DiskFile(creating: url)

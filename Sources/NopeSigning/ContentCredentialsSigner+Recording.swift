@@ -72,7 +72,9 @@ extension ContentCredentialsSigner: RecordingSigning {
                 percent.advance(by: range.count)
             }
         }
-        _ = copy.seek(by: 0, from: InMemoryFile.SeekOrigin.start.rawValue)
+        // The hash must cover the copy from its first byte: a copy that can't be read from there
+        // is not signed.
+        try copy.rewind()
         try builder.updateHashFromStream(format: format, stream: InMemoryStream.make(reading: copy))
         try copy.replace(placeholder.count, at: slot.insertion, with: builder.signEmbeddable(format: format))
         try copy.close()

@@ -83,6 +83,17 @@ struct MovieManifestSlotTests {
         #expect(Self.failure(F.ftyp + F.movieBox(F.offsets([-1], width: 8))) == .tooLarge)
     }
 
+    /// Boxes inside boxes without end, and a length that isn't one, are refused, not followed.
+    @Test func whatCannotBeALengthOrATableIsRefused() {
+        func nested(_ depth: Int) -> [UInt8] {
+            F.ftyp + F.box("moov", (0..<depth).reduce(F.offsets([1])) { table, _ in F.box("stbl", table) })
+        }
+        #expect(Self.failure(nested(MovieManifestSlot.maximumDepth)) == nil)
+        #expect(Self.failure(nested(MovieManifestSlot.maximumDepth + 1)) == .unreadable)
+        #expect(Self.failure(F.movie(), length: -1) == .unreadable)
+        #expect(Self.failure(F.ftyp + F.movieBox(F.offsets([1])), length: Int(UInt32.max) + 1) == .tooLarge)
+    }
+
     @Test func aBrokenMovieIsRefused() {
         let good = F.movieBox(F.offsets([]))
         let broken: [[UInt8]] = [
