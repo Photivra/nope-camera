@@ -1,0 +1,175 @@
+import Foundation
+
+/// Video (issue #22): the mode, the video session and the recording's life
+/// (docs/design/release-1.3.md, sections 1 and 2).
+extension CameraModel {
+    /// Why the camera can't change between Photo and Video now, or `nil` when it can.
+    public var cameraModeChangeBlocker: CameraModeChangeBlocker? {
+        if video.state.isActive { return .recording }
+        if isRunningSeries { return .runningSeries }
+        if isTakingPhoto { return .takingPhoto }
+        if comparison.isPresented { return .comparing }
+        return nil
+    }
+
+    /// Whether the record button can start a recording now: the camera runs in Video with
+    /// something to record, and the last recording is saved.
+    public var canStartRecording: Bool {
+        video.isOn && video.plan != nil && sessionStatus.canCapture && video.state.canStart
+    }
+
+    /// Handles one of Video's intents.
+    ///
+    /// - Parameter intent: The intent.
+    ///
+    /// Side effects: may restart the camera, ask for the microphone, and start or stop a recording.
+    func handle(_ intent: VideoIntent) async {
+        switch intent {
+        case .setMode(let mode):
+            await setCameraMode(mode)
+        case .setOffer(let offer):
+            video.offer = offer
+            await applyWaitingVideoChanges()
+        case .setSettings(let settings):
+            video.settings = settings.clamped
+            await applyWaitingVideoChanges()
+        case .startRecording:
+            await startRecording()
+        case .stopRecording:
+            await video.requestStop(.person)
+        case .dismissResult:
+            if case .saved = video.state { video.state = .idle }
+            if case .failed = video.state { video.state = .idle }
+        }
+    }
+
+    /// Changes the mode and restarts the camera in it.
+    ///
+    /// - Parameter mode: The mode asked for.
+    private func setCameraMode(_ mode: CameraMode) async {
+        // Before the camera is read, Video is taken as a wish that ``discoverVideo()`` checks.
+        guard mode != video.mode, video.offer.allows(mode), cameraModeChangeBlocker == nil,
+            mode == .photo || video.isAvailable || (capabilities == nil && video.options != nil)
+        else { return }
+        // The astro helper sets the camera for its own long exposures; it is photo only.
+        if mode == .video, astro.isOn { await handle(AstroIntent.setOn(false)) }
+        video.mode = mode
+        if mode == .photo { video.plan = nil }
+        // The camera screen isn't started yet, or was stopped: the next start uses the mode.
+        guard sessionStatus != .stopped else { return }
+        if mode == .video { await askForMicrophoneIfNeeded() }
+        await startSession()
+    }
+
+    /// Asks for the microphone the first time Video needs it: in the foreground, with Sound on
+    /// (decision V20). Never asked in Photo.
+    private func askForMicrophoneIfNeeded() async {
+        guard video.isOn, isInForeground, let backend = video.backend else { return }
+        video.microphoneAccess = await backend.microphoneAccess()
+        guard video.microphoneAccess == .notDetermined, video.settings.recordsSound, !video.settings.isTimeLapse else {
+            return
+        }
+        video.microphoneAccess = await backend.requestMicrophoneAccess()
+    }
+
+    /// Applies an offer or settings that arrived while something was in the way, or just now: moves
+    /// to a mode that is offered, and restarts the camera when it would record something else.
+    ///
+    /// Called when either changes and when a recording ends. A photo or series in progress is
+    /// waited for.
+    func applyWaitingVideoChanges() async {
+        // Nothing to apply in Photo while the offer allows it.
+        guard video.isOn || !video.offer.allows(.photo) else { return }
+        guard cameraModeChangeBlocker == nil else {
+            waitToApplyVideoChanges()
+            return
+        }
+        let mode = video.offer.mode(for: video.mode)
+        if mode != video.mode {
+            await setCameraMode(mode)
+            return
+        }
+        guard video.isOn, sessionStatus != .stopped else { return }
+        await askForMicrophoneIfNeeded()
+        let request = selectedLens.flatMap(videoRequest)
+        guard request != runningVideoRequest else { return }
+        await startSession()
+    }
+
+    /// Starts the one wait for the camera to be free, unless it is already waiting.
+    private func waitToApplyVideoChanges() {
+        guard videoChangeWait == nil else { return }
+        videoChangeWait = Task { @MainActor in
+            _ = await ChangeWaiter.wait(timeoutSeconds: nil, sleep: self.drive.sleep) {
+                self.cameraModeChangeBlocker == nil && self.isInForeground
+            }
+            self.videoChangeWait = nil
+            await self.applyWaitingVideoChanges()
+        }
+    }
+
+    /// Reads what the camera can record, once the camera may be used.
+    func discoverVideo() async {
+        guard video.options != nil, let backend = video.backend else { return }
+        video.capabilities = await backend.videoCapabilities()
+        // The mode was chosen before the camera was read (it is remembered between launches): a
+        // device that can't record stays in Photo.
+        video.mode = video.isAvailable ? video.offer.mode(for: video.mode) : .photo
+        await askForMicrophoneIfNeeded()
+    }
+
+    /// The request the camera runs in Video for a lens, or `nil` when it can record nothing.
+    ///
+    /// - Parameter lens: The lens.
+    /// - Returns: The request.
+    func videoRequest(for lens: Lens) -> VideoRequest? {
+        video.plan(for: lens).map {
+            VideoRequest(
+                lens: lens, plan: $0, correctsDistortion: correctsDistortion, microphoneID: video.settings.microphoneID)
+        }
+    }
+
+    /// Starts the camera for a lens in the mode it is in.
+    ///
+    /// - Parameter lens: The lens.
+    /// - Throws: ``CaptureError/configurationFailed`` when the lens can't be configured, or can
+    ///   record nothing.
+    func startBackend(for lens: Lens) async throws(CaptureError) {
+        runningVideoRequest = nil
+        guard video.isOn else {
+            try await backend.startSession(captureRequest(for: lens))
+            return
+        }
+        guard let request = videoRequest(for: lens), let videoBackend = video.backend else { throw .configurationFailed }
+        try await videoBackend.startVideoSession(request)
+        runningVideoRequest = request
+    }
+
+    /// Starts a recording, if one can start now.
+    private func startRecording() async {
+        guard canStartRecording, let backend = video.backend else { return }
+        deviceStatus.refresh()
+        video.requestedEnd = nil
+        video.saveSettings = saveSettings
+        video.state = .starting
+        do throws(RecordingError) {
+            try await backend.startRecording()
+        } catch {
+            video.didFailToStart(error)
+            return
+        }
+        video.didStart(at: now())
+        // A stop that came while the camera was starting.
+        if let end = video.requestedEnd { await video.requestStop(end) }
+    }
+
+    /// Handles the record button, and every other shutter, in Video: it starts a recording, or
+    /// stops the one in progress.
+    func pressRecord() async {
+        if video.state.isActive {
+            await video.requestStop(.person)
+        } else {
+            await startRecording()
+        }
+    }
+}

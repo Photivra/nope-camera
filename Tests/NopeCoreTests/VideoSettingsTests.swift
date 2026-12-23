@@ -1,0 +1,166 @@
+import Foundation
+import Testing
+
+@testable import NopeCore
+
+/// The video choices, how they are stored, and what presets do with them.
+@MainActor
+struct VideoSettingsTests {
+    /// Every choice other than ``VideoSettings/neutral``'s.
+    nonisolated static var changed: VideoSettings {
+        var video = VideoSettings()
+        video.format = .appleLog2HEVC
+        video.resolution = .hd1080
+        video.frameRate = 24
+        video.stabilizes = true
+        video.recordsSound = false
+        video.soundChannels = .mono
+        video.microphoneID = "usb"
+        video.inputGain = 0.5
+        video.monitorsSound = true
+        video.monitorVolume = 0.25
+        video.driveID = "drive"
+        video.alsoSavesUnmodified = true
+        video.timecode = .fromZero
+        video.showsTimecode = true
+        video.slowMotionPlayback = .markedAsSlowMotion
+        video.isTimeLapse = true
+        video.timeLapseInterval = nil
+        video.timeLapsePlaybackRate = 25
+        video.photoWhileRecording = .off
+        video.frameGuide = .scope
+        video.viewfinderLook = .normalContrast
+        video.showsRedFrame = false
+        video.namesClips = true
+        video.clipScene = "12A"
+        video.clipTake = 3
+        video.watchHaptics = WatchRecordingHaptics(
+            isOn: false, started: .init(isOn: false, pattern: .success), saved: .init(isOn: false, pattern: .increase),
+            failed: .init(isOn: false, pattern: .warning))
+        return video
+    }
+
+    /// A choice added to the type without a place in the encoding fails here.
+    @Test func everyChoiceIsStored() throws {
+        let data = try JSONEncoder().encode(Self.changed)
+        #expect(VideoSettings.decoded(from: data, base: .neutral) == Self.changed)
+        #expect(try JSONDecoder().decode(VideoSettings.self, from: data) == Self.changed)
+        let names = Mirror(reflecting: Self.changed).children.compactMap(\.label)
+        #expect(Set(names) == Set(VideoSettings.CodingKeys.allCases.map(\.rawValue)))
+        let neutral = Mirror(reflecting: VideoSettings.neutral).children
+        for (child, changed) in zip(neutral, Mirror(reflecting: Self.changed).children) {
+            #expect("\(child.value)" != "\(changed.value)", "\(child.label ?? "") isn't changed by the fixture")
+        }
+    }
+
+    /// Missing and unknown values come from the base; a stored `null` is a choice.
+    @Test func eachValueIsReadOnItsOwn() {
+        let data = Data(#"{"format": "later", "frameRate": 60, "resolution": null, "soundChannels": 4}"#.utf8)
+        let read = VideoSettings.decoded(from: data, base: Self.changed)
+        var expected = Self.changed
+        expected.frameRate = 60
+        expected.resolution = nil
+        #expect(read == expected)
+        #expect(VideoSettings.decoded(from: Data("[]".utf8), base: Self.changed) == Self.changed)
+    }
+
+    @Test func numbersAreBroughtIntoRange() {
+        var video = VideoSettings()
+        video.frameRate = 0
+        video.inputGain = 2
+        video.monitorVolume = -1
+        video.timeLapseInterval = 1000
+        video.timeLapsePlaybackRate = 7
+        video.clipTake = 0
+        video.clipScene = String(repeating: "a", count: 100)
+        let clamped = video.clamped
+        #expect(clamped.frameRate == 1)
+        #expect(clamped.inputGain == 1 && clamped.monitorVolume == 0)
+        #expect(clamped.timeLapseInterval == 60 && clamped.timeLapsePlaybackRate == 30)
+        #expect(clamped.clipTake == 1 && clamped.clipScene.count == VideoSettings.maximumSceneLength)
+        #expect(Self.changed.clamped == Self.changed)
+    }
+
+    @Test func theGuidesHaveTheirShapes() {
+        let ratios = VideoSettings.FrameGuide.allCases.map { $0.aspectRatio }
+        #expect(ratios == [nil, 2.39, 1.85, 16.0 / 9.0, 9.0 / 16.0, 0.8, 1])
+    }
+
+    @Test func theOfferSaysWhichModeTheCameraIsIn() {
+        #expect(CameraMode.allCases.allSatisfy(CameraModeOffer.photoAndVideo.allows))
+        #expect(CameraModeOffer.photoOnly.allows(.photo) && !CameraModeOffer.photoOnly.allows(.video))
+        #expect(CameraModeOffer.videoOnly.allows(.video) && !CameraModeOffer.videoOnly.allows(.photo))
+        #expect(CameraModeOffer.photoAndVideo.mode(for: .video) == .video)
+        #expect(CameraModeOffer.photoOnly.mode(for: .video) == .photo)
+        #expect(CameraModeOffer.videoOnly.mode(for: .photo) == .video)
+    }
+
+    /// Stored under the settings' keys, read back by another instance, and carried in snapshots.
+    @Test func theSettingsAreStored() {
+        let store = InMemorySettingsStore()
+        let settings = NopeSettings(store: store, configuration: .test)
+        let other = NopeSettings(store: store, configuration: .test)
+        #expect(settings.video == .neutral && settings.cameraMode == .photo && settings.cameraModeOffer == .photoAndVideo)
+        settings.setVideo(Self.changed)
+        settings.setCameraMode(.video)
+        settings.setCameraModeOffer(.videoOnly)
+        #expect(other.reload())
+        #expect(other.video == Self.changed && other.cameraMode == .video && other.cameraModeOffer == .videoOnly)
+        for key in [NopeSettings.Key.video, NopeSettings.Key.cameraMode, NopeSettings.Key.cameraModeOffer] {
+            #expect(NopeSettings.isCopied(key) && !NopeSettings.Key.presetExcludedKeys.contains(key))
+        }
+    }
+
+    /// Unknown stored modes are the defaults, and a value the store lacks is the app's own.
+    @Test func whatTheStoreLacksIsTheFactorys() {
+        var values = TestConfiguration.values110
+        values.video = Self.changed
+        let store = InMemorySettingsStore()
+        store.set("later", forKey: NopeSettings.Key.cameraMode)
+        store.set("later", forKey: NopeSettings.Key.cameraModeOffer)
+        store.set(Data(#"{"frameRate": 60}"#.utf8), forKey: NopeSettings.Key.video)
+        let settings = NopeSettings(store: store, configuration: FactorySettingsValuesTests.configuration(values))
+        var expected = Self.changed
+        expected.frameRate = 60
+        #expect(settings.video == expected)
+        #expect(settings.cameraMode == .photo && settings.cameraModeOffer == .photoAndVideo)
+    }
+
+    /// A preset saved now holds the video choices, also untouched ones, and returns them.
+    @Test func aPresetReturnsTheVideoChoices() async throws {
+        let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .test)
+        let presets = SettingsPresets(settings: settings)
+        let preset = try presets.saveCurrent(named: "Untouched", camera: nil)
+        #expect(NopeSettings.holdsVideo(preset.settings))
+        settings.setVideo(Self.changed)
+        settings.setCameraMode(.video)
+        settings.setCameraModeOffer(.videoOnly)
+        #expect(await presets.apply(.saved(preset.id), camera: nil, location: nil).isApplied)
+        #expect(settings.video == .neutral && settings.cameraMode == .photo && settings.cameraModeOffer == .photoAndVideo)
+        #expect(await presets.undo(camera: nil, location: nil))
+        #expect(settings.video == Self.changed && settings.cameraMode == .video && settings.cameraModeOffer == .videoOnly)
+    }
+
+    /// A preset from before 1.3.0 holds no video choices, so it leaves them as they are; Factory
+    /// Defaults returns them to the app's.
+    @Test func anOlderPresetKeepsTheVideoChoices() async throws {
+        let older = NopeSettingsSnapshot(
+            values: try PropertyListSerialization.data(
+                fromPropertyList: [NopeSettings.Key.showsManualControls: true], format: .binary, options: 0))
+        #expect(!NopeSettings.holdsVideo(older))
+        #expect(!NopeSettings.holdsVideo(NopeSettingsSnapshot(values: Data())))
+        let preset = SettingsPreset(name: "Older", settings: older, camera: .factory)
+        let store = InMemorySettingsStore()
+        store.set(try JSONEncoder().encode(SettingsPresets.Library(presets: [preset])), forKey: SettingsPresets.storageKey)
+        let settings = NopeSettings(store: store, configuration: .test)
+        let presets = SettingsPresets(settings: settings)
+        settings.setVideo(Self.changed)
+        settings.setCameraMode(.video)
+        settings.setCameraModeOffer(.videoOnly)
+        #expect(await presets.apply(.saved(preset.id), camera: nil, location: nil).isApplied)
+        #expect(settings.showsManualControls)
+        #expect(settings.video == Self.changed && settings.cameraMode == .video && settings.cameraModeOffer == .videoOnly)
+        #expect(await presets.apply(.factoryDefaults, camera: nil, location: nil).isApplied)
+        #expect(settings.video == .neutral && settings.cameraMode == .photo && settings.cameraModeOffer == .photoAndVideo)
+    }
+}

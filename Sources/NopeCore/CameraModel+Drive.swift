@@ -36,12 +36,13 @@ extension CameraModel {
     }
 
     /// Whether holding the shutter takes a burst (docs/design/BURST.md, 3.1): in Burst mode
-    /// with the astro helper off, while no interval series or focus bracket runs. An interface
+    /// with the astro helper off, while no interval series or focus bracket runs, and never in
+    /// Video, where the shutter records. An interface
     /// reports the shutter's phases (``DriveIntent/shutter(_:)``) only while this is `true`, and
     /// sends ``CameraIntent/capture`` otherwise. While a series runs the shutter stops it, in
     /// every drive mode; that includes a focus bracket that Take Bracket started in Burst mode.
     public var isBurstShutter: Bool {
-        drive.mode == .burst && !astro.isOn && manual.intervalProgress == nil && !bracketing.isRunning
+        !video.isOn && drive.mode == .burst && !astro.isOn && manual.intervalProgress == nil && !bracketing.isRunning
     }
 
     /// The burst speeds offered on the selected lens: Fast, and Slow unless Fast measured under
@@ -78,6 +79,10 @@ extension CameraModel {
     /// run instead (``AstroModel``). While any series runs, the shutter stops it, in every drive
     /// mode and with either type of bracket on.
     func pressShutter() async {
+        if video.isOn {
+            await pressRecord()
+            return
+        }
         // A running focus bracket first, also one a Siri or Shortcuts request started: the
         // shutter stops it after the current frame, also while it is paused or counts down to
         // continue, whatever else is on (third review of 1.0.0, S3).

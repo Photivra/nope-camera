@@ -360,6 +360,7 @@ struct LensWhileBusyTests {
             await camera.model.send(.comparison(.setOn(true)))
             await camera.model.send(.capture)
             #expect(camera.model.comparison.isPresented)
+            #expect(camera.model.cameraModeChangeBlocker == .comparing)
             await action(camera.model)
             await camera.model.send(.comparison(.close))
             return camera

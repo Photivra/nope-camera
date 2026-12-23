@@ -6,7 +6,7 @@ import os
 /// Stability: stable since 1.2.
 ///
 /// Use it in tests, SwiftUI previews and UI tests. It never shows a system prompt, has no
-/// video, and returns a small placeholder instead of a real photo. As a
+/// live picture, and returns a small placeholder instead of a real photo. As a
 /// ``ManualCaptureBackend`` it accepts every control without changing anything, reports its
 /// ``reading`` (``placeholderReading`` by default) when readings are turned on, and returns one
 /// placeholder per bracket frame. As a ``LightCaptureBackend`` it reports the torch on at the level asked for, or
@@ -23,7 +23,7 @@ import os
 /// )
 /// let model = CameraModel(backend: backend)
 /// ```
-public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend {
+public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend, VideoCaptureBackend {
     /// The bytes of every simulated photo. They are not an image file.
     public static let placeholderPhotoData = Data("simulated photo".utf8)
 
@@ -92,6 +92,16 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
 
     /// The event stream. It carries ``eventsAfterStart`` and anything sent with ``emit(_:)``.
     public let events: AsyncStream<CaptureEvent>
+
+    /// What the lenses can record. ``VideoCapabilities/none``, the default, is a camera without
+    /// Video.
+    public let recordable: VideoCapabilities
+
+    /// The microphone access, and what a request for it gives.
+    public let microphone: MicrophoneAccess
+
+    /// The error ``startRecording()`` throws, or `nil` to succeed.
+    public let recordingError: RecordingError?
 
     /// How far short of a focus position the simulated lens stops, on the 0 to 1 scale
     /// (``setFocus(lensPosition:)``): 0 reaches every position, so tests can also cover a lens
@@ -163,6 +173,9 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     ///   - focusShortfall: How far short of each focus position the simulated lens stops, from 0;
     ///     0 by default.
     ///   - deliversPreview: Whether each photo comes with a preview. Defaults to `true`.
+    ///   - recordable: What the lenses can record. Defaults to nothing: a camera without Video.
+    ///   - microphone: The microphone access before and after a request. Defaults to allowed.
+    ///   - recordingError: The error starting a recording throws, or `nil` to succeed.
     ///   - requestLog: Where each request's silence is recorded. Defaults to a new log.
     ///   - capturePreference: The app's capture preference (``CaptureOptions/preference``).
     ///     Required: the package has no default (decision 209).
@@ -183,12 +196,18 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
         failingCapture: Int? = nil,
         focusShortfall: Double = 0,
         deliversPreview: Bool = true,
+        recordable: VideoCapabilities = .none,
+        microphone: MicrophoneAccess = .allowed,
+        recordingError: RecordingError? = nil,
         requestLog: SimulatedRequestLog = SimulatedRequestLog(),
         capturePreference: CapturePreference
     ) {
         self.capturePreference = capturePreference
         self.requestLog = requestLog
         self.deliversPreview = deliversPreview
+        self.recordable = recordable
+        self.microphone = microphone
+        self.recordingError = recordingError
         self.focusShortfall = focusShortfall
         self.comparisonError = comparisonError
         self.captureSeconds = captureSeconds

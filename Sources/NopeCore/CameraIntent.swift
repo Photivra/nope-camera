@@ -60,6 +60,10 @@ public enum CameraIntent: Equatable, Sendable {
     /// Turn the comparison shot on or off, or close the compare view: see ``ComparisonIntent``.
     case comparison(ComparisonIntent)
 
+    /// Change between Photo and Video, start or stop a recording, or use the person's video
+    /// settings: see ``VideoIntent``.
+    case video(VideoIntent)
+
     /// Use the person's photo size for each lens (``NopeSettings/photoSizes``, issue #57). Send
     /// it when the camera screen appears and whenever the choice changes. When the selected
     /// lens's size changes, the camera is reconfigured; a size a lens doesn't offer
@@ -176,10 +180,12 @@ extension CameraIntent {
     /// isn't.
     public var isActivity: Bool {
         switch self {
+        case .video(.setOffer), .video(.setSettings):
+            false
         case .start, .requestPermission, .setPhotoSizes, .setDistortionCorrection, .setInForeground, .releasePhotoPreviews,
             .setAssistiveTechnologyRunning, .setKeepScreenOnHold, .setLightMeterOpen, .setDisplay:
             false
-        case .selectLens, .capture, .manual, .setCleanView, .drive, .auto, .light, .astro, .bracket, .comparison,
+        case .selectLens, .capture, .manual, .setCleanView, .drive, .auto, .light, .astro, .bracket, .comparison, .video,
             .setViewerOpen, .dismissFailure, .resumeCamera, .clearReleasedPhotos:
             true
         }

@@ -472,11 +472,13 @@ public final class SettingsPresets {
         let keepsWhenSharing = keepsAssistantAccess
         let keepsLook = choice != .factoryDefaults && !NopeSettings.holdsLook(preset.settings)
         let keepsOverlayPlaces = choice != .factoryDefaults && !NopeSettings.holdsOverlayPlaces(preset.settings)
+        let keepsVideo = choice != .factoryDefaults && !NopeSettings.holdsVideo(preset.settings)
         guard
             let notices = await replaceSettings(
                 with: preset, camera: camera, location: location, keepsPrivacySettings: keepsPrivacySettings,
                 keepsAssistantAccess: keepsAssistantAccess, keepsShutterSound: keepsShutterSound,
-                keepsWhenSharing: keepsWhenSharing, keepsLook: keepsLook, keepsOverlayPlaces: keepsOverlayPlaces)
+                keepsWhenSharing: keepsWhenSharing, keepsLook: keepsLook, keepsOverlayPlaces: keepsOverlayPlaces,
+                keepsVideo: keepsVideo)
         else {
             return finish(PresetApplyResult(choice: choice, name: name, isApplied: false, notices: [.unreadable]))
         }
@@ -551,13 +553,15 @@ public final class SettingsPresets {
     ///     always returns the look it held.
     ///   - keepsOverlayPlaces: Whether the overlays' places stay as they are: for a preset from
     ///     before 1.2.0 (issue #259). Undo always returns the places it held.
+    ///   - keepsVideo: Whether the video choices, the mode and the modes offered stay as they are:
+    ///     for a preset from before 1.3.0.
     /// - Returns: The notices, or `nil` when the preset's settings can't be read and nothing
     ///   changed.
     @discardableResult
     private func replaceSettings(
         with preset: SettingsPreset, camera: CameraModel?, location: LocationTagging?, keepsPrivacySettings: Bool,
         keepsAssistantAccess: Bool, keepsShutterSound: Bool, keepsWhenSharing: Bool, keepsLook: Bool = false,
-        keepsOverlayPlaces: Bool = false
+        keepsOverlayPlaces: Bool = false, keepsVideo: Bool = false
     ) async -> [PresetNotice]? {
         isApplying = true
         defer { isApplying = false }
@@ -571,8 +575,14 @@ public final class SettingsPresets {
         let meterMatch = settings.meterMatch
         let look = (appearance: settings.appearance, colors: settings.customColors)
         let overlayPlaces = settings.overlays.places
+        let video = (settings: settings.video, mode: settings.cameraMode, offer: settings.cameraModeOffer)
         guard settings.apply(preset.settings) else { return nil }
         if keepsOverlayPlaces { settings.setOverlayPlaces(overlayPlaces) }
+        if keepsVideo {
+            settings.setVideo(video.settings)
+            settings.setCameraMode(video.mode)
+            settings.setCameraModeOffer(video.offer)
+        }
         // Read before the first wait: while the camera setup runs, the interface may store the
         // camera's passing choices, such as a bracket's start delay before the bracket is on.
         let remembered = settings.rememberedDrive
@@ -596,6 +606,10 @@ public final class SettingsPresets {
             if !isOn { notices.append(.locationNotAllowed) }
         }
         guard let camera else { return notices + [.cameraNotReady] }
+        // The mode comes first: the lens starts in it, and Astro is only for photos.
+        await camera.send(.video(.setSettings(settings.video)))
+        await camera.send(.video(.setOffer(settings.cameraModeOffer)))
+        await camera.send(.video(.setMode(settings.cameraMode)))
         let cameraNotices = await camera.applyCameraSetup(preset.camera, manualControlsOn: settings.showsManualControls)
         // The delay and the burst speed (issue #265), then what the camera ended with is stored:
         // the delay an older preset's Timer mode gave, and whether the camera is on Timer.

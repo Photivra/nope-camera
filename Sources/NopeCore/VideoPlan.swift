@@ -1,0 +1,195 @@
+import Foundation
+
+/// The video choices an app makes for everyone (principle 211): which formats it offers, and which
+/// it records in before the person chooses.
+///
+/// Stability: stable since 1.3.
+///
+/// There is no default (decision 209): an app passes its options to ``VideoModel``. What stays
+/// fixed whatever an app passes: video HDR, Cinematic video, Center Stage and spatial video are
+/// never turned on, and a format is offered only where the camera has it.
+///
+/// ```swift
+/// let options = VideoOptions(
+///     offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard])
+/// ```
+public struct VideoOptions: Equatable, Sendable {
+    /// The formats the app offers.
+    public let offeredFormats: Set<VideoFormat>
+
+    /// The formats a lens records in while the person has chosen none, best first. A lens with
+    /// none of them records in its least processed one.
+    public let preferredFormats: [VideoFormat]
+
+    /// Creates options. Both arguments are required: the package chooses none.
+    ///
+    /// - Parameters:
+    ///   - offeredFormats: The formats the app offers.
+    ///   - preferredFormats: The formats to start with, best first.
+    public init(offeredFormats: Set<VideoFormat>, preferredFormats: [VideoFormat]) {
+        self.offeredFormats = offeredFormats
+        self.preferredFormats = preferredFormats
+    }
+}
+
+/// What the next recording will be, worked out from the person's settings, the lens and the
+/// storage: the one place those are combined.
+///
+/// Stability: stable since 1.3.
+///
+/// The camera is configured with it, the format line shows it, and the file is made with it, so
+/// the three always agree.
+public struct VideoPlan: Equatable, Sendable {
+    /// The camera's option: format, size and ranges.
+    public let option: VideoFormatOption
+
+    /// The frame rate, in frames per second: one of the option's.
+    public let frameRate: Int
+
+    /// Whether stabilization is on.
+    public let stabilizes: Bool
+
+    /// Whether sound is recorded: the setting is on, the microphone is allowed, and the recording
+    /// isn't a time-lapse (decision V36).
+    public let recordsSound: Bool
+
+    /// The channels sound is recorded in.
+    public let soundChannels: VideoSettings.SoundChannels
+
+    /// Whether the person chose another format, which this lens or storage doesn't have. The
+    /// format line then says which one is recorded instead.
+    public let replacesChosenFormat: Bool
+
+    /// The format.
+    public var format: VideoFormat { option.format }
+
+    /// Works out the next recording.
+    ///
+    /// The format is the person's where the lens has it and the storage can take it. Otherwise it
+    /// is the next more processed one that can be recorded, and failing that the least processed.
+    /// Without a choice it is the first of the app's
+    /// ``VideoOptions/preferredFormats`` that can be recorded, else the least processed. The size
+    /// is the person's, else the format's largest; the frame rate the person's, else the format's
+    /// nearest, the lower of two as near.
+    ///
+    /// - Parameters:
+    ///   - settings: The person's choices.
+    ///   - options: What the lens can record.
+    ///   - app: The app's own choices.
+    ///   - hasDrive: Whether the recording will be written to a connected external drive.
+    ///   - microphoneIsAllowed: Whether the app may use the microphone.
+    /// - Returns: `nil` when the lens can record nothing the app offers on this storage.
+    public init?(
+        settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool
+    ) {
+        let usable = options.filter {
+            app.offeredFormats.contains($0.format) && !$0.frameRates.isEmpty && (hasDrive || $0.storageNeed == .any)
+        }
+        let formats = VideoFormat.allCases.filter { format in usable.contains { $0.format == format } }
+        let format = Self.format(chosen: settings.format, from: formats, preferred: app.preferredFormats)
+        let sizes = usable.filter { $0.format == format }
+        guard
+            let option = sizes.first(where: { $0.resolution == settings.resolution })
+                ?? sizes.max(by: { $0.dimensions.pixelCount < $1.dimensions.pixelCount }),
+            let rate = Self.nearest(to: settings.frameRate, in: option.frameRates)
+        else { return nil }
+        self.option = option
+        frameRate = rate
+        stabilizes = settings.stabilizes && option.supportsStabilization
+        recordsSound = settings.recordsSound && microphoneIsAllowed && !settings.isTimeLapse
+        soundChannels = settings.soundChannels
+        replacesChosenFormat = settings.format != nil && settings.format != format
+    }
+
+    /// Chooses the format.
+    ///
+    /// - Parameters:
+    ///   - chosen: The person's choice, or `nil`.
+    ///   - formats: The formats that can be recorded, least processed first.
+    ///   - preferred: The app's own choices, best first.
+    /// - Returns: The format, or `nil` when there is none.
+    static func format(chosen: VideoFormat?, from formats: [VideoFormat], preferred: [VideoFormat]) -> VideoFormat? {
+        guard let chosen else { return preferred.first(where: formats.contains) ?? formats.first }
+        // The cases are in order from the least processed.
+        return VideoFormat.allCases.drop { $0 != chosen }.first(where: formats.contains) ?? formats.first
+    }
+
+    /// The nearest rate, the lower of two as near.
+    ///
+    /// - Parameters:
+    ///   - rate: The rate asked for.
+    ///   - rates: The rates offered, rising.
+    /// - Returns: The rate, or `nil` when none is offered.
+    static func nearest(to rate: Int, in rates: [Int]) -> Int? {
+        rates.min { abs($0 - rate) < abs($1 - rate) }
+    }
+
+    /// The lens as the camera sees it while it records with this plan: the same lens, with the
+    /// video format's ISO and exposure times, so the manual controls offer what the camera takes.
+    ///
+    /// An exposure can't be longer than a frame lasts, so the longest is cut to the frame's
+    /// duration (an assumption until device check VS1 measures the real range).
+    ///
+    /// - Parameter lens: The lens.
+    /// - Returns: The lens with the video ranges.
+    func lens(_ lens: Lens) -> Lens {
+        lens.withExposureRanges(
+            iso: option.isoRange ?? lens.isoRange,
+            duration: Self.duration(option.exposureDurationRange ?? lens.exposureDurationRange, frameRate: frameRate))
+    }
+
+    /// An exposure range cut to one frame's duration.
+    ///
+    /// - Parameters:
+    ///   - range: The camera's range in seconds, or `nil` when unknown.
+    ///   - frameRate: The frame rate.
+    /// - Returns: The range, or `nil` when unknown.
+    static func duration(_ range: ClosedRange<Double>?, frameRate: Int) -> ClosedRange<Double>? {
+        guard let range else { return nil }
+        return range.lowerBound...max(range.lowerBound, min(range.upperBound, 1 / Double(frameRate)))
+    }
+}
+
+extension Lens {
+    /// A copy of the lens with other exposure ranges.
+    ///
+    /// - Parameters:
+    ///   - iso: The ISO values, or `nil` when unknown.
+    ///   - duration: The exposure times in seconds, or `nil` when unknown.
+    /// - Returns: The copy.
+    func withExposureRanges(iso: ClosedRange<Double>?, duration: ClosedRange<Double>?) -> Lens {
+        Lens(
+            id: id, kind: kind, bayerRAWFormat: bayerRAWFormat, processedFallback: processedFallback,
+            magnification: magnification, isoRange: iso, exposureDurationRange: duration, aperture: aperture,
+            maxBracketedPhotoCount: maxBracketedPhotoCount, photoDimensions: photoDimensions,
+            manualControls: manualControls, equivalentFocalLength: equivalentFocalLength, flashModes: flashModes,
+            hasTorch: hasTorch, distortionCorrection: distortionCorrection, minimumFocusDistance: minimumFocusDistance,
+            reportsStabilization: reportsStabilization, display: display)
+    }
+}
+
+/// How long a recording can go on, from the free space and the rate it uses.
+///
+/// Stability: stable since 1.3.
+public enum RecordingTimeLeft {
+    /// Works out the seconds left.
+    ///
+    /// With signing on, the signed copy is written beside the recording (docs/plans/1.3.0.md, 3.4),
+    /// so room is kept for a copy of what is already recorded and of what is still to come.
+    ///
+    /// - Parameters:
+    ///   - freeBytes: The storage's free space, in bytes.
+    ///   - reservedBytes: Space to leave free, in bytes.
+    ///   - recordedBytes: The size of the recording so far, in bytes; 0 before it starts.
+    ///   - bytesPerSecond: The rate the recording uses.
+    ///   - isSigned: Whether the recording will be signed.
+    /// - Returns: The seconds, 0 when there is no room, or `nil` when the rate isn't known.
+    public static func seconds(
+        freeBytes: Int64, reservedBytes: Int64, recordedBytes: Int64, bytesPerSecond: Double, isSigned: Bool
+    ) -> Double? {
+        guard bytesPerSecond.isFinite, bytesPerSecond > 0 else { return nil }
+        let free = Double(freeBytes) - Double(reservedBytes)
+        let room = isSigned ? (free - Double(recordedBytes)) / 2 : free
+        return max(room, 0) / bytesPerSecond
+    }
+}

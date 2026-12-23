@@ -109,6 +109,55 @@ struct AppConfigurationTests {
         #expect(values.photoSizes.isEmpty)
         #expect(!values.assistantAccess)
         #expect(values.assistantAsk == .everyAction)
+        // Video (issue #22): the camera opens in Photo, with both modes offered.
+        #expect(values.cameraMode == .photo)
+        #expect(values.cameraModeOffer == .photoAndVideo)
+        #expect(values.video == VideoConfig.settings)
+    }
+
+    // MARK: - Video (issue #22; docs/plans/1.3.0.md, 3.7)
+
+    /// Every format is offered. Apple Log comes first, in ProRes where the storage can take it,
+    /// then in HEVC, then standard video on a lens without Log (the maintainer's decision of
+    /// 2026-12-21, and V39).
+    @Test func videoStartsInAppleLog() {
+        #expect(VideoConfig.options.offeredFormats == Set(VideoFormat.allCases))
+        #expect(VideoConfig.options.preferredFormats == [.appleLogProRes, .appleLogHEVC, .standard])
+    }
+
+    /// Every video setting starts with the least processing and the least added
+    /// (docs/design/release-1.3.md, section 5).
+    @Test func theVideoSettingsAddNothing() {
+        let video = VideoConfig.settings
+        #expect(video.format == nil)
+        #expect(video.resolution == nil)
+        #expect(video.frameRate == 30)
+        #expect(!video.stabilizes)
+        #expect(video.recordsSound)
+        #expect(video.soundChannels == .stereo)
+        #expect(video.microphoneID == nil)
+        #expect(video.inputGain == nil)
+        #expect(!video.monitorsSound)
+        #expect(video.monitorVolume == nil)
+        #expect(video.driveID == nil)
+        #expect(!video.alsoSavesUnmodified)
+        #expect(video.timecode == .timeOfDay)
+        #expect(!video.showsTimecode)
+        #expect(video.slowMotionPlayback == .atRateRecorded)
+        #expect(!video.isTimeLapse)
+        #expect(video.timeLapseInterval == 2)
+        #expect(video.timeLapsePlaybackRate == 30)
+        #expect(video.photoWhileRecording == .leastProcessed)
+        #expect(video.frameGuide == .off)
+        #expect(video.viewfinderLook == .asRecorded)
+        #expect(video.showsRedFrame)
+        #expect(!video.namesClips)
+        #expect(video.clipScene.isEmpty)
+        #expect(video.clipTake == 1)
+        #expect(video.watchHaptics.isOn)
+        #expect(video.watchHaptics.started == .init(isOn: true, pattern: .start))
+        #expect(video.watchHaptics.saved == .init(isOn: true, pattern: .stop))
+        #expect(video.watchHaptics.failed == .init(isOn: true, pattern: .error))
     }
 
     /// A fresh install reads every setting as the package's built-in values gave 1.1.0, and the

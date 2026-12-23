@@ -164,6 +164,8 @@ most private save settings, `SaveSettings()`, whatever the factory snapshot hold
 | Assistant access (`assistantAccess`), ask level (`assistantAsk`) | Off, `.everyAction` |
 | Distortion correction (`correctsDistortion`) | Off |
 | Calibration (`meterMatch`) | `MeterMatch.off` |
+| Video (`video`) | `VideoSettings.neutral`: the app's own first format, 30 frames per second, stereo sound, no stabilization |
+| Photo or Video (`cameraMode`), modes offered (`cameraModeOffer`) | `.photo`, `.photoAndVideo` |
 
 The factory camera (`NopeConfiguration.factoryCamera`) is also the app's: `CameraSetup.factory` is
 full auto on the default lens, single shots.

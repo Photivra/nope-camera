@@ -188,6 +188,16 @@ public final class CameraModel {
     /// The flash and the torch. Their intents arrive as ``CameraIntent/light(_:)``.
     public let light: LightModel
 
+    /// Video: the mode, the settings and the recording (issue #22). Its intents arrive as
+    /// ``CameraIntent/video(_:)``.
+    public let video: VideoModel
+
+    /// What the camera was last started with in Video, or `nil` in Photo or when it didn't start.
+    @ObservationIgnored var runningVideoRequest: VideoRequest?
+
+    /// The wait that applies video changes once the camera is free, or `nil`.
+    @ObservationIgnored var videoChangeWait: Task<Void, Never>?
+
     /// The astro helper (issue #60). Its intents arrive as ``CameraIntent/astro(_:)``.
     public let astro = AstroModel()
 
@@ -504,6 +514,7 @@ public final class CameraModel {
         deviceStatus = DeviceStatus(reader: deviceStatusReader, timing: timingOptions)
         live = LiveViewModel(backend: backend as? any LiveViewBackend)
         light = LightModel(backend: backend as? any LightCaptureBackend)
+        video = VideoModel(backend: backend as? any VideoCaptureBackend)
         comparison = ComparisonModel(backend: backend as? any ComparisonCaptureBackend)
         sessionPhotos = SessionPhotos(saver: saver)
     }
@@ -565,8 +576,10 @@ public final class CameraModel {
     /// Also `false` for the moment between the last waiting photo's result and the report of a
     /// failure held for the photos before it (``SaveQueue/holdsFailure``), so no capture starts
     /// under that report.
+    ///
+    /// Never `true` in Video, where the shutter records (``canStartRecording``).
     public var canCapture: Bool {
-        sessionStatus.canCapture && captureStatus != .capturing && captureStatus != .saving && saveQueue.isEmpty
+        !video.isOn && sessionStatus.canCapture && captureStatus != .capturing && captureStatus != .saving && saveQueue.isEmpty
             && !saveQueue.holdsFailure && !comparison.isPresented
     }
 
@@ -582,7 +595,7 @@ public final class CameraModel {
     /// the shutter looks and reads as it does during a save in 1.0.0 (design release-1.1.md, 3.4).
     @_spi(NopeInternals) public var canTakeNextPhoto: Bool {
         if saveQueue.isEmpty { return canCapture }
-        guard sessionStatus.canCapture, captureStatus != .capturing, !comparison.isPresented, nextPressTakesOnePhoto,
+        guard !video.isOn, sessionStatus.canCapture, captureStatus != .capturing, !comparison.isPresented, nextPressTakesOnePhoto,
             ownResultCaptures == 0
         else { return false }
         return saveQueue.hasRoom(nextPhotoSize: selectedLens.flatMap { $0.photoSize(for: photoSizes[$0.id]) })
@@ -621,7 +634,7 @@ public final class CameraModel {
         case .capture:
             await pressShutter()
         case .manual(let intent):
-            if case .startInterval = intent, intervalBlocker != nil { return }
+            if case .startInterval = intent, intervalBlocker != nil || video.isOn { return }
             await manual.handle(intent, capture: intervalCapture)
             await manualControlsDidChange(after: intent)
             bracketDidChange(after: intent)
@@ -639,6 +652,8 @@ public final class CameraModel {
             await handle(intent)
         case .comparison(let intent):
             comparison.handle(intent)
+        case .video(let intent):
+            await handle(intent)
         case .setPhotoSizes(let sizes):
             await setPhotoSizes(sizes)
         case .setDistortionCorrection(let isOn):
@@ -648,6 +663,9 @@ public final class CameraModel {
             // Privacy: the previews don't outlast the visit, and the viewer closes
             // (docs/PRIVACY.md; BUILD-SPEC.md, decision V7).
             if !isInForeground {
+                // Nothing records in the background (AGENTS.md, "Battery"): what was recorded is
+                // finished and saved.
+                await video.requestStop(.leftForeground)
                 isViewerOpen = false
                 sessionPhotos.releasePreviews()
                 clearReleasedPhotos()
@@ -711,6 +729,7 @@ public final class CameraModel {
     private func handle(_ event: CaptureEvent) async {
         switch event {
         case .interrupted(let reason):
+            await video.requestStop(.interrupted(reason))
             sessionStatus = .interrupted(reason)
             await light.cameraDidPause()
         case .interruptionEnded:
@@ -722,7 +741,12 @@ public final class CameraModel {
             await light.sessionDidStart()
         case .heat(let level):
             await applyHeat(level)
+        case .recordingFinished(let movie):
+            video.didFinish(movie)
+        case .recordingFailed(let error):
+            video.didFail(error)
         case .failed:
+            await video.requestStop(.cameraStopped)
             // Apple's guidance for runtime errors such as a media services reset is to restart
             // the session (AVCaptureSession.runtimeErrorNotification).
             await startSession()
@@ -819,6 +843,7 @@ public final class CameraModel {
         heatLevel = level
         if level.requiresPause {
             guard sessionStatus != .pausedForHeat, selectedLensID != nil else { return }
+            await video.requestStop(.tooHot)
             sessionStatus = .pausedForHeat
             await light.cameraDidPause()
             await backend.stopSession()
@@ -856,6 +881,7 @@ public final class CameraModel {
                 state = .unavailable
                 return
             }
+            await discoverVideo()
             state = .ready(capabilities)
             selectedLensID = lens.id
             deviceStatus.refresh()
@@ -915,10 +941,12 @@ public final class CameraModel {
         sessionStatus = .starting
         // Every start puts the viewfinder back at its full rate (`SystemCaptureHardware`).
         previewRate = .full
-        manual.lensWillStart(lens)
+        // In Video the controls offer the video format's ranges.
+        video.plan = video.isOn ? video.plan(for: lens) : nil
+        manual.lensWillStart(video.plan?.lens(lens) ?? lens)
         light.lensWillStart(lens)
         do {
-            try await backend.startSession(captureRequest(for: lens))
+            try await startBackend(for: lens)
             // An interruption or heat event may have arrived while starting; it wins.
             if sessionStatus == .starting { sessionStatus = .running }
             // Starting the camera returns its controls to automatic; apply the manual ones again.

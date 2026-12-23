@@ -1,0 +1,326 @@
+import Foundation
+
+/// Whether the camera takes photos or records video (decision V2).
+///
+/// Stability: stable since 1.3.
+public enum CameraMode: String, Codable, CaseIterable, Sendable {
+    /// Photos.
+    case photo
+    /// Video.
+    case video
+}
+
+/// Which modes the camera offers: Settings › Shooting Modes › Camera (decision V29).
+///
+/// Stability: stable since 1.3.
+public enum CameraModeOffer: String, Codable, CaseIterable, Sendable {
+    /// Both, with a button to change between them.
+    case photoAndVideo
+    /// Photos only: the microphone is never asked for.
+    case photoOnly
+    /// Video only: no photo is taken, also while recording.
+    case videoOnly
+
+    /// Whether the camera can be in a mode.
+    ///
+    /// - Parameter mode: The mode.
+    /// - Returns: `true` when the mode is offered.
+    public func allows(_ mode: CameraMode) -> Bool {
+        switch self {
+        case .photoAndVideo: true
+        case .photoOnly: mode == .photo
+        case .videoOnly: mode == .video
+        }
+    }
+
+    /// The mode the camera is in for a wish: the wish where it is offered, else the only mode.
+    ///
+    /// - Parameter mode: The mode asked for.
+    /// - Returns: A mode that is offered.
+    public func mode(for mode: CameraMode) -> CameraMode {
+        switch self {
+        case .photoAndVideo: mode
+        case .photoOnly: .photo
+        case .videoOnly: .video
+        }
+    }
+}
+
+/// Whether the app may use the microphone.
+///
+/// Stability: stable since 1.3.
+public enum MicrophoneAccess: Equatable, Sendable, CaseIterable {
+    /// The person hasn't been asked yet.
+    case notDetermined
+    /// The person declined, or a restriction doesn't allow it. Video is recorded without sound.
+    case denied
+    /// Allowed.
+    case allowed
+}
+
+/// Why a recording ended.
+///
+/// Stability: stable since 1.3.
+///
+/// Whatever the reason, what was recorded is kept and saved (docs/plans/1.3.0.md, 3.2,
+/// "Interrupted recordings are kept"). An interface says the reason beside the result unless it
+/// is ``person``.
+public enum RecordingEnd: Equatable, Sendable {
+    /// The person stopped it.
+    case person
+    /// The app left the foreground: nothing records in the background.
+    case leftForeground
+    /// The system paused the camera, for example for a call.
+    case interrupted(InterruptionReason)
+    /// The device became critically hot.
+    case tooHot
+    /// The storage is full.
+    case storageFull
+    /// The external drive was disconnected.
+    case driveDisconnected
+    /// The camera stopped with an error, and the file up to then is complete.
+    case cameraStopped
+}
+
+/// Why a recording didn't start, or wasn't saved.
+///
+/// Stability: stable since 1.3.
+public enum RecordingError: Error, Equatable, Sendable, CaseIterable {
+    /// The camera isn't running in Video. Say that nothing was recorded.
+    case notRunning
+    /// The lens can't record anything on the chosen storage. Say so.
+    case noFormat
+    /// The chosen external drive isn't connected. Nothing is recorded to the device instead.
+    case driveNotConnected
+    /// There is no room for a recording. Say so.
+    case storageFull
+    /// The camera couldn't start recording. Say that the person can try again.
+    case startFailed
+    /// The camera reported an error, and no playable file is left.
+    case recordingFailed
+    /// The file holds an item that isn't on the allowlist, or couldn't be read, so it wasn't saved
+    /// (AGENTS.md, "Fail closed"). Say plainly that the video wasn't saved because its details
+    /// couldn't be confirmed.
+    case metadataNotAllowed
+    /// The app has no permission to add to Photos.
+    case photosAccessDenied
+    /// Photos or the drive reported an error.
+    case saveFailed
+    /// The app has no way to save recordings (previews and some tests).
+    case savingUnavailable
+}
+
+/// A finished recording, still in the app's own file.
+///
+/// Stability: stable since 1.3.
+public struct RecordedMovie: Equatable, Sendable {
+    /// The file. Whoever saves it deletes or moves it (AGENTS.md, "Photos never linger").
+    public let url: URL
+
+    /// How long it is, in seconds.
+    public let duration: Double
+
+    /// The file's size, in bytes.
+    public let byteCount: Int64
+
+    /// Why the camera ended it by itself, or `nil` when it was asked to stop.
+    public let systemEnd: RecordingEnd?
+
+    /// Describes a recording.
+    ///
+    /// - Parameters:
+    ///   - url: The file.
+    ///   - duration: How long it is, in seconds.
+    ///   - byteCount: The file's size, in bytes.
+    ///   - systemEnd: Why the camera ended it by itself, or `nil`.
+    public init(url: URL, duration: Double, byteCount: Int64, systemEnd: RecordingEnd? = nil) {
+        self.url = url
+        self.duration = duration
+        self.byteCount = byteCount
+        self.systemEnd = systemEnd
+    }
+}
+
+/// A recording that was saved.
+///
+/// Stability: stable since 1.3.
+public struct SavedRecording: Equatable, Sendable {
+    /// How long it is, in seconds.
+    public let duration: Double
+
+    /// The saved file's size, in bytes.
+    public let byteCount: Int64
+
+    /// What was recorded.
+    public let plan: VideoPlan
+
+    /// Why it ended.
+    public let end: RecordingEnd
+
+    /// Whether signing was on, and how it went.
+    public let signature: RecordingSignature
+
+    /// Describes a saved recording.
+    ///
+    /// - Parameters:
+    ///   - duration: How long it is, in seconds.
+    ///   - byteCount: The saved file's size, in bytes.
+    ///   - plan: What was recorded.
+    ///   - end: Why it ended.
+    ///   - signature: Whether it is signed.
+    public init(duration: Double, byteCount: Int64, plan: VideoPlan, end: RecordingEnd, signature: RecordingSignature) {
+        self.duration = duration
+        self.byteCount = byteCount
+        self.plan = plan
+        self.end = end
+        self.signature = signature
+    }
+}
+
+/// Whether a recording carries Content Credentials.
+///
+/// Stability: stable since 1.3.
+public enum RecordingSignature: Equatable, Sendable, CaseIterable {
+    /// Signing was off.
+    case off
+    /// Signed.
+    case signed
+    /// Signing was on and failed: the recording was saved unsigned, and the interface says so
+    /// (AGENTS.md, "Honesty").
+    case failed
+}
+
+/// Where a recording is, from the press of the button to the saved file.
+///
+/// Stability: stable since 1.3.
+///
+/// ``VideoModel/state`` holds it. The states follow one another in the order listed; every
+/// recording that starts ends in ``saved(_:)`` or ``failed(_:_:)``.
+public enum RecordingState: Equatable, Sendable {
+    /// Nothing is recording. The record button starts one.
+    case idle
+    /// The camera was asked to record and hasn't confirmed it. The button waits.
+    case starting
+    /// Recording since a moment on the monotonic clock, from which an interface counts the
+    /// elapsed time. The button stops it.
+    case recording(since: ContinuousClock.Instant)
+    /// The camera was asked to stop and is finishing the file.
+    case stopping
+    /// The file is being checked, signed and saved. Another recording can't start yet.
+    case saving
+    /// Saved. A new recording can start.
+    case saved(SavedRecording)
+    /// Not saved, with why the recording ended when it had started. A new recording can start.
+    case failed(RecordingError, RecordingEnd?)
+
+    /// Whether a recording is under way: the camera is starting, recording or finishing one. The
+    /// lens, the mode and the format can't change then.
+    public var isActive: Bool {
+        switch self {
+        case .starting, .recording, .stopping: true
+        case .idle, .saving, .saved, .failed: false
+        }
+    }
+
+    /// Whether a new recording can start.
+    public var canStart: Bool {
+        !isActive && self != .saving
+    }
+}
+
+/// What a camera that records is asked to run: one lens, one plan.
+///
+/// Stability: stable since 1.3.
+public struct VideoRequest: Equatable, Sendable {
+    /// The lens.
+    public let lens: Lens
+
+    /// What will be recorded.
+    public let plan: VideoPlan
+
+    /// Whether processed video keeps the camera's geometric distortion correction on, where the
+    /// lens lets apps turn it off; the photo setting, shared (docs/plans/1.3.0.md, 3.5). While
+    /// recording ProRes RAW the correction is on whatever this says, so that the file keeps the
+    /// correction data; its pixels are never corrected (decision V14).
+    public let correctsDistortion: Bool
+
+    /// The chosen microphone's identifier, or `nil` for the system's pick.
+    public let microphoneID: String?
+
+    /// Creates a request.
+    ///
+    /// - Parameters:
+    ///   - lens: The lens.
+    ///   - plan: What will be recorded.
+    ///   - correctsDistortion: The person's Distortion Correction setting.
+    ///   - microphoneID: The chosen microphone, or `nil`.
+    public init(lens: Lens, plan: VideoPlan, correctsDistortion: Bool, microphoneID: String?) {
+        self.lens = lens
+        self.plan = plan
+        self.correctsDistortion = plan.format == .proResRAW || correctsDistortion
+        self.microphoneID = plan.recordsSound ? microphoneID : nil
+    }
+}
+
+/// A camera that can also record video.
+///
+/// Stability: stable since 1.3.
+///
+/// A ``CaptureBackend`` that doesn't conform has no Video. The photo and video sessions are one
+/// camera: starting one replaces the other, and ``CaptureBackend/stopSession()`` stops either.
+///
+/// A recording's end always arrives as ``CaptureEvent/recordingFinished(_:)`` or
+/// ``CaptureEvent/recordingFailed(_:)``, whether it was asked for or not, because a camera also
+/// ends one by itself (a full disk, a call).
+public protocol VideoCaptureBackend: CaptureBackend {
+    /// Reads what each lens can record. Call it only after camera access is allowed.
+    ///
+    /// - Returns: The options, or ``VideoCapabilities/none``.
+    func videoCapabilities() async -> VideoCapabilities
+
+    /// The microphone access now, without asking.
+    ///
+    /// - Returns: The access.
+    func microphoneAccess() async -> MicrophoneAccess
+
+    /// Asks for the microphone if the person hasn't been asked yet.
+    ///
+    /// Side effect: may show the system prompt, which uses the localized
+    /// `NSMicrophoneUsageDescription`.
+    ///
+    /// - Returns: The access afterwards.
+    func requestMicrophoneAccess() async -> MicrophoneAccess
+
+    /// Configures the camera for video and starts it if it isn't running.
+    ///
+    /// - Parameter request: The lens and what will be recorded.
+    /// - Throws: ``CaptureError/configurationFailed`` if the lens can't be configured so.
+    func startVideoSession(_ request: VideoRequest) async throws(CaptureError)
+
+    /// Starts recording into a new file of the app's own, and returns once the camera confirms it.
+    ///
+    /// - Throws: ``RecordingError/startFailed``, ``RecordingError/notRunning`` or
+    ///   ``RecordingError/storageFull``; no end arrives as an event then.
+    func startRecording() async throws(RecordingError)
+
+    /// Asks the camera to stop recording. The file arrives as an event. Does nothing when nothing
+    /// records.
+    func stopRecording() async
+}
+
+/// Checks, signs and saves a finished recording.
+///
+/// Stability: stable since 1.3.
+public protocol RecordingSaving: Sendable {
+    /// Saves a recording, and leaves no file of the app's own behind, whether or not it succeeds.
+    ///
+    /// - Parameters:
+    ///   - movie: The recording.
+    ///   - plan: What was recorded.
+    ///   - end: Why it ended.
+    ///   - settings: The person's details and signing choices when the recording started.
+    /// - Returns: What was saved.
+    /// - Throws: Why it wasn't saved.
+    func save(_ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings)
+        async throws(RecordingError) -> SavedRecording
+}

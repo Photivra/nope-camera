@@ -1,0 +1,448 @@
+import Foundation
+import Testing
+
+@testable import NopeCore
+
+/// Video in the camera model: the mode, the microphone, the video session and a recording's life.
+@Suite(.timeLimit(.minutes(1)))
+@MainActor
+struct VideoModelTests {
+    /// A model with Video, not started.
+    static func model(
+        _ backend: any CaptureBackend, saver: (any RecordingSaving)? = FakeRecordingSaver(),
+        options: VideoOptions? = VideoFixture.app
+    ) -> CameraModel {
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: nil)
+        model.video.options = options
+        model.video.saver = saver
+        return model
+    }
+
+    /// A model running in Video, with its events applied until the test ends.
+    static func recordingModel(
+        _ backend: ScriptedVideoBackend, saver: (any RecordingSaving)? = FakeRecordingSaver()
+    ) async -> (CameraModel, Task<Void, Never>) {
+        let model = model(backend, saver: saver)
+        await model.send(.start)
+        await model.send(.video(.setMode(.video)))
+        let events = Task { await model.observeEvents() }
+        return (model, events)
+    }
+
+    /// A finished file's description; no such file exists.
+    static func movie(systemEnd: RecordingEnd? = nil, url: URL = URL(fileURLWithPath: "/nowhere/a.mov")) -> RecordedMovie {
+        RecordedMovie(url: url, duration: 4, byteCount: 10, systemEnd: systemEnd)
+    }
+
+    // MARK: - The mode
+
+    @Test func photoIsTheFirstModeAndAsksForNoMicrophone() async {
+        let backend = ScriptedVideoBackend(microphone: .notDetermined)
+        let model = Self.model(backend)
+        #expect(!model.video.isAvailable)
+        await model.send(.start)
+        #expect(model.video.isAvailable && model.video.offersModeButton && !model.video.isOn)
+        #expect(!model.video.recordsSound && model.video.plan == nil)
+        #expect(!model.canStartRecording)
+        #expect(await backend.microphoneRequests == 0)
+        #expect(await backend.photoStarts.count == 1)
+        await model.send(.video(.startRecording))
+        #expect(model.video.state == .idle)
+    }
+
+    @Test func changingTheModeRestartsTheCamera() async throws {
+        let backend = ScriptedVideoBackend(microphone: .notDetermined)
+        let model = Self.model(backend)
+        await model.send(.start)
+        await model.send(.video(.setMode(.video)))
+        #expect(model.video.isOn && model.canStartRecording && !model.canCapture)
+        #expect(await backend.microphoneRequests == 1)
+        let request = try #require(await backend.videoStarts.last)
+        #expect(request.lens.id == "wide" && request.plan.format == .appleLogHEVC && request.plan.recordsSound)
+        #expect(model.video.recordsSound)
+        await model.send(.video(.setMode(.video)))
+        #expect(await backend.videoStarts.count == 1, "already in Video")
+        await model.send(.video(.setMode(.photo)))
+        #expect(!model.video.isOn && model.video.plan == nil && model.canCapture)
+        #expect(await backend.photoStarts.count == 2)
+        await model.send(.video(.setMode(.video)))
+        #expect(await backend.microphoneRequests == 1, "asked once")
+    }
+
+    @Test func aDeniedMicrophoneRecordsWithoutSound() async {
+        let backend = ScriptedVideoBackend(microphone: .notDetermined, answer: .denied)
+        let model = Self.model(backend)
+        await model.send(.start)
+        await model.send(.video(.setMode(.video)))
+        #expect(model.canStartRecording && !model.video.recordsSound)
+    }
+
+    @Test(arguments: [true, false])
+    func withoutSoundTheMicrophoneIsntAskedFor(timeLapse: Bool) async {
+        let backend = ScriptedVideoBackend(microphone: .notDetermined)
+        let model = Self.model(backend)
+        var settings = VideoSettings()
+        settings.recordsSound = timeLapse
+        settings.isTimeLapse = timeLapse
+        await model.send(.video(.setSettings(settings)))
+        await model.send(.start)
+        await model.send(.video(.setMode(.video)))
+        #expect(await backend.microphoneRequests == 0)
+        #expect(!model.video.recordsSound)
+    }
+
+    /// The mode it was left in, sent before the camera is read.
+    @Test func theCameraOpensInVideo() async {
+        let backend = ScriptedVideoBackend()
+        let model = Self.model(backend)
+        await model.send(.video(.setMode(.video)))
+        #expect(model.video.isOn)
+        await model.send(.start)
+        #expect(model.video.isOn && model.canStartRecording)
+        #expect(await backend.photoStarts.isEmpty)
+    }
+
+    @Test func aCameraThatCantRecordStaysInPhoto() async {
+        let model = Self.model(ScriptedVideoBackend(recordable: .none))
+        await model.send(.video(.setMode(.video)))
+        await model.send(.start)
+        #expect(!model.video.isOn && !model.video.isAvailable && model.canCapture)
+        await model.send(.video(.setMode(.video)))
+        await model.send(.video(.setOffer(.videoOnly)))
+        #expect(!model.video.isOn)
+    }
+
+    @Test func aBackendOrAppWithoutVideoHasNone() async {
+        let photoOnly = Self.model(ScriptedBackend(capabilities: CameraModelTests.oneLens))
+        await photoOnly.send(.start)
+        #expect(!photoOnly.video.isAvailable && photoOnly.canCapture)
+        let app = Self.model(ScriptedVideoBackend(), options: nil)
+        await app.send(.video(.setMode(.video)))
+        await app.send(.start)
+        #expect(!app.video.isAvailable && !app.video.isOn && app.canCapture)
+        #expect(app.video.plan(for: CameraModelTests.wideRAW) == nil)
+    }
+
+    @Test func theOfferMovesTheCamera() async {
+        let model = Self.model(ScriptedVideoBackend())
+        await model.send(.start)
+        await model.send(.video(.setOffer(.videoOnly)))
+        #expect(model.video.isOn && !model.video.offersModeButton)
+        await model.send(.video(.setMode(.photo)))
+        #expect(model.video.isOn, "not offered")
+        await model.send(.video(.setOffer(.photoOnly)))
+        #expect(!model.video.isOn)
+        await model.send(.video(.setMode(.video)))
+        #expect(!model.video.isOn, "not offered")
+    }
+
+    /// Astro sets the camera for its own long exposures, so Video turns it off; neither it nor a
+    /// burst or an interval series starts in Video.
+    @Test func videoTurnsPhotoSeriesOff() async {
+        let backend = ScriptedVideoBackend(capabilities: DeviceCapabilities(lenses: [ManualFixtures.wide]))
+        let model = CameraModel(
+            driveOptions: .test, timingOptions: .test, backend: backend, saver: nil,
+            deviceStatusReader: FakeStatusReader(bytes: nil))
+        model.video.options = VideoFixture.app
+        await model.send(.start)
+        await model.send(.astro(.setOn(true)))
+        #expect(model.astro.isOn)
+        await model.send(.video(.setMode(.video)))
+        #expect(!model.astro.isOn && model.video.isOn)
+        await model.send(.astro(.setOn(true)))
+        #expect(!model.astro.isOn)
+        await model.send(.drive(.setMode(.burst)))
+        #expect(!model.isBurstShutter)
+        await model.send(.manual(.startInterval))
+        #expect(model.manual.intervalProgress == nil)
+    }
+
+    @Test func theModeWaitsForWhatIsInTheWay() async {
+        let model = Self.model(ScriptedVideoBackend())
+        await model.send(.start)
+        #expect(model.cameraModeChangeBlocker == nil)
+        model.captureStatus = .capturing
+        #expect(model.cameraModeChangeBlocker == .takingPhoto)
+        model.captureStatus = .idle
+        await model.send(.drive(.setMode(.timer(.tenSeconds))))
+        let press = Task { await model.send(.capture) }
+        await waitUntil { model.isRunningSeries }
+        #expect(model.cameraModeChangeBlocker == .runningSeries)
+        await model.send(.capture)
+        await press.value
+        model.captureStatus = .capturing
+        await model.send(.video(.setMode(.video)))
+        #expect(!model.video.isOn)
+        // An offer isn't lost: it is applied once the photo is done.
+        await model.send(.video(.setOffer(.videoOnly)))
+        await model.send(.video(.setSettings(.neutral)))
+        #expect(!model.video.isOn)
+        model.captureStatus = .idle
+        await waitUntil { model.video.isOn }
+        #expect(model.video.isOn)
+        #expect(model.videoChangeWait == nil)
+    }
+
+    // MARK: - Settings and lenses
+
+    @Test func aChangedFormatRestartsTheCameraOnce() async throws {
+        let backend = ScriptedVideoBackend()
+        let (model, events) = await Self.recordingModel(backend)
+        defer { events.cancel() }
+        var settings = VideoSettings()
+        settings.format = .standard
+        await model.send(.video(.setSettings(settings)))
+        #expect(await backend.videoStarts.last?.plan.format == .standard)
+        settings.showsRedFrame = false
+        await model.send(.video(.setSettings(settings)))
+        #expect(await backend.videoStarts.count == 2, "nothing the camera needs changed")
+        #expect(!model.video.settings.showsRedFrame)
+    }
+
+    /// Photo sizes don't touch Video; Distortion Correction, which both share, restarts it.
+    @Test func thePhotoSettingsBothShareApply() async {
+        let backend = ScriptedVideoBackend()
+        let (model, events) = await Self.recordingModel(backend)
+        defer { events.cancel() }
+        await model.send(.setPhotoSizes(["wide": PhotoDimensions(width: 1, height: 1)]))
+        #expect(await backend.videoStarts.count == 1)
+        await model.send(.video(.startRecording))
+        await model.send(.setDistortionCorrection(true))
+        #expect(await backend.videoStarts.count == 1, "not while recording")
+        backend.emit(.recordingFailed(.recordingFailed))
+        await waitUntil { model.runningVideoRequest?.correctsDistortion == true }
+        #expect(await backend.videoStarts.map(\.correctsDistortion) == [false, true])
+    }
+
+    @Test func eachLensRecordsWhatItCan() async {
+        let backend = ScriptedVideoBackend()
+        let (model, events) = await Self.recordingModel(backend)
+        defer { events.cancel() }
+        await model.send(.selectLens("tele"))
+        #expect(model.video.plan?.format == .standard)
+        #expect(await backend.videoStarts.last?.lens.id == "tele")
+    }
+
+    @Test func aLensThatRecordsNothingSaysTheCameraCouldntStart() async {
+        let backend = ScriptedVideoBackend(
+            recordable: VideoCapabilities(options: ["wide": [VideoFixture.option(.standard)]]))
+        let (model, events) = await Self.recordingModel(backend)
+        defer { events.cancel() }
+        await model.send(.selectLens("tele"))
+        #expect(model.video.plan == nil && !model.canStartRecording)
+        #expect(model.sessionStatus == .failed(.configurationFailed))
+    }
+
+    // MARK: - A recording
+
+    @Test func aRecordingIsSaved() async throws {
+        let backend = ScriptedVideoBackend()
+        let saver = FakeRecordingSaver()
+        let (model, events) = await Self.recordingModel(backend, saver: saver)
+        defer { events.cancel() }
+        await model.send(.video(.startRecording))
+        guard case .recording = model.video.state else { Issue.record("not recording"); return }
+        #expect(model.lensChangeBlocker == .recording && model.cameraModeChangeBlocker == .recording)
+        #expect(!model.canStartRecording && model.video.state.isActive && !model.video.state.canStart)
+        await model.send(.selectLens("tele"))
+        await model.send(.video(.setMode(.photo)))
+        #expect(model.selectedLensID == "wide" && model.video.isOn)
+        await model.send(.video(.stopRecording))
+        #expect(model.video.state == .stopping)
+        await model.send(.video(.stopRecording))
+        #expect(await backend.recordingStops == 1, "stopped once")
+        backend.emit(.recordingFinished(Self.movie()))
+        await waitUntil { if case .saved = model.video.state { true } else { false } }
+        let plan = try #require(model.video.plan)
+        #expect(
+            model.video.state
+                == .saved(SavedRecording(duration: 4, byteCount: 10, plan: plan, end: .person, signature: .off)))
+        #expect(model.canStartRecording)
+        await model.send(.video(.dismissResult))
+        #expect(model.video.state == .idle)
+        #expect(await saver.saved.count == 1)
+    }
+
+    /// The shutter, however it is pressed, starts and stops the recording in Video.
+    @Test func theShutterRecordsInVideo() async {
+        let backend = ScriptedVideoBackend()
+        let (model, events) = await Self.recordingModel(backend)
+        defer { events.cancel() }
+        await model.send(.capture)
+        #expect(model.video.state.isActive)
+        await model.send(.capture)
+        #expect(model.video.state == .stopping)
+        #expect(await backend.recordingStarts == 1)
+        #expect(await backend.recordingStops == 1)
+    }
+
+    @Test func aStartThatFailsSaysSo() async {
+        let (model, events) = await Self.recordingModel(ScriptedVideoBackend(recordingError: .storageFull))
+        defer { events.cancel() }
+        await model.send(.video(.startRecording))
+        #expect(model.video.state == .failed(.storageFull, nil))
+        #expect(model.canStartRecording)
+        await model.send(.video(.dismissResult))
+        #expect(model.video.state == .idle)
+    }
+
+    /// A stop that arrives before the camera confirms the start is applied when it has.
+    @Test func aStopWhileStartingIsKept() async {
+        let backend = ScriptedVideoBackend()
+        let (model, events) = await Self.recordingModel(backend)
+        defer { events.cancel() }
+        await backend.setOnStartRecording {
+            await model.send(.video(.stopRecording))
+        }
+        await model.send(.video(.startRecording))
+        #expect(model.video.state == .stopping)
+        #expect(await backend.recordingStops == 1)
+    }
+
+    /// The camera ends a recording before it has confirmed the start.
+    @Test func anEndWhileStartingWins() async {
+        let backend = ScriptedVideoBackend()
+        let (model, events) = await Self.recordingModel(backend)
+        defer { events.cancel() }
+        await backend.setOnStartRecording {
+            await MainActor.run { model.video.didFail(.recordingFailed) }
+        }
+        await model.send(.video(.startRecording))
+        #expect(model.video.state == .failed(.recordingFailed, nil))
+        model.video.didFailToStart(.startFailed)
+        #expect(model.video.state == .failed(.recordingFailed, nil))
+    }
+
+    /// Every way the app or the system ends a recording keeps what was recorded.
+    @Test func eachEndIsSaidAndSaved() async {
+        let cases: [(RecordingEnd, @MainActor (CameraModel, ScriptedVideoBackend) async -> Void)] = [
+            (.leftForeground, { model, _ in await model.send(.setInForeground(false)) }),
+            (.interrupted(.inUseElsewhere), { _, backend in backend.emit(.interrupted(.inUseElsewhere)) }),
+            (.tooHot, { _, backend in backend.emit(.heat(.critical)) }),
+            (.cameraStopped, { _, backend in backend.emit(.failed) }),
+        ]
+        for (end, act) in cases {
+            let backend = ScriptedVideoBackend()
+            let saver = FakeRecordingSaver()
+            let (model, events) = await Self.recordingModel(backend, saver: saver)
+            await model.send(.video(.startRecording))
+            await act(model, backend)
+            await waitUntil { model.video.state == .stopping }
+            #expect(await backend.recordingStops == 1, "\(end)")
+            // The camera names its own reason too; the app's comes first.
+            backend.emit(.recordingFinished(Self.movie(systemEnd: .storageFull)))
+            await waitUntil { if case .saved = model.video.state { true } else { false } }
+            #expect(await saver.saved.map(\.end) == [end])
+            events.cancel()
+        }
+    }
+
+    @Test(arguments: [(RecordingEnd?.some(.storageFull), RecordingEnd.storageFull), (nil, .cameraStopped)])
+    func anEndByTheCameraItselfIsSaved(reported: RecordingEnd?, expected: RecordingEnd) async {
+        let backend = ScriptedVideoBackend()
+        let saver = FakeRecordingSaver()
+        let (model, events) = await Self.recordingModel(backend, saver: saver)
+        defer { events.cancel() }
+        await model.send(.video(.startRecording))
+        backend.emit(.recordingFinished(Self.movie(systemEnd: reported)))
+        await waitUntil { if case .saved = model.video.state { true } else { false } }
+        #expect(await saver.saved.map(\.end) == [expected])
+    }
+
+    @Test func aRecordingWithNoFileFails() async {
+        let backend = ScriptedVideoBackend()
+        let (model, events) = await Self.recordingModel(backend)
+        defer { events.cancel() }
+        await model.send(.video(.startRecording))
+        await model.send(.video(.stopRecording))
+        backend.emit(.recordingFailed(.recordingFailed))
+        await waitUntil { !model.video.state.isActive }
+        #expect(model.video.state == .failed(.recordingFailed, .person))
+        model.video.didFail(.startFailed)
+        #expect(model.video.state == .failed(.recordingFailed, .person), "nothing was recording")
+    }
+
+    @Test func aSaveThatFailsSaysWhy() async {
+        let backend = ScriptedVideoBackend()
+        let (model, events) = await Self.recordingModel(backend, saver: FakeRecordingSaver(error: .metadataNotAllowed))
+        defer { events.cancel() }
+        await model.send(.video(.startRecording))
+        await model.send(.video(.stopRecording))
+        model.video.didFinish(Self.movie())
+        #expect(model.video.state == .saving && !model.canStartRecording)
+        #expect(model.cameraModeChangeBlocker == nil, "the camera is free while the file is saved")
+        await model.video.save?.value
+        #expect(model.video.state == .failed(.metadataNotAllowed, .person))
+    }
+
+    /// A file nobody can save, or nobody waits for, is deleted (AGENTS.md, "Photos never linger").
+    @Test func noFileIsLeftBehind() async throws {
+        let backend = SimulatedCaptureBackend(
+            permission: .authorized, capabilities: CameraModelTests.oneLens, recordable: VideoFixture.capabilities,
+            capturePreference: .bayerRAWWhereAvailable)
+        let model = Self.model(backend, saver: nil)
+        await model.send(.start)
+        await model.send(.video(.setMode(.video)))
+        await model.send(.video(.startRecording))
+        var events = backend.events.makeAsyncIterator()
+        await model.send(.video(.stopRecording))
+        guard case .recordingFinished(let movie) = await events.next() else { Issue.record("no recording"); return }
+        #expect(try Data(contentsOf: movie.url) == SimulatedCaptureBackend.placeholderMovieData)
+        model.video.didFinish(movie)
+        await model.video.save?.value
+        #expect(model.video.state == .failed(.savingUnavailable, .person))
+        #expect(!FileManager.default.fileExists(atPath: movie.url.path))
+
+        await backend.stopRecording()
+        guard case .recordingFinished(let stray) = await events.next() else { Issue.record("no recording"); return }
+        model.video.didFinish(stray)
+        #expect(!FileManager.default.fileExists(atPath: stray.url.path))
+    }
+
+    /// The simulated camera's other answers.
+    @Test func theSimulatedCameraAnswers() async {
+        let backend = SimulatedCaptureBackend(
+            permission: .authorized, capabilities: CameraModelTests.oneLens, recordable: VideoFixture.capabilities,
+            microphone: .notDetermined, recordingError: .startFailed, capturePreference: .bayerRAWWhereAvailable)
+        let model = Self.model(backend)
+        await model.send(.start)
+        await model.send(.video(.setMode(.video)))
+        #expect(model.video.microphoneAccess == .notDetermined && !model.video.recordsSound)
+        await model.send(.video(.startRecording))
+        #expect(model.video.state == .failed(.startFailed, nil))
+    }
+
+    // MARK: - Around it
+
+    @Test func aRecordingKeepsTheCameraAwake() async {
+        let backend = ScriptedVideoBackend()
+        let (model, events) = await Self.recordingModel(backend)
+        defer { events.cancel() }
+        #expect(!model.idlePauseBlockers.contains(.recording))
+        await model.send(.video(.startRecording))
+        #expect(model.idlePauseBlockers.contains(.recording))
+    }
+
+    @Test func onlyThePersonsIntentsAreActivity() {
+        #expect(CameraIntent.video(.startRecording).isActivity && CameraIntent.video(.setMode(.video)).isActivity)
+        #expect(!CameraIntent.video(.setOffer(.photoOnly)).isActivity)
+        #expect(!CameraIntent.video(.setSettings(.neutral)).isActivity)
+    }
+
+    /// A preset sets the camera's mode with its settings.
+    @Test func aPresetMovesTheCamera() async throws {
+        let model = Self.model(ScriptedVideoBackend())
+        await model.send(.start)
+        let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .test)
+        let presets = SettingsPresets(settings: settings)
+        var video = VideoSettings()
+        video.format = .standard
+        settings.setVideo(video)
+        settings.setCameraMode(.video)
+        let preset = try presets.saveCurrent(named: "Video", camera: model)
+        await presets.apply(.factoryDefaults, camera: model, location: nil)
+        #expect(!model.video.isOn)
+        await presets.apply(.saved(preset.id), camera: model, location: nil)
+        #expect(model.video.isOn && model.video.plan?.format == .standard)
+    }
+}

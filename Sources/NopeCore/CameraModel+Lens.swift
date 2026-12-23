@@ -20,6 +20,9 @@ public enum LensChangeBlocker: Equatable, Sendable {
 
     /// The compare view is open (issue #55): its photos are taken with the lens in use.
     case comparing
+
+    /// A recording is in progress: its file has one lens (decision V26).
+    case recording
 }
 
 extension CameraModel {
@@ -28,6 +31,7 @@ extension CameraModel {
     /// A series wins over its own photos, so the reason stays ``LensChangeBlocker/runningSeries``
     /// for the whole series, the photos and the waits between them included.
     public var lensChangeBlocker: LensChangeBlocker? {
+        if video.state.isActive { return .recording }
         if isRunningSeries { return .runningSeries }
         if isTakingPhoto { return .takingPhoto }
         if comparison.isPresented { return .comparing }

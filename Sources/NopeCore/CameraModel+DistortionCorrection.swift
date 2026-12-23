@@ -26,9 +26,11 @@ extension CameraModel {
     ///
     /// Side effects: may restart the camera, or start the wait (a task on the main actor).
     func setDistortionCorrection(_ isOn: Bool) async {
-        guard isOn != correctsDistortion, distortionCorrectionChangeRestartsCamera else {
+        guard isOn != correctsDistortion, !video.isOn, distortionCorrectionChangeRestartsCamera else {
             correctsDistortion = isOn
             pendingDistortionCorrection = nil
+            // Video restarts when what it records changes, after a recording in progress.
+            await applyWaitingVideoChanges()
             return
         }
         guard canChangePhotoSize else {

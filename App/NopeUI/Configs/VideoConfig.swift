@@ -1,0 +1,55 @@
+import NopeCore
+
+// Photivra Nope Camera's video choices (issue #22; docs/plans/1.3.0.md, 3.7): which formats it
+// offers, which it starts with, and every video setting's first value. Honesty rule (AGENTS.md,
+// rule 3): what the app says about its video rests on these values. Whatever an app passes, the
+// package never turns on video HDR, Cinematic video, Center Stage or spatial video.
+//
+// Not used on the Lock Screen: whether its camera may record waits for device check VD4.
+
+/// Photivra Nope Camera's video options and factory settings.
+enum VideoConfig {
+    /// Every format the lens has is offered (decisions V12 and V13). It starts with Apple Log, in
+    /// ProRes where the storage can take it and in HEVC elsewhere (the maintainer's decision of
+    /// 2026-12-21), and on a lens without Log with standard video, labeled as processed (V39).
+    /// For another app: any formats, and any to start with.
+    static let options = VideoOptions(
+        offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard])
+
+    /// Every video setting before the person changes it, each written out
+    /// (docs/design/release-1.3.md, section 5): the least processing and the least added.
+    static var settings: VideoSettings {
+        var settings = VideoSettings()
+        // The app's own first choice on each lens (`options`), at its largest size.
+        settings.format = nil
+        settings.resolution = nil
+        settings.frameRate = 30
+        // Stabilization crops and warps each frame, so it is off (decision V4).
+        settings.stabilizes = false
+        settings.recordsSound = true
+        settings.soundChannels = .stereo
+        settings.microphoneID = nil
+        settings.inputGain = nil
+        settings.monitorsSound = false
+        settings.monitorVolume = nil
+        settings.driveID = nil
+        settings.alsoSavesUnmodified = false
+        settings.timecode = .timeOfDay
+        settings.showsTimecode = false
+        settings.slowMotionPlayback = .atRateRecorded
+        settings.isTimeLapse = false
+        settings.timeLapseInterval = 2
+        settings.timeLapsePlaybackRate = 30
+        settings.photoWhileRecording = .leastProcessed
+        settings.frameGuide = .off
+        settings.viewfinderLook = .asRecorded
+        settings.showsRedFrame = true
+        settings.namesClips = false
+        settings.clipScene = ""
+        settings.clipTake = 1
+        settings.watchHaptics = WatchRecordingHaptics(
+            isOn: true, started: .init(isOn: true, pattern: .start), saved: .init(isOn: true, pattern: .stop),
+            failed: .init(isOn: true, pattern: .error))
+        return settings
+    }
+}

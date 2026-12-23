@@ -9,7 +9,7 @@ import Testing
 /// can't be used (issue #303).
 struct LensBusyTests {
     /// Every reason the lens can't be changed.
-    static let blockers: [LensChangeBlocker] = [.takingPhoto, .runningSeries, .comparing]
+    static let blockers: [LensChangeBlocker] = [.takingPhoto, .runningSeries, .comparing, .recording]
 
     @Test func noBlockerDrawsTheControlsDimmed() {
         #expect(!LensBusyState.free.isDrawnDimmed)

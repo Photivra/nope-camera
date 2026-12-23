@@ -1,0 +1,210 @@
+import Foundation
+import Observation
+
+/// What an interface asks of the camera in Video. Sent as ``CameraIntent/video(_:)``.
+///
+/// Stability: stable since 1.3.
+public enum VideoIntent: Equatable, Sendable {
+    /// Change between Photo and Video. Ignored while ``CameraModel/cameraModeChangeBlocker`` says
+    /// why it can't change, and for a mode the offer leaves out.
+    case setMode(CameraMode)
+
+    /// Use the person's choice of modes (``NopeSettings/cameraModeOffer``). Send it when the
+    /// camera screen appears and whenever it changes. A camera in a mode that is no longer offered
+    /// changes to the other one, once a recording or series in progress has ended.
+    case setOffer(CameraModeOffer)
+
+    /// Use the person's video settings (``NopeSettings/video``). Send it when the camera screen
+    /// appears and whenever they change. A change that needs another camera configuration is
+    /// applied at once, or when the recording in progress has ended.
+    case setSettings(VideoSettings)
+
+    /// Start recording. Ignored unless ``CameraModel/canStartRecording``.
+    case startRecording
+
+    /// Stop recording. Ignored while nothing records.
+    case stopRecording
+
+    /// The result's message closed: ``VideoModel/state`` returns to ``RecordingState/idle``.
+    case dismissResult
+}
+
+/// Why the camera can't change between Photo and Video now.
+///
+/// Stability: stable since 1.3.
+public enum CameraModeChangeBlocker: Equatable, Sendable {
+    /// A recording is in progress.
+    case recording
+    /// A photo is being taken or saved.
+    case takingPhoto
+    /// A countdown or a series is in progress.
+    case runningSeries
+    /// The compare view is open.
+    case comparing
+}
+
+/// Video's state: the mode, what the lenses can record, the person's settings and the recording.
+///
+/// Stability: stable since 1.3.
+///
+/// ``CameraModel/video`` owns one. An interface reads it and sends ``VideoIntent`` values; only
+/// the camera model changes it.
+@MainActor
+@Observable
+public final class VideoModel {
+    /// Whether the camera is in Photo or Video.
+    public internal(set) var mode: CameraMode = .photo
+
+    /// The modes the camera offers.
+    public internal(set) var offer: CameraModeOffer = .photoAndVideo
+
+    /// What each lens can record. ``VideoCapabilities/none`` until the camera has been read, and
+    /// on a camera that can't record.
+    public internal(set) var capabilities: VideoCapabilities = .none
+
+    /// The person's settings, as the interface last sent them.
+    public internal(set) var settings: VideoSettings = .neutral
+
+    /// The microphone access, as last read.
+    public internal(set) var microphoneAccess: MicrophoneAccess = .notDetermined
+
+    /// The recording.
+    public internal(set) var state: RecordingState = .idle
+
+    /// What the camera is configured to record while it runs in Video, or `nil`: the format line
+    /// shows it.
+    public internal(set) var plan: VideoPlan?
+
+    /// The app's own video choices, or `nil` in an app without Video: the mode then never leaves
+    /// Photo. The app sets it once, before the camera starts.
+    public var options: VideoOptions?
+
+    /// Checks and saves each recording, or `nil` when this model can't save (previews). The app
+    /// sets it once.
+    @ObservationIgnored public var saver: (any RecordingSaving)?
+
+    /// The camera, or `nil` when it can't record.
+    let backend: (any VideoCaptureBackend)?
+
+    /// Why the app asked for the recording's end, or `nil` while it hasn't.
+    @ObservationIgnored var requestedEnd: RecordingEnd?
+
+    /// The person's details and signing choices when the recording started.
+    @ObservationIgnored var saveSettings = SaveSettings()
+
+    /// The save in progress, which the camera's next event doesn't wait for.
+    @ObservationIgnored var save: Task<Void, Never>?
+
+    /// Creates the model in Photo.
+    ///
+    /// - Parameter backend: The camera, or `nil` when it can't record.
+    init(backend: (any VideoCaptureBackend)?) {
+        self.backend = backend
+    }
+
+    /// Whether the camera is in Video.
+    public var isOn: Bool {
+        mode == .video
+    }
+
+    /// Whether this device and app have Video at all. An interface shows none of it otherwise.
+    public var isAvailable: Bool {
+        options != nil && capabilities.canRecord
+    }
+
+    /// Whether the interface shows the button that changes between Photo and Video.
+    public var offersModeButton: Bool {
+        isAvailable && offer == .photoAndVideo
+    }
+
+    /// Whether the next recording has sound, for the meter's place: "No sound" otherwise.
+    public var recordsSound: Bool {
+        plan?.recordsSound ?? false
+    }
+
+    /// What a lens would record now.
+    ///
+    /// - Parameter lens: The lens.
+    /// - Returns: The plan, or `nil` when it can record nothing.
+    public func plan(for lens: Lens) -> VideoPlan? {
+        guard let options else { return nil }
+        // Drives are group VX (issue #251): until they are read, no recording has one.
+        return VideoPlan(
+            settings: settings, options: capabilities.options(for: lens.id), app: options, hasDrive: false,
+            microphoneIsAllowed: microphoneAccess == .allowed)
+    }
+
+    /// Records that the camera confirmed the start.
+    ///
+    /// - Parameter instant: Now, on the monotonic clock.
+    func didStart(at instant: ContinuousClock.Instant) {
+        // An end that arrived first (a full disk at once) already moved the state on.
+        guard state == .starting else { return }
+        state = .recording(since: instant)
+    }
+
+    /// Records that the recording never started.
+    ///
+    /// - Parameter error: Why.
+    func didFailToStart(_ error: RecordingError) {
+        guard state == .starting else { return }
+        requestedEnd = nil
+        state = .failed(error, nil)
+    }
+
+    /// Asks the camera to stop, once; a later reason doesn't replace the first.
+    ///
+    /// While the camera is still starting, the end is remembered and applied when it has started
+    /// (``CameraModel/startRecording()``).
+    ///
+    /// - Parameter end: Why.
+    func requestStop(_ end: RecordingEnd) async {
+        switch state {
+        case .starting:
+            requestedEnd = requestedEnd ?? end
+        case .recording:
+            requestedEnd = requestedEnd ?? end
+            state = .stopping
+            await backend?.stopRecording()
+        case .idle, .stopping, .saving, .saved, .failed:
+            break
+        }
+    }
+
+    /// Takes the finished file and starts saving it.
+    ///
+    /// - Parameter movie: The file.
+    func didFinish(_ movie: RecordedMovie) {
+        guard state.isActive, let plan else {
+            // A file nobody waits for is not kept (AGENTS.md, "Photos never linger").
+            try? FileManager.default.removeItem(at: movie.url)
+            return
+        }
+        // The app's own reason comes first: a camera stopped for heat or a call also reports an end.
+        let end = requestedEnd ?? movie.systemEnd ?? .cameraStopped
+        requestedEnd = nil
+        state = .saving
+        let settings = saveSettings
+        save = Task {
+            do throws(RecordingError) {
+                guard let saver else {
+                    try? FileManager.default.removeItem(at: movie.url)
+                    throw .savingUnavailable
+                }
+                state = .saved(try await saver.save(movie, plan: plan, end: end, settings: settings))
+            } catch {
+                state = .failed(error, end)
+            }
+        }
+    }
+
+    /// Records that the recording ended with nothing to keep.
+    ///
+    /// - Parameter error: Why.
+    func didFail(_ error: RecordingError) {
+        guard state.isActive else { return }
+        let end = requestedEnd
+        requestedEnd = nil
+        state = .failed(error, end)
+    }
+}

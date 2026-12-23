@@ -99,6 +99,12 @@ public struct FactorySettings: Equatable, Sendable {
     /// Calibration: the stops the Light Meter adds to its reading
     /// (``NopeSettings/meterMatch``; issue #391).
     public var meterMatch: MeterMatch
+    /// Every video choice (``NopeSettings/video``; issue #22).
+    public var video: VideoSettings
+    /// Whether the camera opens in Photo or Video (``NopeSettings/cameraMode``).
+    public var cameraMode: CameraMode
+    /// The modes the camera offers (``NopeSettings/cameraModeOffer``).
+    public var cameraModeOffer: CameraModeOffer
 
     /// Creates the values. Every argument is required: the package chooses none.
     ///
@@ -137,6 +143,9 @@ public struct FactorySettings: Equatable, Sendable {
     ///   - assistantAsk: See ``assistantAsk``.
     ///   - correctsDistortion: See ``correctsDistortion``.
     ///   - meterMatch: See ``meterMatch``.
+    ///   - video: See ``video``.
+    ///   - cameraMode: See ``cameraMode``.
+    ///   - cameraModeOffer: See ``cameraModeOffer``.
     public init(
         save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens,
         overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool,
@@ -147,7 +156,8 @@ public struct FactorySettings: Equatable, Sendable {
         appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing,
         neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool,
         photoSizes: [Lens.ID: PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel,
-        correctsDistortion: Bool, meterMatch: MeterMatch
+        correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode,
+        cameraModeOffer: CameraModeOffer
     ) {
         self.save = save
         self.showsManualControls = showsManualControls
@@ -183,6 +193,9 @@ public struct FactorySettings: Equatable, Sendable {
         self.assistantAsk = assistantAsk
         self.correctsDistortion = correctsDistortion
         self.meterMatch = meterMatch
+        self.video = video
+        self.cameraMode = cameraMode
+        self.cameraModeOffer = cameraModeOffer
     }
 }
 
@@ -210,7 +223,8 @@ extension FactorySettings {
             showsProcessedMarker: settings.showsProcessedMarker,
             showsNoRAWOnLensButtons: settings.showsNoRAWOnLensButtons, photoSizes: settings.photoSizes,
             assistantAccess: settings.assistantAccess, assistantAsk: settings.assistantAsk,
-            correctsDistortion: settings.correctsDistortion, meterMatch: settings.meterMatch)
+            correctsDistortion: settings.correctsDistortion, meterMatch: settings.meterMatch, video: settings.video,
+            cameraMode: settings.cameraMode, cameraModeOffer: settings.cameraModeOffer)
     }
 }
 
@@ -270,6 +284,10 @@ extension NopeSettingsSnapshot {
         store.set(factory.assistantAsk.rawValue, forKey: Key.assistantAsk)
         store.set(factory.correctsDistortion, forKey: Key.correctsDistortion)
         store.set(factory.meterMatch.thirds, forKey: Key.meterMatch)
+        // Encoding a struct of numbers, strings and string-backed cases can't fail.
+        store.set(try? JSONEncoder().encode(factory.video.clamped), forKey: Key.video)
+        store.set(factory.cameraMode.rawValue, forKey: Key.cameraMode)
+        store.set(factory.cameraModeOffer.rawValue, forKey: Key.cameraModeOffer)
         // Every value above is a property-list value (a Boolean, number, string, array of strings
         // or data), so a binary property list of them can always be written.
         self.init(values: try! PropertyListSerialization.data(fromPropertyList: store.allValues, format: .binary, options: 0))

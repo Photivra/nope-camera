@@ -1,0 +1,109 @@
+import Foundation
+
+@testable import NopeCore
+
+/// Lenses, options and settings the video tests share.
+enum VideoFixture {
+    /// 4K.
+    static let uhd = PhotoDimensions(width: 3840, height: 2160)
+    /// Full HD.
+    static let hd = PhotoDimensions(width: 1920, height: 1080)
+
+    /// One option at 4K, 24 to 60 fps, that fits on the device.
+    static func option(
+        _ format: VideoFormat, _ resolution: VideoResolution = .uhd4K, rates: [Int] = [24, 30, 60],
+        stabilizes: Bool = false, storage: VideoFormatOption.StorageNeed = .any
+    ) -> VideoFormatOption {
+        VideoFormatOption(
+            format: format, resolution: resolution, dimensions: resolution == .hd1080 ? hd : uhd, frameRates: rates,
+            supportsStabilization: stabilizes, storageNeed: storage)
+    }
+
+    /// An app that offers everything and prefers Apple Log.
+    static let app = VideoOptions(
+        offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard])
+
+    /// Two lenses: the wide records Log and standard video, the telephoto only standard.
+    static let capabilities = VideoCapabilities(options: [
+        "wide": [option(.appleLogHEVC), option(.standard)], "tele": [option(.standard)],
+    ])
+}
+
+/// A camera that records, whose starts, stops and events a test scripts.
+actor ScriptedVideoBackend: VideoCaptureBackend {
+    nonisolated let capturePreference = CapturePreference.bayerRAWWhereAvailable
+    nonisolated let events: AsyncStream<CaptureEvent>
+    nonisolated let previewSource: (any CameraPreviewSource)? = nil
+    private nonisolated let continuation: AsyncStream<CaptureEvent>.Continuation
+
+    let recordable: VideoCapabilities
+    private var microphone: MicrophoneAccess
+    private let answer: MicrophoneAccess
+    private var recordingError: RecordingError?
+    private var onStartRecording: (@Sendable () async -> Void)?
+
+    private(set) var microphoneRequests = 0
+    private(set) var photoStarts: [CaptureRequest] = []
+    private(set) var videoStarts: [VideoRequest] = []
+    private(set) var recordingStarts = 0
+    private(set) var recordingStops = 0
+
+    let capabilities: DeviceCapabilities
+
+    init(
+        capabilities: DeviceCapabilities = DeviceCapabilities(lenses: [
+            Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4"),
+            Lens(id: "tele", kind: .telephoto, bayerRAWFormat: nil, magnification: 5),
+        ]), recordable: VideoCapabilities = VideoFixture.capabilities, microphone: MicrophoneAccess = .allowed,
+        answer: MicrophoneAccess = .allowed, recordingError: RecordingError? = nil
+    ) {
+        self.capabilities = capabilities
+        self.recordable = recordable
+        self.microphone = microphone
+        self.answer = answer
+        self.recordingError = recordingError
+        (events, continuation) = AsyncStream.makeStream(of: CaptureEvent.self)
+    }
+
+    nonisolated func emit(_ event: CaptureEvent) { continuation.yield(event) }
+    func setOnStartRecording(_ hook: @escaping @Sendable () async -> Void) { onStartRecording = hook }
+
+    func currentPermission() async -> CameraPermission { .authorized }
+    func requestPermission() async -> CameraPermission { .authorized }
+    func deviceCapabilities() async -> DeviceCapabilities { capabilities }
+    func startSession(_ request: CaptureRequest) async throws(CaptureError) { photoStarts.append(request) }
+    func stopSession() async {}
+    func capturePhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto { throw .captureFailed }
+
+    func videoCapabilities() async -> VideoCapabilities { recordable }
+    func microphoneAccess() async -> MicrophoneAccess { microphone }
+    func requestMicrophoneAccess() async -> MicrophoneAccess {
+        microphoneRequests += 1
+        microphone = answer
+        return answer
+    }
+    func startVideoSession(_ request: VideoRequest) async throws(CaptureError) { videoStarts.append(request) }
+    func startRecording() async throws(RecordingError) {
+        recordingStarts += 1
+        await onStartRecording?()
+        if let recordingError { throw recordingError }
+    }
+    func stopRecording() async { recordingStops += 1 }
+}
+
+/// A saver that records what it was given and deletes nothing.
+actor FakeRecordingSaver: RecordingSaving {
+    private let error: RecordingError?
+    private(set) var saved: [(movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings)] = []
+
+    init(error: RecordingError? = nil) { self.error = error }
+
+    func save(_ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings)
+        async throws(RecordingError) -> SavedRecording
+    {
+        saved.append((movie, plan, end, settings))
+        if let error { throw error }
+        return SavedRecording(
+            duration: movie.duration, byteCount: movie.byteCount, plan: plan, end: end, signature: .off)
+    }
+}

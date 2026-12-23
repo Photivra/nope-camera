@@ -1,0 +1,355 @@
+import Foundation
+
+/// Every choice the person has for video (docs/design/release-1.3.md, section 5), as one value.
+///
+/// Stability: stable since 1.3.
+///
+/// ``NopeSettings/video`` stores it; presets and the Lock Screen camera's snapshot carry it, and
+/// Factory Defaults returns to the app's own value (``FactorySettings/video``). The package has no
+/// default of its own: ``neutral`` is only what a store that holds nothing, under an app whose
+/// factory settings hold nothing, reads as.
+///
+/// Choices that mean the same for a photo and a recording aren't here: Location and the other
+/// details, signing, Mirror Front Camera, Distortion Correction, the picture style and the
+/// viewfinder's aids are the photo settings, shared (docs/plans/1.3.0.md, 3.5).
+///
+/// The encoding is forward compatible, value by value: one that is missing (stored by an earlier
+/// version) or not understood (stored by a later one) is read from a base value, the app's factory
+/// settings, without losing the others (``decoded(from:base:)``).
+public struct VideoSettings: Equatable, Sendable {
+    /// The channels sound is recorded in.
+    public enum SoundChannels: String, Codable, CaseIterable, Sendable {
+        /// Stereo, where the device or microphone has it; mono elsewhere.
+        case stereo
+        /// Mono.
+        case mono
+    }
+
+    /// What a recording's timecode counts from (decision V15).
+    public enum TimecodeSource: String, Codable, CaseIterable, Sendable {
+        /// The time of day, so clips and separate sound line up.
+        case timeOfDay
+        /// 00:00:00:00 at the start of each recording.
+        case fromZero
+        /// Timecode from a MIDI source, where the device offers one.
+        case midi
+    }
+
+    /// How a high frame rate recording plays (decision V16).
+    public enum SlowMotionPlayback: String, Codable, CaseIterable, Sendable {
+        /// At the rate recorded, with no slowing written into the file.
+        case atRateRecorded
+        /// Marked so that players slow it down, where an app can mark it.
+        case markedAsSlowMotion
+    }
+
+    /// What a photo taken during a recording is saved as (decision V18).
+    public enum PhotoWhileRecording: String, Codable, CaseIterable, Sendable {
+        /// The least processed photo the camera gives while it records.
+        case leastProcessed
+        /// HEIF.
+        case heif
+        /// No photo can be taken while recording.
+        case off
+    }
+
+    /// The frame guide drawn over the viewfinder; never recorded.
+    public enum FrameGuide: String, Codable, CaseIterable, Sendable {
+        /// None.
+        case off
+        /// 2.39:1.
+        case scope
+        /// 1.85:1.
+        case flat
+        /// 16:9.
+        case widescreen
+        /// 9:16.
+        case vertical
+        /// 4:5.
+        case portrait
+        /// 1:1.
+        case square
+
+        /// The guide's width divided by its height, or `nil` for ``off``.
+        public var aspectRatio: Double? {
+            switch self {
+            case .off: nil
+            case .scope: 2.39
+            case .flat: 1.85
+            case .widescreen: 16.0 / 9.0
+            case .vertical: 9.0 / 16.0
+            case .portrait: 4.0 / 5.0
+            case .square: 1
+            }
+        }
+    }
+
+    /// How the viewfinder shows Log and RAW video; never recorded (decisions V6 and V25).
+    public enum ViewfinderLook: String, Codable, CaseIterable, Sendable {
+        /// As the file holds it.
+        case asRecorded
+        /// Through a table that makes Log look like normal contrast.
+        case normalContrast
+    }
+
+    /// The format, or `nil` for the app's own first choice on each lens
+    /// (``VideoOptions/preferredFormats``).
+    public var format: VideoFormat? = nil
+    /// The size, or `nil` for the largest the format has.
+    public var resolution: VideoResolution? = nil
+    /// The frame rate, in frames per second. A format without it records at its nearest rate.
+    public var frameRate = 30
+    /// Whether the device's standard stabilization is on, where the format supports it. It crops
+    /// and warps each frame, so it is processing (decision V4).
+    public var stabilizes = false
+    /// Whether sound is recorded.
+    public var recordsSound = true
+    /// The channels sound is recorded in.
+    public var soundChannels = SoundChannels.stereo
+    /// The chosen microphone's identifier (`AVAudioSessionPortDescription.uid`), or `nil` for the
+    /// one the system picks. It stays on the device and is never written into a file.
+    public var microphoneID: String? = nil
+    /// The microphone's input gain from 0 to 1, or `nil` to leave it as the microphone has it.
+    public var inputGain: Double? = nil
+    /// Whether the sound is played to connected headphones.
+    public var monitorsSound = false
+    /// The headphones' volume from 0 to 1, or `nil` for the system's.
+    public var monitorVolume: Double? = nil
+    /// The external drive recordings are written to, by the identifier the app gave it, or `nil`
+    /// for this device. It is never written into a file.
+    public var driveID: String? = nil
+    /// Whether a recording with a picture style also saves the unmodified one, as a second file
+    /// (decision V11).
+    public var alsoSavesUnmodified = false
+    /// What the timecode counts from.
+    public var timecode = TimecodeSource.timeOfDay
+    /// Whether the camera shows the timecode in place of the elapsed time.
+    public var showsTimecode = false
+    /// How a high frame rate recording plays.
+    public var slowMotionPlayback = SlowMotionPlayback.atRateRecorded
+    /// Whether a recording is a time-lapse.
+    public var isTimeLapse = false
+    /// The time between a time-lapse's frames, in seconds, or `nil` for one the app spaces by the
+    /// recording's length.
+    public var timeLapseInterval: Double? = 2
+    /// The frame rate a time-lapse plays at, in frames per second.
+    public var timeLapsePlaybackRate = 30
+    /// What a photo taken during a recording is saved as.
+    public var photoWhileRecording = PhotoWhileRecording.leastProcessed
+    /// The frame guide.
+    public var frameGuide = FrameGuide.off
+    /// How the viewfinder shows Log and RAW video.
+    public var viewfinderLook = ViewfinderLook.asRecorded
+    /// Whether the picture has a red frame while recording.
+    public var showsRedFrame = true
+    /// Whether recordings on a drive are named by scene and take.
+    public var namesClips = false
+    /// The scene in a clip's name.
+    public var clipScene = ""
+    /// The next clip's take, from 1.
+    public var clipTake = 1
+    /// What the Apple Watch plays when the recording changes.
+    public var watchHaptics = WatchRecordingHaptics()
+
+    /// The value a store and factory settings that hold nothing read as: nothing added, nothing
+    /// processed that the format doesn't process, and the camera's own choices elsewhere.
+    public static let neutral = VideoSettings()
+
+    /// The frame rates a time-lapse can play at.
+    public static let timeLapsePlaybackRates = [24, 25, 30]
+    /// The time between a time-lapse's frames, in seconds: 0.5 to 60.
+    public static let timeLapseIntervalRange = 0.5...60.0
+    /// The takes a clip's name can hold.
+    public static let clipTakeRange = 1...9999
+    /// The longest scene a clip's name can hold, in characters.
+    public static let maximumSceneLength = 40
+
+    /// Creates the ``neutral`` value, for an app to change into its own.
+    public init() {}
+
+    /// The value with every number inside its range, as it is stored and used.
+    var clamped: VideoSettings {
+        var result = self
+        result.frameRate = max(frameRate, 1)
+        result.inputGain = inputGain.map { DevelopmentOptions.clamped($0, to: 0...1) }
+        result.monitorVolume = monitorVolume.map { DevelopmentOptions.clamped($0, to: 0...1) }
+        result.timeLapseInterval = timeLapseInterval.map {
+            DevelopmentOptions.clamped($0, to: Self.timeLapseIntervalRange)
+        }
+        if !Self.timeLapsePlaybackRates.contains(timeLapsePlaybackRate) { result.timeLapsePlaybackRate = 30 }
+        result.clipTake = min(max(clipTake, Self.clipTakeRange.lowerBound), Self.clipTakeRange.upperBound)
+        result.clipScene = String(clipScene.prefix(Self.maximumSceneLength))
+        return result
+    }
+}
+
+/// What the Apple Watch app plays as a recording starts, is saved or fails
+/// (docs/design/release-1.3.md, section 2). The patterns are the system's own.
+///
+/// Stability: stable since 1.3.
+public struct WatchRecordingHaptics: Codable, Equatable, Sendable {
+    /// A system haptic pattern.
+    public enum Pattern: String, Codable, CaseIterable, Sendable {
+        /// Start.
+        case start
+        /// Stop.
+        case stop
+        /// Success.
+        case success
+        /// Warning.
+        case warning
+        /// Error.
+        case error
+        /// Increase.
+        case increase
+        /// Decrease.
+        case decrease
+    }
+
+    /// One change's haptic.
+    public struct Event: Codable, Equatable, Sendable {
+        /// Whether it plays.
+        public var isOn: Bool
+        /// The pattern.
+        public var pattern: Pattern
+
+        /// Creates a haptic.
+        ///
+        /// - Parameters:
+        ///   - isOn: Whether it plays.
+        ///   - pattern: The pattern.
+        public init(isOn: Bool, pattern: Pattern) {
+            self.isOn = isOn
+            self.pattern = pattern
+        }
+    }
+
+    /// Whether any haptic plays.
+    public var isOn: Bool
+    /// The recording started.
+    public var started: Event
+    /// The recording stopped and was saved.
+    public var saved: Event
+    /// The recording failed, or its drive was disconnected.
+    public var failed: Event
+
+    /// Creates the haptics.
+    ///
+    /// - Parameters:
+    ///   - isOn: Whether any plays. Defaults to `true`.
+    ///   - started: Defaults to Start.
+    ///   - saved: Defaults to Stop.
+    ///   - failed: Defaults to Error.
+    public init(
+        isOn: Bool = true, started: Event = Event(isOn: true, pattern: .start),
+        saved: Event = Event(isOn: true, pattern: .stop), failed: Event = Event(isOn: true, pattern: .error)
+    ) {
+        self.isOn = isOn
+        self.started = started
+        self.saved = saved
+        self.failed = failed
+    }
+}
+
+extension VideoSettings: Codable {
+    /// The stored names. They never change.
+    enum CodingKeys: String, CodingKey, CaseIterable {
+        case format, resolution, frameRate, stabilizes, recordsSound, soundChannels, microphoneID, inputGain
+        case monitorsSound, monitorVolume, driveID, alsoSavesUnmodified, timecode, showsTimecode, slowMotionPlayback
+        case isTimeLapse, timeLapseInterval, timeLapsePlaybackRate, photoWhileRecording, frameGuide, viewfinderLook
+        case showsRedFrame, namesClips, clipScene, clipTake, watchHaptics
+    }
+
+    /// The base value's place in a decoder's user info.
+    private static let baseKey = CodingUserInfoKey(rawValue: "NopeCore.VideoSettings.base")!
+
+    /// Reads stored settings, taking each value that is missing or not understood from a base.
+    ///
+    /// - Parameters:
+    ///   - data: The stored data.
+    ///   - base: The value to fill in from, usually the app's factory settings.
+    /// - Returns: The settings, or the base when the data isn't a settings value at all.
+    static func decoded(from data: Data, base: VideoSettings) -> VideoSettings {
+        let decoder = JSONDecoder()
+        decoder.userInfo[baseKey] = base
+        return (try? decoder.decode(VideoSettings.self, from: data)) ?? base
+    }
+
+    /// Decodes settings value by value; see ``decoded(from:base:)``.
+    ///
+    /// - Parameter decoder: The decoder. Without a base in its user info, ``neutral`` is the base.
+    /// - Throws: A decoding error when the data has no keyed values.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        let base = decoder.userInfo[Self.baseKey] as? VideoSettings ?? .neutral
+        /// One value, or the base's when it is missing or not understood. A stored `null` is a
+        /// choice of its own (the camera's or the app's pick), so it isn't read as missing.
+        func value<Value: Decodable>(_ key: CodingKeys, _ base: Value) -> Value {
+            guard values.contains(key) else { return base }
+            return (try? values.decode(Value.self, forKey: key)) ?? base
+        }
+        self.init()
+        format = value(.format, base.format)
+        resolution = value(.resolution, base.resolution)
+        frameRate = value(.frameRate, base.frameRate)
+        stabilizes = value(.stabilizes, base.stabilizes)
+        recordsSound = value(.recordsSound, base.recordsSound)
+        soundChannels = value(.soundChannels, base.soundChannels)
+        microphoneID = value(.microphoneID, base.microphoneID)
+        inputGain = value(.inputGain, base.inputGain)
+        monitorsSound = value(.monitorsSound, base.monitorsSound)
+        monitorVolume = value(.monitorVolume, base.monitorVolume)
+        driveID = value(.driveID, base.driveID)
+        alsoSavesUnmodified = value(.alsoSavesUnmodified, base.alsoSavesUnmodified)
+        timecode = value(.timecode, base.timecode)
+        showsTimecode = value(.showsTimecode, base.showsTimecode)
+        slowMotionPlayback = value(.slowMotionPlayback, base.slowMotionPlayback)
+        isTimeLapse = value(.isTimeLapse, base.isTimeLapse)
+        timeLapseInterval = value(.timeLapseInterval, base.timeLapseInterval)
+        timeLapsePlaybackRate = value(.timeLapsePlaybackRate, base.timeLapsePlaybackRate)
+        photoWhileRecording = value(.photoWhileRecording, base.photoWhileRecording)
+        frameGuide = value(.frameGuide, base.frameGuide)
+        viewfinderLook = value(.viewfinderLook, base.viewfinderLook)
+        showsRedFrame = value(.showsRedFrame, base.showsRedFrame)
+        namesClips = value(.namesClips, base.namesClips)
+        clipScene = value(.clipScene, base.clipScene)
+        clipTake = value(.clipTake, base.clipTake)
+        watchHaptics = value(.watchHaptics, base.watchHaptics)
+        self = clamped
+    }
+
+    /// Encodes every value, `nil` as `null`, so that a choice of the camera's own pick is told
+    /// apart from a value an earlier version didn't store.
+    ///
+    /// - Parameter encoder: The encoder.
+    /// - Throws: The encoder's error.
+    public func encode(to encoder: any Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(format, forKey: .format)
+        try values.encode(resolution, forKey: .resolution)
+        try values.encode(frameRate, forKey: .frameRate)
+        try values.encode(stabilizes, forKey: .stabilizes)
+        try values.encode(recordsSound, forKey: .recordsSound)
+        try values.encode(soundChannels, forKey: .soundChannels)
+        try values.encode(microphoneID, forKey: .microphoneID)
+        try values.encode(inputGain, forKey: .inputGain)
+        try values.encode(monitorsSound, forKey: .monitorsSound)
+        try values.encode(monitorVolume, forKey: .monitorVolume)
+        try values.encode(driveID, forKey: .driveID)
+        try values.encode(alsoSavesUnmodified, forKey: .alsoSavesUnmodified)
+        try values.encode(timecode, forKey: .timecode)
+        try values.encode(showsTimecode, forKey: .showsTimecode)
+        try values.encode(slowMotionPlayback, forKey: .slowMotionPlayback)
+        try values.encode(isTimeLapse, forKey: .isTimeLapse)
+        try values.encode(timeLapseInterval, forKey: .timeLapseInterval)
+        try values.encode(timeLapsePlaybackRate, forKey: .timeLapsePlaybackRate)
+        try values.encode(photoWhileRecording, forKey: .photoWhileRecording)
+        try values.encode(frameGuide, forKey: .frameGuide)
+        try values.encode(viewfinderLook, forKey: .viewfinderLook)
+        try values.encode(showsRedFrame, forKey: .showsRedFrame)
+        try values.encode(namesClips, forKey: .namesClips)
+        try values.encode(clipScene, forKey: .clipScene)
+        try values.encode(clipTake, forKey: .clipTake)
+        try values.encode(watchHaptics, forKey: .watchHaptics)
+    }
+}

@@ -259,6 +259,7 @@
 				Configs/PictureStylesConfig.swift,
 				Configs/RedViewfinderConfig.swift,
 				Configs/TimingConfig.swift,
+				Configs/VideoConfig.swift,
 				Configs/ViewfinderConfig.swift,
 			);
 			target = E10000000000000000000401 /* NopeUI */;

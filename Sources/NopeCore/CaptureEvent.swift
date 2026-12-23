@@ -37,4 +37,12 @@ public enum CaptureEvent: Equatable, Sendable {
     /// It says only that a photo is being taken, never that one was saved (issue #129; design
     /// release-1.1.md, 3.2). ``CameraModel`` uses it to mark the capture on the picture.
     case exposureStarted
+
+    /// A recording ended and its file is complete, whether the app asked for the end or the camera
+    /// ended it by itself (``RecordedMovie/systemEnd``). Sent by a ``VideoCaptureBackend`` once for
+    /// each recording it started, unless it sends ``recordingFailed(_:)``.
+    case recordingFinished(RecordedMovie)
+
+    /// A recording ended with no playable file. The backend has deleted what was left of it.
+    case recordingFailed(RecordingError)
 }

@@ -81,6 +81,9 @@ extension NopeSettings {
         // applying it returns moved overlays to the app's places; one saved before holds none
         // and leaves them as they are (docs/design/release-1.2.md, section 13).
         if values[OverlayOptions.placesKey] == nil { values[OverlayOptions.placesKey] = OverlayPlaces().storedValue }
+        // Likewise the video choices, the mode and the modes offered, from 1.3.0: a preset from
+        // before holds none and leaves them as they are.
+        if values[Key.video] == nil { values[Key.video] = try JSONEncoder().encode(video) }
         return NopeSettingsSnapshot(
             values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0))
     }

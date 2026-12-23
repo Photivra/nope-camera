@@ -1,0 +1,531 @@
+import Foundation
+
+/// Reads parts of a movie file on demand, so a recording of many gigabytes is never held in memory.
+@_spi(NopeInternals) public protocol MovieByteSource {
+    /// The file's size, in bytes.
+    var count: Int { get }
+
+    /// Reads a range.
+    ///
+    /// - Parameter range: The bytes, inside the file.
+    /// - Returns: Exactly those bytes, or `nil` when they couldn't be read.
+    func bytes(in range: Range<Int>) -> [UInt8]?
+}
+
+/// A movie in memory, for tests and small files.
+@_spi(NopeInternals) public struct MovieData: MovieByteSource {
+    /// The file.
+    private let data: [UInt8]
+
+    /// Wraps a file's bytes.
+    ///
+    /// - Parameter data: The bytes.
+    public init(_ data: [UInt8]) {
+        self.data = data
+    }
+
+    /// The file's size, in bytes.
+    public var count: Int { data.count }
+
+    /// Copies a range.
+    ///
+    /// - Parameter range: The bytes, inside the file.
+    /// - Returns: The bytes, or `nil` outside the file.
+    public func bytes(in range: Range<Int>) -> [UInt8]? {
+        guard range.lowerBound >= 0, range.upperBound <= data.count else { return nil }
+        return Array(data[range])
+    }
+}
+
+/// A movie on disk.
+@_spi(NopeInternals) public final class MovieFile: MovieByteSource {
+    /// The open file.
+    private let handle: FileHandle
+
+    /// The file's size, in bytes, when it was opened.
+    public let count: Int
+
+    /// Opens a file for reading.
+    ///
+    /// - Parameter url: The file.
+    /// - Throws: The system's error when it can't be opened.
+    public init(url: URL) throws {
+        handle = try FileHandle(forReadingFrom: url)
+        count = Int(try handle.seekToEnd())
+    }
+
+    deinit {
+        try? handle.close()
+    }
+
+    /// Reads a range from disk.
+    ///
+    /// - Parameter range: The bytes, inside the file.
+    /// - Returns: The bytes, or `nil` when the file no longer gives them all.
+    public func bytes(in range: Range<Int>) -> [UInt8]? {
+        guard range.lowerBound >= 0, range.upperBound <= count else { return nil }
+        guard !range.isEmpty else { return [] }
+        guard (try? handle.seek(toOffset: UInt64(range.lowerBound))) != nil,
+            let data = try? handle.read(upToCount: range.count), data.count == range.count
+        else { return nil }
+        return Array(data)
+    }
+}
+
+/// Lists every box, track, sample format, metadata item and date of a QuickTime or MP4 movie.
+///
+/// Read-only, bounds-checked and fuzz-tested, like ``HEIFReader``. Written from ISO/IEC 14496-12
+/// (ISOBMFF: box headers 4.2, `moov` 8.2, `hdlr` 8.4.3, `stsd` 8.5.2, `dref` 8.7.2, `free` 8.1.2,
+/// `meta` 8.11.1) and Apple's QuickTime File Format documentation (user data lists, metadata `keys`
+/// and `ilst`, sound sample descriptions versions 0 to 2, timed metadata `mebx`).
+///
+/// Samples (`mdat`) are never read: the reader says what a track is, not what is in it.
+struct MovieReader {
+    /// The most boxes read before giving up.
+    static let maximumBoxes = 65_536
+    /// The deepest nesting followed: `moov/trak/mdia/minf/stbl/stsd` and an entry inside it need 8.
+    static let maximumDepth = 12
+    /// The largest box read into memory: metadata lists and sample descriptions are far smaller.
+    static let maximumPayload = 1 << 22
+    /// The most `free` space checked for leftovers, in bytes; more is a problem, not a pass.
+    static let maximumFreeSpace = 1 << 26
+
+    /// The boxes that hold only other boxes.
+    static let containers: Set<String> = [
+        "moov", "trak", "mdia", "minf", "stbl", "edts", "dinf", "tref", "gmhd", "tapt", "mvex", "moof", "traf", "mfra",
+    ]
+    /// The headers that hold a creation and a modification time first.
+    static let datedHeaders: Set<String> = ["mvhd", "tkhd", "mdhd"]
+
+    /// One box.
+    private struct Box {
+        /// The four-character type, with the identifier for a `uuid` box.
+        let type: String
+        /// The type's 4 bytes as a number, which is an item's place in `keys`.
+        let number: Int
+        /// The bytes after the header.
+        let payload: Range<Int>
+    }
+
+    /// The file.
+    private let source: any MovieByteSource
+    /// What has been found so far.
+    private var inventory = MovieInventory()
+    /// The number of boxes read so far.
+    private var boxCount = 0
+    /// The `free` bytes checked so far.
+    private var freeCount = 0
+
+    /// Creates a reader.
+    ///
+    /// - Parameter source: The file.
+    private init(source: any MovieByteSource) {
+        self.source = source
+    }
+
+    /// Reads a movie.
+    ///
+    /// - Parameter source: The file.
+    /// - Returns: What it carries, and any problem.
+    static func read(_ source: any MovieByteSource) -> MovieInventory {
+        var reader = MovieReader(source: source)
+        reader.run()
+        return reader.inventory
+    }
+
+    /// Reads the top-level boxes and everything inside `moov`.
+    private mutating func run() {
+        let topLevel = boxes(in: 0..<source.count)
+        // QuickTime allows a movie without `ftyp`; the files the camera writes have one.
+        guard topLevel.first?.type == "ftyp" else { return problem("no ftyp box first") }
+        guard topLevel.contains(where: { $0.type == "moov" }) else { return problem("no moov box") }
+        for box in topLevel { read(box, in: "", depth: 0) }
+    }
+
+    /// Reads one box and what is inside it.
+    ///
+    /// - Parameters:
+    ///   - box: The box.
+    ///   - parent: The path of the box around it, or empty.
+    ///   - depth: How many boxes are around it.
+    private mutating func read(_ box: Box, in parent: String, depth: Int) {
+        let path = parent.isEmpty ? box.type : "\(parent)/\(box.type)"
+        guard depth < Self.maximumDepth else { return problem("boxes nested too deep") }
+        if box.type == "free" || box.type == "skip" {
+            inventory.boxes.append(isZero(box.payload) ? path : "\(path):data")
+            return
+        }
+        inventory.boxes.append(path)
+        if box.type == "trak" { inventory.tracks.append(MovieInventory.Track()) }
+        if Self.containers.contains(box.type) {
+            for child in boxes(in: box.payload) { read(child, in: path, depth: depth + 1) }
+            return
+        }
+        switch box.type {
+        case "ftyp": readBrands(box)
+        case "mvhd", "tkhd", "mdhd": readDates(box, path: path)
+        case "hdlr": readHandler(box, path: path)
+        case "stsd": readSampleEntries(box)
+        case "dref": readDataReferences(box)
+        case "udta": readUserData(box, path: path, depth: depth)
+        case "meta": readMetadata(box, path: path, depth: depth)
+        default: break
+        }
+    }
+
+    /// Reads `ftyp`: the major brand, its version (skipped) and the compatible brands.
+    ///
+    /// - Parameter box: The box.
+    private mutating func readBrands(_ box: Box) {
+        guard let bytes = payload(box), bytes.count >= 8, bytes.count % 4 == 0 else { return problem("unreadable ftyp") }
+        for start in stride(from: 0, to: bytes.count, by: 4) where start != 4 {
+            let brand = Self.name(bytes[start..<start + 4])
+            // QuickTime pads the list with zeros.
+            if bytes[start..<start + 4].contains(where: { $0 != 0 }), !inventory.brands.contains(brand) {
+                inventory.brands.append(brand)
+            }
+        }
+    }
+
+    /// Notes a header whose creation or modification time isn't zero.
+    ///
+    /// - Parameters:
+    ///   - box: The header, a full box that starts with both times.
+    ///   - path: Its path.
+    private mutating func readDates(_ box: Box, path: String) {
+        // Version 1 holds 64-bit times, version 0 holds 32-bit ones (ISO/IEC 14496-12, 8.2.2).
+        guard let version = bytes(at: box.payload.lowerBound, count: 1, in: box)?.first,
+            let times = bytes(at: box.payload.lowerBound + 4, count: version == 1 ? 16 : 8, in: box)
+        else { return problem("unreadable \(box.type)") }
+        if times.contains(where: { $0 != 0 }) { inventory.datedHeaders.append(path) }
+    }
+
+    /// Reads a handler: the kind of a track's media, and the name it carries.
+    ///
+    /// - Parameters:
+    ///   - box: The `hdlr` box.
+    ///   - path: Its path: only the one directly in `mdia` says what the track is.
+    private mutating func readHandler(_ box: Box, path: String) {
+        guard let bytes = payload(box), bytes.count >= 24 else { return problem("unreadable hdlr") }
+        if path.hasSuffix("trak/mdia/hdlr"), !inventory.tracks.isEmpty {
+            inventory.tracks[inventory.tracks.count - 1].handler = Self.name(bytes[8..<12])
+        }
+        // QuickTime writes a counted string, ISO a NUL-terminated one.
+        var name = bytes[24...]
+        if let length = name.first, Int(length) == name.count - 1 { name = name.dropFirst() }
+        let text = String(decoding: name.prefix { $0 != 0 }, as: UTF8.self)
+        if !text.isEmpty, !inventory.handlerNames.contains(text) { inventory.handlerNames.append(text) }
+    }
+
+    /// Checks that the samples are in this file: an entry that points elsewhere holds a path or an
+    /// alias.
+    ///
+    /// - Parameter box: The `dref` box.
+    private mutating func readDataReferences(_ box: Box) {
+        for entry in boxes(in: box.payload.dropFirst(8)) {
+            // The flag 1 says that the data is in the same file; there is nothing else then.
+            guard bytes(at: entry.payload.lowerBound, count: 4, in: entry) == [0, 0, 0, 1] else {
+                problem("a data reference to another file")
+                continue
+            }
+        }
+    }
+
+    // MARK: - Sample entries
+
+    /// Reads `stsd`: how the track's samples are coded.
+    ///
+    /// - Parameter box: The box.
+    private mutating func readSampleEntries(_ box: Box) {
+        guard !inventory.tracks.isEmpty else { return problem("a sample description outside a track") }
+        let handler = inventory.tracks[inventory.tracks.count - 1].handler
+        for entry in boxes(in: box.payload.dropFirst(8)) {
+            guard let fixed = fixedLength(of: entry, handler: handler), fixed <= entry.payload.count else {
+                problem("unreadable sample entry")
+                continue
+            }
+            let children = boxes(in: entry.payload.dropFirst(fixed), mayEndWithZero: true)
+            inventory.tracks[inventory.tracks.count - 1].entries.append(
+                MovieInventory.SampleEntry(
+                    codec: entry.type, compressorName: handler == "vide" ? compressorName(of: entry) : "",
+                    extensions: children.map(\.type),
+                    timedKeys: children.filter { entry.type == "mebx" && $0.type == "keys" }.flatMap { timedKeys(in: $0) }))
+        }
+    }
+
+    /// The bytes of a sample entry before the boxes inside it.
+    ///
+    /// - Parameters:
+    ///   - entry: The entry.
+    ///   - handler: The track's handler.
+    /// - Returns: The length, or `nil` when it can't be read. An entry of a kind the reader doesn't
+    ///   know is all fixed: its codec says enough to refuse it.
+    private func fixedLength(of entry: Box, handler: String) -> Int? {
+        // Every entry starts with 6 reserved bytes and a data reference index.
+        switch (handler, entry.type) {
+        case ("vide", _): return 78  // VisualSampleEntry, 12.1.3
+        case ("soun", _):
+            // QuickTime sound sample descriptions: versions 1 and 2 add fields to version 0's 28 bytes.
+            guard let version = bytes(at: entry.payload.lowerBound + 8, count: 2, in: entry) else { return nil }
+            switch version {
+            case [0, 1]: return 44
+            case [0, 2]: return 64
+            default: return 28
+            }
+        case (_, "mebx"): return 8
+        case (_, "tmcd"): return 26
+        default: return entry.payload.count
+        }
+    }
+
+    /// The name an encoder wrote into a video entry: a counted string in 32 bytes.
+    ///
+    /// - Parameter entry: The entry.
+    /// - Returns: The name, or empty.
+    private func compressorName(of entry: Box) -> String {
+        guard let field = bytes(at: entry.payload.lowerBound + 42, count: 32, in: entry) else { return "" }
+        return String(decoding: field.dropFirst().prefix(Int(field[0])), as: UTF8.self)
+    }
+
+    /// The keys a timed metadata track declares: boxes named by a number, each with a `keyd` box
+    /// that holds the namespace and the name.
+    ///
+    /// - Parameter box: The entry's `keys` box.
+    /// - Returns: The keys.
+    private mutating func timedKeys(in box: Box) -> [String] {
+        var keys: [String] = []
+        for key in boxes(in: box.payload) {
+            guard let declaration = boxes(in: key.payload).first(where: { $0.type == "keyd" }),
+                let bytes = payload(declaration), bytes.count >= 4
+            else {
+                problem("unreadable timed metadata key")
+                continue
+            }
+            keys.append(Self.key(bytes))
+        }
+        return keys
+    }
+
+    // MARK: - Metadata
+
+    /// Reads a user data list: each entry is an item, except a `meta` box and named containers.
+    ///
+    /// - Parameters:
+    ///   - box: The `udta` box.
+    ///   - path: Its path.
+    ///   - depth: How many boxes are around it.
+    private mutating func readUserData(_ box: Box, path: String, depth: Int) {
+        for entry in boxes(in: box.payload, mayEndWithZero: true) {
+            if entry.type == "meta" {
+                read(entry, in: path, depth: depth + 1)
+                continue
+            }
+            // International text (`©` types): a 16-bit length and a language, then the text.
+            var text: String?
+            if entry.type.hasPrefix("©"), let bytes = payload(entry), bytes.count >= 4 {
+                text = String(decoding: bytes.dropFirst(4).prefix(Int(bytes[0]) << 8 | Int(bytes[1])), as: UTF8.self)
+            }
+            inventory.items.append(MovieInventory.Item(place: path, key: entry.type, text: text))
+        }
+    }
+
+    /// Reads a metadata box: the names in `keys` and the values in `ilst`.
+    ///
+    /// - Parameters:
+    ///   - box: The `meta` box.
+    ///   - path: Its path.
+    ///   - depth: How many boxes are around it.
+    private mutating func readMetadata(_ box: Box, path: String, depth: Int) {
+        // In ISO files `meta` is a full box, with 4 bytes of version and flags; in QuickTime it
+        // holds its boxes at once, and `hdlr` is the first.
+        let isPlain = bytes(at: box.payload.lowerBound + 4, count: 4, in: box) == Array("hdlr".utf8)
+        var keys: [String] = []
+        for child in boxes(in: isPlain ? box.payload : box.payload.dropFirst(4)) {
+            switch child.type {
+            case "keys":
+                keys = metadataKeys(in: child)
+                inventory.boxes.append("\(path)/keys")
+            case "ilst":
+                inventory.boxes.append("\(path)/ilst")
+                readItems(child, keys: keys, place: path)
+            default: read(child, in: path, depth: depth + 1)
+            }
+        }
+    }
+
+    /// Reads a `keys` box: a count, then one namespace and name each.
+    ///
+    /// - Parameter box: The box.
+    /// - Returns: The keys, in order: `ilst` counts them from 1.
+    private mutating func metadataKeys(in box: Box) -> [String] {
+        var keys: [String] = []
+        for entry in boxes(in: box.payload.dropFirst(8)) {
+            // The entry's type is the namespace, and its payload the name.
+            guard let name = payload(entry) else { break }
+            keys.append("\(entry.type):\(String(decoding: name, as: UTF8.self))")
+        }
+        return keys
+    }
+
+    /// Reads an `ilst` box: one item per box, named by its number in `keys`, or by its own type in
+    /// a file without `keys` (iTunes metadata).
+    ///
+    /// - Parameters:
+    ///   - box: The box.
+    ///   - keys: The names.
+    ///   - place: The path of the `meta` box.
+    private mutating func readItems(_ box: Box, keys: [String], place: String) {
+        var used: Set<Int> = []
+        for item in boxes(in: box.payload) {
+            let number = item.number
+            let isNumbered = number >= 1 && number <= keys.count
+            if !isNumbered, !keys.isEmpty { problem("a metadata item without a key") }
+            if isNumbered { used.insert(number) }
+            var text: String?
+            // A `data` box: a type indicator (1 is UTF-8), a locale and the value.
+            for value in boxes(in: item.payload) where value.type == "data" {
+                guard let bytes = payload(value), bytes.count >= 8 else {
+                    problem("unreadable metadata value")
+                    continue
+                }
+                if Self.integer(Array(bytes[0..<4])) == 1 { text = String(decoding: bytes[8...], as: UTF8.self) }
+            }
+            inventory.items.append(
+                MovieInventory.Item(place: place, key: isNumbered ? keys[number - 1] : item.type, text: text))
+        }
+        // A name without a value is still in the file.
+        for (index, key) in keys.enumerated() where !used.contains(index + 1) {
+            inventory.items.append(MovieInventory.Item(place: place, key: key, text: nil))
+        }
+    }
+
+    // MARK: - Boxes and bytes
+
+    /// Splits a range of the file into boxes.
+    ///
+    /// - Parameters:
+    ///   - range: The bytes to split.
+    ///   - mayEndWithZero: Whether 32 zero bits may end the list, as in QuickTime user data and
+    ///     sample entries.
+    /// - Returns: The boxes; reading stops at the first that doesn't fit, with a problem.
+    private mutating func boxes(in range: Range<Int>, mayEndWithZero: Bool = false) -> [Box] {
+        var result: [Box] = []
+        var position = range.lowerBound
+        while position < range.upperBound {
+            boxCount += 1
+            guard boxCount <= Self.maximumBoxes else {
+                problem("too many boxes")
+                break
+            }
+            let left = range.upperBound - position
+            if mayEndWithZero, left == 4, source.bytes(in: position..<range.upperBound) == [0, 0, 0, 0] { break }
+            guard left >= 8, let header = source.bytes(in: position..<position + min(left, 32)) else {
+                problem("a box header is cut off")
+                break
+            }
+            var size = Self.integer(Array(header[0..<4])), headerSize = 8
+            if size == 1, header.count >= 16 {
+                // A 64-bit size follows the type. One past Int is past the file too.
+                size = Int(exactly: header[8..<16].reduce(UInt64(0)) { $0 << 8 | UInt64($1) }) ?? .max
+                headerSize = 16
+            } else if size == 0 {
+                size = left  // to the end of what holds it
+            }
+            var type = Self.name(header[4..<8])
+            if type == "uuid", header.count >= headerSize + 16 {
+                type += ":" + header[headerSize..<headerSize + 16].map { String(format: "%02x", $0) }.joined()
+            }
+            guard size >= headerSize, size <= left else {
+                problem("a \(type) box doesn't fit")
+                break
+            }
+            let number = Self.integer(Array(header[4..<8]))
+            result.append(Box(type: type, number: number, payload: position + headerSize..<position + size))
+            position += size
+        }
+        return result
+    }
+
+    /// A box's payload, read whole.
+    ///
+    /// - Parameter box: The box.
+    /// - Returns: The bytes, or `nil` with a problem when it is too large or can't be read.
+    private mutating func payload(_ box: Box) -> [UInt8]? {
+        guard box.payload.count <= Self.maximumPayload, let bytes = source.bytes(in: box.payload) else {
+            problem("a \(box.type) box can't be read")
+            return nil
+        }
+        return bytes
+    }
+
+    /// A few bytes.
+    ///
+    /// - Parameters:
+    ///   - start: The first byte's offset in the file.
+    ///   - count: How many.
+    ///   - box: The box they must be in.
+    /// - Returns: The bytes, or `nil` when they aren't all there.
+    private func bytes(at start: Int, count: Int, in box: Box) -> [UInt8]? {
+        guard start + count <= box.payload.upperBound else { return nil }
+        return source.bytes(in: start..<start + count)
+    }
+
+    /// Whether a free space holds only zeros. An editor or a recorder that leaves old bytes there
+    /// (such as a movie header it replaced) would leave metadata nothing else lists.
+    ///
+    /// - Parameter range: The payload.
+    /// - Returns: `false` for any other byte, and for more space than is checked.
+    private mutating func isZero(_ range: Range<Int>) -> Bool {
+        freeCount += range.count
+        guard freeCount <= Self.maximumFreeSpace else { return false }
+        for start in stride(from: range.lowerBound, to: range.upperBound, by: Self.maximumPayload) {
+            let part = start..<min(start + Self.maximumPayload, range.upperBound)
+            guard let bytes = source.bytes(in: part), !bytes.contains(where: { $0 != 0 }) else { return false }
+        }
+        return true
+    }
+
+    /// Records something that couldn't be read.
+    ///
+    /// - Parameter text: What.
+    private mutating func problem(_ text: String) {
+        inventory.problems.append("movie: \(text)")
+    }
+
+    /// A big-endian number.
+    ///
+    /// - Parameter bytes: Up to 4 bytes.
+    /// - Returns: The number.
+    private static func integer(_ bytes: [UInt8]) -> Int {
+        bytes.reduce(0) { $0 << 8 | Int($1) }
+    }
+
+    /// A key declaration: 4 bytes of namespace, then the name.
+    ///
+    /// - Parameter bytes: The bytes, at least 4.
+    /// - Returns: The key as ``MovieInventory/Item/key`` writes it.
+    private static func key(_ bytes: [UInt8]) -> String {
+        "\(name(bytes[0..<4])):\(String(decoding: bytes[4...], as: UTF8.self))"
+    }
+
+    /// A four-character code as text: ASCII and `©` as they are, anything else in hexadecimal, so
+    /// that two different codes never read the same.
+    ///
+    /// - Parameter code: The 4 bytes.
+    /// - Returns: The text.
+    private static func name(_ code: ArraySlice<UInt8>) -> String {
+        guard code.allSatisfy({ (0x20...0x7E).contains($0) || $0 == 0xA9 }) else {
+            return "0x" + code.map { String(format: "%02x", $0) }.joined()
+        }
+        return String(String.UnicodeScalarView(code.map { Unicode.Scalar($0) }))
+    }
+}
+
+extension MovieInventory {
+    /// Reads what a movie carries.
+    ///
+    /// - Parameter source: The movie.
+    public init(reading source: any MovieByteSource) {
+        self = MovieReader.read(source)
+    }
+}

@@ -1,0 +1,143 @@
+import Foundation
+import Testing
+
+@testable import NopeCore
+
+/// What the next recording will be, from the settings, the lens and the storage.
+struct VideoPlanTests {
+    /// Every format; RAW and ProRes at 4K need a drive.
+    static let options = [
+        VideoFixture.option(.proResRAW, storage: .externalDrive), VideoFixture.option(.appleLogProRes, storage: .externalDrive),
+        VideoFixture.option(.appleLogProRes, .hd1080, rates: [24, 30]),
+        VideoFixture.option(.appleLogHEVC, rates: [24, 30, 60, 120], stabilizes: true),
+        VideoFixture.option(.appleLogHEVC, .hd1080), VideoFixture.option(.standard, stabilizes: true),
+    ]
+
+    static func plan(
+        _ settings: VideoSettings = .neutral, options: [VideoFormatOption] = options, app: VideoOptions = VideoFixture.app,
+        hasDrive: Bool = false, microphone: Bool = true
+    ) -> VideoPlan? {
+        VideoPlan(settings: settings, options: options, app: app, hasDrive: hasDrive, microphoneIsAllowed: microphone)
+    }
+
+    static func settings(_ change: (inout VideoSettings) -> Void) -> VideoSettings {
+        var settings = VideoSettings.neutral
+        change(&settings)
+        return settings
+    }
+
+    @Test func withoutAChoiceTheAppsPreferenceIsUsed() throws {
+        let plan = try #require(Self.plan())
+        #expect(plan.format == .appleLogProRes)
+        #expect(plan.option.resolution == .hd1080, "the largest the storage can take")
+        #expect(!plan.replacesChosenFormat)
+        #expect(try #require(Self.plan(hasDrive: true)).option.resolution == .uhd4K)
+    }
+
+    /// A lens without any preferred format records in its least processed one.
+    @Test func withoutAPreferredFormatTheLeastProcessedIsUsed() throws {
+        let app = VideoOptions(offeredFormats: [.appleLogHEVC, .standard], preferredFormats: [.proResRAW])
+        #expect(try #require(Self.plan(app: app)).format == .appleLogHEVC)
+    }
+
+    /// A format that needs a drive gives way to the next one that can be recorded (V35).
+    @Test func aMissingDriveMovesToTheNextFormat() throws {
+        let chosen = Self.settings { $0.format = .proResRAW }
+        let plan = try #require(Self.plan(chosen))
+        #expect(plan.format == .appleLogProRes)
+        #expect(plan.replacesChosenFormat)
+        let withDrive = try #require(Self.plan(chosen, hasDrive: true))
+        #expect(withDrive.format == .proResRAW)
+        #expect(!withDrive.replacesChosenFormat)
+    }
+
+    /// With nothing more processed, the least processed of what is left.
+    @Test func aMissingLastFormatGoesBackToTheLeastProcessed() throws {
+        let options = [VideoFixture.option(.appleLogHEVC)]
+        let plan = try #require(Self.plan(Self.settings { $0.format = .standard }, options: options))
+        #expect(plan.format == .appleLogHEVC)
+        #expect(plan.replacesChosenFormat)
+    }
+
+    @Test func nothingToRecordIsNoPlan() {
+        #expect(Self.plan(options: []) == nil)
+        #expect(Self.plan(options: [VideoFixture.option(.proResRAW, storage: .externalDrive)]) == nil)
+        #expect(Self.plan(options: [VideoFixture.option(.standard, rates: [])]) == nil)
+        #expect(Self.plan(app: VideoOptions(offeredFormats: [], preferredFormats: [])) == nil)
+    }
+
+    @Test func theSizeAndRateAreThePersonsWhereOffered() throws {
+        let plan = try #require(
+            Self.plan(
+                Self.settings {
+                    $0.format = .appleLogHEVC
+                    $0.resolution = .hd1080
+                    $0.frameRate = 120
+                    $0.stabilizes = true
+                }))
+        #expect(plan.option.resolution == .hd1080)
+        #expect(plan.frameRate == 60, "the nearest")
+        #expect(!plan.stabilizes, "not supported at this size")
+        #expect(
+            try #require(
+                Self.plan(
+                    Self.settings {
+                        $0.format = .appleLogHEVC
+                        $0.resolution = .openGate
+                        $0.stabilizes = true
+                    })
+            ).stabilizes, "a size it hasn't is the largest")
+        #expect(VideoPlan.nearest(to: 27, in: [24, 30]) == 24, "the lower of two as near")
+        #expect(VideoPlan.nearest(to: 30, in: []) == nil)
+    }
+
+    @Test func soundNeedsTheSettingTheMicrophoneAndNoTimeLapse() throws {
+        #expect(try #require(Self.plan()).recordsSound)
+        #expect(!(try #require(Self.plan(microphone: false)).recordsSound))
+        #expect(!(try #require(Self.plan(Self.settings { $0.recordsSound = false })).recordsSound))
+        #expect(!(try #require(Self.plan(Self.settings { $0.isTimeLapse = true })).recordsSound))
+    }
+
+    /// The manual controls offer the video format's ranges, no longer than a frame.
+    @Test func theLensTakesTheVideoRanges() throws {
+        let lens = Lens(
+            id: "wide", kind: .wide, bayerRAWFormat: "bgg4", magnification: 1, isoRange: 50...6400,
+            exposureDurationRange: 0.0001...1, hasTorch: true)
+        let plain = try #require(Self.plan(options: [VideoFixture.option(.standard)])).lens(lens)
+        #expect(plain.isoRange == 50...6400)
+        #expect(plain.exposureDurationRange == 0.0001...(1.0 / 30))
+        #expect(plain.id == lens.id && plain.bayerRAWFormat == lens.bayerRAWFormat && plain.hasTorch)
+        let option = VideoFormatOption(
+            format: .standard, resolution: .uhd4K, dimensions: VideoFixture.uhd, frameRates: [30], isoRange: 100...800,
+            exposureDurationRange: 0.1...0.5)
+        let own = try #require(Self.plan(options: [option])).lens(lens)
+        #expect(own.isoRange == 100...800)
+        #expect(own.exposureDurationRange == 0.1...0.1, "a range longer than a frame keeps its shortest time")
+        let unknown = Lens(id: "x", kind: .wide, bayerRAWFormat: nil)
+        #expect(try #require(Self.plan()).lens(unknown).exposureDurationRange == nil)
+    }
+
+    @Test func theTimeLeftKeepsRoomForTheSignedCopy() {
+        func seconds(_ free: Int64, recorded: Int64 = 0, rate: Double = 100, signed: Bool = false) -> Double? {
+            RecordingTimeLeft.seconds(
+                freeBytes: free, reservedBytes: 1000, recordedBytes: recorded, bytesPerSecond: rate, isSigned: signed)
+        }
+        #expect(seconds(11_000) == 100)
+        #expect(seconds(11_000, signed: true) == 50)
+        #expect(seconds(11_000, recorded: 2000, signed: true) == 40)
+        #expect(seconds(500) == 0)
+        #expect(seconds(11_000, rate: 0) == nil)
+        #expect(seconds(11_000, rate: .nan) == nil)
+    }
+
+    @MainActor @Test func aRequestKeepsRAWsCorrectionAndDropsAnUnusedMicrophone() throws {
+        let lens = CameraModelTests.wideRAW
+        let raw = try #require(Self.plan(Self.settings { $0.format = .proResRAW }, hasDrive: true, microphone: false))
+        let rawRequest = VideoRequest(lens: lens, plan: raw, correctsDistortion: false, microphoneID: "usb")
+        #expect(rawRequest.correctsDistortion, "the file then keeps the correction data (V14)")
+        #expect(rawRequest.microphoneID == nil)
+        let log = VideoRequest(lens: lens, plan: try #require(Self.plan()), correctsDistortion: false, microphoneID: "usb")
+        #expect(!log.correctsDistortion)
+        #expect(log.microphoneID == "usb")
+    }
+}

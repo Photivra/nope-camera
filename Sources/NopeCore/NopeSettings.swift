@@ -292,6 +292,16 @@ public final class NopeSettings {
     /// maintainer, 2026-12-22). A stored value outside the range is moved inside it.
     public private(set) var meterMatch: MeterMatch
 
+    /// Every video choice (issue #22). An interface sends them to the camera with
+    /// ``VideoIntent/setSettings(_:)``. In presets and the Lock Screen camera's snapshot.
+    public private(set) var video: VideoSettings
+
+    /// Whether the camera was left in Photo or Video, where it opens next. In presets.
+    public private(set) var cameraMode: CameraMode
+
+    /// The modes the camera offers: Settings › Shooting Modes › Camera (decision V29). In presets.
+    public private(set) var cameraModeOffer: CameraModeOffer
+
     /// Where the settings are stored. ``SharedSettingsSync`` watches it and
     /// ``makeSnapshot()`` copies it.
     let store: any SettingsStoring
@@ -411,6 +421,11 @@ public final class NopeSettings {
         correctsDistortion = reader.bool(forKey: Key.correctsDistortion)
         // A missing value (a store from before the setting) is 0, Off.
         meterMatch = MeterMatch(thirds: reader.integer(forKey: Key.meterMatch))
+        video = reader.videoSettings()
+        // A missing value (a store from before 1.3.0) or an unknown one is Photo, and both modes.
+        cameraMode = reader.string(forKey: Key.cameraMode).flatMap(CameraMode.init(rawValue:)) ?? .photo
+        cameraModeOffer =
+            reader.string(forKey: Key.cameraModeOffer).flatMap(CameraModeOffer.init(rawValue:)) ?? .photoAndVideo
         // Never encoded with the save settings; carried in them to the camera (issues #132,
         // #133 and #178).
         save.neutralFileNames = neutralFileNames
@@ -836,6 +851,9 @@ public final class NopeSettings {
             update(\.assistantAsk, from: stored),
             update(\.correctsDistortion, from: stored),
             update(\.meterMatch, from: stored),
+            update(\.video, from: stored),
+            update(\.cameraMode, from: stored),
+            update(\.cameraModeOffer, from: stored),
         ]
         return changes.contains(true)
     }
@@ -852,6 +870,32 @@ public final class NopeSettings {
         guard self[keyPath: keyPath] != stored[keyPath: keyPath] else { return false }
         self[keyPath: keyPath] = stored[keyPath: keyPath]
         return true
+    }
+
+    /// Changes the video choices, and saves the change. Numbers outside their range are brought
+    /// inside it.
+    ///
+    /// - Parameter video: Every video choice.
+    public func setVideo(_ video: VideoSettings) {
+        self.video = video.clamped
+        // Encoding a struct of numbers, strings and string-backed cases can't fail.
+        store.set(try? JSONEncoder().encode(self.video), forKey: Key.video)
+    }
+
+    /// Remembers whether the camera is in Photo or Video, for the next launch.
+    ///
+    /// - Parameter mode: The mode the camera is in (``VideoModel/mode``).
+    public func setCameraMode(_ mode: CameraMode) {
+        cameraMode = mode
+        store.set(mode.rawValue, forKey: Key.cameraMode)
+    }
+
+    /// Sets which modes the camera offers, and saves the change.
+    ///
+    /// - Parameter offer: Photo and Video, Photo Only or Video Only.
+    public func setCameraModeOffer(_ offer: CameraModeOffer) {
+        cameraModeOffer = offer
+        store.set(offer.rawValue, forKey: Key.cameraModeOffer)
     }
 
     /// Turns Face Detection on or off, and saves the change.
@@ -1019,6 +1063,16 @@ public final class NopeSettings {
     static func holdsLook(_ snapshot: NopeSettingsSnapshot) -> Bool {
         let values = try? PropertyListSerialization.propertyList(from: snapshot.values, format: nil) as? [String: Any]
         return values?[Key.appearance] != nil
+    }
+
+    /// Whether a snapshot holds the video choices: a preset saved in 1.3.0 or later does; an
+    /// unreadable one is treated as holding none.
+    ///
+    /// - Parameter snapshot: A snapshot or a preset's settings.
+    /// - Returns: `true` when it stores ``video``.
+    static func holdsVideo(_ snapshot: NopeSettingsSnapshot) -> Bool {
+        let values = try? PropertyListSerialization.propertyList(from: snapshot.values, format: nil) as? [String: Any]
+        return values?[Key.video] != nil
     }
 
     /// Turns Shutter Sound on or off, and saves the change. It applies from the next photo.
@@ -1320,6 +1374,12 @@ public final class NopeSettings {
         /// Calibration, a whole number of thirds of a stop (issue #391). Inside
         /// ``SharedSettingsStore/keyPrefix``; presets leave it out (``presetExcludedKeys``).
         static let meterMatch = "NopeSettings.meterMatch"
+        /// Every video choice, as JSON-encoded ``VideoSettings``.
+        static let video = "NopeSettings.video"
+        /// The mode the camera was left in, a ``CameraMode`` raw value.
+        static let cameraMode = "NopeSettings.cameraMode"
+        /// The modes the camera offers, a ``CameraModeOffer`` raw value.
+        static let cameraModeOffer = "NopeSettings.cameraModeOffer"
         /// The Assistant Access keys, which no preset stores or applies.
         static let assistantKeys: Set<String> = [assistantAccess, assistantAsk]
         /// Every key no preset stores or applies: Assistant Access; Shutter Sound, because
@@ -1416,6 +1476,16 @@ struct SettingsReader {
     /// - Returns: The string, or `nil`.
     func string(forKey key: String) -> String? {
         source(for: key).string(forKey: key)
+    }
+
+    /// The video choices, value by value: the stored one, else the factory settings' one, else
+    /// ``VideoSettings/neutral``'s.
+    ///
+    /// - Returns: The choices.
+    func videoSettings() -> VideoSettings {
+        let key = NopeSettings.Key.video
+        let base = factory?.data(forKey: key).map { VideoSettings.decoded(from: $0, base: .neutral) } ?? .neutral
+        return store.data(forKey: key).map { VideoSettings.decoded(from: $0, base: base) } ?? base
     }
 
     /// The value as an array of strings, as ``SettingsStoring/stringArray(forKey:)`` reads it.

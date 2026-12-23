@@ -15,6 +15,7 @@ extension CameraModel {
             blockers.insert(.series)
         }
         if isTakingPhoto { blockers.insert(.saving) }
+        if !video.state.canStart { blockers.insert(.recording) }
         if isWatchInUse { blockers.insert(.watchInUse) }
         if comparison.isPresented { blockers.insert(.compare) }
         if isLightMeterOpen { blockers.insert(.lightMeter) }
@@ -42,7 +43,8 @@ extension CameraModel {
 
     /// Whether a series or a countdown runs, for the viewfinder rate.
     private var isPreviewSeriesRunning: Bool {
-        isRunningSeries || isTakingPhoto
+        // In Video the viewfinder's rate is the recording's, so it is never lowered.
+        isRunningSeries || isTakingPhoto || video.isOn
     }
 
     /// Whether a control that needs a smooth picture is in use, for the viewfinder rate: the focus

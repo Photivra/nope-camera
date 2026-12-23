@@ -41,6 +41,13 @@ struct SettingsPresetsTests {
         "burstSpeed": { $0.storeRememberedDrive(RememberedDrive(burstSpeed: .slow)) },
         "startsOnTimer": { $0.storeRememberedDrive(RememberedDrive(startsOnTimer: true)) },
         "interval": { $0.storeRememberedDrive(RememberedDrive(interval: IntervalSettings(interval: 30, count: 50))) },
+        "video": {
+            var video = $0.video
+            video.recordsSound = false
+            $0.setVideo(video)
+        },
+        "cameraMode": { $0.setCameraMode(.video) },
+        "cameraModeOffer": { $0.setCameraModeOffer(.videoOnly) },
         "photoSizes": {
             // A lens without Bayer RAW that offers two sizes; the larger isn't the default.
             let lens = Lens(

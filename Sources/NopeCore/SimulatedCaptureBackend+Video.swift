@@ -1,0 +1,52 @@
+import Foundation
+
+/// Video without a camera, for tests, previews and UI tests: a recording is a small placeholder
+/// file.
+extension SimulatedCaptureBackend {
+    /// The bytes of every simulated recording. They are not a video file.
+    public static let placeholderMovieData = Data("simulated movie".utf8)
+
+    /// The length reported for every simulated recording, in seconds.
+    public static let placeholderMovieDuration = 3.0
+
+    /// Returns ``recordable``.
+    public func videoCapabilities() async -> VideoCapabilities {
+        recordable
+    }
+
+    /// Returns ``microphone``.
+    public func microphoneAccess() async -> MicrophoneAccess {
+        microphone
+    }
+
+    /// Returns ``microphone`` without showing a prompt.
+    public func requestMicrophoneAccess() async -> MicrophoneAccess {
+        microphone
+    }
+
+    /// Starts as ``startSession(_:)`` does.
+    ///
+    /// - Parameter request: Its lens is used.
+    /// - Throws: ``startError``.
+    public func startVideoSession(_ request: VideoRequest) async throws(CaptureError) {
+        try await startSession(CaptureRequest(lens: request.lens, preference: capturePreference))
+    }
+
+    /// Succeeds, or throws ``recordingError``.
+    ///
+    /// - Throws: ``recordingError``.
+    public func startRecording() async throws(RecordingError) {
+        if let recordingError { throw recordingError }
+    }
+
+    /// Writes ``placeholderMovieData`` to a new temporary file and sends it as the finished
+    /// recording. The receiver deletes the file.
+    public func stopRecording() async {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).mov")
+        _ = FileManager.default.createFile(atPath: url.path, contents: Self.placeholderMovieData)
+        emit(
+            .recordingFinished(
+                RecordedMovie(
+                    url: url, duration: Self.placeholderMovieDuration, byteCount: Int64(Self.placeholderMovieData.count))))
+    }
+}

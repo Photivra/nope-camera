@@ -63,7 +63,11 @@ enum FactorySettingsConfig {
             correctsDistortion: false,
             // Calibration (issue #391; the maintainer, 2026-12-22): off, so the Light Meter
             // shows the camera's own reading until the person sets an adjustment.
-            meterMatch: .off)
+            meterMatch: .off,
+            // Video (issue #22): the camera opens in Photo with both modes offered.
+            video: VideoConfig.settings,
+            cameraMode: .photo,
+            cameraModeOffer: .photoAndVideo)
     }
 
     /// Every viewfinder overlay off, with the thirds grid and the clipping zebras as the styles
