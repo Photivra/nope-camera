@@ -54,7 +54,7 @@ extension NopeAppUITests {
 
     /// Record To asks for drives only from its button, then lists the drive; with it chosen, the
     /// format line names it, before and while recording (issue #251). The rules are unit tested
-    /// (`ExternalDriveTests`, `DriveTextTests`); this checks that the page, the camera and the
+    /// (`ExternalDriveTests`, `ExternalDriveTextTests`); this checks that the page, the camera and the
     /// recording are wired together.
     @MainActor
     func testVideoRecordsToADrive() throws {

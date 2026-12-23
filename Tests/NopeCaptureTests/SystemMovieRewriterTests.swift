@@ -65,7 +65,8 @@ struct SystemMovieRewriterTests {
         ])
         defer { try? FileManager.default.removeItem(at: source) }
         let named = ["mdta:com.apple.quicktime.model", "mdta:com.apple.quicktime.author"]
-        for (items, keys) in [(Set<MetadataItem>(), []), ([.cameraMakeAndModel, .nameAndCopyright], named)] {
+        let cases: [(Set<MetadataItem>, [String])] = [([], []), ([.cameraMakeAndModel, .nameAndCopyright], named)]
+        for (items, keys) in cases {
             let copy = Self.newFile()
             defer { try? FileManager.default.removeItem(at: copy) }
             try await Self.rewriter.rewrite(source, to: copy, as: Mapping.rewrite(items))

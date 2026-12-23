@@ -8,9 +8,9 @@ import Testing
 /// the system's writer and reader show which frames a file holds and when they play. Which frames
 /// are due is unit-tested in `NopeCoreTests` (`TimeLapseTests`).
 struct TimeLapseWriterTests {
-    static let settings: [String: Any] = [
-        AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoWidthKey: 64, AVVideoHeightKey: 64,
-    ]
+    static var settings: [String: Any] {
+        [AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoWidthKey: 64, AVVideoHeightKey: 64]
+    }
 
     /// A camera frame at a time, in seconds.
     static func frame(at seconds: Double) throws -> CMSampleBuffer {

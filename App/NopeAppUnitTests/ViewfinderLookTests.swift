@@ -25,9 +25,8 @@ struct ViewfinderLookTests {
     /// A list with one table, "Film", imported through the app's own file reader.
     static func oneTable() async throws -> (tables: ViewfinderTables, table: ViewfinderTable) {
         let tables = ViewfinderTables(store: NoStore(), capacity: 2)
-        let result = await PictureStyleFileReader.importFiles(at: [URL(filePath: "/picked/Film.cube")], into: tables) { _, _ in
-            PictureStylesTextTests.identityCube
-        }
+        let cube = PictureStylesTextTests.identityCube
+        let result = await PictureStyleFileReader.importFiles(at: [URL(filePath: "/picked/Film.cube")], into: tables) { _, _ in cube }
         guard case .finished(let items) = result, case .added = items.first else {
             Issue.record("The table wasn't imported.")
             throw CancellationError()

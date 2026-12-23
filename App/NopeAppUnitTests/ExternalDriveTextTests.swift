@@ -8,7 +8,7 @@ import Testing
 /// The words of recording to an external drive, and the choices of Record To (issue #251;
 /// docs/design/release-1.3.md, sections 3 and 8).
 @MainActor
-struct DriveTextTests {
+struct ExternalDriveTextTests {
     static let drive = ExternalDrive(id: "ssd", name: "T7", freeBytes: 1)
 
     /// A recording saved to the drive.
@@ -23,10 +23,10 @@ struct DriveTextTests {
     }
 
     @Test func aPlaceHasAName() {
-        #expect(["This iPhone", "This iPad"].contains(DriveText.name(of: .device)))
-        #expect(DriveText.name(of: .drive(Self.drive)) == "T7")
-        #expect(DriveText.name(of: ExternalDrive(id: "a", name: "", freeBytes: nil)) == "External Drive")
-        #expect(DriveText.name(of: .missingDrive) == "Drive not connected")
+        #expect(["This iPhone", "This iPad"].contains(ExternalDriveText.name(of: .device)))
+        #expect(ExternalDriveText.name(of: .drive(Self.drive)) == "T7")
+        #expect(ExternalDriveText.name(of: ExternalDrive(id: "a", name: "", freeBytes: nil)) == "External Drive")
+        #expect(ExternalDriveText.name(of: .missingDrive) == "Drive not connected")
     }
 
     /// The drive is the format line's first value, in words, and nothing shows for the device.
@@ -42,19 +42,19 @@ struct DriveTextTests {
     }
 
     @Test func everyDriveSymbolExists() {
-        #expect(DriveText.symbol(for: .device, isRecording: true) == nil)
+        #expect(ExternalDriveText.symbol(for: .device, isRecording: true) == nil)
         let symbols = [
-            DriveText.symbol(for: .drive(Self.drive), isRecording: false),
-            DriveText.symbol(for: .drive(Self.drive), isRecording: true),
-            DriveText.symbol(for: .missingDrive, isRecording: false),
+            ExternalDriveText.symbol(for: .drive(Self.drive), isRecording: false),
+            ExternalDriveText.symbol(for: .drive(Self.drive), isRecording: true),
+            ExternalDriveText.symbol(for: .missingDrive, isRecording: false),
         ].compactMap(\.self)
         #expect(Set(symbols).count == 3)
         for symbol in symbols { #expect(UIImage(systemName: symbol) != nil, "\(symbol)") }
     }
 
     @Test func theStartAndTheResultNameTheDrive() throws {
-        #expect(DriveText.started(.device) == VideoText.started)
-        #expect(DriveText.started(.drive(Self.drive)) == "Recording to T7")
+        #expect(ExternalDriveText.started(.device) == VideoText.started)
+        #expect(ExternalDriveText.started(.drive(Self.drive)) == "Recording to T7")
         #expect(VideoText.announcement(for: .saved(try Self.saved())) == "Video saved to T7.")
         #expect(VideoText.saved(try Self.saved(signature: .signed)) == "Video saved to T7 and signed.")
         #expect(VideoText.saved(try Self.saved(as: "Kitchen_T3.mov", clip: "Kitchen_T3")) == "Video saved to T7.")
@@ -71,7 +71,7 @@ struct DriveTextTests {
         let uneven = try #require(RecordingNotice(.saved(try Self.saved(clip: "Kitchen_T3", isUnevenlySpaced: true))))
         #expect(uneven.title == "Time-lapse Saved Unevenly Spaced")
         #expect(uneven.sentence == "\(VideoText.unevenTimeLapse) \(sentence)")
-        #expect(DriveText.otherName(.photos) == nil)
+        #expect(ExternalDriveText.otherName(.photos) == nil)
     }
 
     /// What became of a recording never claims more than the app checked.
@@ -99,6 +99,7 @@ struct DriveTextTests {
         for access in DriveAccess.allCases {
             for drives in [[], [Self.drive, slow]] {
                 let model = CameraModel(
+                    driveOptions: DriveConfig.options, timingOptions: TimingConfig.options,
                     backend: SimulatedCaptureBackend(
                         permission: .authorized, capabilities: DeviceCapabilities(lenses: []),
                         capturePreference: .bayerRAWWhereAvailable))

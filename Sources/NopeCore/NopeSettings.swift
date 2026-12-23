@@ -296,6 +296,11 @@ public final class NopeSettings {
     /// ``VideoIntent/setSettings(_:)``. In presets and the Lock Screen camera's snapshot.
     public private(set) var video: VideoSettings
 
+    /// Every video choice before the person changes it: the configuration's factory settings
+    /// (``NopeConfiguration/factorySettings``). An interface compares ``video`` with it, or
+    /// returns a choice to it.
+    public let factoryVideo: VideoSettings
+
     /// Whether the camera was left in Photo or Video, where it opens next. In presets.
     public private(set) var cameraMode: CameraMode
 
@@ -422,6 +427,7 @@ public final class NopeSettings {
         // A missing value (a store from before the setting) is 0, Off.
         meterMatch = MeterMatch(thirds: reader.integer(forKey: Key.meterMatch))
         video = reader.videoSettings()
+        factoryVideo = reader.factoryVideoSettings()
         // A missing value (a store from before 1.3.0) or an unknown one is Photo, and both modes.
         cameraMode = reader.string(forKey: Key.cameraMode).flatMap(CameraMode.init(rawValue:)) ?? .photo
         cameraModeOffer =
@@ -1483,9 +1489,15 @@ struct SettingsReader {
     ///
     /// - Returns: The choices.
     func videoSettings() -> VideoSettings {
-        let key = NopeSettings.Key.video
-        let base = factory?.data(forKey: key).map { VideoSettings.decoded(from: $0, base: .neutral) } ?? .neutral
-        return store.data(forKey: key).map { VideoSettings.decoded(from: $0, base: base) } ?? base
+        let base = factoryVideoSettings()
+        return store.data(forKey: NopeSettings.Key.video).map { VideoSettings.decoded(from: $0, base: base) } ?? base
+    }
+
+    /// The factory settings' video choices, value by value, else ``VideoSettings/neutral``'s.
+    ///
+    /// - Returns: The choices.
+    func factoryVideoSettings() -> VideoSettings {
+        factory?.data(forKey: NopeSettings.Key.video).map { VideoSettings.decoded(from: $0, base: .neutral) } ?? .neutral
     }
 
     /// The value as an array of strings, as ``SettingsStoring/stringArray(forKey:)`` reads it.

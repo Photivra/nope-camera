@@ -189,7 +189,7 @@ struct VideoSettingsView: View {
         case .videoMonitoring:
             SettingsPageRow(page: .videoMonitoring, value: nil)
         case .videoRecordTo:
-            SettingsPageRow(page: .videoRecordTo, value: Text(verbatim: DriveText.name(of: camera.video.drives.place(for: settings.video))))
+            SettingsPageRow(page: .videoRecordTo, value: Text(verbatim: ExternalDriveText.name(of: camera.video.drives.place(for: settings.video))))
         case .videoClipNames:
             ClipNamesSettingRows(video: Binding(get: { settings.video }, set: { video in settings.changeVideo { $0 = video } }))
         case .videoTimeLapse:

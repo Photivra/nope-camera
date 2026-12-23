@@ -253,7 +253,8 @@ struct VideoControlsTests {
         #expect(size(.saving).width > 0 && size(.stopping).width > 0)
         #expect(size(.saving, .signing(0.4)).width > 0)
         #expect(size(.saving, .signing(0.4)) != size(.saving))
-        #expect(size(.idle) == .zero && size(try Self.saved(.person)) == .zero)
+        #expect(size(.idle) == .zero)
+        #expect(try size(Self.saved(.person)) == .zero)
     }
 
     @Test func aMissingTimecodeIsAlwaysSaid() throws {

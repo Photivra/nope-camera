@@ -89,7 +89,8 @@ struct LockedCameraView: View {
     private var camera: some View {
         CameraScreen(model: model, settings: settings) { source in
             Viewfinder(source: source, background: Color(white: ViewfinderConfig.backgroundWhite))
-                .modifier(RedViewfinder(style: nil))  // The Lock Screen camera applies no style (PS22).
+                // The Lock Screen camera applies no style (PS22) and has no video.
+                .modifier(RedViewfinder(style: nil, preview: nil))
         }
         .environment(\.cameraGravitySource, MotionGravitySource(updateInterval: ViewfinderConfig.levelUpdateInterval))
         // The scene phase SwiftUI reports here stays background while the camera is on screen

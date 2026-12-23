@@ -11,7 +11,7 @@ import Testing
 struct SoundControlsTests {
     /// A camera in Video, with settings of its own.
     private static func context(
-        microphone: MicrophoneAccess = .allowed, name: String = #function, change: (inout VideoSettings) -> Void = { _ in }
+        microphone: MicrophoneAccess = .allowed, change: (inout VideoSettings) -> Void = { _ in }
     ) async -> CameraControlContext {
         let option = VideoFormatOption(
             format: .standard, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [30],
@@ -21,9 +21,9 @@ struct SoundControlsTests {
             capabilities: DeviceCapabilities(lenses: [Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")]),
             recordable: VideoCapabilities(options: ["wide": [option]]), microphone: microphone,
             capturePreference: .bayerRAWWhereAvailable)
-        let model = CameraModel(backend: backend)
+        let model = CameraModel(driveOptions: DriveConfig.options, timingOptions: TimingConfig.options, backend: backend)
         model.video.options = VideoConfig.options
-        let settings = NopeSettings(store: MemoryDefaults(name: "SoundControlsTests.\(name)"))
+        let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
         settings.changeVideo(change)
         await model.send(.start)
         await model.send(.video(.setSettings(settings.video)))
