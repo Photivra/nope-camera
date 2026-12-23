@@ -1794,6 +1794,10 @@
       "comment" : "Shown after a video was saved without a Content Credentials signature although signing is on (issue #22, string VT26). Honesty wording: never imply the video is signed.",
       "extractionState" : "manual"
     },
+    "The video isn't signed: there was no room for the signed copy. Free up space to sign the next one." : {
+      "comment" : "Shown after a video was saved without a Content Credentials signature although signing is on: signing writes a second copy of the video, and the device's storage had no room for it (issue #22, string VT26). Honesty wording: never imply the video is signed.",
+      "extractionState" : "manual"
+    },
     "Themes change the app's colors only. Your photos are not changed. Night Mode keeps its own colors. Presets save the theme." : {
       "comment" : "Footer of the Appearance sheet. Night Mode is the switch that turns the screens red; Presets are the saved settings. Must not claim more than the English.",
       "extractionState" : "manual"

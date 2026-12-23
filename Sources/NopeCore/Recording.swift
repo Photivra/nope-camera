@@ -197,6 +197,17 @@ public enum RecordingSignature: Equatable, Sendable, CaseIterable {
     /// Signing was on and failed: the recording was saved unsigned, and the interface says so
     /// (AGENTS.md, "Honesty").
     case failed
+    /// Signing was on, and there was no room for the signed copy: the recording was saved unsigned,
+    /// and the interface says so and that freeing up space helps.
+    case noRoom
+
+    /// Whether signing was on and the recording is not signed, which an interface always states.
+    public var isMissing: Bool {
+        switch self {
+        case .off, .signed: false
+        case .failed, .noRoom: true
+        }
+    }
 }
 
 /// Where a recording is, from the press of the button to the saved file.
@@ -215,7 +226,8 @@ public enum RecordingState: Equatable, Sendable {
     case recording(since: ContinuousClock.Instant)
     /// The camera was asked to stop and is finishing the file.
     case stopping
-    /// The file is being checked, signed and saved. Another recording can't start yet.
+    /// The file is being checked, signed and saved; ``VideoModel/saveStep`` says which. Another
+    /// recording can't start yet.
     case saving
     /// Saved. A new recording can start.
     case saved(SavedRecording)
@@ -334,9 +346,11 @@ public protocol RecordingSaving: Sendable {
     ///   - end: Why it ended.
     ///   - settings: The person's signing and naming choices when the recording started.
     ///   - details: What the file may say about the recording: nothing else is saved.
+    ///   - progress: Called when the step changes; it starts as ``RecordingSaveStep/saving``.
     /// - Returns: What was saved.
     /// - Throws: Why it wasn't saved.
     func save(
-        _ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan
+        _ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan,
+        progress: @escaping @Sendable (RecordingSaveStep) -> Void
     ) async throws(RecordingError) -> SavedRecording
 }

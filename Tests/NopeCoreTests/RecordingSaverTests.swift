@@ -30,23 +30,53 @@ struct RecordingSaverTests {
         func rewrite(_ source: URL, as rewrite: MovieRewrite) async throws(RecordingError) -> URL {
             rewrites.append(rewrite)
             guard let bytes else { throw .storageFull }
-            let url = RecordingSaverTests.newURL()
+            let url = source.deletingLastPathComponent().appendingPathComponent("\(UUID().uuidString).mov")
             _ = FileManager.default.createFile(atPath: url.path, contents: Data(bytes))
             copies.append(url)
             return url
         }
     }
 
-    static func newURL() -> URL {
-        FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).mov")
+    /// A signer that writes a copy with a box after `ftyp`, or something else, or fails.
+    struct FakeSigner: RecordingSigning {
+        /// What the copy is, from the recording's bytes.
+        var copy: @Sendable ([UInt8]) -> [UInt8] = { bytes in
+            let end = MovieBuilder.ftyp.count
+            return Array(bytes[..<end]) + FakeSigner.box + Array(bytes[end...])
+        }
+        var error: RecordingSigningError?
+        /// The box a signature adds.
+        static let box = MovieBuilder.box(
+            "uuid", [0xD8, 0xFE, 0xC3, 0xD6, 0x1B, 0x0E, 0x48, 0x3C, 0x92, 0x97, 0x58, 0x28, 0x87, 0x7E, 0xC4, 0x81], [1, 2, 3])
+
+        func sign(
+            _ movie: URL, to destination: URL, plan: VideoPlan, progress: @escaping @Sendable (Double) -> Void
+        ) async throws(RecordingSigningError) {
+            progress(0.5)
+            // What was written before the error is left there, as a full disk leaves it.
+            try? Data(copy([UInt8]((try? Data(contentsOf: movie)) ?? Data()))).write(to: destination)
+            if let error { throw error }
+        }
     }
 
-    /// Saves a file with these bytes; returns the result and whether the file is left.
+    /// The steps a save reported.
+    final class Steps: @unchecked Sendable {
+        private let lock = NSLock()
+        private var added: [RecordingSaveStep] = []
+        var values: [RecordingSaveStep] { lock.withLock { added } }
+        func add(_ step: RecordingSaveStep) { lock.withLock { added.append(step) } }
+    }
+
+    /// Saves a file with these bytes; returns the result and whether any file is left.
     static func save(
         _ bytes: [UInt8]?, library: FakeMovieLibrary, rewriter: FakeRewriter? = nil, format: VideoFormat = .appleLogHEVC,
-        signs: Bool = false, items: Set<MetadataItem> = [], timecode: MovieTimecode? = nil
+        signs: Bool = false, signer: FakeSigner? = nil, steps: Steps = Steps(), items: Set<MetadataItem> = [],
+        timecode: MovieTimecode? = nil
     ) async throws -> (result: Result<SavedRecording, RecordingError>, isLeft: Bool) {
-        let url = newURL()
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("a.mov")
         if let bytes { try Data(bytes).write(to: url) }
         let plan = try #require(
             VideoPlan(
@@ -59,12 +89,13 @@ struct RecordingSaverTests {
         let movie = RecordedMovie(url: url, duration: 2, byteCount: 5)
         let result: Result<SavedRecording, RecordingError>
         do throws(RecordingError) {
-            let saver = RecordingSaver(library: library, rewriter: rewriter)
-            result = .success(try await saver.save(movie, plan: plan, end: .person, settings: settings, details: details))
+            let saver = RecordingSaver(library: library, rewriter: rewriter, signer: signer)
+            result = .success(
+                try await saver.save(movie, plan: plan, end: .person, settings: settings, details: details) { steps.add($0) })
         } catch {
             result = .failure(error)
         }
-        return (result, FileManager.default.fileExists(atPath: url.path))
+        return (result, try !FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty)
     }
 
     /// A clean movie with its creation date.
@@ -74,19 +105,19 @@ struct RecordingSaverTests {
     static let located = B.movie(
         B.header("mvhd"), B.picture, B.metadata([("com.apple.quicktime.location.ISO6709", "+1+1/")]))
 
-    @Test(arguments: [(false, RecordingSignature.off), (true, .failed)])
-    func aCleanRecordingIsAddedAsItIs(signs: Bool, signature: RecordingSignature) async throws {
-        let library = FakeMovieLibrary()
+    /// With signing off the signer isn't asked.
+    @Test func aCleanRecordingIsAddedAsItIs() async throws {
+        let library = FakeMovieLibrary(), steps = Steps()
         let rewriter = FakeRewriter(nil)
-        let (result, isLeft) = try await Self.save(B.clean, library: library, rewriter: rewriter, signs: signs)
+        let (result, isLeft) = try await Self.save(B.clean, library: library, rewriter: rewriter, signer: FakeSigner(), steps: steps)
         let saved = try result.get()
         #expect(saved.duration == 2 && saved.byteCount == Int64(B.clean.count) && saved.end == .person)
-        #expect(saved.signature == signature && !saved.isMissingTimecode)
+        #expect(saved.signature == .off && !saved.isMissingTimecode)
         #expect(saved.plan.format == .appleLogHEVC)
         #expect(await library.added == [Data(B.clean)])
         #expect(await library.names.first?.count == 12, "a random name and .mov")
         #expect(await rewriter.rewrites.isEmpty)
-        #expect(!isLeft)
+        #expect(!isLeft && steps.values.isEmpty)
     }
 
     /// The date a file keeps names it.
@@ -129,6 +160,76 @@ struct RecordingSaverTests {
         }
     }
 
+    // MARK: - Signing
+
+    @Test func aSignedRecordingIsAddedInsteadOfTheOther() async throws {
+        let library = FakeMovieLibrary(), steps = Steps()
+        let (result, isLeft) = try await Self.save(
+            B.clean, library: library, signs: true, signer: FakeSigner(), steps: steps)
+        let signed = Data(FakeSigner().copy(B.clean))
+        #expect(await library.added == [signed])
+        let saved = try result.get()
+        #expect(saved.signature == .signed && saved.byteCount == Int64(signed.count) && saved.duration == 2)
+        #expect(!isLeft)
+        #expect(steps.values == [.signing(0), .signing(0.5), .saving])
+        #expect(await library.names.first?.hasSuffix(".mov") == true)
+    }
+
+    /// What is signed is the file without the details that are off.
+    @Test func theCheckedCopyIsWhatIsSigned() async throws {
+        let library = FakeMovieLibrary(), checked = B.clean
+        let (result, isLeft) = try await Self.save(
+            Self.located, library: library, rewriter: FakeRewriter(checked), signs: true, signer: FakeSigner())
+        #expect(await library.added == [Data(FakeSigner().copy(checked))])
+        #expect(try result.get().signature == .signed && !isLeft)
+    }
+
+    /// The fake signer doesn't move the places of the media, so the copy's timecode is read from
+    /// the wrong bytes: the read-back finds that too.
+    @Test func aCopyWhoseMediaIsElsewhereIsNotSaved() async throws {
+        let library = FakeMovieLibrary(), timed = B.movie(startingAt: 5)
+        let (result, isLeft) = try await Self.save(
+            timed, library: library, signs: true, signer: FakeSigner(), timecode: Self.timecode)
+        #expect(await library.added == [Data(timed)])
+        #expect(try result.get().signature == .failed && !isLeft)
+    }
+
+    /// Signing is on and there is no signed copy: the recording itself is saved, and says so.
+    @Test(arguments: [(RecordingSigningError.signingFailed, RecordingSignature.failed), (.storageFull, .noRoom)])
+    func aRecordingThatCannotBeSignedIsSavedUnsigned(error: RecordingSigningError, signature: RecordingSignature) async throws {
+        let library = FakeMovieLibrary(), steps = Steps()
+        let (result, isLeft) = try await Self.save(
+            B.clean, library: library, signs: true, signer: FakeSigner(error: error), steps: steps)
+        let saved = try result.get()
+        #expect(saved.signature == signature && saved.signature.isMissing && saved.byteCount == Int64(B.clean.count))
+        #expect(await library.added == [Data(B.clean)])
+        #expect(!isLeft && steps.values.last == .saving)
+        let none = try await Self.save(B.clean, library: FakeMovieLibrary(), signs: true).result.get()
+        #expect(none.signature == .failed, "an app without a signer")
+    }
+
+    /// A signed copy that holds anything but the recording and one signature is never saved.
+    @Test func aSignedCopyWithAnythingElseIsNotSaved() async throws {
+        let box = FakeSigner.box, end = B.ftyp.count
+        let copies: [@Sendable ([UInt8]) -> [UInt8]] = [
+            { $0 }, { _ in [] }, { $0 + box }, { Array($0[..<end]) + box + box + Array($0[end...]) },
+            { Array($0[..<end]) + box + Array($0[end...]) + B.box("uuid", Array(repeating: 1, count: 16)) },
+            { _ in B.ftyp + box + B.box("mdat") + B.box("moov", B.picture) },
+        ]
+        for copy in copies {
+            let library = FakeMovieLibrary()
+            let (result, isLeft) = try await Self.save(
+                B.clean, library: library, signs: true, signer: FakeSigner(copy: copy))
+            #expect(try result.get().signature == .failed)
+            #expect(await library.added == [Data(B.clean)])
+            #expect(!isLeft)
+        }
+    }
+
+    @Test func onlyAMissingSignatureNeedsSaying() {
+        #expect(RecordingSignature.allCases.filter(\.isMissing) == [.failed, .noRoom])
+    }
+
     // MARK: - Timecode
 
     static let timecode = MovieTimecode(frameNumber: 5, frameRate: 30)
@@ -157,10 +258,11 @@ struct RecordingSaverTests {
         #expect(result == .failure(.metadataNotAllowed))
     }
 
-    @Test func aFailedAddLeavesNoFile() async throws {
+    @Test(arguments: [false, true])
+    func aFailedAddLeavesNoFile(signs: Bool) async throws {
         for (bytes, rewriter) in [(B.clean, FakeRewriter(nil)), (Self.located, FakeRewriter(B.clean))] {
             let (result, isLeft) = try await Self.save(
-                bytes, library: FakeMovieLibrary(error: .photosAccessDenied), rewriter: rewriter)
+                bytes, library: FakeMovieLibrary(error: .photosAccessDenied), rewriter: rewriter, signs: signs, signer: FakeSigner())
             #expect(result == .failure(.photosAccessDenied))
             #expect(await rewriter.copies.allSatisfy { !FileManager.default.fileExists(atPath: $0.path) })
             #expect(!isLeft)

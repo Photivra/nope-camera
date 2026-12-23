@@ -4533,6 +4533,10 @@
       "comment" : "Timing in the photo details: creating the Content Credentials signatures.",
       "extractionState" : "manual"
     },
+    "Signing video…" : {
+      "comment" : "Shown on the camera with a progress bar after a recording stopped, while the video gets its Content Credentials signature, before it is added to Photos (issue #22, string VT72).",
+      "extractionState" : "manual"
+    },
     "Single" : {
       "comment" : "Live readout value: autofocus once, then hold.",
       "extractionState" : "manual"

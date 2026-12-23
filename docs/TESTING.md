@@ -7402,6 +7402,24 @@ file's own type (`com.adobe.raw-image`, `public.heic` or `public.jpeg`) with exa
 same DNG as a DNG at 200 × 200 or smaller (macOS 27, 2026-11-14), and a test needs an unsigned
 DNG that ImageIO opens to show the signed one still does.
 
+### Signed recordings (issue #22)
+
+`RecordingSigningTests` signs small synthetic movies in every video format from file to file and
+validates them the same way: the hash and the signature are valid, a one-bit change in the media
+makes the file invalid, and the media is where the moved offsets say.
+`MovieManifestSlotTests` changes random bytes of a movie's headers and checks that a damaged file is
+refused or moved, never a crash. `RecordingSaverTests` covers what is saved when the copy isn't
+signed, has no room or holds anything but the added box.
+
+Real files, checked on Linux on 2026-12-23 with the same sources (Swift 6.2, c2pa-rs 0.92.9) and not
+part of the tests: HEVC with AAC sound and ProRes 422 HQ with PCM sound, made with ffmpeg, with
+`moov` before and after the media. Every signed copy validated, had only the one box more
+(12,089 bytes), and decoded to the same picture and sound. A ProRes file of 4.9 GB took 9.3 seconds,
+with 140 MB of memory at most for the whole test process. These are not device measurements.
+
+Not checked yet: a recording from the camera, and that Photos and QuickTime Player play the signed
+file. That is part of the 1.3.0 plan's device check VS3.
+
 ### Signed DNG and ImageIO
 
 **How it was found (issue #66).** On an iPhone 16 Pro Max (iOS 27.2.1) with every metadata item

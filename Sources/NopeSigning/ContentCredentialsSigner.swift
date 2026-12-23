@@ -23,13 +23,13 @@ import NopeCore
 /// main actor. The type holds no mutable state, so one signer can serve concurrent calls.
 public struct ContentCredentialsSigner: PhotoSigning {
     /// Creates each file's key.
-    private let keyProvider: any SigningKeyProvider
+    let keyProvider: any SigningKeyProvider
 
     /// The app's name and version, written into every manifest.
-    private let generator: ClaimGenerator
+    let generator: ClaimGenerator
 
     /// The common name of every file's certificate, the app's `NopeBrand.certificateName`.
-    private let certificateName: String
+    let certificateName: String
 
     /// Creates a signer.
     ///
@@ -129,10 +129,7 @@ public struct ContentCredentialsSigner: PhotoSigning {
         _ data: Data, as file: SignableFile, manifest: ContentCredentialsManifest, key: any PerPhotoSigningKey,
         certificateName: String
     ) throws -> SignedData {
-        let certificatePEM = try SelfIssuedCertificate.pem(for: key, commonName: certificateName)
-        let signer = try Signer(algorithm: .es256, certificateChainPEM: certificatePEM, tsa: nil) { claim in
-            try key.signatureDER(for: claim)
-        }
+        let signer = try makeSigner(key: key, certificateName: certificateName)
         if file.format == .raw { return try embedInDNG(data, manifest: manifest, signer: signer) }
         let builder = try Builder(context: OfflineC2PAContext.make(), manifestJSON: manifest.json())
         let source = InMemoryFile(data)
@@ -141,6 +138,20 @@ public struct ContentCredentialsSigner: PhotoSigning {
             format: file.mediaType, source: InMemoryStream.make(source),
             destination: InMemoryStream.make(destination), signer: signer)
         return SignedData(file: destination.data, manifestStore: store)
+    }
+
+    /// Makes the library's signer for one key, with the key's own certificate and no timestamp.
+    ///
+    /// - Parameters:
+    ///   - key: The file's one-use key.
+    ///   - certificateName: The certificate's common name.
+    /// - Returns: The signer.
+    /// - Throws: Any error from the certificate or the library.
+    static func makeSigner(key: any PerPhotoSigningKey, certificateName: String) throws -> sending Signer {
+        let certificatePEM = try SelfIssuedCertificate.pem(for: key, commonName: certificateName)
+        return try Signer(algorithm: .es256, certificateChainPEM: certificatePEM, tsa: nil) { claim in
+            try key.signatureDER(for: claim)
+        }
     }
 
     /// Signs a DNG with the C2PA data-hash workflow, keeping IFD0 in place.

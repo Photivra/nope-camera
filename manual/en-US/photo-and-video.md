@@ -6,7 +6,8 @@ kind: task
 keywords: video, record, recording, movie, film, switch, mode, photo only, video only, REC, microphone, sound
 index: Photo and Video; Video, recording > #record; Record a video > #record; Photo Only > #choose; Video Only > #choose
 since: 1.3.0
-related: video-settings, shooting-modes, take-a-photo, camera-screen
+claims: C9
+related: video-settings, sign-each-photo, shooting-modes, take-a-photo, camera-screen
 tests: VideoModelTests, VideoControlsTests, VideoUITests
 ---
 
@@ -23,6 +24,11 @@ It is named for what it does: **{ui:Switch to Video}** or **{ui:Switch to Photo}
 While it records, a red dot, "{ui:REC}" and the time show, with a red frame around the picture.
 The lens and the mode can't change until you stop. Leaving the app stops the recording and saves
 it.
+
+After a recording, the camera says "{ui:Saving video…}" until the video is in Photos. With
+[Sign Each Photo](topic:sign-each-photo) on, it is signed first: "{ui:Signing video…}" shows how
+much is done. Signing writes a second copy, so it needs as much free storage again as the video. If
+there isn't enough, the video is saved without a signature and the camera says so.
 
 ## Choose what the camera offers {#choose}
 
