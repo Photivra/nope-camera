@@ -146,6 +146,16 @@ public final class WatchRemote {
 
         /// The pattern.
         public let pattern: WatchRecordingHaptics.Pattern
+
+        /// Creates a haptic to play.
+        ///
+        /// - Parameters:
+        ///   - id: The haptic's number.
+        ///   - pattern: The pattern.
+        init(id: Int, pattern: WatchRecordingHaptics.Pattern) {
+            self.id = id
+            self.pattern = pattern
+        }
     }
 
     /// Whether the phone has been reached, and how the last attempt went.

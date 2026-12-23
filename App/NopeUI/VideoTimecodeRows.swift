@@ -69,6 +69,13 @@ struct TimecodeSettingRow: View {
     /// The video settings.
     @Binding var video: VideoSettings
 
+    /// Creates the row.
+    ///
+    /// - Parameter video: The video settings.
+    init(video: Binding<VideoSettings>) {
+        _video = video
+    }
+
     /// The row, with its menu.
     var body: some View {
         SettingsChoiceRow(
@@ -82,6 +89,13 @@ struct TimecodeSettingRow: View {
 struct ClipNamesSettingRows: View {
     /// The video settings.
     @Binding var video: VideoSettings
+
+    /// Creates the rows.
+    ///
+    /// - Parameter video: The video settings.
+    init(video: Binding<VideoSettings>) {
+        _video = video
+    }
 
     /// The rows.
     var body: some View {

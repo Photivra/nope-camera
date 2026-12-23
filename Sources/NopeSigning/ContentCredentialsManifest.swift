@@ -154,7 +154,7 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     /// - Parameters:
     ///   - file: What the file is.
     ///   - sourceType: The IPTC digital source type, from what the capture did
-    ///     (``DigitalSourceType/init(_:)``).
+    ///     (``DigitalSourceType``).
     ///   - generator: The app's name and version.
     ///   - instanceID: A UUID made for this file alone.
     ///   - pictureStyle: The picture style applied to the copy, or `nil` for none (the default).

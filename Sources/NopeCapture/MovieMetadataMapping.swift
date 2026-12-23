@@ -4,7 +4,7 @@ import NopeCore
 /// Converts between the app's movie metadata and AVFoundation's.
 ///
 /// Privacy rule (AGENTS.md, "Metadata is allowlisted and verified"): what a recording holds is
-/// chosen by key from ``MovieMetadataPlan``; anything not named there is left out.
+/// chosen by key from `MovieMetadataPlan`; anything not named there is left out.
 enum MovieMetadataMapping {
     /// The items AVFoundation writes into a movie for the app's own texts.
     ///

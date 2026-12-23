@@ -47,6 +47,18 @@ struct SoundPort: Equatable, Sendable {
     /// What it is.
     let type: AVAudioSession.Port
 
+    /// Creates a port.
+    ///
+    /// - Parameters:
+    ///   - id: The system's identifier.
+    ///   - name: The system's name.
+    ///   - type: What it is.
+    init(id: String, name: String, type: AVAudioSession.Port) {
+        self.id = id
+        self.name = name
+        self.type = type
+    }
+
     /// This port as a microphone.
     var microphone: Microphone {
         let kind: Microphone.Kind =
@@ -78,7 +90,7 @@ enum SoundSessionRules {
     /// iOS doesn't tell headphones from a speaker on the same USB or Bluetooth connection.
     ///
     /// - Parameter outputs: The outputs.
-    /// - Returns: ``Headphones/none`` for the device's own speakers and anything unknown.
+    /// - Returns: `Headphones.none` for the device's own speakers and anything unknown.
     static func headphones(_ outputs: [AVAudioSession.Port]) -> Headphones {
         for output in outputs {
             switch output {

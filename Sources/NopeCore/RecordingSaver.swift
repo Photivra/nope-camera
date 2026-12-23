@@ -24,6 +24,13 @@ struct RecordingFiles: Sendable {
     /// The drive's identifier and the storage it is reached through, or `nil` on the device.
     let drive: (id: String, storage: any ExternalStorage)?
 
+    /// Creates the places for a recording's copies.
+    ///
+    /// - Parameter drive: The drive's identifier and storage, or `nil` on the device.
+    init(drive: (id: String, storage: any ExternalStorage)?) {
+        self.drive = drive
+    }
+
     /// A new place for a copy of a file. On the device it is in the same folder, so it has the same
     /// protection and the same clean-up at the next launch.
     ///

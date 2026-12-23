@@ -44,7 +44,7 @@ public enum DimAfter: String, CaseIterable, Codable, Sendable {
 ///
 /// Stability: stable since 1.2.
 ///
-/// An interface fills it in and passes it to ``SeriesScreenKeeper/update(isSeriesRunning:isInForeground:keepScreenOn:)``
+/// An interface fills it in and passes it to ``SeriesScreenKeeper/update(isSeriesRunning:isRecording:isInForeground:keepScreenOn:)``
 /// whenever a value changes. Every value is a fact the interface or the model already has; none
 /// needs a new sensor.
 public struct KeepScreenOnConditions: Equatable, Sendable {

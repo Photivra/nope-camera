@@ -8,6 +8,13 @@ struct VideoPictureArea: ViewModifier {
     /// The recording's size (`CameraModel.videoDimensions`), or `nil` in Photo.
     let dimensions: PhotoDimensions?
 
+    /// Creates the modifier.
+    ///
+    /// - Parameter dimensions: The recording's size, or `nil` in Photo.
+    init(dimensions: PhotoDimensions?) {
+        self.dimensions = dimensions
+    }
+
     /// The content, as large as the video's picture and on it.
     ///
     /// - Parameter content: What is drawn on the picture.
@@ -44,7 +51,7 @@ struct FrameGuideLayer: View {
     /// Creates the layer.
     ///
     /// - Parameters:
-    ///   - guide: The guide; ``VideoSettings/FrameGuide/off`` draws nothing.
+    ///   - guide: The guide; `VideoSettings/FrameGuide/off` draws nothing.
     ///   - dimensions: The recording's size.
     ///   - orientation: Which way the recording lies.
     init(guide: VideoSettings.FrameGuide, dimensions: PhotoDimensions, orientation: RecordedOrientation) {
@@ -103,6 +110,16 @@ struct FrameGuideShape: Shape {
     /// ends at the picture's edge.
     let inset: CGFloat
 
+    /// Creates the guide's rectangle.
+    ///
+    /// - Parameters:
+    ///   - place: The guide's place in the picture.
+    ///   - inset: How far inside the guide's edge the line runs, in points.
+    init(place: GuideRectangle, inset: CGFloat) {
+        self.place = place
+        self.inset = inset
+    }
+
     /// The rectangle.
     ///
     /// - Parameter rect: The picture's rectangle.
@@ -115,6 +132,13 @@ struct FrameGuideShape: Shape {
 struct FrameGuideShade: Shape {
     /// The guide's place in the picture.
     let place: GuideRectangle
+
+    /// Creates the shade.
+    ///
+    /// - Parameter place: The guide's place in the picture.
+    init(place: GuideRectangle) {
+        self.place = place
+    }
 
     /// The picture's rectangle with the guide's in it.
     ///
