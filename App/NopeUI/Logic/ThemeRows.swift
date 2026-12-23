@@ -3,8 +3,8 @@ import NopeCore
 /// One row of the Appearance sheet's themes: a color's name, and a swatch for the theme and for
 /// its dark version.
 ///
-/// ``rows(isAccessibilitySize:)`` gives the rows. A row with one theme is a button as a whole;
-/// a row with two has a button for each swatch.
+/// ``rows(isAccessibilitySize:)`` gives the rows. Each swatch is a button; at the accessibility
+/// text sizes, where every row has one theme, the whole row is.
 struct ThemeRow: Hashable, Sendable {
     /// The theme whose name the row shows.
     let name: NopeTheme.Identifier

@@ -22,8 +22,7 @@ extension NopeAppUITests {
         "gray": "Gray", "darkGray": "Dark Gray", "custom": "Custom",
     ]
 
-    /// A theme's button in the sheet: its swatch, or the whole row of a theme that has a row of
-    /// its own (Standard, White and Custom).
+    /// A theme's button in the sheet: its swatch, or at the accessibility text sizes its whole row.
     @MainActor
     func themeTile(_ app: XCUIApplication, _ id: String) -> XCUIElement {
         app.buttons["appearance.theme.\(id)"]
@@ -102,8 +101,9 @@ extension NopeAppUITests {
                 XCTAssertGreaterThanOrEqual(frame.height, 44 - 0.01, dark)
             }
         }
-        // Standard's row is a button as a whole, over both columns.
-        XCTAssertLessThan(themeTile(app, "standard").frame.minX, themeTile(app, "hotPink").frame.minX)
+        // Standard is under Dark and White under Color.
+        XCTAssertEqual(themeTile(app, "standard").frame.minX, darkColumn, accuracy: 1)
+        XCTAssertEqual(themeTile(app, "white").frame.minX, themeTile(app, "hotPink").frame.minX, accuracy: 1)
         try audit(app, checksDynamicType: false)
         // Each theme applies at once and the sheet stays open; Gray last.
         for id in Self.themeTileOrder.dropFirst() where id != "custom" && id != "gray" {
@@ -207,7 +207,7 @@ extension NopeAppUITests {
     }
 
     /// Measures the contrast of a row's name by its pixels: the row's leading part, clear of the
-    /// swatches and the color well at its trailing end.
+    /// color well at its trailing end.
     @MainActor
     private func assertRowNameContrast(
         _ app: XCUIApplication, _ row: XCUIElement, atLeast minimum: Double, _ name: String,
@@ -230,18 +230,7 @@ extension NopeAppUITests {
         openAppearance(app)
         // The sheet at its top, every check: the contrast check reads stale frames after a
         // scroll (`audit`'s `afterScrolling`), and the color rows are below the themes.
-        // Standard's and Custom's rows are one element each, their name and a black swatch on the
-        // `#1C0000` row, and on iPhone the audit reported both as low contrast; the names measured
-        // 5.00:1, the night red's most on that row, under the 7:1 that sets a finding aside. Only
-        // that finding on those two rows is left out, and their names are measured instead.
-        try audit(
-            app, checksDynamicType: false,
-            alsoIgnoring: { issue in
-                issue.auditType == .contrast && ["Standard", "Custom"].contains(issue.currentElement?.label ?? "")
-            })
-        for id in ["standard", "custom"] {
-            try assertRowNameContrast(app, themeTile(app, id), atLeast: 4.5, "\(id)'s name in Night Mode")
-        }
+        try audit(app, checksDynamicType: false)
         // The color rows can't be used, and the footer says why.
         let background = app.descendants(matching: .any)["appearance.background"]
         let foreground = app.descendants(matching: .any)["appearance.foreground"]

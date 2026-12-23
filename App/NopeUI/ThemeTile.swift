@@ -61,16 +61,19 @@ enum ThemeSwatchMetrics {
 /// A row of the Appearance sheet for one color: its name, then a swatch for the theme and one
 /// for its dark version, each in its column.
 ///
-/// Every theme is one tap. A row with two themes has a button for each swatch, named with the
-/// theme's full name ("Dark Pink"); a row with one theme is a button as a whole. The name of a
-/// row with two themes is an element of its own for VoiceOver: hidden, the accessibility audit
-/// reported it as text on the screen that no element holds.
+/// Every theme is one tap on its swatch, a button named with the theme's full name ("Dark Pink").
+/// The row's name is an element of its own for VoiceOver: hidden, the accessibility audit
+/// reported it as text on the screen that no element holds. At the accessibility text sizes a row
+/// has one theme (``ThemeRow/rows(isAccessibilitySize:)``) and is a button as a whole.
 struct ThemeRowView: View {
     /// The row.
     let row: ThemeRow
 
     /// The person's settings.
     let settings: NopeSettings
+
+    /// The text size: at the accessibility sizes the whole row is the button.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Creates the row.
     ///
@@ -84,23 +87,32 @@ struct ThemeRowView: View {
 
     /// The row.
     var body: some View {
-        if let only = row.onlyTheme {
+        if dynamicTypeSize.isAccessibilitySize, let only = row.onlyTheme {
             ThemeButton(identifier: only, settings: settings) { swatch in
                 HStack(spacing: 0) {
                     name
                     swatch
-                    if row.dark == nil {
-                        Color.clear.frame(width: ThemeSwatchMetrics.column, height: 1)
-                    }
                 }
             }
         } else {
             HStack(spacing: 0) {
                 name
-                ForEach(row.themes, id: \.self) { identifier in
-                    ThemeButton(identifier: identifier, settings: settings) { $0 }
-                }
+                column(row.color)
+                column(row.dark)
             }
+        }
+    }
+
+    /// A column of the row: a theme's swatch, or its empty place.
+    ///
+    /// - Parameter identifier: The theme, or `nil` when the row has none in this column.
+    @ViewBuilder private func column(_ identifier: NopeTheme.Identifier?) -> some View {
+        if let identifier {
+            ThemeButton(identifier: identifier, settings: settings) { $0 }
+        } else {
+            Color.clear
+                .frame(width: ThemeSwatchMetrics.column, height: 1)
+                .accessibilityHidden(true)
         }
     }
 
