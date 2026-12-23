@@ -102,37 +102,47 @@ extension NopeAppUITests {
         XCTAssertTrue(record.appears(timeout: 10))
     }
 
-    /// The Timecode row on the Video page, whose value "Time of Day" the audit reported as "Dynamic
-    /// Type font sizes are partially unsupported" at the default text size: the row, and the value
-    /// where it has an element, are larger at every one of the nine text sizes than at the size before.
+    /// The Timecode row on the Video page: at the default text size the audit reported its value, and
+    /// in another run its explanation, as "Dynamic Type font sizes are partially unsupported". Each
+    /// of its three texts is larger at every one of the nine text sizes than at the size before.
     @MainActor
     func testTimecodeRowGrowsAtEveryTextSize() throws {
+        // Every text and size is measured, and each failure reported, not only the first.
         continueAfterFailure = true
-        var measured: [String: [CGFloat]] = [:]
-        var lines: [String] = []
+        let texts = [
+            ("title", "label == 'Timecode'"), ("value", "label == 'Time of Day'"),
+            ("explanation", "label BEGINSWITH 'Time of Day writes the time'"),
+        ]
+        var areas: [String: [CGFloat]] = [:]
         for category in Self.textSizeCategories {
             let app = launch(
                 "manual",
                 extraArguments: ["-NopeSimulatedVideo", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category]
                     + Self.settingsPageArguments("settings.video", row: "settings.video.timecode"))
-            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Timecode'")).firstMatch
-            XCTAssertTrue(row.appears(timeout: 20), category)
-            for _ in 0..<12 where !row.isHittable { app.swipeUp() }
-            let value = app.staticTexts["Time of Day"].firstMatch
-            measured["row", default: []].append(row.frame.height)
-            if value.exists { measured["value", default: []].append(value.frame.height * value.frame.width) }
-            lines.append("\(category): row \(row.frame), value \(value.exists ? "\(value.frame)" : "no element")")
+            XCTAssertTrue(app.navigationBars["Video"].appears(timeout: 20), category)
+            // The list makes a row only as it scrolls near.
+            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Timecode, '")).firstMatch
+            for _ in 0..<12 where !(row.exists && row.isHittable) { app.swipeUp() }
+            XCTAssertTrue(row.exists, category)
+            for (name, predicate) in texts {
+                let text = app.staticTexts.matching(NSPredicate(format: predicate)).firstMatch
+                XCTAssertTrue(text.exists, "\(name) at \(category)")
+                let frame = text.frame
+                NSLog("Timecode row %@: %@ %@", category, name, NSCoder.string(for: frame))
+                XCTAssertTrue(row.frame.insetBy(dx: -1, dy: -1).contains(frame), "\(name) runs out of the row at \(category)")
+                areas[name, default: []].append(frame.width * frame.height)
+            }
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "Timecode row at \(category)"
             shot.lifetime = .keepAlways
             add(shot)
             app.terminate()
         }
-        NSLog("Timecode row:\n%@", lines.joined(separator: "\n"))
-        for (name, sizes) in measured {
-            XCTAssertEqual(sizes.count, Self.textSizeCategories.count, name)
-            if let index = Self.firstSizeNotLarger(sizes) {
-                XCTFail("The \(name) isn't larger at \(Self.textSizeCategories[index]) than at the size before (\(sizes))")
+        for (name, _) in texts {
+            let grown = areas[name] ?? []
+            XCTAssertEqual(grown.count, Self.textSizeCategories.count, name)
+            if let index = Self.firstSizeNotLarger(grown) {
+                XCTFail("The \(name) isn't larger at \(Self.textSizeCategories[index]) than at the size before (\(grown))")
             }
         }
     }
