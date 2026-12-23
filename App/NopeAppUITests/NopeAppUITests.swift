@@ -94,8 +94,10 @@ final class NopeAppUITests: XCTestCase {
         if isPad {
             // From one landscape to the other the window keeps its shape, so nothing below shows
             // that the turn has begun: two equal readings taken before it passed for a still
-            // layout, and the frames were read mid-turn. The turn gets this long to begin.
+            // layout, and the frames were read mid-turn.
             if previous.isLandscape, orientation.isLandscape, previous != orientation {
+                // Fixed wait: the layout is the same before and after this turn, so there is no
+                // condition that shows it has begun.
                 Thread.sleep(forTimeInterval: 0.5)
             }
             let window = app.windows.firstMatch
