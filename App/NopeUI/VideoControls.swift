@@ -198,7 +198,60 @@ struct VideoFormatLine: View {
     }
 }
 
-/// The solid backing of ``VideoFormatLine`` on the picture.
+/// The short format name, first on the status line in Video, in the photo format's place
+/// (docs/design/release-1.3.md, section 4b). A tap opens Settings at the Format page. While a
+/// recording is under way, when the format can't change, it is only text.
+struct VideoFormatStatus: View {
+    /// The format.
+    let format: VideoFormat
+
+    /// Whether a recording is under way.
+    let isRecording: Bool
+
+    /// Whether the status is drawn over the picture, where it gets a backing.
+    @Environment(\.isStatusOnPicture) private var isOnPicture
+
+    /// Opens Settings, or `nil` where it can't be opened.
+    @Environment(\.openSettingsAt) private var openSettingsAt
+
+    /// Creates the status.
+    ///
+    /// - Parameters:
+    ///   - format: The format.
+    ///   - isRecording: Whether a recording is under way.
+    init(format: VideoFormat, isRecording: Bool) {
+        self.format = format
+        self.isRecording = isRecording
+    }
+
+    /// The status's accessibility identifier.
+    static let identifier = "videoFormatStatus"
+
+    /// The name, as a button while the format can change.
+    var body: some View {
+        let name = Text(verbatim: VideoText.shortName(of: format))
+        if let openSettingsAt, !isRecording {
+            Button { openSettingsAt(.videoFormat) } label: { name }
+                .buttonStyle(FormatStatusStyle(isOnPicture: isOnPicture))
+                .accessibilityLabel(VideoText.formatStatusName)
+                .accessibilityValue(name)
+                .accessibilityHint(VideoText.formatLineHint)
+                .accessibilityInputLabels([VideoText.formatStatusName, name])
+                .accessibilityShowsLargeContentViewer { name }
+                .accessibilityIdentifier(Self.identifier)
+        } else {
+            name
+                .font(NopeFont.status)
+                .foregroundStyle(NopeColor.label)
+                .modifier(VideoFormatLineBacking(isShown: isOnPicture))
+                .accessibilityLabel(VideoText.formatStatusName)
+                .accessibilityValue(name)
+                .accessibilityIdentifier(Self.identifier)
+        }
+    }
+}
+
+/// The solid backing of ``VideoFormatLine`` and ``VideoFormatStatus`` on the picture.
 private struct VideoFormatLineBacking: ViewModifier {
     /// Whether the line has the backing.
     let isShown: Bool

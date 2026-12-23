@@ -879,14 +879,22 @@ struct CameraReadyView: View {
     /// person turns the marker off in Settings (issue #80) it names the processed file instead,
     /// and VoiceOver still says it is processed (``FormatChip``).
     ///
-    /// In Video its place shows the recording: the clock, or that the video is being saved
-    /// or signed
-    /// (``RecordingStatusView``); the format line says what is recorded.
+    /// In Video its place shows the recording, the clock or that the video is being saved or signed
+    /// (``RecordingStatusView``), then the short format name (``VideoFormatStatus``), which hides
+    /// with the controls. At accessibility text sizes the two are under each other.
     @ViewBuilder private var formatChip: some View {
         if model.video.isOn || model.video.state == .saving {
-            RecordingStatusView(
-                state: model.video.state, saveStep: model.video.saveStep,
-                timecode: model.video.settings.showsTimecode ? model.video.details?.timecode : nil)
+            let layout =
+                dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: NopeSpace.xs)) : AnyLayout(HStackLayout(spacing: NopeSpace.xs))
+            layout {
+                RecordingStatusView(
+                    state: model.video.state, saveStep: model.video.saveStep,
+                    timecode: model.video.settings.showsTimecode ? model.video.details?.timecode : nil)
+                if showsControls, model.video.isOn, let plan = model.video.plan {
+                    VideoFormatStatus(format: plan.format, isRecording: model.video.state.isActive)
+                }
+            }
         } else if let format = model.captureFormat,
             FormatChip.isShown(for: format, showsControls: showsControls, showsProcessedMarker: settings.showsProcessedMarker)
         {

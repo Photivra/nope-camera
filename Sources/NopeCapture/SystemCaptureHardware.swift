@@ -482,6 +482,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         defer { session.commitConfiguration() }
         // Back from Video: the camera is added anew below, which returns it to its photo format.
         video.detach()
+        live.leaveVideo()
         if session.canSetSessionPreset(.photo) { session.sessionPreset = .photo }
         if let currentInput {
             turnTorchOff(currentInput.device)
@@ -1371,6 +1372,7 @@ extension SystemCaptureHardware: VideoHardware {
             session.commitConfiguration()
             throw error
         }
+        live.enterVideo(device)
         live.updateVideoOutput()
         session.commitConfiguration()
         try video.prepareOutput(configuration)
