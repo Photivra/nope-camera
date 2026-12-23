@@ -101,4 +101,39 @@ extension NopeAppUITests {
         stop.tap()
         XCTAssertTrue(record.appears(timeout: 10))
     }
+
+    /// The Timecode row on the Video page, whose value "Time of Day" the audit reported as "Dynamic
+    /// Type font sizes are partially unsupported" at the default text size: the row, and the value
+    /// where it has an element, are larger at every one of the nine text sizes than at the size before.
+    @MainActor
+    func testTimecodeRowGrowsAtEveryTextSize() throws {
+        continueAfterFailure = true
+        var measured: [String: [CGFloat]] = [:]
+        var lines: [String] = []
+        for category in Self.textSizeCategories {
+            let app = launch(
+                "manual",
+                extraArguments: ["-NopeSimulatedVideo", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category]
+                    + Self.settingsPageArguments("settings.video", row: "settings.video.timecode"))
+            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Timecode'")).firstMatch
+            XCTAssertTrue(row.appears(timeout: 20), category)
+            for _ in 0..<12 where !row.isHittable { app.swipeUp() }
+            let value = app.staticTexts["Time of Day"].firstMatch
+            measured["row", default: []].append(row.frame.height)
+            if value.exists { measured["value", default: []].append(value.frame.height * value.frame.width) }
+            lines.append("\(category): row \(row.frame), value \(value.exists ? "\(value.frame)" : "no element")")
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "Timecode row at \(category)"
+            shot.lifetime = .keepAlways
+            add(shot)
+            app.terminate()
+        }
+        NSLog("Timecode row:\n%@", lines.joined(separator: "\n"))
+        for (name, sizes) in measured {
+            XCTAssertEqual(sizes.count, Self.textSizeCategories.count, name)
+            if let index = Self.firstSizeNotLarger(sizes) {
+                XCTFail("The \(name) isn't larger at \(Self.textSizeCategories[index]) than at the size before (\(sizes))")
+            }
+        }
+    }
 }
