@@ -1,5 +1,5 @@
 import Foundation
-import NopeCore
+@_spi(NopeInternals) @testable import NopeCore
 import Testing
 
 @testable import NopeDevelop
@@ -136,6 +136,27 @@ struct DNGLookLayoutTests {
             }
         }
         #expect(added > 0)
+    }
+
+    /// The copy without optional details leaves the style out: its plan has no packet to check the
+    /// tag against, so the tag isn't on its allowlist, and neither the look nor its name is
+    /// anywhere in the copy. The copy passes its read-back and holds the same RAW image data.
+    @Test(arguments: [false, true])
+    func theCopyWithoutDetailsHoldsNoStyle(preview: Bool) throws {
+        let gray = ColorLookupTable.Color(red: 0.5, green: 0.5, blue: 0.5)
+        let table = try ColorLookupTable(size: 2, entries: Array(repeating: gray, count: 8))
+        let look = DNGLookSettings(table: table, name: "Unmistakable", group: "Tests", baseCurve: nil)
+        let saved = try Self.insert(DetailedTestDNG.saved(preview: preview, signed: false), packet: look.packet).get()
+        #expect(saved.range(of: Data("Unmistakable".utf8)) != nil)
+        let plan = DetailedTestDNG.copyPlan()
+        let copy = try #require(DNGDetailFreeWriter.copy(of: saved, plan: plan))
+        #expect(DetailedTestDNG.violations(of: copy, saved: saved, plan: plan).isEmpty)
+        #expect(!MetadataFileReader.read(copy, format: .raw).inventory.tags.contains { $0.tag == DNGLookSettings.tag })
+        #expect(copy.range(of: Data("Unmistakable".utf8)) == nil)
+        #expect(copy.range(of: Data("xpacket".utf8)) == nil)
+        #expect(
+            ShareWithoutDetails.imageDataMatches(
+                saved: PhotoFile(format: .raw, data: saved), copy: PhotoFile(format: .raw, data: copy)))
     }
 
     /// The app's developer: a DNG gets the packet of its look; a HEIF, or a file that can't take

@@ -19,15 +19,22 @@ public enum MetadataFileReader {
         /// `nil`. Compared with the sensor data the camera returned to prove the pixels didn't
         /// change.
         public let rawImageData: Data?
+        /// For a DNG, the bytes of each XMP packet in IFD0 (tag 700): a picture style's develop
+        /// settings (``DNGLookSettings``). Compared with the packet the app wrote, byte for byte.
+        /// Kept apart from ``inventory``, which stays in memory with each photo of the session:
+        /// a packet can hold hundreds of kilobytes.
+        public let developSettings: [Data]
 
         /// Creates a result.
         ///
         /// - Parameters:
         ///   - inventory: Everything found.
         ///   - rawImageData: The RAW image data, or `nil`.
-        public init(inventory: MetadataInventory, rawImageData: Data?) {
+        ///   - developSettings: The XMP packets in a DNG's IFD0. Defaults to none.
+        public init(inventory: MetadataInventory, rawImageData: Data?, developSettings: [Data] = []) {
             self.inventory = inventory
             self.rawImageData = rawImageData
+            self.developSettings = developSettings
         }
     }
 
@@ -42,7 +49,8 @@ public enum MetadataFileReader {
         switch format {
         case .raw:
             let tiff = TIFFReader.read(bytes, extractImageData: true)
-            return Result(inventory: tiff.inventory, rawImageData: tiff.primaryImageData)
+            return Result(
+                inventory: tiff.inventory, rawImageData: tiff.primaryImageData, developSettings: tiff.developSettings)
         case .heif:
             return Result(inventory: HEIFReader.read(bytes), rawImageData: nil)
         case .jpeg:
