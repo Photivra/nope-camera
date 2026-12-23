@@ -73,10 +73,31 @@ struct MoviePreparer: Sendable {
         let hasPlannedTimecode: Bool
         /// Whether frames that were to be left out are still in it.
         var isUnevenlySpaced = false
+
+        /// Creates the outcome of a read-back that passed, with every frame that was to be there.
+        ///
+        /// - Parameters:
+        ///   - url: The file to save.
+        ///   - inventory: What the read-back found in it.
+        ///   - byteCount: The file's size, in bytes.
+        ///   - hasPlannedTimecode: Whether it holds the plan's timecode, or the plan has none.
+        init(url: URL, inventory: MovieInventory, byteCount: Int, hasPlannedTimecode: Bool) {
+            self.url = url
+            self.inventory = inventory
+            self.byteCount = byteCount
+            self.hasPlannedTimecode = hasPlannedTimecode
+        }
     }
 
     /// Makes the copy, or `nil` when the app has no way to.
     let rewriter: (any MovieRewriting)?
+
+    /// Creates a preparer.
+    ///
+    /// - Parameter rewriter: Makes the copy, or `nil` when the app has no way to.
+    init(rewriter: (any MovieRewriting)?) {
+        self.rewriter = rewriter
+    }
 
     /// Checks a recording. One that already passes is used as it is; otherwise a copy without what
     /// isn't allowed, and with the timecode, is made and checked in the same way.

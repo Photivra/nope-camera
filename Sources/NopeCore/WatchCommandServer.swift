@@ -212,8 +212,11 @@ public protocol WatchLink: AnyObject {
         result: WatchResult? = nil, unsignedReason: SignatureStatus.UnsignedReason? = nil,
         haptic: WatchRecordingHaptics.Pattern? = nil
     ) -> PhoneUpdate {
-        var seconds: Double?
-        if case .recording(let since) = model.video.state { seconds = (model.clock.now() - since) / .seconds(1) }
+        let seconds: Double? =
+            switch model.video.state {
+            case .recording(let since): (model.clock.now() - since) / .seconds(1)
+            default: nil
+            }
         return PhoneUpdate(
             status: status, result: result, unsignedReason: unsignedReason, recordingSeconds: seconds, haptic: haptic)
     }

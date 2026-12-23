@@ -25,8 +25,8 @@
 # bundles for inspection, posting nothing. It posts only when every shard of both lanes is
 # recorded as passed and the watch tests passed. If it stops early, or gets Ctrl-C or TERM, it
 # stops both lanes with every process they started and posts nothing.
-# Unlike build.yml it builds against the published C2PA library that Package.swift pins by
-# checksum, not one built from source (the c2pa-lib job checks that they are the same).
+# Like build.yml it builds against the published C2PA library (c2pa-swift-offline) that Package.swift
+# pins by checksum.
 # When all pass it posts the status on the commit, with the content key of its UI test inputs
 # (scripts/ui-content-key.sh) in the description, and removes the worktree.
 #
@@ -195,7 +195,7 @@ trap 'exit 141' PIPE
 export NOPE_HEAD_SHA=$sha
 # The shards run as build.yml runs them: on iOS 27.2, with the published C2PA library (pinned by
 # checksum in Package.swift) and the default result files.
-unset SIMULATOR_OS NOPE_C2PA_LIB_FROM_SOURCE NOPE_TEST_RESULTS NOPE_CRASH_REPORTS
+unset SIMULATOR_OS NOPE_TEST_RESULTS NOPE_CRASH_REPORTS
 # The Simulator runtimes are already in use on this Mac: no first-use settling wait.
 export SIMULATOR_RUNTIME_SETTLE_SECONDS=0
 mkdir -p results

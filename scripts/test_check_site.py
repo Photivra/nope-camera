@@ -320,6 +320,7 @@ PAGE_CASES = [
     ("api: guide text", "developers/api/building-an-interface/index.html", "The package in this repository", "A package in this repository", "the page's text is not its source's"),
     ("api: id twice", "developers/api/nopedevelop/index.html", "</main>", '<p id="x"></p><p id="x"></p></main>', "ids used more than once: x"),
     ("api: declaration not listed", "developers/api/nopedevelop/index.html", 'href="/developers/api/nopedevelop/detailfreecopywriter/"', 'href="/developers/api/nopedevelop/"', "doesn't list DetailFreeCopyWriter"),
+    ("api: the C2PA library elsewhere", "support/index.html", "</main>", '<a href="https://github.com/Shackelford-Creative/c2pa-swift-offline">x</a></main>', "not on the allowed list"),
     ("api: Apple's documentation elsewhere", "support/index.html", "</main>", '<a href="https://developer.apple.com/documentation/swift">x</a></main>', "not on the allowed list"),
     ("api: another Apple address", "developers/api/index.html", "</main>", '<a href="https://developer.apple.com/account">x</a></main>', "not on the allowed list"),
     ("api: llms.txt without a module", "llms.txt", "/developers/api/nopedevelop/)", "/developers/api/nopecore/)", "isn't listed with its page's own title"),

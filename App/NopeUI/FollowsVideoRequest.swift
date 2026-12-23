@@ -14,6 +14,18 @@ struct FollowsVideoRequest: ViewModifier {
     /// Closes what is open over the camera and wakes it.
     let showCamera: () -> Void
 
+    /// Creates the modifier.
+    ///
+    /// - Parameters:
+    ///   - video: The camera's video.
+    ///   - settings: The person's settings.
+    ///   - showCamera: Closes what is open over the camera and wakes it.
+    init(video: VideoModel, settings: NopeSettings, showCamera: @escaping () -> Void) {
+        self.video = video
+        self.settings = settings
+        self.showCamera = showCamera
+    }
+
     /// Whether the message about Photo Only is shown.
     @State private var saysPhotoOnly = false
 

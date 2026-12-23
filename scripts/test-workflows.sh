@@ -10,8 +10,7 @@
 #   - the word `secrets` (`secrets.X`, `secrets[...]`, `toJSON(secrets)`, `secrets: inherit`)
 #     only inside a job that runs in the `app-store` environment;
 #   - no download handed straight to a shell (`curl ... | sh`, `bash <(curl ...)`,
-#     `sh -c "$(curl ...)"`): a tool's installer is a pinned release checked before it runs, as in
-#     scripts/install-rustup.sh (issue #407).
+#     `sh -c "$(curl ...)"`): a tool's installer is a pinned release checked before it runs (issue #407).
 # A release workflow (one with a job in the `app-store` environment, or named testflight.yml or
 # store-page.yml) is also checked for:
 #   - `workflow_dispatch` as its only trigger: no pull_request, pull_request_target, push,
@@ -469,7 +468,7 @@ expect fail "a download as a shell's command" "$(download_case command 'sh -c "$
 expect fail "rustup's unpinned script" "$(download_case rustup 'curl https://sh.rustup.rs -o rustup.sh')"
 expect pass "a download piped into another program" "$(download_case jq 'curl https://example.com/list | jq .')"
 expect pass "a download into a file" "$(download_case file 'curl -o list.json https://example.com/list')"
-expect pass "a repository script that installs a checked release" "$(download_case script 'scripts/install-rustup.sh >> "$GITHUB_PATH"')"
+expect pass "a repository script that installs a checked release" "$(download_case script 'scripts/install-tool.sh >> "$GITHUB_PATH"')"
 printf 'steps:\n  # curl https://example.com/install | sh\n' | cat "$work/plain.yml" - >"$work/download-comment.yml"
 expect pass "a download into a shell in a comment" "$work/download-comment.yml"
 
@@ -736,12 +735,10 @@ touch "$repo/scripts/new-file.sh"
 dirty "a file git doesn't ignore is refused"
 if grep -q 'scripts/new-file.sh' "$work/out"; then pass "the refusal names the file"; else fail "the refusal names the file"; fi
 rm "$repo/scripts/new-file.sh"
-# What the testflight workflow writes into its checkout before the archive step (the library's
-# work folder and its unpacked copy), and Finder's file on a Mac, must be ignored by the
-# repository's own .gitignore, or archive-app.sh refuses the tree. A person's own git settings
-# are left out, so the result is the runner's.
-for made in c2pa-lib-work/C2PAC.xcframework.zip c2pa-lib-work/c2pa-rs/Cargo.lock build/c2pa-lib/C2PAC.xcframework/Info.plist \
-            build/nope.xcarchive/Info.plist .DS_Store docs/.DS_Store; do
+# What the testflight workflow writes into its checkout before the archive step, and Finder's
+# file on a Mac, must be ignored by the repository's own .gitignore, or archive-app.sh refuses
+# the tree. A person's own git settings are left out, so the result is the runner's.
+for made in build/nope.xcarchive/Info.plist .DS_Store docs/.DS_Store; do
   if GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -C "$here" -c core.excludesFile=/dev/null check-ignore -q "$made"; then
     pass ".gitignore ignores $made"
   else fail ".gitignore ignores $made"; fi

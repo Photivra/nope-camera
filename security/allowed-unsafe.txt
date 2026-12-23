@@ -14,17 +14,6 @@ Sources/NopeCapture/SystemLiveView.swift
 Sources/NopeCapture/SystemCaptureHardware.swift
 # Debug builds only (the camera probe): copies a preview frame's first plane, by its own size.
 App/NopeApp/DebugTools/CameraProbeHelpers.swift
-# The vendored C2PA Swift wrapper (Vendor/c2pa-swift, c2pa-swift v0.1.0): it passes buffers and
-# callbacks to the C2PA C library. Third-party code, kept as published apart from the removals
-# listed in Vendor/c2pa-swift/README.md; exercised by the NopeSigning tests.
-# Its certificate manager and its two signers only receive Security framework errors (Unmanaged<CFError>).
-Vendor/c2pa-swift/Sources/C2PA/Builder.swift
-Vendor/c2pa-swift/Sources/C2PA/C2PAContext.swift
-Vendor/c2pa-swift/Sources/C2PA/C2PASettings.swift
-Vendor/c2pa-swift/Sources/C2PA/CertificateManager.swift
-Vendor/c2pa-swift/Sources/C2PA/Helpers.swift
-Vendor/c2pa-swift/Sources/C2PA/KeychainSigner.swift
-Vendor/c2pa-swift/Sources/C2PA/Reader.swift
-Vendor/c2pa-swift/Sources/C2PA/SecureEnclaveSigner.swift
-Vendor/c2pa-swift/Sources/C2PA/Signer.swift
-Vendor/c2pa-swift/Sources/C2PA/Stream.swift
+# Copies one four-byte number, the timecode's frame number, into a new Core Media buffer made with that
+# number's own size (Tests/NopeCaptureTests/MovieMetadataMappingTests.swift).
+Sources/NopeCapture/MovieMetadataMapping.swift

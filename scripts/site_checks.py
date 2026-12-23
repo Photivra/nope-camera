@@ -51,8 +51,12 @@ ALLOWED_EXTERNAL = [
     re.compile(r"^https://www\.gnu\.org/licenses/gpl-3\.0\.html$"),
     re.compile(r"^mailto:hello@photivra\.com$"),
 ]
-# Apple's documentation, which the package's documentation comments cite; under /developers/api/ only.
-API_EXTERNAL = [re.compile(r"^https://developer\.apple\.com/documentation/[^?\s]+$")]
+# Under /developers/api/ only: Apple's documentation, which the package's documentation comments cite,
+# and the C2PA library's repository, which the guide to building a camera app names.
+API_EXTERNAL = [
+    re.compile(r"^https://developer\.apple\.com/documentation/[^?\s]+$"),
+    re.compile(r"^https://github\.com/Shackelford-Creative/c2pa-swift-offline$"),
+]
 PUBLIC = ["/", "/privacy/", "/support/", "/accessibility/"]  # and the manual's pages, read from manual/
 PREVIEW_MARK = "PREVIEW-NOT-FOR-PUBLISHING.txt"
 KB = 1024

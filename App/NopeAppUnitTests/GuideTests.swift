@@ -55,7 +55,7 @@ struct GuideTests {
         let page = GuidePage.pictureStyles
         #expect(
             String(localized: page.text(lenses: GuideLenses([])))
-                == "Add your own color looks as .cube files in Settings, then swipe left or right on the camera to change the style. Only the HEIF and JPEG copies are styled; the RAW is never changed.")
+                == "Add your own color looks as .cube files in Settings, then swipe left or right on the camera to change the style. A style changes the HEIF and JPEG copies. The RAW data is never changed. With Picture Style in RAW Files on, the RAW file holds the style as settings a RAW editor can apply or turn off.")
         #expect(GuideText.pictureStylesText.table == "Honesty")
         let link = page.link(offersHelp: false)
         #expect(link?.destination == .pictureStyles)

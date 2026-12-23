@@ -13,7 +13,7 @@ import os
 /// All of it exists only while a microphone is in the capture session. The sound is measured and
 /// played, never kept, and no name or identifier of a microphone is logged or written to a file.
 ///
-/// `@unchecked Sendable`: every mutable property is confined to the session `queue`; ``SoundTap``
+/// `@unchecked Sendable`: every mutable property is confined to the session `queue`; `SoundTap`
 /// has a queue of its own.
 final class SystemSound: @unchecked Sendable {
     /// The levels and the changes of the microphone and headphones.

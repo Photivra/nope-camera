@@ -136,7 +136,7 @@
 2 2 NopeAppUITests/testCopiesRowsAlignRightToLeft 46 52
 9 7 NopeAppUITests/testCopiesRowsAlignTheirMarks 210 209
 3 3 NopeAppUITests/testCopySizeInFileOptions 51 69
-8 2 NopeAppUITests/testCustomThemeWithEqualColorsKeepsTheThemeTilesReadable 22 26
+8 2 NopeAppUITests/testCustomThemeDrawsTheChosenColorsExactly 22 26
 9 2 NopeAppUITests/testDeclinedLocationStaysOffAndSaysHowToAllowIt 22 31
 6 5 NopeAppUITests/testDeletePresetAsksFirst 65 53
 5 - NopeAppUITests/testDeniedAndNoCameraStates 17 -
@@ -875,5 +875,8 @@
 2 6 NopeAppUITests/testRenamingAndDeletingASwipedStyle 40e 40e
 3 7 NopeAppUITests/testVideoRecordsAndReturnsToPhoto 120e 120e
 4 6 NopeAppUITests/testVideoRecordsToADrive 120e 120e
+9 3 NopeAppUITests/testVideoSettingsAtTheLargestTextSize 162e 162e
+1 1 NopeAppUITests/testVideoSettingsTextsGrowAtEveryTextSize 741e 741e
 8 5 NopeAppUITests/testTheIconsOfAStylesMenuHaveTheirWordsColors 48e 46e
+3 7 NopeAppUITests/testWithOnlyRAWASwipeChangesTheStyle 80e 80e
 3 7 NopeAppUITests/testWithOnlyRAWTheCameraHasNoStyles 80e 80e

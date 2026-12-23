@@ -13,9 +13,11 @@ struct TimeLapseWriterTests {
     }
 
     /// A camera frame at a time, in seconds.
-    static func frame(at seconds: Double) throws -> CMSampleBuffer {
+    static func frame(
+        at seconds: Double, width: Int = 64, height: Int = 64, format: OSType = kCVPixelFormatType_32BGRA
+    ) throws -> CMSampleBuffer {
         var pixels: CVPixelBuffer?
-        CVPixelBufferCreate(nil, 64, 64, kCVPixelFormatType_32BGRA, nil, &pixels)
+        CVPixelBufferCreate(nil, width, height, format, nil, &pixels)
         let buffer = try #require(pixels)
         let timing = CMSampleTimingInfo(
             duration: CMTime(value: 1, timescale: 30), presentationTimeStamp: CMTime(seconds: seconds, preferredTimescale: 600),
@@ -138,6 +140,48 @@ struct TimeLapseWriterTests {
         #expect(Self.writer(Self.newFile(), settings: [AVVideoCodecKey: "none", AVVideoWidthKey: 64, AVVideoHeightKey: 64]) == nil)
     }
 
+    /// Settings of another kind of media are refused before the file is started.
+    @Test func settingsThatAreNoPicturesAreRefused() {
+        #expect(Self.writer(Self.newFile(), settings: [AVFormatIDKey: kAudioFormatMPEG4AAC]) == nil)
+    }
+
+    /// While the encoder isn't ready a due frame is left out, and a later one takes its place.
+    @Test func aFrameTheEncoderIsNotReadyForIsSkipped() async throws {
+        let url = Self.newFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let settings: [String: Any] = [AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoWidthKey: 3840, AVVideoHeightKey: 2160]
+        let writer = try #require(Self.writer(url, settings: settings))
+        var written = 0
+        var last = TimeLapseWriter.Step.written
+        while last == .written, written < 300 {
+            last = writer.append(try Self.frame(at: Double(written) * 2, width: 3840, height: 2160))
+            if last == .written { written += 1 }
+        }
+        #expect(last == .skipped)
+        #expect(try await Self.append(Double(written) * 2 + 1, to: writer) == .written)
+        _ = try await Self.finish(writer).get()
+        #expect(try await Self.times(url, rate: 25).count == written + 1)
+    }
+
+    /// A frame the encoder can't read ends the recording without a file.
+    @Test func aFrameTheEncoderCannotReadIsNoRecording() async throws {
+        let url = Self.newFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let writer = try #require(Self.writer(url))
+        #expect(try await Self.append(0, to: writer) == .written)
+        _ = writer.append(try Self.frame(at: 2, format: kCVPixelFormatType_16Gray))
+        #expect(await Self.finish(writer) == .failure(.recordingFailed))
+    }
+
+    /// A file that was deleted while it was written is not reported as a recording.
+    @Test func aFileThatIsGoneIsNoRecording() async throws {
+        let url = Self.newFile()
+        let writer = try #require(Self.writer(url))
+        #expect(try await Self.append(0, to: writer) == .written)
+        try FileManager.default.removeItem(at: url)
+        #expect(await Self.finish(writer) == .failure(.recordingFailed))
+    }
+
     @Test func onlyAFullDiskIsCalledSo() {
         let full = NSError(domain: AVFoundationErrorDomain, code: AVError.Code.diskFull.rawValue)
         #expect(TimeLapseWriter.error(for: full) == .storageFull)
@@ -182,6 +226,20 @@ struct TimeLapseWriterTests {
         #expect(try await SystemMovieRewriterTests.samples(copy) == [all[0], all[2], all[5]])
     }
 
+    /// A recording longer than the writer takes at once is copied whole.
+    @Test func aLongRecordingIsCopiedWhole() async throws {
+        let (url, copy) = (Self.newFile(), Self.newFile())
+        defer { for file in [url, copy] { try? FileManager.default.removeItem(at: file) } }
+        let writer = try #require(Self.writer(url, interval: nil))
+        for index in 0..<600 { #expect(try await Self.append(Double(index), to: writer) == .written) }
+        _ = try await Self.finish(writer).get()
+        try await SystemMovieRewriterTests.rewriter.rewrite(
+            url, to: copy,
+            as: MovieRewrite(
+                keptKeys: [], items: [], timecode: MovieTimecode(frameNumber: 0, frameRate: 25), selection: nil))
+        #expect(try await SystemMovieRewriterTests.samples(copy) == SystemMovieRewriterTests.samples(url))
+    }
+
     /// A frame the recording doesn't have: no copy, rather than one without it.
     @Test func aMissingFrameIsNoCopy() async throws {
         let url = try await SystemMovieRewriterTests.movie([])
@@ -206,8 +264,8 @@ struct TimeLapseWriterTests {
             source.isEmpty ? nil : source.removeFirst()
         }
         #expect(!selector.isComplete)
-        #expect(selector.next()?.presentationTimeStamp.seconds == 0)
+        #expect(try selector.next()?.presentationTimeStamp.seconds == 0)
         #expect(selector.isComplete && source.isEmpty)
-        #expect(selector.next() == nil)
+        #expect(try selector.next() == nil)
     }
 }

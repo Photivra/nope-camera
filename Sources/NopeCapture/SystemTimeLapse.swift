@@ -12,8 +12,8 @@ import AVFoundation
 /// `AVCaptureMovieFileOutput` writes every frame, so it can't record one. The output gives the
 /// camera's frames in the camera's own pixel format, so nothing converts them before the encoder.
 ///
-/// `@unchecked Sendable`: the output is used only on the session queue, and ``recording`` only on
-/// ``queue``, the one the frames arrive on.
+/// `@unchecked Sendable`: the output is used only on the session queue, and `recording` only on
+/// `queue`, the one the frames arrive on.
 final class SystemTimeLapse: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
     /// One time-lapse in progress.
     private struct Recording {

@@ -161,6 +161,18 @@ struct PictureStyleLibraryTests {
         #expect(library.room == 22)
     }
 
+    /// A file name with nothing readable in it and no usable title still gives the style a
+    /// name: the store drops a style without one at the next launch.
+    @Test func importNamesAStyleWhoseFileNameAndTitleHoldNothingReadable() {
+        var library = PictureStyleLibrary(capacity: 25)
+        let ids = IDSequence()
+        let result = library.importFiles(
+            [cube(" .cube"), cube("\u{200B}.cube", header: ["TITLE \"\u{200B}\""])], newID: ids.make)
+        #expect(result == .finished([.added(id(1)), .added(id(2))]))
+        #expect(library.styles.map(\.name) == ["Style", "Style"])
+        #expect(library.styles.allSatisfy { PictureStyleName.cleaned($0.name) == $0.name })
+    }
+
     @Test func importExpandsAOneDimensionalFile() {
         var library = PictureStyleLibrary(capacity: 25)
         let file = PictureStyleFile(fileName: "Curve.cube", data: CubeText.data(CubeText.oneDimensional(size: 4)))

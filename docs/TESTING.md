@@ -41,9 +41,7 @@ Run it when the Mac is otherwise idle: the UI tests are sensitive to load.
 The devices and any iPad skip are read from `build.yml`, so a change there reaches the script.
 `scripts/test-run-all-tests.sh`, in `repo-checks`, fails when a job of `build.yml`,
 `repo-checks.yml` or `pages.yml` has no step in the script and no stated reason why not, or a step
-stands for no job. The jobs with no step: `c2pa-lib`, which builds the C2PA library from source
-(or reuses it when its inputs are unchanged) and checks it for networking code, run by hand when
-a change touches the library ("The C2PA library and the networking check"); `release-checks`,
+stands for no job. The jobs with no step: `release-checks`,
 the Release builds checked for networking code, Debug-only tools and the notices, run by hand
 before a release (docs/SECURITY_AUDIT.md); `scope`, which decides which jobs a
 change needs and isn't a test; the site's dependency review, which
@@ -55,9 +53,8 @@ passed; a skipped step is listed as skipped. Its logs, result bundles and builds
 `build/run-all-tests` (`NOPE_RUN_ALL_DIR` sets another directory), and `--from` and `--only`
 reuse the build of an earlier `ui-build` there. It runs in the working tree and posts nothing to
 GitHub. Where it differs from CI, on purpose: there is no second run after an infrastructure
-failure (each UI test runs once, with no retry, here and on CI alike); the runner's wait for a runtime remount is off; and the
-builds use the published C2PA library that `Package.swift` pins by checksum (the `c2pa-lib` job
-checks that it is the one built from source).
+failure (each UI test runs once, with no retry, here and on CI alike); the runner's wait for a runtime remount is off. Here as on CI the builds use
+the published C2PA library (c2pa-swift-offline) that `Package.swift` pins by checksum.
 
 How long a full run takes: not measured yet. The time of the first full run on the maintainer's
 Mac is recorded here.
@@ -137,7 +134,6 @@ scripts/test-run-all-tests.sh   # scripts/run-all-tests.sh has a step for every 
 scripts/test-workflows.sh   # the release workflows' rules, and the archive, source commit and upload scripts
 scripts/test-check-store.sh && scripts/check-store.sh   # the store page check
 scripts/test-check-honesty-review.sh && scripts/check-honesty-review.sh   # the strings that wait for the Honesty review; --list names them, and a release fails while one waits
-scripts/test-install-rustup.sh   # the pinned rustup installer runs only when it matches its checksum
 scripts/test-check-archive.sh   # the archive check, the source commit in every bundle included
 scripts/test-check-no-networking.sh   # macOS with Xcode only: the networking check on small dylibs, an empty one included
 scripts/test-check-manual.sh && scripts/check-manual.sh   # the user manual ("The manual" below)
@@ -1749,7 +1745,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `-NopeSimulatedHandOff <behavior>` | Runs the Lock Screen camera's settings hand-off in a UI test, with a simulated result: `succeeds`, `fails`, `failsOnce`, `tooLarge`, `differs`, `empty`, `damaged`, `noCopy`, `tooLargeNoCopy` or `slow` (issue #134; `SimulatedHandOff.swift`; `LockScreenCopyUITests.swift`). Nothing reaches the real Lock Screen camera. The card is the first group of the Settings list and scrolls with it (issue #221); `testLockScreenCopyNoticeAtTheLargestTextSize` allows the card up to the whole window's height in landscape, not half: its stacked actions and one touch target of words are taller than half the page, and the card scrolls with the list, which is weaker than design 3.5's rule of half the page |
 | `-NopeSimulatedDriveChange` | Sets the camera's drive mode to Single each time the UI test posts `com.photivra.nope.debug.simulatedDriveChange` with `notify_post`, as Siri, Shortcuts or a preset would, while a sheet covers the camera (issue #225; `SimulatedDriveChange.swift`; `ModeOptionsUITests.swift`, `testOptionsSheetsCloseWhenTheModeChangesElsewhere`) |
 | `-NopeSimulatedMailOpen <answers>` | Send Feedback's link (issue #144; `SimulatedMailOpen.swift`; `FeedbackUITests.swift`): a comma-separated list of `fail` and `open`, one per tap, the last repeated. `fail` reports that the link didn't open; `open` reports that it opened and opens nothing |
-| `-NopeSimulatedPictureStyles <names>` | Starts with a picture style for each name in a comma-separated list, each with a table that changes no color (issue #362; `SimulatedPictureStyles.swift`; `testRenamingAndDeletingASwipedStyle`, `testWithOnlyRAWTheCameraHasNoStyles`). Without it the library is empty |
+| `-NopeSimulatedPictureStyles <names>` | Starts with a picture style for each name in a comma-separated list, each with a table that changes no color (issue #362; `SimulatedPictureStyles.swift`; `testRenamingAndDeletingASwipedStyle`, `testWithOnlyRAWTheCameraHasNoStyles`, `testWithOnlyRAWASwipeChangesTheStyle`). Without it the library is empty |
 | `-NopeSimulatedPhotosOpen <answers>` | The same for opening Photos (`SimulatedPhotosOpen.swift`; `PhotoDetailsPhotosNotOpenedUITests.swift`): `fail` reports that Photos didn't open |
 | `-NopeSimulatedKeepSettings` | Keeps the UI test settings store as the previous launch left it instead of emptying it (`SimulatedCameraLaunch.swift`), so a test can relaunch and check what the app remembered: `testTimerAndBurstAreRememberedAfterARelaunch` (issue #265) |
 | `-NopeSimulatedLastPhotoInstall new\|update` | Runs the first-launch choice of Last Photo Opens on the emptied UI test store (`SimulatedCameraLaunch.swift`; `LastPhotoOpensUITests.swift`): `new` gives Photos, `update` puts 1.0.0's marker in first and gives Viewer. Without it the store holds Viewer, so the tests that open the viewer from Last Photo keep doing so (issue #263) |
@@ -3485,7 +3481,9 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › When Sharing | Without Optional Details chosen | default | left to right | Night Mode | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testWhenSharingInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Settings › When Sharing | Without Optional Details chosen | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testWhenSharingInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Settings › When Sharing | Without Optional Details chosen | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testWhenSharingInNightModeAtTheLargestTextSizeAndRightToLeft` |
-| Settings › Video | the page | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
+| Settings › Video | the page | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
+| Settings › Video | the page | largest | left to right | light | both | all | `NopeAppUITests/testVideoSettingsAtTheLargestTextSize` |
+| Settings › Video | the Resolution, Frame Rate, Timecode and Sound rows, each in view | largest | left to right | light | both | all | `NopeAppUITests/testVideoSettingsAtTheLargestTextSize` |
 | Settings › Video | the format choices | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Settings › Video › Record To | a drive chosen | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
 | Share a Copy | neither option chosen, Continue unavailable | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
@@ -3629,8 +3627,8 @@ runners at all ("Which changes run which jobs", below). Jobs:
 | `ui-tests-watch` | Passes when every watch shard passed, on its runner or on a second one, when the scope said the change doesn't need them, or else with a valid proof from the owner's Mac (below); a required status check |
 | `docs-run` | `scripts/check-docs.sh` |
 | `docs` | Passes when `docs-run` passed, or when the scope said the change doesn't need it; a required status check |
-| `package-consumer` | `Tools/PackageConsumer` built for a generic iOS device (`xcodebuild build -scheme PackageConsumer` in that folder), against the C2PA library from `c2pa-lib`: an outside project with plain imports of the six products, which fails to build when the stable tier loses something it uses (`docs/PACKAGE.md`; issue #202). No Simulator. Not a required check yet |
-| `example-app` | `Examples/ExampleCamera` built for a generic iOS device against the C2PA library from `c2pa-lib`, then `scripts/check-brand.sh --products` on the built `ExampleCamera.app`: no "Photivra" or "Nope Camera" in any file of the product (issue #206). No Simulator. Not a required check yet; its brand step fails until #380 (below) |
+| `package-consumer` | `Tools/PackageConsumer` built for a generic iOS device (`xcodebuild build -scheme PackageConsumer` in that folder), against the published C2PA library: an outside project with plain imports of the six products, which fails to build when the stable tier loses something it uses (`docs/PACKAGE.md`; issue #202). No Simulator. Not a required check yet |
+| `example-app` | `Examples/ExampleCamera` built for a generic iOS device against the published C2PA library, then `scripts/check-brand.sh --products` on the built `ExampleCamera.app`: no "Photivra" or "Nope Camera" in any file of the product (issue #206). No Simulator. Not a required check yet |
 
 `.github/workflows/repo-checks.yml` (`repo-checks`) runs the quick checks above on every pull
 request and push to `main`, whatever the scope.
@@ -3646,16 +3644,6 @@ job needs them, so neither can fail a required check. Making them required is th
 step in the 1.2.0 release pull request (`docs/plans/1.2.0-developer-base.md`, section 7); the
 ruleset then lists them by these names. `scripts/test-workflows.sh` checks that no reporting job
 needs them until then.
-
-**The example app's brand step fails until #380.** `check-brand.sh --products` finds one file in
-the built app: `Frameworks/C2PAC.framework/Info.plist`, whose `CFBundleIdentifier` is
-`com.photivra.nope.C2PAC`. `scripts/build-c2pa-lib.sh` sets it, and the published library and the
-one `c2pa-lib` builds both carry it, so every app built on the package ships it. The check makes
-no exception for it: an exception would let the job pass while the product still names Photivra,
-which is what acceptance check 2 of the plan rules out, and it would keep passing if #380 slipped
-from the release. The check lists every file that names Photivra, so any other finding shows
-beside this one in the step's log. Issue #380 (with group C2, #315) gives the library a neutral identifier, a new
-release asset and checksum; the step passes from then on, with no change here.
 
 Four steps added after the last `build` run on GitHub were run locally first, on 2026-11-22 on
 `int-1.0.0` with the final review's fixes: the Release build's `strings` check for Debug-only
@@ -3726,7 +3714,7 @@ code block, at most 200) and the reason for the result.
 
 | Group | Paths | Run |
 |---|---|---|
-| app | `Sources/`, `App/`, `Tests/`, `Tools/`, `Examples/` (with its Markdown files), `Vendor/`, `c2pa-lib/`, `Config/`, `security/`, `Package.swift`, `Package.resolved`, any `*.xcodeproj`, `*.xcstrings`, `*.xcassets` or `*.docc`, `docs/api/`, and the files the unit tests read: `LICENSE`, `NOTICE`, `docs/design/tokens.md`, `manual/` | full |
+| app | `Sources/`, `App/`, `Tests/`, `Tools/`, `Examples/` (with its Markdown files), `Vendor/`, `Config/`, `security/`, `Package.swift`, `Package.resolved`, any `*.xcodeproj`, `*.xcstrings`, `*.xcassets` or `*.docc`, `docs/api/`, and the files the unit tests read: `LICENSE`, `NOTICE`, `docs/design/tokens.md`, `manual/` | full |
 | ci | `.github/`, `scripts/` (except the site and store scripts below) | full |
 | docs | the rest of `docs/`, any other `*.md`, `llms.txt` | light |
 | store | `store/`, `scripts/check-store.sh` and `scripts/test-check-store.sh` (the repository checks run them on every pull request) | light |
@@ -3747,7 +3735,7 @@ and report: `unit-tests`, `docs`, `ui-tests`, `ui-tests-ipad` and `ui-tests-watc
 run `scripts/ci-required.sh`, which writes one line in the job summary, "Ran and passed" or "Not
 needed for this change: only documents, store text or the site changed". A work job that failed
 or was canceled always fails its check, and so does work that was skipped on a full run (for
-example after `c2pa-lib` failed). The three UI checks still accept a proof from the owner's Mac
+example after `scope` failed). The three UI checks still accept a proof from the owner's Mac
 when their shards didn't pass (below). The DocC build follows the same rule: documents alone
 can't change its result, and a change to Swift sources, a `.docc` catalog or `docs/api/` is a
 full run. The workflow has no `paths` filter, because a workflow that doesn't run leaves its
@@ -3790,7 +3778,6 @@ of the app read the app's sources; those builds are now `release-checks`, beside
 | Job | Reads | Time |
 |---|---|---|
 | `scope` | the changed paths, the Mac proof status, the previous head's run | under 1 minute |
-| `c2pa-lib` | `c2pa-lib/`, its build and licence scripts (the cache key) | about 1 to 2 minutes reused (estimate after the split), 37 built |
 | `release-checks` | the app, the package, `Tools/NopeSigningLinkCheck`, `Config/`, `Vendor/` | about 15 (the moved steps took 14.5 in run 49658178288) |
 | `unit-tests-run` | `Sources/`, `Tests/`, the package, `Vendor/`, `Tools/StorePage`, the coverage scripts | 20 to 23 |
 | `ui-build` | the app, the package, `Config/`, `Vendor/` | 7 to 8 |
@@ -3831,8 +3818,8 @@ macOS jobs:
   runner still builds, launches and saves;
 - `ui-tests` fails unless the smoke tests passed (`scripts/ui-smoke-tests.sh require`; a light
   run of documents, store text or the site needs none), and the three UI checks pass on the proof;
-- everything else runs as usual: `repo-checks`, the unit tests with coverage, `docs`, the
-  `c2pa-lib` build from source, `release-checks`, `ui-build` and `file-compat`.
+- everything else runs as usual: `repo-checks`, the unit tests with coverage, `docs`,
+  `release-checks`, `ui-build` and `file-compat`.
 
 On the push to `main` after a squash merge, the probe looks up the merged pull request's head and
 uses its proof when the content key still matches, so the merge doesn't run the shards again.
@@ -4013,9 +4000,8 @@ script alone during a build or the watch tests takes effect when that command en
 
 Two differences from the GitHub shards:
 
-- The proof builds against the published C2PA library that `Package.swift` pins by checksum,
-  not one built from source; the `c2pa-lib` job checks that the two are the same, and the
-  `release-checks` job, which `unit-tests` needs, builds against the published one.
+- The proof, like every CI job, builds against the published C2PA library that `Package.swift`
+  pins by checksum (c2pa-swift-offline's CI checks that it equals its build from source).
 - The check can't tell why the GitHub shards didn't pass: a valid proof stands in whether they
   failed on the runner or on a test. Before making a proof, read the failed shards' summaries
   (each says whether it was a test failure or an infrastructure failure); when a shard reports a
@@ -4750,6 +4736,32 @@ Simulator (Xcode 27.3), where the page number measured 38 × 18 points. The audi
 on a Dynamic Type finding on it (`measuredDynamicTypeIdentifiers`), and
 `testGuidePageNumberGrowsAtEveryTextSize` measures it instead, on iPhone and iPad: it is larger at
 every one of the nine text sizes than at the size before.
+
+#### The Video page's text size
+
+At the default text size the audit reported texts of Settings › Video as "Dynamic Type font sizes
+are partially unsupported" (iPhone 18 Pro Simulator, iOS 27.2, Xcode 27.3): Resolution, 4K, Frame
+Rate, 30 fps, Timecode, Time of Day and the explanation under it, Sound and the explanation under
+it. It named nine in one run that listed every finding. The cause wasn't found. By the
+maintainer's decision of 2026-12-23 the Dynamic Type check alone is left out of this page's audit
+at the default size, in `testVideoRecordsAndReturnsToPhoto`, on two conditions, each kept by a test:
+
+- `testVideoSettingsTextsGrowAtEveryTextSize` measures the nine texts at each of the nine text
+  sizes: each is larger than at the size before, and inside its row. Their heights in points, from
+  the default size (Large) to AccessibilityXXXL:
+
+  | Text | L | XL | XXL | XXXL | AX M | AX L | AX XL | AX XXL | AX XXXL |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | the seven titles and values | 20.3 | 23 | 25.3 | 27.7 | 33.7 | 39.7 | 48 | 56.3 | 63.3 |
+  | the Timecode explanation | 51.7 | 58 | 64.3 | 95 | 114.7 | 164.3 | 239.7 | 321.7 | 416.7 |
+  | the Sound explanation | 33.7 | 58 | 64.3 | 71 | 85.7 | 98.3 | 159.7 | 183.7 | 312.7 |
+
+- `testVideoSettingsAtTheLargestTextSize` audits the page in full at the largest text size, where
+  it opens and with each row that holds one of the nine texts in view.
+
+With the Frame Rate and Timecode rows in view, the first audit at the largest size reported
+"Dynamic Type font sizes are unsupported" with no element; the second didn't, so the test passes
+under the rule above. If either test fails, the exception is withdrawn.
 
 #### Help pages in the iPad sheet
 
@@ -6610,6 +6622,34 @@ upright, and the burst rate drops by less than a tenth. **Fail:** fixed, or the 
 If Finder ignores the preview, there is no preview in 1.1.0. If only Files or only Finder shows
 it, the Photo Details footer, the Honesty entry and `docs/PRIVACY.md` say only what was seen.
 
+### A picture style inside a RAW file on a device (issue #362)
+
+Not done yet. The unit tests cover the packet, its place in the file and the read-back
+(`DNGLookSettingsTests`, `DNGLookLayoutTests`, `DNGLookSaveTests`); one package-made DNG was rendered
+in a RAW editor on a Mac (`docs/research/dng-look-settings.md`). On a device, with a style in use,
+Picture Style in RAW Files on and Tone Curve with Styles off, take: RAW alone; RAW and HEIF; a burst; a signed RAW; and a control
+with no style. Then turn Picture Style in RAW Files off and take RAW and HEIF, and RAW alone, with
+the style still chosen. Export the originals from Photos.
+
+1. Each RAW is saved, and What's in This Photo says under Files that the RAW file holds the style.
+   The control says nothing about a style.
+2. `exiftool -a -G1 -u` lists, beside the allowlist of `docs/PRIVACY.md`, only `XMLPacket` and the
+   packet's `XMP-crs` properties, whose look is named "Picture Style". The control has neither. With
+   Picture Style Name on, the look has the style's name.
+3. Photos on the iPhone and the Mac opens each file and shows it without the style.
+4. A RAW editor that reads Adobe settings, on the Mac and on the iPhone from Photos, opens the file
+   with the style applied, close to the app's HEIF copy, and the look can be turned off. Note the
+   editor and its version.
+5. The signed file is valid in `c2patool`, its description ends "The file also holds a picture style
+   the person chose, as settings a RAW editor can apply. The RAW data is unchanged.", and
+   `dng_validate` reports no error. With Picture Style Name on, the action's `name` parameter is the
+   style's name; with it off there is none. A signed control ends with "as the device allows."
+6. The copy shared without optional details holds no `XMLPacket`.
+7. The burst rate with a style drops by less than a tenth against the control.
+8. With the switch off, the RAW files have no `XMLPacket`, What's in This Photo and the signature say
+   nothing of a style in them, and a RAW editor opens them unstyled; the HEIF copy has the style.
+   With RAW alone the camera names no style, a swipe does nothing, and Picture Styles says why.
+
 ### Processing disclosure and new defaults on a device (issue #80)
 
 The defaults, Factory Defaults and preset decoding are unit-tested (`NopeSettingsTests`,
@@ -7551,17 +7591,16 @@ hand, on an iPhone and an iPad, and that it never sets off the Home gesture.
 
 ## The C2PA library and the networking check
 
-`NopeSigning` links the C2PA library built from source with every network feature off
-(`c2pa-lib/README.md`). SwiftPM downloads the published, checksummed build. To build it yourself
-and test against your build, which is what CI does on every pull request:
+`NopeSigning` links the C2PA library built from source with every network feature off. It comes
+from its own repository,
+[c2pa-swift-offline](https://github.com/Shackelford-Creative/c2pa-swift-offline) (issue #401), as a
+Swift package: SwiftPM downloads its published, checksummed build. That repository's CI builds the
+library from source, checks its licences, that the build equals the published checksum, and that
+the library and an iOS binary linking its wrapper hold no networking code; its
+`docs/BUILDING.md` shows how to build it yourself. Here:
 
 ```sh
-scripts/build-c2pa-lib.sh build/c2pa-lib-work      # needs rustup; prints the checksum
-mkdir -p build/c2pa-lib && (cd build/c2pa-lib && unzip -q ../c2pa-lib-work/C2PAC.xcframework.zip)
-export NOPE_C2PA_LIB_FROM_SOURCE=1                  # then run any xcodebuild command below
-scripts/check-c2pa-lib-licenses.sh build/c2pa-lib-work
 scripts/test-check-no-networking.sh
-scripts/check-no-networking.sh --allow-rust-std build/c2pa-lib/C2PAC.xcframework
 ```
 
 CI's `release-checks` job builds `Tools/NopeSigningLinkCheck` and the app in Release for a device

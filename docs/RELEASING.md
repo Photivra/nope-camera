@@ -252,7 +252,7 @@ workflow sets the build number by itself, so with it step 3 is only a check that
    Connect refuses an export when a framework's `MinimumOSVersion` differs from the app's: the
    1.0.0 archive's `C2PAC.framework` said 15.0 and the app 26.0, and the value was set by hand
    in that archive. Never edit an archive by hand to pass this check; rebuild the library
-   instead (`c2pa-lib/README.md`, "Publishing").
+   instead (c2pa-swift-offline's `docs/BUILDING.md` and `docs/RELEASING.md`).
 
    **The C2PA framework's dSYM.** The `C2PAC.framework` Xcode embeds holds no code: the C2PA
    library is a static library linked into the app, and the embedded framework's binary is an
@@ -321,7 +321,7 @@ set it above the newest uploaded build, which App Store Connect lists under Test
      the `.p8` file, including its BEGIN and END lines) and `ASC_TEAM_ID` (your team ID, from the
      developer account's Membership page). Nothing in the repository holds any of these.
 3. **The first run (R13 in the 1.1.0 plan; device check 26).** Not before issue #165 has landed:
-   until the C2PA library is rebuilt with a 26.0 minimum, published as a new `c2pa-lib` release
+   until the C2PA library is rebuilt with a 26.0 minimum, published as a new C2PA library release
    and pinned in `Package.swift`, the archive's `C2PAC.framework` says 15.0, so
    `scripts/check-archive.sh` fails the archive job and nothing reaches the upload. The
    check stays as it is; the library is what changes. In order: steps 1 and 2 above, #165 merged
@@ -335,7 +335,7 @@ set it above the newest uploaded build, which App Store Connect lists under Test
 **If a run fails.** The archive job's logs show the build and the checks; nothing was uploaded.
 "archive: the tree has uncommitted changes" means a step before the archive left a file in the
 checkout that git doesn't ignore; the lines after the message name it. The fix is a line
-in `.gitignore` (as for `c2pa-lib-work/`), in a pull request, never a weaker check. The upload job
+in `.gitignore` (as for `build/`), in a pull request, never a weaker check. The upload job
 checks the archive again with the `scripts/check-archive.sh` of `main`: once `main` has issue
 #203, an archive of a branch or tag from before it (one whose bundles record no commit) is
 refused there, so an older version is built from a branch that has the change.
@@ -395,7 +395,7 @@ branch, for someone coming from 1.1.0. Before pasting, check each line against t
 take out any line whose check fails.
 
 ```text
-• Picture Styles: import your own .cube color looks for the HEIF and JPEG copies, and swipe on the camera to change them. The app comes with none, and the RAW is never changed.
+• Picture Styles: import your own .cube color looks for the HEIF and JPEG copies, and swipe on the camera to change them. The RAW data is never changed. With Picture Style in RAW Files on, the RAW file keeps the style as settings for RAW editors. The app comes with none.
 • HEIF and JPEG copies now have no tone curve, so they look flatter and are ready for editing. The Look setting is gone.
 • HEIF and JPEG copies are always saved at maximum quality, so they can be larger than before.
 • Move the histogram, the false-color legend and the camera readout: drag one where you want it. Presets save the places.

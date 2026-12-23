@@ -52,8 +52,9 @@ jobs:
         run: scripts/check-launch-screen.sh
       - name: Test the release check of the App Store ID (the check itself runs before a release)
         run: scripts/test-check-app-store-id.sh
-      - name: Test the UI test shard check
-        run: scripts/test-ui-test-shards.sh
+      # Side by side: the shard check's tests take a minute, and the job may take five.
+      - name: Test the UI test shard check, and beside it the archive check
+        run: scripts/test-check-archive.sh & archive=$!; scripts/test-ui-test-shards.sh && wait "$archive"
       - name: Test that scripts/run-all-tests.sh runs every job CI runs
         run: scripts/test-run-all-tests.sh
       - name: Test the owner's Mac proof scripts (content key, proof check, dry run)
@@ -92,7 +93,3 @@ jobs:
         run: scripts/test-check-store.sh && scripts/check-store.sh
       - name: Strings that wait for the Honesty review (issue #404)
         run: scripts/test-check-honesty-review.sh && scripts/check-honesty-review.sh
-      - name: Test the pinned rustup installer (issue #407)
-        run: scripts/test-install-rustup.sh
-      - name: Test the archive check
-        run: scripts/test-check-archive.sh

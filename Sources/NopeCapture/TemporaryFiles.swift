@@ -7,7 +7,7 @@ import os
 /// Stability: stable since 1.2.
 ///
 /// Privacy (AGENTS.md, "Photos never linger"): every temporary file the app writes goes in one of
-/// three folders of its own inside the temporary directory, so nothing else needs to know where
+/// four folders of its own inside the temporary directory, so nothing else needs to know where
 /// such files are, and the folders can be emptied without touching anything the system keeps
 /// there:
 ///
@@ -15,6 +15,7 @@ import os
 ///   (``ResourceStaging``).
 /// - ``Folder/share``: the copies a share hands to the share sheet (issue #132).
 /// - ``Folder/recording``: the movie being recorded (issue #22).
+/// - ``Folder/recordingWhileLocked``: the same, where its save may end while the device is locked.
 ///
 /// A file is ``reserve(in:pathExtension:)``d before it is written and ``release(_:)``d when it is
 /// done with, which deletes it. ``sweep()`` runs once at launch, in the app and in the Lock Screen

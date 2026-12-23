@@ -80,9 +80,10 @@ marked `@_spi(NopeInternals)`; you can reach them only by writing
 to them ([PACKAGE.md](PACKAGE.md), "Three tiers"). The example app and Photivra Nope Camera itself
 use none of them.
 
-**One part comes as a binary.** The C2PA library, `C2PAC`, is downloaded from a release asset of
-this repository (its address and checksum are in `Package.swift`). A project that builds on the
-package needs that asset to stay published, or builds its own with `scripts/build-c2pa-lib.sh`.
+**One part comes as a binary.** The C2PA library, `C2PAC`, comes from
+[c2pa-swift-offline](https://github.com/Shackelford-Creative/c2pa-swift-offline), a Swift package
+that SwiftPM downloads as a release asset and checks against the checksum its own `Package.swift`
+pins. Its `docs/BUILDING.md` shows how to build the same file yourself.
 
 ## Give your app its names and configuration
 
@@ -175,6 +176,7 @@ them. Each file's comments say what it controls and what another app may change.
 | `ViewfinderConfig.swift` | The viewfinder's color while it has no picture, and how often the level reads motion. They are arguments of `Viewfinder`, `ViewfinderPlaceholder` and `MotionGravitySource`, not fields of `NopeConfiguration` | Any values |
 | `NormalContrastConfig.swift` | The tables that show Log video with normal contrast on the viewfinder, built in code from Apple's published curve and primaries | A table of your own, or none |
 | `RedViewfinderConfig.swift` | Red Viewfinder's color table for Night Mode, a `ColorLookupTable` built in code. Its brightness cap and shadow lift are placeholders until a device check sets them | A table of your own, or none |
+| `PictureStylesConfig.swift` | The library's size, the color space a style is applied in, and how a style is written into the DNG as develop settings (`DNGLookOptions`: a base curve for this app's development, a group name and a generic name) | Any of these values. Pass no `DNGLookOptions` to `PhotoSaver` to write no style into a DNG; the base curve fits a development with no tone curve, so measure your own or pass `nil` |
 | `NopeConfiguration+App.swift` | `NopeConfiguration.app`, put together from the files above | Nothing, unless you add or remove a file |
 
 Three things to know when you change this folder:

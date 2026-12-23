@@ -193,6 +193,16 @@ public struct VideoChoices: Equatable, Sendable {
         /// Whether it can be recorded only to an external drive, and none is connected. An
         /// interface shows it dimmed, with the reason (decision V35).
         public let needsDrive: Bool
+
+        /// Creates a choice.
+        ///
+        /// - Parameters:
+        ///   - format: The format.
+        ///   - needsDrive: Whether it needs an external drive and none is connected.
+        init(format: VideoFormat, needsDrive: Bool) {
+            self.format = format
+            self.needsDrive = needsDrive
+        }
     }
 
     /// The formats, the least processed first.

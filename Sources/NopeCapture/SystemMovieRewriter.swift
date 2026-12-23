@@ -10,7 +10,7 @@ import os
 ///
 /// Privacy rules it serves (AGENTS.md): metadata is removed through system APIs, never by editing
 /// bytes, and the new file is made from what is allowed. Whether it worked is not decided here: the
-/// caller reads the copy back (``RecordingSaver``).
+/// caller reads the copy back (`RecordingSaver`).
 ///
 /// The copy is a new file beside the recording, on the device or on an external drive, so while it is
 /// made the recording takes twice its room there.
@@ -110,7 +110,7 @@ public struct SystemMovieRewriter: MovieRewriting {
                 input.mediaTimeScale = CMTimeScale(selection.playbackRate)
                 let selector = FrameSelector(selection) { output.copyNextSampleBuffer() }
                 selectors.append(selector)
-                copies.append(TrackCopy(to: input, next: selector.next))
+                copies.append(TrackCopy(to: input) { try? selector.next() })
             } else {
                 copies.append(TrackCopy(to: input) { output.copyNextSampleBuffer() })
             }

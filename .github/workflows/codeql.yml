@@ -14,10 +14,8 @@ name: codeql
 #
 # The build is build.yml's Release build of the app, its extensions and the Apple Watch app for a
 # device (the release-checks job's "No networking code in the app" step), traced by CodeQL in its manual
-# build mode. The C2PA library is reused as testflight.yml reuses it: from build.yml's cache when
-# its inputs are unchanged, otherwise built from source, and in both cases checked against the
-# checksum Package.swift pins. It is unpacked before CodeQL starts, so only the app's Swift build
-# is traced.
+# build mode. The C2PA library is a binary that SwiftPM fetches from c2pa-swift-offline by the
+# checksum Package.swift pins, so only Swift code is traced.
 
 on:
   workflow_dispatch:
@@ -43,33 +41,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Reuse the library when its inputs are unchanged
-        id: cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: c2pa-lib-work/C2PAC.xcframework.zip
-          key: c2pa-lib-${{ hashFiles('c2pa-lib/**', 'scripts/build-c2pa-lib.sh', 'scripts/check-c2pa-lib-licenses.sh', 'scripts/third_party_notices.py', 'App/NopeUIResources/C2PA-LIBRARY-LICENSES.txt') }}
-      - name: Install rustup (a pinned release, checked; toolchain pinned in c2pa-lib/rust-toolchain.toml)
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: scripts/install-rustup.sh >> "$GITHUB_PATH"
-      - name: Build C2PAC.xcframework from c2pa-rs source, network features off
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: scripts/build-c2pa-lib.sh c2pa-lib-work
-      - name: Checksum matches the pin in Package.swift
-        run: |
-          actual=$(swift package compute-checksum c2pa-lib-work/C2PAC.xcframework.zip)
-          pinned=$(grep -oE 'checksum: "[0-9a-f]{64}"' Package.swift | grep -oE '[0-9a-f]{64}')
-          echo "built:  $actual"; echo "pinned: $pinned"
-          [[ "$actual" == "$pinned" ]]
-          mkdir -p build/c2pa-lib && (cd build/c2pa-lib && unzip -q ../../c2pa-lib-work/C2PAC.xcframework.zip)
       - name: Start CodeQL for Swift
         uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: swift
           build-mode: manual
       - name: Build the app, its extensions and the Apple Watch app (Release, device)
-        env:
-          NOPE_C2PA_LIB_FROM_SOURCE: "1"
         run: |
           xcodebuild build -quiet -project App/NopeCamera.xcodeproj -scheme NopeApp -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath DerivedData-app \

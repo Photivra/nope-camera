@@ -100,7 +100,7 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     /// The microphone access, and what a request for it gives.
     public let microphone: MicrophoneAccess
 
-    /// The error ``startRecording(metadata:to:)`` throws, or `nil` to succeed.
+    /// The error ``startRecording(metadata:to:readableWhileLocked:)`` throws, or `nil` to succeed.
     public let recordingError: RecordingError?
 
     /// The file the recording in progress was asked to write, or `nil` for one of its own.
