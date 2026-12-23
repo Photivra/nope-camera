@@ -12228,6 +12228,20 @@ var red: Float
 
 The red component.
 
+## `ColorLookupTable/appendLittleEndian(_:to:)`
+
+internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
+
+```swift
+static func appendLittleEndian(_ value: Float, to bytes: inout [UInt8])
+```
+
+Appends the four bytes of a 32-bit float, low byte first.
+
+- Parameters:
+  - value: The value.
+  - bytes: The bytes to append to.
+
 ## `ColorLookupTable/color(for:)`
 
 public, declared in `Sources/NopeCore/ColorLookupTable.swift`
@@ -12497,19 +12511,6 @@ Whether a title can be written on a `TITLE` line: not empty, printable ASCII (0x
 
 - Parameter title: The title.
 - Returns: Whether it can be written.
-
-## `ColorLookupTable/littleEndianBytes(of:)`
-
-internal, declared in `Sources/NopeCore/ColorLookupTable.swift`
-
-```swift
-static func littleEndianBytes(of value: UInt32) -> [UInt8]
-```
-
-The four bytes of a 32-bit value, low byte first.
-
-- Parameter value: The value.
-- Returns: The bytes, low byte first.
 
 ## `ColorLookupTable/position(_:from:to:size:)`
 

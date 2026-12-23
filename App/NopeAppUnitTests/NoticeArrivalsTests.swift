@@ -30,6 +30,16 @@ struct NoticeArrivalsTests {
         #expect(!arrivals.appear("Another hint"))
     }
 
+    /// Two views show the notice and both leave: the first wait forgets it, the second finds it gone.
+    @Test func aNoticeShownTwiceIsForgottenWhenBothViewsLeft() async {
+        let arrivals = NoticeArrivals(rebuildTime: .zero)
+        #expect(arrivals.appear("Hint"))
+        #expect(!arrivals.appear("Hint"))
+        let waits = [arrivals.leave("Hint"), arrivals.leave("Hint")]
+        for wait in waits { await wait.value }
+        #expect(arrivals.appear("Hint"))
+    }
+
     @Test func aNoticeThatNeverAppearedLeavesNothing() async {
         let arrivals = NoticeArrivals(rebuildTime: .zero)
         await arrivals.leave("Hint").value
