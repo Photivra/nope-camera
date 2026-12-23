@@ -116,13 +116,17 @@ extension NopeAppUITests {
                 extraArguments: ["-NopeSimulatedPictureStyles", "Dawn"] + look)
             let row = element(app, containing: "Dawn")
             XCTAssertTrue(row.appears(timeout: 5))
-            row.press(forDuration: 1.2)
+            // Through SpringBoard: the app isn't idle while a menu is open, and XCTest waits a minute
+            // for the app it presses.
+            XCUIApplication(bundleIdentifier: "com.apple.springboard").coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: row.frame.midX, dy: row.frame.midY)).press(forDuration: 1.2)
             for name in ["Rename", "Delete"] {
                 let item = app.buttons[name].firstMatch
                 XCTAssertTrue(item.appears(timeout: 5), "\(look), \(name)")
                 settle()
-                // The icon is in the item's first 58 points.
-                let parts = item.frame.divided(atDistance: 58, from: .minXEdge)
+                // The icon is in the item's first 58 points. The item reaches the menu's edge, where
+                // the page's own black text shows, so the edges are left out.
+                let parts = item.frame.insetBy(dx: 14, dy: 8).divided(atDistance: 44, from: .minXEdge)
                 let icon = try XCTUnwrap(ink(app, in: parts.slice), "\(look), \(name)")
                 let word = try XCTUnwrap(ink(app, in: parts.remainder), "\(look), \(name)")
                 let apart = max(abs(icon.red - word.red), abs(icon.green - word.green), abs(icon.blue - word.blue))
@@ -132,6 +136,8 @@ extension NopeAppUITests {
                     XCTAssertGreaterThan(icon.red - max(icon.green, icon.blue), 80, "not red: \(look), \(icon)")
                 }
             }
+            // Setting the next appearance would wait for the open menu too.
+            app.terminate()
         }
     }
 
