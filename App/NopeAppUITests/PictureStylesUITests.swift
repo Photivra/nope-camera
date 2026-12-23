@@ -11,7 +11,8 @@ import XCTest
 /// empty library, or with the styles `-NopeSimulatedPictureStyles` names. A camera with styles is
 /// checked on a device.
 extension NopeAppUITests {
-    /// Checks the empty library's page from its top to its foot, and audits both: the empty note,
+    /// Checks the empty library's page from its top to its foot, and audits both: the note that
+    /// only the RAW is saved (the launch's formats) at the top, the empty note,
     /// Import available, Export Backup unavailable, and the three switches at the foot.
     ///
     /// - Parameters:
@@ -24,6 +25,9 @@ extension NopeAppUITests {
     ) throws {
         XCTAssertTrue(app.navigationBars["Picture Styles"].appears(timeout: 10), "the page opens", file: file, line: line)
         XCTAssertFalse(app.navigationBars["Picture Styles"].buttons["Edit"].exists, "nothing to edit", file: file, line: line)
+        XCTAssertEqual(
+            settingsElement(app, "settings.pictureStyles.rawOnly").label,
+            "Only RAW is saved, so picture styles aren't used. Add HEIF or JPEG in Formats.", file: file, line: line)
         try audit(app, checksDynamicType: checksDynamicType, checksContrast: !isPad, file: file, line: line)
         XCTAssertTrue(settingsElement(app, "settings.pictureStyles.empty").exists, "the empty note", file: file, line: line)
         XCTAssertFalse(
@@ -50,6 +54,25 @@ extension NopeAppUITests {
     func swipePictureSideways(_ app: XCUIApplication, dx: CGFloat) {
         let picture = pictureFrame(app)
         swipe(app, from: CGPoint(x: picture.midX - dx / 2, y: picture.midY), dy: 0, dx: dx)
+    }
+
+    /// Turns HEIF on or off on the Photo Format sheet: styles change only the HEIF and JPEG copies,
+    /// so with only the RAW saved the camera has none.
+    ///
+    /// - Parameters:
+    ///   - app: The app, on the camera.
+    ///   - isOn: Whether a HEIF copy is saved from now on.
+    @MainActor
+    private func setHEIF(_ app: XCUIApplication, _ isOn: Bool, file: StaticString = #filePath, line: UInt = #line) {
+        let status = app.buttons["Photo Format"]
+        XCTAssertTrue(status.appears(timeout: 15), file: file, line: line)
+        status.tap()
+        let heif = app.buttons["HEIF"]
+        XCTAssertTrue(heif.appears(timeout: 5), "the sheet lists the formats", file: file, line: line)
+        if heif.isSelected != isOn { heif.tap() }
+        XCTAssertEqual(heif.isSelected, isOn, file: file, line: line)
+        app.buttons["Done"].tap()
+        XCTAssertTrue(heif.waitForNonExistence(timeout: 5), file: file, line: line)
     }
 
     /// The row in Settings shows Add and opens the page, which is audited with no style in it, in
@@ -123,7 +146,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Delete"].firstMatch.appears(timeout: 5), "the swipe uncovers Delete under \(name)")
     }
 
-    /// With no style turned on, a swipe either way on the picture shows the hint and leaves the
+    /// With no style turned on and a HEIF copy saved, a swipe either way on the picture shows the hint and leaves the
     /// controls shown; Close removes it, and Picture Styles opens the page, where Show Swipe Hint
     /// turns it off. The scrolling layout of the largest text sizes has no swipe, so the hint is
     /// audited at the default size.
@@ -132,6 +155,7 @@ extension NopeAppUITests {
         let app = launch("manual")
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         let hint = app.descendants(matching: .any).matching(identifier: "PictureStyleHint").firstMatch
+        setHEIF(app, true)
         XCTAssertFalse(hint.exists, "no hint before a swipe")
 
         swipePictureSideways(app, dx: -160)
@@ -146,6 +170,9 @@ extension NopeAppUITests {
         XCTAssertTrue(hint.appears(timeout: 5), "a swipe to the right shows the hint")
         app.buttons["pictureStyleHint.open"].tap()
         XCTAssertTrue(app.navigationBars["Picture Styles"].appears(timeout: 10), "the hint opens the page")
+        XCTAssertTrue(settingsElement(app, "settings.pictureStyles.empty").exists)
+        XCTAssertFalse(
+            app.descendants(matching: .any)["settings.pictureStyles.rawOnly"].exists, "a HEIF copy is saved, so no RAW note")
 
         // Show Swipe Hint, turned off there: the camera's next swipe shows none.
         let toggle = settingsElement(app, "settings.pictureStyles.showSwipeHint")
@@ -155,5 +182,36 @@ extension NopeAppUITests {
         closeSettingsToCamera(app)
         swipePictureSideways(app, dx: -160)
         XCTAssertFalse(hint.appears(timeout: 2), "the hint is turned off")
+    }
+
+    /// With only the RAW saved the camera has no styles: the format status names none, and a swipe
+    /// changes nothing and shows no hint, while Picture Styles says why. The choice made before
+    /// comes back with a HEIF copy.
+    @MainActor
+    func testWithOnlyRAWTheCameraHasNoStyles() throws {
+        let app = launch("manual", extraArguments: ["-NopeSimulatedPictureStyles", "Dawn,Dusk"])
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
+        let hint = app.descendants(matching: .any).matching(identifier: "PictureStyleHint").firstMatch
+        let dawn = app.buttons.matching(
+            NSPredicate(format: "label == %@ AND value CONTAINS %@", "Photo Format", "Dawn")).firstMatch
+        setHEIF(app, true)
+        swipePictureSideways(app, dx: -160)
+        XCTAssertTrue(dawn.appears(timeout: 5), "the swipe chooses Dawn")
+
+        setHEIF(app, false)
+        XCTAssertTrue(dawn.waitForNonExistence(timeout: 5), "no style with only the RAW")
+        swipePictureSideways(app, dx: -160)
+        XCTAssertFalse(hint.appears(timeout: 2), "no hint with only the RAW")
+
+        openSettingsScreen(app)
+        settingsElement(app, "settings.pictureStyles").tap()
+        XCTAssertTrue(app.navigationBars["Picture Styles"].appears(timeout: 10))
+        XCTAssertTrue(
+            settingsElement(app, "settings.pictureStyles.rawOnly").label.contains("Only RAW is saved"), "the note on the page")
+        closeSettingsToCamera(app)
+
+        // Still Dawn, so the swipe with only the RAW didn't step to Dusk.
+        setHEIF(app, true)
+        XCTAssertTrue(dawn.appears(timeout: 5), "Dawn comes back with a HEIF copy")
     }
 }

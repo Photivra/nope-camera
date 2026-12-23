@@ -100,4 +100,14 @@ struct PictureStyleStatusTests {
     @Test func showStyleNameOffHidesTheName() {
         #expect(PictureStyleStatus.of(applied: "Warm", showsName: false) == PictureStyleStatus.none)
     }
+
+    /// With only the RAW saved, a swipe neither changes the style nor shows the hint.
+    @Test func aSwipeDoesNothingWithOnlyRAW() {
+        var library = PictureStyleLibrary(capacity: 25)
+        let id = PictureStyleID(rawValue: UUID())
+        _ = library.importFiles([PictureStyleFile(fileName: "Warm.cube", data: PictureStylesTextTests.identityCube)]) { id }
+        #expect(PictureStyleSwipe.outcome(of: .next, library: library, current: nil, savesCopy: false, showsHint: true) == .none)
+        #expect(PictureStyleSwipe.outcome(of: .next, library: PictureStyleLibrary(capacity: 1), current: nil, savesCopy: false, showsHint: true) == .none)
+        #expect(PictureStyleSwipe.outcome(of: .next, library: library, current: nil, savesCopy: true, showsHint: true) == .choose(id))
+    }
 }

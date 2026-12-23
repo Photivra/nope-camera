@@ -62,6 +62,14 @@ struct ChoosePictureStyleIntent: AppIntent {
                         comment: "Siri's answer when the chosen picture style was deleted or turned off in nope.'s Settings."))
             }
             settings.setChosenPictureStyle(chosen)
+            // With only the RAW saved the camera has no styles; the choice applies once a copy is
+            // saved (the maintainer's decision of 2026-12-23).
+            if chosen != nil, !settings.savesDevelopedFormat {
+                return AssistantAnswer(
+                    LocalizedStringResource(
+                        "Only RAW is saved, so picture styles aren't used. Add HEIF or JPEG in Formats.",
+                        comment: "Siri's answer after nope. chose a picture style while only the RAW file is saved: a style changes only the HEIF and JPEG copies, so none is used until one is added. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list in Settings. Must not claim more than the English. Approved by the maintainer, 2026-12-23."))
+            }
             return AssistantAnswer(
                 chosen == nil
                     ? LocalizedStringResource("No picture style is used now.", comment: "Siri's answer after nope. chose no picture style.")
