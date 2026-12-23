@@ -38,8 +38,9 @@ extension SimulatedCaptureBackend {
 
     /// Succeeds, or throws ``recordingError``.
     ///
+    /// - Parameter metadata: Unused.
     /// - Throws: ``recordingError``.
-    public func startRecording() async throws(RecordingError) {
+    public func startRecording(metadata: [MovieMetadataItem]) async throws(RecordingError) {
         if let recordingError { throw recordingError }
     }
 

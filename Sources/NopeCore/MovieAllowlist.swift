@@ -21,6 +21,11 @@ import Foundation
     /// Whether the movie, track and media headers may hold the time of recording: only while the
     /// person's date detail is on.
     public var allowsHeaderDates: Bool
+    /// What the text of an item must be, by key. An item without a rule may hold any value: iOS's
+    /// own.
+    public var textRules: [String: MetadataAllowlist.TextRule] = [:]
+    /// The one timecode track the file must have, or `nil` for a file that must have none.
+    public private(set) var timecode: MovieTimecodeTrack?
 
     /// Creates an allowlist.
     ///
@@ -96,6 +101,32 @@ import Foundation
         return Set(boxes)
     }()
 
+    /// Allows metadata items, with the boxes that hold them, in the movie and in its tracks.
+    ///
+    /// - Parameter keys: The items' keys (``MovieInventory/Item/key``).
+    mutating func allowMetadata(_ keys: Set<String>) {
+        items.formUnion(keys)
+        for place in ["moov/meta", "moov/trak/meta"] {
+            boxes.formUnion([place, "\(place)/hdlr", "\(place)/keys", "\(place)/ilst"])
+        }
+    }
+
+    /// Asks for one timecode track that starts at a timecode: the track, the picture's reference to
+    /// it, and its own media header (Apple's QuickTime File Format, "Timecode media").
+    ///
+    /// The sample description's `name` box, which can hold a reel's name, stays off the list.
+    ///
+    /// - Parameter timecode: The timecode.
+    mutating func allowTimecode(_ timecode: MovieTimecode) {
+        self.timecode = MovieTimecodeTrack(timecode)
+        handlers.insert("tmcd")
+        codecs.insert("tmcd")
+        let header = "moov/trak/mdia/minf/gmhd"
+        boxes.formUnion([
+            "moov/trak/tref", "moov/trak/tref/tmcd", header, "\(header)/gmin", "\(header)/tmcd", "\(header)/tmcd/tcmi",
+        ])
+    }
+
     /// Lists every way a movie breaks the list.
     ///
     /// - Parameter inventory: What the read-back found.
@@ -116,6 +147,12 @@ import Foundation
             violations.append(.noPicture)
         }
         violations += inventory.items.filter { !items.contains($0.key) }.map { .unexpectedItem($0.key) }
+        for item in inventory.items where items.contains(item.key) && textRules[item.key]?.accepts(item.text) == false {
+            violations.append(.unexpectedText(item.key))
+        }
+        if inventory.tracks.filter({ $0.handler == "tmcd" }).map(\.timecode) != (timecode.map { [$0] } ?? []) {
+            violations.append(.unexpectedTimecode)
+        }
         if !allowsHeaderDates { violations += inventory.datedHeaders.map(MovieViolation.unexpectedDate) }
         return violations
     }
@@ -133,6 +170,10 @@ import Foundation
     case unexpectedCodec(String)
     /// A metadata item that isn't on the list, by key.
     case unexpectedItem(String)
+    /// An item the app writes doesn't hold the app's text, by key.
+    case unexpectedText(String)
+    /// The timecode is missing, starts elsewhere, or shouldn't be there.
+    case unexpectedTimecode
     /// A header holds the time of recording while the date detail is off, by path.
     case unexpectedDate(String)
     /// There is no picture track.

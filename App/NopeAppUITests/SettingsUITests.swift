@@ -1,7 +1,7 @@
 import XCTest
 
 /// UI tests for the 1.0.0 Settings structure and its sheets (`docs/design/BUILD-SPEC.md`, 3.9
-/// and 3.10, chunk G): the root rows and their order, Details in Each Photo, HEIF and JPEG
+/// and 3.10, chunk G): the root rows and their order, Details in Each File, HEIF and JPEG
 /// Copies, search with keywords and camera pointers, Show Processed Marker, Red Viewfinder,
 /// presets with the More menu and the delete confirmation, and the night mode rule for the
 /// iPad popover. Each screen is audited at the default and largest text sizes, right to left
@@ -31,7 +31,7 @@ extension NopeAppUITests {
     /// The search doesn't count drags. At the largest text size the list is many screens long
     /// (the Pinch row alone is about 1,000 points high), and an audit's text size changes can
     /// leave it scrolled anywhere, so a fixed number of drags stopped short of rows near the top.
-    /// The list has stopped moving when its first visible row and that row's frame are the same
+    /// The list has stopped moving when its first visible part and that part's frame are the same
     /// before and after a drag (``settingsListPosition(_:)``), for two drags in a row. One drag is
     /// not enough: in CI (run 51140403445, iPad, the largest text size) the position read the same
     /// after a drag that the recording shows moved the list by about 450 points, and the search
@@ -131,8 +131,8 @@ extension NopeAppUITests {
     /// takes it to be at its end.
     static let unmovedDragsAtTheEnd = 2
 
-    /// Where a list is scrolled to: the identifier, label and frame of its first visible row, read
-    /// in one snapshot. `nil` when there is no list or it can't be read.
+    /// Where a list is scrolled to: the identifier, label and frame of its first visible part, read
+    /// in one snapshot. On iPad that part can be a whole section, thousands of points tall. `nil` when there is no list or it can't be read.
     @MainActor
     func settingsListPosition(_ list: XCUIElement?) -> String? {
         guard let list, let snapshot = try? list.snapshot() else { return nil }
@@ -176,7 +176,7 @@ extension NopeAppUITests {
         let row = settingsElement(app, "settings.details")
         XCTAssertTrue(row.label.contains("Fewest Details"), row.label)
         row.tap()
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5))
         XCTAssertTrue(app.switches["Remove All Optional Details"].exists)
         XCTAssertTrue(app.staticTexts["Other Details"].exists || app.staticTexts["OTHER DETAILS"].exists)
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
@@ -196,7 +196,7 @@ extension NopeAppUITests {
         let app = launch("denied", extraArguments: Self.largestTextSize)
         openSettingsScreen(app)
         settingsElement(app, "settings.details").tap()
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5))
         settingsElement(app, "settings.details.standardFileTags")
         try audit(app, afterScrolling: true, checksContrast: !isPad)
     }
@@ -244,10 +244,10 @@ extension NopeAppUITests {
         let result = app.buttons["settings.search.settings.details.location"]
         XCTAssertTrue(result.appears(timeout: 5))
         XCTAssertTrue(result.label.contains("Location"), result.label)
-        XCTAssertTrue(result.label.contains("Details in Each Photo"), result.label)
+        XCTAssertTrue(result.label.contains("Details in Each File"), result.label)
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         result.tap()
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "settings.details.location").firstMatch.appears(timeout: 5))
         // Going back shows the same search: its text and results
         // (docs/design/night-search-field.md, section 3).
@@ -400,7 +400,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["settings.search.settings.details.location"].appears(timeout: 5))
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         app.buttons["settings.search.settings.details.location"].tap()
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5))
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
     }
 

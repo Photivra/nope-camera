@@ -16,7 +16,7 @@ enum WhenSharingText {
         case .withoutOptionalDetails:
             Text(
                 "Without Optional Details", bundle: .module,
-                comment: "When Sharing choice and the row's value: Share… in the app shares a copy with the optional details removed (issue #132). \"Optional details\" are the details people choose on the Details in Each Photo page; use the same words. Draft wording for the string review.")
+                comment: "When Sharing choice and the row's value: Share… in the app shares a copy with the optional details removed (issue #132). \"Optional details\" are the details people choose on the Details in Each File page; use the same words. Draft wording for the string review.")
         case .askEachTime:
             Text(
                 "Ask Each Time", bundle: .module,

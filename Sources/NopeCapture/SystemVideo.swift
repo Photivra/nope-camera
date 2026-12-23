@@ -280,8 +280,10 @@ final class SystemVideo: @unchecked Sendable {
 
     /// Starts a recording. Call only on `queue`.
     ///
-    /// - Parameter started: Called once, with an error when no file was started.
-    func start(_ started: @escaping @Sendable (RecordingError?) -> Void) {
+    /// - Parameters:
+    ///   - metadata: The items to write into the file. The output keeps them until the next start.
+    ///   - started: Called once, with an error when no file was started.
+    func start(metadata: [MovieMetadataItem], _ started: @escaping @Sendable (RecordingError?) -> Void) {
         guard session.isRunning, session.outputs.contains(movieOutput), recording == nil, !movieOutput.isRecording else {
             started(.notRunning)
             return
@@ -305,6 +307,7 @@ final class SystemVideo: @unchecked Sendable {
         }
         self.recording = recording
         sound.recordingChanged(true)
+        movieOutput.metadata = MovieMetadataMapping.items(metadata)
         movieOutput.startRecording(to: url, recordingDelegate: recording)
     }
 

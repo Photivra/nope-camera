@@ -46,7 +46,7 @@ enum ShareText {
 
     /// "Share Without Optional Details", the first option of the step (string 31).
     static var withoutOptionalDetails: Text {
-        Text("Share Without Optional Details", tableName: "Honesty", bundle: .module, comment: "First option of the share step: share a copy with the optional details removed (issue #132, string 31). \"Optional details\" are the details people choose on the Details in Each Photo page; use the same words. Draft for the string review.")
+        Text("Share Without Optional Details", tableName: "Honesty", bundle: .module, comment: "First option of the share step: share a copy with the optional details removed (issue #132, string 31). \"Optional details\" are the details people choose on the Details in Each File page; use the same words. Draft for the string review.")
     }
 
     /// What the first option shares (string 31).
@@ -167,7 +167,7 @@ enum ShareText {
 }
 
 /// The summary of a copy without optional details: one row per optional detail in the order
-/// of the Details in Each Photo page, "Removed" or "Not in the file"; Signature, with string 32
+/// of the Details in Each File page, "Removed" or "Not in the file"; Signature, with string 32
 /// when the saved file was signed; the file name; and What Stays in the File
 /// (docs/design/release-1.1.md, 7.4 and 7.7; figure `release-1.1/share-copy.svg`, panel C).
 ///
@@ -184,7 +184,7 @@ struct ShareWithoutDetailsSummary: View {
         self.summary = summary
     }
 
-    /// The rows in the order of the Details in Each Photo page: Location, then the others.
+    /// The rows in the order of the Details in Each File page: Location, then the others.
     private var rows: [ShareWithoutDetails.Summary.Row] {
         MetadataItem.offeredInSettings.compactMap { item in summary.rows.first { $0.item == item } }
     }

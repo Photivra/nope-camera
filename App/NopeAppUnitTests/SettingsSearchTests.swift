@@ -421,15 +421,15 @@ struct SettingsSearchTests {
     }
 
     @Test func placesNameTheGroupAndThePage() {
-        #expect(SettingsSearch.place(of: .detailsLocation) == "Privacy › Details in Each Photo")
+        #expect(SettingsSearch.place(of: .detailsLocation) == "Privacy › Details in Each File")
         #expect(SettingsSearch.place(of: .details) == "Privacy")
         #expect(SettingsSearch.place(of: .factoryDefaults) == "Presets")
         #expect(SettingsSearch.place(of: .presets) == "Settings")
-        #expect(SettingsSearch.spokenPlace(of: .detailsLocation) == "Privacy, Details in Each Photo")
+        #expect(SettingsSearch.spokenPlace(of: .detailsLocation) == "Privacy, Details in Each File")
         #expect(SettingsSearch.spokenPlace(of: .factoryDefaults) == "Presets")
         #expect(SettingsSearch.spokenPlace(of: .nightMode) == "Screen")
         #expect(SettingsSearch.place(of: .keepNightModeAfterAstro) == "Screen")
-        #expect(SettingsText.spokenResult("Location", "Privacy, Details in Each Photo") == "Location, in Privacy, Details in Each Photo")
+        #expect(SettingsText.spokenResult("Location", "Privacy, Details in Each File") == "Location, in Privacy, Details in Each File")
     }
 
     @Test func overlayValueNamesWhatIsOn() {

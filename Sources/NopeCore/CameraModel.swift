@@ -139,7 +139,14 @@ public final class CameraModel {
     /// The formats and metadata choices used for the next photo. A Settings screen changes them
     /// through ``SaveSettings`` and ``MetadataSettings``, whose methods hold the rules.
     public var saveSettings = SaveSettings() {
-        didSet { resolvePictureStyle() }
+        didSet {
+            resolvePictureStyle()
+            // ProRes RAW keeps the lens's correction data only while its detail is on.
+            let item = MetadataItem.lensCorrections
+            if video.isOn, saveSettings.metadata.isOn(item) != oldValue.metadata.isOn(item) {
+                Task { await applyWaitingVideoChanges() }
+            }
+        }
     }
 
     /// The person's picture styles (plan group PS). The interface sets it from its

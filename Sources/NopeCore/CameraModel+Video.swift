@@ -166,7 +166,9 @@ extension CameraModel {
     func videoRequest(for lens: Lens) -> VideoRequest? {
         video.plan(for: lens).map {
             VideoRequest(
-                lens: lens, plan: $0, correctsDistortion: correctsDistortion, microphoneID: video.settings.microphoneID)
+                lens: lens, plan: $0, correctsDistortion: correctsDistortion,
+                keepsLensCorrectionData: saveSettings.metadata.isOn(.lensCorrections),
+                microphoneID: video.settings.microphoneID)
         }
     }
 
@@ -190,19 +192,25 @@ extension CameraModel {
 
     /// Starts a recording, if one can start now.
     private func startRecording() async {
-        guard canStartRecording, let backend = video.backend else { return }
+        guard canStartRecording, let backend = video.backend, let plan = video.plan else { return }
         deviceStatus.refresh()
         video.requestedEnd = nil
         video.saveSettings = saveSettings
+        let startedAt = wallClock()
+        let details = MovieMetadataPlan(
+            settings: saveSettings.metadata, options: video.metadataOptions, codec: plan.format.codec, startedAt: startedAt,
+            timeZone: .current, location: location?.location(isOn: saveSettings.metadata.isOn(.location)))
+        video.details = details
+        video.setTimecode(at: startedAt)
         video.secondsLeftAtStart = estimatedRecordingSeconds
         video.state = .starting
         do throws(RecordingError) {
-            try await backend.startRecording()
+            try await backend.startRecording(metadata: details.items)
         } catch {
             video.didFailToStart(error)
             return
         }
-        video.didStart(at: now())
+        video.didStart(at: now(), date: wallClock())
         // A stop that came while the camera was starting.
         if let end = video.requestedEnd { await video.requestStop(end) }
     }

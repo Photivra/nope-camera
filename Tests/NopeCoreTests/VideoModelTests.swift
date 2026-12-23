@@ -278,6 +278,58 @@ struct VideoModelTests {
         #expect(await saver.saved.count == 1)
     }
 
+    /// The file's details are the person's when the recording started, and its timecode is of the
+    /// moment the camera confirmed the start.
+    @Test func aRecordingKeepsTheDetailsOfItsStart() async throws {
+        let backend = ScriptedVideoBackend()
+        let saver = FakeRecordingSaver()
+        let (model, events) = await Self.recordingModel(backend, saver: saver)
+        defer { events.cancel() }
+        model.video.metadataOptions = MovieMetadataPlanTests.options()
+        model.saveSettings.metadata.set(.dateAndTime, isOn: true)
+        #expect(model.video.details == nil)
+        await model.send(.video(.startRecording))
+        let details = try #require(model.video.details)
+        #expect(await backend.recordingMetadata == details.items)
+        #expect(details.items.map(\.key) == ["com.apple.quicktime.creationdate"])
+        #expect(details.codec == .hevc && details.timecode?.frameRate == 30)
+        model.saveSettings.metadata.set(.dateAndTime, isOn: false)
+        backend.emit(.recordingFinished(Self.movie()))
+        await waitUntil { if case .saved = model.video.state { true } else { false } }
+        #expect(await saver.saved.map(\.details) == [details])
+    }
+
+    @Test func theTimecodeIsOfTheConfirmedStart() async throws {
+        let model = VideoModel(backend: nil)
+        model.setTimecode(at: .distantPast)
+        #expect(model.details == nil, "nothing to record")
+        model.options = VideoFixture.app
+        model.capabilities = VideoFixture.capabilities
+        model.plan = model.plan(for: CameraModelTests.wideRAW)
+        model.details = MovieMetadataPlanTests.plan([.dateAndTime])
+        model.setTimecode(at: MovieMetadataPlanTests.date)
+        #expect(model.details?.timecode?.text == "14:03:07:15")
+        model.state = .starting
+        model.didStart(at: .now, date: MovieMetadataPlanTests.date.addingTimeInterval(1))
+        #expect(model.details?.timecode?.text == "14:03:08:15")
+        model.didStart(at: .now, date: .distantPast)
+        #expect(model.details?.timecode?.text == "14:03:08:15", "it already records")
+    }
+
+    /// ProRes RAW keeps the lens's correction data only while its detail is on (decision V14).
+    @Test func lensCorrectionInstructionsAreForRAWVideoToo() async throws {
+        let raw = VideoFixture.option(.proResRAW)
+        let backend = ScriptedVideoBackend(recordable: VideoCapabilities(options: ["wide": [raw]]))
+        let (model, events) = await Self.recordingModel(backend)
+        defer { events.cancel() }
+        #expect(await backend.videoStarts.map(\.correctsDistortion) == [false])
+        model.saveSettings.metadata.set(.lensCorrections, isOn: true)
+        await waitUntil { model.runningVideoRequest?.correctsDistortion == true }
+        #expect(await backend.videoStarts.map(\.correctsDistortion) == [false, true])
+        model.saveSettings.metadata.set(.makerNotes, isOn: true)
+        #expect(model.videoChangeWait == nil)
+    }
+
     /// The shutter, however it is pressed, starts and stops the recording in Video.
     @Test func theShutterRecordsInVideo() async {
         let backend = ScriptedVideoBackend()

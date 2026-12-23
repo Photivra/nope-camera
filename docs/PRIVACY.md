@@ -41,7 +41,9 @@ for any user-facing claim comes from
   temporary folder `tmp/NopeRecording`, because a video doesn't fit in memory. The file can't be
   opened by anything once it is closed and the device is locked (`completeUnlessOpen`). When the
   recording ends, every box and metadata item of the file is read back against the video
-  allowlist (`MovieAllowlist`); a file that holds anything else, or can't be read, isn't saved and
+  allowlist (`MovieAllowlist`; see "Videos" under "Metadata plan"). If it holds anything else, or
+  needs its timecode, the system's movie writer copies the same picture and sound into a new file
+  without it, and the copy is read back in the same way. If neither passes, nothing is saved and
   the camera says so. A saved recording is moved into Photos with add-only access. Whatever
   happens, no file is kept, and the folder is emptied when the app is next opened.
 - **Photos:** each photo's files are built in memory with metadata from the allowlist (below),
@@ -347,7 +349,7 @@ Shortcuts app and other assistants that run App Intents may use the app's action
   camera's state or the Privacy settings' values.
 - **Preset names.** Apply Preset offers the names of saved presets, the person's own text, only
   while access is on; Factory Defaults is always offered. Through an assistant a preset applies
-  everything except the Privacy settings (Details in Each Photo, Location, Sign Each Photo) and
+  everything except the Privacy settings (Details in Each File, Location, Sign Each Photo) and
   Assistant Access, and the answer says so.
 - **Nothing indexed or donated.** No Core Spotlight or indexed entity, no
   `IntentDonationManager`, no `NSUserActivity`, no URL scheme and no on-screen content described
@@ -397,7 +399,7 @@ color tables the person imports. They change only the HEIF and JPEG copies, neve
   other tag. With Sign Each Photo on, the Content Credentials add a `c2pa.color_adjustments`
   action after `c2pa.created` (wording approved by the maintainer, 2026-12-21): "A picture
   style the person chose was applied to this copy." With
-  Settings › Privacy › Details in Each Photo › Picture Style Name on (off by default), the
+  Settings › Privacy › Details in Each File › Picture Style Name on (off by default), the
   action also carries the style's name, in its own `name` parameter; the sentence stays the
   same, so text from an imported file never becomes part of a signed sentence. The name is the
   person's own text, so it is off by default. The RAW and an unmodified
@@ -735,7 +737,7 @@ details" turns it off like every other item.
 
 - **Asking:** turning the switch on asks for "while using the app" location access first
   (`LocationTagging.turnOn(in:)`); if access is declined or restricted, the switch stays off and
-  Details in Each Photo says how to allow it in Settings. The app never asks for "always" access and has no
+  Details in Each File says how to allow it in Settings. The app never asks for "always" access and has no
   background mode.
 - **When it runs:** location updates run only while the switch is on, access is allowed and the
   camera is running (`LocationTagging.update(isOn:cameraIsRunning:)`); they stop on any
@@ -785,7 +787,7 @@ app can control, and what the app offers, is in
 
 ### Standard File Tags
 
-Settings › Privacy › Details in Each Photo › Standard File Tags, **on by default** (owner decision,
+Settings › Privacy › Details in Each File › Standard File Tags, **on by default** (owner decision,
 2026-11-16) and outside "Remove all optional details", like signing
 (`MetadataSettings.writesStandardFileTags`). It writes the tags the Exif standard requires that
 are fixed values and say nothing about the photo, the device or the person:
@@ -828,6 +830,53 @@ The locked items describe the camera's sensor and color, not the person. Whether
 (the color matrices, the as-shot white balance, the black and white levels) differs between two
 devices of the same model hasn't been checked, so the app doesn't say they can't identify a
 device or link photos (`docs/TESTING.md`, "What was tested on real hardware").
+
+### Videos
+
+In development for 1.3.0 (issue #22). One set of switches, Settings › Privacy › Details in Each
+File, covers photos and videos, with the same defaults: Remove All Optional Details is on, so a
+video holds only what it needs to play.
+
+The allowlist is `MovieMetadataPolicy.documented` (`MovieMetadataField.catalog`). Its items are
+QuickTime metadata keys, in the movie or in one of its tracks; each starts with
+`com.apple.quicktime.`.
+
+**Assumption:** which of these iOS writes into a recording, and under which names, comes from
+AVFoundation's constants and public descriptions of files, not yet from a recording checked on an
+iPhone (device check VS1). A wrong name removes an item; it can't let one through.
+
+| Item | In a video | Written by |
+|---|---|---|
+| Location | `location.ISO6709`: one point, where the recording started; never a path or a compass direction | The app |
+| Date and time taken | `creationdate`, to the second, when the recording started | The app |
+| Time zone | The offset from UTC after that date, and the times in the movie's own headers, which are in UTC | The app; iOS |
+| Camera make and model | `make`, `model` | iOS |
+| Lens make and model | `camera.lens_model` | iOS |
+| Exposure settings | `camera.focal_length.35mm_equivalent`, `camera.lens_irisfnumber`, `camera.framereadouttimeinmicroseconds`, `camera.iso_sensitivity`, `camera.shutter_speed_time`, `camera.shutter_speed_angle`, `camera.white_balance` | iOS |
+| iOS version / app name and version | `software`, as a photo's `Software` tag | The app |
+| Your name and copyright | `author`, `copyright`, only when entered | The app |
+| Lens correction instructions | ProRes RAW only: whether the file keeps the lens's correction data (**assumption**, VS1). The picture is never corrected either way | iOS |
+| Needed to develop ProRes RAW, always kept | `white_balance_by_cct.color_matrices`, `white_balance_by_cct.white_balance_factors` | iOS |
+
+Sub-second time, the exact model for RAW editors and maker notes have no counterpart in a video.
+
+- **An item iOS writes is kept or removed, never made up.** An item the app writes is compared
+  with the app's own text when the file is read back.
+- **Never saved, whatever is on:** content identifiers, the camera's identifier, tracks that
+  record detected faces, bodies or animals, any other timed metadata, and iXML.
+- **The headers' times.** A QuickTime movie, its tracks and their media each hold a creation time.
+  Unless Date and Time Taken and Time Zone are both on, a file with one doesn't pass. **Open:**
+  whether iOS can write a movie without them (VS1). If it can't, no video is saved with those
+  switches off until this page says otherwise; what can't be left out is documented here.
+- **Timecode.** Each video has a timecode track with one value, its first frame's hours, minutes,
+  seconds and frames. With Settings › Video › Timecode on Time of Day, that is the time the
+  recording started, so it is written only while Date and Time Taken is on; otherwise the timecode
+  starts at zero. The read-back checks the value. A video whose timecode can't be added, for
+  example because there is no room for the copy, is saved without one, and the camera says so.
+- **File names.** A video saved to Photos is named like a photo: by its date only when the file
+  holds it and Neutral File Names is off, otherwise at random. Clip Names, for recordings on an
+  external drive, puts the scene and take the person typed in the file's name, never inside the
+  file.
 
 ## How each file's metadata is built and checked
 

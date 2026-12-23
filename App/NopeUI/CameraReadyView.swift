@@ -881,7 +881,8 @@ struct CameraReadyView: View {
     /// (``RecordingStatusView``); the format line says what is recorded.
     @ViewBuilder private var formatChip: some View {
         if model.video.isOn || model.video.state == .saving {
-            RecordingStatusView(state: model.video.state)
+            RecordingStatusView(
+                state: model.video.state, timecode: model.video.settings.showsTimecode ? model.video.details?.timecode : nil)
         } else if let format = model.captureFormat,
             FormatChip.isShown(for: format, showsControls: showsControls, showsProcessedMarker: settings.showsProcessedMarker)
         {

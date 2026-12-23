@@ -30,15 +30,15 @@ struct VideoSettingsRowsTests {
     @Test func everyRowInItsGroupInOrder() {
         #expect(
             Self.shown(Self.choices()) == [
-                [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization],
-                [.videoSound, .videoMicrophone, .videoMonitoring], [.videoRedFrame],
+                [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoTimecode],
+                [.videoSound, .videoMicrophone, .videoMonitoring], [.videoShowTimecode, .videoRedFrame],
             ])
     }
 
     @Test func aRowTheFormatDoesNotHaveIsHidden() {
-        #expect(Self.shown(Self.choices(stabilizes: false)).first == [.videoFormat, .videoResolution, .videoFrameRate])
+        #expect(Self.shown(Self.choices(stabilizes: false)).first == [.videoFormat, .videoResolution, .videoFrameRate, .videoTimecode])
         // Nothing to record without a drive: the formats still say so.
-        #expect(Self.shown(Self.choices(.proResRAW, storage: .externalDrive)).first == [.videoFormat])
+        #expect(Self.shown(Self.choices(.proResRAW, storage: .externalDrive)).first == [.videoFormat, .videoTimecode])
     }
 
     @Test func withoutVideoThereIsNoPage() {
@@ -70,7 +70,8 @@ struct VideoSettingsRowsTests {
         let video = SettingsSearch.Availability().withVideo(Self.choices())
         for (word, id) in [
             ("ProRes", SettingsID.videoFormat), ("4K", .videoResolution), ("fps", .videoFrameRate), ("shake", .videoStabilization),
-            ("audio", .videoSound), ("Bluetooth", .videoMicrophone), ("headphone", .videoMonitoring), ("tally", .videoRedFrame), ("movie", .video),
+            ("audio", .videoSound), ("Bluetooth", .videoMicrophone), ("headphone", .videoMonitoring), ("tally", .videoRedFrame),
+            ("time code", .videoTimecode), ("sync", .videoShowTimecode), ("movie", .video),
         ] {
             #expect(SettingsSearch.settings(matching: word, availability: video).contains(id), "\(word)")
         }

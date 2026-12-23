@@ -100,7 +100,7 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     /// The microphone access, and what a request for it gives.
     public let microphone: MicrophoneAccess
 
-    /// The error ``startRecording()`` throws, or `nil` to succeed.
+    /// The error ``startRecording(metadata:)`` throws, or `nil` to succeed.
     public let recordingError: RecordingError?
 
     /// How far short of a focus position the simulated lens stops, on the 0 to 1 scale

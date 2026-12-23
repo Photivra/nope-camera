@@ -14,7 +14,7 @@ extension EnvironmentValues {
 ///
 /// - Presets, always shown where the app has presets, with Factory Defaults inside;
 /// - Photos: Formats, HEIF and JPEG Copies, Photo Size, Mirror Front Camera;
-/// - Privacy: Details in Each Photo, Sign Each Photo, When Sharing (issue #132), Assistant Access
+/// - Privacy: Details in Each File, Sign Each Photo, When Sharing (issue #132), Assistant Access
 ///   (issue #82), last in the group;
 /// - Camera: Fast Shutter, Focus on Faces, Shooting Modes (issue #172), Video (issue #22), Pinch (with two or more
 ///   rear lenses), Shutter Sound;
@@ -419,7 +419,7 @@ public struct SettingsScreen: View {
     static let distortionCorrectionExplanation = Text(
         "Lets the camera correct lens distortion in processed photos, on lenses that allow it. RAW files are never corrected. With Lens Correction Instructions on, they keep the instructions editors use to correct them.",
         tableName: "Honesty", bundle: .module,
-        comment: "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW), where the lens lets apps turn it off. RAW (DNG) files are never corrected, but keep the instructions editors use to correct them, when Lens Correction Instructions is on in Details in Each Photo. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.")
+        comment: "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW), where the lens lets apps turn it off. RAW (DNG) files are never corrected, but keep the instructions editors use to correct them, when Lens Correction Instructions is on in Details in Each File. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.")
 
     /// Formats, HEIF and JPEG Copies, Picture Styles, Photo Size, Mirror Front Camera and
     /// Distortion Correction: what each photo is saved as.
@@ -470,7 +470,7 @@ public struct SettingsScreen: View {
         }
     }
 
-    /// Details in Each Photo, Sign Each Photo, When Sharing (the third row, docs/design/
+    /// Details in Each File, Sign Each Photo, When Sharing (the third row, docs/design/
     /// release-1.1.md, 7.2) and Assistant Access: what each photo says, what Share… shares, and
     /// what assistants may do. Release 1.1.0 adds Save Photos To and Lock Captures above
     /// Assistant Access, which stays last in the group; each will be one row here with its own

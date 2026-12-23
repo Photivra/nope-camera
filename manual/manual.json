@@ -79,6 +79,7 @@
         "video-settings",
         "video-sound",
         "headphone-monitoring",
+        "timecode-clip-names",
         "live-activity",
         "compare"
       ]

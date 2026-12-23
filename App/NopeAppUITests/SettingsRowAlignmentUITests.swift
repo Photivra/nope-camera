@@ -202,7 +202,7 @@ extension NopeAppUITests {
         "settings.liveActivity": "Live Activity",
     ]
 
-    /// The switch rows of the Privacy page, Details in Each Photo, with their titles.
+    /// The switch rows of the Privacy page, Details in Each File, with their titles.
     static let alignedPrivacySwitches: KeyValuePairs<String, String> = [
         "settings.details.removeAll": "Remove All Optional Details", "settings.details.location": "Location",
     ]
@@ -394,7 +394,7 @@ extension NopeAppUITests {
         assertSwitchesOnTheTitlesFirstLine(
             app, rows: Self.alignedRootSwitches, optional: ["settings.liveActivity"], mirrored: mirrored, file: file, line: line)
         settingsElement(app, "settings.details").tap()
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5), file: file, line: line)
+        XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5), file: file, line: line)
         assertSwitchesOnTheTitlesFirstLine(app, rows: Self.alignedPrivacySwitches, mirrored: mirrored, file: file, line: line)
         backOneScreen(app)
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5), file: file, line: line)
