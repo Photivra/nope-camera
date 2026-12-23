@@ -7,7 +7,7 @@ keywords: LUT, table, cube, DaVinci Resolve, Log, Apple Log, Rec. 709, contrast,
 index: Viewfinder Look = settings.video.viewfinderLook; Normal Contrast > #normal; LUT, for Log video > #import; DaVinci Resolve tables > #import
 settings: settings.video.viewfinderLook
 screens: settings.video.viewfinderLook
-needs: offersViewfinderLook
+needs: offersVideo
 since: 1.3.0
 related: video-settings, photo-and-video, get-cube-files
 tests: NormalContrastTableTests, ViewfinderLookTests, ViewfinderTablesTests, ShapedCubeFileTests
