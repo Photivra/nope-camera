@@ -173,9 +173,9 @@ struct ThemeButton<Label: View>: View {
 /// A theme drawn in its own two colors, so the list reads the same whatever colors the app has:
 /// a capsule in the theme's background with sample letters in its text color.
 ///
-/// Custom can be any two colors, so its letters are black or white, whichever has more contrast
-/// (`NopeRGB.readableInk`); its two colors are in the rows under it. The current theme has a
-/// check mark in place of the letters and an outline around the capsule.
+/// Custom's swatch is in the person's two colors too, even when they are too close to read
+/// (decided: custom colors are drawn exactly as chosen). The current theme has a check mark in
+/// place of the letters and an outline around the capsule.
 struct ThemeSwatch: View {
     /// The theme.
     let theme: NopeTheme
@@ -199,15 +199,10 @@ struct ThemeSwatch: View {
         self.isSelected = isSelected
     }
 
-    /// The letters' color: the text color, or for Custom black or white.
-    private var ink: NopeRGB {
-        theme.identifier == .custom ? theme.background.readableInk : theme.foreground
-    }
-
-    /// The swatch's own outline color: its two colors mixed, or with Increase Contrast its
-    /// letters' color.
+    /// The swatch's own outline color: its two colors mixed, or with Increase Contrast its text
+    /// color.
     private var outlineColor: NopeRGB {
-        contrast == .increased ? ink : theme.background.mixed(toward: theme.foreground, by: ThemeSwatchMetrics.outlineShare)
+        contrast == .increased ? theme.foreground : theme.background.mixed(toward: theme.foreground, by: ThemeSwatchMetrics.outlineShare)
     }
 
     /// The swatch, in its column.
@@ -215,7 +210,7 @@ struct ThemeSwatch: View {
         // Sample letters as a symbol, which the system draws in the reader's own script.
         Image(systemName: isSelected ? "checkmark" : "textformat")
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(NopeColor.swatch(ink))
+            .foregroundStyle(NopeColor.swatch(theme.foreground))
             // The capsule can't grow; the row's name carries the theme at larger sizes.
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .frame(width: ThemeSwatchMetrics.width, height: ThemeSwatchMetrics.height)
@@ -239,24 +234,15 @@ struct ThemeSwatch: View {
     /// The current theme's outline, drawn on the row: the color of the row's name, or in Night
     /// Mode the night ink, which the red multiply shows as the full night red.
     private var selectedOutlineColor: AnyShapeStyle {
-        isNightMode ? AnyShapeStyle(NopeColor.nightInk) : NopeColor.appearanceName
-    }
-}
-
-extension NopeColor {
-    /// The color of names in the Appearance sheet: the system's label color with Standard, which
-    /// follows the light or dark setting; otherwise ``ThemeRow/nameInk(in:)``.
-    static var appearanceName: AnyShapeStyle {
-        let drawn = NopeThemeState.drawn
-        return drawn.theme.isStandard ? AnyShapeStyle(.primary) : AnyShapeStyle(swatch(ThemeRow.nameInk(in: drawn.palette)))
+        isNightMode ? AnyShapeStyle(NopeColor.nightInk) : NopeColor.primaryStyle
     }
 }
 
 extension View {
-    /// Draws a name of the Appearance sheet so that it can be read under any two custom colors;
-    /// in the disabled color while its row is disabled.
+    /// Draws a name of the Appearance sheet in the theme's text color, Custom's exactly as chosen
+    /// (decided: a custom color is never replaced); in the disabled color while its row is disabled.
     func appearanceName() -> some View {
-        nopeRowLabel(enabledStyle: NopeColor.appearanceName)
+        nopeRowLabel(enabledStyle: NopeColor.primaryStyle)
     }
 
     /// The Appearance sheet's row measures: its least height and the swatches near the row's

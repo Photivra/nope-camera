@@ -89,9 +89,8 @@ public struct NopeRGB: Hashable, Sendable, Codable, CustomStringConvertible {
     }
 
     /// Black or white, whichever has more contrast with this color: the ink for words drawn on
-    /// a color that can be anything, such as the Custom tile's name on the custom background
-    /// (release-1.1.md, 13.10). Black when the two are equal. Whatever this color is, the ink
-    /// has at least 4.58:1 with it.
+    /// a color that can be anything (release-1.1.md, 13.10). Black when the two are equal.
+    /// Whatever this color is, the ink has at least 4.58:1 with it.
     public var readableInk: NopeRGB {
         contrast(with: .black) >= contrast(with: .white) ? .black : .white
     }
