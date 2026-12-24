@@ -164,6 +164,14 @@ struct VideoFormatLine: View {
                 // The tick runs only while recording (AGENTS.md, "Battery").
                 TimelineView(.periodic(from: .now, by: Self.refreshInterval)) { _ in
                     line(plan)
+                        // VoiceOver hears once that the room is running out, when the line first
+                        // says so, also when a recording starts with under a minute left.
+                        .onChange(of: VideoText.isLastMinute(model.recordingSecondsLeft(at: .now)), initial: true) { _, isLast in
+                            guard isLast else { return }
+                            var announcement = AttributedString(VideoText.lastMinuteAnnouncement)
+                            announcement.accessibilitySpeechAnnouncementPriority = .low
+                            AccessibilityNotification.Announcement(announcement).post()
+                        }
                 }
             } else if let openSettingsAt, !model.video.state.isActive {
                 Button {

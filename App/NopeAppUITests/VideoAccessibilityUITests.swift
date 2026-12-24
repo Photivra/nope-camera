@@ -1,0 +1,111 @@
+import XCTest
+
+/// Accessibility audits of Video in the states `VideoUITests` leaves out (issue #22; AGENTS.md,
+/// "Accessibility", "Testing is part of full coverage"): the camera at the largest text size, in
+/// Night Mode and right to left, ready and recording, and each page under Settings, Video, at the
+/// default and the largest text size. The words and rules are unit tested (`VideoControlsTests`,
+/// `SoundControlsTests`, `VideoSettingsRowsTests`); an audit needs the running app.
+extension NopeAppUITests {
+    /// The pages under Settings, Video, that `VideoUITests` doesn't audit: the page's identifier,
+    /// its navigation title, and whether an iPad has it (Watch Haptics needs a device that pairs
+    /// with an Apple Watch).
+    static let videoSettingsPages: [(page: String, title: String, isOnIPad: Bool)] = [
+        ("settings.video.microphone", "Microphone", true),
+        ("settings.video.monitoring", "Headphone Monitoring", true),
+        ("settings.video.timeLapse", "Time-lapse", true),
+        ("settings.video.viewfinderLook", "Viewfinder Look", true),
+        ("settings.video.watchHaptics", "Watch Haptics", false),
+    ]
+
+    /// Changes the camera to Video and returns the record button.
+    ///
+    /// - Parameter app: The app, on the camera in Photo.
+    /// - Returns: The record button, which exists.
+    @MainActor
+    private func changeToVideo(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let mode = app.buttons["cameraModeButton"]
+        XCTAssertTrue(mode.appears(timeout: 20), file: file, line: line)
+        // At the largest text sizes the button is a row of the scrolling camera.
+        scrollUntilHittable(app, mode)
+        mode.tap()
+        let record = app.buttons["Record"]
+        XCTAssertTrue(record.appears(timeout: 10), file: file, line: line)
+        return record
+    }
+
+    /// Audits the scrolling camera in Video as `CameraShellUITests` audits it in Photo: contrast
+    /// findings on a row cut by the scroll view's lower edge, above the pinned shutter row, are
+    /// skipped, as the audit samples the edge there and not the row.
+    @MainActor
+    private func auditScrollingVideoCamera(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) throws {
+        let pinnedTop = app.buttons["Quick Menu"].frame.minY - 2 * 8
+        try auditScrollingScreen(app, checksContrast: false, file: file, line: line)
+        try app.performCompleteAccessibilityAudit(for: .contrast, file: file, line: line) { issue in
+            guard let element = issue.currentElement else { return true }
+            return element.frame.maxY > pinnedTop || !app.frame.contains(element.frame)
+        }
+    }
+
+    /// At the largest text size the camera scrolls in Video too: the Photo and Video button and
+    /// the format line are rows, and the record button stays pinned. Ready to record and
+    /// recording both pass the audit.
+    @MainActor
+    func testVideoAtTheLargestTextSize() throws {
+        let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"] + Self.largestTextSize)
+        let record = changeToVideo(app)
+        XCTAssertTrue(record.isHittable, "the record button stays pinned")
+        try auditScrollingVideoCamera(app)
+
+        record.tap()
+        let stop = app.buttons["Stop Recording"]
+        XCTAssertTrue(stop.appears(timeout: 5))
+        XCTAssertTrue(stop.isHittable, "the stop button stays pinned")
+        try auditScrollingVideoCamera(app)
+        stop.tap()
+        XCTAssertTrue(record.appears(timeout: 10))
+    }
+
+    /// Video in Night Mode, where the record button is red on black with "REC" on it, and right to
+    /// left: ready to record and recording both pass the audit.
+    @MainActor
+    func testVideoInNightModeAndRightToLeft() throws {
+        for (name, arguments) in [("Night Mode", Self.nightModeOn), ("right to left", Self.rightToLeft)] {
+            let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"] + arguments)
+            let record = changeToVideo(app)
+            XCTAssertTrue(app.descendants(matching: .any)["videoFormatLine"].firstMatch.appears(timeout: 5), name)
+            try app.performCompleteAccessibilityAudit { _ in false }
+
+            record.tap()
+            let stop = app.buttons["Stop Recording"]
+            XCTAssertTrue(stop.appears(timeout: 5), name)
+            XCTAssertTrue(app.descendants(matching: .any)["recordingClock"].appears(timeout: 5), name)
+            try app.performCompleteAccessibilityAudit { _ in false }
+            stop.tap()
+            XCTAssertTrue(record.appears(timeout: 10), name)
+            app.terminate()
+        }
+    }
+
+    /// Each page of ``videoSettingsPages`` passes the audit at the default text size. As on the
+    /// other Settings pages, Dynamic Type is checked at the largest size
+    /// (`testVideoSettingsPagesAtTheLargestTextSize`), and contrast not in the iPad's popover.
+    @MainActor
+    func testVideoSettingsPagesPassAccessibilityAudits() throws {
+        for (page, title, isOnIPad) in Self.videoSettingsPages where isOnIPad || !isPad {
+            let app = launchOnSettingsPage("manual", page: page, title: title, extraArguments: ["-NopeSimulatedVideo"])
+            try audit(app, checksDynamicType: false, checksContrast: !isPad)
+            app.terminate()
+        }
+    }
+
+    /// Each page of ``videoSettingsPages`` passes the full audit at the largest text size.
+    @MainActor
+    func testVideoSettingsPagesAtTheLargestTextSize() throws {
+        for (page, title, isOnIPad) in Self.videoSettingsPages where isOnIPad || !isPad {
+            let app = launchOnSettingsPage(
+                "manual", page: page, title: title, extraArguments: ["-NopeSimulatedVideo"] + Self.largestTextSize)
+            try audit(app, checksContrast: !isPad)
+            app.terminate()
+        }
+    }
+}
