@@ -31,6 +31,11 @@ enum SoundText {
         Text("Clipped", bundle: .module, comment: "Beside the camera's sound level meter after the sound was too loud to record, so its loudest parts were cut off; it stays until the recording stops or the meter is tapped (string VT51). Keep it short.")
     }
 
+    /// "The sound clipped.": what VoiceOver says once, when the meter first shows "Clipped".
+    static var clippedAnnouncement: String {
+        String(localized: "The sound clipped.", bundle: .module, comment: "VoiceOver announcement on the camera in Video, once, when the sound was too loud to record and the sound level meter starts to show Clipped. Clipped is the usual term in sound recording.")
+    }
+
     /// What a tap on a clipped meter does.
     static var clearClipped: Text {
         Text("Clear Clipped Mark", bundle: .module, comment: "VoiceOver action of the camera's sound level meter while it says Clipped: removes that word.")

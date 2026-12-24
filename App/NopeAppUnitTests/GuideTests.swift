@@ -27,7 +27,7 @@ struct GuideTests {
             Self.allPages == [
                 .takePhoto, .unprocessed, .privacy, .lenses, .hideControls, .autoAndManual, .driveModes, .pictureStyles, .quickMenu,
             ])
-        #expect(Self.allPages == GuidePage.allCases)
+        #expect(Self.allPages == GuidePage.allCases.filter { $0 != .recordVideo })
         #expect(Self.allPages.map(\.id) == Self.allPages)
         #expect(Self.allPages.map { $0.number(in: Self.allPages) } == Array(1...9))
         let titles = Self.allPages.map { String(localized: $0.title) }
@@ -41,12 +41,29 @@ struct GuideTests {
     /// numbered without a gap.
     @Test func pictureStylesIsShownOnlyWhereStylesAreOffered() {
         let pages = Self.pagesWithoutStyles
-        #expect(pages == GuidePage.allCases.filter { $0 != .pictureStyles })
+        #expect(pages == Self.allPages.filter { $0 != .pictureStyles })
         #expect(pages.map { $0.number(in: pages) } == Array(1...8))
         #expect(GuidePage.pictureStyles.number(in: pages) == 1)
         #expect(GuidePage.driveModes.next(in: pages) == .quickMenu)
         #expect(GuidePage.quickMenu.previous(in: pages) == .driveModes)
         #expect(GuideText.announcement(for: .quickMenu, in: pages) == "Page 8 of 8: Q and Settings")
+    }
+
+    /// Where the camera offers Video, its page follows the drive modes and links to Settings ›
+    /// Video (issue #22; docs/design/release-1.3-ux.md, section 11).
+    @Test func recordAVideoIsShownOnlyWhereVideoIsOffered() {
+        let pages = GuidePage.pages(offersPictureStyles: true, offersVideo: true)
+        #expect(pages == GuidePage.allCases)
+        #expect(GuidePage.recordVideo.previous(in: pages) == .driveModes)
+        #expect(GuidePage.recordVideo.next(in: pages) == .pictureStyles)
+        #expect(GuidePage.pages(offersPictureStyles: false, offersVideo: true).count == 9)
+        #expect(GuideText.announcement(for: .recordVideo, in: pages) == "Page 8 of 10: Record a video")
+        #expect(
+            String(localized: GuidePage.recordVideo.text(lenses: GuideLenses([])))
+                == "Tap Switch to Video, then press the shutter to record, and again to stop. A line on the camera says what is recorded; tap it to change the format.")
+        let link = GuidePage.recordVideo.link(offersHelp: false)
+        #expect(link?.destination == .video)
+        #expect(link.map { String(localized: $0.title) } == "Video")
     }
 
     /// The Picture Styles page: its text, a processing claim in the Honesty table, and its link to
@@ -141,7 +158,7 @@ struct GuideTests {
         #expect(String(localized: GuidePage.takePhoto.text(lenses: lenses)) == "Press the shutter or a volume button. Photos are saved to the Photos app.")
         #expect(
             String(localized: GuidePage.autoAndManual.text(lenses: lenses))
-                == "Tap Auto to set the exposure and focus yourself. Tap Manual to go back to full auto.")
+                == "Tap Auto (A) to set the exposure and focus yourself. Tap Manual (M) to go back to full auto.")
         #expect(
             String(localized: GuidePage.driveModes.text(lenses: lenses))
                 == "Single, Timer, Burst and the other modes choose what a press does: one photo, a timer or a series.")

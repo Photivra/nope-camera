@@ -830,6 +830,8 @@ struct ThumbnailSlot: View {
             if let badge = photos.flatMap(Self.badge(for:)) {
                 Image(systemName: badge == .signed ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
                     .font(.caption2.weight(.bold))
+                    // At the accessibility sizes it would cover the picture and a video's length.
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .warningMark(when: badge != .signed, otherwise: AnyShapeStyle(CameraStyle.fact))
                     .padding(NopeSpace.xxs / 2)
                     .background(NopeColor.background, in: .circle)
@@ -855,22 +857,30 @@ struct VideoLengthMark: View {
         self.length = length
     }
 
-    /// The mark. It shrinks rather than leave the picture, whose size is fixed.
+    /// The mark. The picture's size is fixed, so where the symbol and the length don't fit side by
+    /// side (a longer video, a larger text size) the length stands alone, and only a
+    /// length too wide for the picture by itself shrinks. The text grows to the largest size that
+    /// leaves room for the signature's badge; What's in This Video has the length at every size.
     var body: some View {
-        HStack(spacing: NopeSpace.xxs / 2) {
-            Image(systemName: "video.fill")
-            Text(verbatim: length)
-                .monospacedDigit()
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: NopeSpace.xxs / 2) {
+                Image(systemName: "video.fill")
+                text
+            }
+            text.minimumScaleFactor(0.5)
         }
         .font(.caption2.weight(.semibold))
         .lineLimit(1)
-        .minimumScaleFactor(0.5)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .foregroundStyle(NopeColor.label)
         .padding(.horizontal, NopeSpace.xxs / 2)
         .background(NopeColor.background, in: .rect(cornerRadius: NopeRadius.small))
         .padding(NopeSpace.xxs / 2)
         .accessibilityHidden(true)
     }
+
+    /// The length.
+    private var text: some View { Text(verbatim: length).monospacedDigit() }
 }
 
 /// The words of Last Photo Opens (issue #263; docs/design/release-1.1-final.md, section 35 and

@@ -182,6 +182,30 @@ html{background:#101012}body{margin:0;color:#f2f2f7;font:15px/1.45 -apple-system
 .watch .wb.dis{opacity:.4}.watch .wb.row{position:static;justify-content:space-between;min-height:48px;border-radius:14px}
 .watch .t{color:var(--fact)}.watch .w{color:var(--warn)}
 
+/* As built, 1.2.0 (issue 254): the camera's rows redrawn from the UI test screenshots. */
+.strip{gap:8px}.strip span,.strip.tight span{padding:0 9px}
+.shot.cam{padding:0;justify-content:center;gap:39.5px}
+.rd{background:#313132;border:0}.night .rd{background:#140000}
+.rd small.m{border-radius:7px;padding:0 4px}.rd.sel{background:#fff}.rd.sel .rl i{color:#000}
+.rd .rl{display:flex;align-items:center;gap:3px;height:14px}.rd .rl i{font-style:normal;font-size:11px;font-weight:700;line-height:14px}
+.lenses span{place-content:center;color:#d4d4d4}.lenses span.sel{color:#000}.night .lenses span{color:#f00;border:1px solid #b3201a}.night .strip span{border:1px solid #b3201a}
+.lenses small{position:static;transform:none;color:inherit;font-size:10px;line-height:1.15;font-weight:700}
+.lenses span:has(small){padding:0 10px}
+.panel{background:#000;border-color:transparent}.panel::after{content:"";position:absolute;left:0;right:0;top:100%;height:8px;background:#000}
+.tile{background:#2b2b2c}.night .tile{background:#140000}.tile b.wrap{flex-direction:column;align-items:flex-start;gap:2px}
+.foot{margin-top:16px}.foot .cap{background:#333;font-size:15px}.night .foot .cap{background:#140000}
+/* As built, 1.3.0 (issue 254): the letter, Switch Camera and the Photo and Video button. */
+.ib.letter{font-weight:700;font-size:17px}
+.ib.off{color:#6b6b6b;background:#141414}.night .ib.off{color:#c80000;background:#080000}
+.lensrow>.lr{justify-self:stretch;display:flex;align-items:center;justify-content:space-between}.lensrow>.lr::before{content:""}
+.lensrow.eq{display:flex;justify-content:space-between}.lensrow.eq>.lr{display:contents}.lensrow.eq>.lr::before{display:none}
+.col13{display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);gap:16px;justify-items:center;padding:16px 0}
+.col13.low{gap:8px}
+.col13>.half{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:0}.col13 .sp{flex:1}.col13 .scr{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:0;overflow:hidden}.col13 .scr>*{flex:none}
+.strip.scrolls{justify-content:flex-start;overflow:hidden}.lensrow~.behind{visibility:hidden}
+.col13 .cap.sm{padding:0 11px;gap:5px}.col13 .lenses span{min-height:40px}
+.panel[style*="width:"]::after{display:none}
+.stat.over{background:var(--back);border-radius:14px;height:28px;padding:0 12px 0 11px;margin-top:4px}
 </style>
 </head>
 <body>
@@ -201,7 +225,7 @@ html{background:#101012}body{margin:0;color:#f2f2f7;font:15px/1.45 -apple-system
 <path d="M-300 470H0c50-22 96-26 150-14 50 11 96 4 140-10 40-12 80-10 112 2h300v388H-300z" fill="#1d2b22"/>
 <g fill="#16221a"><path d="m40 470 14-64 14 64zM30 474l24-40 24 40z"/><path d="m86 478 11-50 11 50zM78 482l19-32 19 32z"/><path d="m346 462 13-58 13 58zM337 466l22-36 22 36z"/></g>
 <g fill="#5d6a66"><ellipse cx="206" cy="492" rx="34" ry="12"/><ellipse cx="250" cy="504" rx="22" ry="8"/></g>
-</svg><div class="abs" style="top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;z-index:4"><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;min-width:0"><div class="chips"></div></div><div class="pills"></div></div><div class="vbot" style="left:50%;right:auto;transform:translateX(-50%);width:480px;bottom:12px"></div></div><div class="abs" style="inset-inline-end:0;width:104px;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:20px 0"><div style="height:52px"></div><div class="shutter "></div><div class="ib u" aria-label="Show Controls"><svg class="ic " width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/></svg></div></div></div></div>
-<div class="note"><b>iPad, clean view</b>Clean view leaves the picture, the shutter and Show Controls in the column. The Settings button, the lenses, Manual Controls, Q, Switch Camera and the drive strip are hidden. Drawn at 1024 × 768 pt. <a href="ipad-clean.png">PNG</a> · <a href="../ipad.html">Back to the set</a> · <a href="../overview.html">Overview</a></div>
+</svg><div class="abs" style="top:12px;left:8px;right:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;z-index:4"><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;min-width:0"><div class="chips"></div></div><div class="pills"></div></div><div class="vbot" style="left:50%;right:auto;transform:translateX(-50%);width:480px;bottom:8px"></div></div><div class="abs" style="inset-inline-end:0;width:104px;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:20px 0"><div style="height:52px"></div><div class="shutter "></div><div class="ib u" aria-label="Show Controls"><svg class="ic " width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/></svg></div></div></div></div>
+<div class="note"><b>iPad, clean view</b>Clean view leaves the picture, the shutter and Show Controls in the column. The Settings button, the lenses, Manual Controls, Q, the Photo and Video button, Switch Camera and the drive strip are hidden. Drawn at 1024 × 768 pt. <a href="ipad-clean.png">PNG</a> · <a href="../ipad.html">Back to the set</a> · <a href="../overview.html">Overview</a></div>
 </body>
 </html>

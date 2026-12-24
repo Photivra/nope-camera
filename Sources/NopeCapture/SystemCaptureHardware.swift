@@ -906,15 +906,15 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     /// - Parameter device: The camera.
     /// - Returns: The reading.
     private static func reading(of device: AVCaptureDevice) -> ExposureReading {
+        // Read once: the camera may change its gains at any moment.
+        let current = device.deviceWhiteBalanceGains
         let gains = WhiteBalanceGains(
-            red: Double(device.deviceWhiteBalanceGains.redGain), green: Double(device.deviceWhiteBalanceGains.greenGain),
-            blue: Double(device.deviceWhiteBalanceGains.blueGain))
-        // Converting gains outside 1...maxWhiteBalanceGain raises an exception (AVCaptureDevice.h).
-        let inRange = gains == gains.limited(toMaximum: Double(device.maxWhiteBalanceGain))
-        var whiteBalance: WhiteBalance?
-        if inRange {
-            let values = device.temperatureAndTintValues(for: device.deviceWhiteBalanceGains)
-            whiteBalance = WhiteBalance(temperature: Double(values.temperature), tint: Double(values.tint))
+            red: Double(current.redGain), green: Double(current.greenGain), blue: Double(current.blueGain))
+        let whiteBalance = gains.whiteBalance(maximum: Double(device.maxWhiteBalanceGain)) { checked in
+            let values = device.temperatureAndTintValues(
+                for: AVCaptureDevice.WhiteBalanceGains(
+                    redGain: Float(checked.red), greenGain: Float(checked.green), blueGain: Float(checked.blue)))
+            return WhiteBalance(temperature: Double(values.temperature), tint: Double(values.tint))
         }
         return ExposureReading(
             iso: Double(device.iso), exposureDuration: device.exposureDuration.seconds,

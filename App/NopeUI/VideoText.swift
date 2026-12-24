@@ -264,6 +264,22 @@ enum VideoText {
         return text.replacing(" ", with: "\u{00A0}")
     }
 
+    /// Whether under a minute of recording is left, when the format line says "Less than 1 min
+    /// left".
+    ///
+    /// - Parameter seconds: The seconds left (`CameraModel.recordingSecondsLeft(at:)`), or `nil`
+    ///   when unknown.
+    /// - Returns: `true` under 60 seconds.
+    static func isLastMinute(_ seconds: Double?) -> Bool {
+        seconds.map { $0 < 60 } ?? false
+    }
+
+    /// "Less than 1 minute of recording left.": what VoiceOver says once while recording, when the
+    /// format line starts to say "Less than 1 min left".
+    static var lastMinuteAnnouncement: String {
+        String(localized: "Less than 1 minute of recording left.", bundle: .module, comment: "VoiceOver announcement on the camera while a video is being recorded, once, when the free space holds under a minute more (issue #22). The format line shows \"Less than 1 min left\" at the same time.")
+    }
+
     /// The format line's VoiceOver hint: what a tap does.
     static var formatLineHint: Text {
         Text("Opens the video formats in Settings.", bundle: .module, comment: "VoiceOver hint of the line on the camera that says what a video is recorded in; a tap opens Settings at the list of formats (issue #22).")
