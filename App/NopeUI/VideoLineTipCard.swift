@@ -31,7 +31,7 @@ struct VideoLineTipCard: View {
     static let message = LocalizedStringResource(
         "The format line says what is recorded and how much the camera still processes. Tap it to change the format.", table: "Honesty",
         bundle: SettingsText.bundle,
-        comment: "One-time tip on the camera, the first time it is in Video (issue #22, string VT84), on the picture's lower edge. The format line is the line on the camera that says what a video is recorded in, such as \"HEVC · 4K · 30 fps\". Must not claim more than the English. Draft wording for the Honesty review.")
+        comment: "One-time tip on the camera, the first time it is in Video (issue #22, string VT84), on the picture's lower edge. The format line is the line on the camera that says what a video is recorded in, such as \"HEVC · 4K · 30 fps\". Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
 
     /// The card.
     var body: some View {
