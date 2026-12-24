@@ -589,6 +589,9 @@ MASVS-CODE-4.
   is of the release commit; if it isn't, run the workflow by hand on that branch first
   (docs/TESTING.md, "Code scanning (CodeQL)"). Xcode **Product › Analyze** on the Release
   configuration; the build with warnings as errors and strict concurrency.
+  Analyze says little about this app: its code is Swift, and the log of the 1.2.0 run (2026-12-24)
+  shows no static analyzer step. While CodeQL is paused, the static checks that count are the
+  build with warnings as errors and the repository's own scripts.
   `scripts/check-no-ai.sh` (issue #216) for the Honesty entry No AI Image Processing (claim 34).
 - **Pass:** no open high or critical findings; no analyzer warnings; `check-no-ai.sh` passes.
 
