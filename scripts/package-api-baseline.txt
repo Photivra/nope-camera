@@ -119,6 +119,12 @@ NopeCapture	SystemExternalStorage/isSupported	var isSupported: Bool { get }
 NopeCapture	SystemExternalStorage/leave(_:)	func leave(_ file: URL)
 NopeCapture	SystemExternalStorage/newFile(on:)	func newFile(on driveID: String) async throws(RecordingError) -> URL
 NopeCapture	SystemExternalStorage/requestAccess()	func requestAccess() async -> DriveAccess
+NopeCapture	SystemMovieFrameReader	: MovieFrameReading
+NopeCapture	SystemMovieFrameReader	: Sendable
+NopeCapture	SystemMovieFrameReader	: SendableMetatype
+NopeCapture	SystemMovieFrameReader	struct SystemMovieFrameReader
+NopeCapture	SystemMovieFrameReader/firstFrame(of:maximumPixelSize:)	func firstFrame(of url: URL, maximumPixelSize: Int) async -> PhotoThumbnail?
+NopeCapture	SystemMovieFrameReader/init()	init()
 NopeCapture	SystemMovieRewriter	: MovieRewriting
 NopeCapture	SystemMovieRewriter	: Sendable
 NopeCapture	SystemMovieRewriter	: SendableMetatype
@@ -3561,6 +3567,10 @@ NopeCore	MovableOverlay	enum MovableOverlay
 NopeCore	MovableOverlay/falseColorLegend	case falseColorLegend
 NopeCore	MovableOverlay/histogram	case histogram
 NopeCore	MovableOverlay/liveReadout	case liveReadout
+NopeCore	MovieFrameReading	: Sendable
+NopeCore	MovieFrameReading	: SendableMetatype
+NopeCore	MovieFrameReading	protocol MovieFrameReading : Sendable
+NopeCore	MovieFrameReading/firstFrame(of:maximumPixelSize:)	func firstFrame(of url: URL, maximumPixelSize: Int) async -> PhotoThumbnail?
 NopeCore	MovieFrameSelection	: Equatable
 NopeCore	MovieFrameSelection	: Sendable
 NopeCore	MovieFrameSelection	: SendableMetatype
@@ -3592,6 +3602,7 @@ NopeCore	MovieMetadataField/creationDate	static let creationDate: MovieMetadataF
 NopeCore	MovieMetadataField/group	let group: Group
 NopeCore	MovieMetadataField/init(_:_:)	init(_ key: String, _ group: Group)
 NopeCore	MovieMetadataField/key	let key: String
+NopeCore	MovieMetadataField/lensModel	static let lensModel: MovieMetadataField
 NopeCore	MovieMetadataField/location	static let location: MovieMetadataField
 NopeCore	MovieMetadataField/make	static let make: MovieMetadataField
 NopeCore	MovieMetadataField/model	static let model: MovieMetadataField
@@ -3646,6 +3657,10 @@ NopeCore	MovieMetadataPolicy	struct MovieMetadataPolicy
 NopeCore	MovieMetadataPolicy/documented	static let documented: MovieMetadataPolicy
 NopeCore	MovieMetadataPolicy/fields	var fields: [MovieMetadataField]
 NopeCore	MovieMetadataPolicy/init(fields:)	init(fields: [MovieMetadataField])
+NopeCore	MoviePictures	: Sendable
+NopeCore	MoviePictures	: SendableMetatype
+NopeCore	MoviePictures	struct MoviePictures
+NopeCore	MoviePictures/init(reader:previewer:limits:)	init(reader: any MovieFrameReading, previewer: any PhotoPreviewing, limits: ViewerLimits)
 NopeCore	MovieRewrite	: Equatable
 NopeCore	MovieRewrite	: Sendable
 NopeCore	MovieRewrite	: SendableMetatype
@@ -4434,6 +4449,7 @@ NopeCore	PhotoPreviewing	: Sendable
 NopeCore	PhotoPreviewing	: SendableMetatype
 NopeCore	PhotoPreviewing	protocol PhotoPreviewing : Sendable
 NopeCore	PhotoPreviewing/decode(_:maximumPixelSize:)	func decode(_ preview: PhotoPreview, maximumPixelSize: Int?) -> PhotoThumbnail?
+NopeCore	PhotoPreviewing/preview(of:)	func preview(of picture: PhotoThumbnail) -> PhotoPreview?
 NopeCore	PhotoPreviewing/preview(of:maximumPixelSize:)	func preview(of file: PhotoFile, maximumPixelSize: Int) -> PhotoPreview?
 NopeCore	PhotoSaver	: Sendable
 NopeCore	PhotoSaver	: SendableMetatype
@@ -4919,6 +4935,14 @@ NopeCore	RecordedOrientation/init()	init()
 NopeCore	RecordedOrientation/isLandscape	var isLandscape: Bool { get }
 NopeCore	RecordedOrientation/isTurned(areaIsLandscape:)	func isTurned(areaIsLandscape: Bool) -> Bool
 NopeCore	RecordedOrientation/update(areaIsLandscape:isHeldAcross:isRecording:)	mutating func update(areaIsLandscape: Bool, isHeldAcross: Bool, isRecording: Bool)
+NopeCore	RecordingContents	: Equatable
+NopeCore	RecordingContents	: Sendable
+NopeCore	RecordingContents	: SendableMetatype
+NopeCore	RecordingContents	struct RecordingContents
+NopeCore	RecordingContents/details	let details: VideoDetails
+NopeCore	RecordingContents/init(preview:thumbnail:details:)	init(preview: PhotoPreview?, thumbnail: PhotoThumbnail?, details: VideoDetails)
+NopeCore	RecordingContents/preview	let preview: PhotoPreview?
+NopeCore	RecordingContents/thumbnail	let thumbnail: PhotoThumbnail?
 NopeCore	RecordingDestination	: Equatable
 NopeCore	RecordingDestination	: Sendable
 NopeCore	RecordingDestination	: SendableMetatype
@@ -4974,7 +4998,7 @@ NopeCore	RecordingSaver	: RecordingSaving
 NopeCore	RecordingSaver	: Sendable
 NopeCore	RecordingSaver	: SendableMetatype
 NopeCore	RecordingSaver	struct RecordingSaver
-NopeCore	RecordingSaver/init(library:rewriter:signer:storage:)	init(library: any MovieLibrary, rewriter: (any MovieRewriting)?, signer: (any RecordingSigning)?, storage: (any ExternalStorage)? = nil)
+NopeCore	RecordingSaver/init(library:rewriter:signer:storage:pictures:)	init(library: any MovieLibrary, rewriter: (any MovieRewriting)?, signer: (any RecordingSigning)?, storage: (any ExternalStorage)? = nil, pictures: MoviePictures? = nil)
 NopeCore	RecordingSaver/save(_:plan:end:settings:details:to:progress:)	func save(_ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan, to destination: RecordingDestination, progress: @escaping @Sendable (RecordingSaveStep) -> Void) async throws(RecordingError) -> SavedRecording
 NopeCore	RecordingSaving	: Sendable
 NopeCore	RecordingSaving	: SendableMetatype
@@ -5114,18 +5138,22 @@ NopeCore	SavedPhoto/bracket	let bracket: BracketPlace?
 NopeCore	SavedPhoto/details	let details: PhotoDetails?
 NopeCore	SavedPhoto/formats	let formats: [PhotoFormat]
 NopeCore	SavedPhoto/init(formats:isProcessedFallback:signature:metadata:thumbnail:details:bracket:)	init(formats: [PhotoFormat], isProcessedFallback: Bool, signature: SignatureStatus, metadata: [PhotoFormat : MetadataInventory], thumbnail: PhotoThumbnail? = nil, details: PhotoDetails? = nil, bracket: BracketPlace? = nil)
+NopeCore	SavedPhoto/init(video:)	init(video: SavedRecording)
 NopeCore	SavedPhoto/isProcessedFallback	let isProcessedFallback: Bool
 NopeCore	SavedPhoto/metadata	let metadata: [PhotoFormat : MetadataInventory]
 NopeCore	SavedPhoto/signature	let signature: SignatureStatus
 NopeCore	SavedPhoto/thumbnail	let thumbnail: PhotoThumbnail?
+NopeCore	SavedPhoto/video	let video: SavedRecording?
+NopeCore	SavedPhoto/videoDetails	let videoDetails: VideoDetails?
 NopeCore	SavedRecording	: Equatable
 NopeCore	SavedRecording	: Sendable
 NopeCore	SavedRecording	: SendableMetatype
 NopeCore	SavedRecording	struct SavedRecording
 NopeCore	SavedRecording/byteCount	let byteCount: Int64
+NopeCore	SavedRecording/contents	var contents: RecordingContents? { get }
 NopeCore	SavedRecording/duration	let duration: Double
 NopeCore	SavedRecording/end	let end: RecordingEnd
-NopeCore	SavedRecording/init(duration:byteCount:plan:end:signature:isMissingTimecode:isUnevenlySpaced:place:)	init(duration: Double, byteCount: Int64, plan: VideoPlan, end: RecordingEnd, signature: RecordingSignature, isMissingTimecode: Bool = false, isUnevenlySpaced: Bool = false, place: SavedRecordingPlace = .photos)
+NopeCore	SavedRecording/init(duration:byteCount:plan:end:signature:isMissingTimecode:isUnevenlySpaced:place:contents:)	init(duration: Double, byteCount: Int64, plan: VideoPlan, end: RecordingEnd, signature: RecordingSignature, isMissingTimecode: Bool = false, isUnevenlySpaced: Bool = false, place: SavedRecordingPlace = .photos, contents: RecordingContents? = nil)
 NopeCore	SavedRecording/isMissingTimecode	let isMissingTimecode: Bool
 NopeCore	SavedRecording/isUnevenlySpaced	let isUnevenlySpaced: Bool
 NopeCore	SavedRecording/place	let place: SavedRecordingPlace
@@ -5940,6 +5968,55 @@ NopeCore	VideoChoices/init(settings:options:app:hasDrive:microphoneIsAllowed:)	i
 NopeCore	VideoChoices/offersStabilization	let offersStabilization: Bool
 NopeCore	VideoChoices/plan	let plan: VideoPlan?
 NopeCore	VideoChoices/resolutions	let resolutions: [VideoResolution]
+NopeCore	VideoDetails	: Equatable
+NopeCore	VideoDetails	: Sendable
+NopeCore	VideoDetails	: SendableMetatype
+NopeCore	VideoDetails	struct VideoDetails
+NopeCore	VideoDetails/Entry	: Equatable
+NopeCore	VideoDetails/Entry	: Identifiable
+NopeCore	VideoDetails/Entry	: Sendable
+NopeCore	VideoDetails/Entry	: SendableMetatype
+NopeCore	VideoDetails/Entry	struct Entry
+NopeCore	VideoDetails/Entry/Place	: CaseIterable
+NopeCore	VideoDetails/Entry/Place	: Equatable
+NopeCore	VideoDetails/Entry/Place	: Hashable
+NopeCore	VideoDetails/Entry/Place	: Sendable
+NopeCore	VideoDetails/Entry/Place	: SendableMetatype
+NopeCore	VideoDetails/Entry/Place	enum Place
+NopeCore	VideoDetails/Entry/Place/contentCredentials	case contentCredentials
+NopeCore	VideoDetails/Entry/Place/fileStructure	case fileStructure
+NopeCore	VideoDetails/Entry/Place/metadata	case metadata
+NopeCore	VideoDetails/Entry/Place/tracks	case tracks
+NopeCore	VideoDetails/Entry/control	let control: PhotoDetails.TagEntry.Control
+NopeCore	VideoDetails/Entry/hidesValue	var hidesValue: Bool { get }
+NopeCore	VideoDetails/Entry/id	let id: Int
+NopeCore	VideoDetails/Entry/init(id:name:place:value:control:)	init(id: Int, name: String, place: Place, value: String?, control: PhotoDetails.TagEntry.Control)
+NopeCore	VideoDetails/Entry/name	let name: String
+NopeCore	VideoDetails/Entry/place	let place: Place
+NopeCore	VideoDetails/Entry/value	let value: String?
+NopeCore	VideoDetails/MicrophoneUse	: Equatable
+NopeCore	VideoDetails/MicrophoneUse	: Sendable
+NopeCore	VideoDetails/MicrophoneUse	: SendableMetatype
+NopeCore	VideoDetails/MicrophoneUse	struct MicrophoneUse
+NopeCore	VideoDetails/MicrophoneUse/init(kind:inputGain:)	init(kind: Microphone.Kind, inputGain: Double?)
+NopeCore	VideoDetails/MicrophoneUse/inputGain	let inputGain: Double?
+NopeCore	VideoDetails/MicrophoneUse/kind	let kind: Microphone.Kind
+NopeCore	VideoDetails/Sound	: Equatable
+NopeCore	VideoDetails/Sound	: Sendable
+NopeCore	VideoDetails/Sound	: SendableMetatype
+NopeCore	VideoDetails/Sound	struct Sound
+NopeCore	VideoDetails/Sound/channelCount	let channelCount: Int
+NopeCore	VideoDetails/Sound/init(channelCount:sampleRate:)	init(channelCount: Int, sampleRate: Double)
+NopeCore	VideoDetails/Sound/sampleRate	let sampleRate: Double
+NopeCore	VideoDetails/camera	let camera: String?
+NopeCore	VideoDetails/entries	let entries: [Entry]
+NopeCore	VideoDetails/init(startedAt:sound:timecode:camera:lensModel:items:entries:microphone:)	init(startedAt: Date, sound: Sound?, timecode: MovieTimecode?, camera: String?, lensModel: String?, items: [PhotoDetails.ItemReceipt], entries: [Entry], microphone: MicrophoneUse?)
+NopeCore	VideoDetails/items	let items: [PhotoDetails.ItemReceipt]
+NopeCore	VideoDetails/lensModel	let lensModel: String?
+NopeCore	VideoDetails/microphone	var microphone: MicrophoneUse? { get }
+NopeCore	VideoDetails/sound	let sound: Sound?
+NopeCore	VideoDetails/startedAt	let startedAt: Date
+NopeCore	VideoDetails/timecode	let timecode: MovieTimecode?
 NopeCore	VideoFormat	: CaseIterable
 NopeCore	VideoFormat	: Decodable
 NopeCore	VideoFormat	: Encodable
@@ -6686,6 +6763,7 @@ NopeDevelop	ImageIOPreviewer	: SendableMetatype
 NopeDevelop	ImageIOPreviewer	struct ImageIOPreviewer
 NopeDevelop	ImageIOPreviewer/decode(_:maximumPixelSize:)	func decode(_ preview: PhotoPreview, maximumPixelSize: Int?) -> PhotoThumbnail?
 NopeDevelop	ImageIOPreviewer/init(maximumPixelSize:quality:)	init(maximumPixelSize: Int, quality: Double)
+NopeDevelop	ImageIOPreviewer/preview(of:)	func preview(of picture: PhotoThumbnail) -> PhotoPreview?
 NopeDevelop	ImageIOPreviewer/preview(of:maximumPixelSize:)	func preview(of file: PhotoFile, maximumPixelSize: Int) -> PhotoPreview?
 NopeDevelop	ImageIOReadBack	: MetadataReading
 NopeDevelop	ImageIOReadBack	: Sendable
