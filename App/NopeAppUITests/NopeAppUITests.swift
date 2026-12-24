@@ -1288,6 +1288,7 @@ final class NopeAppUITests: XCTestCase {
         let list = settingsList(app)
         for towardEnd in [true, false] {
             var steps = 0
+            var unmovedDrags = 0
             var position = settingsListPosition(list)
             // The row's middle, where the tap lands, below the navigation bar too: a row can be
             // taller than the list at the largest text size, so the whole row isn't required. The
@@ -1302,7 +1303,14 @@ final class NopeAppUITests: XCTestCase {
                 point(towardEnd ? 0.7 : 0.4).press(forDuration: 0.05, thenDragTo: point(towardEnd ? 0.4 : 0.7))
                 steps += 1
                 let next = settingsListPosition(list)
-                if let next, next == position { break }
+                if let next, next == position {
+                    // One drag that reads as not moved isn't the list's end (``settingsElement(_:_:)``).
+                    unmovedDrags += 1
+                    XCTContext.runActivity(named: "Settings list read as not moved, \(unmovedDrags) in a row: \(next)") { _ in }
+                    if unmovedDrags == Self.unmovedDragsAtTheEnd { break }
+                } else {
+                    unmovedDrags = 0
+                }
                 position = next
             }
         }

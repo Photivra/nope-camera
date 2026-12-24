@@ -128,7 +128,7 @@ extension NopeAppUITests {
     static let maximumSettingsDrags = 80
 
     /// How many drags in a row must leave the list where it was before ``settingsElement(_:_:)``
-    /// takes it to be at its end.
+    /// and ``open(_:row:)`` take it to be at its end.
     static let unmovedDragsAtTheEnd = 2
 
     /// Where a list is scrolled to: the identifier, label and frame of its first visible part, read

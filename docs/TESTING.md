@@ -905,6 +905,11 @@ The failures, by cause. Each passes on iOS 27.2.
   all three rounds of build run 51382692666 and in two of three in run 51140403445, and the
   recording of the first shows it whole on one line after each round (the maintainer's decision of
   2026-12-23).
+- **A row at the end of Settings, one test** (`testBuiltFromCommitAtTheLargestTextSize`, iPad): in
+  on-demand run 51490850038 (139fd3b1) the search for About and Licenses turned back after 12 drags,
+  because the list's position read the same after one drag; the runs that passed needed 15 and 16.
+  The search now turns back only after two such drags in a row, as the search for a setting has done
+  since run 51140403445. Test only.
 - **The Lock Screen notice at the largest text size, one test** (issue #300,
   `testLockScreenCopyNoticeAtTheLargestTextSize`): the test turned the phone and looked for the
   Settings list at once. On iOS 26.5 the window still read 544 by 793 points right after the turn,
