@@ -31,7 +31,7 @@ camera. {ui:This changes only what the camera shows while it records Log. The re
 3. Tap a table to use it.
 
 Tables (LUTs) for DaVinci Resolve work too. Choose one made for the Log format you record, with
-Rec. 709 output: the file doesn't say, so the app can't check it. Swipe a table left to rename or delete it. They have their own list, apart from the [LUTs for photos](topic:luts-photos-video).
+Rec. 709 output: the file doesn't say, so the app can't check it. Swipe a table left to rename or delete it. They have their own list, apart from the [LUTs for photos and other video](topic:luts-photos-video).
 
 ## While you record {#record}
 

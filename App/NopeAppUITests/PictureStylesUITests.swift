@@ -14,7 +14,7 @@ extension NopeAppUITests {
     /// The note at the top of the page while only the RAW is saved and LUT in RAW Files is
     /// off, as in a new install.
     static let rawOnlyNote =
-        "Only RAW is saved, so LUTs aren't used. Add HEIF or JPEG in Formats, or turn on LUT in RAW Files."
+        "Only RAW is saved, so photos don't get the LUT. Add HEIF or JPEG in Formats, or turn on LUT in RAW Files."
 
     /// The same note while LUT in RAW Files is on.
     static let rawOnlyStoredNote =

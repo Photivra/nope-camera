@@ -233,17 +233,17 @@ struct PictureStylesSettingsView: View {
         }
     }
 
-    /// Which LUTs video uses: none of these (``PictureStyleVideoNote``).
+    /// Which video gets one of these LUTs (``PictureStyleVideoNote``).
     ///
     /// - Parameter note: What to say on this device.
     private func videoSection(_ note: PictureStyleVideoNote) -> some View {
         Section {
             Group {
                 switch note {
-                case .photosOnly:
-                    Text("These LUTs are for photos. No LUT is recorded into a video.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, on a device that records video but no Log video. A LUT is a .cube color look. Draft wording for the Honesty review. Must not claim more than the English.")
-                case .viewfinderLook:
-                    Text("These LUTs are for photos. For Log video, import LUTs in Settings › Video › Viewfinder Look: they change only what the camera shows. No LUT is recorded into a video.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, on a device that records Log video. Viewfinder Look is a page in Settings › Video, with its own list of LUTs; use its translation. Log is the name of a kind of video signal. Draft wording for the Honesty review. Must not claim more than the English.")
+                case .processedVideo:
+                    Text("A LUT also changes video in the format HEVC · Processed. The app adds it after the recording ends, which processes the video again. If the app can't add it, the video is saved without it.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, on a device that records video but no Log video. A LUT is a .cube color look. HEVC · Processed is the name of a video format; use its translation. Draft wording for the Honesty review. Must not claim more than the English.")
+                case .processedVideoAndViewfinderLook:
+                    Text("A LUT also changes video in the format HEVC · Processed. The app adds it after the recording ends, which processes the video again. If the app can't add it, the video is saved without it. Log and ProRes RAW video never get a LUT. To see Log video through one, import it in Settings › Video › Viewfinder Look: it changes only what the camera shows.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, on a device that records Log video. HEVC · Processed is the name of a video format; use its translation. ProRes RAW is a format name. Viewfinder Look is a page in Settings › Video, with its own list of LUTs; use its translation. Log is the name of a kind of video signal. Draft wording for the Honesty review. Must not claim more than the English.")
                 }
             }
             .accessibilityIdentifier("settings.pictureStyles.video")

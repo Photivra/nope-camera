@@ -14,16 +14,16 @@ The maintainer's decision of 2026-12-24, for 1.3.0. 1.2.0 ships with "Picture St
 
 ## Two lists
 
-"LUTs" in Settings is for photos. Viewfinder Look keeps its name and says "tables" for its own list,
-which previews Log video only (decision V33).
+"LUTs" in Settings is for photos and standard video (HEVC · Processed). Viewfinder Look keeps its name
+and says "tables" for its own list, which previews Log video only (decision V33).
 
-## For group VP (LUTs in HEVC recordings, decision V10)
+## Texts that rest on group VP (LUTs in HEVC recordings, decision V10)
 
-No recording takes a LUT yet: `VideoFormat.takesPictureStyles` has no caller in the app, and
-`NopeApp.viewfinderStyle` is `nil` in Video. The texts say so. When VP is built, change with it:
-`PictureStyleVideoNote` and its two sentences in `PictureStylesSettingsView`, the Help topic
-`luts-photos-video`, the question about LUTs in `site/content/support.json`, and the Honesty
-statement "LUTs Only When You Choose".
+Written on 2026-12-24 for what group VP builds, before it was combined: `PictureStyleVideoNote` and
+its two sentences in `PictureStylesSettingsView`, the Help topic `luts-photos-video`, two texts in
+`site/content/support.json`, the Honesty statement "LUTs Only When You Choose", and "Only RAW is
+saved, so photos don't get the LUT". Check them against the finished code, and make Help's "Also Save
+Unmodified" in Settings › Video a link to its row.
 
 ## Not compiled yet
 
