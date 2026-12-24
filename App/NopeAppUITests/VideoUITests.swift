@@ -56,6 +56,43 @@ extension NopeAppUITests {
         XCTAssertFalse(line.exists)
     }
 
+    /// Held sideways, "REC" and the format line lie in one bar beside a 16:9 picture and the sound
+    /// meter in the other, so none of them covers it. The rule is unit tested
+    /// (`SidewaysVideoBarsTests`); only the running app has the turned frames.
+    @MainActor
+    func testVideoHeldSidewaysKeepsThePictureClear() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "the iPad's camera turns with the window")
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"])
+        let mode = app.buttons["cameraModeButton"]
+        XCTAssertTrue(mode.appears(timeout: 20))
+        mode.tap()
+        let record = app.buttons["Record"]
+        XCTAssertTrue(record.appears(timeout: 10))
+        record.tap()
+        XCTAssertTrue(app.buttons["Stop Recording"].appears(timeout: 5))
+
+        for orientation in [UIDeviceOrientation.landscapeLeft, .landscapeRight] {
+            XCUIDevice.shared.orientation = orientation
+            let area = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'camera.layout'")).firstMatch
+            /// Which bar an element lies in, or `nil` when part of it is on the picture.
+            func bar(_ identifier: String) -> String? {
+                let frame = app.descendants(matching: .any)[identifier].firstMatch.frame
+                let depth = area.frame.width / 8 + 1
+                if frame.isEmpty { return nil }
+                if frame.maxX <= area.frame.minX + depth { return "left" }
+                return frame.minX >= area.frame.maxX - depth ? "right" : nil
+            }
+            let up = orientation == .landscapeLeft ? "right" : "left"
+            let down = orientation == .landscapeLeft ? "left" : "right"
+            XCTAssertTrue(waitUntil(timeout: .seconds(10)) { bar("recordingClock") == up }, "REC, \(orientation.rawValue)")
+            XCTAssertEqual(bar("videoFormatLine"), up, "the format line, \(orientation.rawValue)")
+            XCTAssertEqual(bar("soundMeter"), down, "the meter, \(orientation.rawValue)")
+        }
+        app.buttons["Stop Recording"].tap()
+        XCTAssertTrue(record.appears(timeout: 10))
+    }
+
     /// Record To asks for drives only from its button, then lists the drive; with it chosen, the
     /// format line names it, before and while recording (issue #251). The rules are unit tested
     /// (`ExternalDriveTests`, `ExternalDriveTextTests`); this checks that the page, the camera and the

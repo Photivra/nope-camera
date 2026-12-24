@@ -935,11 +935,7 @@ struct CameraReadyView: View {
                 dynamicTypeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: NopeSpace.xs)) : AnyLayout(HStackLayout(spacing: NopeSpace.xs))
             layout {
-                RecordingStatusView(
-                    state: model.video.state, saveStep: model.video.saveStep,
-                    // A time-lapse's timecode counts the file's frames, not the time that passes.
-                    timecode: model.video.settings.showsTimecode && model.video.plan?.timeLapse == nil
-                        ? model.video.details?.timecode : nil)
+                recordingStatus
                 if showsControls, model.video.isOn, let plan = model.video.plan {
                     VideoFormatStatus(format: plan.format, isRecording: model.video.state.isActive)
                 }
@@ -954,6 +950,15 @@ struct CameraReadyView: View {
                 showsFormats = true
             }
         }
+    }
+
+    /// The recording's clock, or that the video is being saved.
+    private var recordingStatus: some View {
+        RecordingStatusView(
+            state: model.video.state, saveStep: model.video.saveStep,
+            // A time-lapse's timecode counts the file's frames, not the time that passes.
+            timecode: model.video.settings.showsTimecode && model.video.plan?.timeLapse == nil
+                ? model.video.details?.timecode : nil)
     }
 
     /// The lens row and the drive strip of the stacked layout, with the gap the spare height
@@ -1416,22 +1421,60 @@ struct CameraReadyView: View {
     /// The status on the picture (the column layout, and the iPhone on its side): the format
     /// status leading; the pills and, sideways, the drive mode's name trailing. When they don't
     /// fit on one line, the pills go under the format status, at the trailing edge.
-    private var pictureStatus: some View {
-        LeadingTrailingRowLayout(spacing: NopeSpace.xs) {
-            // Each in a stack of its own, so the layout always has the two parts, empty or not.
-            HStack(spacing: 0) { formatChip }
-            pillsAndDriveMode
+    ///
+    /// In Video sideways, where the picture leaves a bar above it, the recording's clock, the format
+    /// line and the pills are one line in that bar (``SidewaysVideoBars``): the line names the format,
+    /// so its short name isn't shown too, and the pills that don't fit fold into +n.
+    @ViewBuilder private var pictureStatus: some View {
+        if usesSidewaysBars {
+            HStack(spacing: NopeSpace.xs) {
+                recordingStatus
+                    .layoutPriority(2)
+                if showsControls {
+                    VideoFormatLine(model: model, styleName: shownStyleName, isOnPicture: true)
+                        .layoutPriority(1)
+                }
+                Spacer(minLength: 0)
+                statePills
+            }
+        } else {
+            LeadingTrailingRowLayout(spacing: NopeSpace.xs) {
+                // Each in a stack of its own, so the layout always has the two parts, empty or not.
+                HStack(spacing: 0) { formatChip }
+                pillsAndDriveMode
+            }
+        }
+    }
+
+    /// Whether Video's status lies in the bar above the picture as the iPhone is held.
+    private var usesSidewaysBars: Bool {
+        rotation.isSideways && layout == .stacked && SidewaysVideoBars.holdStatus(for: model.videoDimensions, in: pictureFrame.size)
+    }
+
+    /// Whether the sound meter is at the end of the picture's bottom stack: on an iPhone held
+    /// sideways, where that is the bar below the picture, or its lower edge. In its upright corner it
+    /// lay on the status, which is on the picture then.
+    private var showsMeterInBottomStack: Bool {
+        rotation.isSideways && layout == .stacked
+    }
+
+    /// The sound meter, or "No sound".
+    private var soundStatus: some View {
+        SoundStatusView(video: model.video) { Task { await model.send(.video(.clearClipping)) } }
+    }
+
+    /// As many state pills as fit the width the status row offers (StatePillRow folds the rest into
+    /// +n), so none runs past the picture or under Q's panel.
+    @ViewBuilder private var statePills: some View {
+        if showsStatePillsBesideQ {
+            StatePillRow(pills: showsControls ? StatePills.current(context) : StatePills.cleanView(context))
         }
     }
 
     /// The pills and, while the iPhone is on its side, the drive mode's name.
     private var pillsAndDriveMode: some View {
         HStack(spacing: NopeSpace.xs) {
-            // As many pills as fit the width the status row offers (StatePillRow folds the rest
-            // into +n), so none runs past the picture or under Q's panel.
-            if showsStatePillsBesideQ {
-                StatePillRow(pills: showsControls ? StatePills.current(context) : StatePills.cleanView(context))
-            }
+            statePills
             if showsControls, rotation.isSideways, model.video.isOn {
                 VideoFormatLine(model: model, styleName: shownStyleName, isOnPicture: true)
             } else if showsControls, rotation.isSideways {
@@ -1467,6 +1510,10 @@ struct CameraReadyView: View {
             if showsControls, model.manual.isEnabled, !hidesReadouts {
                 // Each readout is a tile with its own backing (docs/design/screens/camera-manual).
                 ManualReadoutRow(model: model, openControl: $openControl, showsManualTools: $showsManualTools)
+            }
+            if model.video.isOn, showsControls, showsMeterInBottomStack {
+                soundStatus
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -1634,9 +1681,8 @@ struct CameraReadyView: View {
             viewfinderLayer
             ViewfinderOverlays(model: model, settings: settings, recordedOrientation: recordedOrientation)
                 .transformEnvironment(\.cameraIsCovered) { $0 = $0 || presentsOwnSheet }
-            if model.video.isOn, showsControls {
-                SoundStatusView(video: model.video) { Task { await model.send(.video(.clearClipping)) } }
-                    .uprightUnit()
+            if model.video.isOn, showsControls, !showsMeterInBottomStack {
+                soundStatus
                     .padding(NopeSpace.xs)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
