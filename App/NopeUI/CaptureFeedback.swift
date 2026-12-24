@@ -857,20 +857,24 @@ struct VideoLengthMark: View {
         self.length = length
     }
 
-    /// The mark. The picture's size is fixed, so where the symbol and the length don't fit side by
-    /// side (a longer video, a larger text size) the length stands alone, and only a
-    /// length too wide for the picture by itself shrinks. The text grows to the largest size that
-    /// leaves room for the signature's badge; What's in This Video has the length at every size.
+    /// The mark. The picture's size is fixed, so the first of these that fits its width is drawn: the
+    /// symbol and the length, the length alone, the length no larger than at the default text size.
+    /// Each has its full size, because the accessibility audit reports a text that may shrink as
+    /// clipped at larger text sizes. Only a length too wide for all of them, from ten hours,
+    /// shrinks. The text grows to the largest size that leaves room for the signature's badge;
+    /// What's in This Video has the length at every size.
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: NopeSpace.xxs / 2) {
                 Image(systemName: "video.fill")
                 text
             }
-            text.minimumScaleFactor(0.5)
+            .fixedSize()
+            text.fixedSize()
+            text.fixedSize().dynamicTypeSize(...DynamicTypeSize.large)
+            text.lineLimit(1).minimumScaleFactor(0.5).dynamicTypeSize(...DynamicTypeSize.large)
         }
         .font(.caption2.weight(.semibold))
-        .lineLimit(1)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .foregroundStyle(NopeColor.label)
         .padding(.horizontal, NopeSpace.xxs / 2)
