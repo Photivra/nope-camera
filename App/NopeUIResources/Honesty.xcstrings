@@ -717,7 +717,7 @@
       "extractionState" : "manual"
     },
     "LUTs Only When You Choose" : {
-      "comment" : "Honesty heading: the app applies a LUT (a .cube color table the person imports) only when the person chooses one (issue #362). Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21.",
+      "comment" : "Honesty heading: the app applies a LUT (a .cube color table the person imports) only when the person chooses one (issue #362). Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "Most of the app's code and documentation was written with Claude, an AI model made by Anthropic, following the maintainer's planning direction and rules. Each change is checked by the project's automated tests before it is merged, and the history on GitHub shows which changes Claude helped write. The app itself adds no AI image processing to your photos." : {
