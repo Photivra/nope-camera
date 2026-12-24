@@ -9,7 +9,7 @@ extension EnvironmentValues {
 }
 
 /// The hint a sideways swipe on the picture shows while no picture style is turned on (issue
-/// #362, plan decision PS19): a sentence, a capsule Picture Styles that opens the page, and a
+/// #362, plan decision PS19): a sentence, a capsule LUTs that opens the page, and a
 /// round Close with an ✕, both 44-point targets.
 ///
 /// It sits on the picture's lower edge with the other cards and hints, with their backing
@@ -18,7 +18,7 @@ extension EnvironmentValues {
 /// VoiceOver announces it when it appears. When the sentence and buttons don't fit on one line,
 /// the buttons move under the sentence.
 struct PictureStyleHintCard: View {
-    /// Opens Settings at Picture Styles.
+    /// Opens Settings at LUTs.
     let open: () -> Void
 
     /// Closes the hint.
@@ -27,7 +27,7 @@ struct PictureStyleHintCard: View {
     /// Creates the card.
     ///
     /// - Parameters:
-    ///   - open: Opens Settings at Picture Styles.
+    ///   - open: Opens Settings at LUTs.
     ///   - close: Closes the hint.
     init(open: @escaping () -> Void, close: @escaping () -> Void) {
         self.open = open
@@ -37,27 +37,27 @@ struct PictureStyleHintCard: View {
     /// The sentence, also announced when the hint appears.
     static var message: LocalizedStringResource {
         LocalizedStringResource(
-            "No picture style is turned on. Add or turn on styles in Picture Styles.", bundle: SettingsText.bundle,
-            comment: "Hint on the camera after a sideways swipe on the picture while no picture style is turned on. Picture Styles is the name of the Settings page.")
+            "No LUT is turned on. Add one or turn one on in Settings › LUTs.", bundle: SettingsText.bundle,
+            comment: "Hint on the camera after a sideways swipe on the picture while no LUT is turned on. LUTs is the name of the Settings page.")
     }
 
-    /// The note at the top of Picture Styles, and Siri's answer, while only the RAW is saved: with
-    /// Picture Style in RAW Files on, the RAW file holds the style and Photos doesn't show it; with
+    /// The note at the top of LUTs, and Siri's answer, while only the RAW is saved: with
+    /// LUT in RAW Files on, the RAW file holds the style and Photos doesn't show it; with
     /// it off, no style is used (issue #362).
     ///
-    /// - Parameter storesStyle: Whether Picture Style in RAW Files is on.
+    /// - Parameter storesStyle: Whether LUT in RAW Files is on.
     /// - Returns: The note.
     static func rawOnlyMessage(storesStyle: Bool) -> LocalizedStringResource {
         guard storesStyle else {
             return LocalizedStringResource(
-                "Only RAW is saved, so picture styles aren't used. Add HEIF or JPEG in Formats, or turn on Picture Style in RAW Files.", table: "Honesty",
+                "Only RAW is saved, so LUTs aren't used. Add HEIF or JPEG in Formats, or turn on LUT in RAW Files.", table: "Honesty",
                 bundle: SettingsText.bundle,
-                comment: "Shown at the top of the Picture Styles page while only the RAW file is saved and Picture Style in RAW Files, a switch on the same page, is off: no saved file would have a style, so the camera uses none. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list. Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
+                comment: "Shown at the top of the LUTs page while only the RAW file is saved and LUT in RAW Files, a switch on the same page, is off: no saved file would have a LUT, so the camera uses none. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list. Must not claim more than the English. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23.")
         }
         return LocalizedStringResource(
-            "Only RAW is saved. The style is stored in the RAW file for RAW editors that read Adobe settings. Photos shows the RAW without the style.", table: "Honesty",
+            "Only RAW is saved. The LUT is stored in the RAW file for RAW editors that read Adobe settings. Photos shows the RAW without the LUT.", table: "Honesty",
             bundle: SettingsText.bundle,
-            comment: "Shown at the top of the Picture Styles page while only the RAW file is saved: the style in use is written into the RAW file as settings that RAW editors which read Adobe settings apply; the Photos app shows the file without it. RAW is a file format name; Photos is the system photo library app; Adobe is a company name. Must not claim more than the English. Approved by the maintainer, 2026-12-22.")
+            comment: "Shown at the top of the LUTs page while only the RAW file is saved: the LUT in use is written into the RAW file as settings that RAW editors which read Adobe settings apply; the Photos app shows the file without it. RAW is a file format name; Photos is the system photo library app; Adobe is a company name. Must not claim more than the English. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-22.")
     }
 
     /// The card.
@@ -96,7 +96,7 @@ struct PictureStyleHintCard: View {
             .foregroundStyle(NopeColor.label)
     }
 
-    /// Picture Styles, a capsule.
+    /// LUTs, a capsule.
     private var openButton: some View {
         Button(action: open) {
             Text(SettingsText.pictureStyles)
@@ -111,7 +111,7 @@ struct PictureStyleHintCard: View {
     private var closeButton: some View {
         Button(action: close) {
             Label {
-                Text("Close", bundle: .module, comment: "Closes the picture style hint on the camera.")
+                Text("Close", bundle: .module, comment: "Closes the LUT hint on the camera.")
             } icon: {
                 Image(systemName: "xmark")
                     .font(.footnote.weight(.semibold))
@@ -121,21 +121,21 @@ struct PictureStyleHintCard: View {
         .buttonStyle(NopeIconButtonStyle(idleFill: .tile))
         .accessibilityIdentifier("pictureStyleHint.close")
         .accessibilityShowsLargeContentViewer {
-            Label { Text("Close", bundle: .module, comment: "Closes the picture style hint on the camera.") } icon: { Image(systemName: "xmark") }
+            Label { Text("Close", bundle: .module, comment: "Closes the LUT hint on the camera.") } icon: { Image(systemName: "xmark") }
         }
     }
 }
 
 /// The words of the picture style swipe on the viewfinder (issue #362, plan 4.4).
 enum PictureStyleText {
-    /// "Next Style", the viewfinder's VoiceOver action.
+    /// "Next LUT", the viewfinder's VoiceOver action.
     static var nextStyle: Text {
-        Text("Next Style", bundle: .module, comment: "VoiceOver action on the viewfinder: chooses the next picture style, as a swipe to the left does.")
+        Text("Next LUT", bundle: .module, comment: "VoiceOver action on the viewfinder: chooses the next LUT, as a swipe to the left does.")
     }
 
-    /// "Previous Style", the viewfinder's VoiceOver action.
+    /// "Previous LUT", the viewfinder's VoiceOver action.
     static var previousStyle: Text {
-        Text("Previous Style", bundle: .module, comment: "VoiceOver action on the viewfinder: chooses the previous picture style, as a swipe to the right does.")
+        Text("Previous LUT", bundle: .module, comment: "VoiceOver action on the viewfinder: chooses the previous LUT, as a swipe to the right does.")
     }
 
     /// What VoiceOver announces after the style changes: its name, or that none is used.
@@ -144,9 +144,9 @@ enum PictureStyleText {
     /// - Returns: The announcement.
     static func announcement(name: String?) -> String {
         guard let name else {
-            return String(localized: "No picture style", bundle: .module, comment: "VoiceOver announcement after a swipe chooses no picture style: the copies are saved without one.")
+            return String(localized: "No LUT", bundle: .module, comment: "VoiceOver announcement after a swipe chooses no LUT: the copies are saved without one.")
         }
-        return String(localized: "Picture style: \(name)", bundle: .module, comment: "VoiceOver announcement after a swipe chooses a picture style. The placeholder is the style's name, which the person chose.")
+        return String(localized: "LUT: \(name)", bundle: .module, comment: "VoiceOver announcement after a swipe chooses a LUT. The placeholder is the LUT's name, which the person chose.")
     }
     /// The name the format status shows for a picture style.
     ///

@@ -2,9 +2,9 @@ import AppIntents
 import Foundation
 import NopeCore
 
-/// "Choose Picture Style" for Siri and the Shortcuts app (issue #362, plan 4.4): chooses one of
+/// "Choose LUT" for Siri and the Shortcuts app (issue #362, plan 4.4): chooses one of
 /// the person's enabled picture styles, or None, for the photos, as the picker in
-/// Settings › Picture Styles and the swipe on the camera do.
+/// Settings › LUTs and the swipe on the camera do.
 ///
 /// It holds no rules (AGENTS.md, "Siri and Shortcuts"): it calls
 /// ``NopeSettings/setChosenPictureStyle(_:)``, and the camera applies the style only while it is
@@ -13,18 +13,18 @@ import NopeCore
 struct ChoosePictureStyleIntent: AppIntent {
     /// The action's name in the Shortcuts app.
     static let title = LocalizedStringResource(
-        "Choose Picture Style", comment: "The name of nope.'s action that chooses a picture style (a color look the person added) for the photos, in the Shortcuts app.")
+        "Choose LUT", comment: "The name of nope.'s action that chooses a LUT (a color look the person added) for the photos, in the Shortcuts app.")
 
     /// What the action does, in the Shortcuts app.
     static let description = IntentDescription(
         LocalizedStringResource(
-            "Chooses one of your picture styles for nope.'s photos, or none. Needs Assistant Access, in nope. › Settings › Privacy.",
-            comment: "Describes nope.'s Choose Picture Style action in the Shortcuts app. The style is used for the HEIF and JPEG copies, and stored as settings in the RAW file. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera. Approved by the maintainer, 2026-12-23."))
+            "Chooses one of your LUTs for nope.'s photos, or none. Needs Assistant Access, in nope. › Settings › Privacy.",
+            comment: "Describes nope.'s Choose LUT action in the Shortcuts app. The LUT is used for the HEIF and JPEG copies, and stored as settings in the RAW file. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23."))
 
     /// The style; none chooses no style.
     @Parameter(
         title: LocalizedStringResource(
-            "Picture Style", comment: "A setting of nope.'s Choose Picture Style action: which picture style to use. Empty means none."))
+            "LUT", comment: "A setting of nope.'s Choose LUT action: which LUT to use. Empty means none."))
     var style: PictureStyleEntity?
 
     /// The person's settings, the same object the camera screen shows.
@@ -61,28 +61,28 @@ struct ChoosePictureStyleIntent: AppIntent {
             if let chosen, styles.library.style(chosen)?.isEnabled != true {
                 return AssistantAnswer(
                     LocalizedStringResource(
-                        "That picture style was deleted or turned off.",
-                        comment: "Siri's answer when the chosen picture style was deleted or turned off in nope.'s Settings."))
+                        "That LUT was deleted or turned off.",
+                        comment: "Siri's answer when the chosen LUT was deleted or turned off in nope.'s Settings."))
             }
             settings.setChosenPictureStyle(chosen)
-            // With only the RAW saved, no style is used unless Picture Style in RAW Files is on; the
+            // With only the RAW saved, no style is used unless LUT in RAW Files is on; the
             // RAW file then holds the style as settings and Photos shows none: say which (issue #362).
             if chosen != nil, !settings.savesDevelopedFormat {
                 guard settings.save.storesPictureStyleInRAW else {
                     return AssistantAnswer(
                         LocalizedStringResource(
-                            "Only RAW is saved, so picture styles aren't used. Add HEIF or JPEG in Formats, or turn on Picture Style in RAW Files.",
-                            comment: "Siri's answer after nope. chose a picture style while only the RAW file is saved and Picture Style in RAW Files, a switch in Settings, is off: no saved file would have a style, so none is used. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list in Settings. Must not claim more than the English. Approved by the maintainer, 2026-12-23."))
+                            "Only RAW is saved, so LUTs aren't used. Add HEIF or JPEG in Formats, or turn on LUT in RAW Files.",
+                            comment: "Siri's answer after nope. chose a LUT while only the RAW file is saved and LUT in RAW Files, a switch in Settings, is off: no saved file would have a LUT, so none is used. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list in Settings. Must not claim more than the English. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23."))
                 }
                 return AssistantAnswer(
                     LocalizedStringResource(
-                        "Only RAW is saved. The style is stored in the RAW file for RAW editors that read Adobe settings. Photos shows the RAW without the style.",
-                        comment: "Siri's answer after nope. chose a picture style while only the RAW file is saved: the style is written into the RAW file as settings that RAW editors which read Adobe settings apply; the Photos app shows the file without it. RAW is a file format name; Photos is the system photo library app; Adobe is a company name. Must not claim more than the English. Approved by the maintainer, 2026-12-22."))
+                        "Only RAW is saved. The LUT is stored in the RAW file for RAW editors that read Adobe settings. Photos shows the RAW without the LUT.",
+                        comment: "Siri's answer after nope. chose a LUT while only the RAW file is saved: the LUT is written into the RAW file as settings that RAW editors which read Adobe settings apply; the Photos app shows the file without it. RAW is a file format name; Photos is the system photo library app; Adobe is a company name. Must not claim more than the English. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-22."))
             }
             return AssistantAnswer(
                 chosen == nil
-                    ? LocalizedStringResource("No picture style is used now.", comment: "Siri's answer after nope. chose no picture style.")
-                    : LocalizedStringResource("The picture style is set.", comment: "Siri's answer after nope. chose a picture style."))
+                    ? LocalizedStringResource("No LUT is used now.", comment: "Siri's answer after nope. chose no LUT.")
+                    : LocalizedStringResource("The LUT is set.", comment: "Siri's answer after nope. chose a LUT."))
         }
         return .result(dialog: IntentDialog(answer.sentence))
     }
@@ -93,7 +93,7 @@ struct PictureStyleEntity: AppEntity {
     /// The type's name in the Shortcuts app.
     static let typeDisplayRepresentation = TypeDisplayRepresentation(
         name: LocalizedStringResource(
-            "Picture Style", comment: "A setting of nope.'s Choose Picture Style action: which picture style to use. Empty means none."))
+            "LUT", comment: "A setting of nope.'s Choose LUT action: which LUT to use. Empty means none."))
 
     /// Finds styles by identifier and lists them.
     static let defaultQuery = PictureStyleQuery()

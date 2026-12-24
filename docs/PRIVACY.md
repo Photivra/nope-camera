@@ -73,7 +73,7 @@ for any user-facing claim comes from
   asset, unless the person pairs a copy with the RAW in Settings › Formats › Paired with RAW (None by
   default, `SaveSettings.rawPairing`, issues #50 and #362). Then the RAW and the chosen HEIF or JPEG
   are one asset: the processed file is the photo and the DNG its alternate
-  (`PhotoKitMapping.resources(for:)`), so that Photos shows the copy, with its picture style. Pairing
+  (`PhotoKitMapping.resources(for:)`), so that Photos shows the copy, with its LUT. Pairing
   changes nothing in any file. The package's built-in
   format is RAW only (`SaveSettings`, issue #80). From 1.2, Photivra Nope Camera's factory settings
   add a HEIF copy (`FactorySettingsConfig`, the maintainer's decision of 2026-12-23); a person
@@ -349,7 +349,7 @@ drive and astro values, saved when the person taps Save Current Settings.
   same settings values as above and the camera values (lens identifier, kind and magnification,
   ISO, shutter, aperture, focus position, white balance, exposure compensation, metering, Close-Up,
   drive mode, bracket (frames, step and order), interval and astro choices), and the random
-  identifiers of the picture styles turned on, never their tables or names. No photo, location, date, counter or
+  identifiers of the LUTs turned on, never their tables or names. No photo, location, date, counter or
   device identifier. The lens identifier is the app's own name for the lens on this device and is
   never written to a photo.
 - **Where:** in the same on-device store as the settings (the App Group's `UserDefaults`, key
@@ -398,15 +398,15 @@ Shortcuts app and other assistants that run App Intents may use the app's action
 - **Outside the app's control:** photos saved to Photos, what a person lets an assistant see on
   the screen, and opening the app are the system's.
 
-## Picture styles (issue #362)
+## LUTs (issue #362)
 
-Picture styles (plan `docs/plans/1.2.0-picture-styles.md`, decisions PS1 to PS25) are `.cube`
+LUTs, named picture styles in 1.2.0 and still in the code (plan `docs/plans/1.2.0-picture-styles.md`, decisions PS1 to PS25) are `.cube`
 color tables the person imports. They change the HEIF and JPEG copies. The RAW data is never
-changed. Only with Picture Style in RAW Files on (off by default) does the RAW file of a photo
-taken with a style hold the style as settings ("What a RAW file holds with a style" below).
+changed. Only with LUT in RAW Files on (off by default) does the RAW file of a photo
+taken with a LUT hold the LUT as settings ("What a RAW file holds with a LUT" below).
 
-- **File import, the one exception.** For picture styles, the app reads a `.cube` file only when the person picks it
-  in Settings › Picture Styles › Import, through the system Files picker (`.fileImporter` in
+- **File import, the one exception.** For LUTs, the app reads a `.cube` file only when the person picks it
+  in Settings › LUTs › Import, through the system Files picker (`.fileImporter` in
   `App/NopeUI/PictureStylesSettingsView.swift`), or opens it in the app from another app ("Open
   in" or the share sheet; the maintainer's decision of 2026-12-22). For that, the app declares
   one document type, its `.cube` type (`com.photivra.nope.cube`), not opened in place: iOS copies
@@ -418,52 +418,53 @@ taken with a style hold the style as settings ("What a RAW file holds with a sty
   `.cube` reader's size limit plus one byte, and checked by the package's reader (issue #357):
   size caps, an exact table size, a strict number grammar with no NaN, infinity or hexadecimal,
   and values in range. A file that fails is refused, and the import summary counts it; no text from
-  a file is shown except a cleaned style name. A style's name is cleaned of control, bidirectional and
+  a file is shown except a cleaned LUT name. A LUT's name is cleaned of control, bidirectional and
   zero-width characters, and capped in length and in combining marks.
 - **What is stored.** In the app's own container (Application Support › Picture Styles), with
-  complete file protection: each style's table, re-written by the app from the checked values (so
-  no imported byte is kept), and an index (`styles.json`) of each style's random identifier,
-  name and switch. At most 25 styles. The index and every table are size-checked before they
-  are read, and a table is read, through the same value checks, only when its style is first
-  used. A damaged index never leads to deleting the tables: their styles come back, turned off,
-  as "Style 1", "Style 2" and so on. A backup is made and written one file at a time. No
+  complete file protection: each LUT's table, re-written by the app from the checked values (so
+  no imported byte is kept), and an index (`styles.json`) of each LUT's random identifier,
+  name and switch. At most 25 LUTs. The index and every table are size-checked before they
+  are read, and a table is read, through the same value checks, only when its LUT is first
+  used. A damaged index never leads to deleting the tables: their LUTs come back, turned off,
+  as "LUT 1", "LUT 2" and so on. A backup is made and written one file at a time. No
   photo, location, date or device identifier. Device backups include the folder as they include
-  the app's other data; the app never syncs or sends it. The app bundles no style.
-- **The Lock Screen camera** never reads the folder and applies no style.
+  the app's other data; the app never syncs or sends it. The app bundles no LUT.
+- **The Lock Screen camera** never reads the folder and applies no LUT.
 - **Export Backup** writes one ZIP of the stored tables and a settings file (names, order,
   switches) to a temporary file with complete file protection, which the system Files mover
   saves where the person chooses; the temporary file is deleted afterwards and at the next
   launch.
-- **What a styled copy carries.** The same metadata as any copy: the style adds no EXIF, XMP or
+- **What a copy with a LUT carries.** The same metadata as any copy: the LUT adds no EXIF, XMP or
   other tag. With Sign Each File on, the Content Credentials add a `c2pa.color_adjustments`
   action after `c2pa.created` (wording approved by the maintainer, 2026-12-21): "A picture
-  style the person chose was applied to this copy." With
-  Settings › Privacy › Details in Each File › Picture Style Name on (off by default), the
-  action also carries the style's name, in its own `name` parameter; the sentence stays the
+  LUT the person chose was applied to this copy." With
+  Settings › Privacy › Details in Each File › LUT Name on (off by default), the
+  action also carries the LUT's name, in its own `name` parameter; the sentence stays the
   same, so text from an imported file never becomes part of a signed sentence. The name is the
   person's own text, so it is off by default. The RAW and an unmodified
-  copy (Also Save Unmodified) carry no style action. A signed RAW that holds the style as settings
-  says so in its description, and with Picture Style Name on its `c2pa.created` action carries the
+  copy (Also Save Unmodified) carry no LUT action. A signed RAW that holds the LUT as settings
+  says so in its description, and with LUT Name on its `c2pa.created` action carries the
   name in the same `name` parameter ("Content Credentials (signing)" below).
-- **What a RAW file holds with a style.** With Settings › Picture Styles › Picture Style in RAW
+- **What a RAW file holds with a LUT.** With Settings › LUTs › LUT in RAW
   Files off (the default; the maintainer's decision of 2026-12-23), nothing: the file is an unstyled
-  photo's, byte for byte, and the signature and What's in This Photo say nothing of a style in it.
-  With RAW as the only format the camera then uses no style. **Why it is off:** a style that only one
+  photo's, byte for byte, and the signature and What's in This Photo say nothing of a LUT in it.
+  With RAW as the only format the camera then uses no LUT. **Why it is off:** a LUT that only one
   person has, stored in RAW files, can link those files to each other and to that person's device,
-  with or without its name, because the same style gives the same table in every file. With the
+  with or without its name, because the same LUT gives the same table in every file. With the
   switch on, one more tag in IFD0, `XMLPacket` (700): an XMP packet
   with develop settings that a RAW editor can apply or turn off
-  (`docs/research/dng-look-settings.md`). It holds the style's color table (with a fixed curve of
-  the app's in front of it, unless Tone Curve with Styles is on), a group name, "Picture Styles",
-  and a name: "Picture Style", or the style's own name with Picture Style Name on. Its two
+  (`docs/research/dng-look-settings.md`). It holds the LUT's color table (with a fixed curve of
+  the app's in front of it, unless Tone Curve with LUTs is on), a group name, "LUTs",
+  and a name: "LUT", or the LUT's own name with LUT Name on. In files of 1.2.0 the two
+  names are "Picture Styles" and "Picture Style". Its two
   identifiers are computed from the table and the name. Nothing in it is random, a date, or read from
   the device or the photo; what it can link is said above. The RAW image data stays the camera's,
-  byte for byte. Without a style there is no such tag, and the file is the same as before. If the
+  byte for byte. Without a LUT there is no such tag, and the file is the same as before. If the
   settings can't be added, or the file with them fails the read-back, the RAW is saved without
   them. A copy shared without optional details never holds them.
-- **Siri and Shortcuts.** Choose Picture Style offers the names of turned-on styles only while
+- **Siri and Shortcuts.** Choose LUT offers the names of turned-on LUTs only while
   Assistant Access is on, like preset names, and is a gated action.
-- **Colors.** The table is applied in sRGB; colors outside sRGB are clipped in the styled copy
+- **Colors.** The table is applied in sRGB; colors outside sRGB are clipped in the copy with the LUT
   only (decision PS25).
 
 ## Viewfinder tables for Log video (issue #393)
@@ -474,16 +475,16 @@ changes the viewfinder only: no recording, photo or metadata carries it or its n
 - **File import.** The app reads a `.cube` table only when the person picks it in Settings › Video ›
   Viewfinder Look, through the system Files picker (`.fileImporter` in
   `App/NopeUI/ViewfinderLookSettingsView.swift`; `scripts/check-security.sh` allows it there and on
-  Picture Styles only). A `.cube` file opened from another app goes to Picture Styles.
+  LUTs only). A `.cube` file opened from another app goes to LUTs.
 - **Said on the screen.** While a table is drawn, the picture carries "Preview: (its name). Not
   recorded." With the app's own Normal Contrast it says "Preview: normal contrast. Not recorded."
-- **Validated as picture styles are.** `ViewfinderTables` uses the picture styles' importer and
+- **Validated as LUTs are.** `ViewfinderTables` uses the LUTs' importer and
   store: the size caps, the strict grammar, the cleaned name, the re-written table, the complete
   file protection and the checks when it is read back (above). `ShapedCubeFile` adds DaVinci
   Resolve's two tables in one file and its input ranges, under the same rules: exact entry counts,
   one order, each keyword once, and ranges that are finite and rising. The grammar is fuzzed
   (`ShapedCubeFileTests`).
-- **Kept apart.** The list has its own folder, and the picture styles' reader refuses these files.
+- **Kept apart.** The list has its own folder, and the LUTs' reader refuses these files.
 - **In settings.** The chosen table is stored by its random identifier, never by name. A preset
   holds the identifier too.
 
@@ -558,12 +559,12 @@ Descriptions (written into the file in English; owner-approved wording pending):
 
 - DNG: "Captured by Photivra Nope Camera as a single frame of RAW sensor data, with as little processing as the
   device allows."
-- A DNG that holds a picture style as develop settings (`XMLPacket`) adds (wording approved by the
-  maintainer, 2026-12-23): "The file also holds a picture style the person chose, as settings a RAW
+- A DNG that holds a LUT as develop settings (`XMLPacket`) adds (wording approved by the
+  maintainer, 2026-12-23, with "picture style" where it now says "LUT"): "The file also holds a LUT the person chose, as settings a RAW
   editor can apply. The RAW data is unchanged." It is added only when the read-back found the
-  settings in the file; a RAW without a style, or saved without its settings, has the first
-  sentence alone. The style's name is never in the sentence. With Picture Style Name on it is the
-  action's `name` parameter, as in a styled copy's claim (the maintainer's decision of 2026-12-23).
+  settings in the file; a RAW without a LUT, or saved without its settings, has the first
+  sentence alone. The LUT's name is never in the sentence. With LUT Name on it is the
+  action's `name` parameter, as in the claim of a copy with a LUT (the maintainer's decision of 2026-12-23).
 - HEIF or JPEG developed from the RAW: "Developed by Photivra Nope Camera on the device from a single frame of
   RAW sensor data."
 - HEIF or JPEG from a lens without Bayer RAW: "Captured by Photivra Nope Camera and processed by the device's
@@ -1002,7 +1003,7 @@ allow, from the system's metadata. A tag the system adds that isn't listed here 
   function is applied when it is encoded. It looks flat and low in contrast, for editing
   afterwards. Until 1.2.0 a Look setting also offered Standard, one global tone curve (Core
   Image's default for the camera); a stored or preset Standard is now read as no curve. A
-  picture style can add that curve before the style, with Tone Curve with Styles.
+  LUT can add that curve before the LUT, with Tone Curve with LUTs.
 
   The development never changes the RAW. (`CoreImageRAWRenderer`; on-screen appearance is a
   device check.)
@@ -1059,7 +1060,7 @@ for all 8,192 switch combinations in every format.
 | iOS version / app name and version | `Software`: "Photivra Nope Camera 0.x.y" (app), the system's version (iOS), or "Photivra Nope Camera 0.x.y (27.2.1)" (both) | same, plus HEIF XMP `xmp:CreatorTool` with the same value. A HEIF or JPEG developed from the DNG takes the system's version back out of the DNG's value, so it never nests the app's name (`MetadataPlan.systemVersion(fromSoftware:)`) |
 | Maker notes | EXIF `MakerNote` | same |
 | Your name and copyright | `Artist`, `Copyright`, only when entered | same, plus HEIF XMP `dc:creator`, `dc:rights` with the same values |
-| A picture style as develop settings (only for a photo with a style in use and Picture Style in RAW Files on, issue #362) | IFD0 `XMLPacket` (`0x02BC`, 700), only with exactly the bytes the app made for this photo | — |
+| A LUT as develop settings (only for a photo with a LUT in use and LUT in RAW Files on, issue #362) | IFD0 `XMLPacket` (`0x02BC`, 700), only with exactly the bytes the app made for this photo | — |
 | Content Credentials (signed files only) | IFD0 tag `0xCD41` | JPEG `APP11`; HEIF top-level `uuid` box with the manifest's identifier `D8FEC3D6-1B0E-483C-9297-5828877EC481` (C2PA 2.1, appendix A); a `uuid` box of any other kind is refused |
 | Locked: the preview for file browsers (issue #131) | IFD0 `SubIFDs`, pointing to one preview directory that holds only `NewSubfileType` (1, a preview), `ImageWidth`, `ImageLength` (longest side at most 1024), `BitsPerSample` (8, 8, 8), `Compression` (7, JPEG), `PhotometricInterpretation` (6, YCbCr), `StripOffsets`, `SamplesPerPixel` (3), `RowsPerStrip`, `StripByteCounts` and `PlanarConfiguration` (1). A DNG without a preview is allowed too (see below) | — |
 
@@ -1110,13 +1111,13 @@ made, or the file with it fails the read-back, the DNG is saved as the camera wr
 preview, and the photo is saved; when signing fails only with the preview, the DNG is saved signed
 without it.
 
-**A picture style in the DNG (issue #362).** The read-back records the bytes of tag 700 in a
-DNG's IFD0 and accepts them only when a style is in use, Picture Style in RAW Files is on and they equal, byte for byte, the packet
+**A LUT in the DNG (issue #362).** The read-back records the bytes of tag 700 in a
+DNG's IFD0 and accepts them only when a LUT is in use, LUT in RAW Files is on and they equal, byte for byte, the packet
 the app made for this photo (`DNGLookSettings`). Any other packet, a second one, the tag in
-another directory or in another format, or the tag in a photo without a style fails the read-back.
+another directory or in another format, or the tag in a photo without a LUT fails the read-back.
 The settings go in before the preview and the signature, so both checks and the signature cover
 them. The copy without optional details is made without them: that copy is checked against the
-allowlist alone, with no style's packet to compare with, and a style's name is an optional detail.
+allowlist alone, with no LUT's packet to compare with, and a LUT's name is an optional detail.
 ImageIO reports no additional key for the tag (macOS 27.3, 2026-12-22).
 
 **ImageIO's own keys.** When the read-back opens a file with ImageIO, it also accepts the keys

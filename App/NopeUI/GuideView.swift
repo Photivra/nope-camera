@@ -29,7 +29,7 @@ extension EnvironmentValues {
 /// and Burst, which every device offers. Q is described as it is: a button that opens the
 /// Quick Menu (its tiles are fixed; nothing here changes them).
 ///
-/// Release 1.2.0 adds Picture Styles after the drive modes, shown only where styles are offered
+/// Release 1.2.0 adds LUTs after the drive modes, shown only where styles are offered
 /// (``pages(offersPictureStyles:offersVideo:)``), and takes out release 1.1.0's last page, More in Help
 /// (issue #237): the last page, Q and Settings, ends with a link to Help's home instead, where
 /// Help is offered (the maintainer's decision of 2026-12-22).
@@ -53,7 +53,7 @@ enum GuidePage: CaseIterable, Identifiable {
     case driveModes
     /// Recording a video (issue #22), shown only where the camera offers Video.
     case recordVideo
-    /// Picture Styles: the person's own color looks (issue #362), shown only where they are
+    /// LUTs: the person's own color looks (issue #362), shown only where they are
     /// offered.
     case pictureStyles
     /// Q and Settings. The last page, which ends with the link to Help where Help is offered.
@@ -62,7 +62,7 @@ enum GuidePage: CaseIterable, Identifiable {
     /// The page itself, so the pages can be listed with `ForEach`.
     var id: Self { self }
 
-    /// The pages the guide shows: Picture Styles only where styles are offered (the Lock Screen
+    /// The pages the guide shows: LUTs only where styles are offered (the Lock Screen
     /// camera applies none), and Record a Video only where the camera offers Video.
     ///
     /// - Parameters:
@@ -229,7 +229,7 @@ struct GuideLenses: Equatable {
 /// from the row at the foot of Help's home.
 ///
 /// Each page has a picture, a title (a heading), its text and, for the two key ideas, Hide the
-/// Controls, the drive modes and Picture Styles, a link that closes the guide and opens Settings
+/// Controls, the drive modes and LUTs, a link that closes the guide and opens Settings
 /// at the full explanation or the row. The last page ends with such a link to Help's home, where
 /// Help is offered.
 /// The pictures are the camera's own controls (the shutter, the lens buttons, Auto, the drive
@@ -346,7 +346,7 @@ struct GuideView: View {
         .accessibilityIdentifier("guide")
     }
 
-    /// The pages shown: Picture Styles and Record a Video only where they are offered.
+    /// The pages shown: LUTs and Record a Video only where they are offered.
     private var pages: [GuidePage] {
         GuidePage.pages(offersPictureStyles: pictureStyles != nil, offersVideo: offersVideo)
     }
@@ -636,7 +636,7 @@ struct GuideFigure: View {
         }
     }
 
-    /// Picture Styles' picture: the picture with a color filter mark, between the arrows of the
+    /// LUTs' picture: the picture with a color filter mark, between the arrows of the
     /// swipe that changes the style.
     private var pictureStylesFigure: some View {
         HStack(spacing: NopeSpace.s) {
@@ -1065,11 +1065,11 @@ enum GuideText {
     // Page 8 (issue #362): its title is ``SettingsText/pictureStyles``.
 
     /// Page 8's text: how to add and change a style, and what a style never touches. A processing
-    /// claim, so it is in the `Honesty` table; its last sentence is the Picture Styles page's.
+    /// claim, so it is in the `Honesty` table; its last sentence is the LUTs page's.
     static let pictureStylesText = LocalizedStringResource(
-        "Add your own color looks as .cube files in Settings, then swipe left or right on the camera to change the style. A style changes the HEIF and JPEG copies. The RAW data is never changed. With Picture Style in RAW Files on, the RAW file holds the style as settings a RAW editor can apply or turn off.",
+        "Add your own LUTs (color looks in .cube files) in Settings, then swipe left or right on the camera to change the LUT. A LUT changes the HEIF and JPEG copies. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off.",
         table: "Honesty", bundle: bundle,
-        comment: "Page 8 of the Quick Start guide, under \"Picture Styles\". A color look is a picture style, a .cube file the person adds. Settings is the app's settings screen. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Picture Style in RAW Files is a switch in Settings. Approved by the maintainer, 2026-12-23.")
+        comment: "Page 8 of the Quick Start guide, under \"LUTs\". A color look is a LUT, a .cube file the person adds. Settings is the app's settings screen. HEIF, JPEG and RAW are file format names. Must not claim more than the English. LUT in RAW Files is a switch in Settings. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23.")
 
     // Page 9, the last.
 

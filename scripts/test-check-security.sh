@@ -516,7 +516,7 @@ expect fail "a mailto: address anywhere else" "$d"
 
 # File import (rule 17, issue #362).
 d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Form {}.fileImporter(isPresented: $shows, allowedContentTypes: [.json], allowsMultipleSelection: true) { _ in }\n' >"$d/App/NopeUI/PictureStylesSettingsView.swift"
-expect pass "the Files picker on Picture Styles" "$d"
+expect pass "the Files picker on LUTs" "$d"
 
 d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'NopeForm {}.fileImporter(isPresented: $shows, allowedContentTypes: [.data]) { _ in }\n' >"$d/App/NopeUI/ViewfinderLookSettingsView.swift"
 expect pass "the Files picker on Viewfinder Look" "$d"
@@ -528,7 +528,7 @@ d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Form {}.fileImporter(isPresente
 expect fail "a Files picker anywhere else" "$d"
 
 d=$(new_tree); mkdir -p "$d/App/NopeUI"; printf 'Form {}.onOpenURL { _ in }\n' >"$d/App/NopeUI/PictureStylesSettingsView.swift"
-expect fail "an opened URL, even on Picture Styles" "$d"
+expect fail "an opened URL, even on LUTs" "$d"
 
 d=$(new_tree); mkdir -p "$d/App/NopeApp"; printf '<key>CFBundleDocumentTypes</key>\n' >"$d/App/NopeApp/Info.plist"
 expect fail "a document type" "$d"

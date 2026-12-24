@@ -57,23 +57,23 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case mirrorFrontCamera = "settings.mirrorFrontCamera"
     /// The Distortion Correction switch.
     case distortionCorrection = "settings.distortionCorrection"
-    /// The Picture Styles row and page (issue #362).
+    /// The LUTs row and page (issue #362).
     case pictureStyles = "settings.pictureStyles"
-    /// The style in use, on Picture Styles.
+    /// The style in use, on LUTs.
     case pictureStyleInUse = "settings.pictureStyles.inUse"
-    /// Import, on Picture Styles.
+    /// Import, on LUTs.
     case importPictureStyles = "settings.pictureStyles.import"
-    /// Export Backup, on Picture Styles.
+    /// Export Backup, on LUTs.
     case exportPictureStyles = "settings.pictureStyles.export"
-    /// The Tone Curve with Styles switch, on Picture Styles (plan decision PS24).
+    /// The Tone Curve with LUTs switch, on LUTs (plan decision PS24).
     case toneCurveWithStyles = "settings.pictureStyles.toneCurve"
-    /// The Also Save Unmodified switch, on Picture Styles (plan decision PS23).
+    /// The Also Save Unmodified switch, on LUTs (plan decision PS23).
     case alsoSaveUnmodified = "settings.pictureStyles.alsoSaveUnmodified"
-    /// The Picture Style in RAW Files switch, on Picture Styles (issue #362).
+    /// The LUT in RAW Files switch, on LUTs (issue #362).
     case pictureStyleInRAW = "settings.pictureStyles.storeInRAW"
-    /// Show Style Name, on Picture Styles.
+    /// Show LUT Name, on LUTs.
     case showStyleName = "settings.pictureStyles.showStyleName"
-    /// Show Swipe Hint, on Picture Styles.
+    /// Show Swipe Hint, on LUTs.
     case showSwipeHint = "settings.pictureStyles.showSwipeHint"
 
     // Privacy.
@@ -112,7 +112,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case detailsNeutralFileNames = "settings.details.neutralFileNames"
     /// The Always Saved section.
     case detailsAlwaysSaved = "settings.details.alwaysSaved"
-    /// The Picture Style Name switch (plan decision PS8).
+    /// The LUT Name switch (plan decision PS8).
     case detailsPictureStyleName = "settings.details.pictureStyleName"
     /// The Sign Each File switch.
     case signEachPhoto = "settings.signEachPhoto"
@@ -397,7 +397,7 @@ enum SettingsPage: String, Hashable, CaseIterable {
     case formats = "settings.formats"
     /// HEIF and JPEG Copies.
     case copies = "settings.copies"
-    /// Picture Styles (issue #362).
+    /// LUTs (issue #362).
     case pictureStyles = "settings.pictureStyles"
     /// Photo Size.
     case photoSize = "settings.photoSize"
@@ -738,30 +738,30 @@ enum SettingsText {
     static let copySize = LocalizedStringResource("Copy Size", bundle: bundle, comment: "Picker: the width and height of the HEIF and JPEG copies, compared with the RAW.")
     /// "Restore Defaults".
     static let restoreDefaults = LocalizedStringResource("Restore Defaults", bundle: bundle, comment: "Button that sets every file option back to its default.")
-    /// "Picture Styles" (issue #362).
-    static let pictureStyles = LocalizedStringResource("Picture Styles", bundle: bundle, comment: "Settings row and screen title: the person's own color styles (.cube files) that can be applied to the HEIF and JPEG copies.")
-    /// "Active Style".
-    static let pictureStyleInUse = LocalizedStringResource("Active Style", bundle: bundle, comment: "Picker on Picture Styles: which of the person's picture styles the HEIF and JPEG copies use now, or None.")
+    /// "LUTs" (issue #362).
+    static let pictureStyles = LocalizedStringResource("LUTs", bundle: bundle, comment: "Settings row and screen title: the person's own color LUTs (.cube files) that can be applied to the HEIF and JPEG copies.")
+    /// "Active LUT".
+    static let pictureStyleInUse = LocalizedStringResource("Active LUT", bundle: bundle, comment: "Picker on LUTs: which of the person's LUTs the HEIF and JPEG copies use now, or None.")
     /// "None", the choice of no picture style.
-    static let noPictureStyle = LocalizedStringResource("Picture style: none", defaultValue: "None", bundle: bundle, comment: "The choice of no picture style: copies are saved without a style. Also the Picture Styles row's value then.")
-    /// "Add", the Picture Styles row's value while no style is imported.
-    static let addPictureStyles = LocalizedStringResource("Picture styles: add", defaultValue: "Add", bundle: bundle, comment: "The Picture Styles row's value on the main Settings screen when no style has been imported yet: it leads to the page where the person adds styles.")
+    static let noPictureStyle = LocalizedStringResource("LUT: none", defaultValue: "None", bundle: bundle, comment: "The choice of no LUT: copies are saved without a LUT. Also the LUTs row's value then.")
+    /// "Add", the LUTs row's value while no style is imported.
+    static let addPictureStyles = LocalizedStringResource("LUTs: add", defaultValue: "Add", bundle: bundle, comment: "The LUTs row's value on the main Settings screen when no LUT has been imported yet: it leads to the page where the person adds LUTs.")
     /// "Import .cube Files".
-    static let importPictureStyles = LocalizedStringResource("Import .cube Files", bundle: bundle, comment: "Button on Picture Styles that opens the Files picker to add picture styles. .cube is a file name extension; keep it unchanged.")
+    static let importPictureStyles = LocalizedStringResource("Import .cube Files", bundle: bundle, comment: "Button on LUTs that opens the Files picker to add LUTs. .cube is a file name extension; keep it unchanged.")
     /// "Export Backup".
-    static let exportPictureStyles = LocalizedStringResource("Export Backup", bundle: bundle, comment: "Button on Picture Styles that saves every picture style, with their names, order and switches, as one ZIP file.")
-    /// "Tone Curve with Styles".
-    static let toneCurveWithStyles = LocalizedStringResource("Tone Curve with Styles", table: "Honesty", bundle: bundle, comment: "Switch on Picture Styles: a copy with a picture style is developed with Apple's standard tone curve before the style. Approved by the maintainer, 2026-12-21.")
+    static let exportPictureStyles = LocalizedStringResource("Export Backup", bundle: bundle, comment: "Button on LUTs that saves every LUT, with their names, order and switches, as one ZIP file.")
+    /// "Tone Curve with LUTs".
+    static let toneCurveWithStyles = LocalizedStringResource("Tone Curve with LUTs", table: "Honesty", bundle: bundle, comment: "Switch on LUTs: a copy with a LUT is developed with Apple's standard tone curve before the LUT. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21.")
     /// "Also Save Unmodified".
-    static let alsoSaveUnmodified = LocalizedStringResource("Also Save Unmodified", table: "Honesty", bundle: bundle, comment: "Switch on Picture Styles: with a style in use, the copy without the style is saved too. Approved by the maintainer, 2026-12-21.")
-    /// "Picture Style in RAW Files".
-    static let pictureStyleInRAW = LocalizedStringResource("Picture Style in RAW Files", table: "Honesty", bundle: bundle, comment: "Switch on Picture Styles: whether a RAW file holds the picture style in use as settings for RAW editors. RAW is a file format name. Approved by the maintainer, 2026-12-23.")
-    /// "Show Style Name".
-    static let showStyleName = LocalizedStringResource("Show Style Name", bundle: bundle, comment: "Switch on Picture Styles: whether the camera shows the name of the picture style in use next to the photo format.")
+    static let alsoSaveUnmodified = LocalizedStringResource("Also Save Unmodified", table: "Honesty", bundle: bundle, comment: "Switch on LUTs: with a LUT in use, the copy without the LUT is saved too. Approved by the maintainer, 2026-12-21.")
+    /// "LUT in RAW Files".
+    static let pictureStyleInRAW = LocalizedStringResource("LUT in RAW Files", table: "Honesty", bundle: bundle, comment: "Switch on LUTs: whether a RAW file holds the LUT in use as settings for RAW editors. RAW is a file format name. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23.")
+    /// "Show LUT Name".
+    static let showStyleName = LocalizedStringResource("Show LUT Name", bundle: bundle, comment: "Switch on LUTs: whether the camera shows the name of the LUT in use next to the photo format.")
     /// "Show Swipe Hint", the switch for the hint a swipe shows with no picture style turned on.
-    static let showSwipeHint = LocalizedStringResource("Show Swipe Hint", bundle: bundle, comment: "Switch on Picture Styles: whether a sideways swipe on the camera with no picture style turned on shows a hint that leads to Picture Styles.")
-    /// "Picture Style Name", on Details in Each File.
-    static let pictureStyleName = LocalizedStringResource("Picture Style Name", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each File: whether a photo saved with a picture style names the style in its Content Credentials. Approved by the maintainer, 2026-12-21.")
+    static let showSwipeHint = LocalizedStringResource("Show Swipe Hint", bundle: bundle, comment: "Switch on LUTs: whether a sideways swipe on the camera with no LUT turned on shows a hint that leads to LUTs.")
+    /// "LUT Name", on Details in Each File.
+    static let pictureStyleName = LocalizedStringResource("LUT Name", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each File: whether a photo saved with a LUT names the LUT in its Content Credentials. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21.")
     /// "Photo Size".
     static let photoSize = LocalizedStringResource("Photo Size", bundle: bundle, comment: "Settings row and screen title: the size of photos from lenses that offer more than one.")
     /// "Mirror Front Camera".
@@ -1032,7 +1032,7 @@ enum SettingsText {
         case .copiesDevelopment:
             LocalizedStringResource("Search keywords: Development", defaultValue: "look, tone curve, contrast, flat, neutral, standard", bundle: bundle, comment: "Settings search keywords for Development on HEIF and JPEG Copies, separated by commas. Not shown on screen: list the words people in your language would type to find how the copies are developed (no tone curve), including the names of the removed Look choices, Standard and Flat.")
         case .pictureStyles:
-            LocalizedStringResource("Search keywords: Picture Styles", defaultValue: "LUT, cube, look, filter, color grading, preset, style", bundle: bundle, comment: "Settings search keywords for Picture Styles, separated by commas. Not shown on screen: list the words people in your language would type to find where their own color looks (LUT files) are added. LUT is a standard name.")
+            LocalizedStringResource("Search keywords: LUTs", defaultValue: "cube, look, filter, color grading, preset, style, picture style, color table", bundle: bundle, comment: "Settings search keywords for LUTs, separated by commas. Not shown on screen: list the words people in your language would type to find where their own color looks (LUT files) are added. LUT is a standard name.")
         case .copySize:
             LocalizedStringResource("Search keywords: Copy Size", defaultValue: "resize, resolution, smaller", bundle: bundle, comment: "Settings search keywords for Copy Size, separated by commas. Not shown on screen.")
         case .photoSize:
@@ -1379,10 +1379,10 @@ enum SettingsSearch {
         /// (`ManualControlsModel.isSupported`), as the Light Meter itself is offered (issue #391).
         var offersLightMeter = true
 
-        /// Whether Settings has Picture Styles: not in the Lock Screen camera, which applies no
+        /// Whether Settings has LUTs: not in the Lock Screen camera, which applies no
         /// style (plan decision PS22).
         var offersPictureStyles = true
-        /// Whether the person has imported a picture style: Active Style is shown only then (the
+        /// Whether the person has imported a picture style: Active LUT is shown only then (the
         /// maintainer's request of 2026-12-22).
         var hasPictureStyles = true
         /// Whether the camera records video, so Settings has the Video page (issue #22).
@@ -1422,7 +1422,7 @@ enum SettingsSearch {
         ///   - offersLastPhotoOpens: Whether the app can open Photos, so Last Photo Opens applies.
         ///   - offersLightMeter: Whether the camera reports exposure readings, so the Light Meter
         ///     and its settings apply.
-        ///   - offersPictureStyles: Whether Settings has Picture Styles.
+        ///   - offersPictureStyles: Whether Settings has LUTs.
         ///   - hasPictureStyles: Whether the person has imported a picture style.
         ///   - offersVideo: Whether the camera records video.
         ///   - hasVideoFormat: Whether the lens Settings shows can record now.

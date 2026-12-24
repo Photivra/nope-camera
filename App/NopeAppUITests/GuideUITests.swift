@@ -19,10 +19,10 @@ extension NopeAppUITests {
     /// The guide's page titles, in order.
     static let guideTitles = [
         "Take a photo", "Photos as the camera took them", "Private by design", "Lenses", "Hide the Controls",
-        "Auto and manual", "One photo or a series", "Picture Styles", "Q and Settings",
+        "Auto and manual", "One photo or a series", "LUTs", "Q and Settings",
     ]
 
-    /// The index of Picture Styles in ``guideTitles`` (issue #362): page 8, where styles are
+    /// The index of LUTs in ``guideTitles`` (issue #362): page 8, where styles are
     /// offered.
     static let pictureStylesPage = 7
 
@@ -272,18 +272,18 @@ extension NopeAppUITests {
         modes.tap()
         XCTAssertTrue(guideIsClosed(app), "the link didn't close the guide")
         XCTAssertTrue(app.navigationBars["Shooting Modes"].appears(timeout: 10), "the link didn't open Shooting Modes")
-        // The Picture Styles page, 8 of 9, links to Settings › Picture Styles (issue #362).
+        // The LUTs page, 8 of 9, links to Settings › LUTs (issue #362).
         app.navigationBars.buttons["BackButton"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         settingsElement(app, "settings.howToUse").tap()
         XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]))
         moveToGuidePage(app, Self.pictureStylesPage)
         let styles = app.buttons["guide.link"]
-        XCTAssertTrue(styles.label.hasPrefix("Picture Styles"), styles.label)
+        XCTAssertTrue(styles.label.hasPrefix("LUTs"), styles.label)
         scrollUntilHittable(app, styles)
         styles.tap()
         XCTAssertTrue(guideIsClosed(app), "the link didn't close the guide")
-        XCTAssertTrue(app.navigationBars["Picture Styles"].appears(timeout: 10), "the link didn't open Picture Styles")
+        XCTAssertTrue(app.navigationBars["LUTs"].appears(timeout: 10), "the link didn't open LUTs")
     }
 
     @MainActor
@@ -463,7 +463,7 @@ extension NopeAppUITests {
         XCTAssertFalse(guideCard(app).exists, "opening the guide didn't answer the card")
     }
 
-    /// Picture Styles and the last page in Night Mode and right to left: red on black, with the
+    /// LUTs and the last page in Night Mode and right to left: red on black, with the
     /// link to Help; Back and Done swap sides; Done closes the guide. Audited.
     @MainActor
     func testQuickStartLastPageInNightModeRightToLeft() throws {
@@ -472,7 +472,7 @@ extension NopeAppUITests {
         moveToGuidePage(app, Self.pictureStylesPage)
         settle()
         let close = app.buttons["guide.close"].frame.insetBy(dx: -6, dy: -6)
-        XCTAssertEqual(nonRedPixels(app, outside: close), 0, "the Picture Styles page isn't all red")
+        XCTAssertEqual(nonRedPixels(app, outside: close), 0, "the LUTs page isn't all red")
         keepGuideScreenshot(app, "guide-page-8-night")
         try audit(app)
         app.buttons["guide.next"].tap()

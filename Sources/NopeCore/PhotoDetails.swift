@@ -147,7 +147,7 @@ public struct PhotoDetails: Equatable, Sendable {
         /// Developed by the app from the RAW, with the app's development (`DevelopmentOptions`).
         case developed
         /// Developed by the app from the RAW with a picture style and the global tone curve,
-        /// because the app's Tone Curve with Styles setting was on
+        /// because the app's Tone Curve with LUTs setting was on
         /// (``AppliedPictureStyle/hasToneCurve``).
         case developedWithToneCurve
         /// Processed by the phone's camera, because the lens can't save RAW.

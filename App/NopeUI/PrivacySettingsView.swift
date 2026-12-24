@@ -28,7 +28,7 @@ struct PrivacySettingsView: View {
     @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
 
     /// The person's picture styles, or `nil` in the Lock Screen camera, which applies no style
-    /// (plan decision PS22): the Picture Style Name switch is then not shown.
+    /// (plan decision PS22): the LUT Name switch is then not shown.
     @Environment(\.pictureStyles) private var pictureStyles
 
     /// Creates the privacy settings.
@@ -239,7 +239,7 @@ struct PrivacySettingsView: View {
         }
     }
 
-    /// The Picture Style Name switch (plan decision PS8): off by default and outside the master
+    /// The LUT Name switch (plan decision PS8): off by default and outside the master
     /// switch, like Sign Each File. A style's name is the person's own text, so it goes into a
     /// file's Content Credentials only while this is on.
     private var pictureStyleNameSection: some View {
@@ -252,9 +252,9 @@ struct PrivacySettingsView: View {
                 SettingLabel(
                     title: Text(SettingsText.pictureStyleName),
                     explanation: Text(
-                        "Names the style in use in the Content Credentials when Sign Each File is on, and in the RAW file when Picture Style in RAW Files is on. Off, they say only that a style was applied. A unique name can link your photos to each other and to your device.",
+                        "Names the LUT in use in the Content Credentials when Sign Each File is on, and in the RAW file when LUT in RAW Files is on. Off, they say only that a LUT was applied. A unique name can link your photos to each other and to your device.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Explains the Picture Style Name switch. Content Credentials is the name of the signature standard; Sign Each File is a switch in Settings. Must not claim more than the English. Picture Style in RAW Files is a switch in Settings. Approved by the maintainer, 2026-12-23."))
+                        comment: "Explains the LUT Name switch. Content Credentials is the name of the signature standard; Sign Each File is a switch in Settings. Must not claim more than the English. LUT in RAW Files is a switch in Settings. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23."))
             }
             .settingsRow(.detailsPictureStyleName, learnMore: nil)
         }

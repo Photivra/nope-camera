@@ -31,8 +31,8 @@ You can read this in [Settings](settings:settings.copies.development), under
 - Before version 1.2, a Look setting offered Standard, with a tone curve, and Flat, with none.
   Copies are now always developed as Flat was, and a stored or preset Standard is read the same
   way.
-- A [picture style](topic:picture-style-copies) can add the standard tone curve before the
-  style, with **{ui:Tone Curve with Styles}**.
+- A [LUT](topic:picture-style-copies) can add the standard tone curve before the
+  LUT, with **{ui:Tone Curve with LUTs}**.
 - The viewfinder is a preview that iOS processes, so copies look flatter than it. See
   [The viewfinder is a preview](topic:viewfinder-preview).
 - The size and color space of the copies are set apart. See

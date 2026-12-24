@@ -9,7 +9,7 @@ settings: settings.video.viewfinderLook
 screens: settings.video.viewfinderLook
 needs: offersVideo
 since: 1.3.0
-related: video-settings, photo-and-video, get-cube-files
+related: luts-photos-video, video-settings, photo-and-video, get-cube-files
 tests: NormalContrastTableTests, ViewfinderLookTests, ViewfinderTablesTests, ShapedCubeFileTests
 ---
 
@@ -31,7 +31,7 @@ camera. {ui:This changes only what the camera shows while it records Log. The re
 3. Tap a table to use it.
 
 Tables (LUTs) for DaVinci Resolve work too. Choose one made for the Log format you record, with
-Rec. 709 output: the file doesn't say, so the app can't check it. Swipe a table left to rename or delete it. These tables are not picture styles.
+Rec. 709 output: the file doesn't say, so the app can't check it. Swipe a table left to rename or delete it. They have their own list, apart from the [LUTs for photos](topic:luts-photos-video).
 
 ## While you record {#record}
 

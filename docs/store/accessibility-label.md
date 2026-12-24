@@ -104,7 +104,7 @@ What 1.2.0 adds to the common tasks:
 | Issue | Effect on the answers | Rows |
 |---|---|---|
 | #259 Moving the overlays | A drag, so it needs another way: the Move actions | VO-19, VC-9, SC-6, DS-8 |
-| #362 Picture styles | A swipe on the picture, so it needs another way: Next Style and Previous Style, and Settings | VO-20, DS-1 to DS-8 |
+| #362 Picture styles | A swipe on the picture, so it needs another way: Next LUT and Previous LUT, and Settings | VO-20, DS-1 to DS-8 |
 | #297, #302 Front view and one-lens label | Task 3: a lens with nothing to choose is read as text | VO-8 |
 | #266, #267 No RAW on lens buttons | Task 3: the struck-through short form keeps its spoken name | VO-7, VC-10 |
 | #258, #327 Closing the steady hint; Last Photo empties | Task 2: focus after something disappears | VO-12, VO-21, VC-11 |

@@ -228,7 +228,7 @@ test, and the Honesty wording is then reviewed. Another app built on the package
     open in the system browser only when the person taps it, and the app itself makes no network
     request;
   - one exception to file import: picture styles (issue #362). The person picks `.cube` files,
-    or a style backup's settings file, in Settings > Picture Styles with the system Files picker,
+    or a style backup's settings file, in Settings > LUTs with the system Files picker,
     or opens a `.cube` file in the app from another app ("Open in" or the share sheet; the
     maintainer's decision of 2026-12-22), or picks `.cube` tables for previewing Log video in
     Settings > Video > Viewfinder Look with the same picker (issue #393; the maintainer's decision
@@ -456,7 +456,7 @@ and need no build.
   - puts an interpolation, error text or variable in a crash or assertion message;
   - shows system error text, or an error, path, file name or identifier, in interface text;
   - builds a `mailto:` link anywhere but `Sources/NopeCore/FeedbackMessage.swift`.
-  - imports files anywhere but the Files pickers of Picture Styles
+  - imports files anywhere but the Files pickers of LUTs
     (`App/NopeUI/PictureStylesSettingsView.swift`) and Viewfinder Look
     (`App/NopeUI/ViewfinderLookSettingsView.swift`), and the `.cube` "Open in" (one opened-URL
     handler in `App/NopeApp/NopeApp.swift`, one `.cube` document type in

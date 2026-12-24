@@ -1,6 +1,6 @@
 import XCTest
 
-/// UI tests for picture styles (issue #362): Settings › Picture Styles with no style imported, and
+/// UI tests for picture styles (issue #362): Settings › LUTs with no style imported, and
 /// the hint a sideways swipe on the picture shows while no style is turned on.
 ///
 /// Only the wiring and the accessibility audits are here. Importing, naming, ordering, the backup,
@@ -11,37 +11,37 @@ import XCTest
 /// empty library, or with the styles `-NopeSimulatedPictureStyles` names. A camera with styles is
 /// checked on a device.
 extension NopeAppUITests {
-    /// The note at the top of the page while only the RAW is saved and Picture Style in RAW Files is
+    /// The note at the top of the page while only the RAW is saved and LUT in RAW Files is
     /// off, as in a new install.
     static let rawOnlyNote =
-        "Only RAW is saved, so picture styles aren't used. Add HEIF or JPEG in Formats, or turn on Picture Style in RAW Files."
+        "Only RAW is saved, so LUTs aren't used. Add HEIF or JPEG in Formats, or turn on LUT in RAW Files."
 
-    /// The same note while Picture Style in RAW Files is on.
+    /// The same note while LUT in RAW Files is on.
     static let rawOnlyStoredNote =
-        "Only RAW is saved. The style is stored in the RAW file for RAW editors that read Adobe settings. "
-        + "Photos shows the RAW without the style."
+        "Only RAW is saved. The LUT is stored in the RAW file for RAW editors that read Adobe settings. "
+        + "Photos shows the RAW without the LUT."
 
     /// Checks the empty library's page from its top to its foot, and audits both: the note that
     /// only the RAW is saved (launch with ``rawOnly``) at the top, the empty note,
     /// Import available, Export Backup unavailable, and the switches at the foot.
     ///
     /// - Parameters:
-    ///   - app: The app, with Settings › Picture Styles open.
+    ///   - app: The app, with Settings › LUTs open.
     ///   - checksDynamicType: Whether the audits check Dynamic Type: at the largest size only, as
     ///     for the other Settings pages.
     @MainActor
     func checkEmptyPictureStyles(
         _ app: XCUIApplication, checksDynamicType: Bool = false, file: StaticString = #filePath, line: UInt = #line
     ) throws {
-        XCTAssertTrue(app.navigationBars["Picture Styles"].appears(timeout: 10), "the page opens", file: file, line: line)
-        XCTAssertFalse(app.navigationBars["Picture Styles"].buttons["Edit"].exists, "nothing to edit", file: file, line: line)
+        XCTAssertTrue(app.navigationBars["LUTs"].appears(timeout: 10), "the page opens", file: file, line: line)
+        XCTAssertFalse(app.navigationBars["LUTs"].buttons["Edit"].exists, "nothing to edit", file: file, line: line)
         XCTAssertEqual(
             settingsElement(app, "settings.pictureStyles.rawOnly").label,
             Self.rawOnlyNote, file: file, line: line)
         try audit(app, checksDynamicType: checksDynamicType, checksContrast: !isPad, file: file, line: line)
         XCTAssertTrue(settingsElement(app, "settings.pictureStyles.empty").exists, "the empty note", file: file, line: line)
         XCTAssertFalse(
-            settingsElement(app, "settings.pictureStyles.inUse").exists, "no Active Style without styles", file: file, line: line)
+            settingsElement(app, "settings.pictureStyles.inUse").exists, "no Active LUT without LUTs", file: file, line: line)
         let importing = settingsElement(app, "settings.pictureStyles.import")
         XCTAssertTrue(importing.exists, file: file, line: line)
         XCTAssertTrue(importing.isEnabled, "Import is available", file: file, line: line)
@@ -93,8 +93,8 @@ extension NopeAppUITests {
             let app = launch("denied", extraArguments: Self.rawOnly)
             openSettingsScreen(app)
             let row = settingsElement(app, "settings.pictureStyles")
-            XCTAssertTrue(row.exists, "Picture Styles is in Settings")
-            XCTAssertTrue(self.row(row, shows: "Picture Styles"), row.debugDescription)
+            XCTAssertTrue(row.exists, "LUTs is in Settings")
+            XCTAssertTrue(self.row(row, shows: "LUTs"), row.debugDescription)
             XCTAssertTrue(self.row(row, shows: "Add"), row.debugDescription)
             row.tap()
             try checkEmptyPictureStyles(app)
@@ -106,7 +106,7 @@ extension NopeAppUITests {
     func testPictureStylesPageAtTheLargestTextSizeAndRightToLeft() throws {
         for arguments in [Self.largestTextSize, Self.rightToLeft] {
             let app = launchOnSettingsPage(
-                "denied", page: "settings.pictureStyles", title: "Picture Styles", extraArguments: arguments + Self.rawOnly)
+                "denied", page: "settings.pictureStyles", title: "LUTs", extraArguments: arguments + Self.rawOnly)
             try checkEmptyPictureStyles(app, checksDynamicType: arguments == Self.largestTextSize)
         }
     }
@@ -117,13 +117,13 @@ extension NopeAppUITests {
     @MainActor
     func testRenamingAndDeletingASwipedStyle() throws {
         let app = launchOnSettingsPage(
-            "denied", page: "settings.pictureStyles", title: "Picture Styles",
+            "denied", page: "settings.pictureStyles", title: "LUTs",
             extraArguments: ["-NopeSimulatedPictureStyles", "Dawn,Dusk"])
         let empty = settingsElement(app, "settings.pictureStyles.empty")
 
         swipeStyleOpen(app, "Dawn")
         app.buttons["Rename"].firstMatch.tap()
-        let alert = app.alerts["Rename Style"]
+        let alert = app.alerts["Rename LUT"]
         XCTAssertTrue(alert.appears(timeout: 5), "Rename opens its alert")
         alert.buttons["Cancel"].tap()
         XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
@@ -144,7 +144,7 @@ extension NopeAppUITests {
         for (appearance, look) in [(XCUIDevice.Appearance.dark, []), (.light, Self.theme("white"))] {
             useAppearance(appearance)
             let app = launchOnSettingsPage(
-                "denied", page: "settings.pictureStyles", title: "Picture Styles",
+                "denied", page: "settings.pictureStyles", title: "LUTs",
                 extraArguments: ["-NopeSimulatedPictureStyles", "Dawn"] + look)
             let row = element(app, containing: "Dawn")
             XCTAssertTrue(row.appears(timeout: 5))
@@ -192,7 +192,7 @@ extension NopeAppUITests {
     /// Swipes a style's row open, from the middle of the row, left of its switch.
     ///
     /// - Parameters:
-    ///   - app: The app, on Picture Styles.
+    ///   - app: The app, on LUTs.
     ///   - name: The style's name.
     @MainActor
     private func swipeStyleOpen(_ app: XCUIApplication, _ name: String) {
@@ -209,7 +209,7 @@ extension NopeAppUITests {
     }
 
     /// With no style turned on, a swipe either way on the picture shows the hint and leaves the
-    /// controls shown; Close removes it, and Picture Styles opens the page, where Show Swipe Hint
+    /// controls shown; Close removes it, and LUTs opens the page, where Show Swipe Hint
     /// turns it off. The scrolling layout of the largest text sizes has no swipe, so the hint is
     /// audited at the default size.
     @MainActor
@@ -221,7 +221,7 @@ extension NopeAppUITests {
 
         swipePictureSideways(app, dx: -160)
         XCTAssertTrue(hint.appears(timeout: 5), "a swipe to the left shows the hint")
-        XCTAssertTrue(element(app, containing: "No picture style is turned on.").exists)
+        XCTAssertTrue(element(app, containing: "No LUT is turned on.").exists)
         XCTAssertTrue(cleanViewStays(app, false), "a sideways swipe hid the controls")
         try audit(app)
         app.buttons["pictureStyleHint.close"].tap()
@@ -230,7 +230,7 @@ extension NopeAppUITests {
         swipePictureSideways(app, dx: 160)
         XCTAssertTrue(hint.appears(timeout: 5), "a swipe to the right shows the hint")
         app.buttons["pictureStyleHint.open"].tap()
-        XCTAssertTrue(app.navigationBars["Picture Styles"].appears(timeout: 10), "the hint opens the page")
+        XCTAssertTrue(app.navigationBars["LUTs"].appears(timeout: 10), "the hint opens the page")
         XCTAssertTrue(settingsElement(app, "settings.pictureStyles.empty").exists)
 
         // Show Swipe Hint, turned off there: the camera's next swipe shows none.
@@ -243,9 +243,9 @@ extension NopeAppUITests {
         XCTAssertFalse(hint.appears(timeout: 2), "the hint is turned off")
     }
 
-    /// With only the RAW saved and Picture Style in RAW Files off, as in a new install, the camera has
+    /// With only the RAW saved and LUT in RAW Files off, as in a new install, the camera has
     /// no styles: the format status names none, and a swipe changes nothing and shows no hint, while
-    /// Picture Styles says why. The choice made before comes back with a HEIF copy.
+    /// LUTs says why. The choice made before comes back with a HEIF copy.
     @MainActor
     func testWithOnlyRAWTheCameraHasNoStyles() throws {
         let app = launch("manual", extraArguments: ["-NopeSimulatedPictureStyles", "Dawn,Dusk"] + Self.rawOnly)
@@ -257,7 +257,7 @@ extension NopeAppUITests {
         XCTAssertTrue(dawn.appears(timeout: 5), "the swipe chooses Dawn")
 
         setHEIF(app, false)
-        XCTAssertTrue(dawn.waitForNonExistence(timeout: 5), "no style with only the RAW")
+        XCTAssertTrue(dawn.waitForNonExistence(timeout: 5), "no LUT with only the RAW")
         swipePictureSideways(app, dx: -160)
         XCTAssertFalse(hint.appears(timeout: 2), "no hint with only the RAW")
 
@@ -270,9 +270,9 @@ extension NopeAppUITests {
         XCTAssertTrue(dawn.appears(timeout: 5), "Dawn comes back with a HEIF copy")
     }
 
-    /// With only the RAW saved and Picture Style in RAW Files turned on, the camera has its styles,
+    /// With only the RAW saved and LUT in RAW Files turned on, the camera has its styles,
     /// because the RAW file holds the one in use: a swipe chooses a style and the format status names
-    /// it. Picture Styles says that Photos shows the RAW without the style, until a HEIF copy is saved. A UI test, because it checks that the
+    /// it. LUTs says that Photos shows the RAW without the style, until a HEIF copy is saved. A UI test, because it checks that the
     /// camera, its save settings and the page are wired together; the rules are unit tested
     /// (`PictureStyleSwipeTests`, `FormatChipStyleNameTests`, `PictureStyleStoreTests`).
     @MainActor
@@ -284,18 +284,18 @@ extension NopeAppUITests {
         let note = app.descendants(matching: .any)["settings.pictureStyles.rawOnly"]
         openPictureStyles(app)
         let toggle = settingsElement(app, "settings.pictureStyles.storeInRAW")
-        XCTAssertEqual(switchValue(toggle), "0", "Picture Style in RAW Files is off by default")
+        XCTAssertEqual(switchValue(toggle), "0", "LUT in RAW Files is off by default")
         flipSwitch(toggle)
         XCTAssertEqual(switchValue(toggle), "1")
-        // Under the switch, with Picture Style Name off: the general name a RAW editor shows.
+        // Under the switch, with LUT Name off: the general name a RAW editor shows.
         app.swipeUp()
-        XCTAssertTrue(element(app, containing: "RAW editors list the style as").appears(timeout: 5))
+        XCTAssertTrue(element(app, containing: "RAW editors list it as").appears(timeout: 5))
         closeSettingsToCamera(app)
         swipePictureSideways(app, dx: -160)
         XCTAssertTrue(dawn.appears(timeout: 5), "the swipe chooses Dawn with only the RAW")
         swipePictureSideways(app, dx: -160)
         XCTAssertTrue(dusk.appears(timeout: 5), "the next swipe chooses Dusk")
-        XCTAssertFalse(dawn.exists, "one style is named")
+        XCTAssertFalse(dawn.exists, "one LUT is named")
 
         openPictureStyles(app)
         XCTAssertTrue(note.appears(timeout: 5), "the note with only the RAW")
@@ -303,7 +303,7 @@ extension NopeAppUITests {
         closeSettingsToCamera(app)
 
         setHEIF(app, true)
-        XCTAssertTrue(dusk.appears(timeout: 5), "the style stays with a HEIF copy")
+        XCTAssertTrue(dusk.appears(timeout: 5), "the LUT stays with a HEIF copy")
         openPictureStyles(app)
         XCTAssertFalse(note.exists, "no note once a HEIF copy is saved")
     }
@@ -319,13 +319,13 @@ extension NopeAppUITests {
         app.buttons.matching(NSPredicate(format: "label == %@ AND value CONTAINS %@", "Photo Format", name)).firstMatch
     }
 
-    /// Opens Settings › Picture Styles from the camera.
+    /// Opens Settings › LUTs from the camera.
     ///
     /// - Parameter app: The app, on the camera.
     @MainActor
     private func openPictureStyles(_ app: XCUIApplication) {
         openSettingsScreen(app)
         settingsElement(app, "settings.pictureStyles").tap()
-        XCTAssertTrue(app.navigationBars["Picture Styles"].appears(timeout: 10), "the page opens")
+        XCTAssertTrue(app.navigationBars["LUTs"].appears(timeout: 10), "the page opens")
     }
 }

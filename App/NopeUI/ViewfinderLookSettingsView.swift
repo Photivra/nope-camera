@@ -162,7 +162,7 @@ struct ViewfinderLookSettingsView: View {
             Task { importSummary = PictureStyleImportSummary(await PictureStyleFileReader.importFiles(at: urls, into: tables)) }
         }
         .alert(
-            Text("Import Finished", bundle: .module, comment: "Title of the alert after the person imports picture style files."),
+            Text("Import Finished", bundle: .module, comment: "Title of the alert after the person imports LUT files."),
             isPresented: Binding(get: { importSummary != nil }, set: { if !$0 { importSummary = nil } }),
             presenting: importSummary
         ) { _ in
@@ -218,7 +218,7 @@ struct ViewfinderLookSettingsView: View {
             }
             if tables.lastSaveFailed {
                 Label {
-                    Text("The last change couldn't be saved on this device. It applies until the app closes.", bundle: .module, comment: "Shown in Picture Styles when a change to the styles couldn't be written to the device.")
+                    Text("The last change couldn't be saved on this device. It applies until the app closes.", bundle: .module, comment: "Shown in LUTs when a change to the LUTs couldn't be written to the device.")
                 } icon: {
                     Image(systemName: "exclamationmark.triangle")
                 }

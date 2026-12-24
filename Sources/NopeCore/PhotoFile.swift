@@ -39,7 +39,7 @@ public struct PhotoFile: Equatable, Sendable {
     /// exactly the settings it wrote. The signer then says so in the claim, so a DNG without the
     /// settings is never described as holding them (issue #362). Always `false` for a HEIF or JPEG.
     public private(set) var storesPictureStyle = false
-    /// The name of the picture style this DNG holds, when the person's Picture Style Name switch is
+    /// The name of the picture style this DNG holds, when the person's LUT Name switch is
     /// on (``MetadataSettings/namesPictureStyle``, PS8); otherwise `nil`. The signer writes it in the
     /// claim as it does a copy's (``AppliedPictureStyle/name``). Never set unless
     /// ``storesPictureStyle`` is `true`.
@@ -101,11 +101,11 @@ public struct PhotoFile: Equatable, Sendable {
 
 /// A picture style applied to a copy, as the file's signature records it (plan decision PS9).
 public struct AppliedPictureStyle: Equatable, Sendable {
-    /// The style's name, or `nil` when the person's Picture Style Name switch is off
+    /// The style's name, or `nil` when the person's LUT Name switch is off
     /// (``MetadataSettings/namesPictureStyle``, PS8).
     public let name: String?
     /// Whether the styled copy also got the decoder's global tone curve, because the app's
-    /// Tone Curve with Styles setting was on (``SaveSettings/toneCurveWithStyles``). The photo's
+    /// Tone Curve with LUTs setting was on (``SaveSettings/toneCurveWithStyles``). The photo's
     /// details say so (``PhotoDetails/Processing/developedWithToneCurve``), so a copy with a
     /// curve is never described as having none (issue #353).
     public let hasToneCurve: Bool

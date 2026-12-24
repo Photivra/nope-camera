@@ -82,7 +82,7 @@ public enum AssistantAction: String, CaseIterable, Sendable {
     case setFocusOnFaces
     /// Apply Preset.
     case applyPreset
-    /// Choose Picture Style (issue #362).
+    /// Choose LUT (issue #362).
     case choosePictureStyle
     /// Start Recording (issue #22).
     case startRecording

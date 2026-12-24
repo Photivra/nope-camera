@@ -372,43 +372,43 @@
     "place": "More"
   },
   "settings.pictureStyles": {
-    "title": "Picture Styles",
+    "title": "LUTs",
     "place": "Photos"
   },
   "settings.pictureStyles.inUse": {
-    "title": "Active Style",
-    "place": "Photos › Picture Styles"
+    "title": "Active LUT",
+    "place": "Photos › LUTs"
   },
   "settings.pictureStyles.import": {
     "title": "Import .cube Files",
-    "place": "Photos › Picture Styles"
+    "place": "Photos › LUTs"
   },
   "settings.pictureStyles.export": {
     "title": "Export Backup",
-    "place": "Photos › Picture Styles"
+    "place": "Photos › LUTs"
   },
   "settings.pictureStyles.toneCurve": {
-    "title": "Tone Curve with Styles",
-    "place": "Photos › Picture Styles"
+    "title": "Tone Curve with LUTs",
+    "place": "Photos › LUTs"
   },
   "settings.pictureStyles.alsoSaveUnmodified": {
     "title": "Also Save Unmodified",
-    "place": "Photos › Picture Styles"
+    "place": "Photos › LUTs"
   },
   "settings.pictureStyles.storeInRAW": {
-    "title": "Picture Style in RAW Files",
-    "place": "Photos › Picture Styles"
+    "title": "LUT in RAW Files",
+    "place": "Photos › LUTs"
   },
   "settings.pictureStyles.showStyleName": {
-    "title": "Show Style Name",
-    "place": "Photos › Picture Styles"
+    "title": "Show LUT Name",
+    "place": "Photos › LUTs"
   },
   "settings.pictureStyles.showSwipeHint": {
     "title": "Show Swipe Hint",
-    "place": "Photos › Picture Styles"
+    "place": "Photos › LUTs"
   },
   "settings.details.pictureStyleName": {
-    "title": "Picture Style Name",
+    "title": "LUT Name",
     "place": "Privacy › Details in Each File"
   },
   "settings.lightMeter.matchYourMeter": {

@@ -9,7 +9,11 @@ import Foundation
 /// ``PictureStyleLibrary/importFiles(_:newID:)`` reads the settings file through ``settings(from:)``.
 public enum PictureStyleBackup {
     /// The settings file's name.
-    public static let settingsFileName = "Picture Styles.json"
+    public static let settingsFileName = "LUTs.json"
+
+    /// The name the settings file had in 1.2.0, when the app called LUTs picture styles. A backup
+    /// made then is still read (``isSettingsFile(_:)``).
+    static let formerSettingsFileName = "Picture Styles.json"
 
     /// The largest settings file read, in bytes. Twenty-five entries of a 60-character name and
     /// a file name take under 8 KB; 64 KB leaves room and stops a damaged file being read whole.
@@ -19,7 +23,7 @@ public enum PictureStyleBackup {
     public static let encodingVersion = 1
 
     /// The name of a style's file when nothing of its name can be used.
-    static let fallbackFileName = "Style"
+    static let fallbackFileName = "LUT"
 
     /// The settings file's contents: an encoding version and the styles in order. Nothing else
     /// is written, and unknown keys are ignored on reading (plan section 4.6).
@@ -129,12 +133,13 @@ public enum PictureStyleBackup {
         return candidate
     }
 
-    /// Whether a picked file is the settings file, by its name without regard to case.
+    /// Whether a picked file is the settings file, by its name without regard to case. The name
+    /// that 1.2.0 wrote counts too.
     ///
     /// - Parameter fileName: The file's name.
     /// - Returns: Whether it is the settings file.
     public static func isSettingsFile(_ fileName: String) -> Bool {
-        fileName.lowercased() == settingsFileName.lowercased()
+        [settingsFileName, formerSettingsFileName].contains { $0.lowercased() == fileName.lowercased() }
     }
 
     /// Reads a settings file, through the system's JSON decoder.

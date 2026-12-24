@@ -4612,7 +4612,7 @@ NopeCore	PictureStyleFileStore	: Sendable
 NopeCore	PictureStyleFileStore	: SendableMetatype
 NopeCore	PictureStyleFileStore	struct PictureStyleFileStore
 NopeCore	PictureStyleFileStore/folder	let folder: URL
-NopeCore	PictureStyleFileStore/init(folder:recoveredName:)	init(folder: URL, recoveredName: String = "Style")
+NopeCore	PictureStyleFileStore/init(folder:recoveredName:)	init(folder: URL, recoveredName: String = "LUT")
 NopeCore	PictureStyleFileStore/isReadable	var isReadable: Bool { get }
 NopeCore	PictureStyleFileStore/load()	func load() -> [PictureStyle]
 NopeCore	PictureStyleFileStore/maximumIndexSize	static let maximumIndexSize: Int

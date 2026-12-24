@@ -127,7 +127,7 @@ public struct SettingsScreen: View {
     @Environment(\.openPhotosApp) private var openPhotosApp
 
     /// The person's picture styles, or `nil` in the Lock Screen camera, which applies no style
-    /// (plan decision PS22): the Picture Styles row is then not shown.
+    /// (plan decision PS22): the LUTs row is then not shown.
     @Environment(\.pictureStyles) private var pictureStyles
 
     /// The person's tables for previewing Log video, or `nil` where they aren't offered.
@@ -377,7 +377,9 @@ public struct SettingsScreen: View {
             CopiesSettingsView(settings: settings)
         case .pictureStyles:
             if let pictureStyles {
-                PictureStylesSettingsView(settings: settings, styles: pictureStyles, staging: pictureStyleStaging)
+                PictureStylesSettingsView(
+                    settings: settings, styles: pictureStyles, staging: pictureStyleStaging,
+                    videoNote: camera.flatMap { PictureStyleVideoNote(capabilities: $0.video.capabilities) })
             }
         case .photoSize:
             PhotoSizeSettingsView(settings: settings, lenses: lenses, camera: camera)
@@ -445,7 +447,7 @@ public struct SettingsScreen: View {
         tableName: "Honesty", bundle: .module,
         comment: "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW) and in videos, where the lens lets apps turn it off. RAW (DNG) files are never corrected, but keep the instructions editors use to correct them, when Lens Correction Instructions is on in Details in Each File. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-23.")
 
-    /// Formats, HEIF and JPEG Copies, Picture Styles, Photo Size, Mirror Front Camera and
+    /// Formats, HEIF and JPEG Copies, LUTs, Photo Size, Mirror Front Camera and
     /// Distortion Correction: what each photo is saved as.
     private var photosSection: some View {
         Section {

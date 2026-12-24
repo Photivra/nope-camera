@@ -5,7 +5,7 @@ import Testing
 
 @testable import NopeUI
 
-/// Reading the picked files and counting an import's outcome for Settings > Picture Styles
+/// Reading the picked files and counting an import's outcome for Settings > LUTs
 /// (issue #362, plan 4.2).
 struct PictureStyleImportTests {
     /// An error for the fake reader.
@@ -154,7 +154,7 @@ struct PictureStyleImportTests {
     }
 }
 
-/// The Picture Styles list's drag destination (issue #362).
+/// The LUTs list's drag destination (issue #362).
 struct PictureStyleListMoveTests {
     @Test func aStyleMovedDownLandsAboveTheDestination() {
         #expect(PictureStyleListMove.index(from: 0, to: 3) == 2)
@@ -166,7 +166,7 @@ struct PictureStyleListMoveTests {
     }
 }
 
-/// The words of Settings > Picture Styles: the import alert's message and the Settings row's
+/// The words of Settings > LUTs: the import alert's message and the Settings row's
 /// value (issue #362).
 @MainActor
 struct PictureStylesTextTests {
@@ -177,7 +177,7 @@ struct PictureStylesTextTests {
 
     @Test func anOverflowSaysNothingWasImported() {
         let message = PictureStylesSettingsView.message(for: PictureStyleImportSummary(.notEnoughRoom(selected: 30, room: 25)))
-        #expect(message == "You picked 30 files, but there is room for 25 more styles. Nothing was imported.")
+        #expect(message == "You picked 30 files, but there is room for 25 more LUTs. Nothing was imported.")
     }
 
     @Test func everyOutcomeHasItsSentenceInOrder() {
@@ -188,8 +188,8 @@ struct PictureStylesTextTests {
             .refused(fileName: "c", reason: .unsupportedTableSize), .refused(fileName: "d", reason: .malformed),
         ]))
         #expect(PictureStylesSettingsView.message(for: summary) == [
-            "Styles added: 1.", "The backup's names, order and switches were restored.",
-            "The backup's settings file didn't match the picked styles, so it wasn't used.",
+            "LUTs added: 1.", "The backup's names, order and switches were restored.",
+            "The backup's settings file didn't match the picked LUTs, so it wasn't used.",
             "Not .cube files: 1.", "Too large: 1.", "Table size not supported: 1.", "Not a .cube table the app can read: 1. The file may be damaged, or written in a way the app doesn't support; see Help.",
         ].joined(separator: " "))
     }
@@ -220,6 +220,6 @@ struct PictureStylesTextTests {
 /// The name a recovered picture style starts with (issue #362).
 struct PictureStyleRecoveryTests {
     @Test func aRecoveredStyleIsCalledStyleInEnglish() {
-        #expect(PictureStyleRecovery.name == "Style")
+        #expect(PictureStyleRecovery.name == "LUT")
     }
 }

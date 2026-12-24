@@ -2838,9 +2838,9 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Guide | page 6 of 9, Auto and manual | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
 | Guide | page 7 of 9, One photo or a series | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
 | Guide | page 7 of 9, One photo or a series | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
-| Guide | page 8 of 9, Picture Styles | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
-| Guide | page 8 of 9, Picture Styles | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
-| Guide | page 8 of 9, Picture Styles | default | right to left | Night Mode | both | all | `NopeAppUITests/testQuickStartLastPageInNightModeRightToLeft` |
+| Guide | page 8 of 9, LUTs | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
+| Guide | page 8 of 9, LUTs | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
+| Guide | page 8 of 9, LUTs | default | right to left | Night Mode | both | all | `NopeAppUITests/testQuickStartLastPageInNightModeRightToLeft` |
 | Guide | page 9 of 9, Q and Settings | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
 | Guide | page 9 of 9, Q and Settings | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
 | Guide | page 9 of 9, Q and Settings | default | right to left | Night Mode | both | all | `NopeAppUITests/testQuickStartLastPageInNightModeRightToLeft` |
@@ -3562,18 +3562,18 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Photo Size | lenses without RAW | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPhotoSizeOfALensWithoutRAW` |
 | Settings › Photo Size | lenses without RAW | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testPhotoSizeAtTheLargestTextSize` |
 | Settings › Photo Size | lenses without RAW | largest | left to right | light | iPhone | all | `NopeAppUITests/testPhotoSizeAtTheLargestTextSize` |
-| Settings › Picture Styles | no styles | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testPictureStylesPageWithNoStyles` |
-| Settings › Picture Styles | no styles | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testPictureStylesPageWithNoStyles` |
-| Settings › Picture Styles | no styles | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testPictureStylesPageWithNoStyles` |
-| Settings › Picture Styles | no styles | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testPictureStylesPageWithNoStyles` |
-| Settings › Picture Styles | no styles | default | right to left | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
-| Settings › Picture Styles | no styles | default | right to left | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
-| Settings › Picture Styles | no styles | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
-| Settings › Picture Styles | no styles | largest | left to right | light | iPhone | all | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
-| Settings › Picture Styles | no styles, scrolled to the switches | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testPictureStylesPageWithNoStyles` |
-| Settings › Picture Styles | no styles, scrolled to the switches | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testPictureStylesPageWithNoStyles` |
-| Settings › Picture Styles | no styles, scrolled to the switches | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
-| Settings › Picture Styles | no styles, scrolled to the switches | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
+| Settings › LUTs | no styles | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testPictureStylesPageWithNoStyles` |
+| Settings › LUTs | no styles | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testPictureStylesPageWithNoStyles` |
+| Settings › LUTs | no styles | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testPictureStylesPageWithNoStyles` |
+| Settings › LUTs | no styles | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testPictureStylesPageWithNoStyles` |
+| Settings › LUTs | no styles | default | right to left | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
+| Settings › LUTs | no styles | default | right to left | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
+| Settings › LUTs | no styles | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
+| Settings › LUTs | no styles | largest | left to right | light | iPhone | all | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
+| Settings › LUTs | no styles, scrolled to the switches | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testPictureStylesPageWithNoStyles` |
+| Settings › LUTs | no styles, scrolled to the switches | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testPictureStylesPageWithNoStyles` |
+| Settings › LUTs | no styles, scrolled to the switches | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
+| Settings › LUTs | no styles, scrolled to the switches | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft` |
 | Settings › Presets | Factory Defaults applied with the camera off, a note line with the warning mark | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetNoticesAreNoteLines` |
 | Settings › Presets | Factory Defaults applied with the camera off, a note line with the warning mark | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetNoticesAreNoteLines` |
 | Settings › Presets | Factory Defaults applied, Undo offered, one preset saved | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
@@ -5618,7 +5618,7 @@ Close your eyes, or turn the screen away, for VO-2 to VO-6: these are the app's 
 | VO-17 | Open Help, open one topic, and return to the camera | The topic is read in order; pictures are described | | |
 | VO-18 | Decline Photos access in the Settings app (Privacy & Security, Photos), take a photo, then allow it again | "Photo Not Saved" and the reason are spoken at once. The message stays until you close it, and Open Settings can be reached | | |
 | VO-19 (**1.2**) | Turn on Histogram in Settings, Viewfinder Overlays. On the camera, go to it and choose Move Down, then Move to Original Place | After each move you hear where it is, such as "Moved to top leading". Focus stays on the histogram. The same actions work on the live readout, which is read as one item | | |
-| VO-20 (**1.2**) | Import the `.cube` file in Settings, Picture Styles. On the camera, choose Next Style and Previous Style on Viewfinder | The import's result is read. The style's name is spoken with each change, and "Picture style: none" when none is in use | | |
+| VO-20 (**1.2**) | Import the `.cube` file in Settings, LUTs. On the camera, choose Next LUT and Previous LUT on Viewfinder | The import's result is read. The style's name is spoken with each change, and "No LUT" when none is in use | | |
 | VO-21 (**1.2**) | In a dim room, in full auto, wait for "Hold it steady or use a tripod." Then double-tap Close Hint | The hint is spoken when it appears. After closing, focus goes somewhere sensible, and the hint stays away while the room is as dark | | |
 | VO-22 (**1.2**) | Open Light Meter from Quick Menu. For another camera, set Calculate to ISO | The result is read once, such as "ISO, 400. Nearest third of a stop. Exact: ISO 387." | | |
 | VO-23 (**1.2**) | Open Appearance from Quick Menu and choose Dark Blue, then Standard | Each theme is read by its name, and "selected" on the one in use | | |
@@ -5683,7 +5683,7 @@ Space uses the item, and Tab with H lists the commands. Apple's guide:
 
 Each setting is in the Settings app under Accessibility. Turn one on, look at the screens named, and
 turn it off again. The screens for DS-1 to DS-8 are: the camera, Quick Menu, Settings, Details in
-Each Photo, Honesty, the viewer and Photo Details, and, new in 1.2.0, Picture Styles, Appearance
+Each Photo, Honesty, the viewer and Photo Details, and, new in 1.2.0, LUTs, Appearance
 and Light Meter.
 
 | # | Turn on | What should happen | iPhone | iPad |
@@ -6948,28 +6948,28 @@ it, the Photo Details footer, the Honesty entry and `docs/PRIVACY.md` say only w
 Not done yet. The unit tests cover the packet, its place in the file and the read-back
 (`DNGLookSettingsTests`, `DNGLookLayoutTests`, `DNGLookSaveTests`); one package-made DNG was rendered
 in a RAW editor on a Mac (`docs/research/dng-look-settings.md`). On a device, with a style in use,
-Picture Style in RAW Files on and Tone Curve with Styles off, take: RAW alone; RAW and HEIF; a burst; a signed RAW; and a control
-with no style. Then turn Picture Style in RAW Files off and take RAW and HEIF, and RAW alone, with
+LUT in RAW Files on and Tone Curve with LUTs off, take: RAW alone; RAW and HEIF; a burst; a signed RAW; and a control
+with no style. Then turn LUT in RAW Files off and take RAW and HEIF, and RAW alone, with
 the style still chosen. Export the originals from Photos.
 
 1. Each RAW is saved, and What's in This Photo says under Files that the RAW file holds the style.
    The control says nothing about a style.
 2. `exiftool -a -G1 -u` lists, beside the allowlist of `docs/PRIVACY.md`, only `XMLPacket` and the
-   packet's `XMP-crs` properties, whose look is named "Picture Style". The control has neither. With
-   Picture Style Name on, the look has the style's name.
+   packet's `XMP-crs` properties, whose look is named "LUT". The control has neither. With
+   LUT Name on, the look has the style's name.
 3. Photos on the iPhone and the Mac opens each file and shows it without the style.
 4. A RAW editor that reads Adobe settings, on the Mac and on the iPhone from Photos, opens the file
    with the style applied, close to the app's HEIF copy, and the look can be turned off. Note the
    editor and its version.
-5. The signed file is valid in `c2patool`, its description ends "The file also holds a picture style
+5. The signed file is valid in `c2patool`, its description ends "The file also holds a LUT
    the person chose, as settings a RAW editor can apply. The RAW data is unchanged.", and
-   `dng_validate` reports no error. With Picture Style Name on, the action's `name` parameter is the
+   `dng_validate` reports no error. With LUT Name on, the action's `name` parameter is the
    style's name; with it off there is none. A signed control ends with "as the device allows."
 6. The copy shared without optional details holds no `XMLPacket`.
 7. The burst rate with a style drops by less than a tenth against the control.
 8. With the switch off, the RAW files have no `XMLPacket`, What's in This Photo and the signature say
    nothing of a style in them, and a RAW editor opens them unstyled; the HEIF copy has the style.
-   With RAW alone the camera names no style, a swipe does nothing, and Picture Styles says why.
+   With RAW alone the camera names no style, a swipe does nothing, and LUTs says why.
 
 ### Processing disclosure and new defaults on a device (issue #80)
 
@@ -7416,7 +7416,7 @@ own controls drawn as decoration and hidden from VoiceOver by design. On a phone
    "Closes the guide and opens Help."; not in the Lock Screen camera, which has no Help), Back,
    "Page, 9 of 9", Done. The pictures are not read.
 6. Voice Control: "Tap Open", "Tap Dismiss", "Tap Next", "Tap Back", "Tap Done", "Tap Close",
-   "Tap Open Help", "Tap About processing", "Tap Details in Each File", "Tap Start in Clean View" and "Tap Picture Styles" work.
+   "Tap Open Help", "Tap About processing", "Tap Details in Each File", "Tap Start in Clean View" and "Tap LUTs" work.
 7. Switch Control and a hardware keyboard reach every button; the left and right arrows move
    between pages (swapped right to left) and Escape closes the guide.
 8. The largest text size: the card's name wraps and its buttons move under it; each page

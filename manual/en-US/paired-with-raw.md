@@ -30,9 +30,9 @@ a copy are on, on a device that can save RAW. See
 - With both on, the copy you didn't choose is a photo of its own.
 - If you turn off the chosen format, nothing is paired.
 
-## Where a picture style shows {#styles}
+## Where a LUT shows {#styles}
 
-- **{ui:Paired with RAW: none}**: in the HEIF and JPEG photos. Photos shows the RAW without the style.
+- **{ui:Paired with RAW: none}**: in the HEIF and JPEG photos. Photos shows the RAW without the LUT.
 - **HEIF** or **JPEG**: in the paired photo, because Photos shows its copy.
 
 ## Good to know {#notes}

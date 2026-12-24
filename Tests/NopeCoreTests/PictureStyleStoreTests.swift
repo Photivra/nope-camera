@@ -279,7 +279,7 @@ struct PictureStyleStoreTests {
         #expect(settings.save.alsoSaveUnmodified)
     }
 
-    /// Show Style Name is on unless turned off, is kept, and goes with the encoded settings, so
+    /// Show LUT Name is on unless turned off, is kept, and goes with the encoded settings, so
     /// presets keep it (issue #362).
     @Test func showStyleNameIsOnAndIsKept() throws {
         let store = InMemorySettingsStore()
@@ -308,7 +308,7 @@ struct PictureStyleStoreTests {
         #expect(!settings.storesUnnamedPictureStyleInRAW)
     }
 
-    /// Picture Style in RAW Files is off unless turned on, is kept, and goes with the encoded
+    /// LUT in RAW Files is off unless turned on, is kept, and goes with the encoded
     /// settings, so presets keep it; settings and presets stored before it existed read as off.
     @Test func pictureStyleInRAWFilesIsOffAndIsKept() throws {
         let store = InMemorySettingsStore()

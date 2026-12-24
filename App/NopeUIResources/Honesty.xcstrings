@@ -101,6 +101,10 @@
       "comment" : "Explains the Neutral File Names switch (issue #133, string 292). Photos is the system photo library app. Must not claim more than the English: the app gives the name; Photos may show or keep its own. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
+    "A LUT is in use, so those copies also get it. A file from this lens never does." : {
+      "comment" : "Processing note of a lens that can't save RAW, while the person has a LUT in use (issue #362): the LUT goes on the HEIF and JPEG copies developed from a RAW, never on this lens's own file. Must not claim more than the English. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
     "A photo can't be opened or shown correctly without these. They describe the camera's sensor and color, not you." : {
       "comment" : "Explains why the locked details are always saved. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Don't say these details can't identify a device or link photos: whether any value differs between two devices of the same model hasn't been checked. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
@@ -157,12 +161,8 @@
       "comment" : "Explanation of the Retake Interrupted Photos switch in Interval Shooting (issue #213). Must not claim more than the English.",
       "extractionState" : "manual"
     },
-    "A picture style is in use, so those copies also get it. A file from this lens never does." : {
-      "comment" : "Processing note of a lens that can't save RAW, while the person has a picture style in use (issue #362): the style goes on the HEIF and JPEG copies developed from a RAW, never on this lens's own file. Must not claim more than the English. Approved by the maintainer, 2026-12-21. Honesty wording: a fluent speaker must review every translation before release.",
-      "extractionState" : "manual"
-    },
     "A RAW editor can apply them or turn them off. The RAW data is not changed." : {
-      "comment" : "Note under the Picture style row in the photo details. \"Them\" is the settings that hold the style. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
+      "comment" : "Note under the LUT row in the photo details. \"Them\" is the settings that hold the LUT. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "A screen-size preview, not the full photo." : {
@@ -233,8 +233,8 @@
         }
       }
     },
-    "Add your own color looks as .cube files in Settings, then swipe left or right on the camera to change the style. A style changes the HEIF and JPEG copies. The RAW data is never changed. With Picture Style in RAW Files on, the RAW file holds the style as settings a RAW editor can apply or turn off." : {
-      "comment" : "Page 8 of the Quick Start guide, under \"Picture Styles\". A color look is a picture style, a .cube file the person adds. Settings is the app's settings screen. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Picture Style in RAW Files is a switch in Settings. Approved by the maintainer, 2026-12-23.",
+    "Add your own LUTs (color looks in .cube files) in Settings, then swipe left or right on the camera to change the LUT. A LUT changes the HEIF and JPEG copies. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off." : {
+      "comment" : "Page 8 of the Quick Start guide, under \"LUTs\". A color look is a LUT, a .cube file the person adds. Settings is the app's settings screen. HEIF, JPEG and RAW are file format names. Must not claim more than the English. LUT in RAW Files is a switch in Settings. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23.",
       "extractionState" : "manual"
     },
     "After 3 minutes without a touch, or with Keep Screen On when the screen dims, the app pauses the camera to save battery. It never pauses during a series or a save, and a touch resumes it without taking a photo." : {
@@ -246,7 +246,7 @@
       "extractionState" : "manual"
     },
     "Also Save Unmodified" : {
-      "comment" : "Switch on Picture Styles: with a style in use, the copy without the style is saved too. Approved by the maintainer, 2026-12-21.",
+      "comment" : "Switch on LUTs: with a LUT in use, the copy without the LUT is saved too. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "Always kept" : {
@@ -305,8 +305,8 @@
       "comment" : "Honesty heading: the Apple Watch app exchanges only commands and short status with the phone. Apple Watch is Apple's product name.",
       "extractionState" : "manual"
     },
-    "Apple's standard tone curve, because Tone Curve with Styles is on. No noise reduction, sharpening or local tone mapping." : {
-      "comment" : "In the photo details, under a styled copy that also got the decoder's global tone curve because the person's Tone Curve with Styles setting was on (issues #353, #362). \"Tone Curve with Styles\" is the setting's name. Approved by the maintainer, 2026-12-21.",
+    "Apple's standard tone curve, because Tone Curve with LUTs is on. No noise reduction, sharpening or local tone mapping." : {
+      "comment" : "In the photo details, under a copy with a LUT that also got the decoder's global tone curve because the person's Tone Curve with LUTs setting was on (issues #353, #362). \"Tone Curve with LUTs\" is the setting's name. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21.",
       "extractionState" : "manual"
     },
     "Approximate · other areas in gray" : {
@@ -424,8 +424,8 @@
       "comment" : "In the photo details, the processing of a HEIF or JPEG file: the app developed it from the RAW (issue #353). Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
-    "Develops a styled copy with Apple's standard tone curve before the style, as most styles expect. Off, the style goes on the neutral development." : {
-      "comment" : "Explains the Tone Curve with Styles switch: when on, a copy with a picture style is first developed with Apple's standard contrast curve. Off, the style is applied to the copy developed with no curve. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
+    "Develops the copy with Apple's standard tone curve before the LUT, as most LUTs expect. Off, the LUT goes on the neutral development." : {
+      "comment" : "Explains the Tone Curve with LUTs switch: when on, a copy with a LUT is first developed with Apple's standard contrast curve. Off, the LUT is applied to the copy developed with no curve. Must not claim more than the English. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21.",
       "extractionState" : "manual"
     },
     "Different" : {
@@ -704,6 +704,22 @@
       "comment" : "Caption under the live histogram while the camera records Apple Log video: it measures the Log picture as it is recorded, not the look the viewfinder shows (issue #22, string VT61). Log is the usual term in film making; keep it. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
+    "LUT" : {
+      "comment" : "Row in the photo details, under the RAW file: the RAW file holds the person's LUT (their own .cube color look) as settings. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23.",
+      "extractionState" : "manual"
+    },
+    "LUT in RAW Files" : {
+      "comment" : "Switch on LUTs: whether a RAW file holds the LUT in use as settings for RAW editors. RAW is a file format name. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23.",
+      "extractionState" : "manual"
+    },
+    "LUT Name" : {
+      "comment" : "Switch on Details in Each File: whether a photo saved with a LUT names the LUT in its Content Credentials. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21.",
+      "extractionState" : "manual"
+    },
+    "LUTs Only When You Choose" : {
+      "comment" : "Honesty heading: the app applies a LUT (a .cube color table the person imports) only when the person chooses one (issue #362). Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21.",
+      "extractionState" : "manual"
+    },
     "Most of the app's code and documentation was written with Claude, an AI model made by Anthropic, following the maintainer's planning direction and rules. Each change is checked by the project's automated tests before it is merged, and the history on GitHub shows which changes Claude helped write. The app itself adds no AI image processing to your photos." : {
       "comment" : "Statement on the About screen: who wrote the app's code, and that the app does no AI processing of photos. The site's Support answer, word for word, so one review covers both. Keep Claude, Anthropic and GitHub unchanged. Must not claim more than the English: the code was written with an AI model's help; the app itself contains no AI and adds no AI processing to photos. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
@@ -902,8 +918,8 @@
       "comment" : "Voice Control name of the Manifest SHA-256 row of one file in the photo details. The placeholder is the file's format, such as RAW (DNG). SHA-256 is a standard name; keep it unchanged.",
       "extractionState" : "manual"
     },
-    "Names the style in use in the Content Credentials when Sign Each File is on, and in the RAW file when Picture Style in RAW Files is on. Off, they say only that a style was applied. A unique name can link your photos to each other and to your device." : {
-      "comment" : "Explains the Picture Style Name switch. Content Credentials is the name of the signature standard; Sign Each File is a switch in Settings. Must not claim more than the English. Picture Style in RAW Files is a switch in Settings. Approved by the maintainer, 2026-12-23.",
+    "Names the LUT in use in the Content Credentials when Sign Each File is on, and in the RAW file when LUT in RAW Files is on. Off, they say only that a LUT was applied. A unique name can link your photos to each other and to your device." : {
+      "comment" : "Explains the LUT Name switch. Content Credentials is the name of the signature standard; Sign Each File is a switch in Settings. Must not claim more than the English. LUT in RAW Files is a switch in Settings. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23.",
       "extractionState" : "manual"
     },
     "Names videos recorded to a drive by scene and take. The scene is only in the file's name, never inside the file." : {
@@ -993,7 +1009,7 @@
       "extractionState" : "manual"
     },
     "Nothing more to this lens's file. By default, copies developed from its RAW get no tone curve, noise reduction, sharpening or local tone mapping." : {
-      "comment" : "Processing note of a lens that can't save RAW: the app adds no processing to this lens's file, and what it does to copies developed from a RAW (no tone curve, issue #353). \"By default\": the Tone Curve with Styles setting can add a tone curve to styled copies. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-21. Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Processing note of a lens that can't save RAW: the app adds no processing to this lens's file, and what it does to copies developed from a RAW (no tone curve, issue #353). \"By default\": the Tone Curve with LUTs setting can add a tone curve to copies with a LUT. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-21. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Nothing Recorded" : {
@@ -1020,12 +1036,12 @@
       "comment" : "Footer of What's in This Video (issue #22). The app has add-only access to the photo library. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "Only RAW is saved, so picture styles aren't used. Add HEIF or JPEG in Formats, or turn on Picture Style in RAW Files." : {
-      "comment" : "Shown at the top of the Picture Styles page while only the RAW file is saved and Picture Style in RAW Files, a switch on the same page, is off: no saved file would have a style, so the camera uses none. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
+    "Only RAW is saved, so LUTs aren't used. Add HEIF or JPEG in Formats, or turn on LUT in RAW Files." : {
+      "comment" : "Shown at the top of the LUTs page while only the RAW file is saved and LUT in RAW Files, a switch on the same page, is off: no saved file would have a LUT, so the camera uses none. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list. Must not claim more than the English. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23.",
       "extractionState" : "manual"
     },
-    "Only RAW is saved. The style is stored in the RAW file for RAW editors that read Adobe settings. Photos shows the RAW without the style." : {
-      "comment" : "Shown at the top of the Picture Styles page while only the RAW file is saved: the style in use is written into the RAW file as settings that RAW editors which read Adobe settings apply; the Photos app shows the file without it. RAW is a file format name; Photos is the system photo library app; Adobe is a company name. Must not claim more than the English. Approved by the maintainer, 2026-12-22.",
+    "Only RAW is saved. The LUT is stored in the RAW file for RAW editors that read Adobe settings. Photos shows the RAW without the LUT." : {
+      "comment" : "Shown at the top of the LUTs page while only the RAW file is saved: the LUT in use is written into the RAW file as settings that RAW editors which read Adobe settings apply; the Photos app shows the file without it. RAW is a file format name; Photos is the system photo library app; Adobe is a company name. Must not claim more than the English. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-22.",
       "extractionState" : "manual"
     },
     "Only the kind of microphone is shown here. Its name isn't written into the video." : {
@@ -1044,8 +1060,8 @@
       "comment" : "Claim 29 in docs/research/privacy-claims.md (PHAccessLevel.addOnly); docs/PRIVACY.md, \"Last photo and its details\"; docs/design/device-feedback-1.0.md, section 1. Last Photo is the name of the spot beside the shutter; Photos and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "Photivra Nope Camera comes with no picture styles and applies none unless you add one and choose it. A style changes the HEIF and JPEG copies. The RAW data is never changed. With Picture Style in RAW Files on, the RAW file holds the style as settings a RAW editor can apply or turn off. Its colors are applied in sRGB, so colors outside sRGB are clipped in the styled copy." : {
-      "comment" : "Issue #362, plan decisions PS1, PS2 and PS25; docs/PRIVACY.md, \"Picture styles\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF, JPEG and sRGB are names of file formats and a color space. Must not claim more than the English. Picture Style in RAW Files is a switch in Settings. Approved by the maintainer, 2026-12-23.",
+    "Photivra Nope Camera comes with no LUTs and applies none unless you add one and choose it. A LUT changes the HEIF and JPEG copies. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off. Its colors are applied in sRGB, so colors outside sRGB are clipped in the copy with the LUT." : {
+      "comment" : "Issue #362, plan decisions PS1, PS2 and PS25; docs/PRIVACY.md, \"LUTs\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF, JPEG and sRGB are names of file formats and a color space. Must not claim more than the English. LUT in RAW Files is a switch in Settings. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera contains no analytics, crash-reporting or advertising code, and collects no data." : {
@@ -1069,7 +1085,7 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera develops the HEIF and JPEG copies from the RAW, by default with no tone curve. The RAW data itself is never changed." : {
-      "comment" : "Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. No tone curve: issue #353; \"by default\" because the Tone Curve with Styles setting can add one to styled copies. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
+      "comment" : "Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. No tone curve: issue #353; \"by default\" because the Tone Curve with LUTs setting can add one to copies with a LUT. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera didn't change this file's picture." : {
@@ -1114,14 +1130,6 @@
     },
     "Photos keeps its own record of when each photo or video was added and which app added it. That record isn't in the file, and Photivra Nope Camera can't change it." : {
       "comment" : "Claim 21 in docs/research/privacy-claims.md; to confirm on a device (Photos' info panel for a photo saved with every detail off). Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
-      "extractionState" : "manual"
-    },
-    "Picture style" : {
-      "comment" : "Row in the photo details, under the RAW file: the RAW file holds the person's picture style (their own .cube color look) as settings. Approved by the maintainer, 2026-12-23.",
-      "extractionState" : "manual"
-    },
-    "Picture Style in RAW Files" : {
-      "comment" : "Switch on Picture Styles: whether a RAW file holds the picture style in use as settings for RAW editors. RAW is a file format name. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Play it in Photos. The app keeps no copy of the video." : {
@@ -1494,14 +1502,6 @@
       "comment" : "Privacy note under the settings presets: presets are never synced or sent, but device backups (iCloud Backup or a computer) include them with the other settings (docs/PRIVACY.md, \"Settings presets\"). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
-    "Picture Style Name" : {
-      "comment" : "Switch on Details in Each File: whether a photo saved with a picture style names the style in its Content Credentials. Approved by the maintainer, 2026-12-21.",
-      "extractionState" : "manual"
-    },
-    "Picture Styles Only When You Choose" : {
-      "comment" : "Honesty heading: the app applies a picture style (a .cube color table the person imports) only when the person chooses one (issue #362). Approved by the maintainer, 2026-12-21.",
-      "extractionState" : "manual"
-    },
     "Preview for file browsers" : {
       "comment" : "Row in the photo details, under the RAW file: the small JPEG picture inside the RAW file that Finder, Files and other file browsers show as its thumbnail. Name it as a preview, never as the photo. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
@@ -1799,15 +1799,15 @@
       "extractionState" : "manual"
     },
     "Stored as settings" : {
-      "comment" : "Value of the Picture style row in the photo details: the style is in the RAW file as settings for RAW editors, not applied to the RAW data. Approved by the maintainer, 2026-12-23.",
+      "comment" : "Value of the LUT row in the photo details: the LUT is in the RAW file as settings for RAW editors, not applied to the RAW data. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Stored, not applied" : {
       "comment" : "In the photo details: the RAW file holds lens correction instructions that editors can use, but the app didn't apply them to the pixels.",
       "extractionState" : "manual"
     },
-    "Stores the style in the RAW file as settings a RAW editor can apply or turn off. A style only you have can link those RAW files to each other and to your device." : {
-      "comment" : "Explains the Picture Style in RAW Files switch. A style only you have is a .cube color look nobody else uses. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
+    "Stores the LUT in the RAW file as settings a RAW editor can apply or turn off. A LUT only you have can link those RAW files to each other and to your device." : {
+      "comment" : "Explains the LUT in RAW Files switch. A LUT only you have is a .cube color look nobody else uses. Must not claim more than the English. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23.",
       "extractionState" : "manual"
     },
     "Sub-Second Time" : {
@@ -1838,8 +1838,8 @@
         }
       }
     },
-    "Swipe left or right on the camera to change the style. A style changes the HEIF and JPEG copies. The RAW data is never changed. With Picture Style in RAW Files on, the RAW file holds the style as settings a RAW editor can apply or turn off." : {
-      "comment" : "Footer under the picture style picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Picture Style in RAW Files is a switch in Settings. Approved by the maintainer, 2026-12-23.",
+    "Swipe left or right on the camera to change the LUT. A LUT changes the HEIF and JPEG copies. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off." : {
+      "comment" : "Footer under the LUT picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English. LUT in RAW Files is a switch in Settings. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23.",
       "extractionState" : "manual"
     },
     "Takes at most %lld photos. Needs up to %@ of storage." : {
@@ -2132,6 +2132,14 @@
       "comment" : "Confirmation before sharing a RAW pair as saved when its files hold where the photo was taken (issue #132, string 238). Share and Cancel follow.",
       "extractionState" : "manual"
     },
+    "These LUTs are for photos. For Log video, import LUTs in Settings › Video › Viewfinder Look: they change only what the camera shows. No LUT is recorded into a video." : {
+      "comment" : "On the LUTs page in Settings, on a device that records Log video. Viewfinder Look is a page in Settings › Video, with its own list of LUTs; use its translation. Log is the name of a kind of video signal. Draft wording for the Honesty review. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "These LUTs are for photos. No LUT is recorded into a video." : {
+      "comment" : "On the LUTs page in Settings, on a device that records video but no Log video. A LUT is a .cube color look. Draft wording for the Honesty review. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
     "These settings are too large for iOS to pass on. It is still using your earlier settings." : {
       "comment" : "Under \"Lock Screen Camera Not Updated\" at the top of Settings, when the copy of the settings is over the size iOS passes to the Lock Screen camera, so nothing was sent (issues #134, #221). Must not claim more than the English.",
       "extractionState" : "manual"
@@ -2228,8 +2236,8 @@
       "comment" : "In the photo details, under a signed photo's manifests: how to check a file. Names no product. Must be checked against the checker people are most likely to use before it ships. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. \"should\": the wording of the checker people use isn't checked yet; c2patool reports the file as valid and the signer as untrusted.",
       "extractionState" : "manual"
     },
-    "Tone Curve with Styles" : {
-      "comment" : "Switch on Picture Styles: a copy with a picture style is developed with Apple's standard tone curve before the style. Approved by the maintainer, 2026-12-21.",
+    "Tone Curve with LUTs" : {
+      "comment" : "Switch on LUTs: a copy with a LUT is developed with Apple's standard tone curve before the LUT. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21.",
       "extractionState" : "manual"
     },
     "Try again." : {
@@ -2390,8 +2398,8 @@
       "comment" : "In Settings › Video › Headphone Monitoring, while Bluetooth headphones are connected (string VT56). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "With a style in use, also saves the copy without the style, as a separate photo." : {
-      "comment" : "Explains the Also Save Unmodified switch: when on and a picture style is in use, the HEIF or JPEG copy without the style is saved too, as its own photo. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
+    "With a LUT in use, also saves the copy without the LUT, as a separate photo." : {
+      "comment" : "Explains the Also Save Unmodified switch: when on and a LUT is in use, the HEIF or JPEG copy without the LUT is saved too, as its own photo. Must not claim more than the English. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21.",
       "extractionState" : "manual"
     },
     "With Compare on, Photivra Nope Camera takes a second photo with the phone's processing, only to show it next to yours. That photo is never saved, signed or shared, and it is discarded when you close the comparison. Only your own photo goes to Photos." : {

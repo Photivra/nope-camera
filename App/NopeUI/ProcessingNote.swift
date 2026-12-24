@@ -74,15 +74,15 @@ struct ProcessingNote: View {
         Text(
             "Nothing more to this lens's file. By default, copies developed from its RAW get no tone curve, noise reduction, sharpening or local tone mapping.",
             tableName: "Honesty", bundle: .module,
-            comment: "Processing note of a lens that can't save RAW: the app adds no processing to this lens's file, and what it does to copies developed from a RAW (no tone curve, issue #353). \"By default\": the Tone Curve with Styles setting can add a tone curve to styled copies. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-21. Honesty wording: a fluent speaker must review every translation before release.")
+            comment: "Processing note of a lens that can't save RAW: the app adds no processing to this lens's file, and what it does to copies developed from a RAW (no tone curve, issue #353). \"By default\": the Tone Curve with LUTs setting can add a tone curve to copies with a LUT. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-21. Honesty wording: a fluent speaker must review every translation before release.")
     }
 
     /// The sentence shown while a picture style is in use: the lens's own file is never styled.
     static var pictureStyle: Text {
         Text(
-            "A picture style is in use, so those copies also get it. A file from this lens never does.",
+            "A LUT is in use, so those copies also get it. A file from this lens never does.",
             tableName: "Honesty", bundle: .module,
-            comment: "Processing note of a lens that can't save RAW, while the person has a picture style in use (issue #362): the style goes on the HEIF and JPEG copies developed from a RAW, never on this lens's own file. Must not claim more than the English. Approved by the maintainer, 2026-12-21. Honesty wording: a fluent speaker must review every translation before release.")
+            comment: "Processing note of a lens that can't save RAW, while the person has a LUT in use (issue #362): the LUT goes on the HEIF and JPEG copies developed from a RAW, never on this lens's own file. Must not claim more than the English. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21. Honesty wording: a fluent speaker must review every translation before release.")
     }
 
     /// Whether a lens lets the app turn off distortion correction, and whether the app does, in

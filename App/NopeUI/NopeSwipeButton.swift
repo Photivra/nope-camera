@@ -74,7 +74,7 @@ struct NopeSwipeButton: View {
     ///
     /// With `.destructive` on the Delete of a list's last row, the system slid that row away for
     /// about 0.4 seconds while the list's empty text was already in its place, and the footer
-    /// crossed that text or left a gap (Picture Styles, iPhone 18 Pro Simulator, iOS 27.2).
+    /// crossed that text or left a gap (LUTs, iPhone 18 Pro Simulator, iOS 27.2).
     ///
     /// - Parameters:
     ///   - role: The button's role.

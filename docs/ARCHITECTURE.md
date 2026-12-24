@@ -1320,6 +1320,9 @@ headphones. A `VideoCaptureBackend` that also conforms to `SoundCaptureBackend` 
 
 ### Picture styles (issue #362)
 
+The interface, Help and the site call them LUTs since 1.3.0. The code, the stored settings and the
+stable package interface keep the name picture styles.
+
 The person's `.cube` styles (plan `docs/plans/1.2.0-picture-styles.md`) are package logic in
 `NopeCore`; `NopeUI` only shows them and sends intents.
 
@@ -1331,7 +1334,7 @@ The person's `.cube` styles (plan `docs/plans/1.2.0-picture-styles.md`) are pack
   through the same checks. `PictureStyles` is the observable the interface and the App Intents
   share; `PictureStyleBackup` makes and restores the ZIP backup.
 - **Saving.** `SaveSettings.pictureStyle` names the style in use. `PhotoSaver` develops a styled
-  copy with a `CopyRendering` built from the style, Tone Curve with Styles and the app's
+  copy with a `CopyRendering` built from the style, Tone Curve with LUTs and the app's
   `PictureStyleRenderingOptions`; the RAW data is unchanged, and Also Save Unmodified adds the plain
   copy as a separate photo. The styled file carries `AppliedPictureStyle`, which the signer turns
   into a `c2pa.color_adjustments` action (docs/PRIVACY.md, "Picture styles"); its
@@ -1339,12 +1342,12 @@ The person's `.cube` styles (plan `docs/plans/1.2.0-picture-styles.md`) are pack
 - **In the RAW file.** An app that passes `DNGLookOptions` to `PhotoSaver` (Photivra Nope Camera
   does, `PictureStylesConfig.dngLook`) can also write the style into the DNG as develop settings
   (`PhotoSaver.canStoreStyleInRAW`), and does so while `SaveSettings.storesPictureStyleInRAW`
-  (Picture Style in RAW Files, off by default) is on.
+  (LUT in RAW Files, off by default) is on.
   `DNGLookSettings` (`NopeCore`) makes the XMP packet; `DNGLookWriting`, which `RAWDeveloper`
   implements with `DNGLookLayout` (`NopeDevelop`), places it in IFD0 as tag 700 and leaves the RAW
   image data as it was. `MetadataPlan.allowlist(for:signed:developSettings:)` permits the tag with
   exactly those bytes. After that check `PhotoSaver` marks the DNG for the signer
-  (`PhotoFile.storesPictureStyle`), with the style's name when Picture Style Name is on
+  (`PhotoFile.storesPictureStyle`), with the style's name when LUT Name is on
   (`PhotoFile.storedPictureStyleName`), and its claim says so. When the file with the settings
   can't be made, checked or signed, the DNG is saved without them and the photo is saved.
   `CameraModel.savesStyleInRAW` tells the interface that both hold, so a style also applies with RAW

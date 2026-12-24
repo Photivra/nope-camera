@@ -1,6 +1,6 @@
 import NopeCore
 
-// How Photivra Nope Camera offers picture styles: the person's own .cube tables, applied to the
+// How Photivra Nope Camera offers picture styles, which its interface calls LUTs since 1.3.0: the person's own .cube tables, applied to the
 // HEIF and JPEG copies, and kept in the RAW file as settings, only when the person chooses one (issue #362, plan
 // docs/plans/1.2.0-picture-styles.md). The app bundles no table of its own (decision PS11).
 
@@ -18,14 +18,14 @@ enum PictureStylesConfig {
     /// the file (docs/research/dng-look-settings.md). The RAW image data is never changed. The two
     /// names are the file's content, as the generic camera model is (`MetadataConfig`), so they
     /// aren't translated.
-    static let dngLook = DNGLookOptions(baseCurve: dngBaseCurve, groupName: "Picture Styles", genericName: "Picture Style")
+    static let dngLook = DNGLookOptions(baseCurve: dngBaseCurve, groupName: "LUTs", genericName: "LUT")
 
     /// The correction in front of the style's table in the DNG: it takes the RAW editor's default
     /// rendering to this app's development, which has no tone curve, so the RAW opens close to the
     /// styled copy. One curve for the three channels: the outputs, in sRGB-encoded values, at 33
     /// equally spaced inputs from 0 to 1, fitted on five photos
-    /// (docs/research/dng-look-settings.md, "The base curve"). It isn't used while Tone Curve with
-    /// Styles is on.
+    /// (docs/research/dng-look-settings.md, "The base curve"). It isn't used while Tone
+    /// Curve with LUTs is on.
     static let dngBaseCurve = DNGLookBaseCurve(
         red: dngBaseCurveSamples, green: dngBaseCurveSamples, blue: dngBaseCurveSamples)
 
@@ -41,6 +41,7 @@ enum PictureStylesConfig {
     static let showsNoStyleHint = true
 
     /// The folder's name, inside the app's Application Support folder, where the styles are
-    /// kept. Never shared with the Lock Screen camera (decision PS22).
+    /// kept. Never shared with the Lock Screen camera (decision PS22). It keeps the name 1.2.0 gave
+    /// it, when the interface called LUTs picture styles: another name would lose the person's LUTs.
     static let folderName = "Picture Styles"
 }

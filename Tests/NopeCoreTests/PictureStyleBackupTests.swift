@@ -22,7 +22,7 @@ struct PictureStyleBackupTests {
     @Test func aBackupHoldsEachTableAndTheSettingsFile() throws {
         let library = Self.library(["Warm", "Café", "Warm"], disabled: ["Café"])
         let files = PictureStyleBackup.files(of: library)
-        #expect(files.map(\.fileName) == ["Warm.cube", "Café.cube", "Warm 2.cube", "Picture Styles.json"])
+        #expect(files.map(\.fileName) == ["Warm.cube", "Café.cube", "Warm 2.cube", "LUTs.json"])
         // The ASCII name is the TITLE line; the other is left out but kept in the settings.
         #expect(String(decoding: files[0].data, as: UTF8.self).hasPrefix("TITLE \"Warm\"\nLUT_3D_SIZE 2\n"))
         #expect(String(decoding: files[1].data, as: UTF8.self).hasPrefix("LUT_3D_SIZE 2\n"))
@@ -42,11 +42,11 @@ struct PictureStyleBackupTests {
         var taken: Set<String> = []
         #expect(PictureStyleBackup.uniqueFileName(for: "a/b:c*?\"<>|\\d", taken: &taken) == "abcd.cube")
         #expect(PictureStyleBackup.uniqueFileName(for: ". Dots .", taken: &taken) == "Dots.cube")
-        #expect(PictureStyleBackup.uniqueFileName(for: "///", taken: &taken) == "Style.cube")
-        #expect(PictureStyleBackup.uniqueFileName(for: "STYLE", taken: &taken) == "STYLE 2.cube")
-        #expect(PictureStyleBackup.uniqueFileName(for: "style", taken: &taken) == "style 3.cube")
-        var withSettings: Set<String> = ["picture styles.json"]
-        #expect(PictureStyleBackup.uniqueFileName(for: "Picture Styles", taken: &withSettings) == "Picture Styles.cube")
+        #expect(PictureStyleBackup.uniqueFileName(for: "///", taken: &taken) == "LUT.cube")
+        #expect(PictureStyleBackup.uniqueFileName(for: "Lut", taken: &taken) == "Lut 2.cube")
+        #expect(PictureStyleBackup.uniqueFileName(for: "lut", taken: &taken) == "lut 3.cube")
+        var withSettings: Set<String> = ["luts.json"]
+        #expect(PictureStyleBackup.uniqueFileName(for: "LUTs", taken: &withSettings) == "LUTs.cube")
     }
 
     @Test func aSettingsFileIsReadOnlyWhenSmallValidAndNotNewer() {
@@ -56,8 +56,21 @@ struct PictureStyleBackupTests {
         #expect(PictureStyleBackup.settings(from: Data("{\"version\":-1,\"styles\":[]}".utf8)) == nil)
         #expect(PictureStyleBackup.settings(from: Data("nope".utf8)) == nil)
         #expect(PictureStyleBackup.settings(from: Data(count: PictureStyleBackup.maximumSettingsFileSize + 1)) == nil)
-        #expect(PictureStyleBackup.isSettingsFile("picture styles.JSON"))
-        #expect(!PictureStyleBackup.isSettingsFile("Picture Styles.cube"))
+        #expect(PictureStyleBackup.isSettingsFile("luts.JSON"))
+        #expect(!PictureStyleBackup.isSettingsFile("LUTs.cube"))
+    }
+
+    /// A backup made by 1.2.0, whose settings file has that release's name, restores the names, the
+    /// order and the switches.
+    @Test func aBackupOfRelease120IsRestored() throws {
+        let files = PictureStyleBackup.files(of: Self.library(["Warm", "Cold"], disabled: ["Cold"]))
+        let former = try #require(files.last)
+        #expect(former.fileName == "LUTs.json")
+        var library = PictureStyleLibrary(capacity: 25)
+        _ = library.importFiles(
+            [files[1], files[0], PictureStyleFile(fileName: "Picture Styles.json", data: former.data)])
+        #expect(library.styles.map(\.name) == ["Warm", "Cold"])
+        #expect(library.styles.map(\.isEnabled) == [true, false])
     }
 
     @Test func aBackupRestoresNamesOrderAndEnabledStates() {

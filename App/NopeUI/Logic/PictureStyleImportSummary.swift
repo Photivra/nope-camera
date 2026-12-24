@@ -1,10 +1,10 @@
 import NopeCore
 
-// What Settings > Picture Styles says after an import (issue #362, plan 4.2). App logic under the
+// What Settings > LUTs says after an import (issue #362, plan 4.2). App logic under the
 // coverage gate (App/NopeUI/Logic/). The summary counts files by outcome and never names a file:
 // interface text shows no file name (AGENTS.md, "Security checks").
 
-/// The outcome of one import, counted for the message Picture Styles shows.
+/// The outcome of one import, counted for the message LUTs shows.
 struct PictureStyleImportSummary: Equatable {
     /// How many styles were added.
     var added = 0
@@ -85,7 +85,7 @@ struct PictureStyleImportSummary: Equatable {
     }
 }
 
-/// Where a style lands when the person drags it in the Picture Styles list (issue #362).
+/// Where a style lands when the person drags it in the LUTs list (issue #362).
 enum PictureStyleListMove {
     /// The style's new place for `PictureStyles/move(_:to:)`.
     ///

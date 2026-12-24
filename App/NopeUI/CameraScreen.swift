@@ -280,8 +280,8 @@ public struct CameraScreen<Viewfinder: View>: View {
             settingsNavigation.openQuickStart()
             showsSettings = true
         }
-        // .cube files another app opened in this one (issue #362): Settings opens at Picture
-        // Styles, which imports them. Also at first appearance, for files that opened the app;
+        // .cube files another app opened in this one (issue #362): Settings opens at LUTs,
+        // which imports them. Also at first appearance, for files that opened the app;
         // only while files wait, so the page opens once for them.
         .onChange(of: ScreenRequest.shared.pictureStylesCount, initial: true) {
             guard !ScreenRequest.shared.pictureStyleFiles.isEmpty else { return }
