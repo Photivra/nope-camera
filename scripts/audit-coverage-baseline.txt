@@ -440,8 +440,8 @@ Guide | page 6 of 9, Auto and manual | default | left to right | dark | both | a
 Guide | page 6 of 9, Auto and manual | largest | left to right | dark | both | all but contrast (after a scroll)
 Guide | page 7 of 9, One photo or a series | default | left to right | dark | both | all
 Guide | page 7 of 9, One photo or a series | largest | left to right | dark | both | all but contrast (after a scroll)
-Guide | page 8 of 9, Q and Settings | default | left to right | dark | both | all
-Guide | page 8 of 9, Q and Settings | largest | left to right | dark | both | all but contrast (after a scroll)
+Guide | page 9 of 9, Q and Settings | default | left to right | dark | both | all
+Guide | page 9 of 9, Q and Settings | largest | left to right | dark | both | all but contrast (after a scroll)
 Help | Help file can't be read | default | left to right | light | both | all but Dynamic Type (default size)
 Help | default | default | left to right | dark | both | all but Dynamic Type (default size)
 Help | default | default | left to right | light | both | all but Dynamic Type (default size)
@@ -878,7 +878,7 @@ Settings › Assistant Access | default (access off) | default | left to right |
 Settings › Assistant Access | default (access off) | default | left to right | light | iPhone | all but Dynamic Type (default size)
 Settings › Assistant Access | default (access off) | default | right to left | light | iPad | all but Dynamic Type (default size), contrast (iPad)
 Settings › Assistant Access | default (access off) | default | right to left | light | iPhone | all but Dynamic Type (default size)
-Settings › Assistant Access | default (access off) | largest | left to right | light | iPad | all but (title's Dynamic Type and clipped-text findings set aside), contrast (iPad)
+Settings › Assistant Access | default (access off) | largest | left to right | light | iPad | all but (title's Dynamic Type and clipped-text findings and the first line's Dynamic Type finding set aside), contrast (iPad)
 Settings › Assistant Access | default (access off) | largest | left to right | light | iPhone | all (title's Dynamic Type and clipped-text findings set aside)
 Settings › Assistant Access | default (access off), scrolled to the empty request list | largest | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll)
 Settings › Details in Each Photo | Location declined, access-off note | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad)

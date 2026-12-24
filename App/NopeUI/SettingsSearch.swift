@@ -69,8 +69,12 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case toneCurveWithStyles = "settings.pictureStyles.toneCurve"
     /// The Also Save Unmodified switch, on Picture Styles (plan decision PS23).
     case alsoSaveUnmodified = "settings.pictureStyles.alsoSaveUnmodified"
+    /// The Picture Style in RAW Files switch, on Picture Styles (issue #362).
+    case pictureStyleInRAW = "settings.pictureStyles.storeInRAW"
     /// Show Style Name, on Picture Styles.
     case showStyleName = "settings.pictureStyles.showStyleName"
+    /// Show Swipe Hint, on Picture Styles.
+    case showSwipeHint = "settings.pictureStyles.showSwipeHint"
 
     // Privacy.
 
@@ -183,6 +187,13 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The Live Activity switch.
     case liveActivity = "settings.liveActivity"
 
+    // Light Meter.
+
+    /// The Light Meter group (issue #391), after Screen: settings of the Light Meter page.
+    case lightMeter = "settings.lightMeter"
+    /// The Calibration stepper (issue #391): the stops the Light Meter adds to its reading.
+    case matchYourMeter = "settings.lightMeter.matchYourMeter"
+
     // More.
 
     /// The Quick Start row (issue #117; named by issue #237), first in More: opens the short
@@ -248,7 +259,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .copies, .pictureStyles, .photoSize,
             .mirrorFrontCamera, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .focusOnFaces, .shootingModes, .pinch, .showNoRAWOnLensButtons, .shutterSound,
             .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro,
-            .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity, .howToUse, .help, .accessibility, .honesty, .about:
+            .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity, .lightMeter, .matchYourMeter, .howToUse, .help,
+            .accessibility, .honesty, .about:
             nil
         case .assistantAccessSwitch, .assistantAsk: .assistantAccess
         case .honestyCloseUpFocus, .honestyShutterSound: .honesty
@@ -258,7 +270,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .copiesDevelopment, .colorSpace, .copySize, .copiesRestoreDefaults:
             .copies
         case .pictureStyleInUse, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles, .alsoSaveUnmodified,
-            .showStyleName:
+            .pictureStyleInRAW, .showStyleName, .showSwipeHint:
             .pictureStyles
         case .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime, .detailsTimeZone,
             .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel, .detailsLensCorrections,
@@ -282,8 +294,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         switch self {
         case .photos, .formats, .pairedWithRAW, .copies, .copiesDevelopment, .colorSpace, .copySize,
             .copiesRestoreDefaults, .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles,
-            .toneCurveWithStyles, .alsoSaveUnmodified, .showStyleName, .photoSize, .mirrorFrontCamera,
-            .distortionCorrection:
+            .toneCurveWithStyles, .alsoSaveUnmodified, .pictureStyleInRAW, .showStyleName, .showSwipeHint, .photoSize,
+            .mirrorFrontCamera, .distortionCorrection:
             .photos
         case .privacy, .details, .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime,
             .detailsTimeZone, .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel,
@@ -298,6 +310,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn,
             .dimAfter, .liveActivity:
             .screen
+        case .lightMeter, .matchYourMeter: .lightMeter
         case .more, .howToUse, .help, .accessibility, .accessibilityShutterSound, .honesty, .honestyCloseUpFocus,
             .honestyShutterSound, .about, .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview:
             .more
@@ -321,6 +334,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .privacy: .details
         case .camera: .fastShutter
         case .screen: .startInCleanView
+        case .lightMeter: .matchYourMeter
         case .more: .howToUse
         default: opensPage == nil ? self : nil
         }
@@ -660,6 +674,8 @@ enum SettingsText {
     static let pictureStyleInUse = LocalizedStringResource("Active Style", bundle: bundle, comment: "Picker on Picture Styles: which of the person's picture styles the HEIF and JPEG copies use now, or None.")
     /// "None", the choice of no picture style.
     static let noPictureStyle = LocalizedStringResource("Picture style: none", defaultValue: "None", bundle: bundle, comment: "The choice of no picture style: copies are saved without a style. Also the Picture Styles row's value then.")
+    /// "Add", the Picture Styles row's value while no style is imported.
+    static let addPictureStyles = LocalizedStringResource("Picture styles: add", defaultValue: "Add", bundle: bundle, comment: "The Picture Styles row's value on the main Settings screen when no style has been imported yet: it leads to the page where the person adds styles.")
     /// "Import .cube Files".
     static let importPictureStyles = LocalizedStringResource("Import .cube Files", bundle: bundle, comment: "Button on Picture Styles that opens the Files picker to add picture styles. .cube is a file name extension; keep it unchanged.")
     /// "Export Backup".
@@ -668,8 +684,12 @@ enum SettingsText {
     static let toneCurveWithStyles = LocalizedStringResource("Tone Curve with Styles", table: "Honesty", bundle: bundle, comment: "Switch on Picture Styles: a copy with a picture style is developed with Apple's standard tone curve before the style. Approved by the maintainer, 2026-12-21.")
     /// "Also Save Unmodified".
     static let alsoSaveUnmodified = LocalizedStringResource("Also Save Unmodified", table: "Honesty", bundle: bundle, comment: "Switch on Picture Styles: with a style in use, the copy without the style is saved too. Approved by the maintainer, 2026-12-21.")
+    /// "Picture Style in RAW Files".
+    static let pictureStyleInRAW = LocalizedStringResource("Picture Style in RAW Files", table: "Honesty", bundle: bundle, comment: "Switch on Picture Styles: whether a RAW file holds the picture style in use as settings for RAW editors. RAW is a file format name. Approved by the maintainer, 2026-12-23.")
     /// "Show Style Name".
     static let showStyleName = LocalizedStringResource("Show Style Name", bundle: bundle, comment: "Switch on Picture Styles: whether the camera shows the name of the picture style in use next to the photo format.")
+    /// "Show Swipe Hint", the switch for the hint a swipe shows with no picture style turned on.
+    static let showSwipeHint = LocalizedStringResource("Show Swipe Hint", bundle: bundle, comment: "Switch on Picture Styles: whether a sideways swipe on the camera with no picture style turned on shows a hint that leads to Picture Styles.")
     /// "Picture Style Name", on Details in Each Photo.
     static let pictureStyleName = LocalizedStringResource("Picture Style Name", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each Photo: whether a photo saved with a picture style names the style in its Content Credentials. Approved by the maintainer, 2026-12-21.")
     /// "Photo Size".
@@ -741,6 +761,10 @@ enum SettingsText {
     static let keepScreenOn = LocalizedStringResource("Keep Screen On", bundle: bundle, comment: "Switch and its Voice Control name: while the camera is showing, the screen doesn't lock by itself for up to 30 minutes after the last touch or photo. Draft wording for the Honesty review (issue #97).")
     /// "Dim After" (issue #119).
     static let dimAfter = LocalizedStringResource("Dim After", bundle: bundle, comment: "Menu in Settings › Screen, under Keep Screen On, and its Voice Control name: how long the screen waits without a touch or photo before it dims (1, 2 or 5 minutes, or Never). Draft wording for the Honesty review (issue #119).")
+    /// "Light Meter", the group header (issue #391): the same string as the page's title.
+    static let lightMeter = LocalizedStringResource("Light Meter", bundle: bundle, comment: "Row in Manual Tools, tile in the Quick Menu, and the title of the page they open: a reflected-light meter that uses the camera's own exposure reading.")
+    /// "Calibration" (issue #391).
+    static let matchYourMeter = LocalizedStringResource("Calibration", bundle: bundle, comment: "Settings › Light Meter, stepper and its Voice Control name: the stops the app's Light Meter adds to its reading so it agrees with a light meter the person owns and trusts. Say match, never calibrate.")
     /// "Live Activity".
     static let liveActivity = LocalizedStringResource("Live Activity", bundle: bundle, comment: "Switch and its Voice Control name: shows interval shooting, astro frames, a burst or the self-timer on the Lock Screen and in the Dynamic Island. Live Activity is the name of the iOS feature: use its name in the language's iOS.")
     /// The Live Activity switch's explanation (issue #282, string 539): one wording that is true
@@ -783,6 +807,8 @@ enum SettingsText {
         case .privacy: privacy
         case .camera: camera
         case .screen: screen
+        case .lightMeter: lightMeter
+        case .matchYourMeter: matchYourMeter
         case .more: more
         case .presets: presets
         case .factoryDefaults: factoryDefaults
@@ -800,7 +826,9 @@ enum SettingsText {
         case .exportPictureStyles: exportPictureStyles
         case .toneCurveWithStyles: toneCurveWithStyles
         case .alsoSaveUnmodified: alsoSaveUnmodified
+        case .pictureStyleInRAW: pictureStyleInRAW
         case .showStyleName: showStyleName
+        case .showSwipeHint: showSwipeHint
         case .photoSize: photoSize
         case .mirrorFrontCamera: mirrorFrontCamera
         case .distortionCorrection: distortionCorrection
@@ -959,6 +987,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Zebra Level", defaultValue: "stripes, threshold, clipping, percent, brightness", bundle: bundle, comment: "Settings search keywords for Zebra Level on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find how bright a part of the preview must be to get stripes (issue #207).")
         case .overlaysFalseColor:
             LocalizedStringResource("Search keywords: False Color", defaultValue: "false colour, exposure, brightness, colors, bands, legend, middle gray, highlights, shadows", bundle: bundle, comment: "Settings search keywords for False Color on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the overlay that shows the preview's brightness as colors with a legend (issue #207). Keep both spellings of colour where your language has them.")
+        case .matchYourMeter:
+            LocalizedStringResource("Search keywords: Calibration", defaultValue: "light meter, exposure meter, calibrate, calibration, match your meter, match, offset, adjust, compare, film", bundle: bundle, comment: "Settings search keywords for Calibration, separated by commas. Not shown on screen: list the words people in your language would type to make the Light Meter agree with a light meter of their own. Calibrate is listed because people search for it, although the app never calls the setting a calibration.")
         case .showProcessedMarker:
             LocalizedStringResource("Search keywords: Show Processed Marker", defaultValue: "no RAW, processing", bundle: bundle, comment: "Settings search keywords for Show Processed Marker: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. RAW is a file format name.")
         default:
@@ -1192,9 +1222,16 @@ enum SettingsSearch {
         /// (``SwiftUICore/EnvironmentValues/openPhotosApp``), not in the Lock Screen camera
         /// (issue #263).
         var offersLastPhotoOpens = true
+        /// Whether Settings has the Light Meter group: where the camera reports exposure readings
+        /// (`ManualControlsModel.isSupported`), as the Light Meter itself is offered (issue #391).
+        var offersLightMeter = true
+
         /// Whether Settings has Picture Styles: not in the Lock Screen camera, which applies no
         /// style (plan decision PS22).
         var offersPictureStyles = true
+        /// Whether the person has imported a picture style: Active Style is shown only then (the
+        /// maintainer's request of 2026-12-22).
+        var hasPictureStyles = true
 
         /// Creates the availability.
         ///
@@ -1216,7 +1253,10 @@ enum SettingsSearch {
         ///   - offersShutterSoundRow: Whether the system allows silence, so the Shutter Sound
         ///     switch exists; `true` when not known.
         ///   - offersLastPhotoOpens: Whether the app can open Photos, so Last Photo Opens applies.
+        ///   - offersLightMeter: Whether the camera reports exposure readings, so the Light Meter
+        ///     and its settings apply.
         ///   - offersPictureStyles: Whether Settings has Picture Styles.
+        ///   - hasPictureStyles: Whether the person has imported a picture style.
         init(
             hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true,
             offersLocation: Bool = true, offersProcessedMarker: Bool = false, offersDistortionCorrection: Bool = false,
@@ -1224,7 +1264,8 @@ enum SettingsSearch {
             offersAstro: Bool = false, offersKeepScreenOn: Bool = true,
             offersPinch: Bool = false, offersAssistantAccessPage: Bool = true, offersRateOrReview: Bool = false,
             offersHelp: Bool = false, offersShutterSoundRow: Bool = true, offersLastPhotoOpens: Bool = true,
-            offersPictureStyles: Bool = true
+            offersLightMeter: Bool = true,
+            offersPictureStyles: Bool = true, hasPictureStyles: Bool = true
         ) {
             self.hasPresets = hasPresets
             self.offersPhotoSize = offersPhotoSize
@@ -1241,7 +1282,9 @@ enum SettingsSearch {
             self.offersHelp = offersHelp
             self.offersShutterSoundRow = offersShutterSoundRow
             self.offersLastPhotoOpens = offersLastPhotoOpens
+            self.offersLightMeter = offersLightMeter
             self.offersPictureStyles = offersPictureStyles
+            self.hasPictureStyles = hasPictureStyles
         }
 
         /// Whether the Distortion Correction switch changes anything on these lenses: only on a
@@ -1277,8 +1320,10 @@ enum SettingsSearch {
             case .help: offersHelp
             case .shutterSound: offersShutterSoundRow
             case .lastPhotoOpens: offersLastPhotoOpens
-            case .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles,
-                .alsoSaveUnmodified, .showStyleName:
+            case .lightMeter, .matchYourMeter: offersLightMeter
+            case .pictureStyleInUse: offersPictureStyles && hasPictureStyles
+            case .pictureStyles, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles,
+                .alsoSaveUnmodified, .pictureStyleInRAW, .showStyleName, .showSwipeHint:
                 offersPictureStyles
             default: true
             }
@@ -1287,7 +1332,7 @@ enum SettingsSearch {
 
     /// The items search lists: every row and page, without the group headers.
     static let searchable: [SettingsID] = SettingsID.allCases.filter {
-        ![.photos, .privacy, .camera, .screen, .more, .honestyCloseUpFocus, .accessibilityShutterSound]
+        ![.photos, .privacy, .camera, .screen, .lightMeter, .more, .honestyCloseUpFocus, .accessibilityShutterSound]
             .contains($0)
     }
 

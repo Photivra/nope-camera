@@ -237,6 +237,20 @@ struct NopeThemeTests {
         #expect(same.palette.label == .black)
     }
 
+    /// Two colors too close to read are drawn exactly as chosen, never in black or white instead
+    /// (the maintainer's decision of 2026-12-23): the theme drawn, and every color of its palette
+    /// that is the text color.
+    @Test(arguments: [(0x2B3A17, 0x000000), (0x808080, 0x808080), (0xFFFFFF, 0xFFFF00)] as [(UInt32, UInt32)])
+    func customColorsAreNeverReplaced(background: UInt32, foreground: UInt32) {
+        let chosen = NopeTheme.custom(background: NopeRGB(hex: background), foreground: NopeRGB(hex: foreground))
+        let drawn = NopeTheme.resolved(chosen: chosen, isNightMode: false)
+        #expect(drawn == chosen)
+        #expect(drawn.palette.background == NopeRGB(hex: background))
+        for color in [drawn.palette.label, drawn.palette.accent, drawn.palette.selectedFill] {
+            #expect(color == NopeRGB(hex: foreground))
+        }
+    }
+
     // MARK: Colors
 
     /// A stored provided theme is read by its identifier: its stored colors are ignored, so it

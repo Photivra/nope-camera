@@ -49,6 +49,10 @@ public enum SharedSettingsStore {
     /// used: ``decideLastPhotoOpens(in:)`` reads it for that.
     public static let migrationKey = "NopeSharedSettings.migratedFromAppDefaults"
 
+    /// The key that records, in the shared store, that ``keepEarlierFormats(_:of:in:isUpdate:)``
+    /// ran. Not a settings key, so Factory Defaults and presets leave it.
+    public static let earlierFormatsKey = "NopeSharedSettings.keptEarlierFormats"
+
     /// The App Group's identifier from a target's Info.plist.
     ///
     /// - Parameter infoDictionary: The target's Info.plist, normally `Bundle.main.infoDictionary`.
@@ -157,6 +161,37 @@ public enum SharedSettingsStore {
         let choice: LastPhotoOpens = shared.object(forKey: migrationKey) != nil ? .viewer : .photos
         shared.set(choice.rawValue, forKey: NopeSettings.Key.lastPhotoOpens)
         return choice
+    }
+
+    /// Keeps the formats an earlier version saved by default for a person who updates, once,
+    /// when an app's factory formats change: an app whose new installs start on RAW and HEIF can
+    /// let someone updating who never chose formats keep RAW only.
+    ///
+    /// The first call records that it ran (``earlierFormatsKey``). On an update, and only when
+    /// the store holds no save settings (the person never changed any), it stores `factory` with
+    /// `formats`, so that the person's photos are saved as before; on a new install, or when save
+    /// settings are stored, it stores nothing more. Later calls change nothing.
+    ///
+    /// - Parameters:
+    ///   - formats: The formats the earlier version saved by default, such as RAW only.
+    ///   - factory: The app's factory save settings, which every other value is taken from.
+    ///   - shared: The app's store.
+    ///   - isUpdate: Whether an earlier version used the store: read ``migrationKey`` before
+    ///     ``prepareAppStore(from:domainName:to:)`` writes it.
+    /// - Returns: `true` when this call stored the earlier formats.
+    @discardableResult
+    public static func keepEarlierFormats(
+        _ formats: Set<PhotoFormat>, of factory: SaveSettings, in shared: UserDefaults, isUpdate: Bool
+    ) -> Bool {
+        guard !shared.bool(forKey: earlierFormatsKey) else { return false }
+        shared.set(true, forKey: earlierFormatsKey)
+        guard isUpdate, shared.object(forKey: NopeSettings.Key.save) == nil else { return false }
+        var save = factory
+        for format in formats { save.setFormat(format, isSelected: true) }
+        for format in PhotoFormat.allCases where !formats.contains(format) { save.setFormat(format, isSelected: false) }
+        // Encoding a struct of Booleans, strings and sets of string-backed cases can't fail.
+        shared.set(try? JSONEncoder().encode(save), forKey: NopeSettings.Key.save)
+        return true
     }
 
     /// The name of the system-wide notification that tells the app and its extensions the shared

@@ -109,28 +109,46 @@ extension NopeAppUITests {
     }
 
     @MainActor
-    func testCustomThemeWithEqualColorsKeepsTheThemeTilesReadable() throws {
-        // Equal colors aren't refused (13.1): the camera is unreadable by the person's choice,
-        // but the theme tiles, drawn in their own colors, stay readable so another can be chosen.
-        let app = launch("aids", extraArguments: Self.customTheme(background: "#808080", foreground: "#808080"))
+    func testCustomThemeDrawsTheChosenColorsExactly() throws {
+        // Black on dark green, 1.7:1. Custom colors are drawn exactly as chosen (the maintainer's
+        // decision of 2026-12-23), so no word turns white, and the contrast audit isn't run.
+        let app = launch("aids", extraArguments: Self.customTheme(background: "#2B3A17", foreground: "#000000"))
         openAppearance(app)
-        attachQuickScreenshot("Appearance, equal custom colors")
+        attachQuickScreenshot("Appearance, black on dark green")
         XCTAssertTrue(themeTile(app, "custom").isSelected)
-        // Each tile's name, measured from the screen, is at least 4.5:1 on its own fill. The
-        // rest of the sheet is in the two equal colors, by the person's choice, so the audit
-        // isn't run.
+        assertNamesAreBlack(app, in: app.staticTexts["Themes"].frame, "Themes")
+        for row in customColorRows(app) {
+            scrollUntilHittable(app, row)
+            // The name's half of the row, without the color's well.
+            let name = CGRect(x: row.frame.minX, y: row.frame.minY, width: row.frame.width / 2, height: row.frame.height)
+            assertNamesAreBlack(app, in: name, row.label)
+        }
+        // Each provided theme's button, measured from the screen, has at least 4.5:1 between its letters
+        // and what is behind them, so another theme can be found; Custom's own is as chosen.
         let whole = try XCTUnwrap(XCUIScreen.main.screenshot().image.cgImage)
         let scale = CGFloat(whole.width) / app.frame.width
-        for id in Self.themeTileOrder {
+        for id in Self.themeTileOrder where id != "custom" {
             let tile = themeTile(app, id)
             scrollUntilHittable(app, tile)
             let frame = tile.frame.insetBy(dx: 4, dy: 4)
             let cut = CGRect(x: frame.minX * scale, y: frame.minY * scale, width: frame.width * scale, height: frame.height * scale)
             let image = try XCTUnwrap(XCUIScreen.main.screenshot().image.cgImage?.cropping(to: cut.integral))
             let measured = try XCTUnwrap(MeasuredContrast.ratio(of: image), id)
-            NSLog("Theme tile %@ with equal custom colors: %.2f:1", id, measured)
+            NSLog("Theme tile %@ with black on dark green: %.2f:1", id, measured)
             XCTAssertGreaterThanOrEqual(measured, 4.5, id)
         }
+    }
+
+    /// Asserts that a part of the screen has black letters and no white ones.
+    ///
+    /// - Parameters:
+    ///   - app: The app.
+    ///   - frame: The part, in points.
+    ///   - name: What it is, for the message.
+    @MainActor
+    private func assertNamesAreBlack(_ app: XCUIApplication, in frame: CGRect, _ name: String) {
+        XCTAssertGreaterThan(share(app, of: (0, 0, 0), in: frame), 0.005, "\(name) is in the chosen black")
+        XCTAssertEqual(share(app, of: (255, 255, 255), in: frame), 0, "\(name) has no white")
     }
 
     @MainActor

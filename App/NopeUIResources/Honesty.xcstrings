@@ -161,6 +161,10 @@
       "comment" : "Processing note of a lens that can't save RAW, while the person has a picture style in use (issue #362): the style goes on the HEIF and JPEG copies developed from a RAW, never on this lens's own file. Must not claim more than the English. Approved by the maintainer, 2026-12-21. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "A RAW editor can apply them or turn them off. The RAW data is not changed." : {
+      "comment" : "Note under the Picture style row in the photo details. \"Them\" is the settings that hold the style. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
     "A screen-size preview, not the full photo." : {
       "comment" : "Hint in the Last Photo viewer while the photo is zoomed in: what is shown is a screen-size preview held in memory, not the saved file. Honesty wording: must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
@@ -216,6 +220,10 @@
           }
         }
       }
+    },
+    "Add your own color looks as .cube files in Settings, then swipe left or right on the camera to change the style. A style changes the HEIF and JPEG copies. The RAW data is never changed. With Picture Style in RAW Files on, the RAW file holds the style as settings a RAW editor can apply or turn off." : {
+      "comment" : "Page 8 of the Quick Start guide, under \"Picture Styles\". A color look is a picture style, a .cube file the person adds. Settings is the app's settings screen. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Picture Style in RAW Files is a switch in Settings. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
     },
     "After 3 minutes without a touch, or with Keep Screen On when the screen dims, the app pauses the camera to save battery. It never pauses during a series or a save, and a touch resumes it without taking a photo." : {
       "comment" : "Issues #179 and #260; docs/design/release-1.1.md, 37.3 and string 291. The period is the one the app uses (IdlePause.period). Must not claim more than the English: don't say a button resumes it. Approved by the maintainer, 2026-12-21.",
@@ -756,10 +764,6 @@
       "comment" : "Shown with a progress ring while the copy without optional details is made (issue #132, string 239).",
       "extractionState" : "manual"
     },
-    "Manual Controls are off, so this is used only while the Light Meter is open. A photo taken while it is open is exposed for the area metered here. When the Light Meter closes, the camera meters at %@ again." : {
-      "comment" : "Light Meter page, footer under Metering, shown only while Manual Controls are off. \"This\" is the Metering choice above it, which the camera uses only while the Light Meter page is open; closing the page returns the camera to the Center metering mode. The placeholder is the name of that mode (Metering: Center), translated with the mode's own string. Never claim more than the English. Draft wording for the Honesty review (issue #245). Honesty wording: a fluent speaker must review every translation before release.",
-      "extractionState" : "manual"
-    },
     "Manual Controls are on, so this choice is not used now." : {
       "comment" : "First row of the Fast Shutter page in Settings while the app's Manual Controls are on: the choice is kept, but not used until Manual Controls are off. Manual Controls is the name of the app's button; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/SETTING-SCOPE.md). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
@@ -770,6 +774,10 @@
     },
     "Manifest SHA-256, %@" : {
       "comment" : "Voice Control name of the Manifest SHA-256 row of one file in the photo details. The placeholder is the file's format, such as RAW (DNG). SHA-256 is a standard name; keep it unchanged.",
+      "extractionState" : "manual"
+    },
+    "Names the style in use in the Content Credentials when Sign Each Photo is on, and in the RAW file when Picture Style in RAW Files is on. Off, they say only that a style was applied. A unique name can link your photos to each other and to your device." : {
+      "comment" : "Explains the Picture Style Name switch. Content Credentials is the name of the signature standard; Sign Each Photo is a switch in Settings. Must not claim more than the English. Picture Style in RAW Files is a switch in Settings. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Neutral File Names" : {
@@ -854,12 +862,20 @@
       "comment" : "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions and Standard File Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
+    "Only RAW is saved, so picture styles aren't used. Add HEIF or JPEG in Formats, or turn on Picture Style in RAW Files." : {
+      "comment" : "Shown at the top of the Picture Styles page while only the RAW file is saved and Picture Style in RAW Files, a switch on the same page, is off: no saved file would have a style, so the camera uses none. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
+    "Only RAW is saved. The style is stored in the RAW file for RAW editors that read Adobe settings. Photos shows the RAW without the style." : {
+      "comment" : "Shown at the top of the Picture Styles page while only the RAW file is saved: the style in use is written into the RAW file as settings that RAW editors which read Adobe settings apply; the Photos app shows the file without it. RAW is a file format name; Photos is the system photo library app; Adobe is a company name. Must not claim more than the English. Approved by the maintainer, 2026-12-22.",
+      "extractionState" : "manual"
+    },
     "Photivra Nope Camera asks to add photos, never to read them. With that permission, iOS doesn't let the app see or change what is in your library. The small pictures the app shows of the photos you just took are kept in memory only, until the app closes. So each time the app opens, the Last Photo spot starts with a button that opens the Photos app." : {
       "comment" : "Claim 29 in docs/research/privacy-claims.md (PHAccessLevel.addOnly); docs/PRIVACY.md, \"Last photo and its details\"; docs/design/device-feedback-1.0.md, section 1. Last Photo is the name of the spot beside the shutter; Photos and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
-    "Photivra Nope Camera comes with no picture styles and applies none unless you add one and choose it. A style changes only the HEIF and JPEG copies; the RAW is never changed. Its colors are applied in sRGB, so colors outside sRGB are clipped in the styled copy." : {
-      "comment" : "Issue #362, plan decisions PS1, PS2 and PS25; docs/PRIVACY.md, \"Picture styles\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF, JPEG and sRGB are names of file formats and a color space. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
+    "Photivra Nope Camera comes with no picture styles and applies none unless you add one and choose it. A style changes the HEIF and JPEG copies. The RAW data is never changed. With Picture Style in RAW Files on, the RAW file holds the style as settings a RAW editor can apply or turn off. Its colors are applied in sRGB, so colors outside sRGB are clipped in the styled copy." : {
+      "comment" : "Issue #362, plan decisions PS1, PS2 and PS25; docs/PRIVACY.md, \"Picture styles\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF, JPEG and sRGB are names of file formats and a color space. Must not claim more than the English. Picture Style in RAW Files is a switch in Settings. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera contains no analytics, crash-reporting or advertising code, and collects no data." : {
@@ -878,12 +894,16 @@
       "comment" : "Sentence under No Preview in the Last Photo viewer when the app couldn't make a screen-size preview of the saved photo (the file couldn't be read for one), so only its small thumbnail is shown. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: must not claim more than the English. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
-    "Photivra Nope Camera develops the HEIF and JPEG copies from the RAW, by default with no tone curve. The RAW itself is never changed." : {
-      "comment" : "Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. No tone curve: issue #353; \"by default\" because the Tone Curve with Styles setting can add one to styled copies. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
+    "Photivra Nope Camera develops the HEIF and JPEG copies from the RAW, by default with no tone curve. The RAW data itself is never changed." : {
+      "comment" : "Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. No tone curve: issue #353; \"by default\" because the Tone Curve with Styles setting can add one to styled copies. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera didn't change this file's picture." : {
       "comment" : "In the photo details, for a file the phone's camera processed (a lens without RAW): the app didn't change its picture. Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "Picture Style in RAW Files" : {
+      "comment" : "Switch on Picture Styles: whether a RAW file holds the picture style in use as settings for RAW editors. RAW is a file format name. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Removes the photos Photivra Nope Camera no longer holds from Last Photo. They stay in Photos." : {
@@ -1248,6 +1268,10 @@
       "comment" : "Privacy note under the settings presets: presets are never synced or sent, but device backups (iCloud Backup or a computer) include them with the other settings (docs/PRIVACY.md, \"Settings presets\"). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Draft for the Honesty review.",
       "extractionState" : "manual"
     },
+    "Picture style" : {
+      "comment" : "Row in the photo details, under the RAW file: the RAW file holds the person's picture style (their own .cube color look) as settings. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
     "Picture Style Name" : {
       "comment" : "Switch on Details in Each Photo: whether a photo saved with a picture style names the style in its Content Credentials. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
@@ -1512,8 +1536,16 @@
       "comment" : "Explanation of the Stop When Battery Is Low switch in Interval Shooting (issue #213). The placeholder is the battery level formatted as a percentage, such as 10%. Must not claim more than the English.",
       "extractionState" : "manual"
     },
+    "Stored as settings" : {
+      "comment" : "Value of the Picture style row in the photo details: the style is in the RAW file as settings for RAW editors, not applied to the RAW data. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
     "Stored, not applied" : {
       "comment" : "In the photo details: the RAW file holds lens correction instructions that editors can use, but the app didn't apply them to the pixels.",
+      "extractionState" : "manual"
+    },
+    "Stores the style in the RAW file as settings a RAW editor can apply or turn off. A style only you have can link those RAW files to each other and to your device." : {
+      "comment" : "Explains the Picture Style in RAW Files switch. A style only you have is a .cube color look nobody else uses. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Sub-Second Time" : {
@@ -1544,8 +1576,8 @@
         }
       }
     },
-    "Swipe left or right on the camera to change the style. Only the HEIF and JPEG copies are styled; the RAW is never changed." : {
-      "comment" : "Footer under the picture style picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
+    "Swipe left or right on the camera to change the style. A style changes the HEIF and JPEG copies. The RAW data is never changed. With Picture Style in RAW Files on, the RAW file holds the style as settings a RAW editor can apply or turn off." : {
+      "comment" : "Footer under the picture style picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Picture Style in RAW Files is a switch in Settings. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Takes at most %lld photos. Needs up to %@ of storage." : {
@@ -1858,10 +1890,6 @@
     },
     "While the camera is showing, the screen stays on, and the camera stays live until the screen dims. After 1 hour without a touch, the phone's Auto-Lock applies again. Uses more battery. Not used while Battery Low shows." : {
       "comment" : "Explains the Keep Screen On switch (issue #260; docs/design/release-1.2.md, section 11, string 557). Battery Low is the camera's warning and Auto-Lock is Apple's name: use their translations. Must not claim more than the English: the camera stays live until the screen dims at the Dim After time chosen below, then pauses; after 1 hour the phone's Auto-Lock applies again. No battery amount is stated until it is measured (device check D4). Approved by the maintainer, 2026-12-21.",
-      "extractionState" : "manual"
-    },
-    "With a picture style in use and Sign Each Photo on, the Content Credentials name the style. Off, they say only that a style was applied." : {
-      "comment" : "Explains the Picture Style Name switch. Content Credentials is the name of the signature standard; Sign Each Photo is a switch in Settings. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "With a style in use, also saves the copy without the style, as a separate photo." : {
@@ -2588,6 +2616,44 @@
     },
     "Live aids measure the preview on the screen, not the RAW file. They change nothing in a saved photo." : {
       "comment" : "Note under the live aids switches (focus peaking, histogram, readout, zebras, false color): they measure the on-screen preview, not the RAW file, and change nothing in a saved photo. RAW is a file format name. Must not claim more than the English.",
+      "extractionState" : "manual"
+    },
+    "Calibration: page line" : {
+      "comment" : "Light Meter page, under the exposure value, shown only while Calibration in Settings is set: the value and the settings for another camera include this many thirds of a stop, with its sign, such as +1/3 stop or +2/3 stops. The second argument is not shown: it only picks stop or stops (1 for one third and for one whole stop). Calibration is the setting's name, the maintainer's (2026-12-22); the line claims no accuracy. Follows the maintainer's rename of the setting to Calibration, 2026-12-22 (issue #391).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calibration: %1$@ %#@stops@"
+          },
+          "substitutions" : {
+            "stops" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "stop"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "stops"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Shifts the Light Meter's readings by this amount, so they agree with your own meter. The camera's exposure and your photos don't change." : {
+      "comment" : "Settings › Light Meter, explains Calibration: the person compares the app's Light Meter with a light meter of their own on the same scene, and enters the difference in stops; the app adds it to its Light Meter's exposure value and to the settings it works out for another camera. The camera's own exposure and the photos are not changed. Must not claim more than the English. Approved by the maintainer, 2026-12-22 (issue #391).",
       "extractionState" : "manual"
     },
     "Lens buttons say No RAW on lenses that can't save a RAW file. With this off, the format on the camera still says when a photo won't be RAW." : {

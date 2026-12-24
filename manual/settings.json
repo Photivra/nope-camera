@@ -315,12 +315,24 @@
     "title": "Also Save Unmodified",
     "place": "Photos › Picture Styles"
   },
+  "settings.pictureStyles.storeInRAW": {
+    "title": "Picture Style in RAW Files",
+    "place": "Photos › Picture Styles"
+  },
   "settings.pictureStyles.showStyleName": {
     "title": "Show Style Name",
+    "place": "Photos › Picture Styles"
+  },
+  "settings.pictureStyles.showSwipeHint": {
+    "title": "Show Swipe Hint",
     "place": "Photos › Picture Styles"
   },
   "settings.details.pictureStyleName": {
     "title": "Picture Style Name",
     "place": "Privacy › Details in Each Photo"
+  },
+  "settings.lightMeter.matchYourMeter": {
+    "title": "Calibration",
+    "place": "Light Meter"
   }
 }

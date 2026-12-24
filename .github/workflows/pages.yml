@@ -144,7 +144,7 @@ jobs:
           done
           echo "::error::The tag ${TAG} points at ${GITHUB_SHA}, which is on neither main nor release-${version} (or release/${version}). Tag a commit on one of them."
           exit 1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: site/.nvmrc
           package-manager-cache: false
@@ -180,12 +180,17 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           # The licenses in site/package-lock.json today (THIRD_PARTY.md). A dependency under any
           # other license fails the pull request until it is reviewed (AGENTS.md, "Third-party
           # licenses").
           allow-licenses: MIT, ISC, BSD-2-Clause, BSD-3-Clause, 0BSD, Apache-2.0, MPL-2.0, BlueOak-1.0.0
+          # GitHub's review also reads c2pa-lib/Cargo.lock, whose crates are checked against
+          # c2pa-lib/deny.toml instead (scripts/check-c2pa-lib-licenses.sh). zlib-rs (Zlib, allowed
+          # there) is the one crate of that lock outside the list above that a change has touched
+          # (c2pa-rs 0.92.9, issue #315); it is not a site dependency.
+          allow-dependencies-licenses: pkg:cargo/zlib-rs
 
   deploy:
     name: site deploy

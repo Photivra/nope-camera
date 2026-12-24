@@ -52,6 +52,10 @@ public typealias PreviewFrameHandler = @Sendable (PreviewFrame) -> Void
 /// Passes live video frames from the capture session to a viewfinder's handler, and tells the
 /// session when frames are wanted.
 ///
+/// Several viewfinders of one session can want frames at once: the camera screen's stays on screen
+/// under the Light Meter page's. Each has a handler of its own; the newest gets the frames, and
+/// when it leaves, the one before gets them again, as the shared preview layer goes back to it.
+///
 /// Each ``CaptureSessionPreviewSource`` has one. The session's live view
 /// (``SystemCaptureHardware``) listens to it: while a handler is set, its one video data output
 /// stays in the session, also when no analysis is on, so the histogram and a table mode share it
@@ -62,10 +66,10 @@ final class PreviewFrameFeed: @unchecked Sendable {
     /// Called when frames become wanted or no longer wanted.
     typealias Listener = @Sendable (Bool) async -> Void
 
-    /// The handler, and the listener of the session's live view.
+    /// The handlers, and the listener of the session's live view.
     private struct State {
-        /// The viewfinder's handler, or `nil`.
-        var handler: PreviewFrameHandler?
+        /// Each viewfinder's handler, oldest first; the last one gets the frames.
+        var handlers: [(viewer: ObjectIdentifier, handler: PreviewFrameHandler)] = []
         /// The live view's listener, or `nil` before one is attached.
         var listener: Listener?
     }
@@ -73,41 +77,50 @@ final class PreviewFrameFeed: @unchecked Sendable {
     /// The state.
     private let state = OSAllocatedUnfairLock(initialState: State())
 
-    /// Creates a feed with no handler and no listener.
+    /// Creates a feed with no handlers and no listener.
     init() {}
 
     /// Whether a handler is set. Safe to read from any thread.
     var wantsFrames: Bool {
-        state.withLock { $0.handler != nil }
+        state.withLock { !$0.handlers.isEmpty }
     }
 
-    /// Sets or removes the handler, and waits until the listener has followed.
+    /// Sets or removes one viewfinder's handler, and waits until the listener has followed. The
+    /// handlers of other viewfinders stay. The listener is called only when frames become wanted
+    /// or no longer wanted, so the session isn't reconfigured when one viewfinder takes over from
+    /// another.
     ///
-    /// - Parameter handler: The handler, or `nil` to stop the frames.
-    func setHandler(_ handler: PreviewFrameHandler?) async {
-        let listener = state.withLock { state -> Listener? in
-            state.handler = handler
-            return state.listener
+    /// - Parameters:
+    ///   - handler: The handler, which becomes the newest, or `nil` to stop this viewfinder's frames.
+    ///   - viewer: The viewfinder the handler belongs to.
+    func setHandler(_ handler: PreviewFrameHandler?, for viewer: ObjectIdentifier) async {
+        let change = state.withLock { state -> (listener: Listener?, isWanted: Bool)? in
+            let wasWanted = !state.handlers.isEmpty
+            state.handlers.removeAll { $0.viewer == viewer }
+            if let handler { state.handlers.append((viewer, handler)) }
+            let isWanted = !state.handlers.isEmpty
+            return isWanted == wasWanted ? nil : (state.listener, isWanted)
         }
-        await listener?(handler != nil)
+        guard let change else { return }
+        await change.listener?(change.isWanted)
     }
 
     /// Attaches the session's live view, which adds or removes its video output as frames are
     /// wanted.
     ///
-    /// - Parameter listener: Called with `true` when a handler is set and `false` when it is
-    ///   removed.
+    /// - Parameter listener: Called with `true` when the first handler is set and `false` when
+    ///   the last is removed.
     func listen(_ listener: @escaping Listener) {
         state.withLock { $0.listener = listener }
     }
 
-    /// Gives a frame to the handler, if one is set. Called on the video queue.
+    /// Gives a frame to the newest handler, if one is set. Called on the video queue.
     ///
     /// - Parameter frame: The frame.
     /// - Returns: Whether a handler took it.
     @discardableResult
     func deliver(_ frame: PreviewFrame) -> Bool {
-        guard let handler = state.withLock({ $0.handler }) else { return false }
+        guard let handler = state.withLock({ $0.handlers.last?.handler }) else { return false }
         handler(frame)
         return true
     }

@@ -167,6 +167,8 @@ public struct CameraScreen<Viewfinder: View>: View {
         // The Light Meter page shows the same live picture (issue #184); the app's viewfinder
         // shares its one preview layer, so the page adds nothing to the capture session.
         .environment(\.livePicture, LivePicture { AnyView(viewfinder($0)) })
+        // Calibration (issue #391), which the Light Meter page adds to its reading.
+        .environment(\.meterMatch, settings.meterMatch)
         // The live viewfinder is always drawn here, behind the interface, in the frame the ready
         // camera reserves for it (``ViewfinderFrame``), so night mode's red multiply reaches only
         // nope.'s own interface. It is the same view in every mode: on a device a new viewfinder
@@ -260,15 +262,17 @@ public struct CameraScreen<Viewfinder: View>: View {
             })
         // The Help menu's command (``CameraCommands``) and Open Help from Siri and Shortcuts
         // (issue #195): open Settings at Help's home page, where Help is offered (not in the
-        // Lock Screen camera).
-        .onChange(of: ScreenRequest.shared.helpCount) {
-            guard offersHelp, ManualLibrary.bundled != nil else { return }
+        // Lock Screen camera). Also at first appearance, for a request that opened the app.
+        .onChange(of: ScreenRequest.shared.helpCount, initial: true) {
+            guard ScreenRequest.shared.helpCount > 0, offersHelp, ManualLibrary.bundled != nil else { return }
             settingsNavigation.open(.help)
             showsSettings = true
         }
         // Open Quick Start from Siri and Shortcuts (issue #195): Settings at More, with the guide
-        // open over it, as its Quick Start row opens it. The actions run in the app only.
-        .onChange(of: ScreenRequest.shared.quickStartCount) {
+        // open over it, as its Quick Start row opens it. The actions run in the app only. Also
+        // at first appearance, for a request that opened the app.
+        .onChange(of: ScreenRequest.shared.quickStartCount, initial: true) {
+            guard ScreenRequest.shared.quickStartCount > 0 else { return }
             settingsNavigation.openQuickStart()
             showsSettings = true
         }

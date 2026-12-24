@@ -156,6 +156,30 @@
         }
       }
     },
+    "Appearance: Color" : {
+      "comment" : "Name of a column in the Appearance sheet: the swatches of the color themes, such as Pink. The column beside it, Dark, holds their very dark versions.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Color"
+          }
+        }
+      }
+    },
+    "Appearance: Dark" : {
+      "comment" : "Name of a column in the Appearance sheet: the swatches of the very dark version of each color theme, such as Dark Pink.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark"
+          }
+        }
+      }
+    },
     "As fast as the camera is ready" : {
       "comment" : "Detail of the Fast burst speed in the Burst sheet. It makes no claim about a rate.",
       "extractionState" : "manual"
@@ -405,7 +429,7 @@
       "extractionState" : "manual"
     },
     "Closes the guide and opens Help." : {
-      "comment" : "VoiceOver hint of the Open Help button on the Quick Start guide's last page. Help is the name of the app's user manual.",
+      "comment" : "VoiceOver hint of the Open Help link on the Quick Start guide's last page. Help is the name of the app's user manual.",
       "extractionState" : "manual"
     },
     "Closes the guide and opens Settings." : {
@@ -430,10 +454,6 @@
     },
     "Copyright %@ to %@ %@" : {
       "comment" : "VoiceOver label of the copyright line at the foot of the About screen's first section, which shows \"© 2026–2027\" and the copyright holder. The first two values are the first and last years, the third the holder's name as the notice gives it; keep them unchanged.",
-      "extractionState" : "manual"
-    },
-    "Custom Colors" : {
-      "comment" : "Heading in the Appearance sheet, above the two rows where the person picks their own background and text colors.",
       "extractionState" : "manual"
     },
     "Darkest First" : {
@@ -499,10 +519,6 @@
           }
         }
       }
-    },
-    "Help explains every control and setting. Search it, browse by task, or look up a word in the A to Z." : {
-      "comment" : "Page 9, the last page, of the Quick Start guide, under \"More in Help\". Help is the name of the app's user manual; \"A to Z\" is the name of Help's index: use the same translation. Must not promise more than Help holds.",
-      "extractionState" : "manual"
     },
     "Help: %@" : {
       "comment" : "VoiceOver label of the Help button (a question mark) on a page or sheet: the word Help, then the title of the Help topic it opens. Help is the name of the app's user manual.",
@@ -664,7 +680,7 @@
       "comment" : "Hint on the camera after a sideways swipe on the picture while no picture style is turned on. Picture Styles is the name of the Settings page.",
       "extractionState" : "manual"
     },
-    "No picture styles yet. Import .cube files to add some." : {
+    "No picture styles yet. Import .cube files to add some below." : {
       "comment" : "Shown in Picture Styles while the person has imported none. .cube is a file name extension; keep it unchanged.",
       "extractionState" : "manual"
     },
@@ -689,7 +705,7 @@
       "extractionState" : "manual"
     },
     "Open Help" : {
-      "comment" : "The one filled button on the Quick Start guide's last page: closes the guide and opens Help's home page. Help is the name of the app's user manual.",
+      "comment" : "Link at the end of the Quick Start guide's last page: closes the guide and opens Help's home page. Help is the name of the app's user manual.",
       "extractionState" : "manual"
     },
     "Open Viewer" : {
@@ -751,6 +767,18 @@
     "Picture Styles" : {
       "comment" : "Settings row and screen title: the person's own color styles (.cube files) that can be applied to the HEIF and JPEG copies.",
       "extractionState" : "manual"
+    },
+    "Picture styles: add" : {
+      "comment" : "The Picture Styles row's value on the main Settings screen when no style has been imported yet: it leads to the page where the person adds styles.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        }
+      }
     },
     "Presets tile, spoken: %lld saved" : {
       "comment" : "VoiceOver value of the Presets tile in the Quick Menu: how many presets the person has saved, at least 1, read after the name Presets. Use plural rules.",
@@ -822,10 +850,6 @@
     },
     "Resumes the camera. Doesn't take a photo." : {
       "comment" : "VoiceOver hint of the message shown when the camera paused after a while without use (design string 190). Must not claim more than the English: the touch only resumes the camera.",
-      "extractionState" : "manual"
-    },
-    "More in Help" : {
-      "comment" : "Title of the Quick Start guide's last page, which leads to the app's Help. Help is the name of the app's user manual. A heading.",
       "extractionState" : "manual"
     },
     "Search Help for “%@”" : {
@@ -1056,6 +1080,14 @@
       "comment" : "Switch on Picture Styles: whether the camera shows the name of the picture style in use next to the photo format.",
       "extractionState" : "manual"
     },
+    "Show Swipe Hint" : {
+      "comment" : "Switch on Picture Styles: whether a sideways swipe on the camera with no picture style turned on shows a hint that leads to Picture Styles.",
+      "extractionState" : "manual"
+    },
+    "Shows a hint when you swipe on the camera with no style turned on." : {
+      "comment" : "Explains the Show Swipe Hint switch on Picture Styles: when on, a sideways swipe on the camera while no picture style is turned on shows a hint that leads to Picture Styles.",
+      "extractionState" : "manual"
+    },
     "Shows the active style's name beside the photo format at the top of the camera." : {
       "comment" : "Explains the Show Style Name switch on Picture Styles: when on, the camera shows the name of the picture style in use next to the photo format, such as RAW + HEIF.",
       "extractionState" : "manual"
@@ -1112,8 +1144,8 @@
       "comment" : "Import alert: how many picture styles were added.",
       "extractionState" : "manual"
     },
-    "Swipe down on the picture, or on the empty space below it, to hide everything except the shutter. Swipe up to bring the controls back. While the controls are hidden, the status bar is hidden too. Hide Controls in the Quick Menu and the Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons." : {
-      "comment" : "Page 5 of the Quick Start guide. Hide Controls is the Quick Menu's tile and Controls the word on the button that replaces Last Photo while the controls are hidden; Show Controls is that button's VoiceOver name: use the same translations. The status bar is the system's time and battery at the top of the screen. VoiceOver and Switch Control are Apple's names: use their names in the language's iOS.",
+    "Swipe down to hide the controls. Swipe up or tap the Controls button to show them again." : {
+      "comment" : "Page 5 of the Quick Start guide. Controls is the word on the button that replaces Last Photo while the controls are hidden: use the same translation.",
       "extractionState" : "manual"
     },
     "Switch Camera turns to the front cameras and back. On the front, tap a lens to choose between them." : {
@@ -1133,7 +1165,7 @@
       "extractionState" : "manual"
     },
     "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors. Everything else is in Settings." : {
-      "comment" : "Page 8 of the Quick Start guide. Q is the letter on the button, the same in every language; Quick Menu is the button's name; Appearance is the name of the Quick Menu's last tile, which opens the color themes: use the same translation; Settings is the app's settings screen. Describe Q only as a button that opens the menu.",
+      "comment" : "Page 9, the last page, of the Quick Start guide. Q is the letter on the button, the same in every language; Quick Menu is the button's name; Appearance is the name of the Quick Menu's last tile, which opens the color themes: use the same translation; Settings is the app's settings screen. Describe Q only as a button that opens the menu.",
       "extractionState" : "manual"
     },
     "Text and Buttons" : {
@@ -1361,7 +1393,7 @@
       }
     },
     "Themes" : {
-      "comment" : "Heading in the Appearance sheet, above the tiles of the color themes to choose from.",
+      "comment" : "Heading in the Appearance sheet, above the rows of color themes to choose from.",
       "extractionState" : "manual"
     },
     "This preset's picture style was deleted or is turned off, so no style is in use." : {
@@ -2023,7 +2055,7 @@
       "extractionState" : "manual"
     },
     "Q and Settings" : {
-      "comment" : "Title of page 8 of the Quick Start guide. Q is the letter on the Quick Menu button, the same in every language; Settings is the app's settings screen.",
+      "comment" : "Title of page 9 of the Quick Start guide. Q is the letter on the Quick Menu button, the same in every language; Settings is the app's settings screen.",
       "extractionState" : "manual"
     },
     "Rate or Review" : {
@@ -5716,6 +5748,68 @@
     "Shows the preview's brightness as colors, with a legend." : {
       "comment" : "Explains the False Color switch. While it is on, zebras are not drawn.",
       "extractionState" : "manual"
+    },
+    "Calibration" : {
+      "comment" : "Settings › Light Meter, stepper and its Voice Control name: the stops the app's Light Meter adds to its reading so it agrees with a light meter the person owns and trusts. Say match, never calibrate.",
+      "extractionState" : "manual"
+    },
+    "Calibration: off" : {
+      "comment" : "Settings › Light Meter, the value of Calibration when no adjustment is set: the Light Meter shows the camera's own reading.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "Calibration: amount" : {
+      "comment" : "Settings › Light Meter, the value of Calibration: the adjustment in thirds of a stop with its sign, such as +1/3 stop, +2/3 stops or −1 1/3 stops. The second argument is not shown: it only picks stop or stops (1 for one third and for one whole stop).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %#@stops@"
+          },
+          "substitutions" : {
+            "stops" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "stop"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "stops"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Search keywords: Calibration" : {
+      "comment" : "Settings search keywords for Calibration, separated by commas. Not shown on screen: list the words people in your language would type to make the Light Meter agree with a light meter of their own. Calibrate is listed because people search for it, although the app never calls the setting a calibration.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "light meter, exposure meter, calibrate, calibration, match your meter, match, offset, adjust, compare, film"
+          }
+        }
+      }
     },
     "Show No RAW on Lens Buttons" : {
       "comment" : "Switch in Settings › Camera and its Voice Control name: whether a lens button says \"No RAW\" under a lens that can't save RAW (issue #267). \"No RAW\" is the words under the lens button; use the same translation. RAW is a file format name.",

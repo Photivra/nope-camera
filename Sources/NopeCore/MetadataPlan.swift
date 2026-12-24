@@ -9,7 +9,7 @@ import Foundation
 /// from what the system wrote (AGENTS.md, "Metadata is allowlisted and verified"). The builder
 /// starts from an empty dictionary and copies in only the values of fields in the app's
 /// ``MetadataPolicy`` (such as ``MetadataPolicy/documented``) that the switches allow, so a tag a
-/// future iOS adds is never copied. Every file is read back against ``allowlist(for:signed:)``,
+/// future iOS adds is never copied. Every file is read back against ``allowlist(for:signed:developSettings:)``,
 /// built from the same policy.
 public struct MetadataPlan: Equatable, Sendable {
     /// The `{TIFF}` fields a DNG's replacement metadata must always contain: `DateTime`, `Make`,
@@ -98,6 +98,9 @@ public struct MetadataPlan: Equatable, Sendable {
     /// tag 52545 (`0xCD41`) for TIFF and DNG (A.3.3). The signing module confirms these when it
     /// lands.
     static let contentCredentialsTag = MetadataAllowlist.TagID(.primary, 0xCD41)
+    /// The XMP packet in a DNG (tag 700; XMP part 3, section 3.2.2, "TIFF"): in the app's files,
+    /// a picture style's develop settings (``DNGLookSettings``).
+    static let developSettingsTag = MetadataAllowlist.TagID(.primary, DNGLookSettings.tag)
     /// The JPEG segment that holds a Content Credentials manifest.
     static let contentCredentialsJPEGBlock = "jpeg:APP11"
     /// The HEIF box that holds a Content Credentials manifest.
@@ -228,8 +231,12 @@ public struct MetadataPlan: Equatable, Sendable {
     ///   - format: The file's format.
     ///   - signed: Whether the file carries a Content Credentials manifest, which adds the
     ///     manifest's tag or block.
+    ///   - developSettings: The packet of the picture style the app put in this DNG
+    ///     (``DNGLookSettings/packet``), which the file must then hold byte for byte in IFD0's tag
+    ///     700; `nil` (the default) for a file without one, where the tag is refused. Ignored for
+    ///     a HEIF or JPEG.
     /// - Returns: Everything the file may carry.
-    public func allowlist(for format: PhotoFormat, signed: Bool) -> MetadataAllowlist {
+    public func allowlist(for format: PhotoFormat, signed: Bool, developSettings: Data? = nil) -> MetadataAllowlist {
         let written = policy.fields.filter { writes($0, in: format) }
         let alwaysPresent = format == .raw ? Self.requiredRAWTIFFFields.filter { !written.contains($0) } : []
         let fields = written + alwaysPresent
@@ -259,6 +266,7 @@ public struct MetadataPlan: Equatable, Sendable {
         switch format {
         case .raw:
             if signed { tags.insert(Self.contentCredentialsTag) }
+            if developSettings != nil { tags.insert(Self.developSettingsTag) }
         case .jpeg:
             blocks = Self.jpegBlocks
             if signed { blocks.insert(Self.contentCredentialsJPEGBlock) }
@@ -284,7 +292,7 @@ public struct MetadataPlan: Equatable, Sendable {
             format: format, tags: tags, wildcardDirectories: [], blocks: blocks,
             xmpProperties: xmp, imageIOKeys: imageIOKeys, wildcardImageIODictionaries: wildcardDictionaries,
             requiredTags: format == .raw ? Self.requiredDNGTags : [], textRules: textRules,
-            dngPreview: dngPreview,
+            dngPreview: dngPreview, developSettings: format == .raw ? developSettings : nil,
             xmpTextRules: [
                 Self.xmpMirrors[0].name: softwareRule, Self.xmpMirrors[1].name: .exactly(settings.ownerName),
                 Self.xmpMirrors[2].name: .exactly(settings.copyrightNotice),

@@ -432,7 +432,9 @@ struct CameraReadyView: View {
                     settings: settings, format: format,
                     deviceSupportsBayerRAW: model.capabilities?.supportsBayerRAW ?? true,
                     distortionCorrection: model.selectedLensDistortionCorrection ?? .notSwitchable,
-                    appliesPictureStyle: model.saveSettings.pictureStyle != nil)
+                    // The note is about the copies, so not with the RAW alone.
+                    appliesPictureStyle: settings.savesDevelopedFormat && model.saveSettings.pictureStyle != nil,
+                    savesStyleInRAW: model.savesStyleInRAW)
                     .nightModeStyle(isNightMode)
                     .frame(idealWidth: 420, idealHeight: 560)
                     // Opaque: a translucent sheet or popover lets the live picture through and
@@ -1375,6 +1377,13 @@ struct CameraReadyView: View {
         }
     }
 
+    /// Whether a picture style has an effect on the next photo: a HEIF or JPEG copy is saved, or
+    /// the RAW file holds the style as settings, which Picture Style in RAW Files turns on
+    /// (`CameraModel.savesStyleInRAW`).
+    private var stylesApply: Bool {
+        settings.savesDevelopedFormat || model.savesStyleInRAW
+    }
+
     /// Steps to the next or previous picture style (plan decisions PS6 and PS7), from a swipe
     /// or a VoiceOver action, or shows the hint when none is turned on. The choice is saved, and
     /// applies from the next photo; VoiceOver announces the new style and a haptic confirms it.
@@ -1384,7 +1393,7 @@ struct CameraReadyView: View {
         guard let pictureStyles else { return }
         let library = pictureStyles.library
         switch PictureStyleSwipe.outcome(
-            of: step, library: library, current: settings.save.chosenPictureStyle, showsHint: showsNoPictureStyleHint)
+            of: step, library: library, current: settings.save.chosenPictureStyle, stylesApply: stylesApply, showsHint: showsNoPictureStyleHint && settings.save.showsPictureStyleSwipeHint)
         {
         case .choose(let id):
             settings.setChosenPictureStyle(id)
@@ -1545,8 +1554,9 @@ struct CameraReadyView: View {
     /// The viewfinder's VoiceOver, Voice Control and Switch Control actions: the same as a tap
     /// in the middle and the lock button (issue #68, "VoiceOver viewfinder actions").
     @ViewBuilder private var viewfinderActions: some View {
-        // The swipe's equal path (plan 4.4): Next Style and Previous Style, while a style is on.
-        if let pictureStyles, !pictureStyles.library.enabledStyles.isEmpty {
+        // The swipe's equal path (plan 4.4): Next Style and Previous Style, while a style is on
+        // and a style has an effect on a saved file.
+        if let pictureStyles, !pictureStyles.library.enabledStyles.isEmpty, stylesApply {
             Button { stepPictureStyle(.next) } label: { PictureStyleText.nextStyle }
             Button { stepPictureStyle(.previous) } label: { PictureStyleText.previousStyle }
         }

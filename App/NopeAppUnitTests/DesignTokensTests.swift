@@ -290,6 +290,8 @@ struct DesignTokensTests {
         #expect(NopeMotion.panel == .snappy(duration: 0.3))
         #expect(NopeMotion.select == .snappy(duration: 0.2))
         #expect(NopeMotion.fade == .easeInOut(duration: 0.2))
+        #expect(NopeMotion.instant.disablesAnimations)
+        #expect(NopeMotion.instant.animation == nil)
     }
 
     @Test func reduceMotionCrossfadesAndStopsSliding() {

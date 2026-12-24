@@ -25,4 +25,27 @@ struct LightMeterLayoutTests {
         #expect(LightMeterLayout.column.pictureShareOfPage == 0.28)
         #expect(LightMeterLayout.sideBySide.pictureShareOfPage == 4.0 / 5)
     }
+
+    /// The empty height under the last card is the page's height less its insets and content.
+    @Test func theSpareHeight() {
+        #expect(LightMeterLayout.spareHeight(containerHeight: 956, contentHeight: 700, insets: 150) == 106)
+        #expect(LightMeterLayout.spareHeight(containerHeight: 956, contentHeight: 830, insets: 150) == -24)
+    }
+
+    /// The picture takes the empty height, gives back an overflow, and never goes below 28 % of
+    /// the page (the maintainer, 2026-12-22).
+    @Test func thePictureTakesWhatTheRestLeaves() {
+        #expect(LightMeterLayout.columnPictureHeight(pictureHeight: 226, spareHeight: 96, pageHeight: 807) == 322)
+        #expect(LightMeterLayout.columnPictureHeight(pictureHeight: 322, spareHeight: -20, pageHeight: 807) == 302)
+        #expect(LightMeterLayout.columnPictureHeight(pictureHeight: 226, spareHeight: -40, pageHeight: 800) == 800 * LightMeterLayout.column.pictureShareOfPage)
+        #expect(LightMeterLayout.columnPictureHeight(pictureHeight: 226, spareHeight: 0, pageHeight: 807) == 226)
+    }
+
+    /// The page takes a new height only for a change of more than half a point, so it settles.
+    @Test func onlyARealChangeIsTaken() {
+        #expect(LightMeterLayout.isNewPictureHeight(300, comparedWith: nil))
+        #expect(LightMeterLayout.isNewPictureHeight(301, comparedWith: 300))
+        #expect(!LightMeterLayout.isNewPictureHeight(300.4, comparedWith: 300))
+        #expect(LightMeterLayout.isNewPictureHeight(299.4, comparedWith: 300))
+    }
 }

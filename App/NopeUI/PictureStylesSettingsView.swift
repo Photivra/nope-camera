@@ -35,6 +35,9 @@ struct PictureStylesSettingsView: View {
 
     /// Where Settings is, to scroll to a row search opened, or `nil`.
     @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
+    /// Whether the app shows the swipe hint at all (its configuration, PS19): Show Swipe Hint is
+    /// offered only then.
+    @Environment(\.showsNoPictureStyleHint) private var showsNoPictureStyleHint
 
     /// Whether the Files picker is shown.
     @State private var isImporting = false
@@ -79,7 +82,16 @@ struct PictureStylesSettingsView: View {
     /// The form.
     var body: some View {
         NopeForm {
-            inUseSection
+            // With only the RAW saved, Photos shows no style: say first where the style goes, or
+            // that none is used, with or without styles (issue #362).
+            if !settings.savesDevelopedFormat {
+                Section {
+                    Text(PictureStyleHintCard.rawOnlyMessage(storesStyle: settings.save.storesPictureStyleInRAW))
+                        .accessibilityIdentifier("settings.pictureStyles.rawOnly")
+                }
+            }
+            // Nothing to choose until a style is imported (the maintainer's request of 2026-12-22).
+            if !styles.library.styles.isEmpty { inUseSection }
             stylesSection
             filesSection
             optionsSection
@@ -95,7 +107,9 @@ struct PictureStylesSettingsView: View {
             guard case .success(let urls) = result else { return }
             Task { importSummary = PictureStyleImportSummary(await PictureStyleFileReader.importFiles(at: urls, into: styles)) }
         }
-        .fileMover(isPresented: $isExporting, file: exportFile) { _ in finishExport() }
+        // The ZIP is deleted when the person cancels too: `onCompletion` isn't called then
+        // (`fileMover(isPresented:file:onCompletion:onCancellation:)`).
+        .fileMover(isPresented: $isExporting, file: exportFile, onCompletion: { _ in finishExport() }, onCancellation: { finishExport() })
         // .cube files another app opened in this one (issue #362): imported as picked files are,
         // with the same summary, then the copies iOS made are deleted. Files that arrive during
         // an import wait for it to end.
@@ -155,7 +169,7 @@ struct PictureStylesSettingsView: View {
             PictureStylePicker(settings: settings, styles: styles)
                 .settingsContainerRow(.pictureStyleInUse)
         } footer: {
-            Text("Swipe left or right on the camera to change the style. Only the HEIF and JPEG copies are styled; the RAW is never changed.", tableName: "Honesty", bundle: .module, comment: "Footer under the picture style picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Approved by the maintainer, 2026-12-21.")
+            Text("Swipe left or right on the camera to change the style. A style changes the HEIF and JPEG copies. The RAW data is never changed. With Picture Style in RAW Files on, the RAW file holds the style as settings a RAW editor can apply or turn off.", tableName: "Honesty", bundle: .module, comment: "Footer under the picture style picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Picture Style in RAW Files is a switch in Settings. Approved by the maintainer, 2026-12-23.")
         }
     }
 
@@ -163,30 +177,32 @@ struct PictureStylesSettingsView: View {
     private var stylesSection: some View {
         Section {
             if styles.library.styles.isEmpty {
-                Text("No picture styles yet. Import .cube files to add some.", bundle: .module, comment: "Shown in Picture Styles while the person has imported none. .cube is a file name extension; keep it unchanged.")
+                Text("No picture styles yet. Import .cube files to add some below.", bundle: .module, comment: "Shown in Picture Styles while the person has imported none. .cube is a file name extension; keep it unchanged.")
                     .accessibilityIdentifier("settings.pictureStyles.empty")
             }
             ForEach(styles.library.styles) { style in
                 Toggle(isOn: Binding(get: { style.isEnabled }, set: { styles.setEnabled(style.id, $0) })) {
                     Text(verbatim: style.name)
                 }
-                // As tall as with the system's switch, so the swipe buttons hold their words.
+                // As tall as with the system's switch, so the swipe buttons are round.
                 .environment(\.switchReachesIntoRowInset, true)
-                .swipeActions {
+                .modifier(NopeSwipeActions {
+                    // The last style: the empty text takes the row's place at once.
                     NopeSwipeButton(
-                        Text("Delete", bundle: .module, comment: "Deletes a picture style."), systemImage: "trash", role: .destructive
+                        Text("Delete", bundle: .module, comment: "Deletes a picture style."), systemImage: "trash", role: .destructive,
+                        keepsRow: styles.library.styles.count == 1
                     ) { styles.delete(style.id) }
                     NopeSwipeButton(Text("Rename", bundle: .module, comment: "Renames a picture style."), systemImage: "pencil") {
                         startRenaming(style)
                     }
-                }
+                })
                 .contextMenu {
-                    Button { startRenaming(style) } label: {
-                        Label { Text("Rename", bundle: .module, comment: "Renames a picture style.") } icon: { Image(systemName: "pencil") }
+                    NopeMenuButton(Text("Rename", bundle: .module, comment: "Renames a picture style."), systemImage: "pencil") {
+                        startRenaming(style)
                     }
-                    Button(role: .destructive) { styles.delete(style.id) } label: {
-                        Label { Text("Delete", bundle: .module, comment: "Deletes a picture style.") } icon: { Image(systemName: "trash") }
-                    }
+                    NopeMenuButton(
+                        Text("Delete", bundle: .module, comment: "Deletes a picture style."), systemImage: "trash", role: .destructive
+                    ) { styles.delete(style.id) }
                 }
             }
             .onMove { sources, destination in
@@ -235,7 +251,8 @@ struct PictureStylesSettingsView: View {
         }
     }
 
-    /// Tone Curve with Styles and Also Save Unmodified.
+    /// Show Style Name, Show Swipe Hint, Tone Curve with Styles, Also Save Unmodified and Picture
+    /// Style in RAW Files.
     private var optionsSection: some View {
         Section {
             ExplainedToggle(
@@ -246,6 +263,17 @@ struct PictureStylesSettingsView: View {
                     bundle: .module,
                     comment: "Explains the Show Style Name switch on Picture Styles: when on, the camera shows the name of the picture style in use next to the photo format, such as RAW + HEIF."))
             .settingsRow(.showStyleName)
+            if showsNoPictureStyleHint {
+                ExplainedToggle(
+                    isOn: Binding(
+                        get: { settings.save.showsPictureStyleSwipeHint }, set: { settings.setShowsPictureStyleSwipeHint($0) }),
+                    title: Text(SettingsText.showSwipeHint),
+                    explanation: Text(
+                        "Shows a hint when you swipe on the camera with no style turned on.",
+                        bundle: .module,
+                        comment: "Explains the Show Swipe Hint switch on Picture Styles: when on, a sideways swipe on the camera while no picture style is turned on shows a hint that leads to Picture Styles."))
+                .settingsRow(.showSwipeHint)
+            }
             ExplainedToggle(
                 isOn: Binding(get: { settings.save.toneCurveWithStyles }, set: { settings.setToneCurveWithStyles($0) }),
                 title: Text(SettingsText.toneCurveWithStyles),
@@ -262,6 +290,15 @@ struct PictureStylesSettingsView: View {
                     tableName: "Honesty", bundle: .module,
                     comment: "Explains the Also Save Unmodified switch: when on and a picture style is in use, the HEIF or JPEG copy without the style is saved too, as its own photo. Must not claim more than the English. Approved by the maintainer, 2026-12-21."))
             .settingsRow(.alsoSaveUnmodified)
+            ExplainedToggle(
+                isOn: Binding(
+                    get: { settings.save.storesPictureStyleInRAW }, set: { settings.setStoresPictureStyleInRAW($0) }),
+                title: Text(SettingsText.pictureStyleInRAW),
+                explanation: Text(
+                    "Stores the style in the RAW file as settings a RAW editor can apply or turn off. A style only you have can link those RAW files to each other and to your device.",
+                    tableName: "Honesty", bundle: .module,
+                    comment: "Explains the Picture Style in RAW Files switch. A style only you have is a .cube color look nobody else uses. Must not claim more than the English. Approved by the maintainer, 2026-12-23."))
+            .settingsRow(.pictureStyleInRAW)
         }
     }
 
@@ -331,13 +368,15 @@ struct PictureStylesSettingsView: View {
         return sentences.joined(separator: " ")
     }
 
-    /// The Settings row's value: the style in use, or None.
+    /// The Settings row's value: the style in use, None, or Add when no style has been imported
+    /// yet (the maintainer's request of 2026-12-22).
     ///
     /// - Parameters:
     ///   - settings: The settings.
     ///   - library: The person's styles.
     /// - Returns: The value.
     static func summary(of settings: NopeSettings, library: PictureStyleLibrary) -> Text {
+        if library.styles.isEmpty { return Text(SettingsText.addPictureStyles) }
         if let id = settings.save.chosenPictureStyle, let style = library.style(id), style.isEnabled {
             return Text(verbatim: style.name)
         }

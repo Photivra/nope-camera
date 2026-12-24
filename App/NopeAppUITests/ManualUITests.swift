@@ -356,8 +356,10 @@ extension NopeAppUITests {
         XCTAssertTrue(missing.label.contains("A picture whose file is not in the app."))
         XCTAssertTrue(element(app, containing: "The picture that can't be shown.").exists || app.staticTexts["The picture that can't be shown."].exists)
         try auditHelp(app)
-        app.swipeDown()
-        picture.tap()
+        // Found again: the audit enlarges the text and sets it back, which can leave the list
+        // scrolled to another place, where it holds no row for the picture. One swipe down was not
+        // always enough to bring it back (CI, build run 51341485805).
+        helpElement(app, "help.figure.fixture-shown").tap()
         let open = app.descendants(matching: .any).matching(identifier: "help.figure.open").firstMatch
         XCTAssertTrue(open.appears(timeout: 5), "the picture opens over the page")
         try auditHelp(app)

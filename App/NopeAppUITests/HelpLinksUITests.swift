@@ -246,10 +246,9 @@ extension NopeAppUITests {
         openSettings(app)
         settingsElement(app, "settings.howToUse").tap()
         XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]))
-        moveToGuidePage(app, Self.moreInHelpPage)
-        XCTAssertFalse(app.buttons["guide.link"].exists, "a link on the last page")
-        let openHelp = app.buttons["guide.openHelp"]
-        XCTAssertEqual(openHelp.label, "Open Help")
+        moveToGuidePage(app, Self.lastPage)
+        let openHelp = app.buttons["guide.link"]
+        XCTAssertTrue(openHelp.label.hasPrefix("Open Help"), openHelp.label)
         openHelp.tap()
         XCTAssertTrue(guideIsClosed(app), "Open Help didn't close the guide")
         XCTAssertTrue(app.navigationBars["Help"].appears(timeout: 10), "Open Help didn't open Help")
@@ -341,16 +340,21 @@ extension NopeAppUITests {
         settingsElement(app, "settings.formats").tap()
         XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 5))
         XCTAssertFalse(elements(app, startingWith: "help.").firstMatch.exists, "a \"?\" on a page in the Lock Screen camera")
-        // Without Help, Quick Start has eight pages and no Open Help (issue #237).
+        // Without picture styles, Quick Start has eight pages; without Help, its last page has no
+        // link.
         app.navigationBars["Formats"].buttons["BackButton"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         settingsElement(app, "settings.howToUse").tap()
         XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]))
         XCTAssertEqual(app.staticTexts["guide.pageNumber"].value as? String, "1 of 8")
-        moveToGuidePage(app, Self.moreInHelpPage - 1)
+        for _ in 0..<7 {
+            let next = app.buttons["guide.next"]
+            scrollUntilHittable(app, next)
+            next.tap()
+        }
+        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[Self.lastPage]))
         XCTAssertEqual(app.staticTexts["guide.pageNumber"].value as? String, "8 of 8")
-        XCTAssertFalse(app.buttons["guide.openHelp"].exists, "Open Help without Help")
-        XCTAssertFalse(app.buttons["guide.link"].exists, "a link on page 8")
+        XCTAssertFalse(app.buttons["guide.link"].exists, "Open Help without Help")
         XCTAssertEqual(app.buttons["guide.done"].label, "Done")
         app.buttons["guide.done"].tap()
         XCTAssertTrue(guideIsClosed(app))

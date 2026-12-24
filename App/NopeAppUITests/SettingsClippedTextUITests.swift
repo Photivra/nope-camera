@@ -59,10 +59,18 @@ extension NopeAppUITests {
     /// on one line beside "On". Each is measured only where it was reported: on its device, before
     /// iOS 27.
     ///
+    /// On iOS 27, on iPhone: "Send Feedback" at the foot of About and Licenses. On the iPhone 18
+    /// Pro (iOS 27.2) the audit reported it in all three rounds of build run 51382692666 and in
+    /// two of three in run 51140403445; the recording of the first shows it whole on one line
+    /// after each round, about 117 points wide in its 370-point row. Measured instead by the
+    /// maintainer's decision of 2026-12-23.
+    ///
     /// - Parameter onPad: Whether the test runs on iPad.
-    /// - Returns: The texts measured instead, by page title; none on iOS 27 and later.
+    /// - Returns: The texts measured instead, by page title.
     static func measuredDefaultTexts(onPad: Bool) -> [String: [String]] {
-        guard ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27 else { return [:] }
+        guard ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27 else {
+            return onPad ? [:] : ["About and Licenses": ["Send Feedback"]]
+        }
         return onPad ? ["Accessibility": ["Shutter Sound"]] : ["Assistant Access": [assistantAccessScope]]
     }
 

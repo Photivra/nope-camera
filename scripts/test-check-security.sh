@@ -8,6 +8,14 @@ here="$(cd "$(dirname "$0")/.." && pwd)"
 check="$here/scripts/check-security.sh"
 failures=0
 
+# The cases don't depend on each other, so they run several at a time: one after another they took
+# 82 of the repo-checks job's 300 seconds on GitHub (build of 2026-12-23). Each writes its line to
+# a file of its own; finish_cases prints the lines in order and counts the failures.
+results=$(mktemp -d)
+trap 'rm -rf "$results"' EXIT
+cases=0
+cases_at_once=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
+
 # The tree's security/allowed-networking.txt keeps only its comments: an entry must name a file
 # that exists, so a case that needs one adds it (allow_networking).
 new_tree() {
@@ -21,11 +29,26 @@ allow_networking() { # allow_networking <tree> <entry>
 }
 
 expect() { # expect pass|fail "name" dir [check options...]
-  local want=$1 name=$2 dir=$3 got
+  local want=$1 name=$2 dir=$3 result
   shift 3
-  if "$check" "$@" "$dir" >/dev/null 2>&1; then got=pass; else got=fail; fi
-  if [[ $got == "$want" ]]; then echo "ok   $name"; else echo "FAIL $name (expected $want, got $got)"; failures=$((failures + 1)); fi
-  rm -rf "$dir"
+  cases=$((cases + 1))
+  result=$results/$(printf '%04d' "$cases")
+  {
+    if "$check" "$@" "$dir" >/dev/null 2>&1; then got=pass; else got=fail; fi
+    if [[ $got == "$want" ]]; then echo "ok   $name"; else echo "FAIL $name (expected $want, got $got)"; fi >"$result"
+    rm -rf "$dir"
+  } &
+  if ((cases % cases_at_once == 0)); then wait; fi
+}
+
+finish_cases() { # waits for the cases, prints their lines in order and adds up the failures
+  local line printed
+  wait
+  cat "$results"/*
+  printed=$(cat "$results"/* | wc -l)
+  failures=$((failures + $(cat "$results"/* | grep -c '^FAIL ' || true)))
+  # A case that wrote no line is a failure too.
+  if ((printed != cases)); then echo "FAIL $((cases - printed)) case(s) gave no result"; failures=$((failures + 1)); fi
 }
 
 d=$(new_tree); mkdir -p "$d/App"; printf 'import SwiftUI\nstruct A {}\n' >"$d/App/A.swift"
@@ -219,6 +242,16 @@ expect fail "Xcode project without a privacy manifest" "$d"
 
 d=$(new_tree); mkdir -p "$d/App.xcodeproj"; printf '<plist><dict>\n<key>NSPrivacyTracking</key>\n<false/>\n<key>NSPrivacyTrackingDomains</key><array/>\n</dict></plist>\n' >"$d/PrivacyInfo.xcprivacy"
 expect pass "privacy manifest with no tracking" "$d"
+
+# Many manifests (a build folder's copies): the check reads find's whole output, so a search that
+# stops at the first match can't fail the pipeline on find's broken pipe under pipefail.
+d=$(new_tree); mkdir -p "$d/App.xcodeproj"
+for i in $(seq 1 1200); do
+  m="$d/build/Products/Debug-iphonesimulator/NopeApp.app/Frameworks/Copy$i.framework"
+  mkdir -p "$m"
+  printf '<plist><dict><key>NSPrivacyTracking</key><false/></dict></plist>\n' >"$m/PrivacyInfo.xcprivacy"
+done
+expect pass "many privacy manifests with no tracking" "$d"
 
 d=$(new_tree); mkdir -p "$d/App.xcodeproj"; printf '<plist><dict><key>NSPrivacyTracking</key><true/></dict></plist>\n' >"$d/PrivacyInfo.xcprivacy"
 expect fail "privacy manifest declaring tracking" "$d"
@@ -565,5 +598,6 @@ expect fail "an unknown scope" "$d" --scope everything
 d=$(new_tree)
 expect fail "--scope with no value" "$d" --scope=
 
+finish_cases
 if [[ $failures -ne 0 ]]; then echo "$failures case(s) failed"; exit 1; fi
 echo "all security check tests passed"

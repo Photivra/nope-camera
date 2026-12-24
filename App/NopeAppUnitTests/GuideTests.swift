@@ -1,6 +1,8 @@
 import Foundation
 import NopeCore
+import SwiftUI
 import Testing
+import UIKit
 
 @testable import NopeUI
 
@@ -13,72 +15,98 @@ struct GuideTests {
     static let front = Lens(id: "front", kind: .front, bayerRAWFormat: nil)
     static let wideNoRAW = Lens(id: "wide-no-raw", kind: .wide, bayerRAWFormat: nil)
 
+    /// The pages where picture styles are offered, and where they aren't (the Lock Screen camera).
+    static let allPages = GuidePage.pages(offersPictureStyles: true)
+    static let pagesWithoutStyles = GuidePage.pages(offersPictureStyles: false)
+
     @Test func ninePagesOneIdeaEachInTheOwnersOrder() {
         // Hide the Controls follows Lenses, so the two pages about the picture's gestures are
-        // together (issue #174; release-1.1.md, 30.3); More in Help is last (issue #237).
+        // together (issue #174; release-1.1.md, 30.3); Q and Settings, with the link to Help, is
+        // last.
         #expect(
-            GuidePage.allCases == [
-                .takePhoto, .unprocessed, .privacy, .lenses, .hideControls, .autoAndManual, .driveModes, .quickMenu, .moreInHelp,
+            Self.allPages == [
+                .takePhoto, .unprocessed, .privacy, .lenses, .hideControls, .autoAndManual, .driveModes, .pictureStyles, .quickMenu,
             ])
-        #expect(GuidePage.allCases.map(\.number) == Array(1...9))
-        #expect(GuidePage.hideControls.number == 5)
-        #expect(GuidePage.moreInHelp.number == 9)
-        let titles = GuidePage.allCases.map { String(localized: $0.title) }
+        #expect(Self.allPages == GuidePage.allCases)
+        #expect(Self.allPages.map(\.id) == Self.allPages)
+        #expect(Self.allPages.map { $0.number(in: Self.allPages) } == Array(1...9))
+        let titles = Self.allPages.map { String(localized: $0.title) }
         #expect(titles == [
             "Take a photo", "Photos as the camera took them", "Private by design", "Lenses", "Hide the Controls",
-            "Auto and manual", "One photo or a series", "Q and Settings", "More in Help",
+            "Auto and manual", "One photo or a series", "Picture Styles", "Q and Settings",
         ])
     }
 
-    /// Where Help is offered and can be read the guide has nine pages; elsewhere More in Help is
-    /// left out and it has eight, numbered "of 8" (issue #237).
-    @Test func moreInHelpIsShownOnlyWhereHelpIsOffered() {
-        #expect(GuidePage.pages(offersHelp: true) == GuidePage.allCases)
-        #expect(GuidePage.pages(offersHelp: false) == Array(GuidePage.allCases.dropLast()))
-        #expect(GuidePage.pages(offersHelp: false).last == .quickMenu)
-        #expect(GuidePage.quickMenu.next(offersHelp: true) == .moreInHelp)
-        #expect(GuidePage.quickMenu.next(offersHelp: false) == nil)
-        #expect(GuidePage.moreInHelp.next(offersHelp: true) == nil)
-        #expect(GuidePage.moreInHelp.next(offersHelp: false) == nil)
-        #expect(GuideText.announcement(for: .quickMenu, of: 8) == "Page 8 of 8: Q and Settings")
+    /// Where picture styles aren't offered their page is left out, and the guide has eight pages,
+    /// numbered without a gap.
+    @Test func pictureStylesIsShownOnlyWhereStylesAreOffered() {
+        let pages = Self.pagesWithoutStyles
+        #expect(pages == GuidePage.allCases.filter { $0 != .pictureStyles })
+        #expect(pages.map { $0.number(in: pages) } == Array(1...8))
+        #expect(GuidePage.pictureStyles.number(in: pages) == 1)
+        #expect(GuidePage.driveModes.next(in: pages) == .quickMenu)
+        #expect(GuidePage.quickMenu.previous(in: pages) == .driveModes)
+        #expect(GuideText.announcement(for: .quickMenu, in: pages) == "Page 8 of 8: Q and Settings")
     }
 
-    /// The last page (string 501 to 505; decisions 121 and 122): its title and text, its one
-    /// filled button Open Help with its hint, and no link; it is the only page whose Done is an
-    /// outline.
-    @Test func theLastPageHasOneButtonThatOpensHelp() {
-        let page = GuidePage.moreInHelp
-        #expect(String(localized: page.title) == "More in Help")
+    /// The Picture Styles page: its text, a processing claim in the Honesty table, and its link to
+    /// the page of the same name.
+    @Test func thePictureStylesPageSaysWhatIsStyledAndLinksToItsSettings() {
+        let page = GuidePage.pictureStyles
         #expect(
             String(localized: page.text(lenses: GuideLenses([])))
-                == "Help explains every control and setting. Search it, browse by task, or look up a word in the A to Z.")
-        #expect(page.link == nil)
-        #expect(String(localized: GuideText.openHelp) == "Open Help")
-        #expect(String(localized: GuideText.openHelpHint) == "Closes the guide and opens Help.")
-        #expect(GuideText.openHelp.table == nil)
-        #expect(GuideText.moreInHelpText.table == nil)
-        #expect(GuidePage.allCases.filter(\.opensHelp) == [.moreInHelp])
+                == "Add your own color looks as .cube files in Settings, then swipe left or right on the camera to change the style. A style changes the HEIF and JPEG copies. The RAW data is never changed. With Picture Style in RAW Files on, the RAW file holds the style as settings a RAW editor can apply or turn off.")
+        #expect(GuideText.pictureStylesText.table == "Honesty")
+        let link = page.link(offersHelp: false)
+        #expect(link?.destination == .pictureStyles)
+        #expect(link.map { String(localized: $0.title) } == "Picture Styles")
+        #expect(link.map { String(localized: $0.hint) } == "Closes the guide and opens Settings.")
     }
 
-    /// Release 1.1.0 has both the swipe in the empty area (#166) and the hidden status bar
-    /// (#175), so the page's text is string 174 whole, not string 213 or 214
-    /// (release-1.1.md, 30.3 and 39.2).
-    @Test func theHideControlsPageIsTheWholeStringForWhatWasBuilt() {
+    /// The Picture Styles picture's arrows point away from the picture right to left too: left on
+    /// the left and right on the right. (Mirrored, they pointed at it.) Only the arrows' sides are
+    /// compared: the mark between them can be drawn a pixel aside.
+    @Test func thePictureStylesArrowsAreNotMirrored() throws {
+        func sides(_ direction: LayoutDirection) throws -> [Data] {
+            let figure = GuideFigure(page: .pictureStyles, lenses: GuideLenses([]))
+                .frame(width: 360)
+                .environment(\.layoutDirection, direction)
+            let image = try #require(ImageRenderer(content: figure).uiImage?.cgImage)
+            let side = CGSize(width: image.width / 3, height: image.height)
+            return try [0, image.width - image.width / 3].map { x in
+                let crop = try #require(image.cropping(to: CGRect(origin: CGPoint(x: x, y: 0), size: side)))
+                return try #require(UIImage(cgImage: crop).pngData())
+            }
+        }
+        let leftToRight = try sides(.leftToRight)
+        #expect(leftToRight[0] != leftToRight[1])
+        #expect(try sides(.rightToLeft) == leftToRight)
+    }
+
+    /// The last page ends with a link to Help's home, only where Help is offered and can be read.
+    @Test func theLastPageEndsWithALinkToHelp() {
+        #expect(Self.allPages.last == .quickMenu)
+        #expect(Self.pagesWithoutStyles.last == .quickMenu)
+        let link = GuidePage.quickMenu.link(offersHelp: true)
+        #expect(link?.destination == .help)
+        #expect(link.map { String(localized: $0.title) } == "Open Help")
+        #expect(link.map { String(localized: $0.hint) } == "Closes the guide and opens Help.")
+        #expect(GuidePage.quickMenu.link(offersHelp: false) == nil)
+        #expect(GuideText.openHelp.table == nil)
+        #expect(GuideText.announcement(for: .quickMenu, in: Self.allPages) == "Page 9 of 9: Q and Settings")
+        #expect(GuideText.announcement(for: .hideControls, in: Self.allPages) == "Page 5 of 9: Hide the Controls")
+    }
+
+    /// The page says how to hide and show the controls, and no more; Help has the rest.
+    @Test func theHideControlsPageSaysHowToHideAndShowThem() {
         let text = String(localized: GuidePage.hideControls.text(lenses: GuideLenses([])))
         #expect(
             text
-                == "Swipe down on the picture, or on the empty space below it, to hide everything except the shutter. Swipe up to bring the controls back. While the controls are hidden, the status bar is hidden too. Hide Controls in the Quick Menu and the Controls button do the same. Warnings about the photo always show. With VoiceOver or Switch Control, use the Hide Controls and Show Controls buttons.")
-        #expect(GuidePage.hideControls.link?.destination == .startInCleanView)
-        #expect(GuidePage.hideControls.link.map { String(localized: $0.title) } == "Start in Clean View")
+                == "Swipe down to hide the controls. Swipe up or tap the Controls button to show them again.")
+        #expect(GuidePage.hideControls.link(offersHelp: true)?.destination == .startInCleanView)
+        #expect(GuidePage.hideControls.link(offersHelp: true).map { String(localized: $0.title) } == "Start in Clean View")
         #expect(GuideText.hideControlsTitle.table == nil)
         #expect(GuideText.hideControlsText.table == nil)
-    }
-
-    @Test func theLastPageReadsPageNineOfNine() {
-        let last = GuidePage.allCases.last
-        #expect(last == .moreInHelp)
-        #expect(last.map { GuideText.announcement(for: $0, of: 9) } == "Page 9 of 9: More in Help")
-        #expect(GuideText.announcement(for: .hideControls, of: 9) == "Page 5 of 9: Hide the Controls")
     }
 
     @Test func theTwoKeyIdeasAreOneSentenceAndOneLinkEach() {
@@ -89,18 +117,15 @@ struct GuideTests {
         #expect(
             String(localized: GuidePage.privacy.text(lenses: lenses))
                 == "Photivra Nope Camera never connects to the internet, and you choose which details each photo keeps.")
-        #expect(GuidePage.unprocessed.link?.destination == .honesty)
-        #expect(GuidePage.unprocessed.link.map { String(localized: $0.title) } == "About processing")
-        #expect(GuidePage.privacy.link?.destination == .details)
-        #expect(GuidePage.privacy.link.map { String(localized: $0.title) } == "Details in Each Photo")
-        let withoutLinks = GuidePage.allCases.filter { $0.link == nil }
+        #expect(GuidePage.unprocessed.link(offersHelp: true)?.destination == .honesty)
+        #expect(GuidePage.unprocessed.link(offersHelp: true).map { String(localized: $0.title) } == "About processing")
+        #expect(GuidePage.privacy.link(offersHelp: true)?.destination == .details)
+        #expect(GuidePage.privacy.link(offersHelp: true).map { String(localized: $0.title) } == "Details in Each Photo")
         // The drive modes page links to Settings › Shooting Modes, with that page's title (issue #172).
-        #expect(GuidePage.driveModes.link?.destination == .shootingModes)
-        #expect(GuidePage.driveModes.link.map { String(localized: $0.title) } == "Shooting Modes")
-        #expect(GuidePage.allCases.filter { $0.link != nil } == [.unprocessed, .privacy, .hideControls, .driveModes])
-        // Page 8 lost its More in Help link to the ninth page's Open Help (issue #237).
-        #expect(withoutLinks == [.takePhoto, .lenses, .autoAndManual, .quickMenu, .moreInHelp])
-        #expect(GuidePage.quickMenu.link == nil)
+        #expect(GuidePage.driveModes.link(offersHelp: true)?.destination == .shootingModes)
+        #expect(GuidePage.driveModes.link(offersHelp: true).map { String(localized: $0.title) } == "Shooting Modes")
+        #expect(
+            GuidePage.allCases.filter { $0.link(offersHelp: true) == nil } == [.takePhoto, .lenses, .autoAndManual])
     }
 
     @Test func theKeyIdeasAreHonestyStrings() {
@@ -139,6 +164,23 @@ struct GuideTests {
         #expect(String(localized: GuidePage.lenses.text(lenses: GuideLenses([Self.wide]))) == "Photivra Nope Camera uses this device's one camera.")
     }
 
+    /// With two front cameras the page says how to choose between them, with and without a choice
+    /// of rear lens.
+    @Test func theLensPageSaysHowToChooseBetweenTwoFrontCameras() {
+        let fronts = [
+            Lens(id: "front-ultra-wide", kind: .front, bayerRAWFormat: nil, magnification: 0.5),
+            Lens(id: "front-wide", kind: .front, bayerRAWFormat: nil, magnification: 1),
+        ]
+        let twoRear = GuideLenses([Self.ultraWide, Self.wide] + fronts)
+        #expect(twoRear.offersFrontChoice)
+        #expect(
+            String(localized: GuidePage.lenses.text(lenses: twoRear))
+                == "Tap a lens to switch to it. Switch Camera turns to the front cameras and back; on the front, the lens buttons choose between them.")
+        #expect(
+            String(localized: GuidePage.lenses.text(lenses: GuideLenses([Self.wide] + fronts)))
+                == "Switch Camera turns to the front cameras and back. On the front, tap a lens to choose between them.")
+    }
+
     @Test func unknownLensesDescribeTheCommonDevice() {
         let unknown = GuideLenses([])
         #expect(unknown.rear.isEmpty)
@@ -153,22 +195,20 @@ struct GuideTests {
         #expect(String(localized: GuideText.processed) == "Processed")
     }
 
-    @Test(arguments: [true, false])
-    func pagesStepForwardAndBack(_ offersHelp: Bool) {
-        #expect(GuidePage.takePhoto.previous == nil)
-        #expect(GuidePage.takePhoto.next(offersHelp: offersHelp) == .unprocessed)
-        #expect(GuidePage.quickMenu.previous == .driveModes)
-        #expect(GuidePage.moreInHelp.previous == .quickMenu)
-        #expect(GuidePage.lenses.next(offersHelp: offersHelp) == .hideControls)
-        #expect(GuidePage.hideControls.previous == .lenses)
-        #expect(GuidePage.hideControls.next(offersHelp: offersHelp) == .autoAndManual)
-        #expect(GuidePage.driveModes.next(offersHelp: offersHelp) == .quickMenu)
+    @Test func pagesStepForwardAndBack() {
+        let pages = Self.allPages
+        #expect(GuidePage.takePhoto.previous(in: pages) == nil)
+        #expect(GuidePage.quickMenu.next(in: pages) == nil)
+        for (page, next) in zip(pages, pages.dropFirst()) {
+            #expect(page.next(in: pages) == next)
+            #expect(next.previous(in: pages) == page)
+        }
     }
 
     @Test func thePageNumberIsShownAndSpoken() {
         #expect(String(localized: GuideText.pageNumber(2, of: 9)) == "2 of 9")
         #expect(String(localized: GuideText.page) == "Page")
-        #expect(GuideText.announcement(for: .unprocessed, of: 9) == "Page 2 of 9: Photos as the camera took them")
+        #expect(GuideText.announcement(for: .unprocessed, in: Self.allPages) == "Page 2 of 9: Photos as the camera took them")
     }
 
     /// The guide is "Quick Start" everywhere (string 500, issue #237): its title, the card and the

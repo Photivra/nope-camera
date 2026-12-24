@@ -252,9 +252,9 @@ struct PrivacySettingsView: View {
                 SettingLabel(
                     title: Text(SettingsText.pictureStyleName),
                     explanation: Text(
-                        "With a picture style in use and Sign Each Photo on, the Content Credentials name the style. Off, they say only that a style was applied.",
+                        "Names the style in use in the Content Credentials when Sign Each Photo is on, and in the RAW file when Picture Style in RAW Files is on. Off, they say only that a style was applied. A unique name can link your photos to each other and to your device.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Explains the Picture Style Name switch. Content Credentials is the name of the signature standard; Sign Each Photo is a switch in Settings. Must not claim more than the English. Approved by the maintainer, 2026-12-21."))
+                        comment: "Explains the Picture Style Name switch. Content Credentials is the name of the signature standard; Sign Each Photo is a switch in Settings. Must not claim more than the English. Picture Style in RAW Files is a switch in Settings. Approved by the maintainer, 2026-12-23."))
             }
             .settingsRow(.detailsPictureStyleName, learnMore: nil)
         }

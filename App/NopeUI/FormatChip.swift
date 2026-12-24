@@ -82,22 +82,22 @@ struct FormatChip: View {
         self.action = action
     }
 
-    /// The style name the status shows: only while a copy developed from the RAW is saved,
-    /// the only file a style changes (PS2). The RAW alone, and a lens without RAW, show none.
+    /// The style name the status shows: the applied style's, on a lens with RAW. A lens without
+    /// RAW gets no style (PS2) and shows none. Which formats a style applies to is the camera's to
+    /// say (`CameraModel.savesStyleInRAW`): with RAW alone the name is given only when the RAW
+    /// file holds the style.
     ///
     /// - Parameters:
-    ///   - styleName: The chosen style's name, or `nil`.
+    ///   - styleName: The applied style's name, or `nil`.
     ///   - format: The format of the next photo.
-    ///   - savedFormats: The formats each photo is saved in.
     /// - Returns: The name, or `nil`.
-    static func shownStyleName(_ styleName: String?, format: CaptureFormat, savedFormats: [PhotoFormat]) -> String? {
-        guard format.isBayerRAW, savedFormats.contains(where: { $0 != .raw }) else { return nil }
-        return styleName
+    static func shownStyleName(_ styleName: String?, format: CaptureFormat) -> String? {
+        format.isBayerRAW ? styleName : nil
     }
 
     /// The style name this status shows, or `nil`.
     private var shownStyleName: String? {
-        Self.shownStyleName(styleName, format: format, savedFormats: savedFormats)
+        Self.shownStyleName(styleName, format: format)
     }
 
     /// Whether the format status is shown. With the controls shown it always is. In clean view
@@ -370,6 +370,10 @@ struct FormatDetailsSheet: View {
     /// Whether a picture style is in use for the copies developed from a RAW (issue #362).
     let appliesPictureStyle: Bool
 
+    /// Whether the RAW file holds the chosen style too (`CameraModel.savesStyleInRAW`), so the
+    /// sheet offers the styles with RAW as the only format.
+    let savesStyleInRAW: Bool
+
     /// Closes the sheet.
     @Environment(\.dismiss) private var dismiss
 
@@ -392,15 +396,18 @@ struct FormatDetailsSheet: View {
     ///     with the app's setting applied (`CameraModel/selectedLensDistortionCorrection`). Defaults to the value that claims least.
     ///   - appliesPictureStyle: Whether a picture style is in use for the copies developed from a
     ///     RAW, which the processing note then says.
+    ///   - savesStyleInRAW: Whether the RAW file holds the chosen style too.
     init(
         settings: NopeSettings, format: CaptureFormat, deviceSupportsBayerRAW: Bool,
-        distortionCorrection: DistortionCorrection = .notSwitchable, appliesPictureStyle: Bool = false
+        distortionCorrection: DistortionCorrection = .notSwitchable, appliesPictureStyle: Bool = false,
+        savesStyleInRAW: Bool = false
     ) {
         self.settings = settings
         self.format = format
         self.distortionCorrection = distortionCorrection
         self.deviceSupportsBayerRAW = deviceSupportsBayerRAW
         self.appliesPictureStyle = appliesPictureStyle
+        self.savesStyleInRAW = savesStyleInRAW
     }
 
     /// The explanation, the formats and the links, with a Done button.
@@ -434,10 +441,12 @@ struct FormatDetailsSheet: View {
         }
     }
 
-    /// The style in use, while a HEIF or JPEG copy is saved and the app has picture styles
-    /// (plan section 4.4: the format menu lists None and the enabled styles).
+    /// The style in use, while a file that takes one is saved (a HEIF or JPEG copy, or the RAW
+    /// when it holds the style) and the person has imported a
+    /// picture style (plan section 4.4: the format menu lists None and the enabled styles; none
+    /// is shown before a style is imported, the maintainer's request of 2026-12-22).
     @ViewBuilder private var styleSection: some View {
-        if settings.savesDevelopedFormat, let pictureStyles {
+        if settings.savesDevelopedFormat || savesStyleInRAW, let pictureStyles, !pictureStyles.library.styles.isEmpty {
             Section {
                 PictureStylePicker(settings: settings, styles: pictureStyles)
                     .accessibilityIdentifier("formatSheet.pictureStyle")

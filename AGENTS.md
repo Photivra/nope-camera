@@ -282,8 +282,9 @@ Without Color Alone, Sufficient Contrast and Reduced Motion.
     Every status has text or a symbol, never color alone.
   - Disabled text and symbols keep at least 3:1 contrast against what is behind them, measured,
     in the normal colors and in Night Mode; with Increase Contrast, 4.5:1 outside Night Mode.
-  - The app's own themes are measured at 7:1 for text. Custom colors are the person's choice
-    and are not checked.
+  - The app's own themes are measured at 7:1 for text. Custom colors are the person's choice:
+    they are drawn exactly as chosen, never replaced by black, white or another color, and are
+    not checked for contrast.
 - **Motion and timing.** Respect Reduce Motion (crossfades instead of slides, no animated
   badges). Nothing important disappears on a timer; a confirmation stays until it has been
   announced.
@@ -579,6 +580,15 @@ Code is written for the next one to read it, whether a person or an agent.
   "Run the tests a change affects"); the whole suite runs once, on the final commit.
   A failure is fixed, not rerun until it passes; a test that passed only on a second try counts
   as a failure.
+- **Resume a failed run; never restart it** (the maintainer's decision of 2026-12-20; faster
+  testing is a project goal). When a run, in CI or on the Mac, stops on a bug in a test rather
+  than in the app, fix the test, then run only the fixed tests and the tests the fix changed,
+  then only the tests that never ran. Keep every result that already passed, even when a shared
+  test helper changed; the branch's notes name the tests that passed only with the old helper,
+  so the next full run covers them. The resumed run completes the final commit's one run of the
+  whole suite; it does not start another. It is not a retry either: each test runs again only
+  because its code changed, and a test that passes only on a second try of unchanged code still
+  counts as a failure.
 - **Hot releases** (issue #384). A small, urgent fix may ship as a hot release: a patch version that
   changes only paths `scripts/hot-release-rules.txt` allows, on a pull request to `main` with the
   label `hot-release`. Only the maintainer decides that a pull request is one; an agent never adds

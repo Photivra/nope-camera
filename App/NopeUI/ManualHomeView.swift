@@ -63,7 +63,8 @@ extension SettingsSearch.Availability {
             offersKeepScreenOn: offersKeepScreenOn,
             offersPinch: LensPinch.isOffered(on: lenses),
             offersAssistantAccessPage: offersAssistantAccessPage,
-            offersShutterSoundRow: camera?.capabilities?.allowsSilentCapture ?? true)
+            offersShutterSoundRow: camera?.capabilities?.allowsSilentCapture ?? true,
+            offersLightMeter: camera?.manual.isSupported ?? true)
     }
 }
 
@@ -166,6 +167,7 @@ extension SettingsSearch.Availability {
         case "offersRateOrReview": offersRateOrReview
         case "offersHelp": offersHelp
         case "offersPictureStyles": offersPictureStyles
+        case "hasPictureStyles": hasPictureStyles
         default: true
         }
     }

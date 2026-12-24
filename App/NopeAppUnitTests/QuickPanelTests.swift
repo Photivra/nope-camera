@@ -243,6 +243,22 @@ struct QuickPanelTests {
         #expect(isShown)
     }
 
+    /// Night Mode's tile turns it on and off. That the change isn't animated is in
+    /// ``NopeMotion/instant``; what is drawn in between only a screen recording shows.
+    @Test func nightModeTileTurnsItOnAndOff() async throws {
+        let context = await SettingScopeViewTests.context(suite: "QuickPanelTests.night")
+        for isOn in [true, false] {
+            let item = try #require(QuickControls.night(context))
+            guard case .toggle(let current, let set) = item.kind else {
+                Issue.record("Night Mode isn't a toggle")
+                return
+            }
+            #expect(current == !isOn)
+            set(isOn)
+            #expect(context.settings.isNightModeOn == isOn)
+        }
+    }
+
     /// A camera that reports no exposure readings has no Light Meter, so no tile.
     @Test func lightMeterTileNeedsACameraWithReadings() {
         let model = CameraModel(driveOptions: DriveConfig.options, timingOptions: TimingConfig.options, backend: NightModeViewfinderTests.CountingBackend())
@@ -327,13 +343,7 @@ struct QuickPanelTests {
         #expect(placement.top + placement.height == 400 - QuickPanelMetrics.columnInset)
     }
 
-    @Test func themeTilesAreTheSixteenProvidedThenCustom() {
-        #expect(ThemeTileMetrics.order.count == 17)
-        #expect(ThemeTileMetrics.order.first == .standard)
-        #expect(ThemeTileMetrics.order.last == .custom)
-        #expect(Set(ThemeTileMetrics.order) == Set(NopeTheme.Identifier.allCases))
-        #expect(ThemeTileMetrics.columns(isAccessibilitySize: false) == 2)
-        #expect(ThemeTileMetrics.columns(isAccessibilitySize: true) == 1)
+    @Test func appearanceNamesAreDistinctAndOneWordOrDark() {
         #expect(ThemeColorRole.allCases.map(\.identifier) == ["background", "foreground"])
         let names = NopeTheme.Identifier.allCases.map { String(localized: AppearanceText.name(of: $0)) }
         #expect(Set(names).count == names.count)

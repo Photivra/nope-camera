@@ -208,6 +208,8 @@ struct ManualViewsTests {
             #expect(all.has(name), "\(name)")
         }
         #expect(none.has("unknown"))
+        #expect(!SettingsSearch.Availability(hasPictureStyles: false).has("hasPictureStyles"))
+        #expect(SettingsSearch.Availability().has("hasPictureStyles"))
         let manual = try Self.manual()
         #expect(all.lacking(in: manual).isEmpty)
         let needs = Set(manual.topics.compactMap(\.needs))

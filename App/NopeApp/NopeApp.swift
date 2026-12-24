@@ -639,28 +639,34 @@ struct NopeApp: App {
             previewer: previewer, makesPreviews: makesPreviews, shareStaging: ShareStaging(),
             metadataPolicy: NopeConfiguration.app.metadataPolicy, metadataText: NopeConfiguration.app.metadataText,
             dngPreview: NopeConfiguration.app.dngPreview, viewer: NopeConfiguration.app.viewer,
-            pictureStyleOptions: PictureStylesConfig.rendering)
+            pictureStyleOptions: PictureStylesConfig.rendering, dngLook: PictureStylesConfig.dngLook)
             // Save, Sign and Read back in Instruments' Points of Interest, beside the capture's
             // signposts (issue #254; docs/TESTING.md, "Capture timing").
             .signposted(by: SystemSaveSignposter(brand: .app))
     }
 
     /// The picture style library for this launch, in Application Support's
-    /// `PictureStylesConfig.folderName` folder; in Debug builds launched by the UI tests, an
-    /// empty folder of this launch's own in the temporary directory, so each test starts with
-    /// no styles.
+    /// `PictureStylesConfig.folderName` folder; in Debug builds launched by the UI tests, one
+    /// folder in the temporary directory that each launch empties first, so each test starts
+    /// with no styles, or with those it asks for (`SimulatedPictureStyles`), and no test leaves
+    /// a file behind for the next launch's container scan to find.
     private static func makePictureStyles() -> PictureStyles {
         var folder = URL.applicationSupportDirectory.appending(
             path: PictureStylesConfig.folderName, directoryHint: .isDirectory)
         #if DEBUG
         if SimulatedCameraLaunch.scenario != nil {
             folder = FileManager.default.temporaryDirectory.appending(
-                path: "NopeUITestStyles-" + UUID().uuidString, directoryHint: .isDirectory)
+                path: "NopeUITestStyles", directoryHint: .isDirectory)
+            try? FileManager.default.removeItem(at: folder)
         }
         #endif
-        return PictureStyles(
+        let styles = PictureStyles(
             store: PictureStyleFileStore(folder: folder, recoveredName: PictureStyleRecovery.name),
             capacity: PictureStylesConfig.capacity)
+        #if DEBUG
+        if SimulatedCameraLaunch.scenario != nil { SimulatedPictureStyles.add(to: styles) }
+        #endif
+        return styles
     }
 
     /// The Last Photo viewer's previewer, at the app's preview size and quality

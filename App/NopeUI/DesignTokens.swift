@@ -712,6 +712,19 @@ enum NopeColor {
     /// Not in tokens.md.
     static var swipeFillLight: Color { Color(.sRGB, red: 0x6C / 255, green: 0x6C / 255, blue: 0x70 / 255) }
 
+    /// The system's gray for a row of a grouped list while its swipe buttons are uncovered
+    /// (`systemGray5`, `#E5E5EA` in the light appearance and `#2C2C2E` in the dark one, as measured
+    /// in Reminders and Safari, iOS 27.2), with Standard outside night mode
+    /// (``SwipedRowBackground``). Not in tokens.md. The rows' own gray on watchOS, which has no
+    /// such color and no settings pages.
+    static var systemSwipedRow: Color {
+        #if os(watchOS)
+        systemGroupedRow
+        #else
+        Color(uiColor: .systemGray5)
+        #endif
+    }
+
     /// Black (`#000000`): night mode's background, behind and inside the Night Mode search field
     /// (docs/design/night-search-field.md), which stays black under the red multiply. Not in
     /// tokens.md.
@@ -1151,6 +1164,15 @@ extension View {
 /// .transition(NopeMotion.panelTransition(reduceMotion: reduceMotion))
 /// ```
 enum NopeMotion {
+    /// No animation, also where the system would add its own, as it does for what a button's
+    /// release changes: Night Mode's switch in the Quick Menu, which goes straight from the theme
+    /// to red and back. Not in tokens.md.
+    static var instant: Transaction {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        return transaction
+    }
+
     /// Snappy, 0.3 seconds: the Q panel, cards and dials appearing.
     static var panel: Animation { .snappy(duration: 0.3) }
 

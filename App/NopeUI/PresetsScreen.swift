@@ -257,14 +257,8 @@ struct PresetRow: View {
                 Button(action: { confirmsDelete = true }) { PresetText.delete }
             }
             Menu {
-                Button(action: rename) {
-                    Label { PresetText.rename } icon: { Image(systemName: "pencil") }
-                }
-                Button(role: .destructive) {
-                    confirmsDelete = true
-                } label: {
-                    Label { PresetText.delete } icon: { Image(systemName: "trash") }
-                }
+                NopeMenuButton(PresetText.rename, systemImage: "pencil") { rename() }
+                NopeMenuButton(PresetText.delete, systemImage: "trash", role: .destructive) { confirmsDelete = true }
             } label: {
                 Image(systemName: "ellipsis")
                     .frame(minWidth: NopeSize.minTarget, minHeight: NopeSize.minTarget)
@@ -290,10 +284,10 @@ struct PresetRow: View {
         // around a row's content: with it the row measured 52 points, as Save Current
         // Settings' does (iPhone 18 Pro Max Simulator, iOS 27.2).
         .padding(.vertical, -Self.targetOverhang(nameHeight: nameHeight))
-        .swipeActions(edge: .trailing) {
-            NopeSwipeButton(PresetText.delete, systemImage: "trash", role: .destructive, asksFirst: true) { confirmsDelete = true }
+        .modifier(NopeSwipeActions {
+            NopeSwipeButton(PresetText.delete, systemImage: "trash", role: .destructive, keepsRow: true) { confirmsDelete = true }
             NopeSwipeButton(PresetText.rename, systemImage: "pencil") { rename() }
-        }
+        })
         .accessibilityIdentifier("settings.presets.saved.\(preset.name)")
     }
 

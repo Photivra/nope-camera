@@ -1634,7 +1634,7 @@ let frameFeed: PreviewFrameFeed
 ```
 
 Passes live video frames to a viewfinder that draws the picture itself; the session's
-live view listens to it (``setPreviewFrameHandler(_:)``).
+live view listens to it (``setPreviewFrameHandler(_:for:)``).
 
 ## `CaptureSessionPreviewSource/init(session:)`
 
@@ -1669,12 +1669,12 @@ let session: AVCaptureSession
 
 The session to show in an `AVCaptureVideoPreviewLayer`.
 
-## `CaptureSessionPreviewSource/setPreviewFrameHandler(_:)`
+## `CaptureSessionPreviewSource/setPreviewFrameHandler(_:for:)`
 
 public (SPI, not promised), declared in `Sources/NopeCapture/CaptureSessionPreviewSource.swift`
 
 ```swift
-func setPreviewFrameHandler(_ handler: PreviewFrameHandler?) async
+func setPreviewFrameHandler(_ handler: PreviewFrameHandler?, for viewer: ObjectIdentifier) async
 ```
 
 Starts or stops sending the live video frames to a handler, for a viewfinder that draws
@@ -1692,8 +1692,10 @@ handle has the method.
 
 It returns after the session has followed: the output is added or removed.
 
-- Parameter handler: Called on the video queue for each frame, or `nil` to stop. A new
-  handler replaces the earlier one.
+- Parameters:
+  - handler: Called on the video queue for each frame, or `nil` to stop. Each viewfinder has
+    its own: the newest gets the frames, and when it stops, the one before gets them again.
+  - viewer: The identity of the viewfinder the handler belongs to.
 
 ## `ComparisonCaptureDelegate`
 
@@ -1879,6 +1881,18 @@ is first read and stop when the iterating task is cancelled (AGENTS.md, "Battery
 
 - Returns: The locations; a fix without a valid position is skipped.
 
+## `CoreLocationProvider/maximumFixAge`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+nonisolated static let maximumFixAge: Double
+```
+
+The oldest reading that may tag a photo, in seconds. Core Location can deliver a reading
+it made earlier, and `CLLocation`'s `timestamp` is how an app tells ("the time at which
+this location was determined"). Apple names no limit; 60 seconds is this project's choice.
+
 ## `CoreLocationProvider/photoLocation(_:)`
 
 internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
@@ -1890,9 +1904,12 @@ nonisolated static func photoLocation(_ fix: LocationFix) -> PhotoLocation?
 The photo's location for a fix (`CLLocation` documentation: a negative accuracy means the
 value is invalid).
 
+Privacy and honesty: a reading older than ``maximumFixAge`` is skipped, so a photo is not
+tagged with a place the device was at earlier.
+
 - Parameter fix: The fix.
 - Returns: The location, without an altitude when the vertical accuracy is invalid, or
-  `nil` when the position itself is invalid.
+  `nil` when the position itself is invalid or the reading is too old.
 
 ## `CoreLocationProvider/requestAccess()`
 
@@ -2751,6 +2768,17 @@ struct LocationFix
 
 One location reading, as Core Location reports it.
 
+## `LocationFix/age`
+
+internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
+
+```swift
+let age: Double
+```
+
+How old the reading was when it arrived, in seconds: the time from its `CLLocation`
+timestamp to its delivery.
+
 ## `LocationFix/altitude`
 
 internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
@@ -2771,12 +2799,12 @@ let horizontalAccuracy: Double
 
 The horizontal accuracy in meters; negative when the position is invalid.
 
-## `LocationFix/init(latitude:longitude:altitude:horizontalAccuracy:verticalAccuracy:)`
+## `LocationFix/init(latitude:longitude:altitude:horizontalAccuracy:verticalAccuracy:age:)`
 
 internal, declared in `Sources/NopeCapture/CoreLocationProvider.swift`
 
 ```swift
-init(latitude: Double, longitude: Double, altitude: Double, horizontalAccuracy: Double, verticalAccuracy: Double)
+init(latitude: Double, longitude: Double, altitude: Double, horizontalAccuracy: Double, verticalAccuracy: Double, age: Double = 0)
 ```
 
 Creates a fix from one Core Location reading.
@@ -2789,6 +2817,8 @@ Creates a fix from one Core Location reading.
     invalid.
   - verticalAccuracy: The vertical accuracy in meters; negative when the altitude is
     invalid.
+  - age: How old the reading was when it arrived, in seconds. Defaults to 0, a reading
+    made now.
 
 ## `LocationFix/latitude`
 
@@ -4428,6 +4458,10 @@ final class PreviewFrameFeed
 Passes live video frames from the capture session to a viewfinder's handler, and tells the
 session when frames are wanted.
 
+Several viewfinders of one session can want frames at once: the camera screen's stays on screen
+under the Light Meter page's. Each has a handler of its own; the newest gets the frames, and
+when it leaves, the one before gets them again, as the shared preview layer goes back to it.
+
 Each ``CaptureSessionPreviewSource`` has one. The session's live view
 (``SystemCaptureHardware``) listens to it: while a handler is set, its one video data output
 stays in the session, also when no analysis is on, so the histogram and a table mode share it
@@ -4453,7 +4487,7 @@ internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
 @discardableResult func deliver(_ frame: PreviewFrame) -> Bool
 ```
 
-Gives a frame to the handler, if one is set. Called on the video queue.
+Gives a frame to the newest handler, if one is set. Called on the video queue.
 
 - Parameter frame: The frame.
 - Returns: Whether a handler took it.
@@ -4466,7 +4500,7 @@ internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
 init()
 ```
 
-Creates a feed with no handler and no listener.
+Creates a feed with no handlers and no listener.
 
 ## `PreviewFrameFeed/listen(_:)`
 
@@ -4479,20 +4513,25 @@ func listen(_ listener: @escaping Listener)
 Attaches the session's live view, which adds or removes its video output as frames are
 wanted.
 
-- Parameter listener: Called with `true` when a handler is set and `false` when it is
-  removed.
+- Parameter listener: Called with `true` when the first handler is set and `false` when
+  the last is removed.
 
-## `PreviewFrameFeed/setHandler(_:)`
+## `PreviewFrameFeed/setHandler(_:for:)`
 
 internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
 
 ```swift
-func setHandler(_ handler: PreviewFrameHandler?) async
+func setHandler(_ handler: PreviewFrameHandler?, for viewer: ObjectIdentifier) async
 ```
 
-Sets or removes the handler, and waits until the listener has followed.
+Sets or removes one viewfinder's handler, and waits until the listener has followed. The
+handlers of other viewfinders stay. The listener is called only when frames become wanted
+or no longer wanted, so the session isn't reconfigured when one viewfinder takes over from
+another.
 
-- Parameter handler: The handler, or `nil` to stop the frames.
+- Parameters:
+  - handler: The handler, which becomes the newest, or `nil` to stop this viewfinder's frames.
+  - viewer: The viewfinder the handler belongs to.
 
 ## `PreviewFrameFeed/wantsFrames`
 

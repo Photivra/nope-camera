@@ -351,15 +351,17 @@ extension NopeAppUITests {
                 let button = app.buttons[name].firstMatch
                 XCTAssertTrue(button.appears(timeout: 5), "\(look), \(name)")
                 settle()
+                // The icon alone: the button measured 60 points wide, and 87 with its word beside it.
+                XCTAssertLessThan(button.frame.width, 75, "\(look), \(name)")
                 let shades = try XCTUnwrap(middleShades(app, of: button), "\(look), \(name)")
                 // The least measured with the system's own colors was 55, white on its light gray.
                 XCTAssertGreaterThan(shades.brightest - shades.darkest, 40, "no icon: \(look), \(name), \(shades)")
                 if !look.contains("-NopeSettings.isNightModeOn") {
                     XCTAssertGreaterThan(shades.darkest, 20, "a black icon or button: \(look), \(name), \(shades)")
                 }
-                // White is 4.5:1 or more only on a gray of 118 or darker; the system's is 200.
+                // The gray stays dark enough for white text (4.5:1, 118 or darker); the system's is 200.
                 if name == "Rename" {
-                    XCTAssertLessThanOrEqual(shades.darkest, 118, "too light for its white word: \(look), \(shades)")
+                    XCTAssertLessThanOrEqual(shades.darkest, 118, "too light for its white icon: \(look), \(shades)")
                 }
             }
         }
@@ -377,6 +379,22 @@ extension NopeAppUITests {
     @MainActor
     private func middleShades(_ app: XCUIApplication, of element: XCUIElement) -> (darkest: Int, brightest: Int)? {
         let frame = element.frame.insetBy(dx: element.frame.width / 4, dy: element.frame.height / 4)
+        let shades = (pixels(app, in: frame) ?? []).map { pixel -> Int in
+            pixel.green + pixel.blue == 0 ? pixel.red : (pixel.red + pixel.green + pixel.blue) / 3
+        }
+        guard let darkest = shades.min(), let brightest = shades.max() else { return nil }
+        return (darkest, brightest)
+    }
+
+    /// The pixels of a part of the screen, in sRGB, row by row from its top left corner, each
+    /// color from 0 to 255.
+    ///
+    /// - Parameters:
+    ///   - app: The app.
+    ///   - frame: The part, in the window's points.
+    /// - Returns: The pixels, or `nil` when the screen couldn't be read.
+    @MainActor
+    func pixels(_ app: XCUIApplication, in frame: CGRect) -> [(red: Int, green: Int, blue: Int)]? {
         guard let whole = app.screenshot().image.cgImage, app.frame.width > 0 else { return nil }
         let scale = CGFloat(whole.width) / app.frame.width
         let cut = CGRect(
@@ -393,11 +411,6 @@ extension NopeAppUITests {
             return true
         }
         guard drawn else { return nil }
-        let shades = stride(from: 0, to: bytes.count, by: 4).map { index -> Int in
-            let (red, green, blue) = (Int(bytes[index]), Int(bytes[index + 1]), Int(bytes[index + 2]))
-            return green + blue == 0 ? red : (red + green + blue) / 3
-        }
-        guard let darkest = shades.min(), let brightest = shades.max() else { return nil }
-        return (darkest, brightest)
+        return stride(from: 0, to: bytes.count, by: 4).map { (Int(bytes[$0]), Int(bytes[$0 + 1]), Int(bytes[$0 + 2])) }
     }
 }

@@ -449,7 +449,7 @@ nothing (`docs/design/manual-1.1.md`, sections 9 and 20). Its tests:
   camera's sheets (5.2, 20.2 to 20.4, 20.8 and 20.10): the "?" on every Settings page opens its
   topic, the list's "?" opens Help's home page, Learn More rows (at most three in each group of
   the list, and Back keeps the scroll), the Help rows in Settings and About, Settings search's
-  Help section, the guide's More in Help, the "?" on the camera's sheets (Done returns to the
+  Help section, the guide's link to Help, the "?" on the camera's sheets (Done returns to the
   sheet; Photo Format, Manual Tools, Bracket, Interval and Astro), no Help in the Lock Screen
   camera's Settings, and audits of the controls.
 
@@ -900,7 +900,11 @@ The failures, by cause. Each passes on iOS 27.2.
   the moment of each finding (iPhone at about 207 to 232 seconds, iPad at about 326 seconds, after
   scrolling). At the default size, before iOS 27 and each on the device it was reported on, those
   two texts are now measured instead (`measuredDefaultTexts(onPad:)`): the test checks that each
-  holds its whole text, as it does at the largest sizes. Test only.
+  holds its whole text, as it does at the largest sizes. Test only. On iOS 27.2, on the iPhone 18
+  Pro, "Send Feedback" at the foot of About and Licenses is measured too: the audit reported it in
+  all three rounds of build run 51382692666 and in two of three in run 51140403445, and the
+  recording of the first shows it whole on one line after each round (the maintainer's decision of
+  2026-12-23).
 - **The Lock Screen notice at the largest text size, one test** (issue #300,
   `testLockScreenCopyNoticeAtTheLargestTextSize`): the test turned the phone and looked for the
   Settings list at once. On iOS 26.5 the window still read 544 by 793 points right after the turn,
@@ -1511,6 +1515,21 @@ other finding fails the test:
     the maintainer's decision of 2026-12-22). GitHub's iPhone runner (Xcode 27.2) reported it in
     all three rounds of build run 51038575635; a Mac (Xcode 27.3) with the page at the same place
     did not. `testHonestyHeadingsGrowWithTheTextSize` measures the page's first six headings;
+  - in the Photo Format sheet after it was scrolled, a Dynamic Type finding with no element. The
+    audit steps through the text sizes; at the small ones the list goes back to its top, and at
+    the largest again the text it was measuring is off the screen. An iPhone SE (3rd generation)
+    Simulator (iOS 27.2) reported it at the largest text size with RAW alone and with RAW and
+    HEIF chosen, while the recording shows the text at each size. A finding on an element still
+    fails. Set aside by the maintainer's decision of 2026-12-23, on condition that
+    `testFormatSheetTextsGrowAtEveryTextSize` passes; it is withdrawn if that test fails.
+    `testFormatSheetTextsGrowAtEveryTextSize` (iPhone) measures the sheet's eleven texts
+    on a lens without RAW at all nine text sizes: each can be scrolled into view, is larger than
+    at the size before, stays inside the window's sides, and leaves the room around its lines
+    that a one-line row or header has. On that Simulator all 99 measurements passed (2026-12-23):
+    from the default size to the largest, the first text's row grew from 94.5 to 775.5 points,
+    the row "HEIF" from 52 to 93.5, and the switch with its explanation from 88.5 to 548.5. The
+    check can't see one lost line where the app wraps a text onto more lines than the test's
+    estimate (16 of the other 90 measurements there);
   - on iPad, the Dynamic Type check of the Photo Format popover after it was scrolled, an open
     finding: at the largest text size the audit reported the Show Processed Marker switch's
     title, scrolled to the popover's top edge, as "Dynamic Type font sizes are unsupported",
@@ -1592,7 +1611,13 @@ other finding fails the test:
     view, shown whole in the recording, a taller popover (1000 points) and Settings as a sheet
     were each tried: the audit reported the same two findings every time, as it does for the
     switch's title on the iPhone and the iPad Pro, which the test already sets aside. No layout
-    change was kept;
+    change was kept.
+    The maintainer approved a third text in this test on 2026-12-22, for the Dynamic Type check
+    only: the page's first line, "Assistant Access is off, so Ask First is not used now."
+    (`settings.assistantAccess.notUsedNow`). One of six iPad results on GitHub's runners reported
+    it (build 51140403445), and none of 24 audits on a Mac did; what triggers it is not known.
+    `testAssistantAccessTitleGrowsAtEveryTextSize` measures the line at all nine text sizes, and
+    it is shown whole at the largest;
   - the Settings audits that walk every page, in night mode
     (`testNightModeSettingsScreensPassAccessibilityAudits`, and the same audit at the largest
     text size and right to left) and in the system appearance
@@ -1719,6 +1744,7 @@ each test checks, with `performAccessibilityAudit()` in every state:
 | `-NopeSimulatedHandOff <behavior>` | Runs the Lock Screen camera's settings hand-off in a UI test, with a simulated result: `succeeds`, `fails`, `failsOnce`, `tooLarge`, `differs`, `empty`, `damaged`, `noCopy`, `tooLargeNoCopy` or `slow` (issue #134; `SimulatedHandOff.swift`; `LockScreenCopyUITests.swift`). Nothing reaches the real Lock Screen camera. The card is the first group of the Settings list and scrolls with it (issue #221); `testLockScreenCopyNoticeAtTheLargestTextSize` allows the card up to the whole window's height in landscape, not half: its stacked actions and one touch target of words are taller than half the page, and the card scrolls with the list, which is weaker than design 3.5's rule of half the page |
 | `-NopeSimulatedDriveChange` | Sets the camera's drive mode to Single each time the UI test posts `com.photivra.nope.debug.simulatedDriveChange` with `notify_post`, as Siri, Shortcuts or a preset would, while a sheet covers the camera (issue #225; `SimulatedDriveChange.swift`; `ModeOptionsUITests.swift`, `testOptionsSheetsCloseWhenTheModeChangesElsewhere`) |
 | `-NopeSimulatedMailOpen <answers>` | Send Feedback's link (issue #144; `SimulatedMailOpen.swift`; `FeedbackUITests.swift`): a comma-separated list of `fail` and `open`, one per tap, the last repeated. `fail` reports that the link didn't open; `open` reports that it opened and opens nothing |
+| `-NopeSimulatedPictureStyles <names>` | Starts with a picture style for each name in a comma-separated list, each with a table that changes no color (issue #362; `SimulatedPictureStyles.swift`; `testRenamingAndDeletingASwipedStyle`, `testWithOnlyRAWTheCameraHasNoStyles`, `testWithOnlyRAWASwipeChangesTheStyle`). Without it the library is empty |
 | `-NopeSimulatedPhotosOpen <answers>` | The same for opening Photos (`SimulatedPhotosOpen.swift`; `PhotoDetailsPhotosNotOpenedUITests.swift`): `fail` reports that Photos didn't open |
 | `-NopeSimulatedKeepSettings` | Keeps the UI test settings store as the previous launch left it instead of emptying it (`SimulatedCameraLaunch.swift`), so a test can relaunch and check what the app remembered: `testTimerAndBurstAreRememberedAfterARelaunch` (issue #265) |
 | `-NopeSimulatedLastPhotoInstall new\|update` | Runs the first-launch choice of Last Photo Opens on the emptied UI test store (`SimulatedCameraLaunch.swift`; `LastPhotoOpensUITests.swift`): `new` gives Photos, `update` puts 1.0.0's marker in first and gives Viewer. Without it the store holds Viewer, so the tests that open the viewer from Last Photo keep doing so (issue #263) |
@@ -2668,12 +2694,12 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Guide | page 6 of 9, Auto and manual | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
 | Guide | page 7 of 9, One photo or a series | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
 | Guide | page 7 of 9, One photo or a series | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
-| Guide | page 8 of 9, Q and Settings | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
-| Guide | page 8 of 9, Q and Settings | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
-| Guide | page 9 of 9, More in Help | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
-| Guide | page 9 of 9, More in Help | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
-| Guide | page 9 of 9, More in Help | default | right to left | Night Mode | both | all | `NopeAppUITests/testQuickStartLastPageInNightModeRightToLeft` |
-| Guide | page 9 of 9, More in Help, before Open Help is tapped | default | left to right | dark | both | all | `NopeAppUITests/testQuickStartOpenHelpFromTheCameraOpensHelpsHome` |
+| Guide | page 8 of 9, Picture Styles | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
+| Guide | page 8 of 9, Picture Styles | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
+| Guide | page 8 of 9, Picture Styles | default | right to left | Night Mode | both | all | `NopeAppUITests/testQuickStartLastPageInNightModeRightToLeft` |
+| Guide | page 9 of 9, Q and Settings | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
+| Guide | page 9 of 9, Q and Settings | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
+| Guide | page 9 of 9, Q and Settings | default | right to left | Night Mode | both | all | `NopeAppUITests/testQuickStartLastPageInNightModeRightToLeft` |
 | Help | default | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpInTheDarkAppearance` |
 | Help | default | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpHomeShowsSearchTheGroupsAndTheAToZ` |
 | Help | default | default | right to left | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpRightToLeft` |
@@ -2951,10 +2977,11 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Manual Tools › Light Meter | Spot, spot moved to the top, scrolled to the line under the picture | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testSpotInNightModeAndAtTheLargestTextSize` |
 | Manual Tools › Light Meter | too dark to meter | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testTooDarkToMeter` |
 | Q › Light Meter | full auto | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testLightMeterFromQuickMenuInFullAuto` |
-| Q › Light Meter | full auto, scrolled to the footer under Metering | default | left to right | Night Mode | both | all but Dynamic Type (default size) | `NopeAppUITests/testFullAutoMeteringAtTheLargestTextSizeNightModeAndRightToLeft` |
-| Q › Light Meter | full auto, scrolled to the footer under Metering | default | right to left | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testFullAutoMeteringAtTheLargestTextSizeNightModeAndRightToLeft` |
-| Q › Light Meter | full auto, scrolled to the footer under Metering | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testFullAutoMeteringAtTheLargestTextSizeNightModeAndRightToLeft` |
+| Q › Light Meter | full auto, Metering (no note under it) | default | left to right | Night Mode | both | all but Dynamic Type (default size) | `NopeAppUITests/testFullAutoMeteringAtTheLargestTextSizeNightModeAndRightToLeft` |
+| Q › Light Meter | full auto, Metering (no note under it) | default | right to left | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testFullAutoMeteringAtTheLargestTextSizeNightModeAndRightToLeft` |
+| Q › Light Meter | full auto, Metering (no note under it) | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testFullAutoMeteringAtTheLargestTextSizeNightModeAndRightToLeft` |
 | Q › Light Meter | full auto, Spot, spot moved to the top left | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testSpotInFullAutoFromQuickMenu` |
+| Q › Light Meter | full auto, Calibration at +1/3 stop, "Calibration: +1/3 stop" under the reading | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testMatchYourMeterIsKeptAndShownOnTheLightMeter` |
 | Notices and Trademarks | top of the text | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testNoticesAndTrademarksOpenScrollAndPassTheAudit` |
 | Notices and Trademarks | top of the text | largest | left to right | dark | both | all | `NopeAppUITests/testNoticesAndTrademarksOpenScrollAndPassTheAudit` |
 | Notices and Trademarks | after ten swipes up | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testNoticesAndTrademarksOpenScrollAndPassTheAudit` |
@@ -3217,7 +3244,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Assistant Access | default (access off) | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testAssistantAccessPageDefault` |
 | Settings › Assistant Access | default (access off) | default | right to left | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testAssistantAccessPageRightToLeft` |
 | Settings › Assistant Access | default (access off) | default | right to left | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testAssistantAccessPageRightToLeft` |
-| Settings › Assistant Access | default (access off) | largest | left to right | light | iPad | all but (title's Dynamic Type and clipped-text findings set aside), contrast (iPad) | `NopeAppUITests/testAssistantAccessPageAtTheLargestTextSize` |
+| Settings › Assistant Access | default (access off) | largest | left to right | light | iPad | all but (title's Dynamic Type and clipped-text findings and the first line's Dynamic Type finding set aside), contrast (iPad) | `NopeAppUITests/testAssistantAccessPageAtTheLargestTextSize` |
 | Settings › Assistant Access | default (access off) | largest | left to right | light | iPhone | all (title's Dynamic Type and clipped-text findings set aside) | `NopeAppUITests/testAssistantAccessPageAtTheLargestTextSize` |
 | Settings › Assistant Access | default (access off), scrolled to the empty request list | largest | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testAssistantAccessPageAtTheLargestTextSize` |
 | Settings › Details in Each Photo | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
@@ -3930,7 +3957,7 @@ that commit. For a pull request the job checks out the merge with the base branc
 stops matching when the base branch changes a UI test input: update the branch and make a new
 proof.
 
-To make a proof, on the owner's Mac with Xcode 27.2 and the iOS and watchOS 27.2 Simulators
+To make a proof, on the owner's Mac with the newest Xcode installed there (27.2, the version CI uses, or later; an older Xcode is never kept just for the proof) and the iOS and watchOS 27.2 Simulators
 named in `build.yml`, in a clean checkout of the pull request's head commit, pushed:
 
 ```sh
@@ -5109,7 +5136,8 @@ confirmations. At the largest text size the audit's Dynamic Type check reports t
 title, "Assistant Access", as "partially unsupported" or "Text clipped" on the iPhone and iPad Simulators (iOS 27.2)
 wherever it is drawn; that one finding is set aside there, and
 `testAssistantAccessTitleGrowsAtEveryTextSize` measures the switch's row growing at all nine
-text sizes instead. The check, the session record, the stored settings and presets that keep the
+text sizes instead, and the page's first line with it: on the iPad Air 11-inch (M4) Simulator that line
+is 52, 77, 81.5, 86.5, 97.5, 109.5, 126, 142.5 and 155.5 points high. The check, the session record, the stored settings and presets that keep the
 Privacy settings are unit tested in `AssistantAccessTests`. Before Assistant Access, the request
 went straight to the inbox, as described here:
 (`ShortcutUITests`: a delay with the countdown, a cancelled countdown, no camera access, a burst
@@ -6541,6 +6569,34 @@ upright, and the burst rate drops by less than a tenth. **Fail:** fixed, or the 
 If Finder ignores the preview, there is no preview in 1.1.0. If only Files or only Finder shows
 it, the Photo Details footer, the Honesty entry and `docs/PRIVACY.md` say only what was seen.
 
+### A picture style inside a RAW file on a device (issue #362)
+
+Not done yet. The unit tests cover the packet, its place in the file and the read-back
+(`DNGLookSettingsTests`, `DNGLookLayoutTests`, `DNGLookSaveTests`); one package-made DNG was rendered
+in a RAW editor on a Mac (`docs/research/dng-look-settings.md`). On a device, with a style in use,
+Picture Style in RAW Files on and Tone Curve with Styles off, take: RAW alone; RAW and HEIF; a burst; a signed RAW; and a control
+with no style. Then turn Picture Style in RAW Files off and take RAW and HEIF, and RAW alone, with
+the style still chosen. Export the originals from Photos.
+
+1. Each RAW is saved, and What's in This Photo says under Files that the RAW file holds the style.
+   The control says nothing about a style.
+2. `exiftool -a -G1 -u` lists, beside the allowlist of `docs/PRIVACY.md`, only `XMLPacket` and the
+   packet's `XMP-crs` properties, whose look is named "Picture Style". The control has neither. With
+   Picture Style Name on, the look has the style's name.
+3. Photos on the iPhone and the Mac opens each file and shows it without the style.
+4. A RAW editor that reads Adobe settings, on the Mac and on the iPhone from Photos, opens the file
+   with the style applied, close to the app's HEIF copy, and the look can be turned off. Note the
+   editor and its version.
+5. The signed file is valid in `c2patool`, its description ends "The file also holds a picture style
+   the person chose, as settings a RAW editor can apply. The RAW data is unchanged.", and
+   `dng_validate` reports no error. With Picture Style Name on, the action's `name` parameter is the
+   style's name; with it off there is none. A signed control ends with "as the device allows."
+6. The copy shared without optional details holds no `XMLPacket`.
+7. The burst rate with a style drops by less than a tenth against the control.
+8. With the switch off, the RAW files have no `XMLPacket`, What's in This Photo and the signature say
+   nothing of a style in them, and a RAW editor opens them unstyled; the HEIF copy has the style.
+   With RAW alone the camera names no style, a swipe does nothing, and Picture Styles says why.
+
 ### Processing disclosure and new defaults on a device (issue #80)
 
 The defaults, Factory Defaults and preset decoding are unit-tested (`NopeSettingsTests`,
@@ -6981,11 +7037,12 @@ own controls drawn as decoration and hidden from VoiceOver by design. On a phone
 5. VoiceOver: the card is read after the picture's elements and doesn't take focus when it
    appears; Open's and Dismiss's hints are read. In the guide each title is a heading, a page
    reads title, text, link, then Back, "Page, 2 of 9", Next, and moving to a page announces
-   "Page 2 of 9: Photos as the camera took them" (in the Lock Screen camera, which has no Help,
-   the guide has eight pages: "Page, 2 of 8"). Page 9 reads title, text, Open Help (hint "Closes
-   the guide and opens Help."), Back, "Page, 9 of 9", Done. The pictures are not read.
+   "Page 2 of 9: Photos as the camera took them" (in the Lock Screen camera, which has no picture
+   styles, the guide has eight pages: "Page, 2 of 8"). Page 9 reads title, text, Open Help (hint
+   "Closes the guide and opens Help."; not in the Lock Screen camera, which has no Help), Back,
+   "Page, 9 of 9", Done. The pictures are not read.
 6. Voice Control: "Tap Open", "Tap Dismiss", "Tap Next", "Tap Back", "Tap Done", "Tap Close",
-   "Tap Open Help", "Tap About processing", "Tap Details in Each Photo" and "Tap Start in Clean View" work.
+   "Tap Open Help", "Tap About processing", "Tap Details in Each Photo", "Tap Start in Clean View" and "Tap Picture Styles" work.
 7. Switch Control and a hardware keyboard reach every button; the left and right arrows move
    between pages (swapped right to left) and Escape closes the guide.
 8. The largest text size: the card's name wraps and its buttons move under it; each page
@@ -7337,8 +7394,7 @@ countdown makes them unavailable; a swipe from the bottom margin doesn't either 
 takes it as the Home gesture, the test brings the app back first); the swipe is off while Q is
 open; a swipe from a drive word's target doesn't toggle, and a sideways drag on the drive strip is
 the strip's; and the scrolling layout still scrolls. The guide's page is covered by `GuideTests`
-(the order, nine pages and eight where Help can't be offered, the page's text as the whole string
-for this release, the link's destination, "Page 9 of 9" and "Page 8 of 8") and `GuideUITests.swift`
+(the order, nine pages and eight where picture styles aren't offered, the page's text, the link's destination, "Page 9 of 9" and "Page 8 of 8") and `GuideUITests.swift`
 (page 5 of 9 after Lenses, the reading order,
 the link opening Settings at Start in Clean View, the largest text size and Night Mode, with
 audits).

@@ -12,7 +12,7 @@ struct SettingsRootRowsTests {
             hasPresets: true, offersPhotoSize: true, hasFrontCamera: true, offersLocation: true, offersProcessedMarker: true,
             offersDistortionCorrection: true, offersLiveActivity: true, offersAstro: true, offersKeepScreenOn: true,
             offersPinch: true, offersAssistantAccessPage: true, offersRateOrReview: true, offersHelp: true,
-            offersShutterSoundRow: true, offersLastPhotoOpens: true, offersPictureStyles: true)
+            offersShutterSoundRow: true, offersLastPhotoOpens: true, offersLightMeter: true, offersPictureStyles: true)
     }
 
     /// The availability with no row offered that can be left out.
@@ -21,7 +21,8 @@ struct SettingsRootRowsTests {
             hasPresets: false, offersPhotoSize: false, hasFrontCamera: false, offersLocation: false,
             offersProcessedMarker: false, offersDistortionCorrection: false, offersLiveActivity: false, offersAstro: false,
             offersKeepScreenOn: false, offersPinch: false, offersAssistantAccessPage: false, offersRateOrReview: false,
-            offersHelp: false, offersShutterSoundRow: false, offersLastPhotoOpens: false, offersPictureStyles: false)
+            offersHelp: false, offersShutterSoundRow: false, offersLastPhotoOpens: false, offersLightMeter: false,
+            offersPictureStyles: false)
     }
 
     /// The rows of every group, in the list's order.
@@ -45,7 +46,7 @@ struct SettingsRootRowsTests {
     @Test("With everything offered, every row in its group, in order")
     func everyRowInOrder() {
         let groups = SettingsRootRows.groups(availability: Self.everything)
-        #expect(groups.map(\.header) == [nil, .photos, .privacy, .camera, .screen, .more])
+        #expect(groups.map(\.header) == [nil, .photos, .privacy, .camera, .screen, .lightMeter, .more])
         #expect(Self.rows(Self.everything) == [
             .presets,
             .formats, .copies, .pictureStyles, .photoSize, .mirrorFrontCamera, .distortionCorrection,
@@ -53,6 +54,7 @@ struct SettingsRootRowsTests {
             .fastShutter, .focusOnFaces, .shootingModes, .pinch, .showNoRAWOnLensButtons, .shutterSound,
             .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode,
             .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity,
+            .matchYourMeter,
             .howToUse, .help, .accessibility, .honesty, .about,
         ])
         #expect(groups == SettingsRootRows.all)
@@ -97,6 +99,7 @@ struct SettingsRootRowsTests {
             (\.offersShutterSoundRow, [.shutterSound]),
             (\.offersLastPhotoOpens, [.lastPhotoOpens]),
             (\.offersPictureStyles, [.pictureStyles]),
+            (\.offersLightMeter, [.matchYourMeter]),
             (\.offersProcessedMarker, [.showNoRAWOnLensButtons, .showProcessedMarker]),
             (\.offersAstro, [.keepNightModeAfterAstro]),
             (\.offersKeepScreenOn, [.keepScreenOn, .dimAfter]),
@@ -106,6 +109,7 @@ struct SettingsRootRowsTests {
             (\.offersLocation, []),
             (\.offersRateOrReview, []),
             (\.offersAssistantAccessPage, []),
+            (\.hasPictureStyles, []),
         ]
         let all = Self.rows(Self.everything)
         for (flag, leaving) in cases {
@@ -142,9 +146,9 @@ struct SettingsRootRowsTests {
 
     @Test("Every row search places on the Settings list is a row of the list")
     func everyListRowIsDrawn() {
-        let headers: Set<SettingsID> = [.photos, .privacy, .camera, .screen, .more]
+        let headers: Set<SettingsID> = [.photos, .privacy, .camera, .screen, .lightMeter, .more]
         let onTheList = SettingsID.allCases.filter { $0.page == nil && !headers.contains($0) }
         #expect(Set(onTheList) == Set(Self.rows(Self.everything)))
-        #expect(SettingsRootRows.all.compactMap(\.header) == [.photos, .privacy, .camera, .screen, .more])
+        #expect(SettingsRootRows.all.compactMap(\.header) == [.photos, .privacy, .camera, .screen, .lightMeter, .more])
     }
 }

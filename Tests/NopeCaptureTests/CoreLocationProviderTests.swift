@@ -92,6 +92,22 @@ struct CoreLocationProviderTests {
         ])
     }
 
+    /// A reading Core Location made earlier doesn't tag a photo: the limit itself still does.
+    @Test func aFixOlderThanTheLimitIsSkipped() {
+        func fix(age: Double) -> LocationFix {
+            LocationFix(
+                latitude: 47.5, longitude: 8.25, altitude: 410, horizontalAccuracy: 5, verticalAccuracy: 3, age: age)
+        }
+        let location = PhotoLocation(latitude: 47.5, longitude: 8.25, altitude: 410)
+        #expect(Self.fix().age == 0)
+        #expect(CoreLocationProvider.photoLocation(fix(age: 0)) == location)
+        #expect(CoreLocationProvider.photoLocation(fix(age: CoreLocationProvider.maximumFixAge)) == location)
+        #expect(CoreLocationProvider.photoLocation(fix(age: CoreLocationProvider.maximumFixAge + 1)) == nil)
+        #expect(CoreLocationProvider.photoLocation(fix(age: 86_400)) == nil)
+        // A timestamp slightly ahead of the clock is a reading made now.
+        #expect(CoreLocationProvider.photoLocation(fix(age: -0.5)) == location)
+    }
+
     @Test func fixesStartOnlyWhenReadAndStopWhenTheReaderIsCancelled() async {
         let started = CallCounter()
         let stopped = CallCounter()

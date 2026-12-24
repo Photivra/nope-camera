@@ -89,8 +89,17 @@ final class NopeAppUITests: XCTestCase {
     /// predicate that queries the app from inside the waiter stalled the test runner on CI.
     @MainActor
     func rotate(_ app: XCUIApplication, to orientation: UIDeviceOrientation, file: StaticString = #filePath, line: UInt = #line) {
+        let previous = XCUIDevice.shared.orientation
         XCUIDevice.shared.orientation = orientation
         if isPad {
+            // From one landscape to the other the window keeps its shape, so nothing below shows
+            // that the turn has begun: two equal readings taken before it passed for a still
+            // layout, and the frames were read mid-turn.
+            if previous.isLandscape, orientation.isLandscape, previous != orientation {
+                // Fixed wait: the layout is the same before and after this turn, so there is no
+                // condition that shows it has begun.
+                Thread.sleep(forTimeInterval: 0.5)
+            }
             let window = app.windows.firstMatch
             let shaped = waitUntil(timeout: .seconds(10)) {
                 let frame = window.frame
@@ -487,7 +496,7 @@ final class NopeAppUITests: XCTestCase {
         let shutter = app.buttons["Take Photo"]
         XCTAssertTrue(shutter.appears(timeout: 5))
         XCTAssertTrue(app.buttons["Wide"].isSelected)
-        XCTAssertEqual(app.otherElements["Viewfinder"].value as? String, "Lens: Wide. Format: single-frame RAW.")
+        XCTAssertEqual(app.otherElements["Viewfinder"].value as? String, "Lens: Wide. Format: single-frame RAW with a HEIF copy.")
         try audit(app)
 
         // No thumbnail until the first photo of the session.
@@ -698,8 +707,7 @@ final class NopeAppUITests: XCTestCase {
         open(app, row: "Formats")
         XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 5))
         try audit(app, checksDynamicType: checksDynamicType, checksContrast: checksContrast, checksOnlyContrast: checksOnlyContrast)
-        // RAW only by default (issue #80); with HEIF the copies page shows its look and files.
-        app.buttons["HEIF"].tap()
+        // HEIF is on (the factory formats, from 1.2), so the copies page shows its files.
         goBack(app)
 
         open(app, row: "HEIF and JPEG Copies")
@@ -1094,8 +1102,8 @@ final class NopeAppUITests: XCTestCase {
         return element.frame.maxY > edges.maxY - edges.height / 5
     }
 
-    /// Whether an issue is one of the two audit findings the owner set aside for 1.0.0, each on
-    /// one text in one test (docs/TESTING.md, "UI tests and accessibility audits"). The
+    /// Whether an issue is one of the audit findings the maintainer set aside, each on one text in
+    /// one test (docs/TESTING.md, "UI tests and accessibility audits"). The
     /// recordings show both texts whole; they are checked by hand on an iPad.
     ///
     /// - "Text clipped" on "Pinching to switch lenses is optional. The lens buttons do the
@@ -1108,6 +1116,9 @@ final class NopeAppUITests: XCTestCase {
     ///   Access switch's explanation ("Lets Siri, Shortcuts…"; the switch's row,
     ///   `settings.assistantAccess.switch`, combines it) in
     ///   `testAssistantAccessPageAtTheLargestTextSize`.
+    /// - On iPad only, in the same test, the Dynamic Type finding alone on the page's first line
+    ///   ("Assistant Access is off, so Ask First is not used now."), set aside for 1.2.0 after it
+    ///   was measured.
     ///
     /// Every other finding on these screens, and every finding on these texts elsewhere, still
     /// fails.
@@ -1121,6 +1132,9 @@ final class NopeAppUITests: XCTestCase {
         }
         if name.contains("testAssistantAccessPageAtTheLargestTextSize") {
             guard UIDevice.current.userInterfaceIdiom == .pad else { return false }
+            // The page's first line: this one check, measured instead by
+            // testAssistantAccessTitleGrowsAtEveryTextSize.
+            if issue.auditType == .dynamicType, element.identifier == "settings.assistantAccess.notUsedNow" { return true }
             return [.textClipped, .dynamicType].contains(issue.auditType)
                 && (element.identifier == "settings.assistantAccess.switch" || element.label.contains("Lets Siri, Shortcuts"))
         }
@@ -1276,8 +1290,13 @@ final class NopeAppUITests: XCTestCase {
             var steps = 0
             var position = settingsListPosition(list)
             // The row's middle, where the tap lands, below the navigation bar too: a row can be
-            // taller than the list at the largest text size, so the whole row isn't required.
-            while !(row.isHittable && visibleSettingsFrame(frame, in: app).contains(CGPoint(x: row.frame.midX, y: row.frame.midY)))
+            // taller than the list at the largest text size, so the whole row isn't required. The
+            // middle is at least 22 points inside, half the least height of a row (44 points), which
+            // a row wholly in view always meets: on iPad a row whose middle was on the popover's
+            // lower edge was tapped there, which closed Settings (CI, build run 51382692666).
+            while !(row.isHittable
+                && visibleSettingsFrame(frame, in: app).insetBy(dx: 0, dy: 22)
+                    .contains(CGPoint(x: row.frame.midX, y: row.frame.midY)))
                 && steps < Self.maximumSettingsDrags
             {
                 point(towardEnd ? 0.7 : 0.4).press(forDuration: 0.05, thenDragTo: point(towardEnd ? 0.4 : 0.7))
@@ -1498,20 +1517,28 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(element(app, containing: "RAW (DNG)").appears(timeout: 5))
         XCTAssertTrue(element(app, containing: "Fewest Details").exists)
 
-        // RAW only by default (issue #80), and at least one format: with only RAW, RAW can't be
-        // turned off. HEIF and JPEG Copies says no copy is saved until a developed format is
-        // selected, then shows no value (there is no look to name, issue #353).
+        // RAW and HEIF by default (from 1.2), and at least one format: with only RAW, RAW can't be
+        // turned off. HEIF and JPEG Copies says no copy is saved while no developed format is
+        // selected, and shows no value with one (there is no look to name, issue #353).
         let copiesRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "HEIF and JPEG Copies")).firstMatch
         XCTAssertTrue(copiesRow.appears(timeout: 5))
-        XCTAssertTrue(copiesRow.label.contains("Not Saved"), copiesRow.label)
+        XCTAssertFalse(copiesRow.label.contains("Not Saved"), copiesRow.label)
         open(app, row: "Formats")
         let raw = app.buttons["RAW (DNG)"]
         let heif = app.buttons["HEIF"]
         XCTAssertTrue(raw.appears(timeout: 5))
         XCTAssertTrue(raw.isSelected)
-        XCTAssertFalse(heif.isSelected)
+        XCTAssertTrue(heif.isSelected)
         XCTAssertFalse(app.buttons["JPEG"].isSelected)
+        XCTAssertTrue(raw.isEnabled)
+        heif.tap()
+        XCTAssertFalse(heif.isSelected)
         XCTAssertFalse(raw.isEnabled)
+        goBack(app)
+        XCTAssertTrue(copiesRow.appears(timeout: 5))
+        XCTAssertTrue(copiesRow.label.contains("Not Saved"), copiesRow.label)
+        open(app, row: "Formats")
+        XCTAssertTrue(heif.appears(timeout: 5))
         heif.tap()
         XCTAssertTrue(heif.isSelected)
         XCTAssertTrue(raw.isEnabled)
@@ -1923,7 +1950,7 @@ final class NopeAppUITests: XCTestCase {
         let app = launch("allow")
         continuePastFirstRun(app)
         let chip = app.buttons["Photo Format"]
-        XCTAssertTrue(formatChip(app, says: "single-frame RAW, RAW"))
+        XCTAssertTrue(formatChip(app, says: "single-frame RAW with a HEIF copy, RAW + HEIF"))
         XCTAssertEqual(chip.label, "Photo Format")
         chip.tap()
         XCTAssertTrue(element(app, containing: "one frame from the sensor").appears(timeout: 5))
@@ -2263,8 +2290,7 @@ final class NopeAppUITests: XCTestCase {
         open(app, row: "Formats")
         let jpeg = app.buttons["JPEG"]
         XCTAssertTrue(jpeg.appears(timeout: 5))
-        // RAW only by default (issue #80).
-        app.buttons["HEIF"].tap()
+        // RAW and HEIF at first (the factory formats, from 1.2).
         jpeg.tap()
         XCTAssertTrue(app.buttons["HEIF"].isSelected)
         XCTAssertTrue(jpeg.isSelected)
@@ -2276,9 +2302,8 @@ final class NopeAppUITests: XCTestCase {
         openSettings(app)
         open(app, row: "Formats")
         XCTAssertTrue(app.buttons["JPEG"].appears(timeout: 5))
-        XCTAssertFalse(element(app, containing: "Paired with RAW").exists)
-        // RAW only by default (issue #80): HEIF first, then JPEG makes three.
-        app.buttons["HEIF"].tap()
+        // RAW and HEIF at first (the factory formats, from 1.2): JPEG makes three.
+        XCTAssertTrue(app.buttons["HEIF"].isSelected)
         XCTAssertFalse(element(app, containing: "Paired with RAW").exists)
         app.buttons["JPEG"].tap()
         XCTAssertTrue(element(app, containing: "Paired with RAW").appears(timeout: 5))
@@ -2513,7 +2538,9 @@ final class NopeAppUITests: XCTestCase {
 
     @MainActor
     func testCloseUpMagnifierAndFastShutterPills() throws {
-        let app = launch("aids")
+        // Only the RAW is saved: beside "RAW + HEIF", which new installs save, three pills don't
+        // fit on iPhone, and the row folds two of them into its +2 menu (`StatePillRow`).
+        let app = launch("aids", extraArguments: Self.rawOnly)
         // Switches stay in the open Q panel; Fast Shutter is a menu of choices.
         quickControl(app, "Close-Up")
         app.buttons["Magnify"].tap()

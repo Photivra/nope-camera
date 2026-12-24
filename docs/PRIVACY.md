@@ -35,9 +35,12 @@ for any user-facing claim comes from
   are one Photos asset: the DNG is the main resource and the processed file the alternate, as
   Apple documents ("Capturing Photos in RAW and Apple ProRAW Formats"). With RAW, HEIF and JPEG
   all selected, Settings › Formats › Paired with RAW chooses which copy is the alternate (HEIF by
-  default); the other is its own asset (issue #50). Pairing changes nothing in any file. The format is RAW only by
-  default (`SaveSettings`, issue #80); HEIF and JPEG copies are added in Settings › Formats, and
-  settings a person saved before keep their formats. A lens without RAW saves its labeled
+  default); the other is its own asset (issue #50). Pairing changes nothing in any file. The package's built-in
+  format is RAW only (`SaveSettings`, issue #80). From 1.2, Photivra Nope Camera's factory settings
+  add a HEIF copy (`FactorySettingsConfig`, the maintainer's decision of 2026-12-23); a person
+  updating from an earlier version who never chose formats keeps RAW only
+  (`SharedSettingsStore.keepEarlierFormats`), and settings a person saved before keep their
+  formats. Formats are changed in Settings › Formats. A lens without RAW saves its labeled
   processed fallback (see "Processing"). If a
   file fails the check, nothing is saved and the screen says "Not saved: Photivra Nope Camera
   couldn't confirm that the photo holds only the details you chose." Files aren't written to disk,
@@ -345,7 +348,9 @@ Shortcuts app and other assistants that run App Intents may use the app's action
 ## Picture styles (issue #362)
 
 Picture styles (plan `docs/plans/1.2.0-picture-styles.md`, decisions PS1 to PS25) are `.cube`
-color tables the person imports. They change only the HEIF and JPEG copies, never the RAW.
+color tables the person imports. They change the HEIF and JPEG copies. The RAW data is never
+changed. Only with Picture Style in RAW Files on (off by default) does the RAW file of a photo
+taken with a style hold the style as settings ("What a RAW file holds with a style" below).
 
 - **File import, the one exception.** The app reads a `.cube` file only when the person picks it
   in Settings › Picture Styles › Import, through the system Files picker (`.fileImporter` in
@@ -384,7 +389,25 @@ color tables the person imports. They change only the HEIF and JPEG copies, neve
   action also carries the style's name, in its own `name` parameter; the sentence stays the
   same, so text from an imported file never becomes part of a signed sentence. The name is the
   person's own text, so it is off by default. The RAW and an unmodified
-  copy (Also Save Unmodified) carry no style action.
+  copy (Also Save Unmodified) carry no style action. A signed RAW that holds the style as settings
+  says so in its description, and with Picture Style Name on its `c2pa.created` action carries the
+  name in the same `name` parameter ("Content Credentials (signing)" below).
+- **What a RAW file holds with a style.** With Settings › Picture Styles › Picture Style in RAW
+  Files off (the default; the maintainer's decision of 2026-12-23), nothing: the file is an unstyled
+  photo's, byte for byte, and the signature and What's in This Photo say nothing of a style in it.
+  With RAW as the only format the camera then uses no style. **Why it is off:** a style that only one
+  person has, stored in RAW files, can link those files to each other and to that person's device,
+  with or without its name, because the same style gives the same table in every file. With the
+  switch on, one more tag in IFD0, `XMLPacket` (700): an XMP packet
+  with develop settings that a RAW editor can apply or turn off
+  (`docs/research/dng-look-settings.md`). It holds the style's color table (with a fixed curve of
+  the app's in front of it, unless Tone Curve with Styles is on), a group name, "Picture Styles",
+  and a name: "Picture Style", or the style's own name with Picture Style Name on. Its two
+  identifiers are computed from the table and the name. Nothing in it is random, a date, or read from
+  the device or the photo; what it can link is said above. The RAW image data stays the camera's,
+  byte for byte. Without a style there is no such tag, and the file is the same as before. If the
+  settings can't be added, or the file with them fails the read-back, the RAW is saved without
+  them. A copy shared without optional details never holds them.
 - **Siri and Shortcuts.** Choose Picture Style offers the names of turned-on styles only while
   Assistant Access is on, like preset names, and is a gated action.
 - **Colors.** The table is applied in sRGB; colors outside sRGB are clipped in the styled copy
@@ -461,6 +484,12 @@ Descriptions (written into the file in English; owner-approved wording pending):
 
 - DNG: "Captured by Photivra Nope Camera as a single frame of RAW sensor data, with as little processing as the
   device allows."
+- A DNG that holds a picture style as develop settings (`XMLPacket`) adds (wording approved by the
+  maintainer, 2026-12-23): "The file also holds a picture style the person chose, as settings a RAW
+  editor can apply. The RAW data is unchanged." It is added only when the read-back found the
+  settings in the file; a RAW without a style, or saved without its settings, has the first
+  sentence alone. The style's name is never in the sentence. With Picture Style Name on it is the
+  action's `name` parameter, as in a styled copy's claim (the maintainer's decision of 2026-12-23).
 - HEIF or JPEG developed from the RAW: "Developed by Photivra Nope Camera on the device from a single frame of
   RAW sensor data."
 - HEIF or JPEG from a lens without Bayer RAW: "Captured by Photivra Nope Camera and processed by the device's
@@ -491,7 +520,7 @@ same: the signature shows whether the file changed after signing, not that the a
 
 **What signing adds to each file.** Exactly one item, checked by the tests on synthetic files
 and with c2patool 0.28.6; the metadata read-back allowlist permits it for signed files only
-(`MetadataPlan.allowlist(for:signed:)`), and `ReadBackTests` checks that a signed file passes the
+(`MetadataPlan.allowlist(for:signed:developSettings:)`), and `ReadBackTests` checks that a signed file passes the
 read-back exactly as its unsigned original does:
 
 | Format | Added | Notes |
@@ -540,7 +569,8 @@ and zoom 1.0.
   captures never have GDC applied, regardless of the value of
   AVCaptureDevice.geometricDistortionCorrectionEnabled" (`AVCaptureDevice.h`). HEIF and JPEG
   copies are developed by the app from the RAW with no tone curve (issue #353), and with noise
-  reduction, sharpening, local tone mapping and lens correction turned off. The default is RAW only (issue #80).
+  reduction, sharpening, local tone mapping and lens correction turned off. A new install saves RAW and a HEIF copy (from 1.2; RAW only before,
+  issue #80).
 - **A lens without Bayer RAW (the processed fallback):** the phone's camera makes the HEIF (or
   JPEG, on a lens without HEVC). AVFoundation offers apps no switch for how it turns the sensor
   data into that image (its colors, tone and any noise reduction and sharpening). The app saves
@@ -578,6 +608,13 @@ and zoom 1.0.
   The setting is per device, not per photo type (`geometricDistortionCorrectionEnabled` is an
   `AVCaptureDevice` property), and today describes processed photos only. Which lenses correct their processed photos anyway is a device
   check (`TESTING.md`, "Processing disclosure on a device").
+- **Calibration (issue #391):** Settings › Light Meter › Calibration, Off by default
+  (`FactorySettingsConfig`, `NopeSettings.meterMatch`): a whole number of thirds of a stop, from
+  −6 to +6, stored with the other settings on the device only (key `NopeSettings.meterMatch`).
+  It is added to the Light Meter's exposure value and to the settings it works out for another
+  camera, and to nothing else: not the camera's exposure, the meter scale, For This Photo, a
+  photo or any file, so no photo or manifest records it (`MeterMatch`, `MeterMatchTests`).
+  Presets don't store it, and Factory Defaults turns it off.
 - **Focus on Faces (issue #80; Face Detection before 1.0.0):** Settings › Camera › Focus on
   Faces, off by default. Off sets
   `automaticallyAdjustsFaceDrivenAutoFocusEnabled` and `isFaceDrivenAutoFocusEnabled` (and the
@@ -716,7 +753,9 @@ details" turns it off like every other item.
   camera is running (`LocationTagging.update(isOn:cameraIsRunning:)`); they stop on any
   interruption, in the background and when the camera stops, and the last location is then
   forgotten, so a photo never gets a location from an earlier session. A photo taken before the
-  first location arrives has none. Core Location's `CLLocationUpdate.liveUpdates()` delivers
+  first location arrives has none. A reading that Core Location made more than 60 seconds before
+  it delivered it is skipped (`CoreLocationProvider.maximumFixAge`, from the reading's
+  `timestamp`), so a place the device was at earlier isn't written either. Core Location's `CLLocationUpdate.liveUpdates()` delivers
   updates only while it is iterated.
 - **What is written:** exactly the GPS tags `GPSLatitudeRef`, `GPSLatitude`, `GPSLongitudeRef`,
   `GPSLongitude` and, when the system reports a valid altitude, `GPSAltitudeRef` and
@@ -883,6 +922,7 @@ for all 8,192 switch combinations in every format.
 | iOS version / app name and version | `Software`: "Photivra Nope Camera 0.x.y" (app), the system's version (iOS), or "Photivra Nope Camera 0.x.y (27.2.1)" (both) | same, plus HEIF XMP `xmp:CreatorTool` with the same value. A HEIF or JPEG developed from the DNG takes the system's version back out of the DNG's value, so it never nests the app's name (`MetadataPlan.systemVersion(fromSoftware:)`) |
 | Maker notes | EXIF `MakerNote` | same |
 | Your name and copyright | `Artist`, `Copyright`, only when entered | same, plus HEIF XMP `dc:creator`, `dc:rights` with the same values |
+| A picture style as develop settings (only for a photo with a style in use and Picture Style in RAW Files on, issue #362) | IFD0 `XMLPacket` (`0x02BC`, 700), only with exactly the bytes the app made for this photo | — |
 | Content Credentials (signed files only) | IFD0 tag `0xCD41` | JPEG `APP11`; HEIF top-level `uuid` box (C2PA 2.1, appendix A) |
 | Locked: the preview for file browsers (issue #131) | IFD0 `SubIFDs`, pointing to one preview directory that holds only `NewSubfileType` (1, a preview), `ImageWidth`, `ImageLength` (longest side at most 1024), `BitsPerSample` (8, 8, 8), `Compression` (7, JPEG), `PhotometricInterpretation` (6, YCbCr), `StripOffsets`, `SamplesPerPixel` (3), `RowsPerStrip`, `StripByteCounts` and `PlanarConfiguration` (1). A DNG without a preview is allowed too (see below) | — |
 
@@ -932,6 +972,15 @@ rules fails the read-back. The preview is optional data, not an optional detail:
 made, or the file with it fails the read-back, the DNG is saved as the camera wrote it, without a
 preview, and the photo is saved; when signing fails only with the preview, the DNG is saved signed
 without it.
+
+**A picture style in the DNG (issue #362).** The read-back records the bytes of tag 700 in a
+DNG's IFD0 and accepts them only when a style is in use, Picture Style in RAW Files is on and they equal, byte for byte, the packet
+the app made for this photo (`DNGLookSettings`). Any other packet, a second one, the tag in
+another directory or in another format, or the tag in a photo without a style fails the read-back.
+The settings go in before the preview and the signature, so both checks and the signature cover
+them. The copy without optional details is made without them: that copy is checked against the
+allowlist alone, with no style's packet to compare with, and a style's name is an optional detail.
+ImageIO reports no additional key for the tag (macOS 27.3, 2026-12-22).
 
 **ImageIO's own keys.** When the read-back opens a file with ImageIO, it also accepts the keys
 ImageIO derives from the image rather than from a tag in the file

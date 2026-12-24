@@ -63,10 +63,12 @@ struct AppConfigurationTests {
     @Test func everyFactoryValueIs110s() {
         let values = FactorySettingsConfig.values
         var save = SaveSettings()
+        save.setFormat(.heif, isSelected: true)
         save.metadata.set(.lensCorrections, isOn: true, outsideRemoveAll: [.lensCorrections])
         #expect(values.save == save)
         #expect(values.save.metadata.removesAllOptionalDetails && values.save.metadata.isOn(.lensCorrections))
-        #expect(values.save.formats == [.raw])
+        // RAW and HEIF from 1.2 (the maintainer's decision of 2026-12-23).
+        #expect(values.save.formats == [.raw, .heif])
         #expect(values.save.metadata.removesAllOptionalDetails)
         #expect(values.save.metadata.enabledItems == [.lensCorrections])
         #expect(!values.save.metadata.signsPhotos)
@@ -105,14 +107,16 @@ struct AppConfigurationTests {
         // Distortion Correction is off (decision 211, item A7, as decided by the maintainer on
         // 2026-12-19): processed photos are asked for as before the setting existed.
         #expect(!values.correctsDistortion)
+        #expect(values.meterMatch == .off)
         #expect(values.photoSizes.isEmpty)
         #expect(!values.assistantAccess)
         #expect(values.assistantAsk == .everyAction)
     }
 
     /// A fresh install reads every setting as the package's built-in values gave 1.1.0, and the
-    /// appearance as 1.1.0's Standard, but Lens Correction Instructions is on (the maintainer's
-    /// decision of 2026-12-21); nothing is written to the store.
+    /// appearance as 1.1.0's Standard, but a HEIF copy is saved beside the RAW (the maintainer's
+    /// decision of 2026-12-23) and Lens Correction Instructions is on (the decision of
+    /// 2026-12-21); nothing is written to the store.
     @Test func aFreshInstallReadsAs110() {
         let store = InMemorySettingsStore()
         let app = NopeSettings(store: store, configuration: .app)
@@ -121,6 +125,7 @@ struct AppConfigurationTests {
         let builtIn = NopeSettings(store: InMemorySettingsStore(), configuration: builtInConfiguration)
         var expected = FactorySettings(builtIn)
         expected.appearance = "standard"  // 1.1.0's identifier was never empty: Standard
+        expected.save.setFormat(.heif, isSelected: true)
         expected.save.metadata.set(.lensCorrections, isOn: true, outsideRemoveAll: [.lensCorrections])
         #expect(FactorySettings(app) == expected)
         #expect(FactorySettings(app) == FactorySettingsConfig.values)
@@ -263,16 +268,38 @@ struct AppConfigurationTests {
         #expect(PictureStylesConfig.folderName == "Picture Styles")
     }
 
+    /// A style is written into the DNG with one base curve for the three channels, a fixed group
+    /// name and a fixed look name (issue #362; docs/research/dng-look-settings.md). A sample out of
+    /// range would make the curve `nil`, so its presence is checked.
+    @Test func theStyleInTheDNGHasTheFittedCurveAndFixedNames() throws {
+        let options = PictureStylesConfig.dngLook
+        #expect(options.groupName == "Picture Styles")
+        #expect(options.genericName == "Picture Style")
+        let curve = try #require(options.baseCurve)
+        #expect(curve.red == [
+            0.0000, 0.0235, 0.0469, 0.0701, 0.0932, 0.1160, 0.1387, 0.1616, 0.1846, 0.2073, 0.2294, 0.2511, 0.2723,
+            0.2930, 0.3131, 0.3327, 0.3520, 0.3714, 0.3915, 0.4125, 0.4346, 0.4577, 0.4822, 0.5084, 0.5373, 0.5703,
+            0.6091, 0.6558, 0.7116, 0.7765, 0.8482, 0.9234, 1.0000,
+        ])
+        #expect(curve.red.count == 33)
+        #expect(curve.green == curve.red && curve.blue == curve.red)
+        #expect(curve.red == curve.red.sorted())
+    }
+
     /// No style is chosen, no copy gets the tone curve under a style, no unmodified copy is added
-    /// and no file names a style until the person turns each on (decisions PS4, PS8, PS23, PS24).
+    /// no RAW file holds a style and no file names one until the person turns each on (decisions PS4,
+    /// PS8, PS23 and PS24, and the maintainer's decision of 2026-12-23).
     @Test func everyPictureStyleSettingStartsOff() {
         let save = FactorySettingsConfig.values.save
         #expect(save.chosenPictureStyle == nil)
         #expect(!save.toneCurveWithStyles)
         #expect(!save.alsoSaveUnmodified)
+        #expect(!save.storesPictureStyleInRAW)
         #expect(!save.metadata.namesPictureStyle)
         // Show Style Name changes no file: the camera names the active style unless turned off.
         #expect(save.showsPictureStyleName)
+        // Show Swipe Hint changes no file either: the hint shows unless turned off.
+        #expect(save.showsPictureStyleSwipeHint)
     }
 
     // MARK: - Timings and thresholds (decision 211, item A18)

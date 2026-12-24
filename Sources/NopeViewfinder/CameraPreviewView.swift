@@ -127,9 +127,12 @@ class PreviewHostView: UIView {
         if let tableView {
             tableView.isHidden = !active
             if tableView.superview !== self {
-                tableView.frame = bounds
                 tableView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-                addSubview(tableView)
+                Self.withoutAnimations {
+                    tableView.frame = bounds
+                    addSubview(tableView)
+                    tableView.layoutIfNeeded()
+                }
             }
             bringSubviewToFront(tableView)
         }
@@ -176,7 +179,14 @@ class PreviewHostView: UIView {
         updateTableMode()
     }
 
-    /// Shows the layer's view, filling the host.
+    /// Shows the layer's view, filling the host at once.
+    ///
+    /// The layer comes from a host of another size while a page opens or closes, often inside that
+    /// page's own animation. With animations on, UIKit animates the view's new frame from the other
+    /// host's size at the top left corner. Core Animation's implicit animations are turned off
+    /// too (`CATransaction.setDisableActions(_:)`), for the layers the preview layer may hold of
+    /// its own, which belong to no view (**assumption**, to be checked on a device). The layout is
+    /// done here so that it falls inside the same transaction.
     ///
     /// - Parameter view: The shared preview layer's view.
     func adopt(_ view: PreviewLayerView) {
@@ -184,8 +194,22 @@ class PreviewHostView: UIView {
         for case let other as PreviewLayerView in subviews where other !== view { other.removeFromSuperview() }
         view.isHidden = isTableModeActive
         guard view.superview !== self else { return }
-        view.frame = bounds
-        insertSubview(view, at: 0)
+        Self.withoutAnimations {
+            view.frame = bounds
+            insertSubview(view, at: 0)
+            view.layoutIfNeeded()
+        }
+    }
+
+    /// Makes changes with UIKit's and Core Animation's animations off, also inside another
+    /// animation, so a picture placed while a page opens or closes has its size at once.
+    ///
+    /// - Parameter changes: The changes.
+    private static func withoutAnimations(_ changes: () -> Void) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        UIView.performWithoutAnimation(changes)
+        CATransaction.commit()
     }
 }
 

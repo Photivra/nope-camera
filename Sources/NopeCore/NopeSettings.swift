@@ -281,6 +281,17 @@ public final class NopeSettings {
     /// taken.
     public private(set) var correctsDistortion: Bool
 
+    /// Calibration (issue #391): how many stops the Light Meter adds to its reading, so that
+    /// it agrees with a meter the person trusts. ``MeterMatch/off`` by default; one for the
+    /// device, whichever lens is in use. It changes only the Light Meter's exposure value and the
+    /// settings it works out for another camera: never the camera's exposure, the meter scale,
+    /// For This Photo, or any photo or file.
+    ///
+    /// It is about the device and the person's meter, not a shooting setup, so no saved preset
+    /// stores or changes it (``Key/presetExcludedKeys``); Factory Defaults turns it off (the
+    /// maintainer, 2026-12-22). A stored value outside the range is moved inside it.
+    public private(set) var meterMatch: MeterMatch
+
     /// Where the settings are stored. ``SharedSettingsSync`` watches it and
     /// ``makeSnapshot()`` copies it.
     let store: any SettingsStoring
@@ -398,6 +409,8 @@ public final class NopeSettings {
         assistantAsk = reader.string(forKey: Key.assistantAsk).flatMap(AssistantAskLevel.init(rawValue:)) ?? .everyAction
         // A missing value (a store and factory settings from before the setting) is off.
         correctsDistortion = reader.bool(forKey: Key.correctsDistortion)
+        // A missing value (a store from before the setting) is 0, Off.
+        meterMatch = MeterMatch(thirds: reader.integer(forKey: Key.meterMatch))
         // Never encoded with the save settings; carried in them to the camera (issues #132,
         // #133 and #178).
         save.neutralFileNames = neutralFileNames
@@ -592,11 +605,31 @@ public final class NopeSettings {
         storeSave()
     }
 
+    /// Sets Show Swipe Hint (issue #362, plan decision PS19), and saves the change.
+    ///
+    /// - Parameter isOn: Whether a swipe on the camera with no picture style turned on shows the
+    ///   hint.
+    public func setShowsPictureStyleSwipeHint(_ isOn: Bool) {
+        save.showsPictureStyleSwipeHint = isOn
+        storeSave()
+    }
+
     /// Sets Also Save Unmodified (plan decision PS23), and saves the change.
     ///
     /// - Parameter isOn: Whether the unmodified copy is saved beside a styled one.
     public func setAlsoSaveUnmodified(_ isOn: Bool) {
         save.alsoSaveUnmodified = isOn
+        storeSave()
+    }
+
+    /// Sets Picture Style in RAW Files (issue #362), and saves the change.
+    ///
+    /// Stability: stable since 1.2.
+    ///
+    /// - Parameter isOn: Whether a RAW file holds the style in use. See
+    ///   ``SaveSettings/storesPictureStyleInRAW``.
+    public func setStoresPictureStyleInRAW(_ isOn: Bool) {
+        save.storesPictureStyleInRAW = isOn
         storeSave()
     }
 
@@ -813,6 +846,7 @@ public final class NopeSettings {
             update(\.assistantAccess, from: stored),
             update(\.assistantAsk, from: stored),
             update(\.correctsDistortion, from: stored),
+            update(\.meterMatch, from: stored),
         ]
         return changes.contains(true)
     }
@@ -1052,6 +1086,15 @@ public final class NopeSettings {
         store.set(isOn, forKey: Key.correctsDistortion)
     }
 
+    /// Sets Calibration, and saves the change, on the device only. The Light Meter shows the
+    /// new value at once.
+    ///
+    /// - Parameter match: The adjustment; ``MeterMatch/off`` for none.
+    public func setMeterMatch(_ match: MeterMatch) {
+        meterMatch = match
+        store.set(match.thirds, forKey: Key.meterMatch)
+    }
+
     /// The photo size chosen for a lens, as the camera will use it: the choice when the lens
     /// offers it, otherwise the lens's default.
     ///
@@ -1115,10 +1158,13 @@ public final class NopeSettings {
     ///     never decides it again (``SharedSettingsStore/prepareAppStore(from:domainName:to:)``).
     ///   - look: The appearance and custom colors to keep, or `nil` to keep the preset's: kept
     ///     when a preset from before 1.1.0, which holds no look, is applied.
+    ///   - meterMatch: The Calibration adjustment to keep, or `nil` to keep the preset's,
+    ///     which holds none: Off, for Factory Defaults.
     func restore(
         metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?,
         whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil,
-        lastPhotoOpens: LastPhotoOpens? = nil, look: (appearance: AppearanceIdentifier?, colors: ThemeCustomColors)? = nil
+        lastPhotoOpens: LastPhotoOpens? = nil, look: (appearance: AppearanceIdentifier?, colors: ThemeCustomColors)? = nil,
+        meterMatch: MeterMatch? = nil
     ) {
         if let metadata {
             save.metadata = metadata
@@ -1141,6 +1187,9 @@ public final class NopeSettings {
             setHiddenDriveModes(hiddenDriveModes)
         }
         setLastPhotoOpens(lastPhotoOpens ?? self.lastPhotoOpens)
+        if let meterMatch {
+            setMeterMatch(meterMatch)
+        }
         if let look {
             storeCustomColors(look.colors)
             if let appearance = look.appearance {
@@ -1279,6 +1328,9 @@ public final class NopeSettings {
         /// Whether Distortion Correction is on, a Boolean (decision 211, item A7). In the
         /// snapshot and in presets.
         static let correctsDistortion = "NopeSettings.correctsDistortion"
+        /// Calibration, a whole number of thirds of a stop (issue #391). Inside
+        /// ``SharedSettingsStore/keyPrefix``; presets leave it out (``presetExcludedKeys``).
+        static let meterMatch = "NopeSettings.meterMatch"
         /// The Assistant Access keys, which no preset stores or applies.
         static let assistantKeys: Set<String> = [assistantAccess, assistantAsk]
         /// Every key no preset stores or applies: Assistant Access; Shutter Sound, because
@@ -1287,9 +1339,10 @@ public final class NopeSettings {
         /// holds (3.9); Neutral File Names (3.10); Shooting Modes, so applying a preset never
         /// changes which controls exist (docs/design/release-1.1.md, section 27); and Last Photo
         /// Opens, which is how the camera screen behaves, not how a photo is taken
-        /// (docs/design/release-1.1-final.md, 35.1).
+        /// (docs/design/release-1.1-final.md, 35.1); and Calibration, which is about the
+        /// device and the person's meter (issue #391).
         static let presetExcludedKeys: Set<String> = assistantKeys.union([
-            shutterSound, whenSharing, neutralFileNames, hiddenDriveModes, lastPhotoOpens,
+            shutterSound, whenSharing, neutralFileNames, hiddenDriveModes, lastPhotoOpens, meterMatch,
         ])
     }
 }

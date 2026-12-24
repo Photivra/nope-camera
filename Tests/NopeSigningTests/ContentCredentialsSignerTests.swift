@@ -224,6 +224,28 @@ struct ContentCredentialsSignerTests {
         #expect(actions.last?["digitalSourceType"] == nil)
     }
 
+    /// A signed DNG says it holds a picture style exactly when the file is marked as holding one, as
+    /// the C2PA library reads it back and as the details show it, in one action, which has the
+    /// style's name as its parameter only when the file is marked with one.
+    @Test(arguments: [(false, nil), (true, nil), (true, "Warm")] as [(Bool, String?)])
+    func aDNGIsSignedWithWhatItHolds(storesPictureStyle: Bool, name: String?) async throws {
+        let raw = PhotoFile(format: .raw, data: SyntheticPhotos.dng())
+        let signed = try await signer.sign(storesPictureStyle ? raw.storingPictureStyle(name: name) : raw)
+        #expect(signed.storesPictureStyle == storesPictureStyle)
+        #expect(signed.storedPictureStyleName == name)
+        let manifest = Report(try validate(signed.data, as: .singleFrameRAW)).manifest
+        let assertions = try #require(manifest["assertions"] as? [[String: Any]])
+        let data = try #require(assertions.first { $0["label"] as? String == "c2pa.actions.v2" }?["data"] as? [String: Any])
+        let actions = try #require(data["actions"] as? [[String: Any]])
+        #expect(actions.count == 1)
+        let description = try #require(actions.first?["description"] as? String)
+        #expect(description.hasPrefix(ContentCredentialsManifest.description(of: .singleFrameRAW, by: TestBrand.signerName)))
+        #expect(description.hasSuffix(" " + ContentCredentialsManifest.storedPictureStyleDescription) == storesPictureStyle)
+        #expect((actions.first?["parameters"] as? [String: Any])?["name"] as? String == name)
+        #expect((actions.first?["parameters"] == nil) == (name == nil))
+        #expect(signed.contentCredentials?.actionDescription == description)
+    }
+
     @Test(arguments: SignableFile.allCases)
     func manifestSaysOnlyWhatNopeDid(file: SignableFile) async throws {
         let signed = try await signer.signData(SyntheticPhotos.data(for: file), as: file)

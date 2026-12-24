@@ -173,6 +173,7 @@ them. Each file's comments say what it controls and what another app may change.
 | `TimingConfig.swift` | The timings and warning thresholds (`TimingOptions`): the idle pause, the viewfinder's lower rate, the storage and battery warnings, the level a series stops at, the dimmed screen and the Live Activity's times | Any values. Several are stated to the person in the interface's text, so change that text with them |
 | `ViewfinderConfig.swift` | The viewfinder's color while it has no picture, and how often the level reads motion. They are arguments of `Viewfinder`, `ViewfinderPlaceholder` and `MotionGravitySource`, not fields of `NopeConfiguration` | Any values |
 | `RedViewfinderConfig.swift` | Red Viewfinder's color table for Night Mode, a `ColorLookupTable` built in code. Its brightness cap and shadow lift are placeholders until a device check sets them | A table of your own, or none |
+| `PictureStylesConfig.swift` | The library's size, the color space a style is applied in, and how a style is written into the DNG as develop settings (`DNGLookOptions`: a base curve for this app's development, a group name and a generic name) | Any of these values. Pass no `DNGLookOptions` to `PhotoSaver` to write no style into a DNG; the base curve fits a development with no tone curve, so measure your own or pass `nil` |
 | `NopeConfiguration+App.swift` | `NopeConfiguration.app`, put together from the files above | Nothing, unless you add or remove a file |
 
 Three things to know when you change this folder:
@@ -439,11 +440,6 @@ How this repository checks its apps, which you can follow for yours:
   module). `scripts/check-brand.sh --products <built app>` fails when a built app holds a Photivra
   value. These scripts are written for this repository's folders; for a project of your own they
   are a model to copy and adapt, not a ready-made check.
-
-**A known gap in the brand check.** `scripts/check-brand.sh --products` on the example's built app
-currently fails on one file, `Frameworks/C2PAC.framework/Info.plist`, whose bundle identifier is
-set by `scripts/build-c2pa-lib.sh` and is part of the published `C2PAC` release asset. Every app
-built on the package ships that file until a new `C2PAC` build changes it.
 
 ## The parts only an app can have
 

@@ -230,7 +230,11 @@ public struct PictureStyleLibrary: Equatable, Sendable {
             case .refused(let reason):
                 items.append(.refused(fileName: shownName, reason: reason))
             case .table(let table):
-                let name = table.title.flatMap { PictureStyleName.cleaned($0) } ?? shownName
+                // A file name with nothing readable in it (" .cube") and no usable title: the
+                // style still gets a name, or the store would drop it at the next launch.
+                let name =
+                    table.title.flatMap { PictureStyleName.cleaned($0) }
+                    ?? PictureStyleName.cleaned(fileName: file.fileName) ?? PictureStyleBackup.fallbackFileName
                 let style = PictureStyle(id: newID(), name: name, isEnabled: true, table: table)
                 styles.append(style)
                 items.append(.added(style.id))

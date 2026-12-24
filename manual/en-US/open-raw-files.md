@@ -26,6 +26,8 @@ Photivra Nope Camera saves each photo to the Photos app. Its RAW file is a DNG.
 
 {ui:Photos and other apps develop a RAW their own way when they show it. The file doesn't change.}
 So the same DNG can look different in each app, and different from the copy the app developed.
+With [Picture Style in RAW Files](topic:picture-style-in-raw) on, a styled RAW opens with its style in RAW editors
+that read Adobe settings.
 
 ## Help an editor read it {#editors}
 

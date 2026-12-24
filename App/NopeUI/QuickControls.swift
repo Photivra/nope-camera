@@ -325,7 +325,12 @@ enum QuickControls {
             id: "night",
             title: Text("Night Mode", bundle: .module, comment: "Switch and its Voice Control name: shows the app's screens in red on black for working in the dark."),
             systemImage: "moon.fill",
-            kind: .toggle(isOn: settings.isNightModeOn) { settings.setNightMode($0) })
+            kind: .toggle(isOn: settings.isNightModeOn) { isOn in
+                // A tile is a button, and the system animates what a button's release changes. The
+                // red goes on and off at once, but the tiles' own colors took about 0.2 seconds, so
+                // without the red their outlines showed white (iPhone 18 Pro Simulator, iOS 27.2).
+                withTransaction(NopeMotion.instant) { settings.setNightMode(isOn) }
+            })
     }
 
     /// Hide Controls: clean view, which leaves only the shutter, a Show Controls button and any
