@@ -1078,8 +1078,8 @@ takes VoiceOver focus and offers one action (Try Again or Open Settings, through
       is read back the same way, and one that fails is replaced by its unsigned file, with
       "not signed" and the reason in the status
    4. PhotoKitLibrary (NopeCapture): add-only access, one PHAssetCreationRequest per asset;
-      the DNG as `.photo` (from memory) and its HEIF (or JPEG) as `.alternatePhoto` (from a
-      file with complete protection, moved into Photos: PhotoKit rejects an alternate added
+      a RAW pair's HEIF (or JPEG) as `.photo` (from memory), which Photos shows, and its DNG as
+      `.alternatePhoto` (from a file, moved into Photos: PhotoKit rejects an alternate added
       from memory with error 3300)
    5. in memory, for the interface: SavedPhoto.thumbnail (PhotoThumbnailing: ImageIOThumbnailer,
       NopeDevelop) and SavedPhoto.details (PhotoDetails, built from each file's read-back, the

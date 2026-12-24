@@ -678,7 +678,7 @@ Xcode's console (an assumption from developer reports, not from Apple's document
 **Tests.** `PhotoKitRequestShapeTests` (`NopeCaptureTests`) checks every format combination
 (RAW, HEIF, JPEG alone and in every combination, which is also every lens's processed fallback),
 with each pairing: every request has one `.photo` first, from memory, and at most one
-`.alternatePhoto`, from a file, only with a DNG as the main file; every file is saved exactly
+`.alternatePhoto`, from a file, only a DNG beside its HEIF or JPEG; every file is saved exactly
 once; only the alternate is staged; and when staging fails, each file is its own request.
 Burst, bracket, interval, Astro and comparison frames go through the same `PhotoSaver` call, so
 the same shapes. `ResourceStagingTests` checks the file names, contents and deletion. Checked by
@@ -687,6 +687,11 @@ of six cases (first launch signed, every item on unsigned, ultra wide, telephoto
 mirrored, a burst and an Astro frame): all 7 format combinations with both pairings saved, the
 library held the DNG as `.photo` with the chosen copy as `.alternatePhoto` and the other copy
 on its own, and no file was left in the temporary directory.
+
+Since 1.2.0 the two are the other way round, so that Photos shows the copy: the chosen copy is
+the `.photo` (from memory) and the DNG the `.alternatePhoto` (from a file). This order has unit
+tests only so far; saving it and what Photos shows aren't yet checked in a Simulator or on a
+device.
 
 ### Developed looks
 
@@ -5564,7 +5569,8 @@ and one on 27, the oldest and newest supported versions (issue #78):
 - saving (`PhotoKitLibrary`, `SystemCaptureHardware`, `CoreImageRAWRenderer`): the add-only
   prompt appears once and declining it shows the "isn't allowed to add photos" banner, whose
   Open Settings opens the app's page in the Settings app; a RAW
-  plus HEIF appears as one photo in Photos with the RAW as the original; RAW plus HEIF, RAW plus
+  plus HEIF appears as one photo in Photos, which shows the HEIF: two photos of one scene with
+  different picture styles look different there; RAW plus HEIF, RAW plus
   JPEG, and RAW plus HEIF plus JPEG with each "Paired with RAW" choice are saved on the wide, 0.5×
   and 5× lenses, in full auto and manual, and in the Lock Screen camera while locked (see "RAW
   pairs not saved (PhotoKit error 3300)"); after these photos the app's container holds no photo

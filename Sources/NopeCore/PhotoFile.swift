@@ -264,11 +264,11 @@ public struct PhotoLibraryAsset: Equatable, Sendable {
 
     /// Groups a photo's files into Photos assets.
     ///
-    /// A RAW and one processed file (HEIF if there is one, otherwise JPEG) become one asset with
-    /// the DNG as its main resource and the processed file as its alternate, as Apple documents
-    /// for RAW plus processed captures ("Capturing Photos in RAW and Apple ProRAW Formats", "Save
-    /// the photos to the photos library":
-    /// https://developer.apple.com/documentation/avfoundation/capturing-photos-in-raw-and-apple-proraw-formats).
+    /// A RAW and one processed file (HEIF if there is one, otherwise JPEG) become one asset, with
+    /// the DNG as ``primary`` and the processed file as ``alternate``. That says which files belong
+    /// together, not which one a library shows: `NopeCapture`'s `PhotoKitLibrary` gives Photos the
+    /// processed file as the asset's photo and the DNG as its alternate, so that Photos shows the
+    /// copy, with its picture style.
     /// Any other file is its own asset. When both a HEIF and a JPEG are saved, `pairing` says
     /// which one is paired with the RAW (issue #50); the other is its own asset.
     ///

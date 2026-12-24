@@ -32,9 +32,9 @@ for any user-facing claim comes from
   switch, and never in the background (see "Location").
 - **Photos:** each photo's files are built in memory with metadata from the allowlist (below),
   read back and checked, and added to Photos with add-only access. A RAW and its HEIF (or JPEG)
-  are one Photos asset: the DNG is the main resource and the processed file the alternate, as
-  Apple documents ("Capturing Photos in RAW and Apple ProRAW Formats"). With RAW, HEIF and JPEG
-  all selected, Settings › Formats › Paired with RAW chooses which copy is the alternate (HEIF by
+  are one Photos asset: the processed file is the photo and the DNG its alternate
+  (`PhotoKitMapping.resources(for:)`), so that Photos shows the copy, with its picture style. With
+  RAW, HEIF and JPEG all selected, Settings › Formats › Paired with RAW chooses the copy (HEIF by
   default); the other is its own asset (issue #50). Pairing changes nothing in any file. The package's built-in
   format is RAW only (`SaveSettings`, issue #80). From 1.2, Photivra Nope Camera's factory settings
   add a HEIF copy (`FactorySettingsConfig`, the maintainer's decision of 2026-12-23); a person
@@ -44,7 +44,7 @@ for any user-facing claim comes from
   processed fallback (see "Processing"). If a
   file fails the check, nothing is saved and the screen says "Not saved: Photivra Nope Camera
   couldn't confirm that the photo holds only the details you chose." Files aren't written to disk,
-  with one exception PhotoKit requires: the processed copy paired with a RAW is added to Photos from a
+  with one exception PhotoKit requires: a RAW paired with a processed copy is added to Photos from a
   file, written under a random name in the app's temporary directory, moved into Photos, and
   deleted as soon as the save ends if anything is left (`docs/TESTING.md`, "RAW pairs not saved
   (PhotoKit error 3300)"). That file is protected until the device is first unlocked after it
@@ -1006,8 +1006,8 @@ Simulator has no camera and no real DNG can be made in a unit test:
   replacement dictionary;
 - the developed HEIF (10-bit) and JPEG look right and pass the read-back;
 - the processed fallback HEIF passes the read-back;
-- the add-only prompt appears once, and a RAW plus HEIF shows as one photo in Photos with the RAW
-  as the original;
+- the add-only prompt appears once, and a RAW plus HEIF shows as one photo in Photos, which
+  shows the HEIF;
 - an exiftool dump of each saved file matches the tables above;
 - with "Remove all optional details" on (the default) and with every switch on, a RAW is saved
   (issue #65), and the saved DNG's `DateTime`, `Make`, `Model` and `Software` are empty with the

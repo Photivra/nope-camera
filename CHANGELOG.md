@@ -96,6 +96,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `SaveSettings.showsPictureStyleSwipeHint` and `NopeSettings.setShowsPictureStyleSwipeHint(_:)` store whether the viewfinder shows the hint about swiping between picture styles; it is on by default (#362).
 
 ### Fixed
+- Photos: a RAW saved with a HEIF or JPEG copy is given to Photos with the copy as the photo and the RAW beside it, so Photos shows the copy with its picture style. Before, the RAW was the photo, and pictures taken with different styles could look the same in Photos. They are still one photo in Photos, and the files are unchanged (#362).
 - Location: a reading that iOS made more than 60 seconds before it delivered it no longer tags a photo, so a photo taken right after the camera opens can't carry a place the device was at earlier. Until a new reading arrives, the photo has no location.
 - Picture Styles: a `.cube` file whose name and title hold nothing readable is imported as "Style"; it got an empty name and was gone at the next launch (#362).
 - Picture Styles: cancelling the save of a backup deletes the ZIP the app made; it stayed in the app until the next launch (#362).
