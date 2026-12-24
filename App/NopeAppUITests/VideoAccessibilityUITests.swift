@@ -39,7 +39,7 @@ extension NopeAppUITests {
     @MainActor
     private func auditScrollingVideoCamera(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) throws {
         let pinnedTop = app.buttons["Quick Menu"].frame.minY - 2 * 8
-        try auditScrollingScreen(app, checksContrast: false, file: file, line: line)
+        try auditScrollingScreen(app, watching: app.buttons["cameraModeButton"], checksContrast: false, file: file, line: line)
         try app.performCompleteAccessibilityAudit(for: .contrast, file: file, line: line) { issue in
             guard let element = issue.currentElement else { return true }
             return element.frame.maxY > pinnedTop || !app.frame.contains(element.frame)

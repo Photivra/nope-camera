@@ -386,11 +386,21 @@ final class NopeAppUITests: XCTestCase {
     /// frame in the middle of the scroll; issues are judged after the audit, not inside its
     /// handler, because querying the app from inside the handler can make the audit time out;
     /// and a failing audit is run once more after the layout settles again.
+    ///
+    /// - Parameters:
+    ///   - app: The app, on a scrolling camera.
+    ///   - marker: The button whose frame shows whether the layout still moves, or `nil` for the
+    ///     shutter. Video has no "Take Photo" button, so it gives another.
+    ///   - checksContrast: Whether contrast is checked.
+    ///   - file: The file a failure is reported in.
+    ///   - line: The line a failure is reported at.
     @MainActor
     func auditScrollingScreen(
-        _ app: XCUIApplication, checksContrast: Bool = true, file: StaticString = #filePath, line: UInt = #line
+        _ app: XCUIApplication, watching marker: XCUIElement? = nil, checksContrast: Bool = true,
+        file: StaticString = #filePath, line: UInt = #line
     ) throws {
-        scrollToTop(app)
+        let marker = marker ?? app.buttons["Take Photo"]
+        scrollToTop(app, watching: marker)
         let ignored = { (issue: XCUIAccessibilityAuditIssue) in
             Self.isClippedContrastIssue(issue, in: app) || Self.isOpenIPadFinding(issue)
                 || (!checksContrast && issue.auditType == .contrast)
@@ -399,7 +409,7 @@ final class NopeAppUITests: XCTestCase {
         let types = Self.auditTypes(contrast: checksContrast, dynamicType: true)
         var remaining = try reportedIssues(app, types).filter { !ignored($0) }
         if !remaining.isEmpty {
-            waitUntilStill(app)
+            waitUntilStill(marker)
             remaining = try reportedIssues(app, types).filter { !ignored($0) }
         }
         for issue in remaining {
@@ -460,26 +470,24 @@ final class NopeAppUITests: XCTestCase {
 
     /// Swipes down until the screen is at the top and has stopped moving.
     @MainActor
-    private func scrollToTop(_ app: XCUIApplication) {
-        let shutter = app.buttons["Take Photo"]
+    private func scrollToTop(_ app: XCUIApplication, watching marker: XCUIElement) {
         for _ in 0..<4 {
-            let before = shutter.frame
+            let before = marker.frame
             app.swipeDown()
-            waitUntilStill(app)
-            if shutter.frame == before { break }
+            waitUntilStill(marker)
+            if marker.frame == before { break }
         }
     }
 
-    /// Waits until the shutter's frame reads the same twice in a row, half a second apart, so
+    /// Waits until a button's frame reads the same twice in a row, half a second apart, so
     /// no scroll or animation is still moving the layout (at most 10 seconds).
     @MainActor
-    private func waitUntilStill(_ app: XCUIApplication) {
-        let shutter = app.buttons["Take Photo"]
+    private func waitUntilStill(_ marker: XCUIElement) {
         // The first check only reads the frame, so each comparison is of two reads half a second
         // apart.
         var last: CGRect?
         waitUntil(timeout: .seconds(10), poll: .milliseconds(500)) {
-            let current = shutter.frame
+            let current = marker.frame
             defer { last = current }
             return current == last
         }

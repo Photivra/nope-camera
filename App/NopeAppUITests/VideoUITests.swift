@@ -29,9 +29,12 @@ extension NopeAppUITests {
         line.tap()
         let format = app.descendants(matching: .any)["settings.video.format.appleLogHEVC"]
         XCTAssertTrue(format.appears(timeout: 5))
+        // The page slides in: audited once it stands still.
+        settle()
         try app.performCompleteAccessibilityAudit { _ in false }
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.descendants(matching: .any)["settings.video.formatLine"].appears(timeout: 5))
+        settle()
         // This page's text size is checked at the largest size instead
         // (`testVideoSettingsAtTheLargestTextSize`; docs/TESTING.md, "The Video page's text size").
         try app.performCompleteAccessibilityAudit(for: Self.auditTypes(contrast: true, dynamicType: false)) { _ in false }
