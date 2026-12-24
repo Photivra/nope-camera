@@ -104,7 +104,7 @@ enum PhotoViewerFacts {
     ///   - photos: The session's photos, oldest first.
     /// - Returns: The caption.
     static func caption(of photo: SessionPhoto, in photos: [SessionPhoto]) -> String {
-        columnFactLines(of: photo, in: photos).joined(separator: " · ")
+        FactLine.joined(columnFactLines(of: photo, in: photos))
     }
 
     /// The frames of the bracket a photo belongs to, in the order taken, or the photo alone

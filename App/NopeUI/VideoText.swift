@@ -143,7 +143,7 @@ enum VideoText {
     /// - Parameter format: The format.
     /// - Returns: The name with its codec.
     static func name(of format: VideoFormat) -> String {
-        switch format {
+        let name = switch format {
         case .proResRAW:
             String(localized: "ProRes RAW", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line (issue #22). ProRes RAW is Apple's name; don't translate it. Approved by the maintainer, 2026-12-23.")
         case .appleLog2ProRes:
@@ -157,6 +157,7 @@ enum VideoText {
         case .standard:
             String(localized: "HEVC · Processed", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone) (issue #22). Never leave out \"Processed\". HEVC is a name; don't translate it. Approved by the maintainer, 2026-12-23.")
         }
+        return FactLine.keepingDots(name)
     }
 
     /// A format's short name, first on the status line (string VT62): without the codec, which the
@@ -231,7 +232,7 @@ enum VideoText {
         var values = plan.timeLapse.map { [name(of: $0)] } ?? []
         values += [
             name(of: plan.format), name(of: plan.option.resolution),
-            frameRate(plan.fileFrameRate),
+            frameRate(plan.fileFrameRate).replacing(" ", with: "\u{00A0}"),
         ]
         if plan.stabilizes {
             values.append(stabilized)
@@ -257,7 +258,7 @@ enum VideoText {
     ) -> String {
         let before = [ExternalDriveText.indicator(for: place, isRecording: isRecording)].compactMap { $0 }
         let after = [style, FrameGuideText.lineValue(guide), secondsLeft.map { timeLeft($0) }].compactMap { $0 }
-        return (before + formatValues(plan) + after).joined(separator: " · ")
+        return FactLine.joined(before + formatValues(plan) + after)
     }
 
     /// The time left on the format line, such as "3 hr, 10 min left", in whole minutes. Its spaces

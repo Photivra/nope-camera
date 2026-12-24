@@ -54,6 +54,12 @@ extension NopeAppUITests {
         let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"] + Self.largestTextSize)
         let record = changeToVideo(app)
         XCTAssertTrue(record.isHittable, "the record button stays pinned")
+        if !isPad {
+            // On iPad it is in the column, beside the picture.
+            let line = app.buttons["videoFormatLine"]
+            XCTAssertTrue(line.appears(timeout: 5))
+            XCTAssertEqual(line.frame.midX, app.windows.firstMatch.frame.midX, accuracy: 1, "the format line isn't centered")
+        }
         try auditScrollingVideoCamera(app)
 
         record.tap()

@@ -141,11 +141,11 @@ struct VideoControlsTests {
         (.appleLogHEVC, "Apple Log · HEVC · 4K · 30 fps"), (.standard, "HEVC · Processed · 4K · 30 fps"),
     ])
     func theLineNamesWhatIsRecorded(format: VideoFormat, line: String) throws {
-        #expect(VideoText.formatLine(try #require(Self.plan(format))) == line)
+        #expect(VideoText.formatLine(try #require(Self.plan(format))) == factLine(line))
     }
 
     @Test func theLineSaysStabilizedAndTheSize() throws {
-        #expect(VideoText.formatLine(try #require(Self.plan(.standard, stabilizes: true))).hasSuffix("30 fps · Stabilized"))
+        #expect(VideoText.formatLine(try #require(Self.plan(.standard, stabilizes: true))).hasSuffix(factLine("30 fps · Stabilized")))
         #expect(VideoText.name(of: .openGate) == "Open Gate")
         #expect(VideoText.name(of: .hd1080) == "1080p")
     }
@@ -159,7 +159,7 @@ struct VideoControlsTests {
         }
         #expect(!VideoText.timeLeft(.infinity, locale: english).isEmpty)
         let plan = try #require(Self.plan(.appleLogProRes))
-        #expect(VideoText.formatLine(plan, secondsLeft: 0).hasPrefix("Apple Log · ProRes · 4K · 30 fps · Less"))
+        #expect(VideoText.formatLine(plan, secondsLeft: 0).hasPrefix(factLine("Apple Log · ProRes · 4K · 30 fps · Less")))
     }
 
     /// VoiceOver hears that the room is running out when the line says "Less than 1 min left", and
@@ -179,7 +179,7 @@ struct VideoControlsTests {
         #expect(VideoText.name(of: TimeLapse(interval: 2, playbackRate: 25), locale: english) == "Time-lapse, 1 frame every 2 sec")
         #expect(VideoText.name(of: TimeLapse(interval: nil, playbackRate: 25)) == "Time-lapse, automatic interval")
         let plan = try #require(Self.plan(.appleLogHEVC, timeLapse: TimeLapse(interval: nil, playbackRate: 25)))
-        #expect(VideoText.formatLine(plan) == "Time-lapse, automatic interval · Apple Log · HEVC · 4K · 25 fps")
+        #expect(VideoText.formatLine(plan) == factLine("Time-lapse, automatic interval · Apple Log · HEVC · 4K · 25 fps"))
     }
 
     @Test func theTimeLapseRowSaysItsInterval() {
@@ -308,7 +308,7 @@ struct VideoControlsTests {
     /// The line names the LUT after the format's values.
     @Test func theLineNamesTheLUT() throws {
         let plan = try #require(Self.plan(.standard))
-        #expect(VideoText.formatLine(plan, style: "Warm") == "\(VideoText.formatLine(plan)) · Warm")
+        #expect(VideoText.formatLine(plan, style: "Warm") == factLine("\(VideoText.formatLine(plan)) · Warm"))
     }
 
     /// The notice of a recording saved with this LUT, and this unmodified one.

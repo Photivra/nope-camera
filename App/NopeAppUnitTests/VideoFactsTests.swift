@@ -57,7 +57,7 @@ struct VideoFactsTests {
     @Test func thePictureNamesItsCurveOnlyForLog() throws {
         let log = VideoFacts.picture(try Self.plan())
         #expect(log.map(\.id) == [.resolution, .frameRate, .curve])
-        #expect(log.map(\.value) == ["4K · 3840 × 2160 pixels", "30 fps", "Apple Log"])
+        #expect(log.map(\.value) == [factLine("4K · 3840 × 2160 pixels"), "30 fps", "Apple Log"])
         #expect(VideoFacts.picture(try Self.plan(.standard)).map(\.id) == [.resolution, .frameRate])
     }
 
@@ -159,13 +159,13 @@ struct VideoFactsTests {
         let plan = try Self.plan()
         let video = Self.session(1, Self.recording(plan, signature: .signed))
         let time = PhotoViewerFacts.time(Self.start)
-        #expect(PhotoViewerFacts.formatNames(of: video.photo) == "Apple Log · HEVC")
+        #expect(PhotoViewerFacts.formatNames(of: video.photo) == factLine("Apple Log · HEVC"))
         #expect(PhotoViewerFacts.label(of: 1, in: [video], isVideo: true) == "Video")
-        #expect(PhotoViewerFacts.columnFactLines(of: video, in: [video]) == ["Video · \(VideoFacts.length(12.6))", "1×", time])
+        #expect(PhotoViewerFacts.columnFactLines(of: video, in: [video]) == [factLine("Video · \(VideoFacts.length(12.6))"), "1×", time])
         let photos = [PhotoViewerTests.photo(0), video]
         #expect(PhotoViewerFacts.spokenLabel(of: video, in: photos) == "Video 2 of 2")
-        #expect(PhotoViewerFacts.caption(of: video, in: photos) == "2 of 2 · Video · \(VideoFacts.length(12.6)) · 1× · \(time)")
-        #expect(PhotoViewerFacts.factsValue(of: video).contains("Apple Log · HEVC, "))
+        #expect(PhotoViewerFacts.caption(of: video, in: photos) == factLine("2 of 2 · Video · \(VideoFacts.length(12.6)) · 1× · \(time)"))
+        #expect(PhotoViewerFacts.factsValue(of: video).contains(factLine("Apple Log · HEVC, ")))
         #expect(PhotoViewerFacts.factsValue(of: video).contains("Signed"))
         #expect(PhotoViewerFacts.factsValue(of: Self.session(1, Self.recording(plan))).contains("Not signed"))
     }

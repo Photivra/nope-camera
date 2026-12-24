@@ -814,7 +814,9 @@ struct CameraReadyView: View {
                     CameraModeButton(model: model, presentation: .row)
                 }
                 if model.video.isOn {
+                    // Its lines are centered, so it is too, in this leading stack.
                     VideoFormatLine(model: model, styleName: shownStyleName)
+                        .frame(maxWidth: .infinity)
                 } else {
                     driveStrip(.rows)
                 }
