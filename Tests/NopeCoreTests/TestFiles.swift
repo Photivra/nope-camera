@@ -276,6 +276,12 @@ enum HEIFBuilder {
         be32(UInt32(payload.count + 8)) + Array(type.utf8) + payload
     }
 
+    /// A top-level `uuid` box with the extended type of a Content Credentials manifest
+    /// (C2PA 2.2, appendix A.5), as a signer adds.
+    static func manifestBox(_ payload: [UInt8]) -> [UInt8] {
+        box("uuid", [0xD8, 0xFE, 0xC3, 0xD6, 0x1B, 0x0E, 0x48, 0x3C, 0x92, 0x97, 0x58, 0x28, 0x87, 0x7E, 0xC4, 0x81] + payload)
+    }
+
     /// A full box: a box whose payload starts with a version and 24 bits of flags.
     static func fullBox(_ type: String, version: UInt8, _ payload: [UInt8]) -> [UInt8] {
         box(type, [version, 0, 0, 0] + payload)

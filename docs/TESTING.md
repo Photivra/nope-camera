@@ -7867,7 +7867,11 @@ setup order and blank-picture check.
 5. It writes, per lens, `<lens>-raw.dng`, `<lens>-speed.heic` and `<lens>-report.json` (device
    model identifier, OS version, the lens's published capabilities, and for each file the
    format, size, dimensions, the exposure duration and ISO read before the capture, every
-   ImageIO property dictionary of the file and its decoded `luminance`), and a `summary.json`.
+   ImageIO property dictionary of the file, its decoded `luminance` and its
+   `unaccountedByteCount`: the bytes nothing in the file points to and no reader reads, such as
+   a name in a HEIF's item table, counted as for a copy shared without details
+   (`CopyImageData`)), and a `summary.json`. The read-back of a saved photo doesn't count these
+   bytes; record the counts of each run here before a rule is made of them.
    A capture the backend rejected as blank is reported as `failed: blankPicture`.
 
 Earlier versions also wrote a metadata-stripped DNG (`fileDataRepresentation(with:)`), one live
