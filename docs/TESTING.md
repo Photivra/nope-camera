@@ -29,7 +29,7 @@ Run it when the Mac is otherwise idle: the UI tests are sensitive to load.
 | `unit-tests` | The coverage gate's and the tag dumper's tests, the NopeKit unit tests and the app's unit tests (the `NopeUI` scheme) with coverage on `build.yml`'s iPhone Simulator, `scripts/check-coverage.sh` ("Unit tests and coverage"), and the store page tool's tests (`swift test --package-path Tools/StorePage`) | `unit-tests-run`, `unit-tests` |
 | `file-compat` | `scripts/check-file-compat.sh` on the unit tests' fixtures, when `c2patool` and `exiftool` are on `PATH` (`scripts/install-file-validators.sh`, "External validators"); otherwise skipped | `file-compat` |
 | `package-consumer` | `Tools/PackageConsumer` built for a generic iOS device, from its own folder, with plain imports of the package's six products (`docs/PACKAGE.md`; issue #202). No Simulator | `package-consumer` |
-| `example-app` | `Examples/ExampleCamera` built for a generic iOS device, then `scripts/check-brand.sh --products` on the built `ExampleCamera.app` (issue #206). No Simulator. The brand check fails until #380 (below, "Continuous integration") | `example-app` |
+| `example-app` | `Examples/ExampleCamera` built for a generic iOS device, then `scripts/check-brand.sh --products` on the built `ExampleCamera.app` (issue #206). No Simulator. | `example-app` |
 | `ui-build` | One `build-for-testing` of the app and its UI tests, and the launch screen checks of the built app | `ui-build` |
 | `ui-tests` | Every iPhone shard (`scripts/run-ui-test-shard.sh`) | `ui-tests 1/9` … `9/9`, `ui-tests` |
 | `ui-tests-ipad` | Every iPad shard, without any test the iPad jobs skip (read from `build.yml`; none now) | `ui-tests-ipad 1/7` … `7/7`, `ui-tests-ipad` |
@@ -3699,7 +3699,7 @@ runners at all ("Which changes run which jobs", below). Jobs:
 | `docs-run` | `scripts/check-docs.sh` |
 | `docs` | Passes when `docs-run` passed, or when the scope said the change doesn't need it; a required status check |
 | `package-consumer` | `Tools/PackageConsumer` built for a generic iOS device (`xcodebuild build -scheme PackageConsumer` in that folder), against the C2PA library from `c2pa-lib`: an outside project with plain imports of the six products, which fails to build when the stable tier loses something it uses (`docs/PACKAGE.md`; issue #202). No Simulator. Not a required check yet |
-| `example-app` | `Examples/ExampleCamera` built for a generic iOS device against the C2PA library from `c2pa-lib`, then `scripts/check-brand.sh --products` on the built `ExampleCamera.app`: no "Photivra" or "Nope Camera" in any file of the product (issue #206). No Simulator. Not a required check yet; its brand step fails until #380 (below) |
+| `example-app` | `Examples/ExampleCamera` built for a generic iOS device against the C2PA library from `c2pa-lib`, then `scripts/check-brand.sh --products` on the built `ExampleCamera.app`: no "Photivra" or "Nope Camera" in any file of the product (issue #206). No Simulator. Not a required check yet |
 
 `.github/workflows/repo-checks.yml` (`repo-checks`) runs the quick checks above on every pull
 request and push to `main`, whatever the scope.
@@ -3716,15 +3716,9 @@ step in the 1.2.0 release pull request (`docs/plans/1.2.0-developer-base.md`, se
 ruleset then lists them by these names. `scripts/test-workflows.sh` checks that no reporting job
 needs them until then.
 
-**The example app's brand step fails until #380.** `check-brand.sh --products` finds one file in
-the built app: `Frameworks/C2PAC.framework/Info.plist`, whose `CFBundleIdentifier` is
-`com.photivra.nope.C2PAC`. `scripts/build-c2pa-lib.sh` sets it, and the published library and the
-one `c2pa-lib` builds both carry it, so every app built on the package ships it. The check makes
-no exception for it: an exception would let the job pass while the product still names Photivra,
-which is what acceptance check 2 of the plan rules out, and it would keep passing if #380 slipped
-from the release. The check lists every file that names Photivra, so any other finding shows
-beside this one in the step's log. Issue #380 (with group C2, #315) gives the library a neutral identifier, a new
-release asset and checksum; the step passes from then on, with no change here.
+**The example app's brand step.** `check-brand.sh --products` makes no exception for the C2PA library,
+whose `CFBundleIdentifier` ships in every app built on the package. The step failed until the library got a
+neutral identifier (issue #380); it has passed since, on GitHub too (run 51633150179, 2026-12-24).
 
 Four steps added after the last `build` run on GitHub were run locally first, on 2026-11-22 on
 `int-1.0.0` with the final review's fixes: the Release build's `strings` check for Debug-only
@@ -3866,8 +3860,8 @@ of the app read the app's sources; those builds are now `release-checks`, beside
 | `ui-build-watch` | the watch app and its tests | 11 to 18 (the build step in runs 49959345634 and 49976211729) |
 | `ui-tests-watch 1/2`, `2/2` | the watch build and `App/NopeWatchUITests` | about 11 minutes of tests each (listed times) and setup |
 | `docs-run` | `Sources/`, `App/NopeUI`, the `.docc` catalogs, `docs/api/` | 9 (2026-12-24, since `check-docs.sh` leaves out inherited members; 36 to 45 before) |
-| `package-consumer` | the package, `Vendor/`, `Tools/PackageConsumer/` | not run on GitHub yet; 26 seconds on the Mac (2026-12-20, new derived data, Xcode 27.3) |
-| `example-app` | the package, `Vendor/`, `Examples/ExampleCamera/`, `scripts/check-brand.sh`, `scripts/third_party_notices.py` | not run on GitHub yet; 43 seconds for the build on the Mac (same day) |
+| `package-consumer` | the package, `Vendor/`, `Tools/PackageConsumer/` | 3 (run 51633150179); 26 seconds on the Mac (2026-12-20, new derived data, Xcode 27.3) |
+| `example-app` | the package, `Vendor/`, `Examples/ExampleCamera/`, `scripts/check-brand.sh`, `scripts/third_party_notices.py` | 4 (run 51633150179); 43 seconds for the build on the Mac (2026-12-20) |
 | `file-compat` | the fixtures from `unit-tests-run` | 1 to 2 |
 | reporting jobs | the results above | under 1 minute each |
 
