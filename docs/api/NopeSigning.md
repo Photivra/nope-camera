@@ -527,12 +527,12 @@ Creates the manifest for one file.
   - storedPictureStyleName: That style's name, when the person's switch puts it in the file
     (`PhotoFile.storedPictureStyleName`). Defaults to `nil`, no name.
 
-## `ContentCredentialsManifest/init(recording:generator:instanceID:)`
+## `ContentCredentialsManifest/init(recording:generator:instanceID:pictureStyle:)`
 
 internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
 
 ```swift
-init(recording plan: VideoPlan, generator: ClaimGenerator, instanceID: UUID)
+init(recording plan: VideoPlan, generator: ClaimGenerator, instanceID: UUID, pictureStyle: AppliedPictureStyle? = nil)
 ```
 
 Creates the manifest for one recording.
@@ -541,6 +541,7 @@ Creates the manifest for one recording.
   - plan: What was recorded.
   - generator: The app's name and version.
   - instanceID: A UUID made for this file alone.
+  - pictureStyle: The picture style applied to the recording, or `nil` for none (the default).
 
 ## `ContentCredentialsManifest/instanceID`
 
@@ -598,7 +599,8 @@ static let storedPictureStyleDescription: String
 ```
 
 The sentence that follows a DNG's description when the file holds a picture style as develop
-settings (issue #362). Its wording was approved by the maintainer on 2026-12-23. It isn't a
+settings (issue #362). The maintainer approved its wording on 2026-12-23, with "picture style"
+where it now says "LUT". It isn't a
 `c2pa.color_adjustments` action, because the RAW data isn't adjusted, and like
 ``pictureStyleDescription`` it never holds the style's name: with the person's switch on
 (PS8) the name goes in the action's `name` parameter, as a copy's does (the maintainer's
@@ -843,12 +845,12 @@ Signs one file.
   ``PhotoSigningError/signingFailed`` if the certificate, the claim signature or the
   C2PA library failed, for example because the bytes aren't a valid file of that kind.
 
-## `ContentCredentialsSigner/sign(_:to:plan:progress:)`
+## `ContentCredentialsSigner/sign(_:to:plan:pictureStyle:progress:)`
 
 public, declared in `Sources/NopeSigning/ContentCredentialsSigner+Recording.swift`
 
 ```swift
-func sign(_ movie: URL, to destination: URL, plan: VideoPlan, progress: @escaping @Sendable (Double) -> Void) async throws(RecordingSigningError)
+func sign(_ movie: URL, to destination: URL, plan: VideoPlan, pictureStyle: AppliedPictureStyle?, progress: @escaping @Sendable (Double) -> Void) async throws(RecordingSigningError)
 ```
 
 Writes a signed copy of a recording, with a key made for it alone.
@@ -861,6 +863,7 @@ as the recording plus its manifest. No other file is written.
   - destination: Where the copy goes. Nothing may be there yet, and what is there after an
     error isn't a signed file.
   - plan: What was recorded, which the manifest states.
+  - pictureStyle: The picture style applied to the recording, which the manifest states, or `nil`.
   - progress: Called with the part done, from 0 to 1, at most once per percent.
 - Throws: `RecordingSigningError.storageFull` when the copy doesn't fit, otherwise
   `RecordingSigningError.signingFailed`.

@@ -74,6 +74,7 @@ NopeCapture	MotionGravitySource	: SendableMetatype
 NopeCapture	MotionGravitySource	struct MotionGravitySource
 NopeCapture	MotionGravitySource/gravityUpdates()	func gravityUpdates() -> AsyncStream<GravityVector>
 NopeCapture	MotionGravitySource/init(updateInterval:)	init(updateInterval: Double)
+NopeCapture	MovieFrameRenderer	typealias MovieFrameRenderer = @Sendable (_ frame: CVPixelBuffer, _ target: CVPixelBuffer) throws -> Void
 NopeCapture	PhotoKitLibrary	: PhotoLibrary
 NopeCapture	PhotoKitLibrary	: Sendable
 NopeCapture	PhotoKitLibrary	: SendableMetatype
@@ -129,8 +130,8 @@ NopeCapture	SystemMovieRewriter	: MovieRewriting
 NopeCapture	SystemMovieRewriter	: Sendable
 NopeCapture	SystemMovieRewriter	: SendableMetatype
 NopeCapture	SystemMovieRewriter	struct SystemMovieRewriter
-NopeCapture	SystemMovieRewriter/init(brand:)	init(brand: NopeBrand)
-NopeCapture	SystemMovieRewriter/rewrite(_:to:as:)	func rewrite(_ source: URL, to target: URL, as rewrite: MovieRewrite) async throws(RecordingError)
+NopeCapture	SystemMovieRewriter/init(brand:makeRenderer:)	init(brand: NopeBrand, makeRenderer: (@Sendable (CopyLook) -> MovieFrameRenderer)? = nil)
+NopeCapture	SystemMovieRewriter/rewrite(_:to:as:progress:)	func rewrite(_ source: URL, to target: URL, as rewrite: MovieRewrite, progress: @escaping @Sendable (Double) -> Void) async throws(RecordingError)
 NopeCapture	SystemSaveSignposter	: SaveSignposting
 NopeCapture	SystemSaveSignposter	: Sendable
 NopeCapture	SystemSaveSignposter	: SendableMetatype
@@ -689,6 +690,7 @@ NopeCore	CameraModel	: Sendable
 NopeCore	CameraModel	@MainActor final class CameraModel
 NopeCore	CameraModel/actionCount	@MainActor var actionCount: Int { get set }
 NopeCore	CameraModel/activityCount	@MainActor var activityCount: Int { get set }
+NopeCore	CameraModel/appliedPictureStyle	@MainActor var appliedPictureStyle: PictureStyle? { get }
 NopeCore	CameraModel/astro	@MainActor let astro: AstroModel
 NopeCore	CameraModel/astroEstimate	@MainActor var astroEstimate: AstroEstimate? { get }
 NopeCore	CameraModel/beginShare(of:)	@MainActor func beginShare(of id: Int) -> (share: ShareCopy, effects: [ShareCopy.Effect])?
@@ -738,6 +740,7 @@ NopeCore	CameraModel/init(driveOptions:timingOptions:backend:saver:clock:deviceS
 NopeCore	CameraModel/intervalBlocker	@MainActor var intervalBlocker: IntervalBlocker? { get }
 NopeCore	CameraModel/intervalEstimate	@MainActor var intervalEstimate: IntervalEstimate? { get }
 NopeCore	CameraModel/isAssistiveTechnologyRunning	@MainActor var isAssistiveTechnologyRunning: Bool { get set }
+NopeCore	CameraModel/isBatteryLowWhileRecording	@MainActor var isBatteryLowWhileRecording: Bool { get }
 NopeCore	CameraModel/isBracketOn	@MainActor var isBracketOn: Bool { get }
 NopeCore	CameraModel/isBurstShutter	@MainActor var isBurstShutter: Bool { get }
 NopeCore	CameraModel/isCleanView	@MainActor var isCleanView: Bool { get set }
@@ -3666,15 +3669,16 @@ NopeCore	MovieRewrite	: Equatable
 NopeCore	MovieRewrite	: Sendable
 NopeCore	MovieRewrite	: SendableMetatype
 NopeCore	MovieRewrite	struct MovieRewrite
-NopeCore	MovieRewrite/init(keptKeys:items:timecode:selection:)	init(keptKeys: Set<String>, items: [MovieMetadataItem], timecode: MovieTimecode?, selection: MovieFrameSelection? = nil)
+NopeCore	MovieRewrite/init(keptKeys:items:timecode:selection:look:)	init(keptKeys: Set<String>, items: [MovieMetadataItem], timecode: MovieTimecode?, selection: MovieFrameSelection? = nil, look: CopyLook? = nil)
 NopeCore	MovieRewrite/items	let items: [MovieMetadataItem]
 NopeCore	MovieRewrite/keptKeys	let keptKeys: Set<String>
+NopeCore	MovieRewrite/look	let look: CopyLook?
 NopeCore	MovieRewrite/selection	let selection: MovieFrameSelection?
 NopeCore	MovieRewrite/timecode	let timecode: MovieTimecode?
 NopeCore	MovieRewriting	: Sendable
 NopeCore	MovieRewriting	: SendableMetatype
 NopeCore	MovieRewriting	protocol MovieRewriting : Sendable
-NopeCore	MovieRewriting/rewrite(_:to:as:)	func rewrite(_ source: URL, to target: URL, as rewrite: MovieRewrite) async throws(RecordingError)
+NopeCore	MovieRewriting/rewrite(_:to:as:progress:)	func rewrite(_ source: URL, to target: URL, as rewrite: MovieRewrite, progress: @escaping @Sendable (Double) -> Void) async throws(RecordingError)
 NopeCore	MovieTimecode	: Equatable
 NopeCore	MovieTimecode	: Sendable
 NopeCore	MovieTimecode	: SendableMetatype
@@ -4997,11 +5001,12 @@ NopeCore	RecordingSaveStep	: SendableMetatype
 NopeCore	RecordingSaveStep	enum RecordingSaveStep
 NopeCore	RecordingSaveStep/saving	case saving
 NopeCore	RecordingSaveStep/signing(_:)	case signing(Double)
+NopeCore	RecordingSaveStep/styling(_:)	case styling(Double)
 NopeCore	RecordingSaver	: RecordingSaving
 NopeCore	RecordingSaver	: Sendable
 NopeCore	RecordingSaver	: SendableMetatype
 NopeCore	RecordingSaver	struct RecordingSaver
-NopeCore	RecordingSaver/init(library:rewriter:signer:storage:pictures:)	init(library: any MovieLibrary, rewriter: (any MovieRewriting)?, signer: (any RecordingSigning)?, storage: (any ExternalStorage)? = nil, pictures: MoviePictures? = nil)
+NopeCore	RecordingSaver/init(library:rewriter:signer:storage:pictures:pictureStyleOptions:)	init(library: any MovieLibrary, rewriter: (any MovieRewriting)?, signer: (any RecordingSigning)?, storage: (any ExternalStorage)? = nil, pictures: MoviePictures? = nil, pictureStyleOptions: PictureStyleRenderingOptions? = nil)
 NopeCore	RecordingSaver/save(_:plan:end:settings:details:to:progress:)	func save(_ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan, to destination: RecordingDestination, progress: @escaping @Sendable (RecordingSaveStep) -> Void) async throws(RecordingError) -> SavedRecording
 NopeCore	RecordingSaving	: Sendable
 NopeCore	RecordingSaving	: SendableMetatype
@@ -5021,7 +5026,7 @@ NopeCore	RecordingSignature/signed	case signed
 NopeCore	RecordingSigning	: Sendable
 NopeCore	RecordingSigning	: SendableMetatype
 NopeCore	RecordingSigning	protocol RecordingSigning : Sendable
-NopeCore	RecordingSigning/sign(_:to:plan:progress:)	func sign(_ movie: URL, to destination: URL, plan: VideoPlan, progress: @escaping @Sendable (Double) -> Void) async throws(RecordingSigningError)
+NopeCore	RecordingSigning/sign(_:to:plan:pictureStyle:progress:)	func sign(_ movie: URL, to destination: URL, plan: VideoPlan, pictureStyle: AppliedPictureStyle?, progress: @escaping @Sendable (Double) -> Void) async throws(RecordingSigningError)
 NopeCore	RecordingSigningError	: CaseIterable
 NopeCore	RecordingSigningError	: Equatable
 NopeCore	RecordingSigningError	: Error
@@ -5044,6 +5049,15 @@ NopeCore	RecordingState/saved(_:)	case saved(SavedRecording)
 NopeCore	RecordingState/saving	case saving
 NopeCore	RecordingState/starting	case starting
 NopeCore	RecordingState/stopping	case stopping
+NopeCore	RecordingStyle	: Equatable
+NopeCore	RecordingStyle	: Sendable
+NopeCore	RecordingStyle	: SendableMetatype
+NopeCore	RecordingStyle	enum RecordingStyle
+NopeCore	RecordingStyle/applied(name:)	case applied(name: String)
+NopeCore	RecordingStyle/failed	case failed
+NopeCore	RecordingStyle/isMissing	var isMissing: Bool { get }
+NopeCore	RecordingStyle/noRoom	case noRoom
+NopeCore	RecordingStyle/off	case off
 NopeCore	RecordingTimeLeft	enum RecordingTimeLeft
 NopeCore	RecordingTimeLeft/seconds(freeBytes:reservedBytes:recordedBytes:bytesPerSecond:isSigned:)	static func seconds(freeBytes: Int64, reservedBytes: Int64, recordedBytes: Int64, bytesPerSecond: Double, isSigned: Bool) -> Double?
 NopeCore	RememberedDrive	: Equatable
@@ -5158,12 +5172,14 @@ NopeCore	SavedRecording/byteCount	let byteCount: Int64
 NopeCore	SavedRecording/contents	var contents: RecordingContents? { get }
 NopeCore	SavedRecording/duration	let duration: Double
 NopeCore	SavedRecording/end	let end: RecordingEnd
-NopeCore	SavedRecording/init(duration:byteCount:plan:end:signature:isMissingTimecode:isUnevenlySpaced:place:contents:)	init(duration: Double, byteCount: Int64, plan: VideoPlan, end: RecordingEnd, signature: RecordingSignature, isMissingTimecode: Bool = false, isUnevenlySpaced: Bool = false, place: SavedRecordingPlace = .photos, contents: RecordingContents? = nil)
+NopeCore	SavedRecording/init(duration:byteCount:plan:end:signature:isMissingTimecode:isUnevenlySpaced:style:unmodified:place:contents:)	init(duration: Double, byteCount: Int64, plan: VideoPlan, end: RecordingEnd, signature: RecordingSignature, isMissingTimecode: Bool = false, isUnevenlySpaced: Bool = false, style: RecordingStyle = .off, unmodified: UnmodifiedRecording = .off, place: SavedRecordingPlace = .photos, contents: RecordingContents? = nil)
 NopeCore	SavedRecording/isMissingTimecode	let isMissingTimecode: Bool
 NopeCore	SavedRecording/isUnevenlySpaced	let isUnevenlySpaced: Bool
 NopeCore	SavedRecording/place	let place: SavedRecordingPlace
 NopeCore	SavedRecording/plan	let plan: VideoPlan
 NopeCore	SavedRecording/signature	let signature: RecordingSignature
+NopeCore	SavedRecording/style	let style: RecordingStyle
+NopeCore	SavedRecording/unmodified	let unmodified: UnmodifiedRecording
 NopeCore	SavedRecordingPlace	: Equatable
 NopeCore	SavedRecordingPlace	: Sendable
 NopeCore	SavedRecordingPlace	: SendableMetatype
@@ -5920,6 +5936,13 @@ NopeCore	TorchStatus/off	case off
 NopeCore	TorchStatus/on(level:)	case on(level: Double)
 NopeCore	TorchStatus/pending	case pending
 NopeCore	TorchStatus/unavailable	case unavailable
+NopeCore	UnmodifiedRecording	: Equatable
+NopeCore	UnmodifiedRecording	: Sendable
+NopeCore	UnmodifiedRecording	: SendableMetatype
+NopeCore	UnmodifiedRecording	enum UnmodifiedRecording
+NopeCore	UnmodifiedRecording/failed	case failed
+NopeCore	UnmodifiedRecording/off	case off
+NopeCore	UnmodifiedRecording/saved(_:)	case saved(RecordingSignature)
 NopeCore	UserDefaultsSettingsStore	: Sendable
 NopeCore	UserDefaultsSettingsStore	: SendableMetatype
 NopeCore	UserDefaultsSettingsStore	: SettingsStoring
@@ -6090,6 +6113,7 @@ NopeCore	VideoIntent/findMicrophones	case findMicrophones
 NopeCore	VideoIntent/setMode(_:)	case setMode(CameraMode)
 NopeCore	VideoIntent/setOffer(_:)	case setOffer(CameraModeOffer)
 NopeCore	VideoIntent/setSettings(_:)	case setSettings(VideoSettings)
+NopeCore	VideoIntent/setStartDelay(_:)	case setStartDelay(SelfTimerDelay?)
 NopeCore	VideoIntent/startRecording	case startRecording
 NopeCore	VideoIntent/stopRecording	case stopRecording
 NopeCore	VideoModel	: Copyable
@@ -6118,6 +6142,7 @@ NopeCore	VideoModel/saveStep	@MainActor var saveStep: RecordingSaveStep { get se
 NopeCore	VideoModel/saver	@MainActor var saver: (any RecordingSaving)?
 NopeCore	VideoModel/settings	@MainActor var settings: VideoSettings { get set }
 NopeCore	VideoModel/sound	@MainActor let sound: SoundModel
+NopeCore	VideoModel/startDelay	@MainActor var startDelay: SelfTimerDelay? { get set }
 NopeCore	VideoModel/state	@MainActor var state: RecordingState { get set }
 NopeCore	VideoModel/storage	@MainActor var storage: (any ExternalStorage)? { get set }
 NopeCore	VideoOptions	: Equatable
@@ -6271,6 +6296,7 @@ NopeCore	VideoSettings/neutral	static let neutral: VideoSettings
 NopeCore	VideoSettings/nextClipName	var nextClipName: String { get }
 NopeCore	VideoSettings/offeredTimecodeSources	static let offeredTimecodeSources: [TimecodeSource]
 NopeCore	VideoSettings/photoWhileRecording	var photoWhileRecording: VideoSettings.PhotoWhileRecording
+NopeCore	VideoSettings/recordsInThemeColor	var recordsInThemeColor: Bool
 NopeCore	VideoSettings/recordsSound	var recordsSound: Bool
 NopeCore	VideoSettings/resolution	var resolution: VideoResolution?
 NopeCore	VideoSettings/setClipScene(_:)	mutating func setClipScene(_ scene: String)
@@ -6782,6 +6808,11 @@ NopeDevelop	ImageIOThumbnailer	: SendableMetatype
 NopeDevelop	ImageIOThumbnailer	struct ImageIOThumbnailer
 NopeDevelop	ImageIOThumbnailer/init(maximumPixelSize:)	init(maximumPixelSize: Int)
 NopeDevelop	ImageIOThumbnailer/thumbnail(of:)	func thumbnail(of file: PhotoFile) -> PhotoThumbnail?
+NopeDevelop	MovieLookRenderer	: Sendable
+NopeDevelop	MovieLookRenderer	: SendableMetatype
+NopeDevelop	MovieLookRenderer	final class MovieLookRenderer
+NopeDevelop	MovieLookRenderer/init(look:)	init(look: CopyLook)
+NopeDevelop	MovieLookRenderer/render(_:into:)	func render(_ frame: CVPixelBuffer, into target: CVPixelBuffer) throws
 NopeDevelop	RAWDeveloper	: Copyable
 NopeDevelop	RAWDeveloper	: DNGLookWriting
 NopeDevelop	RAWDeveloper	: DNGPreviewing
@@ -6813,7 +6844,7 @@ NopeSigning	ContentCredentialsSigner	: SendableMetatype
 NopeSigning	ContentCredentialsSigner	struct ContentCredentialsSigner
 NopeSigning	ContentCredentialsSigner/init(keyProvider:generator:certificateName:)	init(keyProvider: any SigningKeyProvider, generator: ClaimGenerator, certificateName: String)
 NopeSigning	ContentCredentialsSigner/sign(_:)	func sign(_ file: PhotoFile) async throws(PhotoSigningError) -> PhotoFile
-NopeSigning	ContentCredentialsSigner/sign(_:to:plan:progress:)	func sign(_ movie: URL, to destination: URL, plan: VideoPlan, progress: @escaping @Sendable (Double) -> Void) async throws(RecordingSigningError)
+NopeSigning	ContentCredentialsSigner/sign(_:to:plan:pictureStyle:progress:)	func sign(_ movie: URL, to destination: URL, plan: VideoPlan, pictureStyle: AppliedPictureStyle?, progress: @escaping @Sendable (Double) -> Void) async throws(RecordingSigningError)
 NopeSigning	PerPhotoSigningKey	: Sendable
 NopeSigning	PerPhotoSigningKey	: SendableMetatype
 NopeSigning	PerPhotoSigningKey	protocol PerPhotoSigningKey : Sendable

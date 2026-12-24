@@ -4086,6 +4086,143 @@ let updateInterval: Double
 The time between two readings, in seconds: the app's (decision 211, item A19). The
 package has no default.
 
+## `MovieFrameRenderer`
+
+public, declared in `Sources/NopeCapture/SystemMovieRewriter.swift`
+
+```swift
+typealias MovieFrameRenderer = @Sendable (_ frame: CVPixelBuffer, _ target: CVPixelBuffer) throws -> Void
+```
+
+Applies a look to one frame: reads the first buffer and fills the second, of the same size.
+
+Stability: stable since 1.3.
+
+`NopeDevelop`'s `MovieLookRenderer` makes one; this module draws nothing itself.
+
+## `MovieFrameStyler`
+
+internal, declared in `Sources/NopeCapture/MovieFrameStyler.swift`
+
+```swift
+final class MovieFrameStyler
+```
+
+Makes a movie's frames again through a look: each decoded frame is drawn into a new buffer, which
+the movie writer encodes (group VP of docs/plans/1.3.0.md).
+
+Not `Sendable`: one copy uses it, from one queue at a time, and reads ``error`` afterwards.
+
+## `MovieFrameStyler/color(of:)`
+
+internal, declared in `Sources/NopeCapture/MovieFrameStyler.swift`
+
+```swift
+static func color(of format: CMFormatDescription) -> [String : String]?
+```
+
+The color a picture format names.
+
+- Parameter format: The format.
+- Returns: The primaries, transfer function and matrix, or `nil` unless it names all three, as
+  the writer needs them.
+
+## `MovieFrameStyler/decodedSettings`
+
+internal, declared in `Sources/NopeCapture/MovieFrameStyler.swift`
+
+```swift
+static let decodedSettings: [String : any Sendable]
+```
+
+How frames are decoded: 10 bits a channel, so an 8-bit recording loses nothing and a 10-bit
+one keeps its bits.
+
+## `MovieFrameStyler/encodedSettings(_:bitRate:)`
+
+internal, declared in `Sources/NopeCapture/MovieFrameStyler.swift`
+
+```swift
+static func encodedSettings(_ format: CMFormatDescription, bitRate: Float) -> [String : Any]
+```
+
+How drawn frames are encoded: HEVC with 10 bits, at the recording's size, color and data rate.
+
+The camera chose the data rate for this picture, so the copy gets no less.
+
+- Parameters:
+  - format: The recording's picture format.
+  - bitRate: Its data rate, in bits per second; 0 when unknown, which leaves it to the encoder.
+- Returns: The writer's settings.
+
+## `MovieFrameStyler/error`
+
+internal, declared in `Sources/NopeCapture/MovieFrameStyler.swift`
+
+```swift
+var error: (any Error)? { get }
+```
+
+Why a frame couldn't be made, or `nil`.
+
+## `MovieFrameStyler/hevcMain10`
+
+internal, declared in `Sources/NopeCapture/MovieFrameStyler.swift`
+
+```swift
+static let hevcMain10: String
+```
+
+The profile of 10-bit HEVC: the value of Video Toolbox's
+`kVTProfileLevel_HEVC_Main10_AutoLevel`, written out because this module doesn't link Video
+Toolbox (scripts/check-architecture.sh). A test compares the two.
+<https://developer.apple.com/documentation/videotoolbox/kvtprofilelevel_hevc_main10_autolevel>
+
+## `MovieFrameStyler/init(render:duration:progress:next:didFail:)`
+
+internal, declared in `Sources/NopeCapture/MovieFrameStyler.swift`
+
+```swift
+init(render: @escaping MovieFrameRenderer, duration: Double, progress: @escaping @Sendable (Double) -> Void, next: @escaping () -> CMSampleBuffer?, didFail: @escaping () -> Void)
+```
+
+Creates a styler.
+
+- Parameters:
+  - render: Draws a frame through the look.
+  - duration: How long the recording is, in seconds; the progress is counted against it.
+  - progress: Called with the part done, from 0 to 1.
+  - next: Gives the next decoded sample, or `nil` after the last.
+  - didFail: Called once when a frame can't be made.
+
+## `MovieFrameStyler/next()`
+
+internal, declared in `Sources/NopeCapture/MovieFrameStyler.swift`
+
+```swift
+func next() -> CMSampleBuffer?
+```
+
+The next frame, drawn, at its own time.
+
+- Returns: `nil` after the last frame, or when one couldn't be made: ``error`` then says why.
+
+## `MovieFrameStyler/required(_:_:)`
+
+internal, declared in `Sources/NopeCapture/MovieFrameStyler.swift`
+
+```swift
+static func required<Made>(_ made: Made?, _ status: OSStatus) throws -> Made
+```
+
+What a system call made.
+
+- Parameters:
+  - made: What it made, or `nil` when it failed.
+  - status: The call's result.
+- Returns: What it made.
+- Throws: The result as an error, when nothing was made.
+
 ## `MovieMetadataMapping`
 
 internal, declared in `Sources/NopeCapture/MovieMetadataMapping.swift`
@@ -8360,8 +8497,9 @@ struct SystemMovieRewriter
 ```
 
 Copies a recording into a new file with the system's movie writer: the same picture and sound
-samples, never decoded or encoded again, with only the metadata its plan allows, and its
-timecode.
+samples, with only the metadata its plan allows, and its timecode. Nothing is decoded or encoded
+again, except the picture of a copy with a look (`MovieRewrite.look`), which is decoded, drawn
+through it and encoded in HEVC.
 
 Stability: stable since 1.3.
 
@@ -8397,18 +8535,20 @@ case refused
 
 AVFoundation refused a part of it without an error of its own.
 
-## `SystemMovieRewriter/init(brand:)`
+## `SystemMovieRewriter/init(brand:makeRenderer:)`
 
 public, declared in `Sources/NopeCapture/SystemMovieRewriter.swift`
 
 ```swift
-init(brand: NopeBrand)
+init(brand: NopeBrand, makeRenderer: (@Sendable (CopyLook) -> MovieFrameRenderer)? = nil)
 ```
 
 Creates the rewriter.
 
-- Parameter brand: The app's brand; its `NopeBrand.logSubsystem` is the subsystem of the
-  failure log.
+- Parameters:
+  - brand: The app's brand; its `NopeBrand.logSubsystem` is the subsystem of the failure log.
+  - makeRenderer: Makes the renderer of a look, or `nil`, the default, in an app that applies
+    none: a copy with a look then fails.
 
 ## `SystemMovieRewriter/recordingError(for:)`
 
@@ -8438,20 +8578,24 @@ Stops the copy when AVFoundation refused a part of it.
   - error: AVFoundation's own error, when it has one.
 - Throws: The error, or ``Failure/refused``.
 
-## `SystemMovieRewriter/rewrite(_:to:as:)`
+## `SystemMovieRewriter/rewrite(_:to:as:progress:)`
 
 public, declared in `Sources/NopeCapture/SystemMovieRewriter.swift`
 
 ```swift
-func rewrite(_ source: URL, to target: URL, as rewrite: MovieRewrite) async throws(RecordingError)
+func rewrite(_ source: URL, to target: URL, as rewrite: MovieRewrite, progress: @escaping @Sendable (Double) -> Void) async throws(RecordingError)
 ```
 
 Copies a recording into a new file.
+
+A copy with a look uses the GPU and the video encoder, which iOS stops while the app is in the
+background: it then fails, and the recording is as it was.
 
 - Parameters:
   - source: The recording, which is only read.
   - target: Where the new file is written. No file is there yet.
   - rewrite: What the new file holds.
+  - progress: Called with the part of the picture done, while a look is applied.
 - Throws: `RecordingError.storageFull` when there is no room for the copy, or
   `RecordingError.saveFailed`. The caller deletes what is left at `target` then.
 

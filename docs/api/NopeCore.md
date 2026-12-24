@@ -5085,6 +5085,20 @@ Counts the person's actions (``CameraIntent/isActivity``) and the photos saved, 
 they were taken. An interface watches it to tell ``SeriesScreenKeeper/noteActivity()``,
 so Keep Screen On counts from the latest one (issue #97). Only its changes matter.
 
+## `CameraModel/appliedPictureStyle`
+
+public, declared in `Sources/NopeCore/CameraModel+Video.swift`
+
+```swift
+@MainActor var appliedPictureStyle: PictureStyle? { get }
+```
+
+The picture style the viewfinder shows and the next photo or recording is saved with, or `nil`
+for none. While a recording is in progress it is the recording's own, whatever is chosen since.
+
+In Video only a format that takes styles has one (``VideoFormat/takesPictureStyles``): Log and
+RAW video never do (decision V9).
+
 ## `CameraModel/applyCameraSetup(_:manualControlsOn:)`
 
 public (SPI, not promised), declared in `Sources/NopeCore/CameraSetup.swift`
@@ -6638,6 +6652,19 @@ Whether VoiceOver or Switch Control is running, as the interface last said
 (``CameraIntent/setAssistiveTechnologyRunning(_:)``). While it is `true` the camera never
 pauses for being idle (plan 1.1.0, decision 73).
 
+## `CameraModel/isBatteryLowWhileRecording`
+
+public, declared in `Sources/NopeCore/CameraModel+Video.swift`
+
+```swift
+@MainActor var isBatteryLowWhileRecording: Bool { get }
+```
+
+Whether a recording is in progress while the battery is at or below the app's
+``TimingOptions/seriesStopBatteryLevel`` and not charging (decision V37): an interface tells the
+person to stop soon, so that the recording is saved before the device turns off. Nothing stops
+the recording by itself, and no battery level is stored.
+
 ## `CameraModel/isBracketOn`
 
 public, declared in `Sources/NopeCore/CameraModel+Bracket.swift`
@@ -7625,8 +7652,9 @@ internal, declared in `Sources/NopeCore/CameraModel+Video.swift`
 @MainActor func pressRecord() async
 ```
 
-Handles the record button, and every other shutter, in Video: it cancels a countdown the
-watch or an assistant started, stops the recording in progress, or starts one.
+Handles the record button, and every other shutter, in Video: it cancels a countdown, whoever
+started it, stops the recording in progress, or starts one, after the self-timer when one is
+set (``VideoModel/startDelay``).
 
 ## `CameraModel/pressShutter()`
 
@@ -41200,6 +41228,28 @@ let rewriter: (any MovieRewriting)?
 
 Makes the copy, or `nil` when the app has no way to.
 
+## `MoviePreparer/styled(_:look:plan:selection:files:progress:)`
+
+internal, declared in `Sources/NopeCore/MoviePreparer.swift`
+
+```swift
+func styled(_ url: URL, look: CopyLook, plan: MovieMetadataPlan, selection: MovieFrameSelection?, files: RecordingFiles, progress: @escaping @Sendable (Double) -> Void) async throws(RecordingError) -> Prepared
+```
+
+Makes a copy with a look, holding only what the plan allows, and checks it. The recording is
+left as it is, whatever happens.
+
+- Parameters:
+  - url: The recording.
+  - look: The look.
+  - plan: The recording's metadata plan.
+  - selection: The frames to keep, or `nil` for all.
+  - files: Where the copy goes.
+  - progress: Called with the part done, from 0 to 1.
+- Returns: The copy, with every frame and the timecode it should have.
+- Throws: ``RecordingError/storageFull`` for lack of room, or ``RecordingError/saveFailed``.
+  No copy is left then.
+
 ## `MovieReader`
 
 internal, declared in `Sources/NopeCore/MovieReader.swift`
@@ -41350,16 +41400,16 @@ struct MovieRewrite
 ```
 
 How to make a recording's file again: the same samples in a new file that holds only what the
-plan allows.
+plan allows, or with a look, the picture made again through it.
 
 Stability: stable since 1.3.
 
-## `MovieRewrite/init(_:selection:)`
+## `MovieRewrite/init(_:selection:look:)`
 
 internal, declared in `Sources/NopeCore/MoviePreparer.swift`
 
 ```swift
-init(_ plan: MovieMetadataPlan, selection: MovieFrameSelection? = nil)
+init(_ plan: MovieMetadataPlan, selection: MovieFrameSelection? = nil, look: CopyLook? = nil)
 ```
 
 Creates the instructions of a plan.
@@ -41367,13 +41417,14 @@ Creates the instructions of a plan.
 - Parameters:
   - plan: The recording's metadata plan.
   - selection: The frames to keep, or `nil` for all.
+  - look: The look to apply, or `nil` for none.
 
-## `MovieRewrite/init(keptKeys:items:timecode:selection:)`
+## `MovieRewrite/init(keptKeys:items:timecode:selection:look:)`
 
 public, declared in `Sources/NopeCore/MoviePreparer.swift`
 
 ```swift
-init(keptKeys: Set<String>, items: [MovieMetadataItem], timecode: MovieTimecode?, selection: MovieFrameSelection? = nil)
+init(keptKeys: Set<String>, items: [MovieMetadataItem], timecode: MovieTimecode?, selection: MovieFrameSelection? = nil, look: CopyLook? = nil)
 ```
 
 Creates instructions.
@@ -41383,6 +41434,7 @@ Creates instructions.
   - items: See ``items``.
   - timecode: See ``timecode``.
   - selection: See ``selection``.
+  - look: See ``look``.
 
 ## `MovieRewrite/items`
 
@@ -41404,6 +41456,17 @@ let keptKeys: Set<String>
 
 The keys of the metadata items to keep from the recording, in QuickTime's `mdta` namespace;
 every other item, and every track that is neither picture nor sound, is left out.
+
+## `MovieRewrite/look`
+
+public, declared in `Sources/NopeCore/MoviePreparer.swift`
+
+```swift
+let look: CopyLook?
+```
+
+The look to apply to every frame, or `nil` to keep the picture's samples as they are. With a
+look the picture is decoded and encoded again; the sound never is.
 
 ## `MovieRewrite/selection`
 
@@ -41436,17 +41499,18 @@ Conforms to: `Sendable`, `SendableMetatype`.
 protocol MovieRewriting : Sendable
 ```
 
-Copies a recording into a new file without re-encoding it, through the system's own movie
-writer (AGENTS.md: "remove metadata through system APIs, never by editing bytes").
+Copies a recording into a new file through the system's own movie writer (AGENTS.md: "remove
+metadata through system APIs, never by editing bytes"), without encoding it again unless it gets
+a look (``MovieRewrite/look``).
 
 Stability: stable since 1.3.
 
-## `MovieRewriting/rewrite(_:to:as:)`
+## `MovieRewriting/rewrite(_:to:as:progress:)`
 
 public, declared in `Sources/NopeCore/MoviePreparer.swift`
 
 ```swift
-func rewrite(_ source: URL, to target: URL, as rewrite: MovieRewrite) async throws(RecordingError)
+func rewrite(_ source: URL, to target: URL, as rewrite: MovieRewrite, progress: @escaping @Sendable (Double) -> Void) async throws(RecordingError)
 ```
 
 Writes the new file.
@@ -41455,6 +41519,8 @@ Writes the new file.
   - source: The recording, which is left as it is.
   - target: Where the new file goes. No file is there yet; the caller deletes or moves it.
   - rewrite: What the new file holds.
+  - progress: Called with the part done, from 0 to 1, rising, at most once per percent. Only a
+    copy with a look calls it.
 - Throws: ``RecordingError/storageFull`` or ``RecordingError/saveFailed``; no new file is
   left then.
 
@@ -52577,6 +52643,17 @@ writes them one at a time instead (``eachFile(of:_:)``).
 - Parameter library: The person's styles.
 - Returns: The files, in library order, with the settings file last.
 
+## `PictureStyleBackup/formerSettingsFileName`
+
+internal, declared in `Sources/NopeCore/PictureStyleBackup.swift`
+
+```swift
+static let formerSettingsFileName: String
+```
+
+The name the settings file had in 1.2.0, when the app called LUTs picture styles. A backup
+made then is still read (``isSettingsFile(_:)``).
+
 ## `PictureStyleBackup/isSettingsFile(_:)`
 
 public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
@@ -52585,7 +52662,8 @@ public, declared in `Sources/NopeCore/PictureStyleBackup.swift`
 static func isSettingsFile(_ fileName: String) -> Bool
 ```
 
-Whether a picked file is the settings file, by its name without regard to case.
+Whether a picked file is the settings file, by its name without regard to case. The name
+that 1.2.0 wrote counts too.
 
 - Parameter fileName: The file's name.
 - Returns: Whether it is the settings file.
@@ -56599,6 +56677,16 @@ case signing(Double)
 
 Signing it: the part done, from 0 to 1.
 
+## `RecordingSaveStep/styling(_:)`
+
+public, declared in `Sources/NopeCore/RecordingSigning.swift`
+
+```swift
+case styling(Double)
+```
+
+Applying the picture style, which makes every frame again: the part done, from 0 to 1.
+
 ## `RecordingSaver`
 
 public, declared in `Sources/NopeCore/RecordingSaver.swift`
@@ -56609,8 +56697,8 @@ Conforms to: `RecordingSaving`, `Sendable`, `SendableMetatype`.
 struct RecordingSaver
 ```
 
-Makes each recording hold only what the person's details allow, signs it when signing is on, and
-adds it to Photos, or keeps it on the external drive it was recorded to.
+Makes each recording hold only what the person's details allow, applies their picture style, signs
+it when signing is on, and adds it to Photos, or keeps it on the external drive it was recorded to.
 
 Stability: stable since 1.3.
 
@@ -56634,12 +56722,12 @@ model.video.saver = RecordingSaver(
     library: PhotoKitMovieLibrary(brand: .app), rewriter: SystemMovieRewriter(brand: .app), signer: signer)
 ```
 
-## `RecordingSaver/init(library:rewriter:signer:storage:pictures:)`
+## `RecordingSaver/init(library:rewriter:signer:storage:pictures:pictureStyleOptions:)`
 
 public, declared in `Sources/NopeCore/RecordingSaver.swift`
 
 ```swift
-init(library: any MovieLibrary, rewriter: (any MovieRewriting)?, signer: (any RecordingSigning)?, storage: (any ExternalStorage)? = nil, pictures: MoviePictures? = nil)
+init(library: any MovieLibrary, rewriter: (any MovieRewriting)?, signer: (any RecordingSigning)?, storage: (any ExternalStorage)? = nil, pictures: MoviePictures? = nil, pictureStyleOptions: PictureStyleRenderingOptions? = nil)
 ```
 
 Creates a saver.
@@ -56652,6 +56740,8 @@ Creates a saver.
     and says so.
   - storage: The external drives, the same as ``VideoModel/storage``, or `nil`.
   - pictures: Makes the first frame's pictures, or `nil`, the default, for none.
+  - pictureStyleOptions: How picture styles are applied, the same as the photo saver's, or
+    `nil`, the default, in an app without styles. The rewriter applies them.
 
 ## `RecordingSaver/isSignedCopy(_:of:)`
 
@@ -56677,14 +56767,19 @@ public, declared in `Sources/NopeCore/RecordingSaver.swift`
 func save(_ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan, to destination: RecordingDestination, progress: @escaping @Sendable (RecordingSaveStep) -> Void) async throws(RecordingError) -> SavedRecording
 ```
 
-Prepares a recording, signs it if signing was on, adds it to Photos or names it on its drive,
-and deletes what is left of its files.
+Prepares a recording, applies its picture style, signs it if signing was on, adds it to Photos
+or names it on its drive, and deletes what is left of its files.
+
+The style is applied to a copy, once the recording has ended (docs/plans/1.3.0.md, VS8). A
+recording is never lost for its style: when the copy can't be made, for example because the app
+left the foreground or there is no room, the recording is saved unmodified and says so.
 
 - Parameters:
   - movie: The recording.
   - plan: What was recorded.
   - end: Why it ended.
-  - settings: The person's signing and naming choices when the recording started.
+  - settings: The person's signing and naming choices when the recording started, with its
+    picture style and whether the unmodified recording is saved too.
   - details: What the file may hold: its codec is the only one it may use.
   - destination: Where to keep it.
   - progress: Called when the step changes.
@@ -56703,7 +56798,7 @@ Conforms to: `Sendable`, `SendableMetatype`.
 protocol RecordingSaving : Sendable
 ```
 
-Checks, signs and saves a finished recording.
+Checks, styles, signs and saves a finished recording.
 
 Stability: stable since 1.3.
 
@@ -56721,7 +56816,9 @@ Saves a recording, and leaves no file of the app's own behind, whether or not it
   - movie: The recording.
   - plan: What was recorded.
   - end: Why it ended.
-  - settings: The person's signing and naming choices when the recording started.
+  - settings: The person's signing and naming choices when the recording started, with the
+    picture style it takes (``SaveSettings/pictureStyle``, `nil` for none) and Video's own
+    Also Save Unmodified (``SaveSettings/alsoSaveUnmodified``).
   - details: What the file may say about the recording: nothing else is saved.
   - destination: Where to keep it. A recording on a drive stays there.
   - progress: Called when the step changes; it starts as ``RecordingSaveStep/saving``.
@@ -56813,12 +56910,12 @@ Stability: stable since 1.3.
 file; ``RecordingSaver`` calls it when ``MetadataSettings/signsPhotos`` is on, then checks the
 signed file before it is saved.
 
-## `RecordingSigning/sign(_:to:plan:progress:)`
+## `RecordingSigning/sign(_:to:plan:pictureStyle:progress:)`
 
 public, declared in `Sources/NopeCore/RecordingSigning.swift`
 
 ```swift
-func sign(_ movie: URL, to destination: URL, plan: VideoPlan, progress: @escaping @Sendable (Double) -> Void) async throws(RecordingSigningError)
+func sign(_ movie: URL, to destination: URL, plan: VideoPlan, pictureStyle: AppliedPictureStyle?, progress: @escaping @Sendable (Double) -> Void) async throws(RecordingSigningError)
 ```
 
 Writes a signed copy of a recording.
@@ -56831,6 +56928,8 @@ actor.
   - destination: Where the signed copy goes. No file is there yet; the caller deletes
     whatever is there afterwards, also when this throws.
   - plan: What was recorded, which the manifest states.
+  - pictureStyle: The picture style applied to the recording, which the manifest states too, or
+    `nil` for none. Its name is there only while the person's switch allows it.
   - progress: Called with the part done, from 0 to 1, rising, at most once per percent.
 - Throws: Why there is no signed copy.
 
@@ -56978,6 +57077,73 @@ case stopping
 ```
 
 The camera was asked to stop and is finishing the file.
+
+## `RecordingStyle`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum RecordingStyle
+```
+
+Whether a recording has the picture style the person chose (decisions V10 and V11).
+
+Stability: stable since 1.3.
+
+## `RecordingStyle/applied(name:)`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+case applied(name: String)
+```
+
+Applied. The name is for the screen only: it is in the file's signature only while the
+person's switch allows it (``MetadataSettings/namesPictureStyle``).
+
+## `RecordingStyle/failed`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+case failed
+```
+
+It couldn't be applied: the recording was saved unmodified, and the interface says so
+(AGENTS.md, "Honesty").
+
+## `RecordingStyle/isMissing`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+var isMissing: Bool { get }
+```
+
+Whether a style was chosen and the recording doesn't have it, which an interface always states.
+
+## `RecordingStyle/noRoom`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+case noRoom
+```
+
+There was no room for the styled copy: the recording was saved unmodified, and the interface
+says so and that freeing up space helps.
+
+## `RecordingStyle/off`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+case off
+```
+
+None was chosen, or the format takes none (``VideoFormat/takesPictureStyles``).
 
 ## `RecordingTimeLeft`
 
@@ -57926,7 +58092,7 @@ var showsPictureStyleName: Bool { get set }
 ```
 
 Whether the camera shows the active picture style's name beside the photo format (Show
-Style Name, issue #362). On by default. It changes no file: it rides with the picture
+LUT Name, issue #362). On by default. It changes no file: it rides with the picture
 style settings so that presets keep it with them.
 
 ## `SaveSettings/showsPictureStyleSwipeHint`
@@ -57964,8 +58130,8 @@ public, declared in `Sources/NopeCore/SaveSettings.swift`
 var storesPictureStyleInRAW: Bool { get set }
 ```
 
-Whether a RAW file holds the picture style in use as develop settings (Picture Style in RAW
-Files, issue #362), in an app whose saver can write them (``PhotoSaver/canStoreStyleInRAW``).
+Whether a RAW file holds the picture style in use as develop settings (LUT in
+RAW Files, issue #362), in an app whose saver can write them (``PhotoSaver/canStoreStyleInRAW``).
 
 Off by default, the private choice (the maintainer's decision of 2026-12-23): the same style
 is stored as the same bytes in every RAW, so it can link those photos to each other. Off, a
@@ -58459,12 +58625,12 @@ let end: RecordingEnd
 
 Why it ended.
 
-## `SavedRecording/init(duration:byteCount:plan:end:signature:isMissingTimecode:isUnevenlySpaced:place:contents:)`
+## `SavedRecording/init(duration:byteCount:plan:end:signature:isMissingTimecode:isUnevenlySpaced:style:unmodified:place:contents:)`
 
 public, declared in `Sources/NopeCore/Recording.swift`
 
 ```swift
-init(duration: Double, byteCount: Int64, plan: VideoPlan, end: RecordingEnd, signature: RecordingSignature, isMissingTimecode: Bool = false, isUnevenlySpaced: Bool = false, place: SavedRecordingPlace = .photos, contents: RecordingContents? = nil)
+init(duration: Double, byteCount: Int64, plan: VideoPlan, end: RecordingEnd, signature: RecordingSignature, isMissingTimecode: Bool = false, isUnevenlySpaced: Bool = false, style: RecordingStyle = .off, unmodified: UnmodifiedRecording = .off, place: SavedRecordingPlace = .photos, contents: RecordingContents? = nil)
 ```
 
 Describes a saved recording.
@@ -58478,6 +58644,9 @@ Describes a saved recording.
   - isMissingTimecode: Whether the timecode couldn't be added. Defaults to `false`.
   - isUnevenlySpaced: Whether a time-lapse couldn't be made evenly spaced. Defaults to
     `false`.
+  - style: Whether it has a picture style. Defaults to ``RecordingStyle/off``.
+  - unmodified: What became of the unmodified recording. Defaults to
+    ``UnmodifiedRecording/off``.
   - place: Where it was saved. Defaults to Photos.
   - contents: Its first frame and what's in the file. Defaults to `nil`.
 
@@ -58533,6 +58702,27 @@ let signature: RecordingSignature
 ```
 
 Whether signing was on, and how it went.
+
+## `SavedRecording/style`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+let style: RecordingStyle
+```
+
+Whether it has the picture style the person chose. An interface says when it was to have one
+and doesn't (``RecordingStyle/isMissing``).
+
+## `SavedRecording/unmodified`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+let unmodified: UnmodifiedRecording
+```
+
+What became of the unmodified recording of Also Save Unmodified (decision V11).
 
 ## `SavedRecording/with(_:)`
 
@@ -67760,6 +67950,51 @@ The person asked for the light, but the system didn't allow it or turned it off,
 example because the device is too hot. The light is off. An interface says so until the
 person turns the light off or tries again.
 
+## `UnmodifiedRecording`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum UnmodifiedRecording
+```
+
+What became of the unmodified recording that Also Save Unmodified keeps beside the styled one, as
+a second file (decision V11).
+
+Stability: stable since 1.3.
+
+## `UnmodifiedRecording/failed`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+case failed
+```
+
+It couldn't be saved; the styled one is. The interface says so.
+
+## `UnmodifiedRecording/off`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+case off
+```
+
+There is no second file: the setting is off, or the recording itself is the unmodified one.
+
+## `UnmodifiedRecording/saved(_:)`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+case saved(RecordingSignature)
+```
+
+Saved, in the same place as the styled one, signed or not.
+
 ## `UserDefaultsSettingsStore`
 
 public, declared in `Sources/NopeCore/SettingsStore.swift`
@@ -69083,6 +69318,17 @@ Use the person's video settings (``NopeSettings/video``). Send it when the camer
 appears and whenever they change. A change that needs another camera configuration is
 applied at once, or when the recording in progress has ended.
 
+## `VideoIntent/setStartDelay(_:)`
+
+public, declared in `Sources/NopeCore/VideoModel.swift`
+
+```swift
+case setStartDelay(SelfTimerDelay?)
+```
+
+Set the self-timer of the record button (``VideoModel/startDelay``), or `nil` for none. Ignored
+while a countdown or a recording is in progress.
+
 ## `VideoIntent/startRecording`
 
 public, declared in `Sources/NopeCore/VideoModel.swift`
@@ -69545,7 +69791,7 @@ internal, declared in `Sources/NopeCore/VideoModel.swift`
 @MainActor var saveSettings: SaveSettings
 ```
 
-The person's signing and naming choices when the recording started.
+The person's signing and naming choices when the recording started, with the style it takes.
 
 ## `VideoModel/saveStep`
 
@@ -69609,6 +69855,18 @@ public, declared in `Sources/NopeCore/VideoModel.swift`
 ```
 
 The level meter, the microphones and the headphones.
+
+## `VideoModel/startDelay`
+
+public, declared in `Sources/NopeCore/VideoModel.swift`
+
+```swift
+@MainActor var startDelay: SelfTimerDelay? { get set }
+```
+
+The self-timer of the record button: a press counts down this long first, and a second press
+cancels it. `nil`, no delay, until the person sets one. It is kept until it is changed or the
+app closes, and never stored, so no later launch starts with a delay nobody expects.
 
 ## `VideoModel/state`
 
@@ -70243,6 +70501,16 @@ case photoWhileRecording
 ```
 
 ``VideoSettings/photoWhileRecording``.
+
+## `VideoSettings/CodingKeys/recordsInThemeColor`
+
+internal, declared in `Sources/NopeCore/VideoSettings.swift`
+
+```swift
+case recordsInThemeColor
+```
+
+``VideoSettings/recordsInThemeColor``.
 
 ## `VideoSettings/CodingKeys/recordsSound`
 
@@ -70939,6 +71207,17 @@ var photoWhileRecording: VideoSettings.PhotoWhileRecording
 ```
 
 What a photo taken during a recording is saved as.
+
+## `VideoSettings/recordsInThemeColor`
+
+public, declared in `Sources/NopeCore/VideoSettings.swift`
+
+```swift
+var recordsInThemeColor: Bool
+```
+
+Whether the record button, the dot beside "REC" and the frame around the picture have the
+interface's theme color instead of red.
 
 ## `VideoSettings/recordsSound`
 
