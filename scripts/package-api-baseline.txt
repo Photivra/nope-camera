@@ -1426,6 +1426,7 @@ NopeCore	DeviceControls/WhiteBalanceControl/automatic	case automatic
 NopeCore	DeviceControls/WhiteBalanceControl/fixed(_:)	case fixed(WhiteBalance)
 NopeCore	DeviceControls/automatic	static let automatic: DeviceControls
 NopeCore	DeviceControls/exposure	let exposure: Exposure
+NopeCore	DeviceControls/exposurePoint	var exposurePoint: FramePoint? { get }
 NopeCore	DeviceControls/farFocusLimit	let farFocusLimit: Bool
 NopeCore	DeviceControls/focus	let focus: Focus
 NopeCore	DeviceControls/followsFaces	let followsFaces: Bool

@@ -28,6 +28,16 @@ struct PagingArrowKeys: ViewModifier {
     /// The layout direction: the next page is on the trailing side.
     @Environment(\.layoutDirection) private var layoutDirection
 
+    /// Creates the modifier.
+    ///
+    /// - Parameters:
+    ///   - isCovered: Whether a sheet covers the pages.
+    ///   - move: Moves by 1 or -1 page; does nothing where there is none.
+    init(isCovered: Bool, move: @escaping (Int) -> Void) {
+        self.isCovered = isCovered
+        self.move = move
+    }
+
     /// The pages with the keys.
     ///
     /// - Parameter content: The pages.
