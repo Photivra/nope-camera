@@ -31,9 +31,11 @@ that read Adobe settings. If not, see
 
 ## Help an editor read it {#editors}
 
-Two switches on [Details in Each File](settings:settings.details) help RAW editors:
+Three switches on [Details in Each File](settings:settings.details) help RAW editors:
 
 - [Exact Model for RAW Editors](settings:settings.details.exactCameraModel).
   {ui:Off: some RAW editors can't choose their color profile for this camera and use the file's own color data instead. The DNG standard requires this item, so Photivra Nope Camera writes a generic value instead.}
 - [Lens Correction Instructions](settings:settings.details.lensCorrections), on until you turn it off.
   {ui:Off: editors can't automatically correct this lens's distortion and vignetting. The RAW's pixels are never corrected either way.}
+- [Noise Data](settings:settings.details.noiseData), on until
+  you turn it off.

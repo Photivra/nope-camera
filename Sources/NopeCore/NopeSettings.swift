@@ -563,6 +563,14 @@ public final class NopeSettings {
         storeSave()
     }
 
+    /// Turns the RAW files' preview for file browsers on or off, and saves the change.
+    ///
+    /// - Parameter isOn: See ``MetadataSettings/writesRAWPreview``.
+    public func setWritesRAWPreview(_ isOn: Bool) {
+        save.metadata.writesRAWPreview = isOn
+        storeSave()
+    }
+
     /// Which processed copy is saved as one photo with the RAW. ``RAWPairing/separate``, every
     /// file its own photo, by default (``SaveSettings/rawPairing``).
     public var rawPairing: RAWPairing {

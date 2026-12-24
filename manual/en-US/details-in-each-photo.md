@@ -4,8 +4,8 @@ title: Choose the details in each file
 summary: Choose which optional details, such as the date or the camera model, are saved in each photo and video.
 kind: task
 keywords: metadata, exif, date, time, camera model, lens, maker notes, strip, remove, details, tags
-index: Details in Each File = settings.details; EXIF (see); Metadata (see); Other Details > #details; Date and Time Taken = settings.details.dateAndTime; Sub-Second Time = settings.details.subSecondTime; Time Zone = settings.details.timeZone; Camera Make and Model = settings.details.cameraMakeAndModel; Lens Make and Model = settings.details.lensMakeAndModel; Exact Model for RAW Editors = settings.details.exactCameraModel; Lens Correction Instructions = settings.details.lensCorrections; Exposure Settings = settings.details.exposureSettings; iOS Version = settings.details.systemVersion; Maker Notes = settings.details.makerNotes; App Name and Version = settings.details.appNameAndVersion; Always Saved > #always = settings.details.alwaysSaved
-settings: settings.details, settings.details.dateAndTime, settings.details.subSecondTime, settings.details.timeZone, settings.details.cameraMakeAndModel, settings.details.lensMakeAndModel, settings.details.exactCameraModel, settings.details.lensCorrections, settings.details.exposureSettings, settings.details.systemVersion, settings.details.makerNotes, settings.details.appNameAndVersion, settings.details.alwaysSaved
+index: Details in Each File = settings.details; EXIF (see); Metadata (see); Other Details > #details; Date and Time Taken = settings.details.dateAndTime; Sub-Second Time = settings.details.subSecondTime; Time Zone = settings.details.timeZone; Camera Make and Model = settings.details.cameraMakeAndModel; Lens Make and Model = settings.details.lensMakeAndModel; Exact Model for RAW Editors = settings.details.exactCameraModel; Lens Correction Instructions = settings.details.lensCorrections; Noise Data = settings.details.noiseData; Exposure Settings = settings.details.exposureSettings; iOS Version = settings.details.systemVersion; Maker Notes = settings.details.makerNotes; App Name and Version = settings.details.appNameAndVersion; Always Saved > #always = settings.details.alwaysSaved
+settings: settings.details, settings.details.dateAndTime, settings.details.subSecondTime, settings.details.timeZone, settings.details.cameraMakeAndModel, settings.details.lensMakeAndModel, settings.details.exactCameraModel, settings.details.lensCorrections, settings.details.noiseData, settings.details.exposureSettings, settings.details.systemVersion, settings.details.makerNotes, settings.details.appNameAndVersion, settings.details.alwaysSaved
 screens: settings.details
 since: 1.0.0
 claims: C6
@@ -38,8 +38,9 @@ because the file can't be opened or shown correctly without them.
 - {ui:Maker Notes}
 - {ui:App Name and Version}
 
-{ui:Lens Correction Instructions} has its own switch below the list, on until you turn it off.
-Remove All Optional Details doesn't change it. See [Open RAW files](topic:open-raw-files#editors).
+Remove All Optional Details doesn't change the switches below the list, such as
+[Lens Correction Instructions](topic:open-raw-files#editors), {ui:Noise Data} and
+[Preview in RAW Files](topic:raw-preview).
 
 ## Always saved {#always}
 

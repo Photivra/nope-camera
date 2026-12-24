@@ -92,6 +92,27 @@ struct StandardFileTagsTests {
         #expect(Self.exif(MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).properties(for: .raw, from: [:]))["ComponentsConfiguration"] == nil)
     }
 
+    /// Preview in RAW Files is stored the same way: on by default, only the off value written, and
+    /// outside the master switch.
+    @MainActor
+    @Test func theRAWPreviewSwitchIsStoredOnlyWhenOff() throws {
+        var values = MetadataSettings()
+        #expect(values.writesRAWPreview)
+        values.writesRAWPreview = false
+        values.setRemovesAllOptionalDetails(false)
+        values.setRemovesAllOptionalDetails(true)
+        #expect(!values.writesRAWPreview)
+        #expect(try !JSONDecoder().decode(MetadataSettings.self, from: JSONEncoder().encode(values)).writesRAWPreview)
+        values.writesRAWPreview = true
+        #expect(values == MetadataSettings())
+        let old = #"{"removesAllOptionalDetails":true,"enabledItems":[],"signsPhotos":true,"ownerName":"","copyrightNotice":""}"#
+        #expect(try JSONDecoder().decode(MetadataSettings.self, from: Data(old.utf8)).writesRAWPreview)
+
+        let scratch = ScratchDefaults()
+        NopeSettings(defaults: scratch.defaults).setWritesRAWPreview(false)
+        #expect(!NopeSettings(defaults: scratch.defaults).metadata.writesRAWPreview)
+    }
+
     @MainActor
     @Test func theSettingIsStored() {
         let scratch = ScratchDefaults()

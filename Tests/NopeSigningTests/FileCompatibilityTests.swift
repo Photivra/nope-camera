@@ -391,7 +391,7 @@ struct CompatibilityCase: Sendable, CustomTestStringConvertible {
                 "ColorMatrix1": [0.75, -0.25, -0.05, -0.4, 1.2, 0.2, -0.05, 0.15, 0.6],
                 "ColorMatrix2": [0.7, -0.2, -0.1, -0.45, 1.25, 0.2, -0.1, 0.2, 0.55], "AsShotNeutral": [0.5, 1, 0.7],
                 "CalibrationIlluminant1": 17, "CalibrationIlluminant2": 21, "BaselineExposure": 0.25,
-                "BlackLevel": 528, "WhiteLevel": 4095,
+                "BlackLevel": 528, "WhiteLevel": 4095, "NoiseProfile": [0.0001, 0.00002], "NoiseReductionApplied": 0,
                 "LensInfo": [lens.focalLength, lens.focalLength, lens.fNumber, lens.fNumber],
             ] as [String: Any],
             "{MakerApple}": ["1": 14] as [String: Any],

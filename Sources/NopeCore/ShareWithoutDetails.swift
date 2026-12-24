@@ -34,6 +34,10 @@ public enum ShareWithoutDetails {
     /// Optional Details", with the person's Standard File Tags choice, and no signature (a
     /// signature doesn't survive a change to the file; string 32).
     ///
+    /// A copy of a DNG keeps the preview the saved file has, whatever
+    /// ``MetadataSettings/writesRAWPreview`` says now: it is part of the image data the copy must
+    /// match, and holds no details of its own.
+    ///
     /// - Parameter current: The person's metadata choices now.
     /// - Returns: The copy's choices.
     public static func settings(from current: MetadataSettings) -> MetadataSettings {

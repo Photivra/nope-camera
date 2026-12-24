@@ -98,6 +98,10 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case detailsExactCameraModel = "settings.details.exactCameraModel"
     /// Lens Correction Instructions.
     case detailsLensCorrections = "settings.details.lensCorrections"
+    /// Noise Data.
+    case detailsNoiseData = "settings.details.noiseData"
+    /// Preview in RAW Files.
+    case detailsRAWPreview = "settings.details.rawPreview"
     /// Exposure Settings.
     case detailsExposureSettings = "settings.details.exposureSettings"
     /// iOS Version.
@@ -290,6 +294,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .lensMakeAndModel: .detailsLensMakeAndModel
         case .exactCameraModel: .detailsExactCameraModel
         case .lensCorrections: .detailsLensCorrections
+        case .noiseData: .detailsNoiseData
         case .exposureSettings: .detailsExposureSettings
         case .systemVersion: .detailsSystemVersion
         case .makerNotes: .detailsMakerNotes
@@ -319,7 +324,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .pictureStyles
         case .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime, .detailsTimeZone,
             .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel, .detailsLensCorrections,
-            .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes, .detailsAppNameAndVersion,
+            .detailsNoiseData, .detailsRAWPreview, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes, .detailsAppNameAndVersion,
             .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved, .detailsPictureStyleName:
             .details
         case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysHistogram,
@@ -349,7 +354,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .photos
         case .privacy, .details, .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime,
             .detailsTimeZone, .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel,
-            .detailsLensCorrections, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes,
+            .detailsLensCorrections, .detailsNoiseData, .detailsRAWPreview, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes,
             .detailsAppNameAndVersion, .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved,
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
@@ -779,6 +784,8 @@ enum SettingsText {
     static let removeAll = LocalizedStringResource("Remove All Optional Details", table: "Honesty", bundle: bundle, comment: "Master switch: when on, photos keep only the details they need to open. Honesty wording: a fluent speaker must review every translation before release.")
     /// "Standard File Tags".
     static let standardFileTags = LocalizedStringResource("Standard File Tags", table: "Honesty", bundle: bundle, comment: "Switch: files carry the fixed tags the photo file standard (Exif) asks for, such as version numbers and the color space.")
+    /// "Preview in RAW Files".
+    static let rawPreview = LocalizedStringResource("Preview in RAW Files", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each File: whether each RAW file holds the small preview picture file browsers show. RAW is a file format name. Draft wording for the maintainer's review.")
     /// "Always Saved".
     static let alwaysSaved = LocalizedStringResource("Always Saved", table: "Honesty", bundle: bundle, comment: "Section header above the details every photo keeps. Honesty wording: a fluent speaker must review every translation before release.")
     /// "Sign Each File".
@@ -949,6 +956,8 @@ enum SettingsText {
         case .detailsLensMakeAndModel: PrivacySettingsView.title(of: .lensMakeAndModel)
         case .detailsExactCameraModel: PrivacySettingsView.title(of: .exactCameraModel)
         case .detailsLensCorrections: PrivacySettingsView.title(of: .lensCorrections)
+        case .detailsNoiseData: PrivacySettingsView.title(of: .noiseData)
+        case .detailsRAWPreview: rawPreview
         case .detailsExposureSettings: PrivacySettingsView.title(of: .exposureSettings)
         case .detailsSystemVersion: PrivacySettingsView.title(of: .systemVersion)
         case .detailsMakerNotes: PrivacySettingsView.title(of: .makerNotes)

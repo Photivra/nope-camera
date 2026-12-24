@@ -166,7 +166,7 @@ struct PhotoDetailsValuesTests {
         #expect(value(.systemVersion) == .text("27.2.1"))
         #expect(value(.appNameAndVersion) == .text("Photivra Nope Camera 1.0.0"))
         #expect(value(.nameAndCopyright) == .text("Ada, © Ada"))
-        #expect(value(.exposureSettings) == nil && value(.lensCorrections) == nil && value(.makerNotes) == nil)
+        #expect(value(.exposureSettings) == nil && value(.lensCorrections) == nil && value(.noiseData) == nil && value(.makerNotes) == nil)
         // 14:41:07 at +01:00 is 13:41:07 UTC.
         let date = try #require({ if case .date(let date) = value(.dateAndTime) { date } else { nil } }())
         #expect(date == Date(timeIntervalSince1970: 1_795_009_267))

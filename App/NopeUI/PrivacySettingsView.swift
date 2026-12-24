@@ -50,6 +50,7 @@ struct PrivacySettingsView: View {
             }
             itemsSection
             outsideItemsSection
+            rawPreviewSection
             standardTagsSection
             if pictureStyles != nil { pictureStyleNameSection }
             lockedSection
@@ -147,7 +148,7 @@ struct PrivacySettingsView: View {
         } footer: {
             Text(
                 "On: each photo and video keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below.", tableName: "Honesty", bundle: .module,
-                comment: "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions and Standard File Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-23: it now names videos too (1.3).")
+                comment: "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions, Noise Data, Preview in RAW Files and Standard File Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-23: it now names videos too (1.3).")
         }
     }
 
@@ -216,6 +217,26 @@ struct PrivacySettingsView: View {
                 tableName: "Honesty", bundle: .module,
                 comment: "Explains the Neutral File Names switch (issue #133, string 292). Photos is the system photo library app. Must not claim more than the English: the app gives the name; Photos may show or keep its own. Approved by the maintainer, 2026-12-23."))
         .settingsRow(.detailsNeutralFileNames)
+    }
+
+    /// The Preview in RAW Files switch (`MetadataSettings.writesRAWPreview`, issue #131): on by
+    /// default and outside the master switch, because the preview is a picture, not a detail.
+    private var rawPreviewSection: some View {
+        Section {
+            Toggle(
+                isOn: Binding(
+                    get: { settings.metadata.writesRAWPreview },
+                    set: { settings.setWritesRAWPreview($0) })
+            ) {
+                SettingLabel(
+                    title: Text(SettingsText.rawPreview),
+                    explanation: Text(
+                        "A small processed picture made from the same RAW data, so file browsers can show a thumbnail. Off: some apps may show none for a RAW file. The RAW data is the same either way.",
+                        tableName: "Honesty", bundle: .module,
+                        comment: "Explains the Preview in RAW Files switch. RAW is a file format name. Must not claim more than the English: the preview is processed, the RAW data is not. Draft wording for the maintainer's review."))
+            }
+            .settingsRow(.detailsRAWPreview, learnMore: nil)
+        }
     }
 
     /// The Standard File Tags switch (`MetadataSettings.writesStandardFileTags`): fixed values the
@@ -297,7 +318,7 @@ struct PrivacySettingsView: View {
         if metadata.removesAllOptionalDetails {
             Text(
                 "Fewest Details", tableName: "Honesty", bundle: .module,
-                comment: "Row value: the master switch is on, so no optional detail from the list is saved; the separate switches (Lens Correction Instructions, Standard File Tags) may still add theirs. Replaces \"Required Only\" (the maintainer's decision of 2026-12-21); must not say more than it. Approved by the maintainer, 2026-12-21.")
+                comment: "Row value: the master switch is on, so no optional detail from the list is saved; the separate switches (Lens Correction Instructions, Noise Data, Preview in RAW Files, Standard File Tags) may still add theirs. Replaces \"Required Only\" (the maintainer's decision of 2026-12-21); must not say more than it. Approved by the maintainer, 2026-12-21.")
         } else if metadata.isOn(.location) {
             Text("Custom, Location On", tableName: "Honesty", bundle: .module, comment: "Value of the Details in Each File row in Settings: the details are chosen one by one, and Location is on, so photos include where they were taken. One whole value, not Custom joined to another phrase; use the translations of Custom and Location On. Honesty wording: a fluent speaker must review every translation before release.")
         } else {
@@ -319,6 +340,7 @@ struct PrivacySettingsView: View {
         case .lensMakeAndModel: LocalizedStringResource("Lens Make and Model", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: which lens took the photo. Honesty wording: a fluent speaker must review every translation before release.")
         case .exactCameraModel: LocalizedStringResource("Exact Model for RAW Editors", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: the exact device model, used by RAW editing apps to pick a color profile. RAW is a file format name. Honesty wording: a fluent speaker must review every translation before release.")
         case .lensCorrections: LocalizedStringResource("Lens Correction Instructions", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: instructions editors can use to correct lens distortion. Honesty wording: a fluent speaker must review every translation before release.")
+        case .noiseData: LocalizedStringResource("Noise Data", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: the figures iOS writes into a RAW file about the noise in it. Draft wording for the maintainer's review.")
         case .exposureSettings: LocalizedStringResource("Exposure Settings", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: shutter speed, ISO, aperture and focal length. Honesty wording: a fluent speaker must review every translation before release.")
         case .systemVersion: LocalizedStringResource("iOS Version", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: the operating system version. iOS is a product name; keep it unchanged. Honesty wording: a fluent speaker must review every translation before release.")
         case .makerNotes: LocalizedStringResource("Maker Notes", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "Metadata item: the camera maker's private notes in the file. Honesty wording: a fluent speaker must review every translation before release.")
@@ -341,6 +363,7 @@ struct PrivacySettingsView: View {
         case .lensMakeAndModel: LocalizedStringResource("Off: the file doesn't name the lens.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the lens model costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds, not what software can infer from it. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         case .exactCameraModel: LocalizedStringResource("Off: some RAW editors can't choose their color profile for this camera and use the file's own color data instead. The DNG standard requires this item, so Photivra Nope Camera writes a generic value instead.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off the exact model costs. RAW and DNG are file format names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release.")
         case .lensCorrections: LocalizedStringResource("Off: editors can't automatically correct this lens's distortion and vignetting. The RAW's pixels are never corrected either way.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off lens correction instructions costs. Honesty wording: a fluent speaker must review every translation before release. Scoped to the RAW: on a lens without RAW the device may correct its processed file. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
+        case .noiseData: LocalizedStringResource("The figures iOS gives for the noise in a RAW file. Off: RAW editors can't use them to set their noise reduction. The RAW's pixels are the same either way.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What the Noise Data item is, and what turning it off costs. RAW is a file format name. Must not claim more than the English. Draft wording for the maintainer's review.")
         case .exposureSettings: LocalizedStringResource("Shutter speed, ISO, aperture and focal length. Off: you can't see later how the photo was taken.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What the exposure settings are, and what turning them off costs. Honesty wording: a fluent speaker must review every translation before release.")
         case .systemVersion: LocalizedStringResource("Off: nothing visible changes.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What turning off a metadata item costs: nothing the person can see. Honesty wording: a fluent speaker must review every translation before release.")
         case .makerNotes: LocalizedStringResource("Hold the time since the device restarted and IDs for each photo, which can link your photos. Off: nothing visible changes.", table: "Honesty", bundle: .atURL(Bundle.module.bundleURL), comment: "What maker notes contain, and what turning them off costs. Honesty wording: a fluent speaker must review every translation before release.")

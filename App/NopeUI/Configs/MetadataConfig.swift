@@ -21,9 +21,10 @@ enum MetadataConfig {
 
     /// The details with a switch of their own, outside Remove All Optional Details: Lens
     /// Correction Instructions (the maintainer's decision of 2026-12-21), which a DNG keeps by
-    /// default so editors can correct the lens, as Standard File Tags are kept. It starts on in
-    /// `FactorySettingsConfig`. For another app: any set of `MetadataItem`s, or none.
-    static let itemsOutsideRemoveAll: Set<MetadataItem> = [.lensCorrections]
+    /// default so editors can correct the lens, as Standard File Tags are kept, and Noise Data (the
+    /// maintainer's decision of 2026-12-24), which every DNG held before it had a switch. Both
+    /// start on in `FactorySettingsConfig`. For another app: any set of `MetadataItem`s, or none.
+    static let itemsOutsideRemoveAll: Set<MetadataItem> = [.lensCorrections, .noiseData]
 
     /// The texts written in the app's words (decision 211, item A14): "Generic camera", the
     /// DNG's `UniqueCameraModel` when the person hides the exact camera model, as in 1.1.0
