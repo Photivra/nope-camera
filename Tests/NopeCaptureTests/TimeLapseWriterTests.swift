@@ -34,7 +34,7 @@ struct TimeLapseWriterTests {
         let timeLapse = TimeLapse(interval: interval, playbackRate: rate)
         return TimeLapseWriter(
             url, timeLapse: timeLapse, cameraFrameRate: 1,
-            settings: TimeLapseWriter.videoSettings(settings, codec: .hevc, timeLapse: timeLapse), rotation: rotation,
+            settings: TimeLapseWriter.videoSettings(settings, codec: .hevc, timeLapse: timeLapse, bitsPerSecond: nil), rotation: rotation,
             metadata: [MovieMetadataItem(key: "com.apple.quicktime.author", text: "Ann")], freeBytes: freeBytes)
     }
 
@@ -193,15 +193,19 @@ struct TimeLapseWriterTests {
     /// system recommends.
     @Test func theEncoderKeepsFramesInOrder() throws {
         let recommended: [String: Any] = [AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 5]]
-        func compression(_ settings: [String: Any], _ codec: VideoFormat.Codec, _ interval: Double?) -> [String: Any]? {
-            TimeLapseWriter.videoSettings(settings, codec: codec, timeLapse: TimeLapse(interval: interval, playbackRate: 30))[
-                AVVideoCompressionPropertiesKey] as? [String: Any]
+        func compression(_ settings: [String: Any], _ codec: VideoFormat.Codec, _ interval: Double?, _ rate: Int? = nil) -> [String: Any]? {
+            TimeLapseWriter.videoSettings(
+                settings, codec: codec, timeLapse: TimeLapse(interval: interval, playbackRate: 30), bitsPerSecond: rate)[
+                    AVVideoCompressionPropertiesKey] as? [String: Any]
         }
         let fixed = try #require(compression(recommended, .hevc, 2))
         #expect(fixed[AVVideoAverageBitRateKey] as? Int == 5)
         #expect(fixed[AVVideoAllowFrameReorderingKey] as? Bool == false && fixed[AVVideoMaxKeyFrameIntervalKey] == nil)
         #expect(compression([:], .hevc, nil)?[AVVideoMaxKeyFrameIntervalKey] as? Int == 1)
         #expect(compression(recommended, .proRes422HQ, nil)?.count == 1)
+        let raised = try #require(compression(recommended, .hevc, 2, 9))
+        #expect(raised[AVVideoAverageBitRateKey] as? Int == 9 && raised[AVVideoAllowFrameReorderingKey] as? Bool == false)
+        #expect(compression(recommended, .hevc, 2, 4)?[AVVideoAverageBitRateKey] as? Int == 5, "never less than iOS's own")
     }
 
     // MARK: - Leaving frames out

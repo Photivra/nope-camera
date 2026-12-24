@@ -7737,6 +7737,20 @@ Not run yet: every line is an open question or an assumption until it is (spikes
 11. **Energy** in Video with every aid off (the output attached, its connection off) and with the
    histogram on.
 
+### Standard video's formats and HEVC's data rate on a device (issue #22, to be run)
+
+Not run yet: every line is an open question or an assumption until it is (spikes VS1 and VS5 of the
+1.3.0 plan). Run it on an iPhone with 10-bit formats (iPhone 12 or later) and on an older one.
+
+1. **The formats offered.** For each camera, the pixel formats with their color spaces, and whether any
+   10-bit one has sRGB or P3. HEVC · Processed must be offered on every lens, in 8 bits where there is no
+   other, and must not record HDR.
+2. **The data rate.** For each HEVC format, size and frame rate: iOS's own rate, whether
+   `supportedOutputSettingsKeys` lists `AVVideoCompressionPropertiesKey`, and the rate of a two-minute
+   recording of a detailed scene against 100, 150 and 200 Mbit/s in 4K. No frame may be missing.
+3. **Heat and battery** over ten minutes of 4K at 60 fps, against iOS's own rate.
+4. **The size in Help,** about 750 MB a minute in 4K at 30 fps, against a real file.
+
 ### Videos in Last Photo on a device (issue #22, to be run)
 
 Not run yet: every line is an open question or an assumption until it is.

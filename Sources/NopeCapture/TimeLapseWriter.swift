@@ -93,11 +93,15 @@ final class TimeLapseWriter: @unchecked Sendable {
     ///     (`AVCaptureVideoDataOutput.recommendedVideoSettings(forVideoCodecType:assetWriterOutputFileType:)`).
     ///   - codec: The codec.
     ///   - timeLapse: The time-lapse.
+    ///   - bitsPerSecond: The data rate to ask for, or `nil` to leave it to the system.
     /// - Returns: The settings.
-    static func videoSettings(_ recommended: [String: Any], codec: VideoFormat.Codec, timeLapse: TimeLapse) -> [String: Any] {
+    static func videoSettings(
+        _ recommended: [String: Any], codec: VideoFormat.Codec, timeLapse: TimeLapse, bitsPerSecond: Int?
+    ) -> [String: Any] {
         guard codec == .hevc else { return recommended }
         var settings = recommended
         var compression = settings[AVVideoCompressionPropertiesKey] as? [String: Any] ?? [:]
+        compression.merge(VideoEncoding.compression(bitsPerSecond: bitsPerSecond, system: recommended) ?? [:]) { $1 }
         compression[AVVideoAllowFrameReorderingKey] = false
         if timeLapse.interval == nil { compression[AVVideoMaxKeyFrameIntervalKey] = 1 }
         settings[AVVideoCompressionPropertiesKey] = compression

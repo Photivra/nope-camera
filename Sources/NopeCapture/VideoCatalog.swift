@@ -78,6 +78,10 @@ enum VideoCatalog {
     /// 10-bit 4:2:0, `kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange`: the picture 10-bit HEVC
     /// holds.
     static let tenBit420 = "x420"
+    /// 8-bit 4:2:0, `kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange`: the only picture of a camera
+    /// older than iPhone 12's, and of every camera beside its 10-bit formats
+    /// (<https://developer.apple.com/wwdc21/10047>).
+    static let eightBit420 = "420v"
 
     /// The frame rates offered, in frames per second, where a format has them
     /// (docs/design/release-1.3.md, section 5).
@@ -95,13 +99,16 @@ enum VideoCatalog {
     /// camera has Log in no 4:2:0 one. The hardware asks the output itself before recording
     /// (`availableVideoCodecTypes`) and refuses a format it can't write.
     ///
-    /// - Parameter codec: The format's codec.
+    /// Standard video also takes 8-bit pixels, last: a camera without 10-bit formats, or whose
+    /// 10-bit formats don't have standard colors, still records it. Log needs 10 bits.
+    ///
+    /// - Parameter format: The format.
     /// - Returns: The pixel formats.
-    static func pixelFormats(for codec: VideoFormat.Codec) -> [String] {
-        switch codec {
+    static func pixelFormats(for format: VideoFormat) -> [String] {
+        switch format.codec {
         case .proResRAW: [rawPixelFormat]
         case .proRes422HQ: [tenBit422]
-        case .hevc: [tenBit420, tenBit422]
+        case .hevc: [tenBit420, tenBit422] + (format == .standard ? [eightBit420] : [])
         }
     }
 
@@ -112,7 +119,7 @@ enum VideoCatalog {
     ///   - format: The video format.
     /// - Returns: `true` when its pixels and color fit.
     static func canRecord(_ camera: CameraVideoFormat, as format: VideoFormat) -> Bool {
-        guard pixelFormats(for: format.codec).contains(camera.pixelFormat) else { return false }
+        guard pixelFormats(for: format).contains(camera.pixelFormat) else { return false }
         if let curve = format.logCurve { return camera.logCurves.contains(curve) }
         return format == .proResRAW || camera.supportsStandardRange
     }
@@ -213,7 +220,7 @@ enum VideoCatalog {
             canRecord($0, as: plan.format) && $0.dimensions == plan.option.dimensions
                 && rates(of: $0).contains(plan.frameRate) && (!plan.stabilizes || $0.supportsStabilization)
         }
-        for pixelFormat in pixelFormats(for: plan.format.codec) {
+        for pixelFormat in pixelFormats(for: plan.format) {
             let candidates = fitting.filter { $0.pixelFormat == pixelFormat }
             let unjoined = candidates.filter { !$0.isBinned }
             let best = (unjoined.isEmpty ? candidates : unjoined).max { $0.fieldOfViewDegrees < $1.fieldOfViewDegrees }

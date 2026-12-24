@@ -38,7 +38,7 @@ Before a release, the maintainer removes any sentence whose feature isn't in the
 
 | Locale | Language | Source | Status |
 |---|---|---|---|
-| `en-US` | English (U.S.) | Written by the project | Draft, needs human review |
+| `en-US` | English (U.S.) | Written by the project | Draft, needs human review. The 1.3.0 texts on video (`description.txt`, `promotional_text.txt`, `keywords.txt` and the video section of the site's home page) were approved by the maintainer on 2026-12-24; a line whose check on an iPhone fails comes out |
 | `es-ES` | Spanish (Spain) | Translation of `en-US` (issue #87) | In the backlog (drafts on branch `spanish-1.1.0`); needs native-speaker review |
 | `es-MX` | Spanish (Mexico) | `es-ES` with the app's `es-419` wording (issue #87) | In the backlog (drafts on branch `spanish-1.1.0`); needs native-speaker review |
 

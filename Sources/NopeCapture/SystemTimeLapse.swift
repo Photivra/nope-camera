@@ -79,7 +79,8 @@ final class SystemTimeLapse: NSObject, AVCaptureVideoDataOutputSampleBufferDeleg
         let writer = output.recommendedVideoSettings(forVideoCodecType: codec, assetWriterOutputFileType: .mov).flatMap {
             TimeLapseWriter(
                 url, timeLapse: timeLapse, cameraFrameRate: configuration.frameRate,
-                settings: TimeLapseWriter.videoSettings($0, codec: configuration.format.codec, timeLapse: timeLapse),
+                settings: TimeLapseWriter.videoSettings($0, codec: configuration.format.codec, timeLapse: timeLapse,
+                    bitsPerSecond: configuration.bitsPerSecond),
                 rotation: rotation, metadata: metadata, freeBytes: { Self.freeBytes(at: url) })
         }
         guard let writer else {
