@@ -6364,8 +6364,8 @@ iPad, with Silent Mode on and with it off:
 
 ### Headphones as a remote shutter on a device (issue #81)
 
-Pending verification; nothing here is claimed in the store listing until it is checked. The app
-handles hardware buttons only through `onCameraCaptureEvent` (AVKit), so anything the system
+Checked with AirPods Pro 3 on 2026-12-24 (results below); not checked with other AirPods or with
+wired EarPods, and nothing here is claimed in the store listing. The app handles hardware buttons only through `onCameraCaptureEvent` (AVKit), so anything the system
 delivers as a capture event works without app code. From Apple's sources:
 - AirPods with the H2 chip send stem clicks as primary capture events from iOS 26; apps that
   already use the capture event interaction get it with no change, and the system plays a default
@@ -6393,6 +6393,20 @@ Steps, on an iPhone with iOS 26 or later, with the app open on the camera screen
   iPhone unlocked; Siri says the photo was saved, and whether it was signed (signing is off by default) Record what happens while the iPhone is
   locked (Siri asks to unlock, as on the iPhone).
 - Record the device, AirPods model and firmware, iOS version and region with the results.
+
+Results on 2026-12-24: an iPhone with iOS 27.3.1, a pre-release build of 1.2.0, AirPods Pro 3 (the
+firmware and region were not recorded). In iOS the setting is Settings › the AirPods › Controls &
+Gestures › Camera Remote. While it was off, a press played music with the camera on the screen. With
+Press Once:
+
+| Case | Result |
+| --- | --- |
+| One press, Single | Passed: one photo. The tone was not confirmed |
+| 3 s timer | Passed: the timer starts, one photo |
+| 10 s timer, second press | Passed: the timer is canceled |
+| Interval series | Passed: a press starts it and a press stops it |
+| A press with Settings open | Passed: nothing is taken |
+| Press and Hold, Burst, the astro helper, a paused camera, Siri through AirPods, AirPods Pro 2, AirPods 4, wired EarPods | Not run |
 
 ### Flash, light and night mode on a device
 
