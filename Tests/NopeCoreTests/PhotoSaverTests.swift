@@ -88,7 +88,7 @@ struct FakeSigner: PhotoSigning {
         case .jpeg:
             data.insert(contentsOf: [0xFF, 0xEB, 0, 4, 0x4A, 0x50], at: 2)
         case .heif:
-            data += HEIFBuilder.box("uuid", [1, 2])
+            data += HEIFBuilder.manifestBox([1, 2])
         }
         if breaksFiles.contains(file.format) { data = Array(data.prefix(8)) }
         return PhotoFile(format: file.format, data: Data(data), contentCredentials: summary)
@@ -219,7 +219,7 @@ struct PhotoSaverTests {
         let added = await library.added.first?.first
         #expect(added?.primary.data == photo.data)
         // The HEIF signed fine and is saved signed; the photo as a whole says it isn't signed.
-        #expect(added?.alternate?.data.suffix(10) == Data(HEIFBuilder.box("uuid", [1, 2])))
+        #expect(added?.alternate?.data.suffix(26) == Data(HEIFBuilder.manifestBox([1, 2])))
     }
 
     /// Issue #66: a signed file that fails the read-back (here one ImageIO couldn't open) is
