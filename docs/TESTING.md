@@ -1234,7 +1234,8 @@ downloads c2patool 0.28.4 (the project's universal macOS release asset) and exif
 latest production release, from SourceForge or CPAN), checks each against its pinned SHA-256
 before unpacking it, and checks the installed versions. CI writes the fixtures in `unit-tests`,
 and the `file-compat` job runs on every build with `--require "c2patool exiftool"`, so a missing
-validator fails it. `dng_validate` isn't approved and doesn't run in CI. Updating a pin is a
+validator fails it. `dng_validate` doesn't run in CI; the maintainer approved it for local checks
+(2026-12-24), built from Adobe's DNG SDK outside this repository. Updating a pin is a
 reviewed change to the script, with the new checksum.
 `scripts/test-check-file-compat.sh` tests the script with stand-in validators.
 
@@ -1248,6 +1249,13 @@ tags `YCbCrPositioning` (0x0213), `ComponentsConfiguration` (0x9101) and on 90 o
 date/time format for EXIF:ModifyDate" (the empty `DateTime` a DNG carries with Date and Time off,
 issue #65). The JPEG tags are on the allowlist where they apply but ImageIO didn't write them;
 the files open. Whether to supply them is a follow-up.
+
+**Run locally on 2026-12-24** with `dng_validate` (Adobe DNG SDK 1.7.1, build 2835) as well, on the
+268 fixtures of the 1.2.0 code: `check-file-compat.sh` passed, and `dng_validate` reported no error on
+the 72 DNGs. Its warnings, which don't fail the check: "Too little padding" on each edge of all 72,
+because the fixtures' made-up RAW image has no spare pixels and no crop tags (whether real DNGs get it
+is for the device files), and "IFD 0 DateTime has unexpected count (1)" on the two DNGs with Date and
+Standard File Tags off (the empty `DateTime` of issue #65).
 
 **Run locally on 2026-11-14** (Mac with macOS 27.2.1, iOS 27.2 Simulator), on the 260 files:
 c2patool 0.29.0 (installed on the Mac by hand) reported every signed file `Valid` with
