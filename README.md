@@ -10,7 +10,7 @@ Photivra Nope Camera supports the two latest versions of each operating system: 
 
 - **iPhone:** iPhone 11 and later and iPhone SE (2nd generation) and later, including iPhone Duo.
 - **iPad:** iPad Pro 12.9-inch (3rd generation) and later, iPad Pro 11-inch (1st generation) and later, iPad Air (3rd generation) and later, iPad (8th generation) and later, and iPad mini (5th generation) and later.
-- **Apple Watch:** Apple Watch Series 6 and later, Apple Watch SE (2nd generation) and later, and Apple Watch Ultra and later, paired with an iPhone running the app. The watch app is a remote shutter; it takes no photos itself.
+- **Apple Watch:** Apple Watch Series 6 and later, Apple Watch SE (2nd generation) and later, and Apple Watch Ultra and later, paired with an iPhone running the app. The watch app is a remote shutter; it takes no photos itself. From 1.3.0 it also starts and stops a video on the iPhone.
 
 These are the devices that run iOS, iPadOS and watchOS 26, as Apple lists them. Devices that run only an earlier version, such as iPhone XS, XS Max and XR, aren't supported. The app detects each camera feature at run time and shows only what the device supports.
 

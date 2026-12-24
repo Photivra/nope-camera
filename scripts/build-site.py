@@ -70,7 +70,7 @@ CSP = (
 # The claims of docs/store/README.md that a site text may name: C1 to C12, and the claims added for
 # 1.1.0 whose proof is recorded there (docs/design/marketing-1.1.md, section 8: a claim joins this
 # set only when its row is in that table, so a text naming an unrecorded claim fails the build).
-CLAIM_IDS = {f"C{n}" for n in range(1, 13)} | {"C19", "C21", "C22", "C24", "C25", "C28", "C31", "C32", "C33"}
+CLAIM_IDS = {f"C{n}" for n in range(1, 13)} | {"C19", "C21", "C22", "C24", "C25", "C28", "C31", "C32", "C33", "C34"}
 HONESTY = "App/NopeUIResources/Honesty.xcstrings"
 ABOUT = "App/NopeUI/AboutScreen.swift"
 # The home page's pictures: the store's captures without their caption bands, written with
