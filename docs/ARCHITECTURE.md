@@ -1269,6 +1269,11 @@ Recording, Stop Recording and Set Camera Mode through the inbox photos use; Star
 leave Photo by itself. Set Sound and Set Video Option change stored settings. All go through Assistant
 Access.
 
+**HDR and the data rate.** `VideoFormat.hdrHEVC` sets the camera's color space to `HLG_BT2020`, in which
+video HDR is always on. `VideoPlan` records it only where the person chose it, and `MovieAllowlist` allows
+its two boxes only in its files. `VideoOptions.hevcDataRate` says how much data HEVC may use; the app
+passes `.high`, and `VideoEncoding` asks the encoder for that rate unless iOS's own is higher.
+
 Settings › Video (`VideoSettingsView`) draws the groups and rows of `VideoSettingsRows`
 (`App/NopeUI/Logic/`), whose comment says how to add a row. What each row offers comes from
 `VideoModel.choices(for:settings:)`, worked out with the plan, so the page, search and the format

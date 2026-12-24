@@ -160,6 +160,7 @@ struct VideoPillTests {
     @Test(arguments: [
         (VideoFormat.proResRAW, "ProRes RAW"), (.appleLog2ProRes, "Apple Log 2"), (.appleLog2HEVC, "Apple Log 2"),
         (.appleLogProRes, "Apple Log"), (.appleLogHEVC, "Apple Log"), (.standard, "HEVC · Processed"),
+        (.hdrHEVC, "HEVC HDR · Processed"),
     ])
     func theStatusNamesTheFormatShortly(format: VideoFormat, name: String) {
         #expect(VideoText.shortName(of: format) == name)

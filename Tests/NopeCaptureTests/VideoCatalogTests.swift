@@ -8,13 +8,13 @@ import Testing
 func videoFormat(
     _ index: Int = 0, width: Int = 3840, height: Int = 2160, pixels: String = VideoCatalog.tenBit422,
     rates: [ClosedRange<Double>] = [1...60], curves: Set<VideoFormat.LogCurve> = [.appleLog], standard: Bool = true,
-    stabilization: Bool = true, binned: Bool = false, view: Double = 70, iso: ClosedRange<Double> = 50...3000,
+    hdr: Bool = false, stabilization: Bool = true, binned: Bool = false, view: Double = 70, iso: ClosedRange<Double> = 50...3000,
     exposure: ClosedRange<Double> = 0.0001...1
 ) -> CameraVideoFormat {
     CameraVideoFormat(
         index: index, dimensions: PhotoDimensions(width: width, height: height), pixelFormat: pixels,
-        frameRateRanges: rates, logCurves: curves, supportsStandardRange: standard, supportsStabilization: stabilization,
-        isBinned: binned, fieldOfViewDegrees: view, isoRange: iso, exposureDurationRange: exposure)
+        frameRateRanges: rates, logCurves: curves, supportsStandardRange: standard, supportsHDR: hdr,
+        supportsStabilization: stabilization, isBinned: binned, fieldOfViewDegrees: view, isoRange: iso, exposureDurationRange: exposure)
 }
 
 /// The plan for settings on one camera.
@@ -22,7 +22,8 @@ func videoPlan(
     _ formats: [CameraVideoFormat], settings: VideoSettings = .neutral, hasDrive: Bool = false, microphone: Bool = true
 ) throws -> VideoPlan {
     let app = VideoOptions(
-        offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard])
+        offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard],
+        hevcDataRate: .system)
     return try #require(
         VideoPlan(
             settings: settings, options: VideoCatalog.options(from: formats), app: app, hasDrive: hasDrive,
@@ -65,12 +66,33 @@ struct VideoCatalogTests {
     }
 
     @Test func aFormatWithoutAStandardRangeIsNotStandardVideo() {
-        let hdrOnly = videoFormat(pixels: VideoCatalog.tenBit420, curves: [], standard: false)
-        #expect(VideoCatalog.options(from: [hdrOnly]).isEmpty)
+        let neither = videoFormat(pixels: VideoCatalog.tenBit420, curves: [], standard: false)
+        #expect(VideoCatalog.options(from: [neither]).isEmpty)
+        let hdrOnly = videoFormat(pixels: VideoCatalog.tenBit420, curves: [], standard: false, hdr: true)
+        #expect(VideoCatalog.options(from: [hdrOnly]).map(\.format) == [.hdrHEVC])
+    }
+
+    /// HDR needs its color space and 10 bits (V42).
+    @Test func hdrIsOfferedLastWhereTheCameraHasItsColorSpace() {
+        #expect(VideoCatalog.options(from: [videoFormat(curves: [], hdr: true)]).map(\.format) == [.standard, .hdrHEVC])
+        #expect(!VideoCatalog.canRecord(videoFormat(pixels: "420v", hdr: true), as: .hdrHEVC))
+        #expect(!VideoCatalog.canRecord(videoFormat(), as: .hdrHEVC))
+    }
+
+    /// A camera whose 10-bit formats have no standard colors, or that has none at all, records
+    /// standard video in 8 bits. Log never falls back to them.
+    @Test func standardVideoTakesEightBitsWhereTenAreNotOffered() throws {
+        let formats = [
+            videoFormat(0, pixels: "420v"), videoFormat(1, pixels: "x420", curves: [], standard: false, hdr: true),
+        ]
+        #expect(VideoCatalog.options(from: formats).map(\.format) == [.standard, .hdrHEVC])
+        #expect(VideoCatalog.format(for: try videoPlan(formats), from: formats)?.index == 0)
+        let both = [videoFormat(0, pixels: "420v"), videoFormat(1, pixels: "x420", curves: [])]
+        #expect(VideoCatalog.format(for: try videoPlan(both), from: both)?.index == 1, "10 bits come first")
     }
 
     @Test func aFormatOfAnotherPixelTypeSizeOrRateIsNotOffered() {
-        #expect(VideoCatalog.options(from: [videoFormat(pixels: "420v")]).isEmpty)
+        #expect(VideoCatalog.options(from: [videoFormat(pixels: "420f")]).isEmpty)
         #expect(VideoCatalog.options(from: [videoFormat(width: 1280, height: 720)]).isEmpty)
         #expect(VideoCatalog.options(from: [videoFormat(rates: [1...10])]).isEmpty)
         #expect(VideoCatalog.options(from: []).isEmpty)

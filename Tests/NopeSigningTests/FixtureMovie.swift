@@ -60,7 +60,8 @@ enum FixtureMovie {
             settings.timeLapsePlaybackRate = timeLapse.playbackRate
         }
         return VideoPlan(
-            settings: settings, options: [option], app: VideoOptions(offeredFormats: [format], preferredFormats: [format]),
+            settings: settings, options: [option],
+            app: VideoOptions(offeredFormats: [format], preferredFormats: [format], hevcDataRate: .system),
             hasDrive: false, microphoneIsAllowed: true)!
     }
 }

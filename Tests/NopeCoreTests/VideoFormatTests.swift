@@ -6,13 +6,19 @@ import Testing
 /// The formats, sizes and options video is recorded in (issue #22).
 struct VideoFormatTests {
     @Test func eachFormatHasItsCurveAndCodec() {
-        let curves: [VideoFormat.LogCurve?] = [nil, .appleLog2, .appleLog2, .appleLog, .appleLog, nil]
-        let codecs: [VideoFormat.Codec] = [.proResRAW, .proRes422HQ, .hevc, .proRes422HQ, .hevc, .hevc]
+        let curves: [VideoFormat.LogCurve?] = [nil, .appleLog2, .appleLog2, .appleLog, .appleLog, nil, nil]
+        let codecs: [VideoFormat.Codec] = [.proResRAW, .proRes422HQ, .hevc, .proRes422HQ, .hevc, .hevc, .hevc]
         #expect(VideoFormat.allCases.map(\.logCurve) == curves)
         #expect(VideoFormat.allCases.map(\.codec) == codecs)
     }
 
-    /// Log and RAW video never take a picture style (decisions V9 and V10).
+    /// HDR is one format, the most processed (V42).
+    @Test func onlyTheLastFormatIsHDR() {
+        #expect(VideoFormat.allCases.filter(\.isHDR) == [.hdrHEVC])
+        #expect(VideoFormat.allCases.last == .hdrHEVC)
+    }
+
+    /// Log, RAW and HDR video never take a picture style (decisions V9, V10 and V42).
     @Test func onlyStandardVideoTakesPictureStyles() {
         #expect(VideoFormat.allCases.filter(\.takesPictureStyles) == [.standard])
     }
@@ -21,7 +27,7 @@ struct VideoFormatTests {
     @Test func theStoredNamesStay() {
         #expect(
             VideoFormat.allCases.map(\.rawValue) == [
-                "proResRAW", "appleLog2ProRes", "appleLog2HEVC", "appleLogProRes", "appleLogHEVC", "standard",
+                "proResRAW", "appleLog2ProRes", "appleLog2HEVC", "appleLogProRes", "appleLogHEVC", "standard", "hdrHEVC",
             ])
         #expect(VideoResolution.allCases.map(\.rawValue) == ["openGate", "uhd4K", "hd1080"])
     }

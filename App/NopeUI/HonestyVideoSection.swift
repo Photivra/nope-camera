@@ -18,10 +18,13 @@ enum HonestyVideoText {
         case .appleLog: Text(verbatim: VideoText.shortName(of: .appleLogProRes))
         case .appleLog2: Text(verbatim: VideoText.shortName(of: .appleLog2ProRes))
         case .standard: Text(verbatim: VideoText.name(of: .standard))
+        case .hdr: Text(verbatim: VideoText.name(of: .hdrHEVC))
         case .stabilization:
             Text("Stabilization Is Your Choice", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the app steadies a video only when the person turns Stabilization on (issue #22). Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
         case .noHDR:
             Text("No Video HDR", tableName: "Honesty", bundle: .module, comment: "Honesty heading: the app keeps video HDR off (issue #22). HDR is a common abbreviation. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
+        case .hdrIsAChoice:
+            Text("Video HDR Is Your Choice", tableName: "Honesty", bundle: .module, comment: "Honesty heading, on a device that records HDR video, in place of No Video HDR: the app records HDR only in the format made for it (issue #22, decision V42). HDR is a common abbreviation. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Draft wording for the Honesty review.")
         case .sound:
             Text("Video Sound", tableName: "Honesty", bundle: .module, comment: "Honesty heading: what happens to the sound of a video (issue #22). Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
         case .microphone:
@@ -54,6 +57,11 @@ enum HonestyVideoText {
                 "The camera processes standard video before the app receives it, with noise reduction, sharpening and tone changes. The app can't turn that off.",
                 tableName: "Honesty", bundle: .module,
                 comment: "Issue #22. Honesty statement under HEVC · Processed, the name of standard video. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
+        case .hdr:
+            Text(
+                "HDR video keeps more light and color than standard video and plays without editing. It is the most processed format: besides noise reduction, sharpening and tone changes, the camera can combine normal and short exposures in each frame, and iOS adds Dolby Vision data that tells a screen how to show it. The app can't turn that off.",
+                tableName: "Honesty", bundle: .module,
+                comment: "Issue #22, decision V42. Honesty statement under HEVC HDR · Processed, shown only on a device that records it. Dolby Vision and iOS are names. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Draft wording for the Honesty review.")
         case .stabilization:
             Text(
                 "Photivra Nope Camera doesn't ask the camera to steady a video unless you turn on Stabilization. Then the camera crops and warps each frame, and the camera screen says Stabilized.",
@@ -64,6 +72,11 @@ enum HonestyVideoText {
                 "Photivra Nope Camera keeps video HDR off and never merges frames itself. The camera's own noise reduction may use more than one frame, and the app can't turn that off.",
                 tableName: "Honesty", bundle: .module,
                 comment: "Issue #22. Honesty statement under No Video HDR. Keep \"may\": Apple doesn't say how the camera reduces noise in video. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
+        case .hdrIsAChoice:
+            Text(
+                "Photivra Nope Camera keeps video HDR off unless you choose the format HEVC HDR · Processed. The app never merges frames itself. In every format, the camera's own noise reduction may use more than one frame, and the app can't turn that off.",
+                tableName: "Honesty", bundle: .module,
+                comment: "Issue #22, decision V42. Honesty statement under Video HDR Is Your Choice. HEVC HDR · Processed is the name of a video format; use its translation. Keep \"may\": Apple doesn't say how the camera reduces noise in video. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Draft wording for the Honesty review.")
         case .sound:
             Text(
                 "Photivra Nope Camera adds no effects to the sound, and turns off wind noise removal where iOS allows it. iOS may still process the sound before the app receives it. Input Gain, on microphones that allow it, changes how loud the sound is recorded.",

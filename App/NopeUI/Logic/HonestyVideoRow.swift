@@ -13,10 +13,15 @@ enum HonestyVideoRow: String, CaseIterable, Identifiable {
     case appleLog2
     /// What the camera does to standard video.
     case standard
+    /// What the camera does to HDR video.
+    case hdr
     /// Stabilization is off unless the person turns it on.
     case stabilization
-    /// No video HDR, and no frames merged by the app.
+    /// No video HDR, and no frames merged by the app: on a device that can't record HDR video.
     case noHDR
+    /// Video HDR only in its own format, and no frames merged by the app: in place of ``noHDR`` on a
+    /// device that records HDR video (V42).
+    case hdrIsAChoice
     /// What happens to the sound.
     case sound
     /// When the app uses the microphone.
@@ -38,6 +43,7 @@ enum HonestyVideoRow: String, CaseIterable, Identifiable {
         case (.appleLog, _): self = .appleLog
         case (.appleLog2, _): self = .appleLog2
         case (nil, .standard): self = .standard
+        case (nil, .hdrHEVC): self = .hdr
         case (nil, _): return nil
         }
     }
@@ -54,9 +60,11 @@ enum HonestyVideoRow: String, CaseIterable, Identifiable {
         let formats = Set(capabilities.options.values.joined().compactMap { HonestyVideoRow($0.format) })
         return allCases.filter { row in
             switch row {
-            case .appleLog, .appleLog2, .standard: formats.contains(row)
+            case .appleLog, .appleLog2, .standard, .hdr: formats.contains(row)
             case .drive: offersDrives
-            case .stabilization, .noHDR, .sound, .microphone, .temporaryFile: true
+            case .noHDR: !formats.contains(.hdr)
+            case .hdrIsAChoice: formats.contains(.hdr)
+            case .stabilization, .sound, .microphone, .temporaryFile: true
             }
         }
     }

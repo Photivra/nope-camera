@@ -139,6 +139,7 @@ struct VideoControlsTests {
         (VideoFormat.proResRAW, "ProRes RAW · 4K · 30 fps"), (.appleLog2ProRes, "Apple Log 2 · ProRes · 4K · 30 fps"),
         (.appleLog2HEVC, "Apple Log 2 · HEVC · 4K · 30 fps"), (.appleLogProRes, "Apple Log · ProRes · 4K · 30 fps"),
         (.appleLogHEVC, "Apple Log · HEVC · 4K · 30 fps"), (.standard, "HEVC · Processed · 4K · 30 fps"),
+        (.hdrHEVC, "HEVC HDR · Processed · 4K · 30 fps"),
     ])
     func theLineNamesWhatIsRecorded(format: VideoFormat, line: String) throws {
         #expect(VideoText.formatLine(try #require(Self.plan(format))) == line)

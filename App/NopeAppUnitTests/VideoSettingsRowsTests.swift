@@ -51,6 +51,7 @@ struct VideoSettingsRowsTests {
     @Test func alsoSaveUnmodifiedIsOfferedWithLUTs() {
         for (format, offersLUTs, isShown) in [
             (VideoFormat.standard, true, true), (.standard, false, false), (.appleLogHEVC, true, false), (.proResRAW, true, false),
+            (.hdrHEVC, true, false),
         ] {
             var base = SettingsSearch.Availability()
             base.offersPictureStyles = offersLUTs
@@ -59,6 +60,13 @@ struct VideoSettingsRowsTests {
             #expect(SettingsSearch.settings(matching: "original", availability: video).contains(.videoAlsoSaveUnmodified) == isShown)
         }
         #expect(SettingsID.videoAlsoSaveUnmodified.scrollTarget == .videoAlsoSaveUnmodified)
+    }
+
+    /// Only the formats the camera processes for viewing say so under their names (V39, V42).
+    @Test func standardAndHDRVideoAreExplained() {
+        let explained = VideoFormat.allCases.filter { VideoSettingsText.explanation(of: $0) != nil }
+        #expect(explained == [.standard, .hdrHEVC])
+        #expect(VideoSettingsText.explanation(of: .standard) != VideoSettingsText.explanation(of: .hdrHEVC))
     }
 
     /// Viewfinder Look is for Log video only (issue #393, decision V33), first in its group.

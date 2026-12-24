@@ -72,6 +72,23 @@ enum VideoSettingsText {
         "The least processed standard video this device records.", tableName: "Honesty", bundle: .module,
         comment: "Under \"HEVC · Processed\" in the list of video formats in Settings (issue #22, decision V39). The camera processes this video; this is the least it can. Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
 
+    /// The line under HDR video's name in the list of formats (V42).
+    static let hdrExplanation = Text(
+        "Plays in HDR without editing. The camera can combine several exposures in each frame, and the app can't turn that off.", tableName: "Honesty", bundle: .module,
+        comment: "Under \"HEVC HDR · Processed\" in the list of video formats in Settings (issue #22, decision V42). HDR is a common abbreviation. Must not claim more, or admit less, than the English. Draft wording for the Honesty review.")
+
+    /// The line under a format's name in the list of formats.
+    ///
+    /// - Parameter format: The format.
+    /// - Returns: The line, or `nil` for Log and RAW video, whose names say what they are.
+    static func explanation(of format: VideoFormat) -> Text? {
+        switch format {
+        case .standard: standardExplanation
+        case .hdrHEVC: hdrExplanation
+        default: nil
+        }
+    }
+
     /// Why a format can't be chosen now (string VT95).
     ///
     /// - Parameter format: The format.
@@ -337,13 +354,13 @@ struct VideoFormatSettingsView: View {
         .accessibilityIdentifier("\(SettingsID.videoFormat.rawValue).\(choice.format.rawValue)")
     }
 
-    /// The line under a format's name: why it can't be chosen, or that standard video is processed.
+    /// The line under a format's name: why it can't be chosen, or what the camera does to standard and HDR video.
     ///
     /// - Parameter choice: The format.
     /// - Returns: The line, or `nil`.
     private func caption(for choice: VideoChoices.FormatChoice) -> Text? {
         if choice.needsDrive { return Text(verbatim: VideoSettingsText.needsDrive(choice.format)) }
-        return choice.format == .standard ? VideoSettingsText.standardExplanation : nil
+        return VideoSettingsText.explanation(of: choice.format)
     }
 }
 

@@ -36,6 +36,8 @@ public struct MovieMetadataPlan: Equatable, Sendable {
     public let options: MovieMetadataOptions
     /// The codec recorded.
     public let codec: VideoFormat.Codec
+    /// Whether the picture is HDR (``VideoFormat/isHDR``), whose file needs more to play.
+    public let isHDR: Bool
     /// When the recording started.
     public let startedAt: Date
     /// The time zone it started in.
@@ -52,16 +54,18 @@ public struct MovieMetadataPlan: Equatable, Sendable {
     ///   - settings: See ``settings``.
     ///   - options: See ``options``.
     ///   - codec: See ``codec``.
+    ///   - isHDR: See ``isHDR``.
     ///   - startedAt: See ``startedAt``.
     ///   - timeZone: See ``timeZone``.
     ///   - location: See ``location``. Written only while its switch is on.
     public init(
-        settings: MetadataSettings, options: MovieMetadataOptions, codec: VideoFormat.Codec, startedAt: Date,
+        settings: MetadataSettings, options: MovieMetadataOptions, codec: VideoFormat.Codec, isHDR: Bool = false, startedAt: Date,
         timeZone: TimeZone, location: PhotoLocation?
     ) {
         self.settings = settings
         self.options = options
         self.codec = codec
+        self.isHDR = isHDR
         self.startedAt = startedAt
         self.timeZone = timeZone
         self.location = location
@@ -122,7 +126,7 @@ public struct MovieMetadataPlan: Equatable, Sendable {
     ///   recording it couldn't be added to.
     /// - Returns: The allowlist.
     @_spi(NopeInternals) public func allowlist(withTimecode: Bool = true) -> MovieAllowlist {
-        var list = MovieAllowlist.playable(codec)
+        var list = MovieAllowlist.playable(codec, isHDR: isHDR)
         let kept = fields.filter { keptKeys.contains($0.key) }
         if !kept.isEmpty { list.allowMetadata(Set(kept.map(\.inventoryKey))) }
         for item in items { list.textRules["mdta:\(item.key)"] = .exactly(item.text) }
