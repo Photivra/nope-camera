@@ -429,7 +429,8 @@ taken with a LUT hold the LUT as settings ("What a RAW file holds with a LUT" be
   used. A damaged index never leads to deleting the tables: their LUTs come back, turned off,
   as "LUT 1", "LUT 2" and so on. A backup is made and written one file at a time. No
   photo, location, date or device identifier. Device backups include the folder as they include
-  the app's other data; the app never syncs or sends it. The app bundles no LUT.
+  the app's other data; the app never syncs or sends it. The app bundles no LUT for
+  photos or videos; its Normal Contrast table only changes how the viewfinder shows Log video.
 - **The Lock Screen camera** never reads the folder and applies no LUT.
 - **Export Backup** writes one ZIP of the stored tables and a settings file (names, order,
   switches) to a temporary file with complete file protection, which the system Files mover
