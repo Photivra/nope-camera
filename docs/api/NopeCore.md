@@ -39438,8 +39438,8 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 @MainActor func offersRAWPairingChoice(deviceSupportsBayerRAW: Bool) -> Bool
 ```
 
-Whether the choice of ``rawPairing`` applies: RAW, HEIF and JPEG are all selected and
-the device has Bayer RAW.
+Whether the choice of ``rawPairing`` applies: RAW and a copy are selected and the device
+has Bayer RAW.
 
 - Parameter deviceSupportsBayerRAW: Whether any camera on the device gives Bayer RAW.
 - Returns: `true` when an interface should offer the choice.
@@ -39512,8 +39512,19 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 @MainActor var rawPairing: RAWPairing { get }
 ```
 
-Which processed copy is paired with the RAW in Photos when RAW, HEIF and JPEG are all
-saved. ``RAWPairing/heif`` by default.
+Which processed copy is saved as one photo with the RAW. ``RAWPairing/separate``, every
+file its own photo, by default (``SaveSettings/rawPairing``).
+
+## `NopeSettings/rawPairingChoices`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var rawPairingChoices: [RAWPairing] { get }
+```
+
+The choices of ``rawPairing`` with the selected formats
+(``SaveSettings/rawPairingChoices``).
 
 ## `NopeSettings/reload()`
 
@@ -40015,9 +40026,9 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 @MainActor func setRAWPairing(_ pairing: RAWPairing)
 ```
 
-Sets which processed copy is paired with the RAW, and saves the change.
+Sets which processed copy is paired with the RAW, if any, and saves the change.
 
-- Parameter pairing: The copy to pair.
+- Parameter pairing: The copy to pair, or ``RAWPairing/separate``.
 
 ## `NopeSettings/setRemovesAllOptionalDetails(_:)`
 
@@ -43804,7 +43815,7 @@ init?(files: [PhotoFile], pairing: RAWPairing)
 ```
 
 The pairing of the saved files, as the library was asked to add them, or `nil`
-without a RAW and a copy.
+without a pairing, or without a RAW and a copy.
 
 - Parameters:
   - files: The saved files.
@@ -44978,7 +44989,7 @@ part of `Software` from the system's; empty when the plan named no app.
 internal, declared in `Sources/NopeCore/PhotoDetails.swift`
 
 ```swift
-static func build(files: [CheckedFile], plan: MetadataPlan, signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil, options: DevelopedFileOptions = DevelopedFileOptions(), pairing: RAWPairing = .heif, capture: CaptureReport? = nil) -> PhotoDetails
+static func build(files: [CheckedFile], plan: MetadataPlan, signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil, options: DevelopedFileOptions = DevelopedFileOptions(), pairing: RAWPairing = .separate, capture: CaptureReport? = nil) -> PhotoDetails
 ```
 
 Builds the details of one saved photo.
@@ -44992,7 +45003,7 @@ Builds the details of one saved photo.
   - distortionCorrection: The lens's distortion correction for a processed fallback, or
     `nil`.
   - options: The options the HEIF and JPEG copies were developed with.
-  - pairing: Which copy the person pairs with the RAW in Photos.
+  - pairing: Which copy the person pairs with the RAW in Photos, if any.
   - capture: What the camera reported, or `nil`.
 - Returns: The details.
 
@@ -45207,7 +45218,8 @@ public, declared in `Sources/NopeCore/PhotoDetails.swift`
 let inPhotos: PhotosPairing?
 ```
 
-How a RAW and a copy were added to Photos as one asset, or `nil` when there was no pair.
+How a RAW and a copy were added to Photos as one asset, or `nil` when every file was added
+as its own.
 
 ## `PhotoDetails/init(files:exposure:items:lockedItems:signature:timings:rawClipping:distortionCorrection:lensAndCamera:capture:inPhotos:writesStandardFileTags:appName:genericCameraModel:)`
 
@@ -46019,23 +46031,21 @@ The processed file paired with a RAW, or `nil`.
 public, declared in `Sources/NopeCore/PhotoFile.swift`
 
 ```swift
-static func assets(for files: [PhotoFile], pairing: RAWPairing = .heif, name: ExportFileName? = nil) -> [PhotoLibraryAsset]
+static func assets(for files: [PhotoFile], pairing: RAWPairing = .separate, name: ExportFileName? = nil) -> [PhotoLibraryAsset]
 ```
 
 Groups a photo's files into Photos assets.
 
-A RAW and one processed file (HEIF if there is one, otherwise JPEG) become one asset with
-the DNG as its main resource and the processed file as its alternate, as Apple documents
-for RAW plus processed captures ("Capturing Photos in RAW and Apple ProRAW Formats", "Save
-the photos to the photos library":
-https://developer.apple.com/documentation/avfoundation/capturing-photos-in-raw-and-apple-proraw-formats).
-Any other file is its own asset. When both a HEIF and a JPEG are saved, `pairing` says
-which one is paired with the RAW (issue #50); the other is its own asset.
+Every file is its own asset, in the files' order, unless `pairing` names a processed file
+that is there together with a RAW (issue #50): those two become one asset, with the DNG as
+``primary`` and the processed file as ``alternate``, and come first. ``primary`` and ``alternate`` say which files belong together, not which one
+a library shows: `NopeCapture`'s `PhotoKitLibrary` gives Photos the processed file as the
+asset's photo and the DNG as its alternate.
 
 - Parameters:
   - files: The photo's files.
-  - pairing: The processed copy to pair with the RAW when there are two. Defaults to
-    ``RAWPairing/heif``.
+  - pairing: The processed copy to pair with the RAW. Defaults to
+    ``RAWPairing/separate``, no pairing.
   - name: The name every asset's files get, or `nil` for none.
 - Returns: The assets to create, in one change.
 
@@ -46397,10 +46407,10 @@ The order is fixed, and each step is a protocol so the whole pipeline is tested 
    signed file the same way. A signed file that fails is never saved: the unsigned file,
    which passed, is saved instead, and the status says it isn't signed
    (``SignatureStatus/UnsignedReason/signedFileFailedCheck``).
-4. Add the files to Photos with add-only access (``PhotoLibrary``), a RAW and its processed
-   file as one asset (``PhotoLibraryAsset/assets(for:pairing:name:)``, with the person's
-   ``SaveSettings/rawPairing``), named by the files' read-back (``ExportFileName``, issue
-   #133).
+4. Add the files to Photos with add-only access (``PhotoLibrary``), each file as its own
+   asset unless the person pairs a copy with the RAW (``SaveSettings/rawPairing``,
+   ``PhotoLibraryAsset/assets(for:pairing:name:)``), named by the files' read-back
+   (``ExportFileName``, issue #133).
 5. Make the last-photo thumbnail (``PhotoThumbnailing``), the compressed screen-size preview
    for ``SessionPhotos`` (``PhotoPreviewing``), and the "What's in this photo" details (``PhotoDetails``) from the
    saved files, in memory.
@@ -51022,13 +51032,13 @@ Conforms to: `CaseIterable`, `Decodable`, `Encodable`, `Equatable`, `Hashable`, 
 enum RAWPairing
 ```
 
-Which processed copy Photos keeps together with the RAW when RAW, HEIF and JPEG are all
-saved (issue #50).
+Which processed copy, if any, is saved as one photo with the RAW (Paired with RAW, issues #50
+and #362).
 
 Stability: stable since 1.2.
 
 A Photos asset holds one main resource and one alternate (`PHAssetResourceType.photo` and
-`.alternatePhoto`), so a RAW can be paired with only one processed copy; the other one is
+`.alternatePhoto`), so a RAW can be paired with only one processed copy; any other file is
 saved as its own asset. The choice changes nothing about how each file is developed, what
 metadata it carries, or how it is signed. ``SaveSettings/rawPairing`` holds it.
 
@@ -51037,10 +51047,10 @@ metadata it carries, or how it is signed. ``SaveSettings/rawPairing`` holds it.
 public, declared in `Sources/NopeCore/RAWPairing.swift`
 
 ```swift
-var format: PhotoFormat { get }
+var format: PhotoFormat? { get }
 ```
 
-The format of the paired copy.
+The format of the paired copy, or `nil` when every file is its own photo.
 
 ## `RAWPairing/heif`
 
@@ -51050,7 +51060,7 @@ public, declared in `Sources/NopeCore/RAWPairing.swift`
 case heif
 ```
 
-The HEIF is paired with the RAW and the JPEG is its own photo. The default.
+The HEIF is paired with the RAW; a JPEG is its own photo.
 
 ## `RAWPairing/jpeg`
 
@@ -51060,8 +51070,17 @@ public, declared in `Sources/NopeCore/RAWPairing.swift`
 case jpeg
 ```
 
-The JPEG is paired with the RAW and the HEIF is its own photo, for sharing to places
-that accept JPEG only.
+The JPEG is paired with the RAW; a HEIF is its own photo.
+
+## `RAWPairing/separate`
+
+public, declared in `Sources/NopeCore/RAWPairing.swift`
+
+```swift
+case separate
+```
+
+No copy is paired: every file is its own photo. The default.
 
 ## `RAWSessionOptions`
 
@@ -52023,7 +52042,8 @@ public, declared in `Sources/NopeCore/SaveSettings.swift`
 var offersRAWPairingChoice: Bool { get }
 ```
 
-Whether a choice of ``rawPairing`` applies: RAW, HEIF and JPEG are all selected.
+Whether there is a choice of ``rawPairing``: RAW and at least one of HEIF and JPEG are
+selected.
 
 ## `SaveSettings/pictureStyle`
 
@@ -52046,9 +52066,20 @@ public, declared in `Sources/NopeCore/SaveSettings.swift`
 var rawPairing: RAWPairing { get set }
 ```
 
-Which processed copy Photos keeps with the RAW when RAW, HEIF and JPEG are all saved
-(issue #50). ``RAWPairing/heif`` by default. Applies only while
-``offersRAWPairingChoice`` is `true`; otherwise the one processed copy is paired.
+Which processed copy is saved as one photo with the RAW (issues #50 and #362).
+``RAWPairing/separate`` by default: every file is its own photo. It reads as `separate`
+too while the chosen copy, or RAW, isn't selected; the choice comes back with the format.
+
+## `SaveSettings/rawPairingChoices`
+
+public, declared in `Sources/NopeCore/SaveSettings.swift`
+
+```swift
+var rawPairingChoices: [RAWPairing] { get }
+```
+
+The choices of ``rawPairing`` with the selected formats, in the order an interface lists
+them: `separate`, then each selected copy, when RAW is selected.
 
 ## `SaveSettings/setFormat(_:isSelected:)`
 
@@ -52121,6 +52152,18 @@ is stored as the same bytes in every RAW, so it can link those photos to each ot
 DNG is written as if no style were in use, and with RAW as the only format no style applies.
 
 Stability: stable since 1.2.
+
+## `SaveSettings/storesUnnamedPictureStyleInRAW`
+
+public, declared in `Sources/NopeCore/SaveSettings.swift`
+
+```swift
+var storesUnnamedPictureStyleInRAW: Bool { get }
+```
+
+Whether RAW files hold the style under the app's general name (``DNGLookOptions/genericName``)
+rather than its own: ``storesPictureStyleInRAW`` is on and
+``MetadataSettings/namesPictureStyle`` is off. An interface says so beside the switch.
 
 ## `SaveSettings/toneCurveWithStyles`
 

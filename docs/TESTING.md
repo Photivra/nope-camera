@@ -690,9 +690,25 @@ on its own, and no file was left in the temporary directory.
 
 Since 1.2.0 every file is its own asset, from memory, unless a copy is chosen in Paired with RAW.
 Then the pair is the other way round, so that Photos shows the copy with its picture style: the
-chosen copy is the `.photo` (from memory) and the DNG the `.alternatePhoto` (from a file). This
-order has unit tests only so far; saving it and what Photos shows aren't yet checked in a Simulator
-or on a device.
+chosen copy is the `.photo` (from memory) and the DNG the `.alternatePhoto` (from a file).
+
+Checked with real saves on 2026-12-23, in an iOS 27.2 Simulator (iPhone 18 Pro) and an iOS 26.5
+Simulator (iPhone 17 Pro), with the real `PhotoKitLibrary` and add-only access, called from
+throwaway code in the app. Each case was saved with two sets of files: the matrix's signed first
+launch files, and a set made for this check, a 2048 × 1536 Bayer DNG in color with a gray HEIF and
+JPEG, each with its format's name in the picture, because the matrix's pictures are one flat color.
+On both systems and with both sets:
+
+| Paired with RAW | Files | Assets |
+|---|---|---|
+| None | DNG, HEIF, JPEG | three, one file each |
+| HEIF or JPEG | DNG and that copy | one: the copy as `.photo`, the DNG as `.alternatePhoto` |
+| HEIF or JPEG | DNG, HEIF, JPEG | two: that pair, and the other copy on its own |
+
+The staging folder (`NopeStaging`) was empty after every save. In Photos, the grid showed the copy
+for every pair, and so did the opened photo (one HEIF pair and one JPEG pair opened on each
+system), with the badge "JPEG + RAW". The DNG saved on its own showed in color, so Photos can draw
+that DNG and still shows the copy of a pair. Not checked: a device, and a DNG from a camera.
 
 ### Developed looks
 

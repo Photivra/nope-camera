@@ -422,7 +422,7 @@
 8 4 NopeAppUITests/testViewerScrollingLayoutAtTheLargestTextSize 38 37
 5 - NopeAppUITests/testVoiceOverReadsTakePhotoBeforeThePhotosButton 36 -
 2 2 NopeAppUITests/testOutOfDateLiveActivityLayoutsPassAccessibilityAudits 1224 950
-7 6 NopeAppUITests/testPairedWithRAWAppearsOnlyWithAllThreeFormats 35 40
+7 6 NopeAppUITests/testPairedWithRAWAppearsWithRAWAndACopy 35 40
 3 4 NopeAppUITests/testPairedWithRAWAtTheLargestTextSize 26 33
 5 2 NopeAppUITests/testPermissionCaptureAndFallbackPassAccessibilityAudits 27 26
 4 4 NopeAppUITests/testPhotoSizeAtTheLargestTextSize 31 34

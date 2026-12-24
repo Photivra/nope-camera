@@ -3687,7 +3687,7 @@ internal, declared in `Sources/NopeCapture/PhotoKitMapping.swift`
 let requests: [[PreparedResource]]
 ```
 
-One entry for each `PHAssetCreationRequest`: its resources, main file first.
+One entry for each `PHAssetCreationRequest`: its resources, `.photo` first.
 
 ## `PhotoKitMapping/PreparedChange/stagedFiles`
 
@@ -3858,8 +3858,8 @@ internal, declared in `Sources/NopeCapture/PhotoKitMapping.swift`
 let type: PHAssetResourceType
 ```
 
-The resource type: `.photo` for the asset's main file, `.alternatePhoto` for the
-processed file paired with a RAW.
+The resource type: `.photo` for the file Photos shows, `.alternatePhoto` for the RAW
+paired with it.
 
 ## `PhotoKitMapping/Resource/typeIdentifier`
 
@@ -3977,15 +3977,22 @@ internal, declared in `Sources/NopeCapture/PhotoKitMapping.swift`
 static func resources(for asset: PhotoLibraryAsset) -> [Resource]
 ```
 
-The resources of one asset: the main file as `.photo`, and a paired processed file as
-`.alternatePhoto`, as Apple's RAW capture article does ("Capturing Photos in RAW and
-Apple ProRAW Formats", "Save the photos to the photos library").
+The resources of one asset. A RAW pair is its HEIF or JPEG copy as `.photo` and the DNG as
+`.alternatePhoto`, so the copy is the picture's primary form: the copy holds the person's
+picture style and the app's development, and Photos applies neither to a DNG.
+
+Apple documents this order for a JPEG and a RAW imported from a camera ("the primary form
+of the asset" and "the alternate photo":
+https://developer.apple.com/documentation/photos/phassetresourcetype/alternatephoto). Its
+RAW capture article shows the opposite order, for a copy the system made. The choice of
+the original (`PHAssetCreationRequest.originalResourceChoice`) needs iOS 27, so it isn't
+used.
 
 Each file is given the asset's name (`PhotoLibraryAsset.name`) with its own extension,
 so the two files of a pair share a base name, as a camera's files do.
 
 - Parameter asset: The asset.
-- Returns: The resources, main file first.
+- Returns: The resources, the file Photos shows first.
 
 ## `PhotoKitMapping/shapeDescription(of:)`
 
@@ -3999,7 +4006,7 @@ The shape of a change, for the log: each request's resources by type identifier,
 `(file)` after a staged one.
 
 - Parameter change: The prepared change.
-- Returns: For example `com.adobe.raw-image+public.heic(file), public.jpeg`.
+- Returns: For example `public.heic+com.adobe.raw-image(file), public.jpeg`.
 
 ## `PhotoKitMapping/typeIdentifier(for:)`
 
