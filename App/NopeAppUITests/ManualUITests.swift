@@ -527,11 +527,14 @@ extension NopeAppUITests {
         try auditHelpPageRowByRow(problem)
     }
 
-    /// The results of a search at the largest text size, topics and settings, audited to their end.
-    /// "paired raw" finds a few of each; "raw" finds over 30 topics, more than a test can scroll
-    /// through.
+    /// The results of a search at the largest text size. "raw" finds over 30 topics, more than a
+    /// test can scroll through, so its first screen is audited; "paired raw" finds a few topics and
+    /// settings, audited to their end.
     @MainActor
     func testHelpSearchAtTheLargestTextSize() throws {
+        let long = launchHelp("search:raw", extraArguments: Self.largestTextSize)
+        XCTAssertTrue(long.buttons["help.result.shoot-raw"].firstMatch.appears(timeout: 5))
+        try audit(long)
         let results = launchHelp("search:paired raw", extraArguments: Self.largestTextSize)
         XCTAssertTrue(results.buttons["help.result.paired-with-raw"].firstMatch.appears(timeout: 5))
         try auditHelpPageRowByRow(results)

@@ -2857,6 +2857,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Help | pictures fixture file | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testHelpInNightModeIsAllRed` |
 | Help | scrolled to the A to Z, the guide and the foot | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpHomeShowsSearchTheGroupsAndTheAToZ` |
 | Help | searched for "raw" | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpSearchFindsTopicsAndSettings` |
+| Help | searched for "raw" | largest | left to right | light | both | all | `NopeAppUITests/testHelpSearchAtTheLargestTextSize` |
 | Help | searched for "paired raw" | largest | left to right | light | both | all | `NopeAppUITests/testHelpSearchAtTheLargestTextSize` |
 | Help | searched for "raw", scrolled to the In Settings results | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testHelpSearchFindsTopicsAndSettings` |
 | Help | searched for "zqxj", no results | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpSearchWithNoResult` |
@@ -4976,7 +4977,9 @@ both ways. Until 1.3.0 the page was audited after each of at most 12 scrolls, wh
 long page's end, because an audit can leave the list somewhere else; the helper now reads the page
 to its end first and then scrolls to each text not audited yet, and a page whose end isn't reached
 fails. The topics and the search results have tests of their own since then
-(`testHelpTopicsAtTheLargestTextSize`, `testHelpSearchAtTheLargestTextSize`).
+(`testHelpTopicsAtTheLargestTextSize`, `testHelpSearchAtTheLargestTextSize`). A search for "raw"
+finds over 30 topics, more than a test can scroll through, so its first screen is audited, and a
+search for "paired raw" to its end.
 
 #### Menu bar tests
 
