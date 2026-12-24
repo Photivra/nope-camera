@@ -108,4 +108,91 @@ extension NopeAppUITests {
             app.terminate()
         }
     }
+
+    /// Opens Settings, Video, from the camera in Video, as the format line does: the line opens the
+    /// formats, and Back shows the Video page.
+    ///
+    /// - Parameter app: The app, on the camera in Video.
+    @MainActor
+    private func openVideoSettings(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let formatLine = app.buttons["videoFormatLine"]
+        XCTAssertTrue(formatLine.appears(timeout: 5), file: file, line: line)
+        formatLine.tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["settings.video.format.appleLogHEVC"].appears(timeout: 5), file: file, line: line)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Video"].appears(timeout: 5), file: file, line: line)
+    }
+
+    /// Turns a switch of an open Settings page on or off, by its own control.
+    ///
+    /// - Parameters:
+    ///   - app: The app, with the page open.
+    ///   - identifier: The switch's identifier.
+    ///   - value: The value it has afterwards: "1" for on, "0" for off.
+    @MainActor
+    private func flipSettingsSwitch(
+        _ app: XCUIApplication, _ identifier: String, to value: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let toggle = app.switches[identifier]
+        scrollSettings(app, to: toggle)
+        XCTAssertTrue(toggle.exists, identifier, file: file, line: line)
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertEqual(toggle.value as? String, value, identifier, file: file, line: line)
+    }
+
+    /// With Sound off, the camera shows "No sound" where the meter is, ready to record and while
+    /// recording, and both pass the audit: the mark has words and a symbol on a solid backing.
+    @MainActor
+    func testVideoWithNoSoundPassesTheAudit() throws {
+        let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"])
+        let record = changeToVideo(app)
+        openVideoSettings(app)
+        flipSettingsSwitch(app, "settings.video.sound", to: "0")
+        // Video's own page is above the Settings list, which has Done.
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Done"].tap()
+        XCTAssertTrue(record.appears(timeout: 5))
+
+        let noSound = app.descendants(matching: .any)["noSound"].firstMatch
+        XCTAssertTrue(noSound.appears(timeout: 5))
+        XCTAssertEqual(noSound.label, "No sound")
+        try app.performCompleteAccessibilityAudit { _ in false }
+
+        record.tap()
+        let stop = app.buttons["Stop Recording"]
+        XCTAssertTrue(stop.appears(timeout: 5))
+        XCTAssertTrue(noSound.exists, "the mark stays while recording")
+        try app.performCompleteAccessibilityAudit { _ in false }
+        stop.tap()
+        XCTAssertTrue(record.appears(timeout: 10))
+    }
+
+    /// With Time-lapse on, the record button is named "Record time-lapse", and the camera passes the
+    /// audit ready to record and while recording.
+    @MainActor
+    func testTimeLapseOnTheCameraPassesTheAudit() throws {
+        let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"])
+        _ = changeToVideo(app)
+        openVideoSettings(app)
+        settingsElement(app, "settings.video.timeLapse").tap()
+        XCTAssertTrue(app.navigationBars["Time-lapse"].appears(timeout: 5))
+        flipSettingsSwitch(app, "timeLapse.isOn", to: "1")
+        // Back to Video, then to the Settings list, which has Done.
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Video"].appears(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Done"].tap()
+
+        let record = app.buttons["Record time-lapse"]
+        XCTAssertTrue(record.appears(timeout: 10))
+        try app.performCompleteAccessibilityAudit { _ in false }
+
+        record.tap()
+        let stop = app.buttons["Stop Recording"]
+        XCTAssertTrue(stop.appears(timeout: 5))
+        try app.performCompleteAccessibilityAudit { _ in false }
+        stop.tap()
+        XCTAssertTrue(record.appears(timeout: 10))
+    }
 }

@@ -41,4 +41,6 @@ scene changes.
 
 - When you choose a drive mode, VoiceOver says its name.
 - In Burst, the shutter has the action **{ui:Start Burst}**, so you don't need to hold it.
+- In the viewer, a zoomed photo has the actions **{ui:Move Picture Up}**, **{ui:Move Picture Down}**,
+  **{ui:Move Picture Left}** and **{ui:Move Picture Right}**, so it needs no drag.
 - More on the [Accessibility page](topic:accessibility-settings).

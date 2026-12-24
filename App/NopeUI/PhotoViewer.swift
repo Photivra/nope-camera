@@ -547,6 +547,29 @@ struct PhotoViewerZoom: Equatable {
         .clamped(page: page, fitted: fitted)
     }
 
+    /// The zoom after the picture moved one step, for the named actions that move a zoomed picture
+    /// without a drag (WCAG 2.2, 2.5.7).
+    ///
+    /// - Parameters:
+    ///   - move: The direction.
+    ///   - page: The page's size, in points.
+    ///   - fitted: The picture's fitted size, in points.
+    /// - Returns: The new zoom, kept inside the picture's edges.
+    func moved(_ move: PictureMove, page: CGSize, fitted: CGSize) -> PhotoViewerZoom {
+        panned(by: move.translation(page: page), from: offset, page: page, fitted: fitted)
+    }
+
+    /// Whether a step moves the picture: `false` at fit, and at the edge the step goes toward.
+    ///
+    /// - Parameters:
+    ///   - move: The direction.
+    ///   - page: The page's size, in points.
+    ///   - fitted: The picture's fitted size, in points.
+    /// - Returns: Whether the action is worth offering.
+    func moves(_ move: PictureMove, page: CGSize, fitted: CGSize) -> Bool {
+        moved(move, page: page, fitted: fitted) != self
+    }
+
     /// The zoom with its offset kept so the scaled picture covers the page where it is larger,
     /// and centered where it is smaller.
     ///
@@ -793,6 +816,24 @@ enum PhotoViewerText {
     /// "Zoom Out".
     static var zoomOut: Text {
         Text("Zoom Out", bundle: .module, comment: "Button in the compare view: shows more of both photos.")
+    }
+
+    /// The name of the action that moves a zoomed picture one step, in the viewer and in the
+    /// compare view.
+    ///
+    /// - Parameter move: The direction.
+    /// - Returns: Such as "Move Picture Up".
+    static func moveName(_ move: PictureMove) -> Text {
+        switch move {
+        case .up:
+            Text("Move Picture Up", bundle: .module, comment: "Accessibility action on a zoomed-in photo, in the photo viewer and the compare view: moves the picture up by a quarter of the screen, to show more of its lower part. For VoiceOver, Voice Control, Switch Control and keyboards.")
+        case .down:
+            Text("Move Picture Down", bundle: .module, comment: "Accessibility action on a zoomed-in photo, in the photo viewer and the compare view: moves the picture down by a quarter of the screen, to show more of its upper part. For VoiceOver, Voice Control, Switch Control and keyboards.")
+        case .left:
+            Text("Move Picture Left", bundle: .module, comment: "Accessibility action on a zoomed-in photo, in the photo viewer and the compare view: moves the picture left by a quarter of the screen, to show more of its right part. Left on the screen in every language. For VoiceOver, Voice Control, Switch Control and keyboards.")
+        case .right:
+            Text("Move Picture Right", bundle: .module, comment: "Accessibility action on a zoomed-in photo, in the photo viewer and the compare view: moves the picture right by a quarter of the screen, to show more of its left part. Right on the screen in every language. For VoiceOver, Voice Control, Switch Control and keyboards.")
+        }
     }
 
     /// "Hide Controls".
@@ -1540,6 +1581,13 @@ struct PhotoViewerScreen: View {
             if zoom.isZoomed {
                 Button { setZoom(1) } label: { PhotoViewerText.zoomOut }
             }
+            // A zoomed picture moves without a drag too (WCAG 2.2, 2.5.7): one action for each
+            // direction it can still move in.
+            ForEach(PictureMove.allCases, id: \.self) { step in
+                if zoom.moves(step, page: pageSize, fitted: shownFittedSize) {
+                    Button { move(step) } label: { PhotoViewerText.moveName(step) }
+                }
+            }
         }
         Button(action: toggleControls) {
             hidesControls ? PhotoViewerText.showControls : PhotoViewerText.hideControls
@@ -1663,11 +1711,26 @@ struct PhotoViewerScreen: View {
     ///
     /// - Parameter scale: The new scale.
     private func setZoom(_ scale: CGFloat) {
-        guard let preview = shown?.preview else { return }
-        let fitted = PhotoViewerFacts.fittedSize(of: CGSize(width: preview.width, height: preview.height), in: pageSize)
+        guard shown?.preview != nil else { return }
+        let fitted = shownFittedSize
         let center = CGPoint(x: pageSize.width / 2, y: pageSize.height / 2)
         withAnimation(reduceMotion ? nil : NopeMotion.panel) {
             zoom = zoom.zoomed(to: scale, around: center, page: pageSize, fitted: fitted, maximum: maximumZoom)
+        }
+    }
+
+    /// The fitted size of the picture shown, in points; zero while it has no preview.
+    private var shownFittedSize: CGSize {
+        guard let preview = shown?.preview else { return .zero }
+        return PhotoViewerFacts.fittedSize(of: CGSize(width: preview.width, height: preview.height), in: pageSize)
+    }
+
+    /// Moves the zoomed picture one step, for the named actions (WCAG 2.2, 2.5.7).
+    ///
+    /// - Parameter step: The direction.
+    private func move(_ step: PictureMove) {
+        withAnimation(reduceMotion ? nil : NopeMotion.panel) {
+            zoom = zoom.moved(step, page: pageSize, fitted: shownFittedSize)
         }
     }
 

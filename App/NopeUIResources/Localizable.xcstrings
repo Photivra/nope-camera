@@ -5619,6 +5619,22 @@
       "comment" : "Button in the compare view: shows more of both photos.",
       "extractionState" : "manual"
     },
+    "Move Picture Up" : {
+      "comment" : "Accessibility action on a zoomed-in photo, in the photo viewer and the compare view: moves the picture up by a quarter of the screen, to show more of its lower part. For VoiceOver, Voice Control, Switch Control and keyboards.",
+      "extractionState" : "manual"
+    },
+    "Move Picture Down" : {
+      "comment" : "Accessibility action on a zoomed-in photo, in the photo viewer and the compare view: moves the picture down by a quarter of the screen, to show more of its upper part. For VoiceOver, Voice Control, Switch Control and keyboards.",
+      "extractionState" : "manual"
+    },
+    "Move Picture Left" : {
+      "comment" : "Accessibility action on a zoomed-in photo, in the photo viewer and the compare view: moves the picture left by a quarter of the screen, to show more of its right part. Left on the screen in every language. For VoiceOver, Voice Control, Switch Control and keyboards.",
+      "extractionState" : "manual"
+    },
+    "Move Picture Right" : {
+      "comment" : "Accessibility action on a zoomed-in photo, in the photo viewer and the compare view: moves the picture right by a quarter of the screen, to show more of its left part. Right on the screen in every language. For VoiceOver, Voice Control, Switch Control and keyboards.",
+      "extractionState" : "manual"
+    },
     "Stop After" : {
       "comment" : "Picker for what ends an interval series: a number of photos, or a time.",
       "extractionState" : "manual"

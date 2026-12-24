@@ -885,6 +885,8 @@
 8 3 NopeAppUITests/testVideoSettingsPagesAtTheLargestTextSize 200e 200e
 7 2 NopeAppUITests/testVideoInNightModeAndRightToLeft 160e 160e
 2 7 NopeAppUITests/testVideoAtTheLargestTextSize 120e 120e
+1 1 NopeAppUITests/testVideoWithNoSoundPassesTheAudit 120e 120e
+6 4 NopeAppUITests/testTimeLapseOnTheCameraPassesTheAudit 120e 120e
 1 1 NopeAppUITests/testVideoSettingsTextsGrowAtEveryTextSize 741e 741e
 8 5 NopeAppUITests/testTheIconsOfAStylesMenuHaveTheirWordsColors 48e 46e
 3 7 NopeAppUITests/testWithOnlyRAWASwipeChangesTheStyle 80e 80e

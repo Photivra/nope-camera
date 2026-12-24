@@ -26,7 +26,10 @@ combine several frames.
 ## Look at the two {#look}
 
 1. Choose **{ui:This App Only}**, **{ui:Split}** or the phone's side alone.
-2. In **{ui:Split}**, drag the divider. Pinch to zoom both photos together.
+2. In **{ui:Split}**, drag the divider. Pinch to zoom both photos together, and drag
+   to move them while zoomed. The picture's actions **{ui:Move Picture Up}**,
+   **{ui:Move Picture Down}**, **{ui:Move Picture Left}** and **{ui:Move Picture Right}** move
+   them too, for VoiceOver, Voice Control and Switch Control.
 3. Tap **{ui:Details}** to see what each photo is and what each file holds, side by side.
 4. Tap the checkmark, **{ui:Done}**. {ui:Not saved: it is discarded when you close this view.}
 
