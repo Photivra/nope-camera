@@ -385,28 +385,32 @@ Review notes, submitting for review, and releasing. A field without a file in
 The tool doesn't publish the version's What's New text, so paste it into App Store Connect
 (the version's "What's New in This Version") before submitting.
 
-**For 1.2.0 (draft, until the maintainer approves it).** Written from the change log of every 1.2.0
-branch, for someone coming from 1.1.0. Before pasting, check each line against the release build, and
-take out any line whose check fails.
+**For 1.2.0 (approved by the maintainer on 2026-12-23).** Written from the change log, for someone
+coming from 1.1.0. Use it as written. Before pasting, check each line against the release build, and
+take out any line whose check fails. Four lines rest on a check on an iPhone: a HEIF copy from the
+camera is 10-bit, a RAW editor opens a RAW file with its picture style, a dragged histogram stays
+where it is left, and the Light Meter opens from Siri and from its control.
 
 ```text
-• Picture Styles: import your own .cube color looks for the HEIF and JPEG copies, and swipe on the camera to change them. The RAW data is never changed. With Picture Style in RAW Files on, the RAW file keeps the style as settings for RAW editors. The app comes with none.
+• Picture Styles: import your own .cube color looks and swipe on the camera to change them. They apply to the HEIF and JPEG copies, and the RAW data is never changed. The app comes with none.
+• Picture Style in RAW Files, off by default: the RAW file also holds the style as settings that RAW editors that read Adobe settings can use or turn off.
 • HEIF and JPEG copies now have no tone curve, so they look flatter and are ready for editing. The Look setting is gone.
-• HEIF and JPEG copies are always saved at maximum quality, so they can be larger than before.
-• Move the histogram, the false-color legend and the camera readout: drag one where you want it. Presets save the places.
-• Seven very dark themes, and shorter theme names.
-• Light Meter: work out the ISO for another camera from an aperture and a shutter speed.
-• Interval starts from the photo count and spacing you used last.
+• HEIF and JPEG copies are always saved at maximum quality, and HEIF copies are always 10-bit, so files can be larger than before.
+• New installs save RAW and a HEIF copy. If you are updating, your formats stay as they were.
+• Lens Correction Instructions has its own switch and is on after this update, so RAW editors can correct the lens. You can turn it off in Details in Each Photo.
+• Turning off Remove All Optional Details no longer turns details on by itself.
+• Light Meter: a new layout fits on one iPhone screen. Calibration matches the reading to a meter you trust, and Calculate can work out the ISO for another camera.
+• Open the Light Meter with Siri, Shortcuts, Control Center, the Lock Screen or the Action button. Siri and Shortcuts can also open Help and Quick Start.
+• Move the histogram, the false-color legend and the camera readout by dragging them. The histogram also shows in full auto.
+• Seven very dark themes, shorter theme names, and one row for each color in Appearance.
+• Interval starts from the series you used last.
 • Dim After can be up to 1 hour, and the camera stays live until the screen dims.
-• Details in Each Photo: turning off Remove All Optional Details no longer turns details on by itself. Lens Correction Instructions has its own switch and is on for new installs.
-• The hint to hold the camera steady can be closed.
-• Lens buttons keep their look while photos are being taken. A switch hides "No RAW" on them.
-• On an iPad with two front camera views, the camera uses the wider one.
-• Last Photo: Clear empties it. Your photos stay in Photos.
 • Distortion Correction, off by default, for lenses that can't save RAW, where the device allows it.
-• Siri and Shortcuts can open Help and Quick Start.
-• Clearer titles on sheets, and Compare fits smaller iPhones.
-• About says how the app was built and how email to us is used.
+• The hint to hold the camera steady can be closed, and a switch hides "No RAW" on lens buttons.
+• On an iPad with two front camera views, the camera uses the wider one.
+• Last Photo is empty after you leave the app. Your photos stay in Photos.
+• Fixed: a photo taken right after the camera opens no longer gets a location reading older than 60 seconds.
+• Fixed: Spot metering can be chosen in the Light Meter, the camera readout shows on iPhones where it was missing, and deleting a preset waits for your answer.
 ```
 
 Held back, with the check that lets each one in:

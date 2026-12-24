@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-24
+
 ### Added
 - Picture Styles, in Settings: import your own `.cube` color looks, up to 25, and choose one for the HEIF and JPEG copies in Settings, in the photo format sheet, by swiping left or right on the camera, or with Siri and Shortcuts. The app comes with none and uses none until you choose one; the RAW data is never changed. Tone Curve with Styles and Also Save Unmodified are off by default, a backup is one ZIP, presets save the style in use, and Content Credentials name it only if you turn on Picture Style Name. The Lock Screen camera applies no style (#362).
 - Picture Style in RAW Files, a switch in Picture Styles, off by default: with it on, a RAW taken with a style holds it as settings, so a RAW editor that reads Adobe settings opens the photo with the style and can turn it off. The RAW data is unchanged, and Photos shows the RAW without the style. Styles then also work with RAW as the only format; with it off they need a HEIF or JPEG copy. It is off because a style only you have can link those RAW files to each other and to your device. Presets keep the switch, and Factory Defaults turns it off. The settings name the style only with Picture Style Name on, What's in This Photo says when a RAW file holds them, and a copy shared without optional details leaves them out (#362).

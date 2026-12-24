@@ -1065,6 +1065,14 @@ and VoiceOver label tests run as usual. The What's New line that rested on a Voi
 ("Messages: ...", `docs/RELEASING.md`) is taken out. This is an exception for 1.1.0 only,
 recorded in AGENTS.md; the release audit is unchanged for later releases.
 
+#### The accessibility release pass of 1.2.0 (the maintainer's decision, 2026-12-23)
+
+1.2.0 is released without the manual accessibility pass of issue #320 that AGENTS.md
+("Accessibility", "Testing is part of full coverage") makes part of the release audit. The
+maintainer waived it for 1.2.0 on 2026-12-23, and the issue moved to 1.3.0. The UI tests'
+accessibility audits (`performAccessibilityAudit()`) and VoiceOver label tests run as usual. This is
+an exception for 1.2.0 only; the release audit is unchanged for later releases.
+
 ### The iOS 27 APIs and their iOS 26 fallbacks (issue #287)
 
 The app supports iOS 26.0 and later, and uses these newer APIs behind `if #available` or
