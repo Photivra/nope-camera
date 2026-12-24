@@ -5455,7 +5455,9 @@ internal, declared in `Sources/NopeCore/CameraModel+Shortcuts.swift`
 
 Waits for the camera to finish starting, at most ``ShortcutInbox/startTimeoutSeconds``,
 then says why it can't take a photo, if it can't. A camera paused for being idle starts
-first, and the request is then carried out (docs/design/release-1.1.md, 37.3).
+first, and the request is then carried out (docs/design/release-1.1.md, 37.3). A request that
+brought the app back from the background waits until the system ends the camera's
+background interruption (issue #126).
 
 - Parameter inbox: The inbox, for its wait and timeout.
 - Returns: Why the camera can't take a photo, or `nil` when it can.
