@@ -214,7 +214,7 @@ for any user-facing claim comes from
   settings and presets on the device (see "Settings shared with the extensions"). The Lock Screen
   camera and the watch app have none. `security/allowed-entitlements.txt` also allows
   `com.apple.developer.locked-camera-capture`, which no target requests today.
-- **Files and logs:** Release builds write no files except the paired copy above, which
+- **Files and logs:** Release builds write no files except the staged RAW above, which
   Photos moves into the library (photos otherwise go from memory to Photos). They log only fixed
   error messages (for example that the camera couldn't be configured or a pair was saved as two
   photos) and, for a failed save to Photos or a settings hand-off, the error's domain and code
