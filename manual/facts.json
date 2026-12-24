@@ -215,6 +215,10 @@
     "text": "3%",
     "compare": "TimingConfig.options.lowBatteryLevel, 0.03, as a percentage (App/NopeUI/Configs/TimingConfig.swift)"
   },
+  "warnings.recordingBattery": {
+    "text": "10%",
+    "compare": "TimingConfig.options.seriesStopBatteryLevel, 0.1, as a percentage (App/NopeUI/Configs/TimingConfig.swift)"
+  },
   "cleanView.startDefault": {
     "text": "off",
     "compare": "A new NopeSettings()'s startsInCleanView (false), Sources/NopeCore/NopeSettings.swift"

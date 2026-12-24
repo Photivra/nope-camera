@@ -5,13 +5,19 @@ import Testing
 
 @testable import NopeUI
 
+/// A device whose battery is at 2% and not charging.
+private struct LowBatteryReader: DeviceStatusReading {
+    func availableStorageBytes() -> Int64? { nil }
+    func battery() -> BatteryReading? { BatteryReading(level: 0.02, isCharging: false, isLowPowerMode: false) }
+}
+
 /// Sound in Video: the meter's words and place, Q's tile and Settings' choices
 /// (docs/design/release-1.3.md, sections 4 and 4a).
 @MainActor
 struct SoundControlsTests {
     /// A camera in Video, with settings of its own.
     private static func context(
-        microphone: MicrophoneAccess = .allowed, change: (inout VideoSettings) -> Void = { _ in }
+        microphone: MicrophoneAccess = .allowed, status: (any DeviceStatusReading)? = nil, change: (inout VideoSettings) -> Void = { _ in }
     ) async -> CameraControlContext {
         let option = VideoFormatOption(
             format: .standard, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [30],
@@ -21,7 +27,7 @@ struct SoundControlsTests {
             capabilities: DeviceCapabilities(lenses: [Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")]),
             recordable: VideoCapabilities(options: ["wide": [option]]), microphone: microphone,
             capturePreference: .bayerRAWWhereAvailable)
-        let model = CameraModel(driveOptions: DriveConfig.options, timingOptions: TimingConfig.options, backend: backend)
+        let model = CameraModel(driveOptions: DriveConfig.options, timingOptions: TimingConfig.options, backend: backend, deviceStatusReader: status)
         model.video.options = VideoConfig.options
         let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
         settings.changeVideo(change)
@@ -133,6 +139,21 @@ struct SoundControlsTests {
         await model.send(.video(.stopRecording))
         await model.send(.video(.setMode(.photo)))
         #expect(QuickControls.videoTimer(context) == nil)
+    }
+
+    /// While a video is recorded the banner says that the battery is low, and the chip, which speaks of
+    /// photos, doesn't.
+    @Test func aLowBatteryHasOneNotice() async {
+        let reader = LowBatteryReader()
+        let context = await Self.context(status: reader)
+        context.model.deviceStatus.refresh()
+        #expect(CameraWarnings.battery(context, lastSignature: nil) != nil)
+        await context.model.send(.video(.startRecording))
+        #expect(context.model.isBatteryLowWhileRecording)
+        #expect(CameraWarnings.battery(context, lastSignature: nil) == nil)
+        #expect(ImageRenderer(content: RecordingBanner(model: context.model)).uiImage != nil)
+        #expect(VideoText.batteryLow == "Battery Low")
+        #expect(VideoText.batteryLowSentence == "Stop soon so the recording is saved.")
     }
 
     /// Photo's drive mode stays as it was in Video, where the record button doesn't use it.

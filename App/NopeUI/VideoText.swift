@@ -116,6 +116,16 @@ enum VideoText {
         String(localized: "Recording started.", bundle: .module, comment: "Announced by VoiceOver when a video recording has started (issue #22, string VT5).")
     }
 
+    /// The title of the banner shown while the battery is low during a recording.
+    static var batteryLow: String {
+        String(localized: "Battery Low", bundle: .module, comment: "Warning chip on the camera: the battery is low and the device isn't charging.")
+    }
+
+    /// What to do about it (string VT64).
+    static var batteryLowSentence: String {
+        String(localized: "Stop soon so the recording is saved.", bundle: .module, comment: "Under the title Battery Low in the banner on the camera while a video is recorded and the battery is at 10% or less, not charging (issue #22, string VT64). The app doesn't stop the recording by itself.")
+    }
+
     /// Announced when a recording stops (string VT6).
     static var stopped: String {
         String(localized: "Recording stopped.", bundle: .module, comment: "Announced by VoiceOver when a video recording has stopped (issue #22, string VT6).")

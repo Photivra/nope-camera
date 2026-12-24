@@ -7244,6 +7244,10 @@
     "Turn Off Timer" : {
       "comment" : "Action of the Timer pill on the camera in Video: the record button starts a recording at once again (issue #22).",
       "extractionState" : "manual"
+    },
+    "Stop soon so the recording is saved." : {
+      "comment" : "Under the title Battery Low in the banner on the camera while a video is recorded and the battery is at 10% or less, not charging (issue #22, string VT64). The app doesn't stop the recording by itself.",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

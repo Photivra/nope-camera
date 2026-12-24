@@ -897,3 +897,4 @@
 8 5 NopeAppUITests/testTheIconsOfAStylesMenuHaveTheirWordsColors 48e 46e
 3 7 NopeAppUITests/testWithOnlyRAWASwipeChangesTheStyle 80e 80e
 3 7 NopeAppUITests/testWithOnlyRAWTheCameraHasNoStyles 80e 80e
+7 2 NopeAppUITests/testTheTimerAndTheLowBatteryBannerPassTheAudit 120e 120e

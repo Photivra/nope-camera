@@ -32,7 +32,8 @@ extension CameraWarnings {
     ///   - context: The model and settings.
     ///   - lastSignature: Not used.
     static func battery(_ context: CameraControlContext, lastSignature: SignatureStatus?) -> CameraWarning? {
-        guard let warning = context.model.deviceStatus.batteryWarning else { return nil }
+        // While a video is recorded its banner says so instead (``RecordingBanner``).
+        guard !context.model.isBatteryLowWhileRecording, let warning = context.model.deviceStatus.batteryWarning else { return nil }
         let percent = (Double(warning.percent) / 100).formatted(.percent)
         // Keep Screen On isn't used while Battery Low shows (issue #97), and the warning says so.
         let isKeepScreenOnHeldBack = context.offersKeepScreenOn && context.settings.keepsScreenOn

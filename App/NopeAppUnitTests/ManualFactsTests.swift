@@ -159,6 +159,7 @@ struct ManualFactsTests {
         "assistantAsk.default": .compare { String(localized: AssistantAccessText.name(of: FactWords.newSettings().assistantAsk)) },
         "warnings.lowStoragePhotos": .compare { String(TimingConfig.options.lowStoragePhotoCount) },
         "warnings.lowBattery": .compare { FactWords.percent(TimingConfig.options.lowBatteryLevel) },
+        "warnings.recordingBattery": .compare { FactWords.percent(TimingConfig.options.seriesStopBatteryLevel) },
         "cleanView.startDefault": .compare { FactWords.onOff(FactWords.newSettings().startsInCleanView) },
         "nightMode.default": .compare { FactWords.onOff(FactWords.newSettings().isNightModeOn) },
         "keepScreenOn.default": .compare { FactWords.onOff(FactWords.newSettings().keepsScreenOn) },

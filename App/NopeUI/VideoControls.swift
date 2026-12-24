@@ -483,8 +483,9 @@ struct RecordingFrame: View {
     }
 }
 
-/// The banner for a recording's result, where one is needed (``RecordingNotice``). It stays until
-/// it is dismissed or the next recording starts.
+/// The banner for a recording: its result, where one is needed (``RecordingNotice``), which stays
+/// until it is dismissed or the next recording starts, or the low battery while it records, which
+/// stays until the recording stops or the device charges.
 struct RecordingBanner: View {
     /// The camera.
     let model: CameraModel
@@ -504,6 +505,9 @@ struct RecordingBanner: View {
                 Task { await model.send(.video(.dismissResult)) }
             }
             .accessibilityIdentifier("recordingBanner")
+        } else if model.isBatteryLowWhileRecording {
+            NoticeBanner(severity: .warning, title: VideoText.batteryLow, sentence: VideoText.batteryLowSentence)
+                .accessibilityIdentifier("recordingBatteryBanner")
         }
     }
 }

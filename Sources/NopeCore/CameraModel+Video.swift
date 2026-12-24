@@ -18,6 +18,14 @@ extension CameraModel {
         video.isOn && video.plan != nil && sessionStatus.canCapture && video.state.canStart
     }
 
+    /// Whether a recording is in progress while the battery is at or below the app's
+    /// ``TimingOptions/seriesStopBatteryLevel`` and not charging (decision V37): an interface tells the
+    /// person to stop soon, so that the recording is saved before the device turns off. Nothing stops
+    /// the recording by itself, and no battery level is stored.
+    public var isBatteryLowWhileRecording: Bool {
+        video.state.isActive && deviceStatus.isBatteryBelow(deviceStatus.timing.seriesStopBatteryLevel)
+    }
+
     /// The lens whose video choices an interface shows in Settings: the one in use, or the first
     /// that records when it can't. `nil` on a device that can't record.
     public var videoSettingsLens: Lens? {

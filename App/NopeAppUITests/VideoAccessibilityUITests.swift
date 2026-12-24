@@ -195,4 +195,31 @@ extension NopeAppUITests {
         stop.tap()
         XCTAssertTrue(record.appears(timeout: 10))
     }
+
+    /// With a timer set the pill shows it, a press counts down, and at zero the recording starts;
+    /// with the battery low, the banner says so while it records and goes with the recording. The
+    /// words and rules are unit tested; the audits need the running app.
+    @MainActor
+    func testTheTimerAndTheLowBatteryBannerPassTheAudit() throws {
+        let app = launch("manual", extraArguments: ["-NopeSimulatedVideo", "-NopeSimulatedDeviceStatus", "lowBattery"])
+        let record = changeToVideo(app)
+        app.buttons["Quick Menu"].tap()
+        let timer = app.descendants(matching: .any)["quick.videoTimer"].firstMatch
+        XCTAssertTrue(timer.appears(timeout: 5))
+        timer.tap()
+        app.buttons["3 seconds"].firstMatch.tap()
+        app.buttons["Quick Menu"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["statePill.videoTimer"].firstMatch.appears(timeout: 5))
+        try app.performCompleteAccessibilityAudit { _ in false }
+
+        record.tap()
+        let stop = app.buttons["Stop Recording"]
+        XCTAssertTrue(stop.appears(timeout: 10), "the recording starts at zero")
+        let banner = app.descendants(matching: .any)["recordingBatteryBanner"].firstMatch
+        XCTAssertTrue(banner.appears(timeout: 5))
+        try app.performCompleteAccessibilityAudit { _ in false }
+        stop.tap()
+        XCTAssertTrue(record.appears(timeout: 10))
+        XCTAssertFalse(banner.exists)
+    }
 }

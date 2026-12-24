@@ -26,6 +26,11 @@ A notice on the picture says what happened, and why under it.
 If a drive was removed, the notice says what may be on it. See
 [Record to a drive](topic:record-to-a-drive).
 
+## The battery is low {#battery}
+
+At {fact:warnings.recordingBattery} without charging, the camera says while it records:
+{ui:Stop soon so the recording is saved.} It doesn't stop by itself.
+
 ## Nothing was recorded {#nothing}
 
 **{ui:Nothing Recorded}**: storage or the drive is full, the drive isn't connected or allowed,

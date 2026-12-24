@@ -10,10 +10,12 @@ struct VideoShortcutTests {
     /// A camera in Video whose requests are served, on a clock the test moves.
     func makeModel(
         _ backend: any CaptureBackend = ScriptedVideoBackend(), mode: CameraMode = .video,
-        saver: (any RecordingSaving)? = FakeRecordingSaver(), clock: FakeClock = FakeClock()
+        saver: (any RecordingSaving)? = FakeRecordingSaver(), clock: FakeClock = FakeClock(),
+        status: (any DeviceStatusReading)? = nil
     ) async -> CameraModel {
         let model = CameraModel(
-            driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), clock: clock.clock)
+            driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver(), clock: clock.clock,
+            deviceStatusReader: status)
         model.video.options = VideoFixture.app
         model.video.saver = saver
         await model.send(.start)
@@ -159,6 +161,25 @@ struct VideoShortcutTests {
         model.video.plan = nil
         await model.send(.capture)
         #expect(!model.drive.countdown.isRunning)
+    }
+
+    // MARK: - The battery
+
+    /// The app warns and leaves the stop to the person (decision V37).
+    @Test func aLowBatteryIsSaidOnlyWhileRecording() async {
+        let reader = FakeStatusReader(bytes: nil, battery: BatteryReading(level: 0.1, isCharging: false, isLowPowerMode: false))
+        let model = await makeModel(status: reader)
+        model.deviceStatus.refresh()
+        #expect(!model.isBatteryLowWhileRecording, "nothing is recorded")
+        await model.send(.video(.startRecording))
+        #expect(model.isBatteryLowWhileRecording)
+        #expect(model.video.state.isActive, "the recording goes on")
+        reader.batteryReading = BatteryReading(level: 0.1, isCharging: true, isLowPowerMode: false)
+        model.deviceStatus.refresh()
+        #expect(!model.isBatteryLowWhileRecording, "it charges")
+        reader.batteryReading = BatteryReading(level: 0.11, isCharging: false, isLowPowerMode: false)
+        model.deviceStatus.refresh()
+        #expect(!model.isBatteryLowWhileRecording)
     }
 
     @Test func aBusyCameraRefusesTheSharedStart() async {
