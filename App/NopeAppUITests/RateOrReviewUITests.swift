@@ -20,17 +20,21 @@ extension NopeAppUITests {
     /// The footer under the row.
     static let rateOrReviewFooter = "Opens the App Store. Ratings and reviews there are public."
 
-    /// The texts at the foot of About and Licenses whose "Text clipped" findings
-    /// ``testRateOrReviewIsALinkLastOnAbout()`` skips because it measures them instead: "Send
-    /// Feedback" on iPhone before iOS 27. On the iPhone 17 Pro (iOS 26.5) the audit reported it in
-    /// the 1.2.0 run of 2026-12-24, while the test's recording shows it whole on one line in its
-    /// 370-point row, as on iOS 27 (``measuredDefaultTexts(onPad:)``). Measured by the maintainer's
-    /// decision of 2026-12-24.
+    /// The link rows at the foot of About and Licenses whose "Text clipped" findings
+    /// ``testRateOrReviewIsALinkLastOnAbout()`` skips because it measures them instead, on iPhone
+    /// before iOS 27. On the iPhone 17 Pro (iOS 26.5) the audit reported "Send Feedback" and "Rate
+    /// or Review" in three of three rounds and "Report a Problem on GitHub" in two, while the
+    /// recordings show each whole on one line in its 370-point row, as on iOS 27
+    /// (``measuredDefaultTexts(onPad:)``). Measured by the maintainer's decisions of 2026-12-24.
     ///
     /// - Parameter onPad: Whether the test runs on iPad.
-    /// - Returns: The texts measured instead.
-    static func measuredAboutFootTexts(onPad: Bool) -> [String] {
-        !onPad && ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27 ? ["Send Feedback"] : []
+    /// - Returns: The rows measured instead: each one's identifier and label.
+    static func measuredAboutFootRows(onPad: Bool) -> [(identifier: String, label: String)] {
+        guard !onPad, ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27 else { return [] }
+        return [
+            (sendFeedbackRow, "Send Feedback"), (reportProblemRow, "Report a Problem on GitHub"),
+            (rateOrReviewRow, "Rate or Review"),
+        ]
     }
 
     /// Launches the app with the "denied" scenario and the arguments, and opens About and
@@ -89,10 +93,16 @@ extension NopeAppUITests {
         let problem = reportProblemLink(app)
         XCTAssertTrue(problem.exists, "Report a Problem on GitHub is on screen with the row")
         XCTAssertLessThan(problem.frame.minY, row.frame.minY)
-        let measured = Self.measuredAboutFootTexts(onPad: isPad)
-        for text in measured { XCTAssertTrue(app.cells.buttons[text].exists, "\(text) is on screen to be measured") }
-        assertMeasuredTextsWhole(app, measured, category: .large)
-        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad, measuredTexts: measured)
+        let measured = Self.measuredAboutFootRows(onPad: isPad)
+        for row in measured {
+            // By identifier, not as a button: each row reads as a link (``AboutScreen`` replaces the
+            // button trait). On iOS 26.5 it is one link in its cell with no text element inside it,
+            // so the row's own frame is measured.
+            let link = app.descendants(matching: .any).matching(identifier: row.identifier).firstMatch
+            assertHoldsItsWholeText(link, row.label, style: .body, category: .large, in: app)
+        }
+        try audit(
+            app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad, measuredTexts: measured.map(\.label))
     }
 
     @MainActor

@@ -932,10 +932,15 @@ The failures, by cause. Each passes on iOS 27.2.
   once on the Assistant Access page's sentence "While access is on, assistants can see the names of your presets…";
   a later round didn't repeat it, so the test passed. Screenshots show the whole sentence at the
   default and at the largest text size.
-- **"Send Feedback" on iOS 26.5, one test** (`testRateOrReviewIsALinkLastOnAbout`, iPhone 17 Pro):
-  the audit reported "Text clipped" for it in the 1.2.0 run of 2026-12-24, and the test's recording
-  shows it whole on one line. On iPhone before iOS 27 the test now measures that text instead (the
-  maintainer's decision of 2026-12-24); the rest of its audit is unchanged. Test only.
+- **The link rows at the foot of About and Licenses on iOS 26.5, one test**
+  (`testRateOrReviewIsALinkLastOnAbout`, iPhone 17 Pro): in the 1.2.0 runs of 2026-12-24 the audit
+  reported "Text clipped" for "Send Feedback" and "Rate or Review" in three of three rounds and for
+  "Report a Problem on GitHub" in two. The recordings show all three whole on one line. On iPhone
+  before iOS 27 the test now measures those rows instead (the maintainer's decisions of 2026-12-24);
+  the rest of its audit is unchanged. It passed three of three runs
+  on iOS 26.5. Each row is one link with no text element inside it, so the test measures the row (370
+  by 52 points; the text needs 22 points of height) and can't see words cut inside it; on iOS 27 the
+  audit still checks all three. Test only.
 - **A short hint on iOS 26.5, two unit tests** (`NoticeHintLayoutTests`): `ImageRenderer` leaves out
   a view with `accessibilityFocused(_:)` there, so the hint's symbol and words were missing from the
   test's drawing, though the app shows them. The tests now draw the hint in a window. Test only.
@@ -1103,6 +1108,42 @@ chose to skip it on 2026-12-15. The UI tests' accessibility audits (`performAcce
 and VoiceOver label tests run as usual. The What's New line that rested on a VoiceOver check
 ("Messages: ...", `docs/RELEASING.md`) is taken out. This is an exception for 1.1.0 only,
 recorded in AGENTS.md; the release audit is unchanged for later releases.
+
+#### The merge gate of 1.2.0 (the maintainer's decisions, 2026-12-24)
+
+The 1.2.0 release pull request merges into `main` without a full UI run on its final commit. The
+maintainer decided on 2026-12-24 that the UI results of pull request #400 count, that the changes
+after it run the tests they can affect, and that the pull request's own UI run is canceled once
+its unit tests, docs and builds have passed. The full run on `main` after the merge stays, and it
+must pass before the app is submitted to the App Store.
+
+- **The base.** The full run 51382692666 on `ae20fee4`, with one on-demand run each for the tests
+  that failed or didn't run; pull request #400 lists them. 52 tests passed there only with the
+  earlier version of the helper `open(_:row:)`; the run on `main` covers them.
+- **Help, About and Siri** (`139fd3b1`, iOS 27, runs 51490841092, 51490844031, 51490847268 and
+  51490850038): 81 tests each on iPhone and iPad. 150 passed, 11 were skipped by design and one
+  failed, `testBuiltFromCommitAtTheLargestTextSize` on iPad: `open(_:row:)` turned back after one
+  drag that read as unmoved. It now needs two, and the test passed three of three (run
+  51500997017).
+- **Each file as its own photo** (`71a3c500`, iOS 27.2, on a Mac): the tests the change affects,
+  136 passed and 4 skipped on iPhone, 122 passed and 3 skipped on iPad. The unit tests passed
+  (2,846 of the package, 845 of the app) with 100% coverage.
+- **iOS 26.5** (`f6976e8c`, on a Mac): the package's unit tests (2,851 passed) and the app's (844
+  passed), the first iPhone UI shard (86 of 90 passed, 3 skipped for iPad) and the 48 watch tests.
+  One UI test failed, `testRateOrReviewIsALinkLastOnAbout`; it now measures the rows the audit
+  reported ("The failures, by cause", above).
+- **Sheet titles at the largest text size** (`ce075fe7` on iOS 27; the same change on iOS 26.5):
+  67 tests on iPhone and 70 on iPad passed on iOS 27, none skipped (runs 51560641204, 51560644373,
+  51560647978 and 51560651201). The app's 845 unit tests passed with 100% coverage. On iOS 26.5, 66
+  of the 67 iPhone tests passed. `testSettingsFollowTheDarkSetting` failed on the first-run screen,
+  before any sheet opened: the Simulator took two seconds to change to dark, the fault described
+  under the appearance tests. It passed alone after the Simulator was started again, with no change
+  to the code. A pass on a second try counts as a failure, and the maintainer accepted this one.
+
+After that only one UI test and documentation changed. The pull request needs a one-time exception
+to the `main` ruleset, made and removed by the maintainer, as for #294 and #308. No `ui-tests
+(owner Mac)` proof was made. This is an exception for this pull request only, recorded in
+AGENTS.md; the release steps in `docs/RELEASING.md` are unchanged.
 
 #### The accessibility release pass of 1.2.0 (the maintainer's decision, 2026-12-23)
 
