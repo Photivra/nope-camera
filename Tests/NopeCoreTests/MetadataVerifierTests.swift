@@ -291,9 +291,16 @@ struct MetadataFailClosedFuzzTests {
         #expect(violations(thumbnail, .heif, heifAllowlist) == [.unexpectedBlock("heif:reference:thmb")])
         let gainMap = HEIFBuilder.build(items: [.init(id: 1, type: "tmap")], properties: ["ispe"])
         #expect(violations(gainMap, .heif, heifAllowlist) == [.unexpectedBlock("heif:item:tmap")])
-        let manifest = HEIFBuilder.build(items: [.init(id: 1, type: "hvc1")], extraTopLevel: [HEIFBuilder.box("uuid", [1])])
+        let signedAllowlist = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .heif, signed: true)
+        let manifest = HEIFBuilder.build(items: [.init(id: 1, type: "hvc1")], extraTopLevel: [HEIFBuilder.manifestBox([1])])
         #expect(violations(manifest, .heif, heifAllowlist) == [.unexpectedBlock("heif:box:uuid")])
-        #expect(violations(manifest, .heif, MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .heif, signed: true)).isEmpty)
+        #expect(violations(manifest, .heif, signedAllowlist).isEmpty)
+        // Only the manifest's box: a `uuid` box of another kind, or one too short to have a kind,
+        // is refused in a signed file too.
+        for payload in [[1], Array(repeating: UInt8(1), count: 16), Array(HEIFBuilder.manifestBox([]).dropFirst(8).dropLast())] {
+            let other = HEIFBuilder.build(items: [.init(id: 1, type: "hvc1")], extraTopLevel: [HEIFBuilder.box("uuid", payload)])
+            #expect(violations(other, .heif, signedAllowlist) == [.unexpectedBlock("heif:box:uuid:other")])
+        }
         let xmp = HEIFBuilder.build(items: [.init(id: 1, type: "mime", contentType: "application/rdf+xml", data: HEIFBuilder.xmp([]))])
         #expect(violations(xmp, .heif, heifAllowlist) == [.unexpectedBlock("heif:item:mime:application/rdf+xml")])
     }
