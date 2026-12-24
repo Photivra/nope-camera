@@ -266,7 +266,12 @@ so the app and its Control Center and Lock Screen controls read the same values 
 - **What is shared:** only the settings listed above, under keys that start with
   `NopeSettings.`: Booleans, the names of choices (formats, flash mode, look) and numbers (torch
   brightness). No photo, thumbnail, metadata value, location, file name, date of use, counter or
-  identifier is stored or shared.
+  identifier is stored or shared. Four markers sit beside the settings under other keys:
+  `NopeAstro.isNightModeFromAstro` (whether the astro helper turned night mode on),
+  `NopeSharedSettings.migratedFromAppDefaults` and `NopeSharedSettings.keptEarlierFormats`
+  (whether a one-time move of older settings has run), all three yes or no, and the assistant
+  tip's counter `NopeAssistant.confirmedCount`, a number that stops at six ("Siri, Shortcuts
+  and assistants").
 - **Who can read it:** the app and its own extensions signed by the same team: today the
   controls extension (`NopeControls`), which reads and writes night mode. Another app can't read
   an App Group it doesn't belong to.
