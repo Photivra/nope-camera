@@ -225,8 +225,8 @@ The draft copy below is the page before that change.
 
 | Question | Draft answer | Taken from |
 |---|---|---|
-| Where do my photos go? | Into your photo library. The app saves each photo straight to Photos and stores no copy of its own. | Policy, "What stays on your device" |
-| Why can't the app show my older photos? | The app can only add photos to your library. iOS doesn't let it see your existing photos. | Listing, C8 |
+| Where do my photos and videos go? | Into your photo library. The app saves each photo and video to Photos and keeps no copy of its own. A video you record to a drive is saved only on that drive. | Policy, "What stays on your device" |
+| Why can't the app show my older photos and videos? | The app can only add photos and videos to your library. iOS doesn't let it see your existing ones. | Listing, C8 |
 | Why does a lens say "Processed"? | That lens can't save unprocessed RAW. The app tells you before you shoot, unless you turn that marker off, and labels the photo. | Listing, C2 |
 | How can I check that the app makes no network connections? | Turn on App Privacy Report in Settings, under Privacy & Security. It lists every domain an app contacts. The app should list none. | Policy, "No network connections"; C5 |
 | What does a signature show? | Whether the file has changed since it was signed. It is not proof of who took the photo. Signing is off by default. | Listing, C9 |
