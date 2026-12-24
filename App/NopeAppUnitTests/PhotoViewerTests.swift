@@ -500,11 +500,13 @@ struct PhotoViewerTests {
     /// - Parameters:
     ///   - model: The camera model whose session the viewer shows.
     ///   - size: The window's size, in points.
+    ///   - textSize: The text size.
     /// - Returns: The probe and the window, key and visible.
-    static func hostViewer(_ model: CameraModel, in size: CGSize) async -> (ViewerFrameProbe, UIWindow) {
+    static func hostViewer(_ model: CameraModel, in size: CGSize, textSize: DynamicTypeSize = .large) async -> (ViewerFrameProbe, UIWindow) {
         let probe = ViewerFrameProbe()
         let screen = PhotoViewerScreen(model: model, openPhoto: {}, close: {})
             .environment(\.viewerFrameProbe, probe)
+            .dynamicTypeSize(textSize)
         let window = (NightModeViewfinderTests.FramedWindowMaker() as any NightModeViewfinderTests.FramedWindowMaking)
             .makeWindow(frame: CGRect(origin: .zero, size: size))
         window.rootViewController = UIHostingController(rootView: screen)

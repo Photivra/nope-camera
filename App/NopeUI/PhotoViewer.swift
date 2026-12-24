@@ -1359,10 +1359,15 @@ struct PhotoViewerScreen: View {
                                 fallbackHeight))
                         .onPreferenceChange(FallbackHeight.self) { height in fallbackHeight = height }
                 }
-                actions(.scrolling)
-                    .padding(.horizontal, NopeSpace.m)
-                    .controlsVisibility(showsControls)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { scrollingRowsHeight = $0 }
+                VStack(alignment: .leading, spacing: NopeSpace.xs) {
+                    // Under the picture, not over it, as the camera's messages at these text sizes:
+                    // on it, the note covered nearly all of a video's picture.
+                    if showsPlayNote { playNote }
+                    actions(.scrolling)
+                        .controlsVisibility(showsControls)
+                }
+                .padding(.horizontal, NopeSpace.m)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { scrollingRowsHeight = $0 }
             }
         }
         .scrollIndicators(.hidden)
@@ -1421,6 +1426,15 @@ struct PhotoViewerScreen: View {
     private var showsPlayNote: Bool {
         guard !showsFailure, let shown, shown.preview != nil, let recording = shown.photo.video else { return false }
         return recording.place.drive == nil
+    }
+
+    /// Where to play the video, as a note line: on the picture's lower edge, or under the picture in
+    /// the scrolling arrangement. Its words are part of the page's value.
+    private var playNote: some View {
+        NoticeLine(severity: .information, sentence: VideoDetailsText.playInPhotos, placement: .photo)
+            .accessibilityHidden(true)
+            .controlsVisibility(showsControls)
+            .reportsViewerFrame("note.video")
     }
 
     /// String 106 as a note line on the backing (notices, form 6), at most 480 points wide,
@@ -1501,13 +1515,7 @@ struct PhotoViewerScreen: View {
                             .controlsVisibility(showsControls)
                             .reportsViewerFrame("note.photoEdge")
                     }
-                    if showsPlayNote {
-                        NoticeLine(severity: .information, sentence: VideoDetailsText.playInPhotos, placement: .photo)
-                            // Its words are part of the page's value.
-                            .accessibilityHidden(true)
-                            .controlsVisibility(showsControls)
-                            .reportsViewerFrame("note.video")
-                    }
+                    if showsPlayNote, layout != .scrolling { playNote }
                     if showsClear {
                         Button(action: clearReleasedPhotos) { PhotoViewerText.clear }
                             .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .photoBacking))

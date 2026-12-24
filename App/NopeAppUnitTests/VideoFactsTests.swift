@@ -170,6 +170,32 @@ struct VideoFactsTests {
         #expect(PhotoViewerFacts.factsValue(of: Self.session(1, Self.recording(plan))).contains("Not signed"))
     }
 
+    /// Where to play a video is on the picture's lower edge, and under the whole picture at the
+    /// accessibility text sizes, where the note is taller than the picture's lower half.
+    @Test(arguments: [DynamicTypeSize.large, .accessibility1, .accessibility5])
+    func theNoteLeavesThePictureClearAtTheAccessibilityTextSizes(textSize: DynamicTypeSize) async throws {
+        // The saver has the app's limits, so the session keeps the preview.
+        let app = NopeConfiguration.app
+        let saver = PhotoSaver(
+            developer: GatedCopier(), signer: nil, reader: EmptyReader(), library: NoLibrary(), appVersion: "1.3.0", softwareName: TestBrand.softwareName,
+            shareStaging: NoStaging(), metadataPolicy: app.metadataPolicy, metadataText: app.metadataText, dngPreview: app.dngPreview, viewer: app.viewer)
+        let model = CameraModel(
+            driveOptions: DriveConfig.options, timingOptions: TimingConfig.options,
+            backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable), saver: saver)
+        model.keepInSession(
+            (SavedPhoto(video: Self.recording(try Self.plan())), PhotoViewerTests.preview), lens: PhotoViewerTests.wide, takenAt: Self.start)
+        let (probe, window) = await PhotoViewerTests.hostViewer(model, in: CGSize(width: 402, height: 874), textSize: textSize)
+        defer { window.isHidden = true }
+        let picture = try #require(probe.frames["photo"])
+        let note = try #require(probe.frames["note.video"])
+        #expect(picture.height >= NopeSize.scrollingPicture - 0.5)
+        if textSize.isAccessibilitySize {
+            #expect(note.minY >= picture.maxY - 0.5, "\(textSize): \(note) covers \(picture)")
+        } else {
+            #expect(picture.insetBy(dx: -0.5, dy: -0.5).contains(note), "\(textSize): \(note) in \(picture)")
+        }
+    }
+
     /// A video is played in Photos and never shared from the app, which keeps no copy of it.
     @Test func theViewerSaysWhereToPlayAVideo() throws {
         let plan = try Self.plan()
