@@ -902,7 +902,7 @@ shutter (enabled only while `CameraModel.handlesHardwareButtons`, so the buttons
 system behavior otherwise), and `CameraCommands`, so a hardware keyboard's Space bar is. From iOS
 26, Apple delivers AirPods (H2 chip) stem clicks to the same handler as primary capture events,
 with a system tone, so they reach the same path with no app code (WWDC25 session 253); this is
-pending verification on a device (issue #81, `docs/TESTING.md`).
+checked on a device with AirPods Pro 3 only (issue #81, `docs/TESTING.md`).
 
 `CaptureSessionPreviewSource.connect(_:)` attaches the session to the app's preview layer and
 keeps the preview and photos upright with `AVCaptureDevice.RotationCoordinator`
