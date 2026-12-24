@@ -99,8 +99,8 @@ public struct RAWDeveloper: PerCopyPhotoDeveloping {
     ) async throws(CaptureError) -> PhotoFile {
         guard let settings = EncodingSettings(format: format, options: options) else { throw .developmentFailed }
         let rendered = try renderer.render(raw.data, rendering: rendering)
-        let properties = metadata.properties(
-            for: format, from: rendered.properties, orientation: Self.uprightOrientation)
+        let source = DNGTimeZone.adding(to: rendered.properties, from: raw.data, metadata: metadata)
+        let properties = metadata.properties(for: format, from: source, orientation: Self.uprightOrientation)
         let data = try PhotoEncoder.encode(rendered.image, settings: settings, properties: properties)
         return PhotoFile(format: format, data: data)
     }
