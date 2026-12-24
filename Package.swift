@@ -32,10 +32,10 @@ let package = Package(
         // below are the wrapper's own dependencies, pinned exactly; NopeSigning also uses
         // swift-certificates and swift-asn1 to build each photo's certificate
         // (security/allowed-dependencies.txt).
-        .package(url: "https://github.com/Shackelford-Creative/c2pa-swift-offline.git", exact: "1.0.0"),
-        .package(url: "https://github.com/apple/swift-certificates.git", exact: "1.21.1"),
+        .package(url: "https://github.com/Shackelford-Creative/c2pa-swift-offline.git", exact: "1.0.1"),
+        .package(url: "https://github.com/apple/swift-certificates.git", exact: "1.23.1"),
         .package(url: "https://github.com/apple/swift-asn1.git", exact: "1.7.4"),
-        .package(url: "https://github.com/apple/swift-crypto.git", exact: "4.5.2"),
+        .package(url: "https://github.com/apple/swift-crypto.git", exact: "5.4.0"),
     ],
     targets: [
         .target(name: "NopeCore", swiftSettings: strictSettings),
