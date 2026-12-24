@@ -116,8 +116,8 @@
       "comment" : "Caption in the Last Photo viewer: the position of the photo shown among the photos taken since the app opened, such as 3 of 5. Shown only when there is more than one photo.\nPage number under the Quick Start guide, between Back and Next, such as \"2 of 9\": the page shown, of how many.\nValue of This Frame in the photo details: the frame's number, of how many frames.",
       "extractionState" : "manual"
     },
-    "%lld of %lld styles. Turned-off styles are skipped when you swipe." : {
-      "comment" : "Footer under the picture style list: how many styles there are, of the most allowed, and what turning one off does.",
+    "%lld of %lld LUTs. Turned-off LUTs are skipped when you swipe." : {
+      "comment" : "Footer under the LUT list: how many LUTs there are, of the most allowed, and what turning one off does.",
       "extractionState" : "manual"
     },
     "%lld photos saved" : {
@@ -144,8 +144,8 @@
       "comment" : "Link on page 2 of the Quick Start guide: closes the guide and opens the Honesty page in Settings, which explains what the app does and doesn't process.",
       "extractionState" : "manual"
     },
-    "Active Style" : {
-      "comment" : "Picker on Picture Styles: which of the person's picture styles the HEIF and JPEG copies use now, or None.",
+    "Active LUT" : {
+      "comment" : "Picker on LUTs: which of the person's LUTs the HEIF and JPEG copies use now, or None.",
       "extractionState" : "manual"
     },
     "App Store" : {
@@ -204,14 +204,14 @@
       "comment" : "When Sharing choice and the row's value: Share… in the app asks each time whether to share the file as saved or a copy without optional details (issue #132). Draft wording for the string review.",
       "extractionState" : "manual"
     },
-    "Assistant action: Choose Picture Style" : {
-      "comment" : "The name of the app's Choose Picture Style action, in the This Session list on the Assistant Access page.",
+    "Assistant action: Choose LUT" : {
+      "comment" : "The name of the app's Choose LUT action, in the This Session list on the Assistant Access page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose Picture Style"
+            "value" : "Choose LUT"
           }
         }
       }
@@ -485,7 +485,7 @@
       "extractionState" : "manual"
     },
     "Close" : {
-      "comment" : "Button in the Last Photo viewer that closes the viewer and returns to the camera. Drawn as an X where Last Photo is.\nCloses the picture style hint on the camera.",
+      "comment" : "Button in the Last Photo viewer that closes the viewer and returns to the camera. Drawn as an X where Last Photo is.\nCloses the LUT hint on the camera.",
       "extractionState" : "manual"
     },
     "Closes the guide and opens Help." : {
@@ -577,7 +577,7 @@
       "extractionState" : "manual"
     },
     "Export Backup" : {
-      "comment" : "Button on Picture Styles that saves every picture style, with their names, order and switches, as one ZIP file.",
+      "comment" : "Button on LUTs that saves every LUT, with their names, order and switches, as one ZIP file.",
       "extractionState" : "manual"
     },
     "External Drive" : {
@@ -657,19 +657,19 @@
       "extractionState" : "manual"
     },
     "Import .cube Files" : {
-      "comment" : "Button on Picture Styles that opens the Files picker to add picture styles. .cube is a file name extension; keep it unchanged.",
+      "comment" : "Button on LUTs that opens the Files picker to add LUTs. .cube is a file name extension; keep it unchanged.",
       "extractionState" : "manual"
     },
     "Import Finished" : {
-      "comment" : "Title of the alert after the person imports picture style files.",
+      "comment" : "Title of the alert after the person imports LUT files.",
       "extractionState" : "manual"
     },
-    "Import picks one or more .cube files, or the files of a backup. A backup is one ZIP of your styles and their names, order and switches." : {
-      "comment" : "Footer under Import and Export Backup in Picture Styles. .cube and ZIP are file name extensions or formats; keep them unchanged.",
+    "Import picks one or more .cube files, or the files of a backup. A backup is one ZIP of your LUTs and their names, order and switches." : {
+      "comment" : "Footer under Import and Export Backup in LUTs. .cube and ZIP are file name extensions or formats; keep them unchanged.",
       "extractionState" : "manual"
     },
-    "Importing Styles…" : {
-      "comment" : "Shown under Import in Picture Styles while the picked .cube files are read and checked.",
+    "Importing LUTs…" : {
+      "comment" : "Shown under Import in LUTs while the picked .cube files are read and checked.",
       "extractionState" : "manual"
     },
     "In This Sheet" : {
@@ -800,8 +800,48 @@
       "comment" : "Explanation of the Astro switch in Interval Shooting: the night sky helper takes long exposures one after another (issue #214). Astro is the helper's name on the camera.",
       "extractionState" : "manual"
     },
+    "LUT" : {
+      "comment" : "Start of the name given to a LUT recovered after the list of LUTs was damaged; the app adds a number, as in \"LUT 2\". The person can rename it.",
+      "extractionState" : "manual"
+    },
+    "LUT: %@" : {
+      "comment" : "VoiceOver announcement after a swipe chooses a LUT. The placeholder is the LUT's name, which the person chose.",
+      "extractionState" : "manual"
+    },
+    "LUT: none" : {
+      "comment" : "The choice of no LUT: copies are saved without a LUT. Also the LUTs row's value then.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        }
+      }
+    },
+    "LUTs" : {
+      "comment" : "Settings row and screen title: the person's own color LUTs (.cube files) that can be applied to the HEIF and JPEG copies.",
+      "extractionState" : "manual"
+    },
+    "LUTs added: %lld." : {
+      "comment" : "Import alert: how many LUTs were added.",
+      "extractionState" : "manual"
+    },
+    "LUTs: add" : {
+      "comment" : "The LUTs row's value on the main Settings screen when no LUT has been imported yet: it leads to the page where the person adds LUTs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        }
+      }
+    },
     "Making Backup…" : {
-      "comment" : "Shown under Export Backup in Picture Styles while the backup ZIP of the styles is made.",
+      "comment" : "Shown under Export Backup in LUTs while the backup ZIP of the LUTs is made.",
       "extractionState" : "manual"
     },
     "Making the Preview" : {
@@ -900,8 +940,8 @@
       "comment" : "Choice of Channels in Settings › Video: sound with one channel.",
       "extractionState" : "manual"
     },
-    "Next Style" : {
-      "comment" : "VoiceOver action on the viewfinder: chooses the next picture style, as a swipe to the left does.",
+    "Next LUT" : {
+      "comment" : "VoiceOver action on the viewfinder: chooses the next LUT, as a swipe to the left does.",
       "extractionState" : "manual"
     },
     "Night Mode is on. The theme you choose shows when Night Mode is off." : {
@@ -912,16 +952,16 @@
       "comment" : "Under Record To in the video settings: the app may use external drives, but none is connected (issue #251).",
       "extractionState" : "manual"
     },
-    "No picture style" : {
-      "comment" : "VoiceOver announcement after a swipe chooses no picture style: the copies are saved without one.",
+    "No LUT" : {
+      "comment" : "VoiceOver announcement after a swipe chooses no LUT: the copies are saved without one.",
       "extractionState" : "manual"
     },
-    "No picture style is turned on. Add or turn on styles in Picture Styles." : {
-      "comment" : "Hint on the camera after a sideways swipe on the picture while no picture style is turned on. Picture Styles is the name of the Settings page.",
+    "No LUT is turned on. Add one or turn one on in Settings › LUTs." : {
+      "comment" : "Hint on the camera after a sideways swipe on the picture while no LUT is turned on. LUTs is the name of the Settings page.",
       "extractionState" : "manual"
     },
-    "No picture styles yet. Import .cube files to add some below." : {
-      "comment" : "Shown in Picture Styles while the person has imported none. .cube is a file name extension; keep it unchanged.",
+    "No LUTs yet. Import .cube files to add some below." : {
+      "comment" : "Shown in LUTs while the person has imported none. .cube is a file name extension; keep it unchanged.",
       "extractionState" : "manual"
     },
     "Not .cube files: %lld." : {
@@ -1004,6 +1044,10 @@
       "comment" : "Choice on the Shooting Modes page in Settings: the camera only takes photos (issue #22, string VT94).",
       "extractionState" : "manual"
     },
+    "Photos and Video" : {
+      "comment" : "Section header on the LUTs page in Settings, above a sentence that says which LUTs photos and videos use.",
+      "extractionState" : "manual"
+    },
     "Photos Couldn't Be Opened" : {
       "comment" : "Title of the banner on the camera when the Photos app did not open after Open Photos or Open in Photos was tapped (issue #221, design string 411). Photos is the name of the iOS app.",
       "extractionState" : "manual"
@@ -1011,38 +1055,6 @@
     "Photos shows your whole library. The viewer shows the photos taken since Photivra Nope Camera opened, with what's in each one and Share…." : {
       "comment" : "Under the Last Photo Opens row in Settings › Screen. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged. \"Share…\" is the viewer's button name; use its translation.",
       "extractionState" : "manual"
-    },
-    "Picture style: %@" : {
-      "comment" : "VoiceOver announcement after a swipe chooses a picture style. The placeholder is the style's name, which the person chose.",
-      "extractionState" : "manual"
-    },
-    "Picture style: none" : {
-      "comment" : "The choice of no picture style: copies are saved without a style. Also the Picture Styles row's value then.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "None"
-          }
-        }
-      }
-    },
-    "Picture Styles" : {
-      "comment" : "Settings row and screen title: the person's own color styles (.cube files) that can be applied to the HEIF and JPEG copies.",
-      "extractionState" : "manual"
-    },
-    "Picture styles: add" : {
-      "comment" : "The Picture Styles row's value on the main Settings screen when no style has been imported yet: it leads to the page where the person adds styles.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add"
-          }
-        }
-      }
     },
     "Presets tile, spoken: %lld saved" : {
       "comment" : "VoiceOver value of the Presets tile in the Quick Menu: how many presets the person has saved, at least 1, read after the name Presets. Use plural rules.",
@@ -1096,12 +1108,16 @@
       "comment" : "Under \"Photo after 3 seconds\" on the Timer card.",
       "extractionState" : "manual"
     },
-    "Previous Style" : {
-      "comment" : "VoiceOver action on the viewfinder: chooses the previous picture style, as a swipe to the right does.",
+    "Previous LUT" : {
+      "comment" : "VoiceOver action on the viewfinder: chooses the previous LUT, as a swipe to the right does.",
       "extractionState" : "manual"
     },
     "Quick Start" : {
       "comment" : "Name of the short guide to the camera: its title, the rows in Settings and on Help's home page that open it, and the small card on the camera that offers it. Replaces \"How to Use nope.\" and the card's \"How to use nope.\".",
+      "extractionState" : "manual"
+    },
+    "RAW editors list it as “LUT”. To show its own name there, turn on LUT Name in Details in Each File." : {
+      "comment" : "Under the LUT in RAW Files switch while it is on and the LUT Name switch is off. “LUT” in quotation marks is the fixed English name a RAW editor shows: don't translate it. LUT Name is a switch on the Details in Each File page in Settings.",
       "extractionState" : "manual"
     },
     "REC" : {
@@ -1172,8 +1188,8 @@
       "comment" : "Switch on the Video page in Settings and its Voice Control name: a red frame around the picture while a video is being recorded (issue #22, string VT32).",
       "extractionState" : "manual"
     },
-    "Rename Style" : {
-      "comment" : "Title of the alert that renames a picture style.",
+    "Rename LUT" : {
+      "comment" : "Title of the alert that renames a LUT.",
       "extractionState" : "manual"
     },
     "Reset Channels" : {
@@ -1332,6 +1348,18 @@
         }
       }
     },
+    "Search keywords: LUTs" : {
+      "comment" : "Settings search keywords for LUTs, separated by commas. Not shown on screen: list the words people in your language would type to find where their own color looks (LUT files) are added. LUT is a standard name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cube, look, filter, color grading, preset, style, picture style, color table"
+          }
+        }
+      }
+    },
     "Search keywords: Neutral File Names" : {
       "comment" : "Settings search keywords for Neutral File Names, separated by commas. Not shown on screen: list the words people in your language would type to find how files are named (issue #133).",
       "extractionState" : "manual",
@@ -1340,18 +1368,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "name, file name, filename, random, rename"
-          }
-        }
-      }
-    },
-    "Search keywords: Picture Styles" : {
-      "comment" : "Settings search keywords for Picture Styles, separated by commas. Not shown on screen: list the words people in your language would type to find where their own color looks (LUT files) are added. LUT is a standard name.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LUT, cube, look, filter, color grading, preset, style"
           }
         }
       }
@@ -1624,24 +1640,24 @@
       "comment" : "Switch in Interval Shooting: shows the line with the series' time and the storage it can need (issue #213).",
       "extractionState" : "manual"
     },
-    "Show Style Name" : {
-      "comment" : "Switch on Picture Styles: whether the camera shows the name of the picture style in use next to the photo format.",
+    "Show LUT Name" : {
+      "comment" : "Switch on LUTs: whether the camera shows the name of the LUT in use next to the photo format.",
       "extractionState" : "manual"
     },
     "Show Swipe Hint" : {
-      "comment" : "Switch on Picture Styles: whether a sideways swipe on the camera with no picture style turned on shows a hint that leads to Picture Styles.",
+      "comment" : "Switch on LUTs: whether a sideways swipe on the camera with no LUT turned on shows a hint that leads to LUTs.",
       "extractionState" : "manual"
     },
-    "Shows a hint when you swipe on the camera with no style turned on." : {
-      "comment" : "Explains the Show Swipe Hint switch on Picture Styles: when on, a sideways swipe on the camera while no picture style is turned on shows a hint that leads to Picture Styles.",
+    "Shows a hint when you swipe on the camera with no LUT turned on." : {
+      "comment" : "Explains the Show Swipe Hint switch on LUTs: when on, a sideways swipe on the camera while no LUT is turned on shows a hint that leads to LUTs.",
       "extractionState" : "manual"
     },
     "Shows a red frame around the picture while recording, so you can see it from a distance." : {
       "comment" : "Explains the Red Frame While Recording switch on the Video page in Settings (issue #22, string VT33).",
       "extractionState" : "manual"
     },
-    "Shows the active style's name beside the photo format at the top of the camera." : {
-      "comment" : "Explains the Show Style Name switch on Picture Styles: when on, the camera shows the name of the picture style in use next to the photo format, such as RAW + HEIF.",
+    "Shows the active LUT's name beside the photo format at the top of the camera." : {
+      "comment" : "Explains the Show LUT Name switch on LUTs: when on, the camera shows the name of the LUT in use next to the photo format, such as RAW + HEIF.",
       "extractionState" : "manual"
     },
     "Shows the picture's brightness as colors, with a legend. Photos use this setting too." : {
@@ -1760,18 +1776,6 @@
       "comment" : "Switch in Interval Shooting: the series stops before the next photo when the battery is nearly empty and not charging (issue #213).",
       "extractionState" : "manual"
     },
-    "Style" : {
-      "comment" : "Start of the name given to a picture style recovered after the list of styles was damaged; the app adds a number, as in \"Style 2\". The person can rename it.",
-      "extractionState" : "manual"
-    },
-    "Styles" : {
-      "comment" : "Section header above the person's picture styles.",
-      "extractionState" : "manual"
-    },
-    "Styles added: %lld." : {
-      "comment" : "Import alert: how many picture styles were added.",
-      "extractionState" : "manual"
-    },
     "Swipe down to hide the controls. Swipe up or tap the Controls button to show them again." : {
       "comment" : "Page 5 of the Quick Start guide. Controls is the word on the button that replaces Last Photo while the controls are hidden: use the same translation.",
       "extractionState" : "manual"
@@ -1817,15 +1821,15 @@
       "extractionState" : "manual"
     },
     "The Backup Couldn't Be Made" : {
-      "comment" : "Title of the alert when the picture style backup ZIP couldn't be made.",
+      "comment" : "Title of the alert when the LUT backup ZIP couldn't be made.",
       "extractionState" : "manual"
     },
     "The backup's names, order and switches were restored." : {
-      "comment" : "Import alert: the picture style settings file of a backup was read and applied.",
+      "comment" : "Import alert: the LUT settings file of a backup was read and applied.",
       "extractionState" : "manual"
     },
-    "The backup's settings file didn't match the picked styles, so it wasn't used." : {
-      "comment" : "Import alert: a picture style settings file was picked but couldn't be applied.",
+    "The backup's settings file didn't match the picked LUTs, so it wasn't used." : {
+      "comment" : "Import alert: a LUT settings file was picked but couldn't be applied.",
       "extractionState" : "manual"
     },
     "The camera is set to Photo Only. Change Camera in Shooting Modes." : {
@@ -1837,7 +1841,7 @@
       "extractionState" : "manual"
     },
     "The last change couldn't be saved on this device. It applies until the app closes." : {
-      "comment" : "Shown in Picture Styles when a change to the styles couldn't be written to the device.",
+      "comment" : "Shown in LUTs when a change to the LUTs couldn't be written to the device.",
       "extractionState" : "manual"
     },
     "Theme: Blue" : {
@@ -2078,8 +2082,8 @@
         }
       }
     },
-    "This preset's picture style was deleted or is turned off, so no style is in use." : {
-      "comment" : "Shown after applying a settings preset whose picture style (a .cube color look the person imported) was deleted or is turned off in Picture Styles; the copies are then saved without a style.",
+    "This preset's LUT was deleted or is turned off, so no LUT is in use." : {
+      "comment" : "Shown after applying a settings preset whose LUT (a .cube color look the person imported) was deleted or is turned off in LUTs; the copies are then saved without a LUT.",
       "extractionState" : "manual"
     },
     "Time-lapse" : {
@@ -2147,7 +2151,7 @@
       "extractionState" : "manual"
     },
     "Try again. If there isn't enough free space on this device, free some first." : {
-      "comment" : "Message of the alert when the picture style backup couldn't be made.",
+      "comment" : "Message of the alert when the LUT backup couldn't be made.",
       "extractionState" : "manual"
     },
     "Turn Off Frame Guides" : {
@@ -3354,8 +3358,12 @@
       "comment" : "When Sharing choice and the row's value: Share… in the app shares a copy with the optional details removed (issue #132). \"Optional details\" are the details people choose on the Details in Each File page; use the same words. Draft wording for the string review.",
       "extractionState" : "manual"
     },
-    "You picked %lld files, but there is room for %lld more styles. Nothing was imported." : {
-      "comment" : "Import alert: the person picked more picture style files than the library has room for. The first number is how many files, the second how many more styles fit.",
+    "You picked %lld files, but there is room for %lld more LUTs. Nothing was imported." : {
+      "comment" : "Import alert: the person picked more LUT files than the library has room for. The first number is how many files, the second how many more LUTs fit.",
+      "extractionState" : "manual"
+    },
+    "Your LUTs" : {
+      "comment" : "Section header above the person's LUTs.",
       "extractionState" : "manual"
     },
     "Zoomed in." : {
@@ -3709,7 +3717,7 @@
       "extractionState" : "manual"
     },
     "Delete" : {
-      "comment" : "Action in a saved preset's More menu, swipe actions and VoiceOver actions: deletes the preset after asking.\nDeletes a picture style.\nDeletes an imported color table.",
+      "comment" : "Action in a saved preset's More menu, swipe actions and VoiceOver actions: deletes the preset after asking.\nDeletes a LUT.\nDeletes an imported color table.",
       "extractionState" : "manual"
     },
     "Delete “%@”?" : {
@@ -4269,7 +4277,7 @@
       "extractionState" : "manual"
     },
     "Name" : {
-      "comment" : "Label of the field for a settings preset's name.\nPlaceholder of the text field that renames a picture style.\nPlaceholder of the text field that renames an imported color table.",
+      "comment" : "Label of the field for a settings preset's name.\nPlaceholder of the text field that renames a LUT.\nPlaceholder of the text field that renames an imported color table.",
       "extractionState" : "manual"
     },
     "Near" : {
@@ -4673,12 +4681,8 @@
       "comment" : "Switch: in night mode, the live camera picture on screen is shown in red too.",
       "extractionState" : "manual"
     },
-    "RAW editors list the style as “Picture Style”. To show its own name there, turn on Picture Style Name in Details in Each Photo." : {
-      "comment" : "Under the Picture Style in RAW Files switch while it is on and the Picture Style Name switch is off. “Picture Style” in quotation marks is the fixed English name a RAW editor shows: don't translate it. Picture Style Name is a switch on the Details in Each Photo page in Settings.",
-      "extractionState" : "manual"
-    },
     "Rename" : {
-      "comment" : "Action in a saved preset's More menu, swipe actions and VoiceOver actions: opens the page that renames the preset.\nRenames a picture style.\nRenames the picture style to the typed name.\nRenames an imported color table.",
+      "comment" : "Action in a saved preset's More menu, swipe actions and VoiceOver actions: opens the page that renames the preset.\nRenames a LUT.\nRenames the LUT to the typed name.\nRenames an imported color table.",
       "extractionState" : "manual"
     },
     "Rename Preset" : {

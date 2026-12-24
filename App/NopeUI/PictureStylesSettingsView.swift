@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 
 extension EnvironmentValues {
     /// The person's picture styles (issue #362), or `nil` where they aren't offered: the Lock
-    /// Screen camera applies no style (plan decision PS22), and the Picture Styles row is hidden.
+    /// Screen camera applies no style (plan decision PS22), and the LUTs row is hidden.
     @Entry public var pictureStyles: PictureStyles?
 
     /// A folder of the app's own, emptied at each launch, where the backup ZIP is made before the
@@ -12,9 +12,9 @@ extension EnvironmentValues {
     @Entry public var pictureStyleStaging: URL?
 }
 
-/// Settings > Picture Styles (issue #362, plan section 4.3): the style in use, the person's
+/// Settings > LUTs (issue #362, plan section 4.3): the style in use, the person's
 /// styles (turn each on or off, rename, delete, reorder), importing .cube files with the system
-/// Files picker, the backup export, and the two copy options, Tone Curve with Styles and Also
+/// Files picker, the backup export, and the two copy options, Tone Curve with LUTs and Also
 /// Save Unmodified.
 ///
 /// The rules are in `PictureStyleLibrary`, `PictureStyles` and `NopeSettings`; this view only
@@ -32,6 +32,9 @@ struct PictureStylesSettingsView: View {
 
     /// Where the backup ZIP is made, or `nil` when export isn't offered.
     let staging: URL?
+
+    /// What the page says about video, or `nil` where the camera offers none.
+    let videoNote: PictureStyleVideoNote?
 
     /// Where Settings is, to scroll to a row search opened, or `nil`.
     @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
@@ -73,10 +76,12 @@ struct PictureStylesSettingsView: View {
     ///   - settings: The settings to show and change.
     ///   - styles: The person's styles.
     ///   - staging: Where the backup ZIP is made, or `nil`.
-    init(settings: NopeSettings, styles: PictureStyles, staging: URL?) {
+    ///   - videoNote: What the page says about video, or `nil`.
+    init(settings: NopeSettings, styles: PictureStyles, staging: URL?, videoNote: PictureStyleVideoNote?) {
         self.settings = settings
         self.styles = styles
         self.staging = staging
+        self.videoNote = videoNote
     }
 
     /// The form.
@@ -94,6 +99,7 @@ struct PictureStylesSettingsView: View {
             if !styles.library.styles.isEmpty { inUseSection }
             stylesSection
             filesSection
+            if let videoNote { videoSection(videoNote) }
             optionsSection
         }
         .navigationTitle(Text(SettingsText.pictureStyles))
@@ -116,7 +122,7 @@ struct PictureStylesSettingsView: View {
         .onChange(of: ScreenRequest.shared.pictureStylesCount, initial: true) { importOpenedFiles() }
         .onChange(of: styles.isImporting) { importOpenedFiles() }
         .alert(
-            Text("Import Finished", bundle: .module, comment: "Title of the alert after the person imports picture style files."),
+            Text("Import Finished", bundle: .module, comment: "Title of the alert after the person imports LUT files."),
             isPresented: Binding(get: { importSummary != nil }, set: { if !$0 { importSummary = nil } }),
             presenting: importSummary
         ) { _ in
@@ -125,27 +131,27 @@ struct PictureStylesSettingsView: View {
             Text(Self.message(for: summary))
         }
         .alert(
-            Text("Rename Style", bundle: .module, comment: "Title of the alert that renames a picture style."),
+            Text("Rename LUT", bundle: .module, comment: "Title of the alert that renames a LUT."),
             isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),
             presenting: renaming
         ) { style in
             TextField(text: $newName) {
-                Text("Name", bundle: .module, comment: "Placeholder of the text field that renames a picture style.")
+                Text("Name", bundle: .module, comment: "Placeholder of the text field that renames a LUT.")
             }
             Button(role: .cancel) {} label: { Text("Cancel", bundle: .module, comment: "Closes the rename alert without renaming.") }
             Button {
                 styles.rename(style.id, to: newName)
             } label: {
-                Text("Rename", bundle: .module, comment: "Renames the picture style to the typed name.")
+                Text("Rename", bundle: .module, comment: "Renames the LUT to the typed name.")
             }
         }
         .alert(
-            Text("The Backup Couldn't Be Made", bundle: .module, comment: "Title of the alert when the picture style backup ZIP couldn't be made."),
+            Text("The Backup Couldn't Be Made", bundle: .module, comment: "Title of the alert when the LUT backup ZIP couldn't be made."),
             isPresented: $exportFailed
         ) {
             Button(role: .cancel) {} label: { Text("OK", bundle: .module, comment: "Closes the export alert.") }
         } message: {
-            Text("Try again. If there isn't enough free space on this device, free some first.", bundle: .module, comment: "Message of the alert when the picture style backup couldn't be made.")
+            Text("Try again. If there isn't enough free space on this device, free some first.", bundle: .module, comment: "Message of the alert when the LUT backup couldn't be made.")
         }
     }
 
@@ -169,7 +175,7 @@ struct PictureStylesSettingsView: View {
             PictureStylePicker(settings: settings, styles: styles)
                 .settingsContainerRow(.pictureStyleInUse)
         } footer: {
-            Text("Swipe left or right on the camera to change the style. A style changes the HEIF and JPEG copies. The RAW data is never changed. With Picture Style in RAW Files on, the RAW file holds the style as settings a RAW editor can apply or turn off.", tableName: "Honesty", bundle: .module, comment: "Footer under the picture style picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English. Picture Style in RAW Files is a switch in Settings. Approved by the maintainer, 2026-12-23.")
+            Text("Swipe left or right on the camera to change the LUT. A LUT changes the HEIF and JPEG copies. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off.", tableName: "Honesty", bundle: .module, comment: "Footer under the LUT picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English. LUT in RAW Files is a switch in Settings. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23.")
         }
     }
 
@@ -177,7 +183,7 @@ struct PictureStylesSettingsView: View {
     private var stylesSection: some View {
         Section {
             if styles.library.styles.isEmpty {
-                Text("No picture styles yet. Import .cube files to add some below.", bundle: .module, comment: "Shown in Picture Styles while the person has imported none. .cube is a file name extension; keep it unchanged.")
+                Text("No LUTs yet. Import .cube files to add some below.", bundle: .module, comment: "Shown in LUTs while the person has imported none. .cube is a file name extension; keep it unchanged.")
                     .accessibilityIdentifier("settings.pictureStyles.empty")
             }
             ForEach(styles.library.styles) { style in
@@ -189,19 +195,19 @@ struct PictureStylesSettingsView: View {
                 .modifier(NopeSwipeActions {
                     // The last style: the empty text takes the row's place at once.
                     NopeSwipeButton(
-                        Text("Delete", bundle: .module, comment: "Deletes a picture style."), systemImage: "trash", role: .destructive,
+                        Text("Delete", bundle: .module, comment: "Deletes a LUT."), systemImage: "trash", role: .destructive,
                         keepsRow: styles.library.styles.count == 1
                     ) { styles.delete(style.id) }
-                    NopeSwipeButton(Text("Rename", bundle: .module, comment: "Renames a picture style."), systemImage: "pencil") {
+                    NopeSwipeButton(Text("Rename", bundle: .module, comment: "Renames a LUT."), systemImage: "pencil") {
                         startRenaming(style)
                     }
                 })
                 .contextMenu {
-                    NopeMenuButton(Text("Rename", bundle: .module, comment: "Renames a picture style."), systemImage: "pencil") {
+                    NopeMenuButton(Text("Rename", bundle: .module, comment: "Renames a LUT."), systemImage: "pencil") {
                         startRenaming(style)
                     }
                     NopeMenuButton(
-                        Text("Delete", bundle: .module, comment: "Deletes a picture style."), systemImage: "trash", role: .destructive
+                        Text("Delete", bundle: .module, comment: "Deletes a LUT."), systemImage: "trash", role: .destructive
                     ) { styles.delete(style.id) }
                 }
             }
@@ -215,15 +221,34 @@ struct PictureStylesSettingsView: View {
             }
             if styles.lastSaveFailed {
                 Label {
-                    Text("The last change couldn't be saved on this device. It applies until the app closes.", bundle: .module, comment: "Shown in Picture Styles when a change to the styles couldn't be written to the device.")
+                    Text("The last change couldn't be saved on this device. It applies until the app closes.", bundle: .module, comment: "Shown in LUTs when a change to the LUTs couldn't be written to the device.")
                 } icon: {
                     Image(systemName: "exclamationmark.triangle")
                 }
             }
         } header: {
-            Text("Styles", bundle: .module, comment: "Section header above the person's picture styles.")
+            Text("Your LUTs", bundle: .module, comment: "Section header above the person's LUTs.")
         } footer: {
-            Text("\(styles.library.styles.count) of \(styles.library.capacity) styles. Turned-off styles are skipped when you swipe.", bundle: .module, comment: "Footer under the picture style list: how many styles there are, of the most allowed, and what turning one off does.")
+            Text("\(styles.library.styles.count) of \(styles.library.capacity) LUTs. Turned-off LUTs are skipped when you swipe.", bundle: .module, comment: "Footer under the LUT list: how many LUTs there are, of the most allowed, and what turning one off does.")
+        }
+    }
+
+    /// Which LUTs video uses: none of these (``PictureStyleVideoNote``).
+    ///
+    /// - Parameter note: What to say on this device.
+    private func videoSection(_ note: PictureStyleVideoNote) -> some View {
+        Section {
+            Group {
+                switch note {
+                case .photosOnly:
+                    Text("These LUTs are for photos. No LUT is recorded into a video.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, on a device that records video but no Log video. A LUT is a .cube color look. Draft wording for the Honesty review. Must not claim more than the English.")
+                case .viewfinderLook:
+                    Text("These LUTs are for photos. For Log video, import LUTs in Settings › Video › Viewfinder Look: they change only what the camera shows. No LUT is recorded into a video.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, on a device that records Log video. Viewfinder Look is a page in Settings › Video, with its own list of LUTs; use its translation. Log is the name of a kind of video signal. Draft wording for the Honesty review. Must not claim more than the English.")
+                }
+            }
+            .accessibilityIdentifier("settings.pictureStyles.video")
+        } header: {
+            Text("Photos and Video", bundle: .module, comment: "Section header on the LUTs page in Settings, above a sentence that says which LUTs photos and videos use.")
         }
     }
 
@@ -235,7 +260,7 @@ struct PictureStylesSettingsView: View {
                 .settingsRow(.importPictureStyles)
             if styles.isImporting {
                 ProgressView {
-                    Text("Importing Styles…", bundle: .module, comment: "Shown under Import in Picture Styles while the picked .cube files are read and checked.")
+                    Text("Importing LUTs…", bundle: .module, comment: "Shown under Import in LUTs while the picked .cube files are read and checked.")
                 }
             }
             Button { export() } label: { Text(SettingsText.exportPictureStyles) }
@@ -243,25 +268,25 @@ struct PictureStylesSettingsView: View {
                 .settingsRow(.exportPictureStyles)
             if isMakingBackup {
                 ProgressView {
-                    Text("Making Backup…", bundle: .module, comment: "Shown under Export Backup in Picture Styles while the backup ZIP of the styles is made.")
+                    Text("Making Backup…", bundle: .module, comment: "Shown under Export Backup in LUTs while the backup ZIP of the LUTs is made.")
                 }
             }
         } footer: {
-            Text("Import picks one or more .cube files, or the files of a backup. A backup is one ZIP of your styles and their names, order and switches.", bundle: .module, comment: "Footer under Import and Export Backup in Picture Styles. .cube and ZIP are file name extensions or formats; keep them unchanged.")
+            Text("Import picks one or more .cube files, or the files of a backup. A backup is one ZIP of your LUTs and their names, order and switches.", bundle: .module, comment: "Footer under Import and Export Backup in LUTs. .cube and ZIP are file name extensions or formats; keep them unchanged.")
         }
     }
 
-    /// Show Style Name, Show Swipe Hint, Tone Curve with Styles, Also Save Unmodified and Picture
-    /// Style in RAW Files.
+    /// Show LUT Name, Show Swipe Hint, Tone Curve with LUTs, Also Save Unmodified and LUT
+    /// in RAW Files.
     private var optionsSection: some View {
         Section {
             ExplainedToggle(
                 isOn: Binding(get: { settings.save.showsPictureStyleName }, set: { settings.setShowsPictureStyleName($0) }),
                 title: Text(SettingsText.showStyleName),
                 explanation: Text(
-                    "Shows the active style's name beside the photo format at the top of the camera.",
+                    "Shows the active LUT's name beside the photo format at the top of the camera.",
                     bundle: .module,
-                    comment: "Explains the Show Style Name switch on Picture Styles: when on, the camera shows the name of the picture style in use next to the photo format, such as RAW + HEIF."))
+                    comment: "Explains the Show LUT Name switch on LUTs: when on, the camera shows the name of the LUT in use next to the photo format, such as RAW + HEIF."))
             .settingsRow(.showStyleName)
             if showsNoPictureStyleHint {
                 ExplainedToggle(
@@ -269,44 +294,44 @@ struct PictureStylesSettingsView: View {
                         get: { settings.save.showsPictureStyleSwipeHint }, set: { settings.setShowsPictureStyleSwipeHint($0) }),
                     title: Text(SettingsText.showSwipeHint),
                     explanation: Text(
-                        "Shows a hint when you swipe on the camera with no style turned on.",
+                        "Shows a hint when you swipe on the camera with no LUT turned on.",
                         bundle: .module,
-                        comment: "Explains the Show Swipe Hint switch on Picture Styles: when on, a sideways swipe on the camera while no picture style is turned on shows a hint that leads to Picture Styles."))
+                        comment: "Explains the Show Swipe Hint switch on LUTs: when on, a sideways swipe on the camera while no LUT is turned on shows a hint that leads to LUTs."))
                 .settingsRow(.showSwipeHint)
             }
             ExplainedToggle(
                 isOn: Binding(get: { settings.save.toneCurveWithStyles }, set: { settings.setToneCurveWithStyles($0) }),
                 title: Text(SettingsText.toneCurveWithStyles),
                 explanation: Text(
-                    "Develops a styled copy with Apple's standard tone curve before the style, as most styles expect. Off, the style goes on the neutral development.",
+                    "Develops the copy with Apple's standard tone curve before the LUT, as most LUTs expect. Off, the LUT goes on the neutral development.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Tone Curve with Styles switch: when on, a copy with a picture style is first developed with Apple's standard contrast curve. Off, the style is applied to the copy developed with no curve. Must not claim more than the English. Approved by the maintainer, 2026-12-21."))
+                    comment: "Explains the Tone Curve with LUTs switch: when on, a copy with a LUT is first developed with Apple's standard contrast curve. Off, the LUT is applied to the copy developed with no curve. Must not claim more than the English. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21."))
             .settingsRow(.toneCurveWithStyles)
             ExplainedToggle(
                 isOn: Binding(get: { settings.save.alsoSaveUnmodified }, set: { settings.setAlsoSaveUnmodified($0) }),
                 title: Text(SettingsText.alsoSaveUnmodified),
                 explanation: Text(
-                    "With a style in use, also saves the copy without the style, as a separate photo.",
+                    "With a LUT in use, also saves the copy without the LUT, as a separate photo.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Also Save Unmodified switch: when on and a picture style is in use, the HEIF or JPEG copy without the style is saved too, as its own photo. Must not claim more than the English. Approved by the maintainer, 2026-12-21."))
+                    comment: "Explains the Also Save Unmodified switch: when on and a LUT is in use, the HEIF or JPEG copy without the LUT is saved too, as its own photo. Must not claim more than the English. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21."))
             .settingsRow(.alsoSaveUnmodified)
             ExplainedToggle(
                 isOn: Binding(
                     get: { settings.save.storesPictureStyleInRAW }, set: { settings.setStoresPictureStyleInRAW($0) }),
                 title: Text(SettingsText.pictureStyleInRAW),
                 explanation: Text(
-                    "Stores the style in the RAW file as settings a RAW editor can apply or turn off. A style only you have can link those RAW files to each other and to your device.",
+                    "Stores the LUT in the RAW file as settings a RAW editor can apply or turn off. A LUT only you have can link those RAW files to each other and to your device.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Picture Style in RAW Files switch. A style only you have is a .cube color look nobody else uses. Must not claim more than the English. Approved by the maintainer, 2026-12-23."))
+                    comment: "Explains the LUT in RAW Files switch. A LUT only you have is a .cube color look nobody else uses. Must not claim more than the English. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23."))
             .settingsRow(.pictureStyleInRAW)
         } footer: {
-            // Under the section's last row, Picture Style in RAW Files: why an editor doesn't show
+            // Under the section's last row, LUT in RAW Files: why an editor doesn't show
             // the name the person gave the style.
             if settings.save.storesUnnamedPictureStyleInRAW {
                 Text(
-                    "RAW editors list the style as “Picture Style”. To show its own name there, turn on Picture Style Name in Details in Each Photo.",
+                    "RAW editors list it as “LUT”. To show its own name there, turn on LUT Name in Details in Each File.",
                     bundle: .module,
-                    comment: "Under the Picture Style in RAW Files switch while it is on and the Picture Style Name switch is off. “Picture Style” in quotation marks is the fixed English name a RAW editor shows: don't translate it. Picture Style Name is a switch on the Details in Each Photo page in Settings.")
+                    comment: "Under the LUT in RAW Files switch while it is on and the LUT Name switch is off. “LUT” in quotation marks is the fixed English name a RAW editor shows: don't translate it. LUT Name is a switch on the Details in Each File page in Settings.")
             }
         }
     }
@@ -350,17 +375,17 @@ struct PictureStylesSettingsView: View {
     static func message(for summary: PictureStyleImportSummary) -> String {
         var sentences: [String] = []
         if let overflow = summary.notEnoughRoom {
-            sentences.append(String(localized: "You picked \(overflow.selected) files, but there is room for \(overflow.room) more styles. Nothing was imported.", bundle: .module, comment: "Import alert: the person picked more picture style files than the library has room for. The first number is how many files, the second how many more styles fit."))
+            sentences.append(String(localized: "You picked \(overflow.selected) files, but there is room for \(overflow.room) more LUTs. Nothing was imported.", bundle: .module, comment: "Import alert: the person picked more LUT files than the library has room for. The first number is how many files, the second how many more LUTs fit."))
             return sentences.joined(separator: " ")
         }
         if summary.added > 0 {
-            sentences.append(String(localized: "Styles added: \(summary.added).", bundle: .module, comment: "Import alert: how many picture styles were added."))
+            sentences.append(String(localized: "LUTs added: \(summary.added).", bundle: .module, comment: "Import alert: how many LUTs were added."))
         }
         if summary.restoredSettings {
-            sentences.append(String(localized: "The backup's names, order and switches were restored.", bundle: .module, comment: "Import alert: the picture style settings file of a backup was read and applied."))
+            sentences.append(String(localized: "The backup's names, order and switches were restored.", bundle: .module, comment: "Import alert: the LUT settings file of a backup was read and applied."))
         }
         if summary.refusedSettings {
-            sentences.append(String(localized: "The backup's settings file didn't match the picked styles, so it wasn't used.", bundle: .module, comment: "Import alert: a picture style settings file was picked but couldn't be applied."))
+            sentences.append(String(localized: "The backup's settings file didn't match the picked LUTs, so it wasn't used.", bundle: .module, comment: "Import alert: a LUT settings file was picked but couldn't be applied."))
         }
         return (sentences + refusals(in: summary)).joined(separator: " ")
     }
@@ -403,8 +428,8 @@ struct PictureStylesSettingsView: View {
     }
 }
 
-/// The style in use: None, or one of the enabled styles (plan section 4.4). Settings › Picture
-/// Styles and the camera's Photo Format sheet both show it.
+/// The style in use: None, or one of the enabled styles (plan section 4.4). Settings › LUTs
+/// and the camera's Photo Format sheet both show it.
 struct PictureStylePicker: View {
     /// The person's settings, which keep the choice.
     let settings: NopeSettings

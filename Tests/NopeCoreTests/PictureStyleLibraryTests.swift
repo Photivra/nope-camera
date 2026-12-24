@@ -169,7 +169,7 @@ struct PictureStyleLibraryTests {
         let result = library.importFiles(
             [cube(" .cube"), cube("\u{200B}.cube", header: ["TITLE \"\u{200B}\""])], newID: ids.make)
         #expect(result == .finished([.added(id(1)), .added(id(2))]))
-        #expect(library.styles.map(\.name) == ["Style", "Style"])
+        #expect(library.styles.map(\.name) == ["LUT", "LUT"])
         #expect(library.styles.allSatisfy { PictureStyleName.cleaned($0.name) == $0.name })
     }
 

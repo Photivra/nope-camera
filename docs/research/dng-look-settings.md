@@ -43,7 +43,7 @@ The layout is the one Adobe's DNG SDK reads and writes for a table kept in XMP (
 
 ## The base curve
 
-The app develops its copies with no tone curve, and a RAW editor's default rendering has one. A style's table alone would therefore look different in the editor. With Tone Curve with Styles off, the app puts one curve in front of the style in the table, the same for the three channels, which takes the editor's default to the app's development. With Tone Curve with Styles on, the table holds the style alone.
+The app develops its copies with no tone curve, and a RAW editor's default rendering has one. A style's table alone would therefore look different in the editor. With Tone Curve with LUTs off, the app puts one curve in front of the style in the table, the same for the three channels, which takes the editor's default to the app's development. With Tone Curve with LUTs on, the table holds the style alone.
 
 - The curve has 33 points and is in `App/NopeUI/Configs/PictureStylesConfig.swift`. It was fitted on five photos against Camera Raw 19.1's default rendering.
 - **Measured** on the same five photos: with the curve, the styled RAW in Camera Raw was a mean 1.0 to 4.3 CIEDE2000 from the app's styled copy. The editor's default without a style correction was 7.8 to 15.8 from it.

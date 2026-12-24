@@ -54,7 +54,7 @@ struct NopeApp: App {
     /// app's own container that the Lock Screen camera never reads (plan decision PS22).
     @State private var pictureStyles = Self.sharedPictureStyles
 
-    /// The picture style library, created once so Choose Picture Style lists and checks the same
+    /// The picture style library, created once so Choose LUT lists and checks the same
     /// styles Settings shows (``ChoosePictureStyleIntent``).
     private static let sharedPictureStyles = makePictureStyles()
 
@@ -233,8 +233,8 @@ struct NopeApp: App {
         cameraWithControls
             // .cube files another app opens in this app ("Open in", the share sheet; issue #362, the
             // maintainer's decision of 2026-12-22). The one opened-URL handler in the app: it takes
-            // only local .cube files (``ScreenRequest/requestPictureStyleImport(_:)``), and Picture
-            // Styles reads and checks them as picked files.
+            // only local .cube files (``ScreenRequest/requestPictureStyleImport(_:)``), and LUTs
+            // reads and checks them as picked files.
             .onOpenURL { url in ScreenRequest.shared.requestPictureStyleImport(url) }
             // The battery and Low Power Mode warnings follow the system's change notifications;
             // nothing polls (AGENTS.md, "Battery").

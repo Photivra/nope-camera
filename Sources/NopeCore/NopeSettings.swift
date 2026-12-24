@@ -616,7 +616,7 @@ public final class NopeSettings {
         storeSave()
     }
 
-    /// Sets Tone Curve with Styles (plan decision PS24), and saves the change.
+    /// Sets Tone Curve with LUTs (plan decision PS24), and saves the change.
     ///
     /// - Parameter isOn: Whether a styled copy gets the standard tone curve first.
     public func setToneCurveWithStyles(_ isOn: Bool) {
@@ -624,7 +624,7 @@ public final class NopeSettings {
         storeSave()
     }
 
-    /// Sets Show Style Name (issue #362), and saves the change.
+    /// Sets Show LUT Name (issue #362), and saves the change.
     ///
     /// - Parameter isOn: Whether the camera shows the active picture style's name.
     public func setShowsPictureStyleName(_ isOn: Bool) {
@@ -649,7 +649,7 @@ public final class NopeSettings {
         storeSave()
     }
 
-    /// Sets Picture Style in RAW Files (issue #362), and saves the change.
+    /// Sets LUT in RAW Files (issue #362), and saves the change.
     ///
     /// Stability: stable since 1.2.
     ///

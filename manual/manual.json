@@ -14,13 +14,14 @@
     {
       "id": "saving",
       "title": "Choose what gets saved",
-      "subtitle": "RAW, HEIF and JPEG copies, size, styles",
+      "subtitle": "RAW, HEIF and JPEG copies, size, LUTs",
       "topics": [
         "shoot-raw",
         "save-copies",
         "neutral-copies",
         "copy-file-options",
         "picture-styles",
+        "luts-photos-video",
         "picture-style-copies",
         "picture-style-in-raw",
         "get-cube-files",

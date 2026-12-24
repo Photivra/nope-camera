@@ -79,7 +79,7 @@ public struct DNGLookBaseCurve: Equatable, Sendable {
 ///   hexadecimal digits, which the look's `crs:RGBTable` names.
 ///
 /// Privacy rule: the packet holds the look and nothing else. Its name is the style's name only
-/// when the person's Picture Style Name switch is on, otherwise a fixed word the app passes; its
+/// when the person's LUT Name switch is on, otherwise a fixed word the app passes; its
 /// identifiers are computed from the table and the name, so the same style always gives the same
 /// packet and nothing in it is random, a date, or about the device or the person. The read-back
 /// accepts tag 700 in a DNG only when its bytes are exactly this packet (AGENTS.md, "Fail
@@ -93,7 +93,7 @@ public struct DNGLookSettings: Equatable, Sendable {
     /// The settings as an XMP packet, UTF-8: the value of tag 700.
     public let packet: Data
 
-    /// The style's own name when the settings hold it, because the person's Picture Style Name
+    /// The style's own name when the settings hold it, because the person's LUT Name
     /// switch is on (``MetadataSettings/namesPictureStyle``); `nil` when they hold the app's fixed
     /// word. The claim names the style only then.
     var styleName: String?

@@ -33,7 +33,7 @@ struct GuideTests {
         let titles = Self.allPages.map { String(localized: $0.title) }
         #expect(titles == [
             "Take a photo", "Photos as the camera took them", "Private by design", "Lenses", "Hide the Controls",
-            "Auto and manual", "One photo or a series", "Picture Styles", "Q and Settings",
+            "Auto and manual", "One photo or a series", "LUTs", "Q and Settings",
         ])
     }
 
@@ -66,21 +66,21 @@ struct GuideTests {
         #expect(link.map { String(localized: $0.title) } == "Video")
     }
 
-    /// The Picture Styles page: its text, a processing claim in the Honesty table, and its link to
+    /// The LUTs page: its text, a processing claim in the Honesty table, and its link to
     /// the page of the same name.
     @Test func thePictureStylesPageSaysWhatIsStyledAndLinksToItsSettings() {
         let page = GuidePage.pictureStyles
         #expect(
             String(localized: page.text(lenses: GuideLenses([])))
-                == "Add your own color looks as .cube files in Settings, then swipe left or right on the camera to change the style. A style changes the HEIF and JPEG copies. The RAW data is never changed. With Picture Style in RAW Files on, the RAW file holds the style as settings a RAW editor can apply or turn off.")
+                == "Add your own LUTs (color looks in .cube files) in Settings, then swipe left or right on the camera to change the LUT. A LUT changes the HEIF and JPEG copies. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off.")
         #expect(GuideText.pictureStylesText.table == "Honesty")
         let link = page.link(offersHelp: false)
         #expect(link?.destination == .pictureStyles)
-        #expect(link.map { String(localized: $0.title) } == "Picture Styles")
+        #expect(link.map { String(localized: $0.title) } == "LUTs")
         #expect(link.map { String(localized: $0.hint) } == "Closes the guide and opens Settings.")
     }
 
-    /// The Picture Styles picture's arrows point away from the picture right to left too: left on
+    /// The LUTs picture's arrows point away from the picture right to left too: left on
     /// the left and right on the right. (Mirrored, they pointed at it.) Only the arrows' sides are
     /// compared: the mark between them can be drawn a pixel aside.
     @Test func thePictureStylesArrowsAreNotMirrored() throws {

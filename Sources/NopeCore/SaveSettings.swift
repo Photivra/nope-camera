@@ -157,7 +157,7 @@ public struct SaveSettings: Equatable, Codable, Sendable {
     public var chosenPictureStyle: PictureStyleID?
 
     /// Whether a styled copy is developed with the decoder's standard tone curve before the
-    /// style (Tone Curve with Styles, plan decision PS24). Off by default: the style goes on the
+    /// style (Tone Curve with LUTs, plan decision PS24). Off by default: the style goes on the
     /// no-curve development.
     public var toneCurveWithStyles: Bool {
         get { storedToneCurveWithStyles ?? false }
@@ -171,8 +171,8 @@ public struct SaveSettings: Equatable, Codable, Sendable {
         set { storedAlsoSaveUnmodified = newValue ? true : nil }
     }
 
-    /// Whether a RAW file holds the picture style in use as develop settings (Picture Style in RAW
-    /// Files, issue #362), in an app whose saver can write them (``PhotoSaver/canStoreStyleInRAW``).
+    /// Whether a RAW file holds the picture style in use as develop settings (LUT in
+    /// RAW Files, issue #362), in an app whose saver can write them (``PhotoSaver/canStoreStyleInRAW``).
     ///
     /// Off by default, the private choice (the maintainer's decision of 2026-12-23): the same style
     /// is stored as the same bytes in every RAW, so it can link those photos to each other. Off, a
@@ -192,7 +192,7 @@ public struct SaveSettings: Equatable, Codable, Sendable {
     }
 
     /// Whether the camera shows the active picture style's name beside the photo format (Show
-    /// Style Name, issue #362). On by default. It changes no file: it rides with the picture
+    /// LUT Name, issue #362). On by default. It changes no file: it rides with the picture
     /// style settings so that presets keep it with them.
     public var showsPictureStyleName: Bool {
         get { storedShowsPictureStyleName ?? true }
@@ -200,7 +200,7 @@ public struct SaveSettings: Equatable, Codable, Sendable {
     }
 
     /// Whether a sideways swipe on the camera with no picture style turned on shows the hint
-    /// that leads to Picture Styles (Show Swipe Hint, issue #362, plan decision PS19). On by
+    /// that leads to LUTs (Show Swipe Hint, issue #362, plan decision PS19). On by
     /// default. It changes no file: it rides with the picture style settings so that presets
     /// keep it with them. The app's configuration can still leave the hint out altogether.
     public var showsPictureStyleSwipeHint: Bool {

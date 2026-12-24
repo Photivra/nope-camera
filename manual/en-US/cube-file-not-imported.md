@@ -10,7 +10,7 @@ related: get-cube-files
 tests: PictureStyleImportTests, PictureStyleLibraryTests, ColorLookupTableTests
 ---
 
-**{ui:Import Finished}** counts the files that were left out, by reason. Your other styles don't
+**{ui:Import Finished}** counts the files that were left out, by reason. Your other LUTs don't
 change.
 
 ## What to try {#lines}
@@ -25,6 +25,6 @@ change.
   support. Download or export it again as a 3D .cube file.
 
 If you pick more files than the library has room for, nothing is imported. Pick fewer, or delete
-[styles](topic:picture-styles#choose).
+[LUTs](topic:picture-styles#choose).
 
 If a backup's settings file wasn't used, pick it together with all of its .cube files.

@@ -194,16 +194,17 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     /// switch puts the style's name in the file (PS8), the name goes in the action's `name`
     /// parameter, never in the sentence, so text from an imported file can't add wording to a
     /// signed sentence.
-    static let pictureStyleDescription = "A picture style the person chose was applied to this copy."
+    static let pictureStyleDescription = "A LUT the person chose was applied to this copy."
 
     /// The sentence that follows a DNG's description when the file holds a picture style as develop
-    /// settings (issue #362). Its wording was approved by the maintainer on 2026-12-23. It isn't a
+    /// settings (issue #362). The maintainer approved its wording on 2026-12-23, with "picture style"
+    /// where it now says "LUT". It isn't a
     /// `c2pa.color_adjustments` action, because the RAW data isn't adjusted, and like
     /// ``pictureStyleDescription`` it never holds the style's name: with the person's switch on
     /// (PS8) the name goes in the action's `name` parameter, as a copy's does (the maintainer's
     /// decision of 2026-12-23).
     static let storedPictureStyleDescription =
-        "The file also holds a picture style the person chose, as settings a RAW editor can apply. "
+        "The file also holds a LUT the person chose, as settings a RAW editor can apply. "
         + "The RAW data is unchanged."
 
     /// The description of what happened to a file, in the manifest's own words.

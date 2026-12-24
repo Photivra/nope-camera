@@ -332,6 +332,7 @@ struct AppConfigurationTests {
         #expect(PictureStylesConfig.capacity == 25)
         #expect(PictureStylesConfig.rendering == PictureStyleRenderingOptions(tableSpace: .sRGB))
         #expect(PictureStylesConfig.showsNoStyleHint)
+        // 1.2.0's name: the folder holds the LUTs a person imported there.
         #expect(PictureStylesConfig.folderName == "Picture Styles")
     }
 
@@ -340,8 +341,8 @@ struct AppConfigurationTests {
     /// range would make the curve `nil`, so its presence is checked.
     @Test func theStyleInTheDNGHasTheFittedCurveAndFixedNames() throws {
         let options = PictureStylesConfig.dngLook
-        #expect(options.groupName == "Picture Styles")
-        #expect(options.genericName == "Picture Style")
+        #expect(options.groupName == "LUTs")
+        #expect(options.genericName == "LUT")
         let curve = try #require(options.baseCurve)
         #expect(curve.red == [
             0.0000, 0.0235, 0.0469, 0.0701, 0.0932, 0.1160, 0.1387, 0.1616, 0.1846, 0.2073, 0.2294, 0.2511, 0.2723,
@@ -371,7 +372,7 @@ struct AppConfigurationTests {
         #expect(!save.alsoSaveUnmodified)
         #expect(!save.storesPictureStyleInRAW)
         #expect(!save.metadata.namesPictureStyle)
-        // Show Style Name changes no file: the camera names the active style unless turned off.
+        // Show LUT Name changes no file: the camera names the active style unless turned off.
         #expect(save.showsPictureStyleName)
         // Show Swipe Hint changes no file either: the hint shows unless turned off.
         #expect(save.showsPictureStyleSwipeHint)

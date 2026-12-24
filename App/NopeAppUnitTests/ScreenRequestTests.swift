@@ -55,7 +55,7 @@ struct ScreenRequestTests {
         }
     }
 
-    /// A .cube file another app opened waits for Picture Styles, which takes it once (issue #362).
+    /// A .cube file another app opened waits for LUTs, which takes it once (issue #362).
     @Test func anOpenedCubeFileWaitsAndIsTakenOnce() {
         let request = ScreenRequest(inbox: URL(filePath: "/Inbox"))
         #expect(request.takePictureStyleFiles().isEmpty)

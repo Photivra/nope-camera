@@ -69,12 +69,12 @@ connection.
   again. These are never written into a video. The app doesn't sync or send them. Like other app
   data, they are included in your device backups. A preset or scene name you type goes through the
   keyboard you use, as any typing does.
-- **Your picture styles.** The .cube files you import in Picture Styles are read only when you
+- **Your LUTs.** The .cube files you import in LUTs, in Settings, are read only when you
   pick them in the app or open them in it from another app, checked, and kept in the app's own
   storage with their names and switches. The app doesn't sync or send them; like other app data,
   they are included in your device backups. A backup you export is saved where you choose.
-- **Temporary files.** Sharing a photo from the app, and exporting a backup of your picture
-  styles, use a temporary file. The app deletes it when that ends, or the next time the app opens.
+- **Temporary files.** Sharing a photo from the app, and exporting a backup of your LUTs,
+  use a temporary file. The app deletes it when that ends, or the next time the app opens.
 - **Your viewfinder tables.** The .cube files you import in Viewfinder Look are read only when you
   pick them, checked, and kept in the app's own storage with their names. They change only what the
   camera shows; they are never written into a video. The app doesn't sync or send them; like other
@@ -128,12 +128,12 @@ signature; to keep it, share the original file.
   file, a description of the photo or video as a camera capture (for a video, also its format, what
   the camera did to it, and whether stabilization was on), and a certificate whose details are the
   same for every user (no name, email, device or location). The signature holds no date or time.
-- A copy saved with a picture style also says that a style you chose was applied. It names the
-  style only if you turn on Picture Style Name.
-- With Picture Style in RAW Files on (off by default), a RAW file saved with a picture style
-  holds the style's color table as settings for RAW editors, signed or not. A style only you have
-  can link those files to each other and to your device, with or without its name. A signed one also says that it holds a style you chose. The
-  file and the signature name the style only if you turn on Picture Style Name.
+- A copy saved with a LUT also says that a LUT you chose was applied. It names the
+  LUT only if you turn on LUT Name.
+- With LUT in RAW Files on (off by default), a RAW file saved with a LUT
+  holds the LUT's color table as settings for RAW editors, signed or not. A LUT only you have
+  can link those files to each other and to your device, with or without its name. A signed one also says that it holds a LUT you chose. The
+  file and the signature name the LUT only if you turn on LUT Name.
 - You can turn signing off in Settings.
 
 ## What your device may still do outside the app's control

@@ -23,10 +23,10 @@
     "include3": {"md": "What you did, what you expected, and what happened instead.", "claims": ["none"]},
     "questionsHeading": {"md": "Common questions", "claims": ["none"]},
     "pronunciationQuestion": {"md": "How do you say Photivra?", "claims": ["none"]},
-    "styleHeading": {"md": "Make your own picture style", "claims": ["none"]},
-    "styleIntro": {"md": "A picture style is a .cube file you import in Settings, then Picture Styles. The app comes with none. A style fits best when it is made for the picture it starts from, so start from one of the app’s own copies. More about [picture styles](/help/picture-styles/) is in Help.", "claims": ["none"]},
+    "styleHeading": {"md": "Make your own LUT", "claims": ["none"]},
+    "styleIntro": {"md": "A LUT (lookup table) is a color look in a .cube file. For photos, you import it in Settings, then LUTs. The app comes with none. A LUT fits best when it is made for the picture it starts from, so start from one of the app’s own copies. More about [LUTs](/help/picture-styles/) is in Help.", "claims": ["none"]},
     "styleExportHeading": {"md": "From an editor that exports .cube files", "claims": ["none"]},
-    "styleCurve": {"md": "The app’s copies have no tone curve, so they look flat. If you made the look for a picture with normal contrast, turn on Tone Curve with Styles in the app instead of adding contrast to the look.", "claims": ["none"]},
+    "styleCurve": {"md": "The app’s copies have no tone curve, so they look flat. If you made the look for a picture with normal contrast, turn on Tone Curve with LUTs in the app instead of adding contrast to the look.", "claims": ["none"]},
     "styleChartHeading": {"md": "From an identity chart", "claims": ["none"]},
     "styleChartIntro": {"md": "Some editors make a .cube file by comparing a picture with a changed copy of it. The chart holds an even grid of 262,144 colors, 64 steps each of red, green and blue, in sRGB, so the comparison covers the whole table.", "claims": ["none"]},
     "styleChartLink": {"md": "Download the identity chart (PNG, 16-bit, 0.5 MB)", "claims": ["none"]},
@@ -44,10 +44,10 @@
     {"href": "/help/a-z/", "title": {"md": "A to Z", "claims": ["none"]}, "text": {"md": "Every feature, control, setting and term.", "claims": ["none"]}}
   ],
   "styleExportSteps": [
-    {"md": "In the app, save a HEIF or JPEG copy with no style in use, and with sRGB as its color space. The app applies a style in sRGB.", "claims": ["none"]},
+    {"md": "In the app, save a HEIF or JPEG copy with no LUT in use, and with sRGB as its color space. The app applies a LUT in sRGB.", "claims": ["none"]},
     {"md": "Open the copy in your editor, and change only its color and tone. A .cube file can’t hold sharpening, noise reduction, grain, vignettes, or a change to one part of the picture.", "claims": ["none"]},
     {"md": "Export the look as a .cube file. A table of 33 steps is common; the app takes 2 to 65.", "claims": ["none"]},
-    {"md": "Import the file in the app, take a photo with the style, and check it.", "claims": ["none"]}
+    {"md": "Import the file in the app, take a photo with the LUT, and check it.", "claims": ["none"]}
   ],
   "styleChartSteps": [
     {"md": "Keep the chart unchanged, and make a second copy of it.", "claims": ["none"]},
@@ -58,7 +58,7 @@
     {"q": {"md": "Where do my photos and videos go?", "claims": ["none"]}, "a": {"md": "Into your photo library. The app saves each photo and video to Photos and keeps no copy of its own. With RAW and a HEIF or JPEG copy, each file is its own photo, unless you choose a copy in [Paired with RAW](/help/paired-with-raw/). A video you record to a drive is saved only on that drive.", "claims": ["C8"]}},
     {"q": {"md": "Why can’t the app show my older photos and videos?", "claims": ["none"]}, "a": {"md": "The app can only add photos and videos to your library. iOS doesn’t let it see your existing ones.", "claims": ["C8"]}},
     {"q": {"md": "Why does my photo look different from the viewfinder?", "claims": ["none"]}, "a": {"md": "The viewfinder is a live preview that iOS processes for the screen. iOS doesn’t give apps a live picture that can be developed the way the RAW is, so the photo can differ in contrast, color, noise and sharpness. Framing, focus and exposure follow the photo. See [The viewfinder is a preview](/help/viewfinder-preview/) in Help.", "claims": ["none"]}},
-    {"q": {"md": "Can I use my own LUTs?", "claims": ["none"]}, "a": {"md": "Yes, for the HEIF and JPEG copies: import .cube files as [picture styles](/help/picture-styles/). The RAW data is never changed. In Photos, the copies show the style and a RAW doesn’t. With Picture Style in RAW Files on, the RAW file holds the style as settings a RAW editor can apply or turn off; if yours shows no style, see [A RAW editor shows no picture style](/help/style-missing-in-editor/). You can also [make your own](/support/#make-a-picture-style).", "claims": ["none"]}},
+    {"q": {"md": "Can I use my own LUTs?", "claims": ["none"]}, "a": {"md": "Yes. For photos, [import .cube files](/help/picture-styles/) and choose one: it goes on the HEIF and JPEG copies. The RAW data is never changed. In Photos, the copies show the LUT and a RAW doesn’t. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off; if yours shows no LUT, see [A RAW editor shows no LUT](/help/style-missing-in-editor/). For Log video, [Viewfinder Look](/help/viewfinder-look/) shows the camera’s picture through a LUT as a preview; no video is recorded with a LUT in it. You can also [make your own](/support/#make-a-picture-style).", "claims": ["none"]}},
     {"q": {"md": "Why does a lens say “Processed”?", "claims": ["none"]}, "a": {"md": "That lens can’t save unprocessed RAW. The app tells you before you shoot, unless you turn that marker off, and labels the photo.", "claims": ["C2"]}},
     {"q": {"md": "How can I check that the app makes no network connections?", "claims": ["none"]}, "a": {"md": "Turn on App Privacy Report in Settings, under Privacy & Security. It lists every domain an app contacts. The app should list none.", "claims": ["C5"]}},
     {"q": {"md": "What does a signature show?", "claims": ["none"]}, "a": {"md": "Whether the file has changed since it was saved and signed. Signing is off by default.", "claims": ["C9"]}},

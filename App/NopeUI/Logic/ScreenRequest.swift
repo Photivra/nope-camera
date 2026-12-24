@@ -39,7 +39,7 @@ public final class ScreenRequest {
     /// How many times another app opened `.cube` files in this one (issue #362).
     public private(set) var pictureStylesCount = 0
 
-    /// The `.cube` files another app opened in this one and that Picture Styles hasn't imported
+    /// The `.cube` files another app opened in this one and that LUTs hasn't imported
     /// yet, in the order they arrived.
     private(set) var pictureStyleFiles: [URL] = []
 
@@ -79,7 +79,7 @@ public final class ScreenRequest {
         wantsVideo = true
     }
 
-    /// Asks the camera screen to open Picture Styles and import a file another app opened in this
+    /// Asks the camera screen to open LUTs and import a file another app opened in this
     /// one, through the share sheet or "Open in" (issue #362; the maintainer's decision of
     /// 2026-12-22). Only a `.cube` file in the folder iOS copies opened files into
     /// (``PictureStyleFileReader/inbox``) is taken: anything else, such as a web address or a
@@ -88,7 +88,7 @@ public final class ScreenRequest {
     ///
     /// Privacy and safety (AGENTS.md, "Prevention first"): the file is only remembered here; it is
     /// read as data, with the same size limit and checks as a file picked in Settings, when
-    /// Picture Styles imports it (``takePictureStyleFiles()``).
+    /// LUTs imports it (``takePictureStyleFiles()``).
     ///
     /// - Parameter url: The opened file's URL.
     /// - Returns: Whether the file was taken.
@@ -126,7 +126,7 @@ public final class ScreenRequest {
     /// so a file that was refused (not a `.cube` file) or never imported doesn't stay in its
     /// container (AGENTS.md, "Photos never linger", applied to every file the app is handed).
     ///
-    /// - Parameter isImporting: Whether Picture Styles is reading files
+    /// - Parameter isImporting: Whether LUTs is reading files
     ///   (`PictureStyles.isImporting`).
     public func discardOpenedFiles(whileImporting isImporting: Bool) {
         discardOpenedFiles(whileImporting: isImporting, inbox: PictureStyleFileReader.inbox)
@@ -136,7 +136,7 @@ public final class ScreenRequest {
     /// does in the app's inbox.
     ///
     /// - Parameters:
-    ///   - isImporting: Whether Picture Styles is reading files.
+    ///   - isImporting: Whether LUTs is reading files.
     ///   - inbox: The folder iOS copies opened files into; tests pass a temporary one.
     func discardOpenedFiles(whileImporting isImporting: Bool, inbox: URL) {
         guard pictureStyleFiles.isEmpty, !isImporting else { return }

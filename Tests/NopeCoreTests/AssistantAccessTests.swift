@@ -60,8 +60,8 @@ struct AssistantAccessTests {
             #expect(action.kind == expected, "\(action)")
             #expect(action.isGated == (expected == .takesPhotos || expected == .changes))
         }
-        // Nineteen gated actions: the fourteen of 1.0.0 except Open the Camera, Choose Picture
-        // Style (issue #362), and Video's five (issue #22).
+        // Nineteen gated actions: the fourteen of 1.0.0 except Open the Camera, Choose
+        // LUT (issue #362), and Video's five (issue #22).
         #expect(Self.gated.count == 19)
         // Every Action has no exceptions: stopping and turning off ask too.
         let everyAction = AssistantAccess(isOn: true, ask: .everyAction)

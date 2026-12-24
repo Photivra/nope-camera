@@ -107,9 +107,9 @@ public struct PictureStyleFileStore: PictureStyleStoring {
     ///
     /// - Parameters:
     ///   - folder: The folder, in the app's own container.
-    ///   - recoveredName: The start of a recovered style's name, such as "Style", localized by
-    ///     the app. It is cleaned as any style name is; when nothing is left, "Style" is used.
-    public init(folder: URL, recoveredName: String = "Style") {
+    ///   - recoveredName: The start of a recovered style's name, such as "LUT", localized by
+    ///     the app. It is cleaned as any style name is; when nothing is left, "LUT" is used.
+    public init(folder: URL, recoveredName: String = "LUT") {
         self.folder = folder
         self.recoveredName = PictureStyleName.cleaned(recoveredName) ?? PictureStyleBackup.fallbackFileName
     }

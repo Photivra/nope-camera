@@ -62,7 +62,7 @@ extension NopeAppUITests {
     /// The Honesty page's first headings, measured by `testHonestyHeadingsGrowWithTheTextSize`.
     static let measuredHonestyHeadings = [
         "No Network", measuredHonestyHeading, "Your Photo Library Is Never Read", "Check It Yourself", "The RAW Is Never Changed",
-        "Picture Styles Only When You Choose",
+        "LUTs Only When You Choose",
     ]
 
     /// The heading whose Dynamic Type finding ``isMeasuredHonestyHeadingFinding(_:in:)`` sets aside.

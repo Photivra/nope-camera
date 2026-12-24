@@ -1523,7 +1523,7 @@ struct CameraReadyView: View {
     }
 
     /// Whether a picture style has an effect on the next photo: a HEIF or JPEG copy is saved, or
-    /// the RAW file holds the style as settings, which Picture Style in RAW Files turns on
+    /// the RAW file holds the style as settings, which LUT in RAW Files turns on
     /// (`CameraModel.savesStyleInRAW`).
     private var stylesApply: Bool {
         settings.savesDevelopedFormat || model.savesStyleInRAW
@@ -1730,7 +1730,7 @@ struct CameraReadyView: View {
     /// The viewfinder's VoiceOver, Voice Control and Switch Control actions: the same as a tap
     /// in the middle and the lock button (issue #68, "VoiceOver viewfinder actions").
     @ViewBuilder private var viewfinderActions: some View {
-        // The swipe's equal path (plan 4.4): Next Style and Previous Style, while a style is on
+        // The swipe's equal path (plan 4.4): Next LUT and Previous LUT, while a style is on
         // and a style has an effect on a saved file.
         if !model.video.isOn, let pictureStyles, !pictureStyles.library.enabledStyles.isEmpty, stylesApply {
             Button { stepPictureStyle(.next) } label: { PictureStyleText.nextStyle }

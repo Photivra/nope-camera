@@ -337,7 +337,7 @@ let hasToneCurve: Bool
 ```
 
 Whether the styled copy also got the decoder's global tone curve, because the app's
-Tone Curve with Styles setting was on (``SaveSettings/toneCurveWithStyles``). The photo's
+Tone Curve with LUTs setting was on (``SaveSettings/toneCurveWithStyles``). The photo's
 details say so (``PhotoDetails/Processing/developedWithToneCurve``), so a copy with a
 curve is never described as having none (issue #353).
 
@@ -363,7 +363,7 @@ public, declared in `Sources/NopeCore/PhotoFile.swift`
 let name: String?
 ```
 
-The style's name, or `nil` when the person's Picture Style Name switch is off
+The style's name, or `nil` when the person's LUT Name switch is off
 (``MetadataSettings/namesPictureStyle``, PS8).
 
 ## `AssistSettings`
@@ -640,7 +640,7 @@ public, declared in `Sources/NopeCore/AssistantAccess.swift`
 case choosePictureStyle
 ```
 
-Choose Picture Style (issue #362).
+Choose LUT (issue #362).
 
 ## `AssistantAction/isGated`
 
@@ -14035,14 +14035,14 @@ static func styled(with style: PictureStyle, toneCurve: Bool, options: PictureSt
 The rendering of a copy with a picture style (plan decisions PS23 and PS24).
 
 The style's table is applied after the development, in `options.tableSpace`. With
-`toneCurve` on (the person's Tone Curve with Styles setting), the copy is developed with
+`toneCurve` on (the person's Tone Curve with LUTs setting), the copy is developed with
 the decoder's own standard tone curve first (amount 1), because most looks are made for
 pictures with a contrast curve; off, the table goes on the no-curve development (amount
 0). The RAW is never changed.
 
 - Parameters:
   - style: The chosen style.
-  - toneCurve: Whether the person's Tone Curve with Styles setting is on.
+  - toneCurve: Whether the person's Tone Curve with LUTs setting is on.
   - options: The app's style options.
 - Returns: The rendering for the styled copy.
 
@@ -15093,7 +15093,7 @@ var baseCurve: DNGLookBaseCurve?
 ```
 
 The correction put in front of the style's table while the copies are developed without a
-tone curve, or `nil` for none. While the person's Tone Curve with Styles setting is on
+tone curve, or `nil` for none. While the person's Tone Curve with LUTs setting is on
 (``SaveSettings/toneCurveWithStyles``), the table is written alone: the curve is measured
 for the development without one.
 
@@ -15168,7 +15168,7 @@ docs/research/dng-look-settings.md):
   hexadecimal digits, which the look's `crs:RGBTable` names.
 
 Privacy rule: the packet holds the look and nothing else. Its name is the style's name only
-when the person's Picture Style Name switch is on, otherwise a fixed word the app passes; its
+when the person's LUT Name switch is on, otherwise a fixed word the app passes; its
 identifiers are computed from the table and the name, so the same style always gives the same
 packet and nothing in it is random, a date, or about the device or the person. The read-back
 accepts tag 700 in a DNG only when its bytes are exactly this packet (AGENTS.md, "Fail
@@ -15291,7 +15291,7 @@ init?(settings: SaveSettings, options: DNGLookOptions)
 The develop settings for a photo's DNG, or `nil` when no style is chosen or the chosen
 style's table can't be read.
 
-Privacy rule: the style's name is used only with the person's Picture Style Name switch on
+Privacy rule: the style's name is used only with the person's LUT Name switch on
 (plan decision PS8); otherwise the app's generic name is.
 
 - Parameters:
@@ -15451,7 +15451,7 @@ internal, declared in `Sources/NopeCore/DNGLookSettings.swift`
 var styleName: String?
 ```
 
-The style's own name when the settings hold it, because the person's Picture Style Name
+The style's own name when the settings hold it, because the person's LUT Name
 switch is on (``MetadataSettings/namesPictureStyle``); `nil` when they hold the app's fixed
 word. The claim names the style only then.
 
@@ -44770,7 +44770,7 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 @MainActor func setShowsPictureStyleName(_ isOn: Bool)
 ```
 
-Sets Show Style Name (issue #362), and saves the change.
+Sets Show LUT Name (issue #362), and saves the change.
 
 - Parameter isOn: Whether the camera shows the active picture style's name.
 
@@ -44869,7 +44869,7 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 @MainActor func setStoresPictureStyleInRAW(_ isOn: Bool)
 ```
 
-Sets Picture Style in RAW Files (issue #362), and saves the change.
+Sets LUT in RAW Files (issue #362), and saves the change.
 
 Stability: stable since 1.2.
 
@@ -44896,7 +44896,7 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 @MainActor func setToneCurveWithStyles(_ isOn: Bool)
 ```
 
-Sets Tone Curve with Styles (plan decision PS24), and saves the change.
+Sets Tone Curve with LUTs (plan decision PS24), and saves the change.
 
 - Parameter isOn: Whether a styled copy gets the standard tone curve first.
 
@@ -48630,7 +48630,7 @@ case developedWithToneCurve
 ```
 
 Developed by the app from the RAW with a picture style and the global tone curve,
-because the app's Tone Curve with Styles setting was on
+because the app's Tone Curve with LUTs setting was on
 (``AppliedPictureStyle/hasToneCurve``).
 
 ## `PhotoDetails/Processing/none`
@@ -50535,7 +50535,7 @@ public, declared in `Sources/NopeCore/PhotoFile.swift`
 var storedPictureStyleName: String? { get }
 ```
 
-The name of the picture style this DNG holds, when the person's Picture Style Name switch is
+The name of the picture style this DNG holds, when the person's LUT Name switch is
 on (``MetadataSettings/namesPictureStyle``, PS8); otherwise `nil`. The signer writes it in the
 claim as it does a copy's (``AppliedPictureStyle/name``). Never set unless
 ``storesPictureStyle`` is `true`.
@@ -52933,15 +52933,15 @@ The index's URL.
 public, declared in `Sources/NopeCore/PictureStyleStore.swift`
 
 ```swift
-init(folder: URL, recoveredName: String = "Style")
+init(folder: URL, recoveredName: String = "LUT")
 ```
 
 Creates a store.
 
 - Parameters:
   - folder: The folder, in the app's own container.
-  - recoveredName: The start of a recovered style's name, such as "Style", localized by
-    the app. It is cleaned as any style name is; when nothing is left, "Style" is used.
+  - recoveredName: The start of a recovered style's name, such as "LUT", localized by
+    the app. It is cleaned as any style name is; when nothing is left, "LUT" is used.
 
 ## `PictureStyleFileStore/isReadable`
 
@@ -57938,7 +57938,7 @@ var showsPictureStyleSwipeHint: Bool { get set }
 ```
 
 Whether a sideways swipe on the camera with no picture style turned on shows the hint
-that leads to Picture Styles (Show Swipe Hint, issue #362, plan decision PS19). On by
+that leads to LUTs (Show Swipe Hint, issue #362, plan decision PS19). On by
 default. It changes no file: it rides with the picture style settings so that presets
 keep it with them. The app's configuration can still leave the hint out altogether.
 
@@ -57994,7 +57994,7 @@ var toneCurveWithStyles: Bool { get set }
 ```
 
 Whether a styled copy is developed with the decoder's standard tone curve before the
-style (Tone Curve with Styles, plan decision PS24). Off by default: the style goes on the
+style (Tone Curve with LUTs, plan decision PS24). Off by default: the style goes on the
 no-curve development.
 
 ## `SaveSettings/whenSharing`
