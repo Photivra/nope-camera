@@ -18,6 +18,10 @@
 #   - every embedded framework's binary has a dSYM in the archive's dSYMs folder with the same
 #     UUIDs, so the upload has symbols for it ("The archive did not include a dSYM for the
 #     C2PAC.framework" in 1.0.0). scripts/archive-app.sh makes the missing ones;
+#   - no resource bundle (.bundle) names a CFBundleExecutable: it holds no code, and App Store
+#     Connect refuses the upload ("Unexpected CFBundleExecutable Key", error 90535), as it did for
+#     the first 1.2.0 upload, whose NopeUIResources.bundle had the key Xcode adds by default
+#     (EXECUTABLE_NAME is empty for that target);
 #   - no binary in the archive (each bundle's executable, each embedded framework and dylib)
 #     links an AI or machine-learning framework: Core ML, Vision, Natural Language, Speech,
 #     Sound Analysis, Create ML or Foundation Models (issue #216; scripts/check-no-ai.sh checks
@@ -291,8 +295,18 @@ for directory, subdirectories, _ in os.walk(app):
         if missing:
             failures.append(f"{relative}: no dSYM in dSYMs/ for UUID {', '.join(missing)}")
 
+resource_bundles = 0
 for directory, subdirectories, names in os.walk(app):
     subdirectories.sort()
+    for name in subdirectories:
+        bundle = os.path.join(directory, name)
+        if not name.endswith(".bundle") or not os.path.exists(os.path.join(bundle, "Info.plist")):
+            continue
+        resource_bundles += 1
+        named = (read_plist(bundle) or {}).get("CFBundleExecutable")
+        if named is not None:
+            failures.append(f"{os.path.relpath(bundle, archive)}: names a CFBundleExecutable ({named!r}), but a "
+                            "resource bundle holds no code; App Store Connect refuses it (error 90535)")
     for name in sorted(names):
         if name.endswith(".dylib"):
             check_links(os.path.join(directory, name))
@@ -305,6 +319,7 @@ if failures:
 print(f"check archive: {len(bundles)} bundle(s) record commit {next(iter(commits))}, unmodified"
       + ("" if expected_commit else " (no --commit given: not compared with a commit)"))
 print(f"check archive: {checked} embedded framework(s) match their bundle's MinimumOSVersion and have dSYMs")
+print(f"check archive: {resource_bundles} resource bundle(s) name no executable")
 print(f"check archive: {linked_checked} binary(ies) link no AI or machine-learning framework")
 print(f"check archive: {paths_checked} binary(ies) hold no absolute path from a home folder")
 print(f"check archive: {reasons_checked} bundle(s) and framework(s) declare exactly the required-reason APIs they use")
