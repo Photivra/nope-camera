@@ -27,12 +27,12 @@ tests: PictureStyleVideoNoteTests, ViewfinderLookTests, PhotoSaverStyleTests
 - **Apple Log and ProRes RAW:** never get a LUT. [Viewfinder Look](topic:viewfinder-look) can show Log
   video through one on the camera, as a preview.
 
-{ui:A LUT also changes video in the format HEVC · Processed. The app adds it after the recording ends, which processes the video again. If the app can't add it, the video is saved without it.}
+{ui:Video in the format HEVC · Processed gets the LUT after the recording ends, which processes the video again. If the app can't add the LUT, the video is saved without it.}
 The app shows the progress, and says so if the LUT couldn't be added, for example because storage is
-full or you left the app. The camera shows the LUT while you record. The sound isn't changed.
+full or you left the app. Swipe to change the LUT before you record. The camera shows it as you record. The sound isn't changed.
 
 One video is saved, with the LUT. To save the unmodified one too, as a second file, turn on
-[Also Save Unmodified](settings:settings.video.alsoSaveUnmodified) in Settings › Video. It is apart from the switch for photos.
+[Also Save Unmodified](settings:settings.video.alsoSaveUnmodified) in Settings › Video. Photos have their own switch.
 
 {ui:Tone Curve with LUTs} is for photos only.
 
