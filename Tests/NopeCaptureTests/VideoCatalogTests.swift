@@ -22,7 +22,8 @@ func videoPlan(
     _ formats: [CameraVideoFormat], settings: VideoSettings = .neutral, hasDrive: Bool = false, microphone: Bool = true
 ) throws -> VideoPlan {
     let app = VideoOptions(
-        offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard])
+        offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard],
+        hevcDataRate: .system)
     return try #require(
         VideoPlan(
             settings: settings, options: VideoCatalog.options(from: formats), app: app, hasDrive: hasDrive,
@@ -69,8 +70,20 @@ struct VideoCatalogTests {
         #expect(VideoCatalog.options(from: [hdrOnly]).isEmpty)
     }
 
+    /// A camera whose 10-bit formats have no standard colors, or that has none at all, records
+    /// standard video in 8 bits. Log never falls back to them.
+    @Test func standardVideoTakesEightBitsWhereTenAreNotOffered() throws {
+        let formats = [
+            videoFormat(0, pixels: "420v"), videoFormat(1, pixels: "x420", curves: [], standard: false),
+        ]
+        #expect(VideoCatalog.options(from: formats).map(\.format) == [.standard])
+        #expect(VideoCatalog.format(for: try videoPlan(formats), from: formats)?.index == 0)
+        let both = [videoFormat(0, pixels: "420v"), videoFormat(1, pixels: "x420", curves: [])]
+        #expect(VideoCatalog.format(for: try videoPlan(both), from: both)?.index == 1, "10 bits come first")
+    }
+
     @Test func aFormatOfAnotherPixelTypeSizeOrRateIsNotOffered() {
-        #expect(VideoCatalog.options(from: [videoFormat(pixels: "420v")]).isEmpty)
+        #expect(VideoCatalog.options(from: [videoFormat(pixels: "420f")]).isEmpty)
         #expect(VideoCatalog.options(from: [videoFormat(width: 1280, height: 720)]).isEmpty)
         #expect(VideoCatalog.options(from: [videoFormat(rates: [1...10])]).isEmpty)
         #expect(VideoCatalog.options(from: []).isEmpty)

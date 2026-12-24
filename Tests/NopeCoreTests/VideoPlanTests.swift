@@ -36,7 +36,7 @@ struct VideoPlanTests {
 
     /// A lens without any preferred format records in its least processed one.
     @Test func withoutAPreferredFormatTheLeastProcessedIsUsed() throws {
-        let app = VideoOptions(offeredFormats: [.appleLogHEVC, .standard], preferredFormats: [.proResRAW])
+        let app = VideoOptions(offeredFormats: [.appleLogHEVC, .standard], preferredFormats: [.proResRAW], hevcDataRate: .system)
         #expect(try #require(Self.plan(app: app)).format == .appleLogHEVC)
     }
 
@@ -59,11 +59,40 @@ struct VideoPlanTests {
         #expect(plan.replacesChosenFormat)
     }
 
+    /// The rate follows the size and the rate the file plays at; ProRes and an app that leaves it to
+    /// iOS ask for none.
+    @Test(arguments: [
+        (24, 100), (30, 100), (48, 150), (60, 150), (120, 200),
+    ])
+    func highIsWhatADedicatedCameraUses(frameRate: Int, megabits: Int) {
+        let uhd4K = 3840 * 2160
+        #expect(HEVCDataRate.high.bitsPerSecond(pixelCount: uhd4K, frameRate: frameRate) == megabits * 1_000_000)
+        #expect(HEVCDataRate.high.bitsPerSecond(pixelCount: uhd4K / 4, frameRate: frameRate) == megabits * 250_000)
+        #expect(HEVCDataRate.system.bitsPerSecond(pixelCount: uhd4K, frameRate: frameRate) == nil)
+    }
+
+    @Test func onlyHEVCIsAskedForADataRate() throws {
+        let high = VideoOptions(offeredFormats: Set(VideoFormat.allCases), preferredFormats: [], hevcDataRate: .high)
+        for format in VideoFormat.allCases {
+            let options = [VideoFixture.option(format, rates: [24, 30, 60])]
+            let plan = try #require(Self.plan(Self.settings { $0.frameRate = 60 }, options: options, app: high))
+            #expect(plan.bitsPerSecond == (format.codec == .hevc ? 150_000_000 : nil))
+            #expect(try #require(Self.plan(options: options)).bitsPerSecond == nil)
+        }
+        let lapse = Self.settings {
+            $0.isTimeLapse = true
+            $0.frameRate = 60
+            $0.timeLapsePlaybackRate = 30
+        }
+        let options = [VideoFixture.option(.standard, rates: [30, 60])]
+        #expect(try #require(Self.plan(lapse, options: options, app: high)).bitsPerSecond == 100_000_000)
+    }
+
     @Test func nothingToRecordIsNoPlan() {
         #expect(Self.plan(options: []) == nil)
         #expect(Self.plan(options: [VideoFixture.option(.proResRAW, storage: .externalDrive)]) == nil)
         #expect(Self.plan(options: [VideoFixture.option(.standard, rates: [])]) == nil)
-        #expect(Self.plan(app: VideoOptions(offeredFormats: [], preferredFormats: [])) == nil)
+        #expect(Self.plan(app: VideoOptions(offeredFormats: [], preferredFormats: [], hevcDataRate: .system)) == nil)
     }
 
     @Test func theSizeAndRateAreThePersonsWhereOffered() throws {

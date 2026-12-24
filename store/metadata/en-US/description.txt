@@ -25,7 +25,7 @@ CRYPTOGRAPHICALLY SIGNED, IF YOU CHOOSE
 
 VIDEO, LABELED FOR WHAT IT IS
 • Choose from the video formats your device records, listed least processed first. Each one says what the camera still does to it.
-• Stabilization is off unless you turn it on, and the app never merges frames.
+• Stabilization is off unless you turn it on. Video HDR stays off, and the app never merges frames.
 • The app adds no effects to the sound. Turn Sound off to record none.
 • Videos follow the same switches as photos: optional details are removed by default, and location is off.
 • With signing on, each video is signed too, with a new key each time.

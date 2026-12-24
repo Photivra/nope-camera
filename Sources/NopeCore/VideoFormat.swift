@@ -21,8 +21,9 @@ public enum VideoFormat: String, Codable, CaseIterable, Sendable {
     case appleLogProRes
     /// Apple Log in 10-bit HEVC.
     case appleLogHEVC
-    /// The one profile without Log or RAW: 10-bit HEVC with HDR off, which the device still
-    /// denoises, sharpens and tone maps. An interface labels it "HEVC · Processed" (V39).
+    /// Standard video: HEVC with HDR off, which the device still denoises, sharpens and tone maps.
+    /// It has 10 bits a channel where the camera has such a format, else 8. An interface labels it
+    /// "HEVC · Processed" (V39).
     case standard
 
     /// The log curves Apple defines for capture (`AVCaptureColorSpace.appleLog` and
@@ -40,7 +41,7 @@ public enum VideoFormat: String, Codable, CaseIterable, Sendable {
         case proResRAW
         /// ProRes 422 HQ, the ProRes 422 variant an iPhone's camera records.
         case proRes422HQ
-        /// 10-bit HEVC.
+        /// HEVC.
         case hevc
     }
 

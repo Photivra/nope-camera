@@ -12,9 +12,12 @@ enum VideoConfig {
     /// Every format the lens has is offered (decisions V12 and V13). It starts with Apple Log, in
     /// ProRes where the storage can take it and in HEVC elsewhere (the maintainer's decision of
     /// 2026-12-21), and on a lens without Log with standard video, labeled as processed (V39).
+    /// HEVC is recorded at a high data rate, with no setting (the maintainer's decision of
+    /// 2026-12-24, V43).
     /// For another app: any formats, and any to start with.
     static let options = VideoOptions(
-        offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard])
+        offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard],
+        hevcDataRate: .high)
 
     /// What a recording may say about itself (issue #22): the documented video allowlist
     /// (docs/PRIVACY.md, "Videos"), under the same switches as a photo's details.

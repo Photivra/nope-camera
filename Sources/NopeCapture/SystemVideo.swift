@@ -186,6 +186,15 @@ final class SystemVideo: @unchecked Sendable {
         if configuration.timeLapse == nil {
             guard let codec = movieCodec(for: configuration.format) else { throw refused("the codec is not available") }
             movieOutput.setOutputSettings([AVVideoCodecKey: codec], for: connection)
+            // The settings iOS filled in for this codec are read back, then only the rate is changed.
+            // A key iOS doesn't list raises an exception, so it is asked first.
+            if movieOutput.supportedOutputSettingsKeys(for: connection).contains(AVVideoCompressionPropertiesKey),
+                let compression = VideoEncoding.compression(
+                    bitsPerSecond: configuration.bitsPerSecond, system: movieOutput.outputSettings(for: connection))
+            {
+                movieOutput.setOutputSettings(
+                    [AVVideoCodecKey: codec, AVVideoCompressionPropertiesKey: compression], for: connection)
+            }
             movieOutput.movieFragmentInterval = CMTime(seconds: Self.fragmentSeconds, preferredTimescale: Self.frameTimescale)
             // The app adds no metadata of its own; what iOS writes is read back before the file is
             // saved (MovieAllowlist).
