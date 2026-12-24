@@ -36,7 +36,8 @@ fi
 # -symbol-graph-skip-synthesized-members (swiftc -help-hidden: "Skip members inherited through
 # classes or default implementations") leaves out the members every SwiftUI view inherits. They are
 # declared outside App/NopeUI, so neither rule reads them; a member declared in App/NopeUI stays in
-# the graph where it is declared.
+# the graph where it is declared. Measured on a Mac on 2026-12-24: 32 seconds instead of 496, a
+# symbol file of 9.9 MB instead of 1,049, and the same 4,510 symbols declared in App/NopeUI.
 app_derived="$derived-app"
 if ! xcodebuild -quiet docbuild \
   -project App/NopeCamera.xcodeproj \
