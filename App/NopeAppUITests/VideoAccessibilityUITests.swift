@@ -268,7 +268,16 @@ extension NopeAppUITests {
         record.tap()
         let stop = app.buttons["Stop Recording"]
         XCTAssertTrue(stop.appears(timeout: 5))
+        // A time-lapse dims the screen, as an interval series does, and the first tap only brightens
+        // it (`SeriesScreenKeeper`). The dimmed screen is audited, then the bright one.
+        let brighten = app.buttons["Brighten Screen"]
+        XCTAssertTrue(brighten.appears(timeout: 5))
         try app.performCompleteAccessibilityAudit { _ in false }
+        brighten.tap()
+        XCTAssertTrue(brighten.waitForNonExistence(timeout: 5))
+        try app.performCompleteAccessibilityAudit { _ in false }
+        // The screen may have dimmed again during the audit.
+        if brighten.exists { brighten.tap() }
         stop.tap()
         XCTAssertTrue(record.appears(timeout: 10))
     }

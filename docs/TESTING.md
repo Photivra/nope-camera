@@ -2759,6 +2759,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | Video, Sound off, recording | default | left to right | dark | both | all | `NopeAppUITests/testVideoWithNoSoundPassesTheAudit` |
 | Camera | Video, Time-lapse on, ready to record | default | left to right | dark | both | all | `NopeAppUITests/testTimeLapseOnTheCameraPassesTheAudit` |
 | Camera | Video, Time-lapse on, recording | default | left to right | dark | both | all | `NopeAppUITests/testTimeLapseOnTheCameraPassesTheAudit` |
+| Camera | Video, Time-lapse on, recording, the screen dimmed | default | left to right | dark | both | all | `NopeAppUITests/testTimeLapseOnTheCameraPassesTheAudit` |
 | Camera | Video, a timer set, ready to record | default | left to right | dark | both | all | `NopeAppUITests/testTheTimerAndTheLowBatteryBannerPassTheAudit` |
 | Camera | Video, the battery low, recording | default | left to right | dark | both | all | `NopeAppUITests/testTheTimerAndTheLowBatteryBannerPassTheAudit` |
 | Camera | Video, ready to record | default | left to right | Night Mode | both | all | `NopeAppUITests/testVideoInNightModeAndRightToLeft` |

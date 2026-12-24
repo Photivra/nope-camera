@@ -264,7 +264,9 @@ extension NopeAppUITests {
     /// Video. The pages and their order are unit tested (`GuideTests`).
     @MainActor
     func testQuickStartHasAPageAboutVideo() throws {
-        let app = launchWithGuideCard(["-NopeSimulatedVideo"])
+        // Of the simulated cameras only this one has Video; it has no first-run screen.
+        let app = launch("manual", extraArguments: Self.guideCard + ["-NopeSimulatedVideo"])
+        XCTAssertTrue(guideCard(app).appears(timeout: 20), "no invitation card")
         openGuideFromCard(app)
         let title = app.staticTexts.matching(identifier: "guide.title").matching(NSPredicate(format: "label == 'Record a video'")).firstMatch
         for _ in 0..<7 {
