@@ -56,14 +56,18 @@ public struct ImageIOPreviewer: PhotoPreviewing {
     /// - Parameter picture: The pixels, in sRGB.
     /// - Returns: The preview, or `nil` if ImageIO can't encode the JPEG.
     public func preview(of picture: PhotoThumbnail) -> PhotoPreview? {
-        guard let provider = CGDataProvider(data: picture.rgba as CFData), let space = CGColorSpace(name: CGColorSpace.sRGB),
-            let image = CGImage(
-                width: picture.width, height: picture.height, bitsPerComponent: 8,
-                bitsPerPixel: 8 * PhotoThumbnail.bytesPerPixel, bytesPerRow: picture.bytesPerRow, space: space,
-                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue), provider: provider,
-                decode: nil, shouldInterpolate: true, intent: .defaultIntent)
-        else { return nil }
-        return encoded(image)
+        // `PhotoThumbnail` has checked that the pixels fit the size, so the system makes the image;
+        // if it ever doesn't, there is no preview.
+        let image = CGDataProvider(data: picture.rgba as CFData).flatMap { provider in
+            CGColorSpace(name: CGColorSpace.sRGB).flatMap { space in
+                CGImage(
+                    width: picture.width, height: picture.height, bitsPerComponent: 8,
+                    bitsPerPixel: 8 * PhotoThumbnail.bytesPerPixel, bytesPerRow: picture.bytesPerRow, space: space,
+                    bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue), provider: provider,
+                    decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+            }
+        }
+        return image.flatMap(encoded)
     }
 
     /// Encodes a picture as a JPEG without a thumbnail.

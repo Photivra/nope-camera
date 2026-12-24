@@ -36,15 +36,16 @@ public struct SystemMovieFrameReader: MovieFrameReading {
     /// - Parameter image: The picture.
     /// - Returns: The pixels, or `nil` when they can't be drawn.
     static func pixels(of image: CGImage) -> PhotoThumbnail? {
-        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
-            let context = CGContext(
+        CGColorSpace(name: CGColorSpace.sRGB).flatMap { space in
+            CGContext(
                 data: nil, width: image.width, height: image.height, bitsPerComponent: 8,
                 bytesPerRow: image.width * PhotoThumbnail.bytesPerPixel, space: space,
                 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-        else { return nil }
-        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-        return context.makeImage()?.dataProvider?.data.flatMap {
-            PhotoThumbnail(width: image.width, height: image.height, rgba: $0 as Data)
+        }.flatMap { context in
+            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            return context.makeImage()?.dataProvider?.data.flatMap {
+                PhotoThumbnail(width: image.width, height: image.height, rgba: $0 as Data)
+            }
         }
     }
 }
