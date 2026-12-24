@@ -14,7 +14,7 @@ enum VideoShortcutDialog {
         case .recordingTimerStarted(let seconds):
             LocalizedStringResource(
                 "Timer started, \(seconds) seconds. nope. starts recording when it ends.", table: "Honesty",
-                comment: "Siri's answer when a video was asked for with a delay longer than Siri waits: the self-timer started. The number is the delay in seconds, more than 10. Draft for the Honesty review. Must not claim more than the English: nothing is recorded yet.")
+                comment: "Siri's answer when a video was asked for with a delay longer than Siri waits: the self-timer started. The number is the delay in seconds, more than 10. Approved by the maintainer, 2026-12-23. Must not claim more than the English: nothing is recorded yet.")
         case .recordingNotStarted(.storageFull), .recordingNotStarted(.driveFull):
             LocalizedStringResource(
                 "Storage is full.", comment: "Siri's answer when nope. can't record a video because the device or drive has no room.")
@@ -24,11 +24,11 @@ enum VideoShortcutDialog {
         case .recordingNotStarted:
             LocalizedStringResource(
                 "Recording didn't start. nope. shows why.", table: "Honesty",
-                comment: "Siri's answer when nope. couldn't start recording a video. Draft for the Honesty review.")
+                comment: "Siri's answer when nope. couldn't start recording a video. Approved by the maintainer, 2026-12-23.")
         case .recordingCancelled:
             LocalizedStringResource(
                 "The timer was canceled. Nothing was recorded.", table: "Honesty",
-                comment: "Siri's answer when the self-timer before a video was canceled. Draft for the Honesty review.")
+                comment: "Siri's answer when the self-timer before a video was canceled. Approved by the maintainer, 2026-12-23.")
         case .alreadyRecording:
             LocalizedStringResource(
                 "nope. is already recording.", comment: "Siri's answer when asked to start recording a video while one is being recorded; it goes on.")
@@ -40,11 +40,11 @@ enum VideoShortcutDialog {
         case .videoNotSaved:
             LocalizedStringResource(
                 "The video wasn't saved. nope. shows why.", table: "Honesty",
-                comment: "Siri's answer when a video was recorded but couldn't be saved. Draft for the Honesty review.")
+                comment: "Siri's answer when a video was recorded but couldn't be saved. Approved by the maintainer, 2026-12-23.")
         case .videoStillSaving:
             LocalizedStringResource(
                 "nope. is still saving the video.", table: "Honesty",
-                comment: "Siri's answer when a recording has stopped and its video isn't saved yet. Draft for the Honesty review. Must not claim that it was saved.")
+                comment: "Siri's answer when a recording has stopped and its video isn't saved yet. Approved by the maintainer, 2026-12-23. Must not claim that it was saved.")
         case .videoUnavailable:
             LocalizedStringResource(
                 "This device can't record video in nope.", comment: "Siri's answer when nope. can't record video with this device's cameras.")
@@ -105,19 +105,19 @@ enum VideoShortcutDialog {
         case (.failed, _), (.noRoom, _):
             LocalizedStringResource(
                 "Video saved, not signed.", table: "Honesty",
-                comment: "Siri's answer after a video was saved without a signature although signing is on: signing failed, or there was no room for the signed copy (issue #22, string VT80). Must not claim more than the English.")
+                comment: "Siri's answer after a video was saved without a signature although signing is on: signing failed, or there was no room for the signed copy (issue #22, string VT80). Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
         case (_, true):
             LocalizedStringResource(
                 "Video saved, no sound. Open the app to allow the microphone.", table: "Honesty",
-                comment: "Siri's answer after a video was saved without sound because the app may not use the microphone (issue #22, string VT68). \"the app\" is Photivra Nope Camera.")
+                comment: "Siri's answer after a video was saved without sound because the app may not use the microphone (issue #22, string VT68). \"the app\" is Photivra Nope Camera. Approved by the maintainer, 2026-12-23.")
         case (.signed, false):
             LocalizedStringResource(
                 "Video saved, signed.", table: "Honesty",
-                comment: "Siri's answer after a video was saved and signed with Content Credentials (issue #22, string VT80). Must not claim more than the English.")
+                comment: "Siri's answer after a video was saved and signed with Content Credentials (issue #22, string VT80). Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
         case (.off, false):
             LocalizedStringResource(
                 "Video saved.", table: "Honesty",
-                comment: "Siri's answer after a video was saved, with signing off (issue #22, string VT80).")
+                comment: "Siri's answer after a video was saved, with signing off (issue #22, string VT80). Approved by the maintainer, 2026-12-23.")
         }
     }
 }

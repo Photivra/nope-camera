@@ -769,7 +769,7 @@ enum SettingsText {
     /// "Distortion Correction".
     static let distortionCorrection = LocalizedStringResource("Distortion Correction", bundle: bundle, comment: "Switch: lets the camera correct lens distortion (the bending of straight lines near the edges) in processed photos, on lenses that allow it. RAW files are never corrected.")
     /// "Details in Each File".
-    static let details = LocalizedStringResource("Details in Each File", table: "Honesty", bundle: bundle, comment: "Settings row and screen title: which optional details, such as the location, date or camera model, are saved in each photo and video. Replaces Choose Details. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release.")
+    static let details = LocalizedStringResource("Details in Each File", table: "Honesty", bundle: bundle, comment: "Settings row and screen title: which optional details, such as the location, date or camera model, are saved in each photo and video. Replaces Choose Details. Approved by the maintainer, 2026-12-19. Honesty wording: a fluent speaker must review every translation before release.")
     /// "Remove All Optional Details".
     static let removeAll = LocalizedStringResource("Remove All Optional Details", table: "Honesty", bundle: bundle, comment: "Master switch: when on, photos keep only the details they need to open. Honesty wording: a fluent speaker must review every translation before release.")
     /// "Standard File Tags".
@@ -777,11 +777,11 @@ enum SettingsText {
     /// "Always Saved".
     static let alwaysSaved = LocalizedStringResource("Always Saved", table: "Honesty", bundle: bundle, comment: "Section header above the details every photo keeps. Honesty wording: a fluent speaker must review every translation before release.")
     /// "Sign Each File".
-    static let signEachPhoto = LocalizedStringResource("Sign Each File", table: "Honesty", bundle: bundle, comment: "Switch that adds a Content Credentials signature to each photo and video. Honesty wording: a fluent speaker must review every translation before release.")
+    static let signEachPhoto = LocalizedStringResource("Sign Each File", table: "Honesty", bundle: bundle, comment: "Switch that adds a Content Credentials signature to each photo and video. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-23.")
     /// "When Sharing" (string 101).
     static let whenSharing = LocalizedStringResource("When Sharing", bundle: bundle, comment: "Settings › Privacy row, its page title and its Voice Control name: what Share… in the app shares, the file as saved or a copy without optional details (issue #132). A name in the app's Settings. Draft wording for the string review.")
     /// "Neutral File Names" (string 110).
-    static let neutralFileNames = LocalizedStringResource("Neutral File Names", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each File, under Date and Time: when on, every name the app gives a file is random, also when the file holds its date and time (issue #133). A name in the app's Settings. Draft wording for the Honesty review.")
+    static let neutralFileNames = LocalizedStringResource("Neutral File Names", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each File, under Date and Time: when on, every name the app gives a file is random, also when the file holds its date and time (issue #133). A name in the app's Settings. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     /// "Assistant Access" (issue #82).
     static let assistantAccess = LocalizedStringResource("Assistant Access", table: "Honesty", bundle: bundle, comment: "Settings row, page title and switch: whether Siri, Shortcuts and other assistants can use the app's actions. A name in the app's Settings.")
     /// "Ask First", on the Assistant Access page.
@@ -881,7 +881,7 @@ enum SettingsText {
     /// its name in Settings (docs/design/device-feedback-1.0.md, section 3).
     static let honestyCloseUpFocus = LocalizedStringResource(
         "Lenses Never Switch on Their Own", table: "Honesty", bundle: bundle,
-        comment: "Honesty heading: the app never changes lenses by itself, not even for a close-up. Draft for the Honesty review.")
+        comment: "Honesty heading: the app never changes lenses by itself, not even for a close-up. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     /// "About and Licenses".
     static let about = LocalizedStringResource("About and Licenses", bundle: bundle, comment: "Settings row and screen title: version, license and third-party notices.")
     /// "License".

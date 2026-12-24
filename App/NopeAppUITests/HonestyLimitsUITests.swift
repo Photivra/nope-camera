@@ -129,7 +129,7 @@ extension NopeAppUITests {
         XCTAssertTrue(leaves.label.hasPrefix(isPad ? "What the App Leaves on This iPad" : "What the App Leaves on This iPhone"), leaves.label)
         XCTAssertTrue(honestyEntry(app, "honesty.lockScreenCopy").label.contains("Settings tells you when it knows one has not arrived"))
         XCTAssertTrue(honestyEntry(app, "honesty.lightMeter").label.contains("Readings are approximate."))
-        let signing = element(app, containing: "A cryptographically signed photo lets anyone check")
+        let signing = element(app, containing: "A cryptographically signed file lets anyone check")
         XCTAssertTrue(signing.exists, "Signing Is Your Choice says cryptographically (string 132)")
 
         // The App Store's totals, in the Share with App Developers entry (string 176).

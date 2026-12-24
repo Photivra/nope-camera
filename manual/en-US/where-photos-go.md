@@ -17,7 +17,7 @@ RAW.
 
 ## Why the app can't show older photos {#older}
 
-{ui:Photivra Nope Camera asks to add photos, never to read them. With that permission, iOS doesn't let the app see or change what is in your library. The small pictures the app shows of the photos you just took are kept in memory only, until the app closes. So each time the app opens, the Last Photo spot starts with a button that opens the Photos app.}
+{ui:Photivra Nope Camera asks to add photos and videos, never to read them. With that permission, iOS doesn't let the app see or change what is in your library. The small pictures the app shows of the photos and videos you just took are kept in memory only, until the app closes. So each time the app opens, the Last Photo spot starts with a button that opens the Photos app.}
 
 To see a photo you took earlier, open the Photos app. Before your first photo, the spot
 beside the shutter has a button for it, **{ui:Open Photos}**. To work with the RAW file, see

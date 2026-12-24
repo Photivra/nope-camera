@@ -298,7 +298,7 @@ struct PhotosNotOpenedMessage: View {
     static var text: String {
         String(
             localized: "Photos couldn't be opened.", table: "Honesty", bundle: .module,
-            comment: "Shown in the Last Photo viewer and on the camera, with a warning symbol, when iOS reported that the Photos app did not open after Open in Photos or Open Photos was tapped (design string 148). Photos is the system photo library app. Says only that it did not open. Draft for the Honesty review.")
+            comment: "Shown in the Last Photo viewer and on the camera, with a warning symbol, when iOS reported that the Photos app did not open after Open in Photos or Open Photos was tapped (design string 148). Photos is the system photo library app. Says only that it did not open. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// "Photos Couldn't Be Opened" (release-1.1-final.md, string 411): the camera banner's title.

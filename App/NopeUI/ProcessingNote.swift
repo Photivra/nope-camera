@@ -45,7 +45,7 @@ struct ProcessingNote: View {
         } header: {
             Text(
                 "What the Phone Does on This Lens", tableName: "Honesty", bundle: .module,
-                comment: "Heading in the processing note of a lens that can't save RAW: what the phone's camera does to the file. Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
+                comment: "Heading in the processing note of a lens that can't save RAW: what the phone's camera does to the file. Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         }
         Section {
             Group {
@@ -66,7 +66,7 @@ struct ProcessingNote: View {
         Text(
             "The phone's camera processes this file before Photivra Nope Camera receives it. The app can't turn that processing off.",
             tableName: "Honesty", bundle: .module,
-            comment: "Processing note of a lens that can't save RAW. Must not name any processing step: it says only that the phone processes the file and that the app can't turn it off. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
+            comment: "Processing note of a lens that can't save RAW. Must not name any processing step: it says only that the phone processes the file and that the app can't turn it off. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant.")
     }
 
     /// What the app does to this lens's file and to the copies it develops from a RAW.

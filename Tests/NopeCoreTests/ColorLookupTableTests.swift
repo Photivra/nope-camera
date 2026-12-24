@@ -123,7 +123,9 @@ struct ColorLookupTableTests {
         }
         #expect(Array(floats[0..<8]) == [0, 0.5, -2, 1, 1, 0.5, -2, 1])
         #expect(floats[28] == 7)
-        #expect(ColorLookupTable.littleEndianBytes(of: 0x0403_0201) == [1, 2, 3, 4])
+        var bytes: [UInt8] = [9]
+        ColorLookupTable.appendLittleEndian(Float(bitPattern: 0x0403_0201), to: &bytes)
+        #expect(bytes == [9, 1, 2, 3, 4])
     }
 
     @Test func aTableWithAnotherDomainIsSampledOverZeroToOneForTheCube() throws {

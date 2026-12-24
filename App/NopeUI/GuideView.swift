@@ -897,13 +897,13 @@ enum GuideText {
     /// "Photos as the camera took them".
     static let unprocessedTitle = LocalizedStringResource(
         "Photos as the camera took them", table: "Honesty", bundle: bundle,
-        comment: "Title of page 2 of the Quick Start guide: photos are saved with as little processing as possible. A heading. Must not claim more than the English. Draft for the Honesty review.")
+        comment: "Title of page 2 of the Quick Start guide: photos are saved with as little processing as possible. A heading. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
 
     /// Page 2's text.
     static let unprocessedText = LocalizedStringResource(
         "Photivra Nope Camera saves each photo with as little processing as the camera allows, so it can look flatter or noisier at first.",
         table: "Honesty", bundle: bundle,
-        comment: "Page 2 of the Quick Start guide. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: as little processing as the camera allows, never none. Draft for the Honesty review.")
+        comment: "Page 2 of the Quick Start guide. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: as little processing as the camera allows, never none. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
 
     /// "About processing".
     static let aboutProcessing = LocalizedStringResource(
@@ -915,12 +915,12 @@ enum GuideText {
     /// "Private by design".
     static let privacyTitle = LocalizedStringResource(
         "Private by design", table: "Honesty", bundle: bundle,
-        comment: "Title of page 3 of the Quick Start guide: the app's privacy. A heading. Must not claim more than the English. Draft for the Honesty review.")
+        comment: "Title of page 3 of the Quick Start guide: the app's privacy. A heading. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
 
     /// Page 3's text.
     static let privacyText = LocalizedStringResource(
-        "Photivra Nope Camera never connects to the internet, and you choose which details each photo keeps.", table: "Honesty", bundle: bundle,
-        comment: "Page 3 of the Quick Start guide. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the app makes no network connections, and the person chooses the photo's optional details in Details in Each File. Draft for the Honesty review.")
+        "Photivra Nope Camera never connects to the internet, and you choose which details each photo and video keeps.", table: "Honesty", bundle: bundle,
+        comment: "Page 3 of the Quick Start guide. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: the app makes no network connections, and the person chooses the files' optional details in Details in Each File. Approved by the maintainer, 2026-12-23.")
 
     // Page 4.
 

@@ -18,7 +18,7 @@ enum WatchHapticsText {
     static let explanation = Text(
         "Taps on your Apple Watch when recording starts, stops or fails. The watch can only tap while Photivra Nope Camera is open on it and your wrist is raised.",
         tableName: "Honesty", bundle: .module,
-        comment: "Explains the Watch Haptics switch in Settings (issue #22, string VT37). watchOS plays an app's haptics only while the app is active. Photivra Nope Camera is the app's full name: keep it. Must not claim more than the English.")
+        comment: "Explains the Watch Haptics switch in Settings (issue #22, string VT37). watchOS plays an app's haptics only while the app is active. Photivra Nope Camera is the app's full name: keep it. Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
 
     /// A change's name (strings VT38 to VT40).
     ///

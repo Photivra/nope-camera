@@ -494,7 +494,12 @@ struct PictureRowsLayout: Layout {
 /// Content at its own height, or, when it is taller than its room, in a scroll view as tall as
 /// the room: the picture's top rows and bottom stack (``PictureOverlay``), so neither runs past
 /// the picture or pushes the controls around it. While the content fits there is no scroll
-/// view, so the picture around the content keeps its touches.
+/// view, so the picture around the content keeps its touches: a scroll view kept for both cases
+/// took the taps beside the content (issue #275; docs/TESTING.md, "The 375-point overlap checks").
+///
+/// The content is therefore rebuilt when it starts or stops scrolling, and loses the state its
+/// views hold. What must last is kept above it, on the camera screen: ``SteadyHintPresence``,
+/// ``EndedRunsPresence`` and ``NoticeArrivals``. Put new state of a card or a hint there too.
 struct ScrollingWhenTaller<Content: View>: View {
     /// The room, in points, or `nil` before it is measured.
     let room: CGFloat?

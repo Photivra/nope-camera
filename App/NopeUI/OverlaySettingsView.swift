@@ -61,7 +61,7 @@ struct OverlaySettingsView: View {
                 Text("Live aids are measured on the preview, a few times a second, only while they show. Nothing is saved.", tableName: "Honesty", bundle: .module, comment: "Note under the focus peaking, histogram, live readout, zebras and false color switches. Must not claim more than the English.")
                     .font(.footnote)
                 // Zebras and false color (issue #207; design 12.4, string 471).
-                Text("Live aids measure the preview on the screen, not the RAW file. They change nothing in a saved photo.", tableName: "Honesty", bundle: .module, comment: "Note under the live aids switches (focus peaking, histogram, readout, zebras, false color): they measure the on-screen preview, not the RAW file, and change nothing in a saved photo. RAW is a file format name. Must not claim more than the English.")
+                Text("Live aids measure the preview on the screen, not the RAW file. They change nothing in a saved photo or video. While Apple Log is the video format, the histogram shows the Log signal.", tableName: "Honesty", bundle: .module, comment: "Note under the live aids switches (focus peaking, histogram, readout, zebras, false color): they measure the on-screen preview, not the RAW file, and change nothing in a saved photo or video. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-23. The last sentence stays only if a check on a device confirms it (docs/TESTING.md, Live aids in Video on a device, 3).")
                     .font(.footnote)
             }
         }
@@ -196,7 +196,7 @@ struct LiveAidToggles: View {
         Toggle(isOn: Binding(get: { options.showsHistogram }, set: { settings.setShowsHistogram($0) })) {
             SettingLabel(
                 title: Text("Histogram", bundle: .module, comment: "Name of the live brightness histogram over the picture, and of its switch."),
-                explanation: Text("Shows the brightness of the processed live preview, not of the RAW.", tableName: "Honesty", bundle: .module, comment: "Explains the Histogram switch. RAW is a file format name. Must not claim more than the English."))
+                explanation: Text("Shows the brightness of the processed live preview, not of the RAW. For Apple Log video, it shows the Log signal as recorded.", tableName: "Honesty", bundle: .module, comment: "Explains the Histogram switch. RAW is a file format name; Apple Log is Apple's name, and Log is the usual term in film making: keep them. Must not claim more than the English. Approved by the maintainer, 2026-12-23. The second sentence stays only if a check on a device confirms it (docs/TESTING.md, Live aids in Video on a device, 3)."))
         }
         .settingsRow(.overlaysHistogram)
         Toggle(isOn: Binding(get: { options.showsLiveReadout }, set: { settings.setShowsLiveReadout($0) })) {

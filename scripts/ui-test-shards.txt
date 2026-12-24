@@ -542,7 +542,7 @@
 8 3 NopeAppUITests/testSigningFailureSavesUnsignedAndSaysSo 15 16
 6 1 NopeAppUITests/testSigningOffIsStatedAfterEachPhotoWithoutAWarning 24 28
 8 - NopeAppUITests/testSourceCodeIsAnHTTPSLink 60 -
-8 6 NopeAppUITests/testSpaceTakesAPhoto 14 1
+8 6 NopeAppUITests/testSpaceTakesAPhoto 14 20e
 2 - NopeAppUITests/testSpanishDeviceLanguageFallsBackToEnglish 34 -
 5 1 NopeAppUITests/testStackedLayoutRowOrder 19 11
 5 7 NopeAppUITests/testStandardFileTagsAreOnByDefaultAndCanBeTurnedOff 30 36
@@ -595,7 +595,7 @@
 3 1 NopeAppUITests/testUseTheWholeRangeIsSelectedNotDimmed 32 40
 7 7 NopeAppUITests/testUseTheWholeRangePassesTheAuditInEveryForm 66 77
 8 6 NopeAppUITests/testViewerActions 31 33
-7 4 NopeAppUITests/testViewerEscapeAndHardwareShutterClose 25 1
+7 4 NopeAppUITests/testViewerEscapeAndHardwareShutterClose 25 41e
 5 1 NopeAppUITests/testViewerFailureWhileOpen 56 54
 5 7 NopeAppUITests/testViewerFallbackWhenPreviewReleased 38 47
 6 1 NopeAppUITests/testViewerHidesAndShowsControls 23 31
@@ -628,6 +628,7 @@
 7 4 OverlayUITests/testLiveAidsAtTheLargestTextSizeAndRightToLeft 38 29
 7 6 OverlayUITests/testOverlaySettingsAndManualTools 78 65
 3 1 OverlayUITests/testOverlaySettingsAtTheLargestTextSize 120 94
+6 4 OverlapUITests/testABurstSummaryStaysWhenTheStackStartsAndStopsScrolling 12e 12e
 2 2 OverlapUITests/testADialAndACardKeepTheShutterOnScreen 14 11
 8 - NopeAppUITests/testSwitchCameraTakesTheFrontCameraBesideTheDisplay 25 -
 6 - NopeAppUITests/testOnTheDuoSimulatorTheClosedHingeTakesTheOuterFrontCamera 1 -

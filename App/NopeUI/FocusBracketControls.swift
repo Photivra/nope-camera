@@ -647,7 +647,7 @@ struct FocusBracketSections: View {
                 }
             }
         } footer: {
-            Text("Even steps on this lens’s own focus scale, from 0 (its closest focus) to 1 (far). iPhone doesn’t report focus as a distance, so Photivra Nope Camera shows none.", tableName: "Honesty", bundle: .module, comment: "Footer under Focus Step in Bracket Settings. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: no distance is shown or known. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
+            Text("Even steps on this lens’s own focus scale, from 0 (its closest focus) to 1 (far). iPhone doesn’t report focus as a distance, so Photivra Nope Camera shows none.", tableName: "Honesty", bundle: .module, comment: "Footer under Focus Step in Bracket Settings. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: no distance is shown or known. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         }
         Section {
             SettingsChoiceRow(

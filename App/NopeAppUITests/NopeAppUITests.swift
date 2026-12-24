@@ -1894,7 +1894,7 @@ final class NopeAppUITests: XCTestCase {
         let app = launch("allow")
         XCTAssertTrue(app.staticTexts[deviceText("Photos with as little processing as this phone allows.", iPad: "Photos with as little processing as this iPad allows.")].appears(timeout: 10))
         XCTAssertTrue(
-            element(app, labeled: "You can cryptographically sign each photo, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on.").exists)
+            element(app, labeled: "You can cryptographically sign each photo and video, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on.").exists)
         XCTAssertTrue(app.staticTexts["Photivra Nope Camera never connects to the internet and collects nothing about you."].exists)
         XCTAssertTrue(element(app, containing: "Photos access is asked the first time you save").exists)
         continuePastFirstRun(app)
@@ -2209,9 +2209,6 @@ final class NopeAppUITests: XCTestCase {
 
     @MainActor
     func testSpaceTakesAPhoto() throws {
-        // Open finding (docs/TESTING.md, issue #145): on the iPad Simulator the Space bar reaches the
-        // focused button instead of the Camera menu's command, so no photo is taken.
-        try XCTSkipIf(isPad, "Space bar shutter on iPad: open finding")
         let app = launch("noRAW", extraArguments: Self.signingOn)
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
         waitForTheShutter(app)

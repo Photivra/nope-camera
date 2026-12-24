@@ -54,7 +54,7 @@ enum ManualText {
         LocalizedStringResource(
             "Help is part of the app. It works without a connection. It describes version \(version).", table: "Honesty",
             bundle: bundle,
-            comment: "Help's home page, the last line. The placeholder is the app's version number, such as 1.1.0. Must not claim more than the English: Help is inside the app and needs no internet connection; it describes the version that is installed. Draft for the Honesty review.")
+            comment: "Help's home page, the last line. The placeholder is the app's version number, such as 1.1.0. Must not claim more than the English: Help is inside the app and needs no internet connection; it describes the version that is installed. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// R9, "Related": the header over a topic's related topics.

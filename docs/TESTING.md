@@ -1588,9 +1588,12 @@ other finding fails the test:
   findings on 3 or more elements, counted before measurement sets any aside, logs the audit's
   message and each element's identifier and frame and attaches a screenshot. Every other
   finding still fails, and the iPhone audit checks the summary;
-- `testSpaceTakesAPhoto` is skipped on iPad, an open finding (issue #145, 1.0.0): on the iPad
-  Simulator the Space bar reached the focused button instead of the Camera menu's command, and no
-  photo was taken; it passes on iPhone. The device check below covers a hardware keyboard on iPad;
+- `testViewerPagesThroughSessionPhotos` leaves out the arrow keys on iPad, an open finding: on the
+  iPad Air 11-inch (M4) Simulator (iOS 27.2, 2026-12-23) the left arrow didn't page the viewer in 5
+  runs of 5; it does on the iPhone 18 Pro Simulator. The cause isn't known. The Space bar works on
+  that iPad Simulator, so `testSpaceTakesAPhoto` and `testViewerEscapeAndHardwareShutterClose` run
+  there again (issue #145, "The open bugs that need a device or the Simulator"). The device checks
+  below (KB-5 and KB-6) cover a hardware keyboard on iPad;
 - the burst speeds were chosen from a menu until 1.1.0 (`testBurstSpeedMenu`, issue #151: on
   the iOS 26.5 Simulator the menu's choices held no explanation in the accessibility tree). The
   menu is gone (issue #225): the speeds are rows of the Burst sheet's list, each with its
@@ -1876,9 +1879,10 @@ such as a 13-inch iPad, the first one fails and needs a larger squeeze:
 sizes, the White Balance dial and the Timer card take an aid's room; the iPhone 18 Pro Simulator
 removes the legend in portrait, the iPad Air 11-inch (M4) Simulator, where every aid fits in
 portrait, the readout in landscape; each comes back) and
-`testADialAndACardAtXXXLKeepTheStatusAndTheShutterOnScreen`. Two more check the 375-point
+`testADialAndACardAtXXXLKeepTheStatusAndTheShutterOnScreen`. Three more check the 375-point
 iPhone's own steps and skip on wider screens, so CI's devices never run them:
-`testAnAidThatDoesNotFitIsRemovedAndComesBack` and `testADialAndACardKeepTheShutterOnScreen`.
+`testAnAidThatDoesNotFitIsRemovedAndComesBack`, `testADialAndACardKeepTheShutterOnScreen` and
+`testABurstSummaryStaysWhenTheStackStartsAndStopsScrolling`.
 There the bottom stack is taller than its room and scrolls (`ScrollingWhenTaller`). Run them on
 the iPhone 13 mini Simulator (iOS 27.2) before a release and after a change to the camera's
 layout:
@@ -1909,20 +1913,37 @@ taller than its room, so the stack is rebuilt as it starts or stops scrolling: a
 for both cases (with scrolling turned off, or with no scroll axis, while the stack fits) took the
 taps on the picture between the status chips, and without an axis it didn't size to its content
 (iPhone 18 Pro Simulator, iOS 27.2, `testMatrixPortrait` and `testFailureBannerOnThePicture`).
-Whether a card keeps its state across that point is not tested; check it on the iPhone 13 mini
-Simulator at the Extra Extra Extra Large text size: open the Interval card, change its count,
-then open and close the White Balance dial, and record whether the count stays.
+The views' own state is lost at that point, so what a card or a hint must keep is held by the camera
+screen: a mode card's end message (`EndedRunsPresence`, `EndedRunsTests`) and which hints VoiceOver
+has heard (`NoticeArrivals`, `NoticeArrivalsTests`; issue #275).
+`testABurstSummaryStaysWhenTheStackStartsAndStopsScrolling` opens and closes a dial under a burst's
+summary on the iPhone 13 mini Simulator and expects the summary to stay. The other UI tests of
+`OverlapUITests` show that the layout is unchanged. The test uses the `manual` simulated camera: the
+`burst` one has no white balance, so its dial is a short card and the stack never scrolls.
+
+Run on 2026-12-23 on the iPhone 13 mini Simulator (iOS 27.2): the test passes, and it fails at "the
+summary stays" when the card keeps its end message in its own state, as before the change. The other
+`OverlapUITests` passed there, on the iPhone 18 Pro and on the iPad Air 11-inch (M4) Simulators, apart
+from the tests that skip on that screen.
+
+Whether a warning chip's open explanation stays when the top rows start to scroll isn't known. On the
+same Simulator and day, 7 tries opened it and then brought a failure banner: upright at the default
+and at the largest text size, with flash, Fast Shutter and the manual controls on, and sideways at
+the largest text size after a failed capture, without access to Photos and after rejected metadata.
+The top rows never scrolled, and the explanation stayed open each time.
 
 ### The audit finding on the iPhone 13 mini Simulator (issue #290)
 
 On the iPhone 13 mini Simulator the audits of the camera and of Compare fail with "Potentially
 inaccessible text" with no element, in every round. No CI device is a 13 mini, and no rule sets
-the finding aside. Its cause isn't proven. Measured on 2026-12-22 with the element detection
-check alone, each count the same in two rounds:
+the finding aside. Its cause isn't proven. Measured on 2026-12-22, and on 2026-12-23 for the iPhone
+12 mini, with the element detection check alone, each count the same in two rounds unless two are
+given:
 
 | Simulator | Camera, Single | Compare | The app's Settings | Safari |
 |---|---|---|---|---|
 | iPhone 13 mini (375 points wide), iOS 27.2 and 26.5 | 1 | 2 | 0 | 3 |
+| iPhone 12 mini (375 points wide), iOS 27.2 | 1 | 2 | 0, then 1 | 3 |
 | iPhone SE (3rd generation, 375 points wide), iOS 27.2 | 0 | 0 | 0 | 0 |
 | iPhone 18 Pro (402 points wide), iOS 27.2 | 0 | 0 | 0 | 0 |
 
@@ -1931,9 +1952,18 @@ check alone, each count the same in two rounds:
 - With one control at a time painted over, the camera's finding goes away when either Manual
   Controls or the Wide lens button beside it is covered, and stays with any of the other ten
   controls covered. With everything but one control covered, it is never reported.
+- Repeated on the iPhone 13 mini on 2026-12-23, the counts were the same, except 1 for the app's
+  Settings in both rounds. The camera gave 1 on both minis in the `noRAW`, `burst` and `allow`
+  scenarios, and 0 on both in the `manual` one, which has two rear lens buttons.
+- On the iPhone 12 mini, every text visible on the camera (`allow` and `burst`) and on Compare is in
+  the accessibility tree, as an element's label or, for the lens numbers and the zoom factor, as the
+  button's value; the button that shows "Q" has the label "Quick Menu". This was compared by eye, a
+  screenshot against the tree. Settings wasn't compared.
 
-So it follows from neighboring controls being visible together on that Simulator, not from one
-unlabeled or cut text. Not checked: VoiceOver on an iPhone 12 mini or 13 mini.
+So it follows from neighboring controls being visible together on those Simulators, not from one
+unlabeled or cut text, and for the camera and Compare it is taken to be the audit tool's. That the
+two Simulators' scaled drawing causes it is still an assumption. Not checked: VoiceOver on an
+iPhone 12 mini or 13 mini.
 
 ### The watch tests at the largest text size (issue #198)
 
@@ -5907,6 +5937,61 @@ stay off; the answer says privacy settings weren't applied); a saved shortcut th
 saved preset while access is off; and a shortcut saved before 1.0.0 (it answers that access is
 off until it is turned on).
 
+### The open bugs that need a device or the Simulator (issues #126, #145, #290, #307 and #405)
+
+The Simulator parts of #145 and #290 were run on 2026-12-23 (iOS 27.2); their results are below. The
+device checks haven't been run yet. Record the device, the iOS version, the build and each result here.
+
+**#307, Light Meter: Whole Frame works only sometimes (iPhone).** Use the build that logs what the
+camera reports for the exposure region, the exposure point, the exposure mode and face-driven
+exposure. Point the iPhone at a bright window beside a dark wall and leave it still. After each step,
+note the reading and where the outline is:
+
+1. Open the Light Meter from Q and choose Center, then Whole Frame. Do it five times.
+2. In Whole Frame, close the Light Meter, tap the picture on the dark wall, and open the meter again.
+3. Move the iPhone until the tapped square goes away, then return to the same view.
+4. Change the lens and change back.
+5. Leave the app for 10 seconds and return.
+6. Bring a face into the picture, then take it out again.
+7. Turn Focus on Faces off and repeat step 6.
+
+It shows the cause when a step leaves the region at another size than the whole frame while Whole
+Frame is chosen, or when the reading follows the face in step 6 and not in step 7. The step then
+names the fix: apply the region again after that change, or turn face-driven exposure off in Whole
+Frame. If all steps keep the whole frame, record that and the readings.
+
+**#126, Siri (iPhone).** S1 to S5 in the next section. The issue closes when S2 saves one photo and
+Siri answers as S1 says.
+
+**#405, a 65-point picture style.** Its table was turned into Core Image's data on the main thread.
+In a Linux container (Swift 6.2, release build, 15 runs) that took 59 ms in the median, over three
+screen updates at 60 a second, and 9 ms with the present code, which also runs on the video queue.
+On the oldest iPhone at hand, swipe between two 65-point styles ten times with Instruments' Animation
+Hitches running, and choose Normal Contrast in Viewfinder Look once after a fresh start with Apple
+Log on: that table is worked out on the main thread the first time, which isn't measured. No hitch
+passes.
+
+**#145, the Space bar on iPad.** On the iPad Air 11-inch (M4) Simulator, XCTest reported no element
+with the keyboard's focus before or after Space, and Space took the photo without a change to the app.
+`testSpaceTakesAPhoto` and `testViewerEscapeAndHardwareShutterClose` passed in 5 runs of 5 each, so
+their skips are removed, and giving the shutter the first focus (`defaultFocus`) wasn't needed. The
+earlier finding, that Space reached the focused button, didn't come back; why it was seen isn't known.
+Still to do: Space on an iPad with a keyboard (KB-6).
+
+**The arrow keys in the viewer on iPad.** On the same Simulator the left arrow didn't page the viewer,
+in 5 runs of 5 of `testViewerPagesThroughSessionPhotos`; on the iPhone 18 Pro Simulator it did. Help
+says the arrow keys show the photo before or after. Press both arrows in the viewer on an iPad with a
+keyboard (KB-5): if they page, the finding is the Simulator's; if they don't, it is the app's.
+
+**#290, the audit finding on the iPhone 13 mini Simulator.** The iPhone 12 mini Simulator has it too.
+The counts and the comparison with the accessibility tree are in "The audit finding on the iPhone 13
+mini Simulator". Still to do: VoiceOver on an iPhone 12 mini or 13 mini.
+
+**#290, the format chip on iPad.** RAW Only was chosen, the app was ended with
+`XCUIApplication.terminate()` and started again, and the chip was read: 20 times ended at once, and 20
+times two seconds after the choice, on the iPad Air 11-inch (M4) Simulator. The choice was kept all 40
+times, so the lost value wasn't reproduced and its cause isn't known.
+
 ### Siri on a device (issue #126)
 
 The report: iPhone 16 Pro Max, iOS 27, a Release build, the app open on the camera (Single, 1×,
@@ -7388,6 +7473,9 @@ Not run yet: every line is an open question or an assumption until it is (spikes
 3. **The pixel format.** Which format the frames have in Apple Log and Apple Log 2, and that they hold
    the Log signal: the histogram doesn't change with Viewfinder Look, and a gray card matches the
    recorded file's value in an editor.
+   The sentence under the Histogram switch, "For Apple Log video, it shows the Log signal as
+   recorded.", rests on this check, and so does the last sentence of the note under the live aids. If it
+   fails, both change and go back to the maintainer.
 4. **Clipping in Log.** Point the camera at a clipped light. The thresholds are 3 and 252 of 255, and
    a Log curve may clip below full code: if the graph stops short of them, "Highlights clipped" never
    shows, and the thresholds or the words must change for Log.

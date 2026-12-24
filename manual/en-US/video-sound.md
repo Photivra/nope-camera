@@ -14,7 +14,7 @@ related: photo-and-video, video-settings, headphone-monitoring
 tests: SoundModelTests, SoundMeterTests, SoundControlsTests
 ---
 
-{ui:Sound is recorded as the microphones give it, with no noise or wind removal.}
+{ui:Records sound with no effects added by the app and, where iOS allows it, without wind noise removal.}
 
 ## Turn sound on or off {#sound}
 

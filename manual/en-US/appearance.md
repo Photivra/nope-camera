@@ -12,7 +12,7 @@ related: quick-menu, night-mode, presets
 tests: AppearanceTests, AppearanceThemeTests, NopeThemeTests, QuickPanelTests, AppearanceSheetUITests, AppearanceThemeUITests, AppearanceMeasuredUITests
 ---
 
-{ui:Themes change the app's colors only. Your photos are not changed. Night Mode keeps its own colors. Presets save the theme.}
+{ui:Themes change the app's colors only. Your photos and videos are not changed. Night Mode keeps its own colors. Presets save the theme.}
 
 ## Choose a theme {#theme}
 
@@ -42,4 +42,4 @@ exactly as picked.
   **{ui:Factory Defaults}** returns to Standard. See [Presets](topic:presets).
 - The Lock Screen camera uses the theme in [its copy of your settings](topic:lock-screen-settings),
   but its Q has no Appearance tile.
-- Pictures in this manual show the Standard theme.
+- This manual's pictures show Standard.

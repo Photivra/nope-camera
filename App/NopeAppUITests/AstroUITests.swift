@@ -97,8 +97,7 @@ extension NopeAppUITests {
         if isPad {
             // The running card has taken the strip's place (decision 107 (a)). The sheet, open
             // before the frames start, could still show the disabled switch if the Space bar
-            // started them, but on the iPad Simulator Space doesn't reach the Camera menu's
-            // command (testSpaceTakesAPhoto, issue #145).
+            // started them; this test starts them with the shutter.
             XCTAssertTrue(
                 app.descendants(matching: .any)["driveStrip"].waitForNonExistence(timeout: 5), "the switch is set aside")
             XCTAssertTrue(stop.isHittable)

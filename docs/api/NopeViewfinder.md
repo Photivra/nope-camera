@@ -821,6 +821,20 @@ doesn't name a thread.
 command queue are thread-safe ("CIContext and CIImage objects are immutable, which means each
 can be shared safely among threads", Core Image Programming Guide; `MTLCommandQueue`).
 
+## `TableFrameRenderer/currentCube()`
+
+internal, declared in `Sources/NopeViewfinder/TableFrameRenderer.swift`
+
+```swift
+func currentCube() -> (cube: (size: Int, data: Data), input: ViewfinderTableInput)?
+```
+
+The Core Image data of the table in use, built the first time and then kept; what the table
+reads comes with it, so a frame never goes through one table with another's input. Called on
+the video queue.
+
+- Returns: The data and the input, or `nil` with no table.
+
 ## `TableFrameRenderer/init(layer:)`
 
 internal, declared in `Sources/NopeViewfinder/TableFrameRenderer.swift`
@@ -877,7 +891,9 @@ internal, declared in `Sources/NopeViewfinder/TableFrameRenderer.swift`
 func setTable(_ table: ColorLookupTable?, input: ViewfinderTableInput)
 ```
 
-Uses a new table, or none. Called on the main thread.
+Uses a new table, or none. Called on the main thread, so the table's data is not built here
+but for the first frame drawn through it, on the video queue: for a 65-point table that took
+longer than a frame of the interface may (issue #405).
 
 - Parameters:
   - table: The table.

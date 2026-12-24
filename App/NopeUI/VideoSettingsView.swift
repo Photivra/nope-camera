@@ -28,12 +28,12 @@ enum VideoSettingsText {
     /// The note under On the Screen Only (string VT70).
     static let screenOnlyNote = Text(
         "These change what you see. They are never recorded.", tableName: "Honesty", bundle: .module,
-        comment: "Note under the group \"On the screen only\" on the Video page in Settings (issue #22, string VT70). Must not claim more than the English.")
+        comment: "Note under the group \"On the screen only\" on the Video page in Settings (issue #22, string VT70). Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
 
     /// The line under the Stabilization switch.
     static let stabilizationExplanation = Text(
         "Crops and steadies each frame. This is processing.", tableName: "Honesty", bundle: .module,
-        comment: "Explains the Stabilization switch on the Video page in Settings (issue #22, decision V4). Must not claim more, or admit less, than the English.")
+        comment: "Explains the Stabilization switch on the Video page in Settings (issue #22, decision V4). Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
 
     /// The line under the Finish Saving While Locked switch.
     static let finishSavingWhileLockedExplanation = Text(
@@ -59,7 +59,7 @@ enum VideoSettingsText {
     /// The line under standard video's name in the list of formats (string V39).
     static let standardExplanation = Text(
         "The least processed standard video this device records.", tableName: "Honesty", bundle: .module,
-        comment: "Under \"HEVC · Processed\" in the list of video formats in Settings (issue #22, decision V39). The camera processes this video; this is the least it can. Must not claim more than the English.")
+        comment: "Under \"HEVC · Processed\" in the list of video formats in Settings (issue #22, decision V39). The camera processes this video; this is the least it can. Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
 
     /// Why a format can't be chosen now (string VT95).
     ///

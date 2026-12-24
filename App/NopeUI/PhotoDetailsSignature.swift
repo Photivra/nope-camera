@@ -59,13 +59,13 @@ struct ContentCredentialsSection: View {
                 }
             }
             if details.signature == .signed {
-                Text("To check a file, open it in a Content Credentials checker. Each photo is signed with its own one-time key, so a checker should report the file as unchanged and the signer as unknown or untrusted. Checkers word this differently.", tableName: "Honesty", bundle: .module, comment: "In the photo details, under a signed photo's manifests: how to check a file. Names no product. Must be checked against the checker people are most likely to use before it ships. Draft wording for the Honesty review. \"should\": the wording of the checker people use isn't checked yet; c2patool reports the file as valid and the signer as untrusted. Draft for the Honesty review.")
+                Text("To check a file, open it in a Content Credentials checker. Each photo is signed with its own one-time key, so a checker should report the file as unchanged and the signer as unknown or untrusted. Checkers word this differently.", tableName: "Honesty", bundle: .module, comment: "In the photo details, under a signed photo's manifests: how to check a file. Names no product. Must be checked against the checker people are most likely to use before it ships. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. \"should\": the wording of the checker people use isn't checked yet; c2patool reports the file as valid and the signer as untrusted.")
                     .font(.footnote)
                     .foregroundStyle(CameraStyle.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         } header: {
-            Text("Content Credentials", tableName: "Honesty", bundle: .module, comment: "Heading in the photo details: the photo's Content Credentials signature. Content Credentials is the name of the C2PA standard's signatures. Draft wording for the Honesty review.")
+            Text("Content Credentials", tableName: "Honesty", bundle: .module, comment: "Heading in the photo details: the photo's Content Credentials signature. Content Credentials is the name of the C2PA standard's signatures. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         }
     }
 
@@ -87,15 +87,15 @@ struct ContentCredentialsSection: View {
     static func explanation(of signature: SignatureStatus) -> Text {
         switch signature {
         case .signed:
-            Text("The signature lets anyone check that a file hasn't changed since Photivra Nope Camera saved it. It doesn't show who took the photo or on which device.", tableName: "Honesty", bundle: .module, comment: "In the photo details, under a signed photo: what the Content Credentials signature shows and doesn't show. Draft wording for the Honesty review.")
+            Text("The signature lets anyone check that a file hasn't changed since Photivra Nope Camera saved it. It doesn't show who took the photo or on which device.", tableName: "Honesty", bundle: .module, comment: "In the photo details, under a signed photo: what the Content Credentials signature shows and doesn't show. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         case .unsigned(.turnedOff):
-            Text("Sign Each File is off in Settings, so these files have no signature.", tableName: "Honesty", bundle: .module, comment: "In the photo details: the photo isn't signed because the person turned the Sign Each File setting off. Not a warning. Draft wording for the Honesty review.")
+            Text("Sign Each File is off in Settings, so these files have no signature.", tableName: "Honesty", bundle: .module, comment: "In the photo details: the photo isn't signed because the person turned the Sign Each File setting off. Not a warning. Approved by the maintainer, 2026-12-23.")
         case .unsigned(.failed):
-            Text("Signing was on, but Photivra Nope Camera couldn't create the signature for this photo. The files were saved without one. The camera shows Not Signed after a photo that could not be signed, until the next photo is signed or signing is turned off.", tableName: "Honesty", bundle: .module, comment: "In the photo details: signing was on but failed for this photo, so it was saved unsigned. Not Signed is the warning chip on the camera. The last sentence says when the camera's warning goes away (issue #113): it follows the last photo, and also goes when signing is turned off. Draft wording for the Honesty review.")
+            Text("Signing was on, but Photivra Nope Camera couldn't create the signature for this photo. The files were saved without one. The camera shows Not Signed after a photo that could not be signed, until the next photo is signed or signing is turned off.", tableName: "Honesty", bundle: .module, comment: "In the photo details: signing was on but failed for this photo, so it was saved unsigned. Not Signed is the warning chip on the camera. The last sentence says when the camera's warning goes away (issue #113): it follows the last photo, and also goes when signing is turned off. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         case .unsigned(.unavailable):
-            Text("Signing was on, but this version of the app can't sign photos. The files were saved without a signature.", tableName: "Honesty", bundle: .module, comment: "In the photo details: signing was on, but this build of the app has no signer, so the photo was saved unsigned. Draft wording for the Honesty review.")
+            Text("Signing was on, but this version of the app can't sign photos. The files were saved without a signature.", tableName: "Honesty", bundle: .module, comment: "In the photo details: signing was on, but this build of the app has no signer, so the photo was saved unsigned. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         case .unsigned(.signedFileFailedCheck):
-            Text("Signing was on, but the signed file didn't pass Photivra Nope Camera's check, so the file that passed was saved without a signature. The camera shows Not Signed after a photo that could not be signed, until the next photo is signed or signing is turned off.", tableName: "Honesty", bundle: .module, comment: "In the photo details: a signed file failed the read-back check, so the unsigned file, which passed, was saved instead. Not Signed is the warning chip on the camera. The last sentence says when the camera's warning goes away (issue #113): it follows the last photo, and also goes when signing is turned off. Draft wording for the Honesty review.")
+            Text("Signing was on, but the signed file didn't pass Photivra Nope Camera's check, so the file that passed was saved without a signature. The camera shows Not Signed after a photo that could not be signed, until the next photo is signed or signing is turned off.", tableName: "Honesty", bundle: .module, comment: "In the photo details: a signed file failed the read-back check, so the unsigned file, which passed, was saved instead. Not Signed is the warning chip on the camera. The last sentence says when the camera's warning goes away (issue #113): it follows the last photo, and also goes when signing is turned off. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         }
     }
 }

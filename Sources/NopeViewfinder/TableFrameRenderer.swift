@@ -24,8 +24,12 @@ import os
 final class TableFrameRenderer: TableFrameReceiving, @unchecked Sendable {
     /// The table's cube, the drawing area and the limiter.
     private struct State {
-        /// The table's Core Image data, or `nil` with no table.
+        /// The table, or `nil` with none.
+        var table: ColorLookupTable?
+        /// The table's Core Image data, or `nil` until the first frame drawn through it.
         var cube: (size: Int, data: Data)?
+        /// Counts the tables set, so data built for an earlier one is never kept for a later one.
+        var tableNumber = 0
         /// What the table reads.
         var input = ViewfinderTableInput.displayedColor
         /// The drawing area, in pixels.
@@ -63,17 +67,34 @@ final class TableFrameRenderer: TableFrameReceiving, @unchecked Sendable {
         context = CIContext(mtlCommandQueue: queue, options: [.cacheIntermediates: false])
     }
 
-    /// Uses a new table, or none. Called on the main thread.
+    /// Uses a new table, or none. Called on the main thread, so the table's data is not built here
+    /// but for the first frame drawn through it, on the video queue: for a 65-point table that took
+    /// longer than a frame of the interface may (issue #405).
     ///
     /// - Parameters:
     ///   - table: The table.
     ///   - input: What the table reads.
     func setTable(_ table: ColorLookupTable?, input: ViewfinderTableInput) {
-        let cube = table.map(TableCubeData.make(from:))
         state.withLock {
-            $0.cube = cube
+            $0.table = table
+            $0.cube = nil
+            $0.tableNumber += 1
             $0.input = input
         }
+    }
+
+    /// The Core Image data of the table in use, built the first time and then kept; what the table
+    /// reads comes with it, so a frame never goes through one table with another's input. Called on
+    /// the video queue.
+    ///
+    /// - Returns: The data and the input, or `nil` with no table.
+    func currentCube() -> (cube: (size: Int, data: Data), input: ViewfinderTableInput)? {
+        let (table, kept, input, number) = state.withLock { ($0.table, $0.cube, $0.input, $0.tableNumber) }
+        guard let table else { return nil }
+        if let kept { return (kept, input) }
+        let made = TableCubeData.make(from: table)
+        state.withLock { if $0.tableNumber == number { $0.cube = made } }
+        return (made, input)
     }
 
     /// Follows the drawing area's size. Called on the main thread.
@@ -94,18 +115,18 @@ final class TableFrameRenderer: TableFrameReceiving, @unchecked Sendable {
         let interval = TableFrameRate.interval(
             isLowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled,
             heat: HeatLevel(ProcessInfo.processInfo.thermalState))
-        let due = state.withLock { state -> (cube: (size: Int, data: Data), input: ViewfinderTableInput, area: CGSize)? in
-            guard let cube = state.cube, state.drawableSize.width > 0, state.drawableSize.height > 0,
+        let area = state.withLock { state -> CGSize? in
+            guard state.table != nil, state.drawableSize.width > 0, state.drawableSize.height > 0,
                 state.limiter.shouldPass(at: now, interval: interval)
             else { return nil }
-            return (cube, state.input, state.drawableSize)
+            return state.drawableSize
         }
-        guard let due, let colorSpace, let drawable = layer.nextDrawable(),
+        guard let area, let (cube, input) = currentCube(), let colorSpace, let drawable = layer.nextDrawable(),
             let commandBuffer = commandQueue.makeCommandBuffer()
         else { return }
-        let image = TableFrameGeometry.image(for: frame, cube: due.cube, input: due.input, area: due.area)
+        let image = TableFrameGeometry.image(for: frame, cube: cube, input: input, area: area)
         context.render(
-            image, to: drawable.texture, commandBuffer: commandBuffer, bounds: CGRect(origin: .zero, size: due.area),
+            image, to: drawable.texture, commandBuffer: commandBuffer, bounds: CGRect(origin: .zero, size: area),
             colorSpace: colorSpace)
         commandBuffer.present(drawable)
         commandBuffer.commit()

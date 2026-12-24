@@ -663,7 +663,7 @@ enum PhotoViewerText {
     static var previewHint: String {
         String(
             localized: "A screen-size preview, not the full photo.", table: "Honesty", bundle: .module,
-            comment: "Hint in the Last Photo viewer while the photo is zoomed in: what is shown is a screen-size preview held in memory, not the saved file. Honesty wording: must not claim more than the English. Draft for the Honesty review.")
+            comment: "Hint in the Last Photo viewer while the photo is zoomed in: what is shown is a screen-size preview held in memory, not the saved file. Honesty wording: must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// "Saved in Photos" (string 524), the title once the photo's preview was let go (issue
@@ -671,7 +671,7 @@ enum PhotoViewerText {
     static var savedInPhotosTitle: String {
         String(
             localized: "Saved in Photos", table: "Honesty", bundle: .module,
-            comment: "Title of the centered group in the Last Photo viewer when the app no longer holds this photo's screen-size preview. The photo is in the Photos library. Replaces \"Preview Not Kept\". Must not claim more than the English. Draft for the Honesty review.")
+            comment: "Title of the centered group in the Last Photo viewer when the app no longer holds this photo's screen-size preview. The photo is in the Photos library. Replaces \"Preview Not Kept\". Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// The sentence under ``savedInPhotosTitle`` when Share… is dimmed, the files gone too
@@ -689,7 +689,7 @@ enum PhotoViewerText {
         String(
             localized: "Photivra Nope Camera holds only its newest photos, and lets them go when you leave the app. To see this one in full, open the Photos app.",
             table: "Honesty", bundle: .module,
-            comment: "Under \"Saved in Photos\" in the Last Photo viewer when the preview is gone but Share… still works. Keep \"Photivra Nope Camera\" unchanged. Must not claim more than the English. Draft for the Honesty review.")
+            comment: "Under \"Saved in Photos\" in the Last Photo viewer when the preview is gone but Share… still works. Keep \"Photivra Nope Camera\" unchanged. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// "No Preview", the title in the Lock Screen camera's viewer, which makes no previews, and
@@ -697,7 +697,7 @@ enum PhotoViewerText {
     static var noPreviewTitle: String {
         String(
             localized: "No Preview", table: "Honesty", bundle: .module,
-            comment: "Title in the Last Photo viewer when the photo shown has no preview, so only its small thumbnail is shown: in the camera opened from the Lock Screen, which makes no previews, or when the app couldn't make one. Honesty wording: must not claim more than the English. Draft for the Honesty review.")
+            comment: "Title in the Last Photo viewer when the photo shown has no preview, so only its small thumbnail is shown: in the camera opened from the Lock Screen, which makes no previews, or when the app couldn't make one. Honesty wording: must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// "Photivra Nope Camera couldn't make a preview of this photo. The photo is saved in Photos."
@@ -705,7 +705,7 @@ enum PhotoViewerText {
         String(
             localized: "Photivra Nope Camera couldn't make a preview of this photo. The photo is saved in Photos.",
             table: "Honesty", bundle: .module,
-            comment: "Sentence under No Preview in the Last Photo viewer when the app couldn't make a screen-size preview of the saved photo (the file couldn't be read for one), so only its small thumbnail is shown. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: must not claim more than the English. Draft for the Honesty review.")
+            comment: "Sentence under No Preview in the Last Photo viewer when the app couldn't make a screen-size preview of the saved photo (the file couldn't be read for one), so only its small thumbnail is shown. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// "On the Lock Screen, Photivra Nope Camera doesn't make previews. The photo is saved in Photos."
@@ -713,7 +713,7 @@ enum PhotoViewerText {
         String(
             localized: "On the Lock Screen, Photivra Nope Camera doesn't make previews. The photo is saved in Photos.",
             table: "Honesty", bundle: .module,
-            comment: "Sentence under No Preview in the Last Photo viewer of the camera opened from the Lock Screen, which makes no previews. Lock Screen is the system's name for it; Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: must not claim more than the English. Draft for the Honesty review.")
+            comment: "Sentence under No Preview in the Last Photo viewer of the camera opened from the Lock Screen, which makes no previews. Lock Screen is the system's name for it; Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Honesty wording: must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// The title for a photo without a preview: ``savedInPhotosTitle`` where previews are made

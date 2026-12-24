@@ -31,7 +31,7 @@ public enum ViewfinderLookText {
         Text(
             "Normal Contrast converts Apple Log to Rec. 709 and softens the highlights. It is an approximation: an editor may show the video differently.",
             tableName: "Honesty", bundle: .module,
-            comment: "Explains Normal Contrast on Viewfinder Look in Settings: the app's own conversion of Apple Log to Rec. 709, for the screen only (issue #22). Highlights are the brightest parts of the picture. Rec. 709 is a name. Must not claim more than the English.")
+            comment: "Explains Normal Contrast on Viewfinder Look in Settings: the app's own conversion of Apple Log to Rec. 709, for the screen only (issue #22). Highlights are the brightest parts of the picture. Rec. 709 is a name. Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
     }
 
     /// What the page changes, and what it doesn't.
@@ -39,7 +39,7 @@ public enum ViewfinderLookText {
         Text(
             "This changes only what the camera shows while it records Log. The recording stays as the camera made it.",
             tableName: "Honesty", bundle: .module,
-            comment: "Footer under the choices of Viewfinder Look in Settings: the look is only a preview, and is never recorded (issue #393). Must not claim more than the English.")
+            comment: "Footer under the choices of Viewfinder Look in Settings: the look is only a preview, and is never recorded (issue #393). Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
     }
 
     /// Which files to import.
@@ -47,7 +47,7 @@ public enum ViewfinderLookText {
         Text(
             "Import picks .cube tables, such as those of DaVinci Resolve. Choose one made for the Log format you record, with Rec. 709 output. The file doesn't say what it was made for, so the app can't check it.",
             tableName: "Honesty", bundle: .module,
-            comment: "Footer under Import .cube Tables on Viewfinder Look in Settings (issue #393). .cube is a file name extension; DaVinci Resolve, Log and Rec. 709 are names: keep them unchanged. Must not claim more than the English.")
+            comment: "Footer under Import .cube Tables on Viewfinder Look in Settings (issue #393). .cube is a file name extension; DaVinci Resolve, Log and Rec. 709 are names: keep them unchanged. Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
     }
 
     /// The label on the picture while a table is drawn (string VT87).
@@ -59,7 +59,7 @@ public enum ViewfinderLookText {
         case .normalContrast:
             LocalizedStringResource(
                 "Preview: normal contrast. Not recorded.", table: "Honesty", bundle: SettingsText.bundle,
-                comment: "On the camera's picture while Log video is shown with the contrast of ordinary video: only the picture on the screen is changed (issue #22, string VT87). Must not claim more than the English.")
+                comment: "On the camera's picture while Log video is shown with the contrast of ordinary video: only the picture on the screen is changed (issue #22, string VT87). Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
         case .table(let table):
             label(tableName: table.name)
         }
@@ -72,7 +72,7 @@ public enum ViewfinderLookText {
     private static func label(tableName: String) -> LocalizedStringResource {
         LocalizedStringResource(
             "Preview: \(tableName). Not recorded.", table: "Honesty", bundle: SettingsText.bundle,
-            comment: "On the camera's picture while Log video is shown through a color table the person imported: only the picture on the screen is changed (issue #393). The value is the table's name. Must not claim more than the English.")
+            comment: "On the camera's picture while Log video is shown through a color table the person imported: only the picture on the screen is changed (issue #393). The value is the table's name. Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
     }
 
     /// The import alert's message, one sentence per outcome.

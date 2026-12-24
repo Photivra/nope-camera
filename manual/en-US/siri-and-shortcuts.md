@@ -29,13 +29,13 @@ An action that takes a photo or changes something works only after you turn on
   **{ui:Open Help}**, **{ui:Open Quick Start}** and **{ui:Open Light Meter}**. They change nothing and work with
   Assistant Access off.
 
-Ask Siri, for example: “Take a photo with nope.”
+Ask Siri: “Take a photo with nope.”
 
 See [Video](topic:siri-video) too.
 
 ## What they get and can't do {#limits}
 
-- {ui:After an action, the assistant gets one sentence about what happened, such as “Photo saved.” It never gets a photo, a location or a photo’s details from Photivra Nope Camera.}
+- {ui:After an action, the assistant gets one sentence about what happened, such as “Photo saved.” It never gets a photo, a video, a location or a file’s details from Photivra Nope Camera.}
 - {ui:While access is on, assistants can see the names of your presets. No action changes a Privacy setting, and a preset applied this way leaves your privacy settings as they are.}
 - {ui:When you ask Siri to use Photivra Nope Camera, Siri may send your request to Apple.}
 

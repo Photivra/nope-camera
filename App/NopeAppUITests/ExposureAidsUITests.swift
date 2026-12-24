@@ -411,7 +411,10 @@ final class ExposureAidsUITests: XCTestCase {
         scrollTo(falseColor, in: app)
         falseColor.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         XCTAssertEqual(falseColor.value as? String, "1")
-        let note = app.staticTexts["Live aids measure the preview on the screen, not the RAW file. They change nothing in a saved photo."]
+        let note = app.staticTexts.matching(
+            // Not a subscript: XCUITest refuses an identifier longer than 128 characters.
+            NSPredicate(format: "label == %@", "Live aids measure the preview on the screen, not the RAW file. They change nothing in a saved photo or video. While Apple Log is the video format, the histogram shows the Log signal.")
+        ).firstMatch
         scrollTo(note, in: app)
         XCTAssertTrue(note.exists)
         let notes = XCTAttachment(screenshot: app.screenshot())
