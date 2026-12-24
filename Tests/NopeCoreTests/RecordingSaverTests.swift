@@ -119,6 +119,39 @@ struct RecordingSaverTests {
         return (result, try !FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty)
     }
 
+    /// A clean movie whose headers hold a time, as iOS writes them.
+    static func timed(_ time: Int, _ more: [UInt8] = []) -> [UInt8] {
+        B.movie(B.header("mvhd", created: time, modified: time), B.track("vide", entry: B.videoEntry(), dated: time), more)
+    }
+
+    /// The headers' times alone need no copy: they are set to zero, unless both of their switches are
+    /// on. The same goes for the times in a copy made for another reason.
+    @Test func theHeadersTimesAreBlankedUnlessTheDateIsKept() async throws {
+        let zero = Data(Self.timed(0)), time = 3_900_000_000
+        for items: Set<MetadataItem> in [[], [.dateAndTime], [.timeZone]] {
+            let library = FakeMovieLibrary(), rewriter = FakeRewriter(nil)
+            _ = try await Self.save(Self.timed(time), library: library, rewriter: rewriter, items: items).result.get()
+            #expect(await library.added == [zero])
+            #expect(await rewriter.rewrites.isEmpty)
+        }
+        let kept = FakeMovieLibrary()
+        _ = try await Self.save(Self.timed(time), library: kept, items: [.dateAndTime, .timeZone]).result.get()
+        #expect(await kept.added == [Data(Self.timed(time))])
+
+        let copied = FakeMovieLibrary()
+        _ = try await Self.save(Self.located, library: copied, rewriter: FakeRewriter(Self.timed(time))).result.get()
+        #expect(await copied.added == [zero])
+    }
+
+    /// Nothing is written into a file that holds anything else it may not: it isn't saved either.
+    @Test func aFileWithMoreThanTimesIsRefused() async throws {
+        let library = FakeMovieLibrary()
+        let more = B.metadata([("com.apple.quicktime.location.ISO6709", "+1+1/")])
+        let (result, isLeft) = try await Self.save(Self.timed(5, more), library: library)
+        #expect(result == .failure(.metadataNotAllowed) && !isLeft)
+        #expect(await library.added.isEmpty)
+    }
+
     /// A clean movie with its creation date.
     static func dated(_ text: String) -> [UInt8] {
         B.movie(B.header("mvhd"), B.picture, B.metadata([("com.apple.quicktime.creationdate", text)]))
