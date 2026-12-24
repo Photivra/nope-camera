@@ -4,8 +4,8 @@ import NopeCore
 
 /// How the brightness of a live video frame is stored: the bi-planar formats the analysis can read.
 ///
-/// 8-bit frames are what the video output is asked for. A camera format that offers no 8-bit frames
-/// (Apple Log is 10-bit) is read from its 10-bit ones.
+/// The video output is asked for 8-bit frames, and for 10-bit ones while the camera records Log
+/// (``LiveFrameFormat``).
 enum LumaFormat: Equatable, CaseIterable {
     /// 8 bits, 0 to 255 (`kCVPixelFormatType_420YpCbCr8BiPlanarFullRange`).
     case fullRange8

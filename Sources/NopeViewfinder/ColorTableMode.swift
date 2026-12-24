@@ -33,6 +33,14 @@ public enum ViewfinderTableInput: Equatable, Sendable {
     /// camera records Log, its live frames hold the log signal too; and the table was made for
     /// Rec. 709 output, which the file doesn't say.
     case recordedSignal
+    /// The values the camera records, as for ``recordedSignal``, for a table whose output is made
+    /// for an sRGB screen: it is drawn as sRGB, with no other curve in between.
+    case recordedSignalToSRGB
+
+    /// The color space a table's output is read in.
+    var outputColorSpace: CFString {
+        self == .recordedSignal ? CGColorSpace.itur_709 : CGColorSpace.sRGB
+    }
 }
 
 extension View {
@@ -63,7 +71,8 @@ extension View {
     }
 
     /// Draws the live picture through a color lookup table, as ``viewfinderColorTable(_:)`` does,
-    /// with a choice of what the table reads (issue #393).
+    /// with a choice of what the table reads (issue #393). A table that reads the recorded signal is
+    /// looked up by tetrahedral interpolation, as ``ColorLookupTable/color(for:)`` does.
     ///
     /// ```swift
     /// Viewfinder(source: model.previewSource)
@@ -287,7 +296,7 @@ enum TableFrameGeometry {
         case .displayedColor: CIImage(cvPixelBuffer: pixelBuffer)
         // A null color space asks Core Image not to convert the image's colors
         // (`CIImageOption.colorSpace`), so the table gets the signal's own values.
-        case .recordedSignal: CIImage(cvPixelBuffer: pixelBuffer, options: [.colorSpace: NSNull()])
+        case .recordedSignal, .recordedSignalToSRGB: CIImage(cvPixelBuffer: pixelBuffer, options: [.colorSpace: NSNull()])
         }
     }
 
@@ -297,9 +306,14 @@ enum TableFrameGeometry {
     ///   - picture: The picture, read for the same input (``picture(of:input:)``).
     ///   - cube: The table's size and Core Image data (``TableCubeData``).
     ///   - input: What the table reads.
+    ///   - kernel: The lookup for the recorded signal, or `nil` for `CIColorCube`'s, which is used if
+    ///     Core Image couldn't compile the kernel.
     /// - Returns: The picture, in Core Image's working color space, or `nil` when Core Image
     ///   can't make it.
-    static func looked(_ picture: CIImage, cube: (size: Int, data: Data), input: ViewfinderTableInput) -> CIImage? {
+    static func looked(
+        _ picture: CIImage, cube: (size: Int, data: Data), input: ViewfinderTableInput,
+        kernel: CIKernel? = TetrahedralTableKernel.kernel
+    ) -> CIImage? {
         switch input {
         case .displayedColor:
             let filter = CIFilter.colorCubeWithColorSpace()
@@ -310,13 +324,19 @@ enum TableFrameGeometry {
             // the lookup and back after it ("colorSpace", CIColorCubeWithColorSpace).
             filter.colorSpace = CGColorSpace(name: CGColorSpace.sRGB)
             return filter.outputImage
-        case .recordedSignal:
-            // CIColorCube looks the values up as they are; its output is then read as Rec. 709.
-            let filter = CIFilter.colorCube()
-            filter.inputImage = picture
-            filter.cubeDimension = Float(cube.size)
-            filter.cubeData = cube.data
-            return CGColorSpace(name: CGColorSpace.itur_709).flatMap { filter.outputImage?.matchedToWorkingSpace(from: $0) }
+        case .recordedSignal, .recordedSignalToSRGB:
+            // Both lookups take the values as they are; the output is then read in its own space.
+            let output: CIImage?
+            if let kernel {
+                output = TetrahedralTableKernel.looked(picture, cube: cube, kernel: kernel)
+            } else {
+                let filter = CIFilter.colorCube()
+                filter.inputImage = picture
+                filter.cubeDimension = Float(cube.size)
+                filter.cubeData = cube.data
+                output = filter.outputImage
+            }
+            return CGColorSpace(name: input.outputColorSpace).flatMap { output?.matchedToWorkingSpace(from: $0) }
         }
     }
 }

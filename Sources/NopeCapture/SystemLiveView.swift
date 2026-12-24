@@ -95,6 +95,9 @@ final class SystemLiveView: @unchecked Sendable {
     /// where iOS chooses a preview size. Queue-confined.
     private var videoFrameSize: PhotoDimensions?
 
+    /// What the frames hold, which decides their pixel format. Queue-confined.
+    private var signal = HistogramSignal.preview
+
     /// Whether the readout is on. Read from key-value observation callbacks, which may arrive on
     /// any thread, so it is locked.
     private let statsEnabled = OSAllocatedUnfairLock(initialState: false)
@@ -186,13 +189,10 @@ final class SystemLiveView: @unchecked Sendable {
         connection.isEnabled = needsFrames
     }
 
-    /// Asks for full-range 8-bit frames (0 to 255) where offered, otherwise for video-range ones,
-    /// which ``LumaPlane`` converts, otherwise leaves the device's own format; in Video, also for
-    /// ``videoFrameSize``.
+    /// Asks for the frames' pixel format (``LiveFrameFormat``) and, in Video, for ``videoFrameSize``.
     private func applyFrameSettings() {
-        let wanted = [kCVPixelFormatType_420YpCbCr8BiPlanarFullRange, kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange]
         var settings: [String: Any] = [:]
-        if let format = wanted.first(where: videoOutput.availableVideoPixelFormatTypes.contains) {
+        if let format = LiveFrameFormat.wanted(for: signal, offered: videoOutput.availableVideoPixelFormatTypes) {
             settings[kCVPixelBufferPixelFormatTypeKey as String] = format
         }
         if let videoFrameSize {
@@ -210,6 +210,7 @@ final class SystemLiveView: @unchecked Sendable {
     ///   - device: The attached camera.
     ///   - signal: What the frames hold (`VideoFormat.liveSignal`), which false color's bands follow.
     func enterVideo(_ device: AVCaptureDevice, signal: HistogramSignal) {
+        self.signal = signal
         delegate.update(signal: signal)
         if session.outputs.contains(videoOutput) { session.removeOutput(videoOutput) }
         let size = CMVideoFormatDescriptionGetDimensions(device.activeFormat.formatDescription)
@@ -225,7 +226,8 @@ final class SystemLiveView: @unchecked Sendable {
         guard videoFrameSize != nil else { return }
         if session.outputs.contains(videoOutput) { session.removeOutput(videoOutput) }
         videoFrameSize = nil
-        delegate.update(signal: .preview)
+        signal = .preview
+        delegate.update(signal: signal)
         applyFrameSettings()
         videoOutput.automaticallyConfiguresOutputBufferDimensions = true
     }

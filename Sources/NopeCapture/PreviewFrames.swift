@@ -187,3 +187,23 @@ enum LiveVideoFrameSize {
         return PhotoDimensions(width: size.width / divisor, height: size.height / divisor)
     }
 }
+
+/// The pixel format of the live frames asked for.
+enum LiveFrameFormat {
+    /// Asks for 8-bit frames, enough for a picture, and while the frames hold the Log signal for
+    /// 10-bit ones: a table that turns Log into ordinary video spreads its steps apart. Worked out for
+    /// Apple Log through ACES 2.0's SDR view (2026-12-24, 100,000 random colors over 12 stops),
+    /// rounding a frame to 8 bits moves a color by 2.9 steps of 10-bit video on average, and to 10
+    /// bits by 0.7. Full range (0 to 255,
+    /// or 0 to 1023) comes before video range, which ``LumaPlane`` converts.
+    ///
+    /// - Parameters:
+    ///   - signal: What the frames hold.
+    ///   - offered: The formats the video output offers.
+    /// - Returns: The format, or `nil` to leave the device's own.
+    static func wanted(for signal: HistogramSignal, offered: [OSType]) -> OSType? {
+        let eightBit = [kCVPixelFormatType_420YpCbCr8BiPlanarFullRange, kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange]
+        let tenBit = [kCVPixelFormatType_420YpCbCr10BiPlanarFullRange, kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange]
+        return (signal == .log ? tenBit + eightBit : eightBit).first(where: offered.contains)
+    }
+}

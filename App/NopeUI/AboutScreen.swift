@@ -655,8 +655,9 @@ struct LegalTextView: View {
     }
 
     /// The texts of Notices and Trademarks: the project's notice, then the third-party license
-    /// texts it refers to (written by `scripts/third_party_notices.py`).
-    static let noticeResources = ["NOTICE", "THIRD-PARTY-NOTICES", "C2PA-LIBRARY-LICENSES"]
+    /// texts it refers to (written by `scripts/third_party_notices.py`), and those of the tables that
+    /// preview Log video (`NormalContrastConfig`).
+    static let noticeResources = ["NOTICE", "THIRD-PARTY-NOTICES", "ACES-TABLES-NOTICES", "C2PA-LIBRARY-LICENSES"]
 
     /// The text in a scrolling, selectable column.
     ///

@@ -29,9 +29,9 @@ public enum ViewfinderLookText {
     /// What Normal Contrast does.
     static var normalContrastExplanation: Text {
         Text(
-            "Normal Contrast converts Apple Log to Rec. 709 and softens the highlights. It is an approximation: an editor may show the video differently.",
+            "Normal Contrast shows Apple Log as Rec. 709 video, through a table made from ACES 2.0. It is an approximation: an editor may show the video differently.",
             tableName: "Honesty", bundle: .module,
-            comment: "Explains Normal Contrast on Viewfinder Look in Settings: the app's own conversion of Apple Log to Rec. 709, for the screen only (issue #22). Highlights are the brightest parts of the picture. Rec. 709 is a name. Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
+            comment: "Explains Normal Contrast on Viewfinder Look in Settings: a color table of the app's own that shows Apple Log as ordinary video, for the screen only (issue #393). The table is made from ACES 2.0, a color standard of the film industry. ACES and Rec. 709 are names. Must not claim more than the English, nor that the table is an official ACES product. Draft wording.")
     }
 
     /// What the page changes, and what it doesn't.

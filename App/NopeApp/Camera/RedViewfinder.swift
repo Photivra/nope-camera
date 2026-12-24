@@ -44,7 +44,7 @@ struct RedViewfinder: ViewModifier {
             showsPreview
                 ? previewTable
                 : ViewfinderTableChoice.table(drawsInRed: drawsInRed, redTable: RedViewfinderConfig.table, style: style),
-            input: showsPreview ? .recordedSignal : .displayedColor)
+            input: showsPreview ? previewInput : .displayedColor)
     }
 
     /// The table for Log video: the app's own for the log format, or the person's.
@@ -54,5 +54,11 @@ struct RedViewfinder: ViewModifier {
         case .table(let table): table.table
         case nil: nil
         }
+    }
+
+    /// What that table reads, and what its output is made for: an sRGB screen for the app's own
+    /// (`NormalContrastConfig`), Rec. 709 for the person's.
+    private var previewInput: ViewfinderTableInput {
+        if case .normalContrast = preview { .recordedSignalToSRGB } else { .recordedSignal }
     }
 }

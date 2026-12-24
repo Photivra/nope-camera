@@ -57,7 +57,11 @@ struct AboutScreenTests {
     /// checked against its build there and by scripts/third_party_notices.py here) list its crates
     /// and the Rust standard library.
     @Test func noticesCarryTheThirdPartyLicenseTexts() throws {
-        #expect(LegalTextView.noticeResources == ["NOTICE", "THIRD-PARTY-NOTICES", "C2PA-LIBRARY-LICENSES"])
+        #expect(LegalTextView.noticeResources == ["NOTICE", "THIRD-PARTY-NOTICES", "ACES-TABLES-NOTICES", "C2PA-LIBRARY-LICENSES"])
+        let tableNotices = LegalTextView.text(named: "ACES-TABLES-NOTICES")
+        #expect(tableNotices.contains("Copyright Contributors to the OpenColorIO Project."))
+        #expect(tableNotices.contains("Copyright (c) 2026 Shackelford Creative, LLC"))
+        #expect(tableNotices.contains("TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION"))
         let swiftNotices = LegalTextView.text(named: "THIRD-PARTY-NOTICES")
         let c2paLicenses = LegalTextView.text(named: "C2PA-LIBRARY-LICENSES")
         #expect(swiftNotices.contains("BoringSSL"))

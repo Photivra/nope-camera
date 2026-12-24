@@ -581,6 +581,17 @@ expect fail "a .cube file in the app" "$d"
 d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf 'LUT_3D_SIZE 2\n' >"$d/Sources/NopeCore/Warm.CUBE"
 expect fail "a .cube file in the package" "$d"
 
+# The app's own tables for previewing Log video, listed with their checksums (issue #393).
+d=$(new_tree); mkdir -p "$d/App/NopeUIResources"; cp "$here"/App/NopeUIResources/*.previewtable "$d/App/NopeUIResources/"
+expect pass "the listed preview tables" "$d"
+d=$(new_tree); mkdir -p "$d/App/NopeUIResources"; cp "$here"/App/NopeUIResources/*.previewtable "$d/App/NopeUIResources/"
+printf 'x' >>"$d/App/NopeUIResources/AppleLog.previewtable"
+expect fail "a listed preview table that was changed" "$d"
+d=$(new_tree); mkdir -p "$d/App/NopeUIResources"; printf 'x' >"$d/App/NopeUIResources/Warm.previewtable"
+expect fail "a preview table that isn't listed" "$d"
+d=$(new_tree); mkdir -p "$d/Sources/NopeCore"; printf 'x' >"$d/Sources/NopeCore/Warm.previewtable"
+expect fail "a preview table in the package" "$d"
+
 d=$(new_tree); mkdir -p "$d/Tests/NopeCoreTests"; printf 'LUT_3D_SIZE 2\n' >"$d/Tests/NopeCoreTests/Identity.cube"
 expect pass "a .cube file in the tests" "$d"
 
