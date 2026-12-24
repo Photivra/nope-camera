@@ -45,5 +45,6 @@ they are locked.
 - Q shows **{ui:Exposure}** only while Manual Controls are off, on a lens that can change
   it. With Manual Controls on, see [Turn on Manual Controls](topic:manual-controls).
 - Changing lenses clears the point you tapped.
+- While **{ui:Metering}** is **{ui:Whole Frame}**, a tap moves focus only.
 - On a camera with no focus point, a tap sets exposure only; where it has neither, a tap
   does nothing.

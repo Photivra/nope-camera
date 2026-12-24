@@ -526,7 +526,7 @@ struct LightMeterTests {
 
     // MARK: - The metered area
 
-    @Test("The metered area follows the Metering setting, and a tapped point while auto exposure follows it")
+    @Test("The metered area follows the Metering setting, and in Center a tapped point while auto exposure follows it")
     func meteredArea() async throws {
         let backend = ScriptedManualBackend(lenses: [AutoFixtures.wide])
         let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
@@ -538,14 +538,56 @@ struct LightMeterTests {
         #expect(model.manual.meteredArea == .region(at: .center, isSmallest: true))
         await model.send(.manual(.setMetering(.wholeFrame)))
         #expect(model.manual.meteredArea == .wholeFrame)
-        // A tap replaces the region while auto exposure follows it.
+        // A tap in Whole Frame moves focus only (issue #307).
         let point = FramePoint(x: 0.3, y: 0.6)
         await model.send(.auto(.focusAndExpose(at: point)))
+        #expect(model.manual.meteredArea == .wholeFrame)
+        // In Center the tapped point replaces the region while auto exposure follows it.
+        await model.send(.manual(.setMetering(.center)))
         #expect(model.manual.meteredArea == .region(at: point, isSmallest: false))
         // With a manual shutter and ISO the tap only focuses; the camera meters the region.
         await model.send(.manual(.setValue(.shutter, 1.0 / 250)))
         await model.send(.manual(.setValue(.iso, 400)))
-        #expect(model.manual.meteredArea == .wholeFrame)
+        #expect(model.manual.meteredArea == .region(at: .center, isSmallest: false))
+    }
+
+    @Test("In full auto, Whole Frame on the Light Meter page holds after an earlier tap or lock on the camera's picture (issue #307)")
+    func wholeFrameHoldsAfterATap() async throws {
+        for locks in [false, true] {
+            let backend = ScriptedManualBackend(lenses: [AutoFixtures.wide])
+            let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: backend, saver: CameraModelTests.saver())
+            await model.send(.start)
+            let point = FramePoint(x: 0.3, y: 0.6)
+            await model.send(.auto(locks ? .lockFocusAndExposure(at: point) : .focusAndExpose(at: point)))
+            #expect(await backend.applied.last?.exposurePoint == point)
+            await model.send(.setLightMeterOpen(true))
+            #expect(model.manual.meteredArea == .region(at: point, isSmallest: false))
+            await model.send(.manual(.setMetering(.wholeFrame)))
+            let applied = try #require(await backend.applied.last)
+            #expect(applied.metering == .wholeFrame)
+            #expect(applied.exposurePoint == nil, "setting a point would return the region to its default size")
+            // The tapped point still aims focus, and a lock still holds the exposure.
+            #expect(applied.pointOfInterest?.focuses == true && applied.pointOfInterest?.exposes == true)
+            #expect(applied.pointOfInterest?.locks == locks)
+            #expect(model.manual.meteredArea == .wholeFrame)
+            // Closing the page returns to Center and to the tapped point.
+            await model.send(.setLightMeterOpen(false))
+            #expect(await backend.applied.last?.exposurePoint == point)
+        }
+    }
+
+    @Test("Only Center sets the tapped point for auto exposure")
+    func exposurePointByMetering() {
+        let point = FramePoint(x: 0.2, y: 0.8)
+        for mode in [MeteringMode.center, .spot, .wholeFrame] {
+            for exposes in [false, true] {
+                let controls = DeviceControls(
+                    exposure: .automatic(compensation: 0), focus: .automatic, whiteBalance: .automatic, metering: mode,
+                    pointOfInterest: DeviceControls.PointOfInterest(point: point, focuses: true, exposes: exposes, locks: false))
+                #expect(controls.exposurePoint == (mode == .center && exposes ? point : nil))
+            }
+        }
+        #expect(DeviceControls.automatic.exposurePoint == nil)
     }
 
     // MARK: - The spot (issue #243)
