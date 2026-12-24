@@ -114,7 +114,9 @@ struct SoundControlsTests {
         #expect(choices.map(\.id) == ["off", "3", "10"] && choices.map(\.isSelected) == [true, false, false])
         choices[1].select()
         await waitUntil { model.video.startDelay == .threeSeconds }
-        #expect(DriveText.shutterValue(model) == DriveText.timerValue(.threeSeconds))
+        // Resolved to strings: two Texts with a value in them never compare equal.
+        let spoken = DriveText.timerValue(.threeSeconds)._resolveText(in: EnvironmentValues())
+        #expect(DriveText.shutterValue(model)?._resolveText(in: EnvironmentValues()) == spoken)
 
         item = try #require(QuickControls.videoTimer(context))
         guard case .menu(let changed) = item.kind else { Issue.record("a menu expected"); return }

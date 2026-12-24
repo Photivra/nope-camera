@@ -45,9 +45,25 @@ public final class MovieLookRenderer: @unchecked Sendable {
         let image = CIImage(cvPixelBuffer: frame)
         let destination = CIRenderDestination(pixelBuffer: target)
         // The frame's own color, else Rec. 709, which video without one is taken for.
-        destination.colorSpace = image.colorSpace ?? CGColorSpace(name: CGColorSpace.itur_709)
+        destination.colorSpace = Self.colorSpace(image.colorSpace)
         let task = try context.startTask(toRender: CopyLookFilter.applying(look, to: image), to: destination)
         // Waiting is what tells of a refusal: the frame must not be encoded undrawn.
-        guard try task.waitUntilCompleted().pixelsProcessed > 0 else { throw Failure.notDrawn }
+        try Self.checkDrawn(pixels: task.waitUntilCompleted().pixelsProcessed)
+    }
+
+    /// The color space a frame is drawn in.
+    ///
+    /// - Parameter own: The frame's own, or `nil` when it names none.
+    /// - Returns: Its own, else Rec. 709.
+    static func colorSpace(_ own: CGColorSpace?) -> CGColorSpace? {
+        own ?? CGColorSpace(name: CGColorSpace.itur_709)
+    }
+
+    /// Refuses a frame of which nothing was drawn.
+    ///
+    /// - Parameter pixels: How many pixels Core Image drew.
+    /// - Throws: ``Failure/notDrawn``.
+    static func checkDrawn(pixels: Int) throws {
+        if pixels <= 0 { throw Failure.notDrawn }
     }
 }

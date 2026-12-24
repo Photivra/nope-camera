@@ -439,7 +439,7 @@ struct FilesSection: View {
     static let previewTitle = Text("Preview for file browsers", tableName: "Honesty", bundle: .module, comment: "Row in the photo details, under the RAW file: the small JPEG picture inside the RAW file that Finder, Files and other file browsers show as its thumbnail. Name it as a preview, never as the photo. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
 
     /// The title of the row that says the RAW file holds the picture style (issue #362).
-    static let styleTitle = Text("LUT", tableName: "Honesty", bundle: .module, comment: "Row in the photo details, under the RAW file: the RAW file holds the person's LUT (their own .cube color look) as settings. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23.")
+    nonisolated static let styleTitle = Text("LUT", tableName: "Honesty", bundle: .module, comment: "Row in the photo details, under the RAW file: the RAW file holds the person's LUT (their own .cube color look) as settings. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23.")
 
     /// How the RAW file holds it: as settings.
     static let styleValue = Text("Stored as settings", tableName: "Honesty", bundle: .module, comment: "Value of the LUT row in the photo details: the LUT is in the RAW file as settings for RAW editors, not applied to the RAW data. Approved by the maintainer, 2026-12-23.")

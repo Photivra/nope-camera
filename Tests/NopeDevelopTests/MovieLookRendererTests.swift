@@ -66,4 +66,16 @@ struct MovieLookRendererTests {
             for index in 0..<3 { #expect(abs(after[index] - before[index] / 2) < 0.01, "\(value): \(before) \(after)") }
         }
     }
+
+    /// A frame's own color space is used, and Rec. 709 for one that names none.
+    @Test func aFrameWithoutAColorSpaceIsRec709() throws {
+        let own = try #require(CGColorSpace(name: CGColorSpace.displayP3))
+        #expect(MovieLookRenderer.colorSpace(own) == own)
+        #expect(MovieLookRenderer.colorSpace(nil)?.name == CGColorSpace.itur_709)
+    }
+
+    @Test func aFrameOfWhichNothingWasDrawnIsAnError() throws {
+        try MovieLookRenderer.checkDrawn(pixels: 1)
+        #expect(throws: MovieLookRenderer.Failure.notDrawn) { try MovieLookRenderer.checkDrawn(pixels: 0) }
+    }
 }

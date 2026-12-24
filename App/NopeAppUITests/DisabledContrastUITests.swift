@@ -178,6 +178,7 @@ extension NopeAppUITests {
     ///
     /// - Parameter snapshot: The snapshot of the screen.
     /// - Returns: The labels.
+    @MainActor
     private func disabledButtonLabels(in snapshot: any XCUIElementSnapshot) -> [String] {
         let own = snapshot.elementType == .button && !snapshot.isEnabled ? [snapshot.label] : []
         return own + snapshot.children.flatMap { disabledButtonLabels(in: $0) }

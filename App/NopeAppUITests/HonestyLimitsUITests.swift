@@ -29,12 +29,14 @@ extension NopeAppUITests {
     }
 
     /// An entry by its identifier.
+    @MainActor
     func honestyEntry(_ app: XCUIApplication, _ id: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
     /// Whether part of the element is on screen. At the largest text size an entry can be taller
     /// than the screen, so its center, which `isHittable` checks, may never be on it.
+    @MainActor
     func isOnScreen(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
         element.exists && app.windows.firstMatch.frame.intersects(element.frame)
     }

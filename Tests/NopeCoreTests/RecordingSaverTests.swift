@@ -37,9 +37,9 @@ struct RecordingSaverTests {
             _ source: URL, to target: URL, as rewrite: MovieRewrite, progress: @escaping @Sendable (Double) -> Void
         ) async throws(RecordingError) {
             rewrites.append(rewrite)
+            progress(0.5)
             var bytes = bytes
             if rewrite.look != nil, let styled {
-                progress(0.5)
                 bytes = try styled.get()
             }
             guard let bytes else { throw .storageFull }

@@ -134,7 +134,7 @@ public struct SystemMovieRewriter: MovieRewriting {
             output.alwaysCopiesSampleData = false
             let input: AVAssetWriterInput
             if drawing != nil {
-                let format = try formats.first ?? { throw Failure.refused }()
+                let format = try MovieFrameStyler.required(formats.first, kCMFormatDescriptionError_ValueNotAvailable)
                 input = AVAssetWriterInput(
                     mediaType: .video,
                     outputSettings: MovieFrameStyler.encodedSettings(format, bitRate: try await track.load(.estimatedDataRate)))
@@ -142,7 +142,8 @@ public struct SystemMovieRewriter: MovieRewriting {
                 input = AVAssetWriterInput(mediaType: track.mediaType, outputSettings: nil, sourceFormatHint: formats.first)
             }
             input.transform = transform
-            input.mediaTimeScale = scale
+            // A sound input refuses a time scale, with an exception that ends the app.
+            if track.mediaType == .video { input.mediaTimeScale = scale }
             input.metadata = MovieMetadataMapping.kept(metadata, for: rewrite)
             try require(reader.canAdd(output) && writer.canAdd(input))
             reader.add(output)

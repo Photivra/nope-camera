@@ -1405,7 +1405,7 @@ enum SettingsSearch {
         /// Whether the video format in use can be stabilized.
         var offersVideoStabilization = false
         /// Whether the video format in use takes a LUT (issue #362); Log and RAW video never do.
-        var videoTakesPictureStyles = false
+        var offersVideoPictureStyles = false
         /// Whether the camera records Log video, which Viewfinder Look is for (issue #393).
         var offersViewfinderLook = false
         /// Whether this device can record to an external drive (issue #251).
@@ -1441,6 +1441,7 @@ enum SettingsSearch {
         ///   - offersVideo: Whether the camera records video.
         ///   - hasVideoFormat: Whether the lens Settings shows can record now.
         ///   - offersVideoStabilization: Whether the video format in use can be stabilized.
+        ///   - offersVideoPictureStyles: Whether the video format in use takes a LUT.
         ///   - offersViewfinderLook: Whether the camera records Log video.
         ///   - offersDrives: Whether this device can record to an external drive.
         ///   - offersWatchHaptics: Whether the camera records video and an Apple Watch can follow it.
@@ -1453,7 +1454,8 @@ enum SettingsSearch {
             offersHelp: Bool = false, offersShutterSoundRow: Bool = true, offersLastPhotoOpens: Bool = true,
             offersLightMeter: Bool = true,
             offersPictureStyles: Bool = true, hasPictureStyles: Bool = true, offersVideo: Bool = false,
-            hasVideoFormat: Bool = false, offersVideoStabilization: Bool = false, offersViewfinderLook: Bool = false,
+            hasVideoFormat: Bool = false, offersVideoStabilization: Bool = false, offersVideoPictureStyles: Bool = false,
+            offersViewfinderLook: Bool = false,
             offersDrives: Bool = false,
             offersWatchHaptics: Bool = false
         ) {
@@ -1478,6 +1480,7 @@ enum SettingsSearch {
             self.offersVideo = offersVideo
             self.hasVideoFormat = hasVideoFormat
             self.offersVideoStabilization = offersVideoStabilization
+            self.offersVideoPictureStyles = offersVideoPictureStyles
             self.offersViewfinderLook = offersViewfinderLook
             self.offersDrives = offersDrives
             self.offersWatchHaptics = offersWatchHaptics
@@ -1522,7 +1525,7 @@ enum SettingsSearch {
                 offersVideo
             case .videoResolution, .videoFrameRate: hasVideoFormat
             case .videoStabilization: offersVideoStabilization
-            case .videoAlsoSaveUnmodified: offersPictureStyles && videoTakesPictureStyles
+            case .videoAlsoSaveUnmodified: offersPictureStyles && offersVideoPictureStyles
             case .videoRecordTo, .videoClipNames: offersDrives
             case .videoViewfinderLook: offersViewfinderLook
             case .videoWatchHaptics: offersWatchHaptics

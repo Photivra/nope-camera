@@ -77,12 +77,12 @@ final class MovieFrameStyler {
         self.pool = pool
         var target: CVPixelBuffer?
         let status = CVPixelBufferPoolCreatePixelBuffer(nil, pool, &target)
-        guard let target else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
+        let drawing = try Self.required(target, status)
         // The color the frame is in: the drawing, the encoder and every player read it from here.
-        CVBufferPropagateAttachments(frame, target)
-        try render(frame, target)
+        CVBufferPropagateAttachments(frame, drawing)
+        try render(frame, drawing)
         return try CMSampleBuffer(
-            imageBuffer: target, formatDescription: CMVideoFormatDescription(imageBuffer: target), sampleTiming: timing)
+            imageBuffer: drawing, formatDescription: CMVideoFormatDescription(imageBuffer: drawing), sampleTiming: timing)
     }
 
     /// Reports the part done, when it reached another percent.
@@ -111,8 +111,19 @@ final class MovieFrameStyler {
         ]
         var pool: CVPixelBufferPool?
         let status = CVPixelBufferPoolCreate(nil, nil, attributes as CFDictionary, &pool)
-        guard let pool else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
-        return pool
+        return try required(pool, status)
+    }
+
+    /// What a system call made.
+    ///
+    /// - Parameters:
+    ///   - made: What it made, or `nil` when it failed.
+    ///   - status: The call's result.
+    /// - Returns: What it made.
+    /// - Throws: The result as an error, when nothing was made.
+    static func required<Made>(_ made: Made?, _ status: OSStatus) throws -> Made {
+        guard let made else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
+        return made
     }
 
     // MARK: - Settings

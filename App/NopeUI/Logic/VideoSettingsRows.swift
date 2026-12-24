@@ -91,7 +91,7 @@ extension SettingsSearch.Availability {
         result.offersVideo = choices != nil
         result.hasVideoFormat = choices?.plan != nil
         result.offersVideoStabilization = choices?.offersStabilization ?? false
-        result.videoTakesPictureStyles = choices?.plan?.format.takesPictureStyles ?? false
+        result.offersVideoPictureStyles = choices?.plan?.format.takesPictureStyles ?? false
         // The tables are made for a Log signal, so there is nothing to choose for another format.
         result.offersViewfinderLook = choices?.plan?.format.logCurve != nil
         result.offersDrives = choices != nil && offersDrives

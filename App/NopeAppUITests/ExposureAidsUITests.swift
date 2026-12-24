@@ -103,7 +103,7 @@ final class ExposureAidsUITests: XCTestCase {
     }
 
     /// Whether the tests run on an iPad.
-    private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    @MainActor private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     // MARK: Pixels
 

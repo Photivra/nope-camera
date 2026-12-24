@@ -20,8 +20,22 @@ struct SystemMovieRewriterTests {
         FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).mov")
     }
 
+    /// One second of 48 kHz mono sound whose samples count up, so no two parts are alike.
+    static func sound() throws -> CMSampleBuffer {
+        let format = try CMAudioFormatDescription(
+            audioStreamBasicDescription: AudioStreamBasicDescription(
+                mSampleRate: 48_000, mFormatID: kAudioFormatLinearPCM,
+                mFormatFlags: kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked, mBytesPerPacket: 2, mFramesPerPacket: 1,
+                mBytesPerFrame: 2, mChannelsPerFrame: 1, mBitsPerChannel: 16, mReserved: 0))
+        let bytes = (0..<48_000).flatMap { value in withUnsafeBytes(of: Int16(truncatingIfNeeded: value).littleEndian, Array.init) }
+        let data = try CMBlockBuffer(length: bytes.count)
+        try bytes.withUnsafeBytes { try data.replaceDataBytes(with: $0) }
+        return try CMSampleBuffer(
+            dataBuffer: data, formatDescription: format, numSamples: 48_000, presentationTimeStamp: .zero, packetDescriptions: [])
+    }
+
     /// Writes a one-second HEVC movie with these items, and returns its file.
-    static func movie(_ items: [MovieMetadataItem]) async throws -> URL {
+    static func movie(_ items: [MovieMetadataItem], hasSound: Bool = false) async throws -> URL {
         let url = newFile()
         let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
         writer.metadata = MovieMetadataMapping.items(items)
@@ -29,11 +43,23 @@ struct SystemMovieRewriterTests {
             mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoWidthKey: 64, AVVideoHeightKey: 64])
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input)
         writer.add(input)
+        let sound = hasSound ? try Self.sound() : nil
+        let soundInput = AVAssetWriterInput(mediaType: .audio, outputSettings: nil, sourceFormatHint: sound?.formatDescription)
+        if sound != nil { writer.add(soundInput) }
         try #require(writer.startWriting())
         writer.startSession(atSourceTime: .zero)
+        if let sound {
+            #expect(soundInput.append(sound))
+            soundInput.markAsFinished()
+        }
         for frame in 0..<30 {
             var buffer: CVPixelBuffer?
             CVPixelBufferCreate(nil, 64, 64, kCVPixelFormatType_32BGRA, nil, &buffer)
+            // Black: a new buffer's memory holds anything.
+            let black = try #require(buffer)
+            CVPixelBufferLockBaseAddress(black, [])
+            memset(CVPixelBufferGetBaseAddress(black), 0, CVPixelBufferGetDataSize(black))
+            CVPixelBufferUnlockBaseAddress(black, [])
             while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(1)) }
             #expect(adaptor.append(try #require(buffer), withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: 30)))
         }
@@ -53,10 +79,10 @@ struct SystemMovieRewriterTests {
         #expect(Set(encoders).isSubset(of: list.compressorNames), "\(encoders)")
     }
 
-    /// The bytes of a movie's picture samples.
-    static func samples(_ url: URL) async throws -> [Data] {
+    /// The bytes of a movie's picture or sound samples.
+    static func samples(_ url: URL, _ type: AVMediaType = .video) async throws -> [Data] {
         let asset = AVURLAsset(url: url)
-        let track = try #require(try await asset.loadTracks(withMediaType: .video).first)
+        let track = try #require(try await asset.loadTracks(withMediaType: type).first)
         let reader = try AVAssetReader(asset: asset)
         let output = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
         reader.add(output)
@@ -171,6 +197,21 @@ struct SystemMovieRewriterTests {
         let reported = parts.withLock { $0 }
         #expect(reported == reported.sorted() && Set(reported).count == reported.count)
         #expect(reported.allSatisfy { (0...1).contains($0) } && (reported.last ?? 0) > 0.9)
+    }
+
+    /// The sound of a copy, with a look or without, is the recording's, byte for byte.
+    @Test func aCopyLeavesTheSoundAlone() async throws {
+        let source = try await Self.movie([], hasSound: true)
+        defer { try? FileManager.default.removeItem(at: source) }
+        let sound = try await Self.samples(source, .audio).reduce(Data(), +)
+        #expect(sound.count == 96_000)
+        for (rewriter, rewrite) in [(Self.whitening, Self.styled()), (Self.rewriter, Mapping.rewrite([]))] {
+            let copy = Self.newFile()
+            defer { try? FileManager.default.removeItem(at: copy) }
+            try await rewriter.rewrite(source, to: copy, as: rewrite) { _ in }
+            #expect(try await Self.samples(copy, .audio).reduce(Data(), +) == sound)
+            #expect(MovieInventory(reading: try MovieFile(url: copy)).tracks.map(\.handler).sorted() == ["soun", "vide"])
+        }
     }
 
     /// The frames a selection leaves out aren't drawn.

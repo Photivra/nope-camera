@@ -67,6 +67,14 @@ struct MovieFrameStylerTests {
         #expect(styler.next() != nil)
     }
 
+    /// A system call that made nothing is an error with its result.
+    @Test func whatTheSystemDidNotMakeIsAnError() throws {
+        #expect(try MovieFrameStyler.required(7, 0) == 7)
+        #expect(throws: NSError(domain: NSOSStatusErrorDomain, code: -6660)) {
+            try MovieFrameStyler.required(Int?.none, -6660)
+        }
+    }
+
     // MARK: - Settings
 
     @Test func theProfileIsVideoToolboxsOwn() {

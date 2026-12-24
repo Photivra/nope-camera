@@ -679,7 +679,7 @@ enum NopeColor {
     /// the app's own themes keep at 7:1; Night Mode draws Standard.
     ///
     /// - Parameter inThemeColor: Whether the person chose the theme's color
-    ///   (``recordsInThemeColor(_:)``).
+    ///   (``recordsInThemeColor(_:theme:)``).
     /// - Returns: The color.
     static func recording(inThemeColor: Bool) -> Color { inThemeColor ? label : .red }
 
