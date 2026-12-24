@@ -5,6 +5,7 @@
 import Foundation
 import NopeCapture
 import NopeCore
+import NopeUI
 import SwiftUI
 
 /// Chooses a ``SimulatedCaptureBackend`` scenario from the launch arguments, so the UI tests can
