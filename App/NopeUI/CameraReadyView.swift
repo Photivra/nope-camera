@@ -1342,7 +1342,19 @@ struct CameraReadyView: View {
                     model: model, settings: settings, isColumn: isColumn, insets: pictureInsets(isColumn: isColumn),
                     middleFrameChanged: { pictureMiddleFrame = $0 }
                 ) {
-                    if isColumn || rotation.isSideways { pictureStatus }
+                    if isColumn {
+                        // The status has the picture's upper corner here, so the sound meter goes
+                        // under it.
+                        VStack(alignment: .leading, spacing: NopeSpace.xs) {
+                            // The format is a button until a recording starts, with a target of 44
+                            // points; its row keeps that height, so nothing moves then.
+                            pictureStatus
+                                .frame(minHeight: model.video.isOn && showsControls ? NopeSize.minTarget : nil)
+                            if model.video.isOn, showsControls { soundStatus }
+                        }
+                    } else if rotation.isSideways {
+                        pictureStatus
+                    }
                 } notices: {
                     warningsAndBanner
                 } middle: {
@@ -1681,7 +1693,7 @@ struct CameraReadyView: View {
             viewfinderLayer
             ViewfinderOverlays(model: model, settings: settings, recordedOrientation: recordedOrientation)
                 .transformEnvironment(\.cameraIsCovered) { $0 = $0 || presentsOwnSheet }
-            if model.video.isOn, showsControls, !showsMeterInBottomStack {
+            if model.video.isOn, showsControls, !showsMeterInBottomStack, layout != .column {
                 soundStatus
                     .padding(NopeSpace.xs)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

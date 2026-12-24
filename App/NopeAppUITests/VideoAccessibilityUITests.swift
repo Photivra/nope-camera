@@ -234,13 +234,51 @@ extension NopeAppUITests {
         let noSound = app.descendants(matching: .any)["noSound"].firstMatch
         XCTAssertTrue(noSound.appears(timeout: 5))
         XCTAssertEqual(noSound.label, "No sound")
+        checkIsClearOfTheStatus(noSound, in: app)
         try app.performCompleteAccessibilityAudit { _ in false }
 
         record.tap()
         let stop = app.buttons["Stop Recording"]
         XCTAssertTrue(stop.appears(timeout: 5))
         XCTAssertTrue(noSound.exists, "the mark stays while recording")
+        checkIsClearOfTheStatus(noSound, in: app)
         try app.performCompleteAccessibilityAudit { _ in false }
+        stop.tap()
+        XCTAssertTrue(record.appears(timeout: 10))
+    }
+
+    /// Checks that the sound meter or "No sound" doesn't lie on the format status or the recording's
+    /// clock. On iPad all of them are at the picture's upper leading corner, and the format name
+    /// covered the sound.
+    ///
+    /// - Parameters:
+    ///   - sound: The meter or "No sound".
+    ///   - app: The running app.
+    @MainActor
+    private func checkIsClearOfTheStatus(_ sound: XCUIElement, in app: XCUIApplication) {
+        XCTAssertTrue(sound.appears(timeout: 5))
+        for identifier in ["videoFormatStatus", "recordingClock"] {
+            let status = app.descendants(matching: .any)[identifier].firstMatch
+            guard status.exists else { continue }
+            XCTAssertFalse(sound.frame.intersects(status.frame), "\(sound.frame) lies on \(identifier) at \(status.frame)")
+        }
+    }
+
+    /// While sound is recorded, the level meter is whole beside the status, ready and recording,
+    /// and stays in its place when a recording starts.
+    @MainActor
+    func testTheSoundMeterIsClearOfTheStatus() throws {
+        let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"])
+        let record = changeToVideo(app)
+        let meter = app.descendants(matching: .any)["soundMeter"].firstMatch
+        checkIsClearOfTheStatus(meter, in: app)
+        let ready = meter.frame
+        record.tap()
+        let stop = app.buttons["Stop Recording"]
+        XCTAssertTrue(stop.appears(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["recordingClock"].appears(timeout: 5))
+        checkIsClearOfTheStatus(meter, in: app)
+        XCTAssertEqual(meter.frame.minY, ready.minY, accuracy: 0.5, "the meter moved when the recording started")
         stop.tap()
         XCTAssertTrue(record.appears(timeout: 10))
     }
