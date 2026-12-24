@@ -603,6 +603,10 @@ extension NopeAppUITests {
         XCTAssertTrue(wait(indicators.element(boundBy: 1), "exists == true"), "no night status in the viewer")
         let indicator = indicators.element(boundBy: indicators.count - 1)
         XCTAssertEqual(plainSpaces(indicator.label), "10:42 PM, battery 45 percent")
+        // At the camera's place: on iPad the viewer was too tall, and the screen's edge cut the time.
+        let onCamera = indicators.element(boundBy: 0).frame
+        XCTAssertEqual(indicator.frame.minY, onCamera.minY, accuracy: 1)
+        XCTAssertEqual(indicator.frame.height, onCamera.height, accuracy: 1)
         XCTAssertEqual(nonRedPixels(night, inside: indicator.frame), 0, "the night status isn't red")
         // The night status is inside the viewer's modal element, so the audit reaches it.
         try audit(night)
