@@ -78,19 +78,35 @@ extension NopeAppUITests {
         for orientation in [UIDeviceOrientation.landscapeLeft, .landscapeRight] {
             XCUIDevice.shared.orientation = orientation
             let area = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'camera.layout'")).firstMatch
-            /// Which bar an element lies in, or `nil` when part of it is on the picture.
+            /// Which bar an element lies in, or `nil` when its middle is on the picture. The format
+            /// line's frame is its 44-point target, whose clear edge may reach over the picture
+            /// (`SidewaysVideoBars.holdStatus`), so what is drawn is checked in the pixels below.
             func bar(_ identifier: String) -> String? {
                 let frame = app.descendants(matching: .any)[identifier].firstMatch.frame
-                let depth = area.frame.width / 8 + 1
+                let depth = area.frame.width / 8
                 if frame.isEmpty { return nil }
-                if frame.maxX <= area.frame.minX + depth { return "left" }
-                return frame.minX >= area.frame.maxX - depth ? "right" : nil
+                if frame.midX < area.frame.minX + depth { return "left" }
+                return frame.midX > area.frame.maxX - depth ? "right" : nil
+            }
+            /// Whether the picture beside an element, a strip along the bar's edge, is all one
+            /// color, as the simulated picture is: nothing of the element is drawn on it.
+            func leavesThePictureClear(_ identifier: String, _ side: String) -> Bool {
+                let frame = app.descendants(matching: .any)[identifier].firstMatch.frame
+                let depth = area.frame.width / 8
+                let x = side == "left" ? area.frame.minX + depth + 1 : area.frame.maxX - depth - 5
+                let strip = CGRect(x: x, y: frame.minY, width: 4, height: frame.height)
+                guard let colors = pixels(app, in: strip), let first = colors.first else { return false }
+                return colors.allSatisfy { $0 == first }
             }
             let up = orientation == .landscapeLeft ? "right" : "left"
             let down = orientation == .landscapeLeft ? "left" : "right"
             XCTAssertTrue(waitUntil(timeout: .seconds(10)) { bar("recordingClock") == up }, "REC, \(orientation.rawValue)")
             XCTAssertEqual(bar("videoFormatLine"), up, "the format line, \(orientation.rawValue)")
             XCTAssertEqual(bar("soundMeter"), down, "the meter, \(orientation.rawValue)")
+            settle()
+            for (identifier, side) in [("recordingClock", up), ("videoFormatLine", up), ("soundMeter", down)] {
+                XCTAssertTrue(leavesThePictureClear(identifier, side), "\(identifier) is on the picture, \(orientation.rawValue)")
+            }
         }
         app.buttons["Stop Recording"].tap()
         XCTAssertTrue(record.appears(timeout: 10))

@@ -2857,11 +2857,11 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Help | pictures fixture file | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testHelpInNightModeIsAllRed` |
 | Help | scrolled to the A to Z, the guide and the foot | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpHomeShowsSearchTheGroupsAndTheAToZ` |
 | Help | searched for "raw" | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpSearchFindsTopicsAndSettings` |
-| Help | searched for "raw" | largest | left to right | light | both | all | `NopeAppUITests/testHelpAtTheLargestTextSize` |
+| Help | searched for "paired raw" | largest | left to right | light | both | all | `NopeAppUITests/testHelpSearchAtTheLargestTextSize` |
 | Help | searched for "raw", scrolled to the In Settings results | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testHelpSearchFindsTopicsAndSettings` |
 | Help | searched for "zqxj", no results | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpSearchWithNoResult` |
 | Help › A photo was not saved | default | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpReferenceAndProblemTopics` |
-| Help › A photo was not saved | default | largest | left to right | light | both | all | `NopeAppUITests/testHelpAtTheLargestTextSize` |
+| Help › A photo was not saved | default | largest | left to right | light | both | all | `NopeAppUITests/testHelpTopicsAtTheLargestTextSize` |
 | Help › A to Z | default | default | left to right | Night Mode | iPad | all but (section index findings set aside), Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testHelpAToZAndTopicInNightMode` |
 | Help › A to Z | default | default | left to right | Night Mode | iPhone | all but (section index findings set aside), Dynamic Type (test choice) | `NopeAppUITests/testHelpAToZAndTopicInNightMode` |
 | Help › A to Z | default | default | left to right | light | both | all (section index findings set aside) | `NopeAppUITests/testHelpAToZListsEveryEntryWithItsPlace` |
@@ -2885,7 +2885,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Help › Shoot RAW | default | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpInTheDarkAppearance` |
 | Help › Shoot RAW | default | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpTaskTopicHasStepsRelatedAndOpenInSettings` |
 | Help › Shoot RAW | default | default | right to left | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpRightToLeft` |
-| Help › Shoot RAW | default | largest | left to right | light | both | all | `NopeAppUITests/testHelpAtTheLargestTextSize` |
+| Help › Shoot RAW | default | largest | left to right | light | both | all | `NopeAppUITests/testHelpTopicsAtTheLargestTextSize` |
 | Help › Shoot RAW | scrolled to Related and Open Formats in Settings | default | left to right | light | both | all but contrast, Dynamic Type (test choice); Open Formats in Settings and Related header clipped-text findings set aside (measured at largest) | `NopeAppUITests/testHelpTaskTopicHasStepsRelatedAndOpenInSettings` |
 | Help › The camera asks for access | opened from Camera Access Is Off's Learn more | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testCameraAccessScreensLearnMore` |
 | Help › The camera asks for access | opened from Camera Access Is Off's Learn more | default | left to right | light | iPad | all but Dynamic Type (test choice); text of the screen below cut by the sheet's edge set aside | `NopeAppUITests/testCameraAccessScreensLearnMore` |
@@ -4970,9 +4970,13 @@ once; with its last three, or any one line alone, nothing. The bullet dots and t
 sheet were ruled out. It depends on how far the page runs, as a row cut by the sheet's lower edge
 does, not on a text. By the maintainer's decision of 2026-12-18 the test's Help audits
 (`auditHelpPageRowByRow`) set aside, on iPad only, a Dynamic Type finding that names no element,
-and log each one; every other finding fails, and each page is audited again a screen at a time as it
-is scrolled to its end, so every row is audited whole. `HelpSheetAuditRuleTests` checks the rule
-both ways.
+and log each one; every other finding fails, and each page is audited until every text has been
+in view in an audit, so every row is audited whole. `HelpSheetAuditRuleTests` checks the rule
+both ways. Until 1.3.0 the page was audited after each of at most 12 scrolls, which never reached a
+long page's end, because an audit can leave the list somewhere else; the helper now reads the page
+to its end first and then scrolls to each text not audited yet, and a page whose end isn't reached
+fails. The topics and the search results have tests of their own since then
+(`testHelpTopicsAtTheLargestTextSize`, `testHelpSearchAtTheLargestTextSize`).
 
 #### Menu bar tests
 

@@ -109,6 +109,83 @@ extension NopeAppUITests {
         }
     }
 
+    /// The name and the explanation of the switch on each of these pages under Settings, Video:
+    /// Headphone Monitoring, Time-lapse and Watch Haptics (iPhone only). At each of the nine text
+    /// sizes both are larger than at the size before, stay inside the window's width, and are as high
+    /// as the whole text is in their width, so no line is cut off.
+    @MainActor
+    func testVideoSwitchTextsGrowAtEveryTextSize() throws {
+        // Every text and size is measured, and each failure reported, not only the first.
+        continueAfterFailure = true
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        let explanations = [
+            "Headphone Monitoring": "Plays the sound being recorded", "Time-lapse": "Records single frames",
+            "Watch Haptics": "Taps on your Apple Watch",
+        ]
+        for (page, title, isOnIPad) in Self.videoSettingsPages where isOnIPad || !isPad {
+            guard let explanation = explanations[title] else { continue }
+            let texts: [(name: String, predicate: NSPredicate, style: UIFont.TextStyle)] = [
+                ("name", NSPredicate(format: "label == %@", title), .body),
+                ("explanation", NSPredicate(format: "label BEGINSWITH %@", explanation), .footnote),
+            ]
+            var areas: [String: [CGFloat]] = [:]
+            for category in Self.textSizeCategories {
+                let size = "UICTContentSizeCategory" + category
+                let app = launchOnSettingsPage(
+                    "manual", page: page, title: title,
+                    extraArguments: ["-NopeSimulatedVideo", "-UIPreferredContentSizeCategoryName", size])
+                settle()
+                let list = app.collectionViews.firstMatch
+                let window = app.windows.firstMatch.frame
+                for (name, predicate, style) in texts {
+                    let text = list.staticTexts.matching(predicate).firstMatch
+                    XCTAssertTrue(text.exists, "\(title), \(name) at \(category)")
+                    guard text.exists else { continue }
+                    let frame = text.frame
+                    let (whole, textLine) = Self.wholeHeight(of: text.label, style: style, size: size, width: frame.width)
+                    NSLog("Video switch text: %@, %@, %@: %.1f x %.1f, whole text %.1f high", title, name, category, frame.width, frame.height, whole)
+                    XCTAssertTrue(
+                        frame.minX >= window.minX && frame.maxX <= window.maxX, "\(title): the \(name) runs out of the window at \(category)")
+                    // The two round their lines differently, by up to 2.3 points in all; a cut line is a whole one.
+                    XCTAssertGreaterThan(frame.height, whole - textLine / 2, "\(title): the \(name) is cut off at \(category)")
+                    areas[name, default: []].append(frame.width * frame.height)
+                }
+                let shot = XCTAttachment(screenshot: app.screenshot())
+                shot.name = "\(title) at \(category)"
+                shot.lifetime = .keepAlways
+                add(shot)
+                app.terminate()
+            }
+            for (name, _, _) in texts {
+                let grown = areas[name] ?? []
+                XCTAssertEqual(grown.count, Self.textSizeCategories.count, "\(title), \(name)")
+                if let index = Self.firstSizeNotLarger(grown) {
+                    XCTFail("\(title): the \(name) isn't larger at \(Self.textSizeCategories[index]) than at the size before (\(grown))")
+                }
+            }
+        }
+    }
+
+    /// How high a whole text is in a width, in a text style's font at a text size.
+    ///
+    /// - Parameters:
+    ///   - text: The text.
+    ///   - style: The text style it is drawn in.
+    ///   - size: The text size's category name.
+    ///   - width: The width it is drawn in, in points.
+    /// - Returns: The height, and one line's, in points.
+    private static func wholeHeight(
+        of text: String, style: UIFont.TextStyle, size: String, width: CGFloat
+    ) -> (height: CGFloat, line: CGFloat) {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(rawValue: size))
+        let font = UIFont.preferredFont(forTextStyle: style, compatibleWith: traits)
+        // One point more than the frame, whose width is rounded.
+        let room = CGSize(width: width + 1, height: .greatestFiniteMagnitude)
+        let bounds = (text as NSString).boundingRect(
+            with: room, options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: [.font: font], context: nil)
+        return (bounds.height, font.lineHeight)
+    }
+
     /// Opens Settings, Video, from the camera in Video, as the format line does: the line opens the
     /// formats, and Back shows the Video page.
     ///

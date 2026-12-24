@@ -669,6 +669,9 @@
 2 6 NopeAppUITests/testHelpAToZAndTopicInNightMode 35 56
 9 5 NopeAppUITests/testHelpAToZListsEveryEntryWithItsPlace 75 118
 5 6 NopeAppUITests/testHelpAtTheLargestTextSize 554 461
+8 3 NopeAppUITests/testHelpSearchAtTheLargestTextSize 400e 400e
+5 4 NopeAppUITests/testVideoSwitchTextsGrowAtEveryTextSize 340e 340e
+6 5 NopeAppUITests/testHelpTopicsAtTheLargestTextSize 650e 650e
 9 7 NopeAppUITests/testHelpFileThatCantBeRead 19 16
 7 5 NopeAppUITests/testHelpGroupListsItsTopicsWithTheirSummaries 18 18
 2 4 NopeAppUITests/testHelpHomeShowsSearchTheGroupsAndTheAToZ 131 158
