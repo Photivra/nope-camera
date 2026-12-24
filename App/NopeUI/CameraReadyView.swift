@@ -812,7 +812,7 @@ struct CameraReadyView: View {
                     CameraModeButton(model: model, presentation: .row)
                 }
                 if model.video.isOn {
-                    VideoFormatLine(model: model)
+                    VideoFormatLine(model: model, styleName: shownStyleName)
                 } else {
                     driveStrip(.rows)
                 }
@@ -948,8 +948,7 @@ struct CameraReadyView: View {
         {
             FormatChip(
                 format: format, savedFormats: settings.selectedFormats(deviceSupportsBayerRAW: format.isBayerRAW),
-                showsProcessedMarker: settings.showsProcessedMarker, styleName: PictureStyleText.statusName(
-                    .of(applied: model.saveSettings.pictureStyle?.name, showsName: settings.save.showsPictureStyleName))
+                showsProcessedMarker: settings.showsProcessedMarker, styleName: shownStyleName
             ) {
                 showsFormats = true
             }
@@ -995,7 +994,7 @@ struct CameraReadyView: View {
         } else if rotation.isSideways {
             Color.clear.frame(height: 1)
         } else {
-            VideoFormatLine(model: model)
+            VideoFormatLine(model: model, styleName: shownStyleName)
         }
     }
 
@@ -1367,7 +1366,7 @@ struct CameraReadyView: View {
                                 // set aside and the running card takes its place, 8 points above
                                 // the picture's lower edge (decision 107 (a)).
                                 if showsControls, model.video.isOn {
-                                    VideoFormatLine(model: model, isOnPicture: true)
+                                    VideoFormatLine(model: model, styleName: shownStyleName, isOnPicture: true)
                                 } else if showsControls, !isSeriesUnderWay {
                                     driveStrip(.backedWords)
                                         .transition(.opacity)
@@ -1433,7 +1432,7 @@ struct CameraReadyView: View {
                 StatePillRow(pills: showsControls ? StatePills.current(context) : StatePills.cleanView(context))
             }
             if showsControls, rotation.isSideways, model.video.isOn {
-                VideoFormatLine(model: model, isOnPicture: true)
+                VideoFormatLine(model: model, styleName: shownStyleName, isOnPicture: true)
             } else if showsControls, rotation.isSideways {
                 DriveModePill(
                     word: DriveWord.selected(mode: model.drive.mode, isAstroOn: model.astro.isOn, isBracketOn: model.isBracketOn),
@@ -1522,21 +1521,29 @@ struct CameraReadyView: View {
         }
     }
 
-    /// Whether a picture style has an effect on the next photo: a HEIF or JPEG copy is saved, or
+    /// Whether a picture style has an effect on the next recording: only a format that takes one, never
+    /// Log or RAW video (decision V9). Or on the next photo: a HEIF or JPEG copy is saved, or
     /// the RAW file holds the style as settings, which LUT in RAW Files turns on
     /// (`CameraModel.savesStyleInRAW`).
     private var stylesApply: Bool {
-        settings.savesDevelopedFormat || model.savesStyleInRAW
+        if model.video.isOn { return model.video.plan?.format.takesPictureStyles ?? false }
+        return settings.savesDevelopedFormat || model.savesStyleInRAW
+    }
+
+    /// The name of the style the next photo or recording gets, where the camera shows it.
+    private var shownStyleName: String? {
+        PictureStyleText.statusName(
+            .of(applied: model.appliedPictureStyle?.name, showsName: settings.save.showsPictureStyleName))
     }
 
     /// Steps to the next or previous picture style (plan decisions PS6 and PS7), from a swipe
     /// or a VoiceOver action, or shows the hint when none is turned on. The choice is saved, and
-    /// applies from the next photo; VoiceOver announces the new style and a haptic confirms it.
+    /// applies from the next photo or recording; VoiceOver announces the new style and a haptic confirms it.
     ///
     /// - Parameter step: The direction.
     private func stepPictureStyle(_ step: PictureStyleStep) {
-        // Not in Video, where no style is applied yet (docs/plans/1.3.0.md, group VP).
-        guard !model.video.isOn, let pictureStyles else { return }
+        // A recording keeps the style it started with, so none is chosen meanwhile.
+        guard !model.video.state.isActive, let pictureStyles else { return }
         let library = pictureStyles.library
         switch PictureStyleSwipe.outcome(
             of: step, library: library, current: settings.save.chosenPictureStyle, stylesApply: stylesApply, showsHint: showsNoPictureStyleHint && settings.save.showsPictureStyleSwipeHint)
@@ -1732,7 +1739,7 @@ struct CameraReadyView: View {
     @ViewBuilder private var viewfinderActions: some View {
         // The swipe's equal path (plan 4.4): Next LUT and Previous LUT, while a style is on
         // and a style has an effect on a saved file.
-        if !model.video.isOn, let pictureStyles, !pictureStyles.library.enabledStyles.isEmpty, stylesApply {
+        if !model.video.state.isActive, let pictureStyles, !pictureStyles.library.enabledStyles.isEmpty, stylesApply {
             Button { stepPictureStyle(.next) } label: { PictureStyleText.nextStyle }
             Button { stepPictureStyle(.previous) } label: { PictureStyleText.previousStyle }
         }
@@ -1809,7 +1816,7 @@ struct CameraReadyView: View {
             guard let plan = model.video.plan else { return Text(verbatim: "") }
             return Text(
                 verbatim: Self.viewfinderSentence(
-                    lensName: LensName.string(for: lens), formatName: VideoText.formatValues(plan).joined(separator: ", ")))
+                    lensName: LensName.string(for: lens), formatName: (VideoText.formatValues(plan) + [shownStyleName].compactMap { $0 }).joined(separator: ", ")))
         }
         let formatName = FormatChip.spokenName(
             for: format, savedFormats: settings.selectedFormats(deviceSupportsBayerRAW: format.isBayerRAW))

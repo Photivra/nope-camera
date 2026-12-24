@@ -20,6 +20,8 @@ struct VideoFact: Equatable, Identifiable {
         case frameRate
         /// The Log curve.
         case curve
+        /// The LUT in the picture.
+        case style
         /// The sound's channels.
         case channels
         /// The sound's samples in a second.
@@ -95,17 +97,20 @@ enum VideoFacts {
         .seconds(seconds.isFinite ? Int(min(max(seconds, 0), 1e9)) : 0)
     }
 
-    /// The picture: its size, its rate and its curve.
+    /// The picture: its size, its rate, its curve and the LUT in it.
     ///
-    /// - Parameter plan: What was recorded.
+    /// - Parameters:
+    ///   - plan: What was recorded.
+    ///   - style: What became of the LUT.
     /// - Returns: The rows.
-    static func picture(_ plan: VideoPlan) -> [VideoFact] {
+    static func picture(_ plan: VideoPlan, style: RecordingStyle = .off) -> [VideoFact] {
         let pixels = PhotoDetailsText.pixels(width: plan.option.dimensions.width, height: plan.option.dimensions.height)
         var facts = [
             VideoFact(.resolution, "\(VideoText.name(of: plan.option.resolution)) · \(pixels)"),
             VideoFact(.frameRate, VideoText.frameRate(plan.fileFrameRate)),
         ]
         if plan.format.logCurve != nil { facts.append(VideoFact(.curve, VideoText.shortName(of: plan.format))) }
+        if case .applied(let name) = style { facts.append(VideoFact(.style, name)) }
         return facts
     }
 
@@ -247,12 +252,13 @@ enum VideoFacts {
         .compactMap { $0 }
     }
 
-    /// What a saved video's result says: that it is saved, and signed or why not.
+    /// What a saved video's result says: that it is saved, signed or why not, and why it has no LUT.
     ///
     /// - Parameter recording: The recording.
     /// - Returns: One or more sentences.
     static func result(_ recording: SavedRecording) -> String {
-        [VideoText.saved(recording), VideoText.notSigned(recording.signature)].compactMap { $0 }.joined(separator: " ")
+        [VideoText.saved(recording), VideoText.notSigned(recording.signature), VideoText.notStyled(recording.style)]
+            .compactMap { $0 }.joined(separator: " ")
     }
 
     /// The entries whose name or value has a text, for the search of Every Tag. A hidden value isn't

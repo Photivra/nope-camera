@@ -35,6 +35,11 @@ enum VideoSettingsText {
         "Crops and steadies each frame. This is processing.", tableName: "Honesty", bundle: .module,
         comment: "Explains the Stabilization switch on the Video page in Settings (issue #22, decision V4). Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
 
+    /// What Also Save Unmodified does (decision V11).
+    static let alsoSaveUnmodifiedExplanation = Text(
+        "With a LUT in use, also saves the video without the LUT, as a separate video.", tableName: "Honesty", bundle: .module,
+        comment: "Explains the Also Save Unmodified switch on the Video page in Settings: when on and a LUT is in use, the video without the LUT is saved too, as its own video (issue #362). A LUT is the person's own .cube color look. Must not claim more than the English. Draft wording for the Honesty review.")
+
     /// The line under the Finish Saving While Locked switch.
     static let finishSavingWhileLockedExplanation = Text(
         "If the device locks while a video is saving, the app can go on saving it for a short time. Until it is saved, the app can still read its temporary file. Off, the video may be lost.",
@@ -194,6 +199,8 @@ struct VideoSettingsView: View {
             }
         case .videoStabilization:
             toggle(id, \.stabilizes, explanation: VideoSettingsText.stabilizationExplanation)
+        case .videoAlsoSaveUnmodified:
+            toggle(id, \.alsoSavesUnmodified, explanation: VideoSettingsText.alsoSaveUnmodifiedExplanation)
         case .videoTimecode:
             TimecodeSettingRow(video: Binding(get: { settings.video }, set: { video in settings.changeVideo { $0 = video } }))
                 .settingsContainerRow(id)

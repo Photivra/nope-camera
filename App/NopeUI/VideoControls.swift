@@ -138,6 +138,9 @@ struct VideoFormatLine: View {
     /// The camera.
     let model: CameraModel
 
+    /// The LUT's name to show, or `nil` for none.
+    let styleName: String?
+
     /// Whether it lies on the picture, on a backing of its own.
     let isOnPicture: Bool
 
@@ -148,9 +151,11 @@ struct VideoFormatLine: View {
     ///
     /// - Parameters:
     ///   - model: The camera.
+    ///   - styleName: The LUT's name to show, or `nil` for none.
     ///   - isOnPicture: Whether it lies on the picture.
-    init(model: CameraModel, isOnPicture: Bool = false) {
+    init(model: CameraModel, styleName: String?, isOnPicture: Bool = false) {
         self.model = model
+        self.styleName = styleName
         self.isOnPicture = isOnPicture
     }
 
@@ -206,7 +211,7 @@ struct VideoFormatLine: View {
             }
             Text(
                 verbatim: VideoText.formatLine(
-                    plan, place: model.video.place, isRecording: isRecording,
+                    plan, place: model.video.place, isRecording: isRecording, style: styleName,
                     guide: model.video.settings.frameGuide, secondsLeft: model.recordingSecondsLeft(at: .now)))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -346,7 +351,8 @@ struct RecordingStatusView: View {
         case .saving:
             switch saveStep {
             case .saving: saving
-            case .signing(let done): signing(done)
+            case .styling(let done): progress(done, text: VideoText.styling, identifier: "stylingVideo")
+            case .signing(let done): progress(done, text: VideoText.signing, identifier: "signingVideo")
             }
         case .idle, .starting, .saved, .failed:
             EmptyView()
@@ -368,13 +374,16 @@ struct RecordingStatusView: View {
         .accessibilityIdentifier("savingVideo")
     }
 
-    /// "Signing video…" over a bar with the part done, one element for VoiceOver, which reads the
-    /// percentage when asked.
+    /// "Applying LUT…" or "Signing video…" over a bar with the part done, one element for VoiceOver,
+    /// which reads the percentage when asked.
     ///
-    /// - Parameter done: The part done, from 0 to 1.
-    private func signing(_ done: Double) -> some View {
+    /// - Parameters:
+    ///   - done: The part done, from 0 to 1.
+    ///   - text: What is being done.
+    ///   - identifier: The element's accessibility identifier.
+    private func progress(_ done: Double, text: String, identifier: String) -> some View {
         ProgressView(value: done) {
-            Text(verbatim: VideoText.signing)
+            Text(verbatim: text)
                 .font(NopeFont.status)
         }
         // The bar is as wide as the words.
@@ -382,10 +391,10 @@ struct RecordingStatusView: View {
         .padding(.vertical, NopeSpace.xs)
         .modifier(RecordingStatusBacking())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: VideoText.signing))
+        .accessibilityLabel(Text(verbatim: text))
         .accessibilityValue(Text(done, format: .percent.precision(.fractionLength(0))))
         .accessibilityAddTraits(.updatesFrequently)
-        .accessibilityIdentifier("signingVideo")
+        .accessibilityIdentifier(identifier)
     }
 
     /// The date the recording started on the wall clock, so the ticks fall on its whole seconds.

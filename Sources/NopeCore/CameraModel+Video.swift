@@ -58,6 +58,22 @@ extension CameraModel {
             freeBytes: free, reservedBytes: 0, recordedBytes: 0, bytesPerSecond: rate, isSigned: saveSettings.metadata.signsPhotos)
     }
 
+    /// The picture style the viewfinder shows and the next photo or recording is saved with, or `nil`
+    /// for none. While a recording is in progress it is the recording's own, whatever is chosen since.
+    ///
+    /// In Video only a format that takes styles has one (``VideoFormat/takesPictureStyles``): Log and
+    /// RAW video never do (decision V9).
+    public var appliedPictureStyle: PictureStyle? {
+        guard video.isOn else { return saveSettings.pictureStyle }
+        return video.state.isActive ? video.saveSettings.pictureStyle : videoStyle
+    }
+
+    /// The style the next recording takes, or `nil` for none.
+    private var videoStyle: PictureStyle? {
+        guard video.plan?.format.takesPictureStyles == true else { return nil }
+        return Self.pictureStyle(saveSettings.chosenPictureStyle, in: pictureStyles)
+    }
+
     /// Handles one of Video's intents.
     ///
     /// - Parameter intent: The intent.
@@ -235,7 +251,12 @@ extension CameraModel {
         guard canStartRecording, let backend = video.backend, let plan = video.plan else { return }
         deviceStatus.refresh()
         video.requestedEnd = nil
+        // Video has its own Also Save Unmodified (decision V11), and its style doesn't depend on which
+        // photo formats are saved.
+        let style = videoStyle
         video.saveSettings = saveSettings
+        video.saveSettings.pictureStyle = style
+        video.saveSettings.alsoSaveUnmodified = video.settings.alsoSavesUnmodified
         let startedAt = wallClock()
         let details = MovieMetadataPlan(
             settings: saveSettings.metadata, options: video.metadataOptions, codec: plan.format.codec, startedAt: startedAt,

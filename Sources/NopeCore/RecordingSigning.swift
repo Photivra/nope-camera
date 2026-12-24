@@ -19,10 +19,13 @@ public protocol RecordingSigning: Sendable {
     ///   - destination: Where the signed copy goes. No file is there yet; the caller deletes
     ///     whatever is there afterwards, also when this throws.
     ///   - plan: What was recorded, which the manifest states.
+    ///   - pictureStyle: The picture style applied to the recording, which the manifest states too, or
+    ///     `nil` for none. Its name is there only while the person's switch allows it.
     ///   - progress: Called with the part done, from 0 to 1, rising, at most once per percent.
     /// - Throws: Why there is no signed copy.
     func sign(
-        _ movie: URL, to destination: URL, plan: VideoPlan, progress: @escaping @Sendable (Double) -> Void
+        _ movie: URL, to destination: URL, plan: VideoPlan, pictureStyle: AppliedPictureStyle?,
+        progress: @escaping @Sendable (Double) -> Void
     ) async throws(RecordingSigningError)
 }
 
@@ -42,6 +45,8 @@ public enum RecordingSigningError: Error, Equatable, Sendable, CaseIterable {
 public enum RecordingSaveStep: Equatable, Sendable {
     /// Checking the file, or adding it to Photos. How long that takes isn't known.
     case saving
+    /// Applying the picture style, which makes every frame again: the part done, from 0 to 1.
+    case styling(Double)
     /// Signing it: the part done, from 0 to 1.
     case signing(Double)
 }

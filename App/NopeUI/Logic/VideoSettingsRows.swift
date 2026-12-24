@@ -46,7 +46,7 @@ enum VideoSettingsRows {
     /// - Returns: Its rows; none for a group whose settings aren't built yet.
     static func all(in group: Group) -> [SettingsID] {
         switch group {
-        case .whatIsRecorded: [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoTimecode]
+        case .whatIsRecorded: [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode]
         case .sound: [.videoSound, .videoMicrophone, .videoMonitoring]
         case .whereItIsSaved: [.videoRecordTo, .videoClipNames, .videoFinishSavingWhileLocked]
         case .otherWays: [.videoTimeLapse]
@@ -90,6 +90,7 @@ extension SettingsSearch.Availability {
         result.offersVideo = choices != nil
         result.hasVideoFormat = choices?.plan != nil
         result.offersVideoStabilization = choices?.offersStabilization ?? false
+        result.videoTakesPictureStyles = choices?.plan?.format.takesPictureStyles ?? false
         // The tables are made for a Log signal, so there is nothing to choose for another format.
         result.offersViewfinderLook = choices?.plan?.format.logCurve != nil
         result.offersDrives = choices != nil && offersDrives

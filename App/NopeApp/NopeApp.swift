@@ -329,12 +329,6 @@ struct NopeApp: App {
             }
     }
 
-    /// The picture style the viewfinder draws with: the chosen one, and none in Video, whose
-    /// recordings take no style yet (docs/plans/1.3.0.md, group VP).
-    private var viewfinderStyle: PictureStyle? {
-        model.video.isOn ? nil : model.saveSettings.pictureStyle
-    }
-
     /// The app's marketing version, such as 1.3.0.
     private static var appVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -364,10 +358,14 @@ struct NopeApp: App {
         let storage = SystemExternalStorage(brand: .app)
         model.video.storage = storage
         model.video.saver = RecordingSaver(
-            library: PhotoKitMovieLibrary(brand: .app), rewriter: SystemMovieRewriter(brand: .app), signer: makeSigner(),
+            library: PhotoKitMovieLibrary(brand: .app), rewriter: SystemMovieRewriter(brand: .app) { look in
+                let renderer = MovieLookRenderer(look: look)
+                return { try renderer.render($0, into: $1) }
+            }, signer: makeSigner(),
             storage: storage,
             pictures: MoviePictures(
-                reader: SystemMovieFrameReader(), previewer: makePreviewer(), limits: NopeConfiguration.app.viewer))
+                reader: SystemMovieFrameReader(), previewer: makePreviewer(), limits: NopeConfiguration.app.viewer),
+            pictureStyleOptions: PictureStylesConfig.rendering)
         return model
     }
 
@@ -378,10 +376,10 @@ struct NopeApp: App {
             #if DEBUG
             // The UI tests' simulated pictures (``SimulatedViewfinderPlaceholder``).
             Viewfinder(source: source) { SimulatedViewfinderPlaceholder() }
-                .modifier(RedViewfinder(style: viewfinderStyle, preview: viewfinderPreview))
+                .modifier(RedViewfinder(style: model.appliedPictureStyle, preview: viewfinderPreview))
             #else
             Viewfinder(source: source, background: Color(white: ViewfinderConfig.backgroundWhite))
-                .modifier(RedViewfinder(style: viewfinderStyle, preview: viewfinderPreview))
+                .modifier(RedViewfinder(style: model.appliedPictureStyle, preview: viewfinderPreview))
             #endif
         }
         .environment(\.cameraUprightRotation, orientation.rotation)

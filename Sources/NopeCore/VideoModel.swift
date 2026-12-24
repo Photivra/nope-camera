@@ -123,7 +123,7 @@ public final class VideoModel {
     /// Why the app asked for the recording's end, or `nil` while it hasn't.
     @ObservationIgnored var requestedEnd: RecordingEnd?
 
-    /// The person's signing and naming choices when the recording started.
+    /// The person's signing and naming choices when the recording started, with the style it takes.
     @ObservationIgnored var saveSettings = SaveSettings()
 
     /// The save in progress, which the camera's next event doesn't wait for.

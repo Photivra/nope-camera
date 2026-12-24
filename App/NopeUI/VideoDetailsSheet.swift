@@ -50,6 +50,16 @@ enum VideoDetailsText {
         Text("Stabilized: the camera cropped and warped each frame.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, for a video recorded with Stabilization on (issue #22). Honesty wording: this is processing. Approved by the maintainer, 2026-12-23.")
     }
 
+    /// What the LUT did to the file.
+    static var styled: Text {
+        Text("After recording, Photivra Nope Camera applied the LUT to every frame and encoded the picture again. The sound wasn't changed.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under Processing, for a video with the person's LUT, their own .cube color look (issue #362). Encoded again: the picture was compressed a second time. Must not claim more, or admit less, than the English. Draft wording for the Honesty review.")
+    }
+
+    /// That there is a second video, without the LUT.
+    static var unmodifiedSaved: Text {
+        Text("The unmodified video was saved too, as a separate video.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under Processing: Also Save Unmodified saved a second video, without the LUT (issue #362). Draft wording for the Honesty review.")
+    }
+
     /// What is said of the microphone (text 82).
     static var microphoneNote: Text {
         Text("Only the kind of microphone is shown here. Its name isn't written into the video.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under the sound and the kind of microphone (issue #22). Approved by the maintainer, 2026-12-23.")
@@ -91,6 +101,7 @@ enum VideoDetailsText {
         case .resolution: Text(SettingsText.videoResolution)
         case .frameRate: Text(SettingsText.videoFrameRate)
         case .curve: Text("Color Curve", bundle: .module, comment: "Row in What's in This Video: the curve the colors are recorded with, such as Apple Log (issue #22).")
+        case .style: FilesSection.styleTitle
         case .channels: SoundText.channels
         case .sampleRate: Text("Sample Rate", bundle: .module, comment: "Row in What's in This Video: the samples in a second of the sound, such as 48 kHz (issue #22).")
         case .microphone: Text(SettingsText.videoMicrophone)
@@ -315,7 +326,7 @@ struct VideoDetailsSections: View {
     /// The size, the rate and the curve.
     private var picture: some View {
         Section {
-            ForEach(VideoFacts.picture(recording.plan)) { VideoFactRow($0) }
+            ForEach(VideoFacts.picture(recording.plan, style: recording.style)) { VideoFactRow($0) }
         } header: {
             Text("Video details: Picture", bundle: .module, comment: "Heading in What's in This Video: the size, the frame rate and the colors of the picture (issue #22).")
         } footer: {
@@ -357,11 +368,15 @@ struct VideoDetailsSections: View {
         let plan = recording.plan
         let row = HonestyVideoRow(plan.format)
         // A format the app has no words for yet gets no empty group.
-        if row != nil || plan.stabilizes || plan.timeLapse != nil {
+        if row != nil || plan.stabilizes || plan.timeLapse != nil || recording.style != .off {
             Section {
                 row.map(HonestyVideoText.text(of:))
                 if plan.stabilizes { VideoDetailsText.stabilized }
                 if plan.timeLapse != nil { VideoDetailsText.timeLapse }
+                if case .applied = recording.style { VideoDetailsText.styled }
+                if let reason = VideoText.notStyled(recording.style) { Text(verbatim: reason) }
+                if case .saved = recording.unmodified { VideoDetailsText.unmodifiedSaved }
+                if recording.unmodified == .failed { Text(verbatim: VideoText.unmodifiedNotSaved) }
             } header: {
                 Text("Processing", bundle: .module, comment: "Heading in the photo details: what processing each file went through.")
             }

@@ -59,7 +59,7 @@ struct SimulatedRecordingSaver: RecordingSaving {
     ///   - movie: The recording.
     ///   - plan: What was recorded.
     ///   - end: Why it ended.
-    ///   - settings: Unused.
+    ///   - settings: Its picture style, which is reported as applied.
     ///   - details: What the file may hold, for the simulated details.
     ///   - destination: Where it goes.
     ///   - progress: Unused.
@@ -76,7 +76,9 @@ struct SimulatedRecordingSaver: RecordingSaving {
             try? FileManager.default.removeItem(at: movie.url)
         }
         return SavedRecording(
-            duration: movie.duration, byteCount: movie.byteCount, plan: plan, end: end, signature: .off, place: place,
+            duration: movie.duration, byteCount: movie.byteCount, plan: plan, end: end, signature: .off,
+            style: settings.pictureStyle.map { .applied(name: $0.name) } ?? .off,
+            unmodified: settings.pictureStyle != nil && settings.alsoSaveUnmodified ? .saved(.off) : .off, place: place,
             contents: contents(of: plan, details: details))
     }
 

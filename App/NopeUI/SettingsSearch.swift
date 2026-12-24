@@ -144,6 +144,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoFrameRate = "settings.video.frameRate"
     /// Stabilization, on Video, where the format supports it.
     case videoStabilization = "settings.video.stabilization"
+    /// Also Save Unmodified, on Video, where the format takes a LUT.
+    case videoAlsoSaveUnmodified = "settings.video.alsoSaveUnmodified"
     /// Timecode, on Video.
     case videoTimecode = "settings.video.timecode"
     /// Sound, on Video.
@@ -321,7 +323,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysHistogram,
             .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
-        case .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoTimecode,
+        case .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode,
             .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoFinishSavingWhileLocked, .videoTimeLapse,
             .videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoWatchHaptics:
             .video
@@ -349,7 +351,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
         case .camera, .fastShutter, .focusOnFaces, .shootingModes, .video, .videoFormat, .videoResolution, .videoFrameRate,
-            .videoStabilization, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo,
+            .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo,
             .videoClipNames, .videoFinishSavingWhileLocked, .videoTimeLapse, .videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode,
             .videoRedFrame, .videoWatchHaptics, .pinch, .showNoRAWOnLensButtons, .shutterSound:
             .camera
@@ -925,7 +927,7 @@ enum SettingsText {
         case .importPictureStyles: importPictureStyles
         case .exportPictureStyles: exportPictureStyles
         case .toneCurveWithStyles: toneCurveWithStyles
-        case .alsoSaveUnmodified: alsoSaveUnmodified
+        case .alsoSaveUnmodified, .videoAlsoSaveUnmodified: alsoSaveUnmodified
         case .pictureStyleInRAW: pictureStyleInRAW
         case .showStyleName: showStyleName
         case .showSwipeHint: showSwipeHint
@@ -1079,6 +1081,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Video Frame Rate", defaultValue: "video, fps, frames per second, 24, 25, 30, 60, 120, 240, slow motion, slo-mo", bundle: bundle, comment: "Settings search keywords for the video Frame Rate, separated by commas. Not shown on screen: include the words people use for slow motion (issue #22).")
         case .videoStabilization:
             LocalizedStringResource("Search keywords: Video Stabilization", defaultValue: "video, steady, shake, stabilisation", bundle: bundle, comment: "Settings search keywords for video Stabilization, separated by commas. Not shown on screen: include other spellings (issue #22).")
+        case .videoAlsoSaveUnmodified:
+            LocalizedStringResource("Search keywords: Video Also Save Unmodified", defaultValue: "video, LUT, look, original, copy", bundle: bundle, comment: "Settings search keywords for Also Save Unmodified on the Video page, separated by commas. Not shown on screen (issue #362). LUT is a name.")
         case .videoTimecode, .videoShowTimecode:
             LocalizedStringResource("Search keywords: Timecode", defaultValue: "video, time code, clock, frames, sync", bundle: bundle, comment: "Settings search keywords for Timecode and Show Timecode, separated by commas. Not shown on screen: include other spellings (issue #22).")
         case .videoSound:
@@ -1392,6 +1396,8 @@ enum SettingsSearch {
         var hasVideoFormat = false
         /// Whether the video format in use can be stabilized.
         var offersVideoStabilization = false
+        /// Whether the video format in use takes a LUT (issue #362); Log and RAW video never do.
+        var videoTakesPictureStyles = false
         /// Whether the camera records Log video, which Viewfinder Look is for (issue #393).
         var offersViewfinderLook = false
         /// Whether this device can record to an external drive (issue #251).
@@ -1508,6 +1514,7 @@ enum SettingsSearch {
                 offersVideo
             case .videoResolution, .videoFrameRate: hasVideoFormat
             case .videoStabilization: offersVideoStabilization
+            case .videoAlsoSaveUnmodified: offersPictureStyles && videoTakesPictureStyles
             case .videoRecordTo, .videoClipNames: offersDrives
             case .videoViewfinderLook: offersViewfinderLook
             case .videoWatchHaptics: offersWatchHaptics

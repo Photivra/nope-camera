@@ -180,13 +180,19 @@ struct ContentCredentialsManifest: Encodable, Equatable {
                 parameters: storedPictureStyleName.map(Parameters.init(name:)))
         ]
         if let pictureStyle {
-            actions.append(
-                Action(
-                    action: Self.colorAdjustmentsAction, digitalSourceType: nil,
-                    description: Self.pictureStyleDescription,
-                    parameters: pictureStyle.name.map(Parameters.init(name:))))
+            actions.append(Self.adjustment(pictureStyle))
         }
         self.assertions = [Assertion(label: Self.actionsLabel, data: Actions(actions: actions))]
+    }
+
+    /// The action of a picture style applied to a copy or a recording.
+    ///
+    /// - Parameter style: The style.
+    /// - Returns: The color adjustment, with the style's name only when it is given.
+    private static func adjustment(_ style: AppliedPictureStyle) -> Action {
+        Action(
+            action: colorAdjustmentsAction, digitalSourceType: nil, description: pictureStyleDescription,
+            parameters: style.name.map(Parameters.init(name:)))
     }
 
     /// The description of a picture style's color adjustment (plan decision PS9). Like the
@@ -251,14 +257,18 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     ///   - plan: What was recorded.
     ///   - generator: The app's name and version.
     ///   - instanceID: A UUID made for this file alone.
-    init(recording plan: VideoPlan, generator: ClaimGenerator, instanceID: UUID) {
+    ///   - pictureStyle: The picture style applied to the recording, or `nil` for none (the default).
+    init(
+        recording plan: VideoPlan, generator: ClaimGenerator, instanceID: UUID, pictureStyle: AppliedPictureStyle? = nil
+    ) {
         format = Self.recordingMediaType
         self.instanceID = "xmp:iid:\(instanceID.uuidString.lowercased())"
         claimGeneratorInfo = [GeneratorInfo(name: generator.name, version: generator.version)]
         let created = Action(
             action: Self.createdAction, digitalSourceType: DigitalSourceType(plan.format).uri,
             description: Self.description(of: plan, by: generator.name))
-        assertions = [Assertion(label: Self.actionsLabel, data: Actions(actions: [created]))]
+        let actions = [created] + (pictureStyle.map { [Self.adjustment($0)] } ?? [])
+        assertions = [Assertion(label: Self.actionsLabel, data: Actions(actions: actions))]
     }
 
     /// The description of a recording: its format, what the device's camera did to the picture in

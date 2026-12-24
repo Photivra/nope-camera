@@ -186,6 +186,11 @@ public struct SavedRecording: Equatable, Sendable {
     /// room, so every frame was saved and its beginning plays slower than its end. An interface
     /// says so.
     public let isUnevenlySpaced: Bool
+    /// Whether it has the picture style the person chose. An interface says when it was to have one
+    /// and doesn't (``RecordingStyle/isMissing``).
+    public let style: RecordingStyle
+    /// What became of the unmodified recording of Also Save Unmodified (decision V11).
+    public let unmodified: UnmodifiedRecording
     /// Its first frame and what's in the file, or `nil`: from a saver that reads neither, and in
     /// ``VideoModel/state``, which holds no picture (``CameraModel/sessionPhotos`` does).
     public private(set) var contents: RecordingContents?
@@ -201,11 +206,15 @@ public struct SavedRecording: Equatable, Sendable {
     ///   - isMissingTimecode: Whether the timecode couldn't be added. Defaults to `false`.
     ///   - isUnevenlySpaced: Whether a time-lapse couldn't be made evenly spaced. Defaults to
     ///     `false`.
+    ///   - style: Whether it has a picture style. Defaults to ``RecordingStyle/off``.
+    ///   - unmodified: What became of the unmodified recording. Defaults to
+    ///     ``UnmodifiedRecording/off``.
     ///   - place: Where it was saved. Defaults to Photos.
     ///   - contents: Its first frame and what's in the file. Defaults to `nil`.
     public init(
         duration: Double, byteCount: Int64, plan: VideoPlan, end: RecordingEnd, signature: RecordingSignature,
-        isMissingTimecode: Bool = false, isUnevenlySpaced: Bool = false, place: SavedRecordingPlace = .photos,
+        isMissingTimecode: Bool = false, isUnevenlySpaced: Bool = false, style: RecordingStyle = .off,
+        unmodified: UnmodifiedRecording = .off, place: SavedRecordingPlace = .photos,
         contents: RecordingContents? = nil
     ) {
         self.duration = RecordingLength.limited(duration)
@@ -216,6 +225,8 @@ public struct SavedRecording: Equatable, Sendable {
         self.isMissingTimecode = isMissingTimecode
         self.place = place
         self.isUnevenlySpaced = isUnevenlySpaced
+        self.style = style
+        self.unmodified = unmodified
         self.contents = contents
     }
 
@@ -257,6 +268,44 @@ public enum RecordingSignature: Equatable, Sendable, CaseIterable {
         case .failed, .noRoom: true
         }
     }
+}
+
+/// Whether a recording has the picture style the person chose (decisions V10 and V11).
+///
+/// Stability: stable since 1.3.
+public enum RecordingStyle: Equatable, Sendable {
+    /// None was chosen, or the format takes none (``VideoFormat/takesPictureStyles``).
+    case off
+    /// Applied. The name is for the screen only: it is in the file's signature only while the
+    /// person's switch allows it (``MetadataSettings/namesPictureStyle``).
+    case applied(name: String)
+    /// It couldn't be applied: the recording was saved unmodified, and the interface says so
+    /// (AGENTS.md, "Honesty").
+    case failed
+    /// There was no room for the styled copy: the recording was saved unmodified, and the interface
+    /// says so and that freeing up space helps.
+    case noRoom
+
+    /// Whether a style was chosen and the recording doesn't have it, which an interface always states.
+    public var isMissing: Bool {
+        switch self {
+        case .off, .applied: false
+        case .failed, .noRoom: true
+        }
+    }
+}
+
+/// What became of the unmodified recording that Also Save Unmodified keeps beside the styled one, as
+/// a second file (decision V11).
+///
+/// Stability: stable since 1.3.
+public enum UnmodifiedRecording: Equatable, Sendable {
+    /// There is no second file: the setting is off, or the recording itself is the unmodified one.
+    case off
+    /// Saved, in the same place as the styled one, signed or not.
+    case saved(RecordingSignature)
+    /// It couldn't be saved; the styled one is. The interface says so.
+    case failed
 }
 
 /// Where a recording is, from the press of the button to the saved file.
@@ -392,7 +441,7 @@ public protocol VideoCaptureBackend: CaptureBackend {
     func stopRecording() async
 }
 
-/// Checks, signs and saves a finished recording.
+/// Checks, styles, signs and saves a finished recording.
 ///
 /// Stability: stable since 1.3.
 public protocol RecordingSaving: Sendable {
@@ -402,7 +451,9 @@ public protocol RecordingSaving: Sendable {
     ///   - movie: The recording.
     ///   - plan: What was recorded.
     ///   - end: Why it ended.
-    ///   - settings: The person's signing and naming choices when the recording started.
+    ///   - settings: The person's signing and naming choices when the recording started, with the
+    ///     picture style it takes (``SaveSettings/pictureStyle``, `nil` for none) and Video's own
+    ///     Also Save Unmodified (``SaveSettings/alsoSaveUnmodified``).
     ///   - details: What the file may say about the recording: nothing else is saved.
     ///   - destination: Where to keep it. A recording on a drive stays there.
     ///   - progress: Called when the step changes; it starts as ``RecordingSaveStep/saving``.

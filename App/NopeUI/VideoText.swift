@@ -106,6 +106,11 @@ enum VideoText {
         String(localized: "Signing video…", bundle: .module, comment: "Shown on the camera with a progress bar after a recording stopped, while the video gets its Content Credentials signature, before it is added to Photos (issue #22, string VT72).")
     }
 
+    /// "Applying LUT…", over a bar with the part done.
+    static var styling: String {
+        String(localized: "Applying LUT…", bundle: .module, comment: "Shown on the camera with a progress bar after a recording stopped, while the LUT, the person's own color look, is applied to every frame of the video, before it is signed and saved (issue #362). LUT is a term; don't translate it.")
+    }
+
     /// Announced when a recording starts (string VT5).
     static var started: String {
         String(localized: "Recording started.", bundle: .module, comment: "Announced by VoiceOver when a video recording has started (issue #22, string VT5).")
@@ -232,15 +237,16 @@ enum VideoText {
     ///   - plan: What the camera is configured to record.
     ///   - place: Where the recording goes.
     ///   - isRecording: Whether it is being recorded.
+    ///   - style: The name of the LUT the recording gets, or `nil` to show none.
     ///   - guide: The frame guide drawn on the picture.
     ///   - secondsLeft: About how long a recording can go on, or `nil` to leave it out.
     /// - Returns: The line.
     static func formatLine(
         _ plan: VideoPlan, place: RecordingPlace = .device, isRecording: Bool = false,
-        guide: VideoSettings.FrameGuide = .off, secondsLeft: Double? = nil
+        style: String? = nil, guide: VideoSettings.FrameGuide = .off, secondsLeft: Double? = nil
     ) -> String {
         let before = [ExternalDriveText.indicator(for: place, isRecording: isRecording)].compactMap { $0 }
-        let after = [FrameGuideText.lineValue(guide), secondsLeft.map { timeLeft($0) }].compactMap { $0 }
+        let after = [style, FrameGuideText.lineValue(guide), secondsLeft.map { timeLeft($0) }].compactMap { $0 }
         return (before + formatValues(plan) + after).joined(separator: " · ")
     }
 
@@ -369,6 +375,35 @@ enum VideoText {
         }
     }
 
+    /// Why a saved video doesn't have the LUT the person chose, or `nil` when it has it or none was
+    /// chosen.
+    ///
+    /// - Parameter style: What became of the LUT.
+    /// - Returns: Whole sentences.
+    static func notStyled(_ style: RecordingStyle) -> String? {
+        switch style {
+        case .off, .applied: nil
+        case .failed: String(localized: "The video was saved without the LUT, because it couldn't be applied. Keep the camera open until the next video is saved.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without the LUT the person chose, for example because they left the app while it was applied (issue #362). A LUT is the person's own .cube color look. Honesty wording: never imply the video has the LUT. Draft wording for the Honesty review.")
+        case .noRoom: String(localized: "The video was saved without the LUT: there was no room for the copy with it. Free up space for the next one.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without the LUT the person chose, because the storage had no room (issue #362). A LUT is the person's own .cube color look. Honesty wording: never imply the video has the LUT. Draft wording for the Honesty review.")
+        }
+    }
+
+    /// That the unmodified video beside the one with the LUT isn't signed although that one is, or
+    /// `nil`: when neither is, ``notSigned(_:)`` says it for both.
+    ///
+    /// - Parameter recording: The recording.
+    /// - Returns: One sentence.
+    static func unmodifiedNotSigned(_ recording: SavedRecording) -> String? {
+        guard case .saved(let signature) = recording.unmodified, signature.isMissing, !recording.signature.isMissing
+        else { return nil }
+        return String(localized: "The unmodified video isn't signed.", table: "Honesty", bundle: .module, comment: "Shown after two videos were saved, one with the person's LUT and one without, and the one without couldn't be signed although signing is on (issue #362). Honesty wording: never imply it is signed. Draft wording for the Honesty review.")
+    }
+
+    /// That the video with the LUT is saved and the unmodified one isn't.
+    static var unmodifiedNotSaved: String {
+        String(localized: "The video with the LUT is saved. The unmodified video couldn't be saved.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved with the person's LUT while Also Save Unmodified is on, and the second video, without the LUT, couldn't be saved (issue #362). Draft wording for the Honesty review.")
+    }
+
     /// Why a video was saved unsigned although signing is on, and what to do where something helps
     /// (string VT26, V40).
     ///
@@ -462,28 +497,35 @@ struct RecordingNotice: Equatable {
             title = VideoText.title(for: error, hasStarted: end != nil)
             sentence = VideoText.sentence(for: error, hasStarted: end != nil)
         case .saved(let recording):
-            let unsigned = VideoText.notSigned(recording.signature)
             let end = VideoText.sentence(for: recording.end, savedTo: recording.place)
-            let unnamed = ExternalDriveText.otherName(recording.place)
-            guard
-                end != nil || unsigned != nil || recording.isMissingTimecode || recording.isUnevenlySpaced || unnamed != nil
-            else { return nil }
+            // Each with the title it has alone, the most important first.
+            var problems: [(title: String, sentence: String)] = []
+            if let unsigned = VideoText.notSigned(recording.signature) ?? VideoText.unmodifiedNotSigned(recording) {
+                problems.append((
+                    String(localized: "Video Saved, Not Signed", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved without the Content Credentials signature the person asked for (issue #22, string VT26). Honesty wording: never imply the video is signed. Approved by the maintainer, 2026-12-23."), unsigned))
+            }
+            if let sentence = VideoText.notStyled(recording.style) {
+                problems.append((String(localized: "Video Saved Without the LUT", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved without the LUT the person chose (issue #362). A sentence under it says why. Draft wording for the Honesty review."), sentence))
+            }
+            if recording.unmodified == .failed {
+                problems.append((String(localized: "Unmodified Video Not Saved", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when the video with the LUT was saved but the unmodified one of Also Save Unmodified was not (issue #362). A sentence under it says so. Draft wording for the Honesty review."), VideoText.unmodifiedNotSaved))
+            }
+            if recording.isUnevenlySpaced {
+                problems.append((
+                    String(localized: "Time-lapse Saved Unevenly Spaced", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a time-lapse with the Automatic interval was saved with all its frames, not evenly spaced (issue #22). A sentence under it says why. Approved by the maintainer, 2026-12-23."), VideoText.unevenTimeLapse))
+            }
+            if recording.isMissingTimecode {
+                problems.append((
+                    String(localized: "Video Saved Without Timecode", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved but its timecode couldn't be added (issue #22). A sentence under it says so. Approved by the maintainer, 2026-12-23."), VideoText.noTimecode))
+            }
+            if let sentence = ExternalDriveText.otherName(recording.place) {
+                problems.append((ExternalDriveText.otherNameTitle, sentence))
+            }
+            guard let title = end == nil ? problems.first?.title : VideoText.stoppedTitle else { return nil }
             severity = .warning
-            title =
-                end == nil && unsigned == nil && recording.isUnevenlySpaced
-                ? String(localized: "Time-lapse Saved Unevenly Spaced", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a time-lapse with the Automatic interval was saved with all its frames, not evenly spaced (issue #22). A sentence under it says why. Approved by the maintainer, 2026-12-23.")
-                : end == nil && unsigned == nil && !recording.isMissingTimecode
-                ? ExternalDriveText.otherNameTitle
-                : end == nil && unsigned == nil
-                ? String(localized: "Video Saved Without Timecode", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved but its timecode couldn't be added (issue #22). A sentence under it says so. Approved by the maintainer, 2026-12-23.")
-                : end == nil
-                ? String(localized: "Video Saved, Not Signed", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved without the Content Credentials signature the person asked for (issue #22, string VT26). Honesty wording: never imply the video is signed. Approved by the maintainer, 2026-12-23.")
-                : VideoText.stoppedTitle
+            self.title = title
             // Whole sentences, each complete on its own.
-            sentence = [
-                end, unsigned, recording.isUnevenlySpaced ? VideoText.unevenTimeLapse : nil,
-                recording.isMissingTimecode ? VideoText.noTimecode : nil, unnamed,
-            ].compactMap(\.self).joined(separator: " ")
+            sentence = ([end].compactMap(\.self) + problems.map(\.sentence)).joined(separator: " ")
         case .idle, .starting, .recording, .stopping, .saving:
             return nil
         }

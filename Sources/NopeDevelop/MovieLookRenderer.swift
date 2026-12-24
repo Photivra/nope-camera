@@ -1,0 +1,53 @@
+import CoreGraphics
+import CoreImage
+import NopeCore
+
+/// Draws a video's frames through an app's `CopyLook`, with the filters photos' copies go through, so
+/// a picture style looks the same in both (group VP of docs/plans/1.3.0.md).
+///
+/// Stability: stable since 1.3.
+///
+/// ```swift
+/// let rewriter = SystemMovieRewriter(brand: .app) { look in
+///     let renderer = MovieLookRenderer(look: look)
+///     return { try renderer.render($0, into: $1) }
+/// }
+/// ```
+///
+/// `@unchecked Sendable`: `CIContext` is safe to use from several threads (Core Image Programming
+/// Guide), and nothing else changes after it is made.
+public final class MovieLookRenderer: @unchecked Sendable {
+    /// Why a frame couldn't be drawn.
+    enum Failure: Error {
+        /// Core Image or the GPU refused it, for example because the app is in the background.
+        case notDrawn
+    }
+
+    /// The look.
+    private let look: CopyLook
+    /// Draws the frames, all with the same context: making one is slow.
+    private let context = CIContext(options: [.cacheIntermediates: false])
+
+    /// Creates a renderer.
+    ///
+    /// - Parameter look: The look.
+    public init(look: CopyLook) {
+        self.look = look
+    }
+
+    /// Draws a frame through the look, and returns once it is drawn.
+    ///
+    /// - Parameters:
+    ///   - frame: The frame. Its color is read from its attachments.
+    ///   - target: Where to draw, of the same size and with the same color attachments.
+    /// - Throws: An error when the frame couldn't be drawn; `target` is then not to be used.
+    public func render(_ frame: CVPixelBuffer, into target: CVPixelBuffer) throws {
+        let image = CIImage(cvPixelBuffer: frame)
+        let destination = CIRenderDestination(pixelBuffer: target)
+        // The frame's own color, else Rec. 709, which video without one is taken for.
+        destination.colorSpace = image.colorSpace ?? CGColorSpace(name: CGColorSpace.itur_709)
+        let task = try context.startTask(toRender: CopyLookFilter.applying(look, to: image), to: destination)
+        // Waiting is what tells of a refusal: the frame must not be encoded undrawn.
+        guard try task.waitUntilCompleted().pixelsProcessed > 0 else { throw Failure.notDrawn }
+    }
+}

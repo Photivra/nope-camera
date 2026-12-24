@@ -18,14 +18,17 @@ extension ContentCredentialsSigner: RecordingSigning {
     ///   - destination: Where the copy goes. Nothing may be there yet, and what is there after an
     ///     error isn't a signed file.
     ///   - plan: What was recorded, which the manifest states.
+    ///   - pictureStyle: The picture style applied to the recording, which the manifest states, or `nil`.
     ///   - progress: Called with the part done, from 0 to 1, at most once per percent.
     /// - Throws: `RecordingSigningError.storageFull` when the copy doesn't fit, otherwise
     ///   `RecordingSigningError.signingFailed`.
     public func sign(
-        _ movie: URL, to destination: URL, plan: VideoPlan, progress: @escaping @Sendable (Double) -> Void
+        _ movie: URL, to destination: URL, plan: VideoPlan, pictureStyle: AppliedPictureStyle?,
+        progress: @escaping @Sendable (Double) -> Void
     ) async throws(RecordingSigningError) {
         do {
-            let manifest = ContentCredentialsManifest(recording: plan, generator: generator, instanceID: UUID())
+            let manifest = ContentCredentialsManifest(
+                recording: plan, generator: generator, instanceID: UUID(), pictureStyle: pictureStyle)
             try Self.embed(
                 movie, to: destination, manifest: manifest, key: keyProvider.makeKey(), certificateName: certificateName,
                 progress: progress)
