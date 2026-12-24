@@ -734,12 +734,18 @@ enum NopeColor {
         #if os(watchOS)
         systemGroupedRow
         #else
-        Color(uiColor: UIColor { traits in
-            let isDarkSheet = traits.userInterfaceStyle == .dark && traits.userInterfaceLevel == .elevated
-            return (isDarkSheet ? UIColor.systemGray4 : .systemGray5).resolvedColor(with: traits)
-        })
+        Color(uiColor: swipedRowGray)
         #endif
     }
+
+    #if !os(watchOS)
+    /// ``systemSwipedRow``'s color, made once: two dynamic colors made separately never compare
+    /// equal.
+    private static let swipedRowGray = UIColor { traits in
+        let isDarkSheet = traits.userInterfaceStyle == .dark && traits.userInterfaceLevel == .elevated
+        return (isDarkSheet ? UIColor.systemGray4 : .systemGray5).resolvedColor(with: traits)
+    }
+    #endif
 
     /// Black (`#000000`): night mode's background, behind and inside the Night Mode search field
     /// (docs/design/night-search-field.md), which stays black under the red multiply. Not in
