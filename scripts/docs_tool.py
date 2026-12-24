@@ -12,6 +12,7 @@ Usage: docs_tool.py [--sources <folder>] <repository-root> <symbol-graph-dir> <o
   `@_spi(NopeInternals)`, says "(SPI, not promised)" after it (docs/PACKAGE.md). Each type lists
   the protocols it conforms to. `scripts/check-package-api.sh` reads the stable tier from here.
 """
+import functools
 import glob
 import json
 import os
@@ -26,8 +27,12 @@ sources = os.path.realpath(os.path.join(root, source_folder)) + os.sep
 undocumented = []
 
 
+@functools.cache
 def local_path(uri):
-    """Returns the repository-relative path of a file:// URI inside the source folder, or None."""
+    """Returns the repository-relative path of a file:// URI inside the source folder, or None.
+
+    Cached: a graph names few files but many symbols, and resolving a path asks the disk each time.
+    """
     path = os.path.realpath(uri.removeprefix("file://"))
     return os.path.relpath(path, os.path.realpath(root)) if path.startswith(sources) else None
 

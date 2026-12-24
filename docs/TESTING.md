@@ -1139,6 +1139,9 @@ must pass before the app is submitted to the App Store.
   before any sheet opened: the Simulator took two seconds to change to dark, the fault described
   under the appearance tests. It passed alone after the Simulator was started again, with no change
   to the code. A pass on a second try counts as a failure, and the maintainer accepted this one.
+  The Simulator had not been started again before the run, so `testBarButtonsLightAndDark`, which
+  doesn't check that the app is dark, probably passed there in light only; it is no proof of the
+  dark look on iOS 26.5.
 
 After that only one UI test and documentation changed. The pull request needs a one-time exception
 to the `main` ruleset, made and removed by the maintainer, as for #294 and #308. No `ui-tests

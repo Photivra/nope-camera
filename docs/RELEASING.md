@@ -248,7 +248,8 @@ workflow sets the build number by itself, so with it step 3 is only a check that
    fails when any of those binaries holds a path in `/Users/` or in your home folder (issue
    #311), and when a bundle's or framework's `PrivacyInfo.xcprivacy` misses a required-reason
    API category its binary uses, declares one it doesn't use, or gives a reason that isn't on
-   Apple's list for the category (issue #314; `docs/SECURITY_AUDIT.md`, check 6). App Store
+   Apple's list for the category (issue #314; `docs/SECURITY_AUDIT.md`, check 6). It also fails
+   when a resource bundle names an executable, which App Store Connect refuses (error 90535). App Store
    Connect refuses an export when a framework's `MinimumOSVersion` differs from the app's: the
    1.0.0 archive's `C2PAC.framework` said 15.0 and the app 26.0, and the value was set by hand
    in that archive. Never edit an archive by hand to pass this check; rebuild the library

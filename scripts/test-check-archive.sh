@@ -117,6 +117,22 @@ plist "$a/Products/Applications/nope.app/Frameworks/C2PAC.framework" 15.0 C2PAC
 expect fail "a framework at 15.0 in an app at 26.0 (the 1.0.0 archive)" "$a"
 grep -q "MinimumOSVersion 15.0, but nope.app has 26.0" "$work/out" || { echo "FAIL the message names both versions"; failures=$((failures + 1)); }
 
+# A resource bundle names no executable (App Store Connect's error 90535 on 1.2.0's first upload).
+a=$(new_archive resource-bundle)
+plist "$a/Products/Applications/nope.app/NopeUIResources.bundle" 26.0
+plist "$a/Products/Applications/nope.app/Extensions/NopeCaptureExtension.appex/NopeUIResources.bundle" 26.0
+mkdir -p "$a/Products/Applications/nope.app/NoPlist.bundle"
+expect pass "resource bundles without an executable's name, one without an Info.plist" "$a"
+grep -q "2 resource bundle(s) name no executable" "$work/out" || { echo "FAIL the message counts the resource bundles"; failures=$((failures + 1)); }
+plist "$a/Products/Applications/nope.app/Extensions/NopeCaptureExtension.appex/NopeUIResources.bundle" 26.0 NopeUIResources
+expect fail "a resource bundle in an extension that names an executable" "$a"
+grep -q "NopeCaptureExtension.appex/NopeUIResources.bundle: names a CFBundleExecutable ('NopeUIResources')" "$work/out" \
+  || { echo "FAIL the message names the bundle"; failures=$((failures + 1)); }
+a=$(new_archive resource-bundle-unreadable)
+mkdir -p "$a/Products/Applications/nope.app/NopeUIResources.bundle"
+echo "not a plist" >"$a/Products/Applications/nope.app/NopeUIResources.bundle/Info.plist"
+expect fail "a resource bundle whose Info.plist can't be read" "$a"
+
 a=$(new_archive no-minimum)
 plist "$a/Products/Applications/nope.app/Frameworks/C2PAC.framework" - C2PAC
 expect fail "a framework without MinimumOSVersion" "$a"

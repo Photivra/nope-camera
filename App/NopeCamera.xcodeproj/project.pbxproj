@@ -1288,6 +1288,7 @@
 		E10000000000000000000D05 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				EXECUTABLE_NAME = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(NOPE_BUNDLE_IDENTIFIER).ui.resources";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1299,6 +1300,7 @@
 		E10000000000000000000D06 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				EXECUTABLE_NAME = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(NOPE_BUNDLE_IDENTIFIER).ui.resources";
 				PRODUCT_NAME = "$(TARGET_NAME)";
