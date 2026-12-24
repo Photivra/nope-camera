@@ -772,12 +772,15 @@ final class NopeAppUITests: XCTestCase {
     ///   checks another test makes in another appearance: light and dark change colors, not
     ///   layout or text (issue #331, docs/plans/notes-1.2/ui-sweeps.md, S2). Where the contrast
     ///   check is off (after a scroll, or `checksContrast` false) nothing is audited.
+    /// - Parameter beforeAnotherRound: Brings the screen back to where the first round saw it, before
+    ///   each later round: the audit changes the text size, which moves a scrolled list, and a finding
+    ///   counts only when it is reported again. Nothing by default.
     @MainActor
     func audit(
         _ app: XCUIApplication, afterScrolling: Bool = false, checksDynamicType: Bool = true,
         checksContrast: Bool = true, checksOnlyContrast: Bool = false, measuredTexts: [String] = [],
-        alsoIgnoring: @escaping (XCUIAccessibilityAuditIssue) -> Bool = { _ in false }, file: StaticString = #filePath,
-        line: UInt = #line
+        alsoIgnoring: @escaping (XCUIAccessibilityAuditIssue) -> Bool = { _ in false },
+        beforeAnotherRound: () -> Void = {}, file: StaticString = #filePath, line: UInt = #line
     ) throws {
         if checksOnlyContrast && (afterScrolling || !checksContrast) { return }
         settle()
@@ -831,6 +834,7 @@ final class NopeAppUITests: XCTestCase {
         var round = 2
         while !remaining.isEmpty && round <= 3 {
             let earlier = remaining.map { (issue: $0, label: $0.currentElement?.label) }
+            beforeAnotherRound()
             settle()
             let again = try judged(reportedIssues(app, types), in: app, round: round, ignored: ignored)
             remaining = again.filter { later in

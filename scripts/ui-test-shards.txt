@@ -885,6 +885,8 @@
 3 7 NopeAppUITests/testVideoRecordsAndReturnsToPhoto 120e 120e
 4 6 NopeAppUITests/testVideoRecordsToADrive 120e 120e
 9 3 NopeAppUITests/testVideoSettingsAtTheLargestTextSize 162e 162e
+9 6 NopeAppUITests/testVideoDetailsAtTheLargestTextSize 1104e 1104e
+2 7 NopeAppUITests/testVideoDetailsTextsGrowAtEveryTextSize 480e 480e
 5 5 NopeAppUITests/testVideoSettingsPagesPassAccessibilityAudits 200e 200e
 8 3 NopeAppUITests/testVideoSettingsPagesAtTheLargestTextSize 200e 200e
 7 2 NopeAppUITests/testVideoInNightModeAndRightToLeft 160e 160e

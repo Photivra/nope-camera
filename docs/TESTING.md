@@ -3085,6 +3085,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | What's in This Video | the top | default | left to right | dark | both | all | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
 | What's in This Video | scrolled to Every Tag | default | left to right | dark | both | all | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
 | What's in This Video | Every Tag | default | left to right | dark | both | all | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
+| What's in This Video | from the top to the end, a part at a time, every text in view whole | largest | left to right | dark | iPhone | all | `NopeAppUITests/testVideoDetailsAtTheLargestTextSize` |
+| What's in This Video | from the top to the end, a part at a time, every text in view whole | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testVideoDetailsAtTheLargestTextSize` |
 | Presets | opened from Q | default | left to right | Night Mode | both | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsFromTheTrayInNightMode` |
 | Presets | opened from Q | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testPresetsAtTheLargestTextSize` |
 | Presets | opened from Q | largest | left to right | light | iPhone | all | `NopeAppUITests/testPresetsAtTheLargestTextSize` |
@@ -4914,6 +4916,35 @@ at the default size, in `testVideoRecordsAndReturnsToPhoto`, on two conditions, 
 With the Frame Rate and Timecode rows in view, the first audit at the largest size reported
 "Dynamic Type font sizes are unsupported" with no element; the second didn't, so the test passes
 under the rule above. If either test fails, the exception is withdrawn.
+
+#### The text size in What's in This Video
+
+At the largest text size the audit reported "Dynamic Type font sizes are unsupported" in What's in
+This Video at 3 of 51 positions measured, from the sheet's top to its end, and named no element
+(iPhone 18 Pro Simulator, iOS 27.2, Xcode 27.3, 2026-12-24). All three were where the summary's
+Length and signing rows are scrolled partly away. The findings fit four texts there: Length, its
+value, Not signed and Signing is off in Settings. The cause isn't known.
+
+`testVideoDetailsAtTheLargestTextSize` audits the whole sheet with every check on and doesn't stop at
+that part of the scroll. It keeps every text the sheet's list loads, and fails unless each was in
+view whole in an audited position; a text taller than the sheet's visible part must have been in
+view part by part, with nothing left out. The four texts are audited at the sheet's top, where the
+audit reports nothing. On that Simulator it saw 50 texts in 12 positions, one of them taller than
+the sheet.
+
+`testVideoDetailsTextsGrowAtEveryTextSize` measures the four texts, and the two signing texts again
+under Content Credentials, at each of the nine text sizes: each is larger than at the size before,
+and inside the window. Their width and height in points, from the default size (Large) to
+AccessibilityXXXL:
+
+| Text | L | XL | XXL | XXXL | AX M | AX L | AX XL | AX XXL | AX XXXL |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Length | 53 × 20.3 | 59 × 23 | 64 × 25.3 | 69.7 × 27.7 | 84.7 × 33.7 | 99.3 × 39.7 | 120 × 48 | 140.3 × 56.3 | 157.7 × 63.3 |
+| its value, 0:03 | 35.7 × 20.3 | 39.7 × 23 | 43.3 × 25.3 | 47.3 × 27.7 | 58.3 × 33.7 | 68.3 × 39.7 | 82.3 × 48 | 96.3 × 56.3 | 108.3 × 63.3 |
+| Not signed, in the summary | 83 × 20.3 | 92 × 23 | 99.7 × 25.3 | 108 × 27.7 | 131.3 × 33.7 | 154 × 39.7 | 186 × 48 | 217.3 × 56.3 | 151 × 125.3 |
+| Signing is off in Settings, in the summary | 166 × 18 | 183.7 × 20.3 | 203.7 × 23 | 219.7 × 25.3 | 258 × 30 | 173.7 × 72 | 206.7 × 86 | 240 × 100.3 | 211.7 × 174.7 |
+| Not signed, under Content Credentials | 83 × 20.3 | 92 × 23 | 99.7 × 25.3 | 108 × 27.7 | 131.3 × 33.7 | 154 × 39.7 | 186 × 48 | 217.3 × 56.3 | 244.3 × 63.3 |
+| Signing is off in Settings, under Content Credentials | 147 × 15.7 | 166 × 18 | 183.7 × 20.3 | 203.7 × 23 | 238 × 27.7 | 279 × 32.3 | 190 × 79.7 | 217.7 × 91.7 | 251.3 × 104.7 |
 
 #### Help pages in the iPad sheet
 

@@ -224,6 +224,285 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Video"].appears(timeout: 10))
     }
 
+    /// Records a short simulated video and opens What's in This Video from the viewer.
+    ///
+    /// - Parameter extraArguments: More launch arguments, such as a text size.
+    /// - Returns: The app, with the sheet open at its top.
+    @MainActor
+    private func launchOnVideoDetails(extraArguments: [String]) -> XCUIApplication {
+        let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"] + extraArguments)
+        let mode = app.buttons["cameraModeButton"]
+        XCTAssertTrue(mode.appears(timeout: 20))
+        // At the accessibility sizes the camera's controls are a list that scrolls.
+        for _ in 0..<12 where !mode.isHittable { app.swipeUp() }
+        mode.tap()
+        let record = app.buttons["Record"]
+        XCTAssertTrue(record.appears(timeout: 10))
+        record.tap()
+        let stop = app.buttons["Stop Recording"]
+        XCTAssertTrue(stop.appears(timeout: 5))
+        stop.tap()
+        let lastPhoto = app.buttons["Last Photo"]
+        XCTAssertTrue(lastPhoto.appears(timeout: 15))
+        XCTAssertTrue(record.appears(timeout: 10))
+        settle()
+        lastPhoto.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["ViewerPhoto"].appears(timeout: 10), "the viewer didn't open")
+        settle()
+        let details = app.buttons["Video Details"]
+        for _ in 0..<12 where !details.isHittable { app.swipeUp() }
+        details.tap()
+        XCTAssertTrue(app.navigationBars["What's in This Video"].appears(timeout: 10))
+        settle()
+        return app
+    }
+
+    /// A text of What's in This Video, placed in the whole sheet: where its top is below the first
+    /// position's, so two rows that say the same are told apart, and which parts of it have been in
+    /// view in an audited position.
+    private struct SheetText {
+        /// What it says.
+        let label: String
+
+        /// Its top, in points from the window's top with the sheet at its top.
+        let top: CGFloat
+
+        /// Its height in points.
+        let height: CGFloat
+
+        /// The parts in view so far, from its top.
+        var seen: [ClosedRange<CGFloat>] = []
+
+        /// Whether it was in view whole, at once or, for a text taller than the sheet's visible
+        /// part, a part at a time with nothing left out.
+        ///
+        /// - Parameter visibleHeight: The height of the visible part.
+        func wasSeen(visibleHeight: CGFloat) -> Bool {
+            if height <= visibleHeight { return seen.contains { $0.lowerBound <= 1 && $0.upperBound >= height - 1 } }
+            var reached: CGFloat = 1
+            for part in seen.sorted(by: { $0.lowerBound < $1.lowerBound }) where part.lowerBound <= reached {
+                reached = max(reached, part.upperBound)
+            }
+            return reached >= height - 1
+        }
+    }
+
+    /// The texts in What's in This Video's list now, with their frames, read in one snapshot.
+    ///
+    /// - Parameter list: The sheet's list.
+    /// - Returns: Every text the list has loaded, on screen or not.
+    @MainActor
+    private func sheetTexts(_ list: XCUIElement) throws -> [(label: String, frame: CGRect)] {
+        func texts(_ element: any XCUIElementSnapshot) -> [(label: String, frame: CGRect)] {
+            let inside = element.children.flatMap(texts)
+            guard inside.isEmpty, element.elementType == .staticText, !element.frame.isEmpty else { return inside }
+            return [(element.label, element.frame)]
+        }
+        return try texts(list.snapshot())
+    }
+
+    /// What's in This Video at the largest text size, audited from its top to its end, a part of the
+    /// sheet at a time. The test keeps every text the list loads, and fails unless each was in view
+    /// whole in an audited position; a text taller than the sheet must have been in view part by part.
+    ///
+    /// Where it stops: at the top, then just far enough down for the next text, then with the next
+    /// text not yet seen under the bar. It doesn't stop with the summary's Length and signing rows
+    /// scrolled partly away. There the audit reports "Dynamic Type font sizes are unsupported" and
+    /// names no element: at 3 of 51 positions measured, all in that part. The cause isn't known. The
+    /// four texts it fits are audited at the top, where nothing is reported, and measured at every
+    /// text size in ``testVideoDetailsTextsGrowAtEveryTextSize()`` (docs/TESTING.md, "The text size in
+    /// What's in This Video").
+    ///
+    /// The audit changes the text size and back, and the list then stands higher up than before, so
+    /// each position is reached from the top of the sheet opened again, before every round.
+    @MainActor
+    func testVideoDetailsAtTheLargestTextSize() throws {
+        let app = launchOnVideoDetails(extraArguments: Self.largestTextSize)
+        let summary = app.collectionViews.containing(.any, identifier: "VideoDetails.summary").firstMatch
+        XCTAssertTrue(summary.appears(timeout: 5))
+        // The list by its place among the lists, since the summary that names it scrolls away.
+        let index = app.collectionViews.allElementsBoundByIndex.firstIndex { $0.frame == summary.frame }
+        let list = app.collectionViews.element(boundBy: try XCTUnwrap(index, "the sheet's list"))
+        let visible = visibleSettingsFrame(list.frame, in: app)
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+
+        var known: [SheetText] = []
+        var onScreen: [(label: String, frame: CGRect)] = []
+        // How far the list is scrolled from its top, from the texts two readings share.
+        var offset: CGFloat = 0
+        func read() throws {
+            let now = try sheetTexts(list)
+            func once(_ texts: [(label: String, frame: CGRect)], _ label: String) -> CGRect? {
+                let same = texts.filter { $0.label == label }
+                return same.count == 1 ? same[0].frame : nil
+            }
+            if !onScreen.isEmpty {
+                let moves = now.compactMap { text in
+                    once(now, text.label).flatMap { new in once(onScreen, text.label).map { $0.minY - new.minY } }
+                }
+                offset += try XCTUnwrap(moves.sorted().dropFirst(moves.count / 2).first, "no text in common with the last reading")
+            }
+            onScreen = now
+            for (label, frame) in now where !known.contains(where: { $0.label == label && abs($0.top - frame.minY - offset) < 30 }) {
+                known.append(SheetText(label: label, top: frame.minY + offset, height: frame.height))
+            }
+        }
+        // Drags the list by up to under half its height, held at the end so that it doesn't glide on.
+        func drag(_ points: CGFloat) throws {
+            let length = min(max(points, -visible.height * 0.45), visible.height * 0.45)
+            let start = CGVector(dx: visible.midX, dy: visible.midY + length / 2)
+            // The first ten points are the system's to tell a drag from a tap.
+            let end = CGVector(dx: visible.midX, dy: visible.midY - length / 2 - (length < 0 ? -10 : 10))
+            origin.withOffset(start).press(
+                forDuration: 0.05, thenDragTo: origin.withOffset(end), withVelocity: .slow, thenHoldForDuration: 0.3)
+            settle()
+            try read()
+        }
+        // Opens the sheet again and scrolls it to a place, or to its end when that comes first.
+        func place(_ target: CGFloat) throws {
+            app.buttons["Done"].firstMatch.tap()
+            let details = app.buttons["Video Details"]
+            XCTAssertTrue(details.appears(timeout: 10))
+            settle()
+            details.tap()
+            XCTAssertTrue(app.navigationBars["What's in This Video"].appears(timeout: 10))
+            settle()
+            onScreen = []
+            offset = 0
+            try read()
+            var unmoved = 0
+            while abs(target - offset) > 12 && unmoved < 2 {
+                let before = offset
+                try drag(target - offset)
+                unmoved = abs(offset - before) < 2 ? unmoved + 1 : 0
+            }
+        }
+
+        var target: CGFloat = 0
+        var position = 0
+        while true {
+            position += 1
+            guard position <= 40 else { return XCTFail("the sheet's end wasn't reached in 40 positions") }
+            try place(target)
+            for (label, frame) in onScreen {
+                let part = frame.intersection(CGRect(x: frame.minX, y: visible.minY, width: frame.width, height: visible.height))
+                guard !part.isNull, part.height > 0,
+                    let text = known.firstIndex(where: { $0.label == label && abs($0.top - frame.minY - offset) < 30 })
+                else { continue }
+                known[text].seen.append((part.minY - frame.minY)...(part.maxY - frame.minY))
+            }
+            NSLog("Video details position %d: scrolled %.0f of %.0f points", position, offset, target)
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "What's in This Video, position \(position)"
+            shot.lifetime = .keepAlways
+            add(shot)
+            let atTarget = target
+            try audit(app, beforeAnotherRound: {
+                do { try place(atTarget) } catch { XCTFail("the sheet couldn't be scrolled back: \(error)") }
+            })
+
+            // The next text down that wasn't in view whole, or the end.
+            func next() -> SheetText? {
+                known.filter { !$0.wasSeen(visibleHeight: visible.height) }.min { $0.top < $1.top }
+            }
+            if next() == nil {
+                // Every text loaded so far was seen: a drag shows whether the list goes on.
+                try place(target)
+                let before = offset
+                try drag(visible.height * 0.45)
+                if next() == nil && offset - before < 2 { break }
+            }
+            guard let text = next() else { continue }
+            let reached = text.seen.map(\.upperBound).max() ?? 0
+            let earlier = target
+            if position == 1 {
+                target = text.top + text.height + 20 - visible.maxY
+            } else if text.height > visible.height, reached > 0 {
+                // The rest of a text taller than the sheet, with a line of what was seen.
+                target = text.top + reached - 60 - visible.minY
+            } else {
+                target = text.top - 12 - visible.minY
+            }
+            guard abs(target - earlier) > 1 else { return XCTFail("\"\(text.label)\" can't be brought into view whole") }
+        }
+        let missed = known.filter { !$0.wasSeen(visibleHeight: visible.height) }.map(\.label)
+        XCTAssertEqual(missed, [], "never in view whole in an audited position")
+        XCTAssertTrue(app.descendants(matching: .any)["VideoDetails.openInPhotos"].firstMatch.isHittable, "the sheet's end wasn't reached")
+        NSLog("Video details: %d texts in view whole in %d positions, %d of them taller than the sheet's %.0f points", known.count,
+            position, known.count { $0.height > visible.height }, visible.height)
+    }
+
+    /// The two texts under Content Credentials in What's in This Video that the audit reported, once
+    /// scrolled into view, as "Dynamic Type font sizes are partially unsupported".
+    static let measuredVideoDetailsTexts = ["Not signed", "Signing is off in Settings"]
+
+    /// The four texts of the summary at the sheet's top that the audit's findings with no element fit
+    /// (``testVideoDetailsAtTheLargestTextSize()``): a name and what matches it.
+    static let measuredVideoSummaryTexts: [(name: String, predicate: String)] = [
+        ("Length", "label == 'Length'"), ("Length's value", "label MATCHES '[0-9]+:[0-9][0-9]'"),
+        ("the summary's Not signed", "label == 'Not signed'"),
+        ("the summary's Signing is off in Settings", "label == 'Signing is off in Settings'"),
+    ]
+
+    /// Each of ``measuredVideoDetailsTexts`` and ``measuredVideoSummaryTexts`` is larger at every one
+    /// of the nine text sizes than at the size before, and stays inside the window (docs/TESTING.md,
+    /// "The text size in What's in This Video").
+    @MainActor
+    func testVideoDetailsTextsGrowAtEveryTextSize() throws {
+        // Every text and size is measured, and each failure reported, not only the first.
+        continueAfterFailure = true
+        var areas: [String: [CGFloat]] = [:]
+        for category in Self.textSizeCategories {
+            let app = launchOnVideoDetails(
+                extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
+            // The summary, with the sheet at its top: the highest element with each text.
+            let top = app.collectionViews.containing(.any, identifier: "VideoDetails.summary").firstMatch
+            XCTAssertTrue(top.exists, category)
+            for (name, predicate) in Self.measuredVideoSummaryTexts {
+                let frames = top.staticTexts.matching(NSPredicate(format: predicate)).allElementsBoundByIndex.map(\.frame)
+                guard let frame = frames.min(by: { $0.minY < $1.minY }) else {
+                    XCTFail("\(name) at \(category)")
+                    continue
+                }
+                NSLog("Video details text %@: %@ %.1f x %.1f", category, name, frame.width, frame.height)
+                XCTAssertGreaterThanOrEqual(frame.minX, 0, "\(name) at \(category)")
+                XCTAssertLessThanOrEqual(frame.maxX, app.windows.firstMatch.frame.maxX, "\(name) at \(category)")
+                areas[name, default: []].append(frame.width * frame.height)
+            }
+            // Every Tag is the row under Content Credentials. The viewer behind the sheet and the
+            // summary at the top say "Not signed" too, so only the sheet's list is read, and the
+            // lowest element with the text is the one measured.
+            let everyTag = app.descendants(matching: .any)["VideoDetails.everyTag"].firstMatch
+            scrollSheet(app, to: everyTag)
+            settle()
+            let list = app.collectionViews.containing(.any, identifier: "VideoDetails.everyTag").firstMatch
+            XCTAssertTrue(list.exists, category)
+            for label in Self.measuredVideoDetailsTexts {
+                let frames = list.staticTexts.matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex.map(\.frame)
+                guard let frame = frames.max(by: { $0.minY < $1.minY }) else {
+                    XCTFail("\(label) at \(category)")
+                    continue
+                }
+                NSLog("Video details text %@: %@ %.1f x %.1f", category, label, frame.width, frame.height)
+                XCTAssertGreaterThanOrEqual(frame.minX, 0, "\(label) at \(category)")
+                XCTAssertLessThanOrEqual(frame.maxX, app.windows.firstMatch.frame.maxX, "\(label) at \(category)")
+                areas[label, default: []].append(frame.width * frame.height)
+            }
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "Content Credentials \(category)"
+            shot.lifetime = .keepAlways
+            add(shot)
+            app.terminate()
+        }
+        for label in Self.measuredVideoDetailsTexts + Self.measuredVideoSummaryTexts.map(\.name) {
+            let grown = areas[label] ?? []
+            XCTAssertEqual(grown.count, Self.textSizeCategories.count, label)
+            if let index = Self.firstSizeNotLarger(grown) {
+                XCTFail("\(label) isn't larger at \(Self.textSizeCategories[index]) than at the size before (\(grown))")
+            }
+        }
+    }
+
     /// The texts of the Video page that the audit reported at the default text size as "Dynamic Type
     /// font sizes are partially unsupported", with the row that holds each, from the top down.
     static let measuredVideoTexts: [(name: String, row: String, predicate: String)] = [
