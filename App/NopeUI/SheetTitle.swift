@@ -9,7 +9,8 @@ extension View {
     /// changed with the iPhone's width. A title centered in the bar as its principal item stays
     /// put but can't grow past the bar's text size, which the accessibility audit reports at the
     /// largest text sizes. The large title sits at the leading edge under "?" and Done on every
-    /// iPhone and grows with Dynamic Type, wrapping rather than being cut. Use it on the root of a
+    /// iPhone and grows with Dynamic Type. The system keeps it on one line and cuts what doesn't
+    /// fit, so a title wider than the sheet is the small inline one instead. Use it on the root of a
     /// sheet that has "?" and Done, in place of `navigationTitle(_:)` and
     /// `navigationBarTitleDisplayMode(.inline)`.
     ///
@@ -30,14 +31,25 @@ extension View {
     }
 }
 
-/// A sheet's title: the large title on the sheet's root, the inline title on a pushed page
-/// (issue #285).
+/// A sheet's title: the large title on the sheet's root, the inline title on a pushed page and
+/// where the large title is wider than its line, which the system would cut (issue #285).
 struct SheetTitle: ViewModifier {
     /// The title.
     let title: Text
 
     /// Whether the page is pushed inside a stack, set by the page that pushes it.
     @Environment(\.isPushedPage) private var isPushedPage
+
+    /// The large title's width on one line, in points; 0 until it is measured.
+    @State private var titleWidth: CGFloat = 0
+
+    /// The sheet's width, in points; 0 until it is measured.
+    @State private var sheetWidth: CGFloat = 0
+
+    /// Whether the large title fits between the bar's margins: 16 points on iPhone and 20 on iPad,
+    /// measured on the iOS 26.5 and 27.2 Simulators. The larger one is used, so a title that fits by
+    /// this rule is never cut.
+    private var fits: Bool { sheetWidth == 0 || titleWidth <= sheetWidth - 2 * 20 }
 
     /// Creates the modifier.
     ///
@@ -52,7 +64,20 @@ struct SheetTitle: ViewModifier {
     func body(content: Content) -> some View {
         content
             .navigationTitle(title)
-            .navigationBarTitleDisplayMode(isPushedPage ? .inline : .large)
+            .navigationBarTitleDisplayMode(isPushedPage || !fits ? .inline : .large)
+            .background { measuredTitle }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { sheetWidth = $0 }
+    }
+
+    /// The large title on one line, never seen or read, only measured.
+    private var measuredTitle: some View {
+        title
+            .font(.largeTitle.bold())
+            .lineLimit(1)
+            .fixedSize()
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { titleWidth = $0 }
+            .hidden()
+            .accessibilityHidden(true)
     }
 }
 

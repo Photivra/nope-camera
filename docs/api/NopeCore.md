@@ -16714,8 +16714,8 @@ public, declared in `Sources/NopeCore/DeviceControls.swift`
 let exposes: Bool
 ```
 
-Whether auto exposure meters there: exposure is automatic and the lens supports an
-exposure point.
+Whether the tap also applies to auto exposure: exposure is automatic and the lens supports
+an exposure point. Where it then meters depends on Metering (``DeviceControls/exposurePoint``).
 
 ## `DeviceControls/PointOfInterest/focuses`
 
@@ -16816,6 +16816,23 @@ let exposure: Exposure
 ```
 
 The exposure.
+
+## `DeviceControls/exposurePoint`
+
+public, declared in `Sources/NopeCore/DeviceControls.swift`
+
+```swift
+var exposurePoint: FramePoint? { get }
+```
+
+Where auto exposure meters in place of the default region in the middle, in the camera's
+coordinates, or `nil` (issue #307): the tapped point, only while Metering is Center. A backend
+sets it after the region, as `AVCaptureDevice.exposurePointOfInterest`.
+
+It is `nil` in Spot and Whole Frame because setting the point returns the region to its default
+size (`AVCaptureDevice.exposureRectOfInterest`). In Spot the region is already at the tapped
+point (``meteringSpot``). In Whole Frame the camera goes on metering the whole frame: a tap moves
+focus only, and a lock (``PointOfInterest/locks``) adjusts to the whole frame, then holds.
 
 ## `DeviceControls/farFocusLimit`
 
@@ -34354,9 +34371,9 @@ public, declared in `Sources/NopeCore/LightMeter.swift`
 
 Where the camera meters now (``MeteredArea``), by the same rule the hardware follows
 (``DeviceControls/init(settings:lens:assist:)``): in Spot, the smallest region at the
-tapped point (``DeviceControls/meteringSpot``), or in the middle; otherwise a tapped point
-that auto exposure follows replaces the metering region, and without one the Metering
-setting decides. `nil` before the lens is known.
+tapped point (``DeviceControls/meteringSpot``), or in the middle; in Whole Frame, the whole
+frame, also after a tap (issue #307); in Center, a tapped point that auto exposure follows
+(``DeviceControls/exposurePoint``), or the middle. `nil` before the lens is known.
 
 ## `ManualControlsModel/meteringSpotPoint`
 
