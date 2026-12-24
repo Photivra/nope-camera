@@ -24,12 +24,12 @@ tests: PictureStyleVideoNoteTests, ViewfinderLookTests, PhotoSaverStyleTests
 
 - **{ui:HEVC · Processed}**, slow motion and time-lapse included: gets the same LUT as photos,
   whatever photo formats you save.
-- **HDR video, Apple Log and ProRes RAW:** never get a LUT. [Viewfinder Look](topic:viewfinder-look) can show Log
+- **Apple Log and ProRes RAW:** never get a LUT. [Viewfinder Look](topic:viewfinder-look) can show Log
   video through one on the camera, as a preview.
 
 {ui:Video in the format HEVC · Processed gets the LUT after the recording ends, which processes the video again. If the app can't add the LUT, the video is saved without it.}
 The app shows the progress, and says so if the LUT couldn't be added, for example because storage is
-full or you left the app. Swipe to change the LUT before you record; the camera shows it. The sound isn't changed.
+full or you left the app. Swipe to change the LUT before you record. The camera shows it as you record. The sound isn't changed.
 
 One video is saved, with the LUT. To save the unmodified one too, as a second file, turn on
 [Also Save Unmodified](settings:settings.video.alsoSaveUnmodified) in Settings › Video. Photos have their own switch.

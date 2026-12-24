@@ -6,9 +6,8 @@ import Foundation
 /// Stability: stable since 1.3.
 ///
 /// There is no default (decision 209): an app passes its options to ``VideoModel``. What stays
-/// fixed whatever an app passes: Cinematic video, Center Stage and spatial video are never turned
-/// on, video HDR only in the format made for it (``VideoFormat/hdrHEVC``), and a format is offered
-/// only where the camera has it.
+/// fixed whatever an app passes: video HDR, Cinematic video, Center Stage and spatial video are
+/// never turned on, and a format is offered only where the camera has it.
 ///
 /// ```swift
 /// let options = VideoOptions(
@@ -120,8 +119,6 @@ public struct VideoPlan: Equatable, Sendable {
     ///
     /// The format is the person's where the lens has it and the storage can take it. Otherwise it
     /// is the next more processed one that can be recorded, and failing that the least processed.
-    /// HDR takes no other format's place while there is another, and standard video, the nearest,
-    /// takes HDR's.
     /// Without a choice it is the first of the app's
     /// ``VideoOptions/preferredFormats`` that can be recorded, else the least processed. The size
     /// is the person's, else the format's largest; the frame rate the person's, else the format's
@@ -171,10 +168,8 @@ public struct VideoPlan: Equatable, Sendable {
     /// - Returns: The format, or `nil` when there is none.
     static func format(chosen: VideoFormat?, from formats: [VideoFormat], preferred: [VideoFormat]) -> VideoFormat? {
         guard let chosen else { return preferred.first(where: formats.contains) ?? formats.first }
-        if formats.contains(chosen) { return chosen }
-        // The cases are in order from the least processed, HDR last.
-        if chosen.isHDR { return formats.last }
-        return VideoFormat.allCases.drop { $0 != chosen }.first { !$0.isHDR && formats.contains($0) } ?? formats.first
+        // The cases are in order from the least processed.
+        return VideoFormat.allCases.drop { $0 != chosen }.first(where: formats.contains) ?? formats.first
     }
 
     /// The nearest rate, the lower of two as near.

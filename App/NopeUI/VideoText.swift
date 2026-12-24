@@ -138,7 +138,7 @@ enum VideoText {
 
     // MARK: - The format line
 
-    /// A format's name on the format line. Standard and HDR video always say that they are processed (V39, V42).
+    /// A format's name on the format line. Standard video always says that it is processed (V39).
     ///
     /// - Parameter format: The format.
     /// - Returns: The name with its codec.
@@ -156,13 +156,11 @@ enum VideoText {
             String(localized: "Apple Log · HEVC", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: the Apple Log curve in an HEVC file (issue #22). Names; don't translate them. Approved by the maintainer, 2026-12-23.")
         case .standard:
             String(localized: "HEVC · Processed", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: standard video, which the camera processes (noise reduction, sharpening and tone) (issue #22). Never leave out \"Processed\". HEVC is a name; don't translate it. Approved by the maintainer, 2026-12-23.")
-        case .hdrHEVC:
-            String(localized: "HEVC HDR · Processed", table: "Honesty", bundle: .module, comment: "Video format on the camera's format line: HDR video, which the camera processes more than standard video (issue #22, decision V42). Never leave out \"Processed\". HEVC and HDR are names; don't translate them. Draft wording for the Honesty review.")
         }
     }
 
     /// A format's short name, first on the status line (string VT62): without the codec, which the
-    /// format line has. Standard and HDR video still say that they are processed (V39, V42).
+    /// format line has. Standard video still says that it is processed (V39).
     ///
     /// - Parameter format: The format.
     /// - Returns: The name.

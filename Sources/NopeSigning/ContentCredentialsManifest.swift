@@ -294,9 +294,6 @@ struct ContentCredentialsManifest: Encodable, Equatable {
             case .standard:
                 "Recorded by \(app) in HEVC and processed by the device's camera: noise reduction, sharpening "
                     + "and tone."
-            case .hdrHEVC:
-                "Recorded by \(app) in HEVC HDR (HLG) and processed by the device's camera: noise reduction, "
-                    + "sharpening and tone. The camera may have combined several exposures in a frame."
             }
         let stabilized = plan.stabilizes ? " Stabilization was on: the camera cropped and warped each frame." : ""
         return recorded + stabilized + (plan.timeLapse.map(timeLapseDescription) ?? "")

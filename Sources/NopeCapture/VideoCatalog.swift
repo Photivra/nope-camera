@@ -17,9 +17,6 @@ struct CameraVideoFormat: Equatable, Sendable {
     /// Whether the format can record in a standard dynamic range color space (sRGB, which the
     /// camera records as Rec. 709, or Display P3).
     let supportsStandardRange: Bool
-    /// Whether the format can record HDR: Hybrid Log-Gamma in BT.2020
-    /// (`AVCaptureColorSpace.HLG_BT2020`).
-    let supportsHDR: Bool
     /// Whether standard stabilization can be turned on
     /// (`isVideoStabilizationModeSupported(.standard)`).
     let supportsStabilization: Bool
@@ -41,7 +38,6 @@ struct CameraVideoFormat: Equatable, Sendable {
     ///   - frameRateRanges: See ``frameRateRanges``.
     ///   - logCurves: See ``logCurves``.
     ///   - supportsStandardRange: See ``supportsStandardRange``.
-    ///   - supportsHDR: See ``supportsHDR``.
     ///   - supportsStabilization: See ``supportsStabilization``.
     ///   - isBinned: See ``isBinned``.
     ///   - fieldOfViewDegrees: See ``fieldOfViewDegrees``.
@@ -49,8 +45,8 @@ struct CameraVideoFormat: Equatable, Sendable {
     ///   - exposureDurationRange: See ``exposureDurationRange``.
     init(
         index: Int, dimensions: PhotoDimensions, pixelFormat: String, frameRateRanges: [ClosedRange<Double>],
-        logCurves: Set<VideoFormat.LogCurve>, supportsStandardRange: Bool, supportsHDR: Bool,
-        supportsStabilization: Bool, isBinned: Bool, fieldOfViewDegrees: Double, isoRange: ClosedRange<Double>,
+        logCurves: Set<VideoFormat.LogCurve>, supportsStandardRange: Bool, supportsStabilization: Bool,
+        isBinned: Bool, fieldOfViewDegrees: Double, isoRange: ClosedRange<Double>,
         exposureDurationRange: ClosedRange<Double>
     ) {
         self.index = index
@@ -59,7 +55,6 @@ struct CameraVideoFormat: Equatable, Sendable {
         self.frameRateRanges = frameRateRanges
         self.logCurves = logCurves
         self.supportsStandardRange = supportsStandardRange
-        self.supportsHDR = supportsHDR
         self.supportsStabilization = supportsStabilization
         self.isBinned = isBinned
         self.fieldOfViewDegrees = fieldOfViewDegrees
@@ -105,7 +100,7 @@ enum VideoCatalog {
     /// (`availableVideoCodecTypes`) and refuses a format it can't write.
     ///
     /// Standard video also takes 8-bit pixels, last: a camera without 10-bit formats, or whose
-    /// 10-bit formats have only HDR and Log colors, still records it. Log and HDR need 10 bits.
+    /// 10-bit formats don't have standard colors, still records it. Log needs 10 bits.
     ///
     /// - Parameter format: The format.
     /// - Returns: The pixel formats.
@@ -126,7 +121,6 @@ enum VideoCatalog {
     static func canRecord(_ camera: CameraVideoFormat, as format: VideoFormat) -> Bool {
         guard pixelFormats(for: format).contains(camera.pixelFormat) else { return false }
         if let curve = format.logCurve { return camera.logCurves.contains(curve) }
-        if format.isHDR { return camera.supportsHDR }
         return format == .proResRAW || camera.supportsStandardRange
     }
 
