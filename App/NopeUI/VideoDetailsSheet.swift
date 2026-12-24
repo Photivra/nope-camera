@@ -110,7 +110,7 @@ enum VideoDetailsText {
     ///
     /// - Parameter place: Where its entries are.
     /// - Returns: The name.
-    static func name(of place: VideoDetails.Entry.Place) -> Text {
+    @MainActor static func name(of place: VideoDetails.Entry.Place) -> Text {
         switch place {
         case .metadata: Text("Video tags: Metadata", bundle: .module, comment: "Group on the Every Tag page of What's in This Video: the metadata items, such as the date and the camera (issue #22).")
         case .tracks: Text("Video tags: Tracks", bundle: .module, comment: "Group on the Every Tag page of What's in This Video: the file's tracks, picture, sound and timecode, and how each is coded (issue #22). Not music tracks.")

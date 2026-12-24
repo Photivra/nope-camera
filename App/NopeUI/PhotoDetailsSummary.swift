@@ -290,6 +290,16 @@ struct PhotoSummaryCard: View {
         /// The symbol column's width.
         let symbolColumn: CGFloat
 
+        /// Creates a row's view.
+        ///
+        /// - Parameters:
+        ///   - row: The row.
+        ///   - symbolColumn: The symbol column's width.
+        init(row: Row, symbolColumn: CGFloat) {
+            self.row = row
+            self.symbolColumn = symbolColumn
+        }
+
         /// The row.
         var body: some View {
             HStack(alignment: .firstTextBaseline, spacing: NopeSpace.s) {

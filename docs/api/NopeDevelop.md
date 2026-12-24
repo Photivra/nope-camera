@@ -2379,6 +2379,19 @@ let maximumPixelSize: Int
 The longest side of a preview, in pixels: the app's
 `ViewerLimits.previewMaximumPixelSize`.
 
+## `ImageIOPreviewer/preview(of:)`
+
+public, declared in `Sources/NopeDevelop/ImageIOPreviewer.swift`
+
+```swift
+func preview(of picture: PhotoThumbnail) -> PhotoPreview?
+```
+
+Compresses a video's first frame, at its own size.
+
+- Parameter picture: The pixels, in sRGB.
+- Returns: The preview, or `nil` if ImageIO can't encode the JPEG.
+
 ## `ImageIOPreviewer/preview(of:maximumPixelSize:)`
 
 public, declared in `Sources/NopeDevelop/ImageIOPreviewer.swift`

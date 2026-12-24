@@ -6836,6 +6836,20 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 Whether the Apple Watch app is in use: a ``WatchCommandServer`` serves it and the watch app
 is reachable. The camera never pauses for being idle then (docs/design/release-1.1.md, 37.3).
 
+## `CameraModel/keepInSession(_:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+Video.swift`
+
+```swift
+@MainActor func keepInSession(_ recording: SavedRecording)
+```
+
+Adds a saved recording to ``sessionPhotos``, so Last Photo shows it (issue #22). Its preview
+is released at once when the app has left the foreground, as a photo's is.
+
+- Parameter recording: The recording with its contents; without them, as from a saver that
+  reads none, it is shown without a picture and without details.
+
 ## `CameraModel/keepInSession(_:lens:takenAt:previewWasSkipped:)`
 
 internal, declared in `Sources/NopeCore/CameraModel.swift`
@@ -17417,6 +17431,20 @@ enum DriveFileName
 
 Gives a finished file on a drive its name.
 
+## `DriveFileName/isOneVisibleName(_:)`
+
+internal (SPI, not promised), declared in `Sources/NopeCore/SimulatedExternalStorage.swift`
+
+```swift
+static func isOneVisibleName(_ name: String) -> Bool
+```
+
+Whether a text names one file that shows in its folder: not empty, no path separator or NUL,
+and no dot first, which also rules out `.` and `..`.
+
+- Parameter name: The name wanted, without an extension.
+- Returns: `false` for a name that could lead to another folder or hide the file.
+
 ## `DriveFileName/rename(_:to:)`
 
 public (SPI, not promised), declared in `Sources/NopeCore/SimulatedExternalStorage.swift`
@@ -17430,7 +17458,8 @@ Renames a file in its folder, with a number added while another file has the nam
 - Parameters:
   - file: The file.
   - name: The name wanted, without an extension.
-- Returns: The name the file has afterwards: its old one when it can't be renamed.
+- Returns: The name the file has afterwards: its old one when it can't be renamed, or when
+  the name wanted isn't the name of one file in that folder.
 
 ## `DriveIntent`
 
@@ -23531,6 +23560,17 @@ Block names:
 - `heif:property:<type>` for each item property;
 - `heif:reference:<type>` for each item reference type.
 
+## `HEIFReader/contentCredentialsBoxType`
+
+internal, declared in `Sources/NopeCore/HEIFReader.swift`
+
+```swift
+static let contentCredentialsBoxType: [UInt8]
+```
+
+The extended type of the top-level `uuid` box that holds a Content Credentials manifest:
+`D8FEC3D6-1B0E-483C-9297-5828877EC481` (C2PA 2.2, appendix A.5).
+
 ## `HEIFReader/integer(in:at:size:)`
 
 internal, declared in `Sources/NopeCore/HEIFReader.swift`
@@ -23556,6 +23596,17 @@ static let maximumBoxes: Int
 ```
 
 The most boxes the reader reads before giving up.
+
+## `HEIFReader/otherUUIDBlock`
+
+internal, declared in `Sources/NopeCore/HEIFReader.swift`
+
+```swift
+static let otherUUIDBlock: String
+```
+
+The block name of a top-level `uuid` box with any other extended type, or too short to
+have one. No allowlist holds it.
 
 ## `HEIFReader/read(_:)`
 
@@ -26013,6 +26064,18 @@ static let jfifIdentifier: [UInt8]
 
 The identifier that starts a JFIF APP0 segment.
 
+## `JPEGReader/jumbfIdentifier`
+
+internal, declared in `Sources/NopeCore/JPEGReader.swift`
+
+```swift
+static let jumbfIdentifier: [UInt8]
+```
+
+The first bytes of an APP11 segment that holds a part of a JUMBF box, as a Content
+Credentials manifest is stored: the common identifier `JP` (ISO/IEC 19566-5, annex D;
+C2PA 2.1, section A.3.1).
+
 ## `JPEGReader/maximumSegments`
 
 internal, declared in `Sources/NopeCore/JPEGReader.swift`
@@ -26022,6 +26085,17 @@ static let maximumSegments: Int
 ```
 
 The most segments a file may have before the reader gives up.
+
+## `JPEGReader/otherAPP11Block`
+
+internal, declared in `Sources/NopeCore/JPEGReader.swift`
+
+```swift
+static let otherAPP11Block: String
+```
+
+The block name of an APP11 segment that doesn't start with ``jumbfIdentifier``. No
+allowlist holds it.
 
 ## `JPEGReader/read(_:)`
 
@@ -39796,6 +39870,36 @@ Opens a file for reading.
 - Parameter url: The file.
 - Throws: The system's error when it can't be opened.
 
+## `MovieFrameReading`
+
+public, declared in `Sources/NopeCore/MoviePictures.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+protocol MovieFrameReading : Sendable
+```
+
+Reads a picture out of a recording. `NopeCapture` implements it with AVFoundation
+(`SystemMovieFrameReader`).
+
+Stability: stable since 1.3.
+
+## `MovieFrameReading/firstFrame(of:maximumPixelSize:)`
+
+public, declared in `Sources/NopeCore/MoviePictures.swift`
+
+```swift
+func firstFrame(of url: URL, maximumPixelSize: Int) async -> PhotoThumbnail?
+```
+
+The first frame of a movie, as a player shows it: upright, in the sRGB color space.
+
+- Parameters:
+  - url: The movie's file. It is only read.
+  - maximumPixelSize: The longest side of the picture, in pixels.
+- Returns: The frame, or `nil` when it can't be read. A missing frame never fails a save.
+
 ## `MovieFrameSelection`
 
 public, declared in `Sources/NopeCore/TimeLapse.swift`
@@ -39971,12 +40075,12 @@ let extensions: [String]
 
 The four-character types of the boxes inside, in file order, such as `hvcC` and `colr`.
 
-## `MovieInventory/SampleEntry/init(codec:compressorName:extensions:timedKeys:)`
+## `MovieInventory/SampleEntry/init(codec:compressorName:extensions:timedKeys:sound:)`
 
 internal (SPI, not promised), declared in `Sources/NopeCore/MovieInventory.swift`
 
 ```swift
-init(codec: String, compressorName: String, extensions: [String], timedKeys: [String])
+init(codec: String, compressorName: String, extensions: [String], timedKeys: [String], sound: VideoDetails.Sound? = nil)
 ```
 
 Creates an entry.
@@ -39986,6 +40090,18 @@ Creates an entry.
   - compressorName: See ``compressorName``.
   - extensions: See ``extensions``.
   - timedKeys: See ``timedKeys``.
+  - sound: See ``sound``.
+
+## `MovieInventory/SampleEntry/sound`
+
+public (SPI, not promised), declared in `Sources/NopeCore/MovieInventory.swift`
+
+```swift
+let sound: VideoDetails.Sound?
+```
+
+The channels and the sample rate of a sound entry, or `nil` for any other entry and one
+whose numbers can't be right.
 
 ## `MovieInventory/SampleEntry/timedKeys`
 
@@ -40144,6 +40260,29 @@ var problems: [String] { get }
 ```
 
 What couldn't be read. A file with any problem can't be shown to be clean.
+
+## `MovieInventory/signed`
+
+fileprivate (SPI, not promised), declared in `Sources/NopeCore/RecordingSaver.swift`
+
+```swift
+var signed: MovieInventory { get }
+```
+
+What a file with this inventory holds once it is signed: one more box, after the first.
+
+## `MovieInventory/text(of:)`
+
+fileprivate (SPI, not promised), declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+func text(of field: MovieMetadataField) -> String?
+```
+
+The text of a field.
+
+- Parameter field: The field.
+- Returns: The text, or `nil` when the file doesn't hold the field or its value isn't text.
 
 ## `MovieInventory/tracks`
 
@@ -40327,6 +40466,16 @@ let key: String
 ```
 
 The key without its namespace, such as `com.apple.quicktime.make`.
+
+## `MovieMetadataField/lensModel`
+
+public, declared in `Sources/NopeCore/MovieMetadataPolicy.swift`
+
+```swift
+static let lensModel: MovieMetadataField
+```
+
+The lens's model, as iOS writes it.
 
 ## `MovieMetadataField/location`
 
@@ -40846,6 +40995,53 @@ Creates a policy.
 
 - Parameter fields: The fields a recording may carry.
 
+## `MoviePictures`
+
+public, declared in `Sources/NopeCore/MoviePictures.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+struct MoviePictures
+```
+
+Makes the two pictures Last Photo shows for a recording: a screen-size preview and a small
+thumbnail, both of the first frame.
+
+Stability: stable since 1.3.
+
+Privacy: both are pixels in memory only, like a photo's (AGENTS.md, "Photos never linger"); the
+app never plays the recording and keeps no copy of it.
+
+## `MoviePictures/init(reader:previewer:limits:)`
+
+public, declared in `Sources/NopeCore/MoviePictures.swift`
+
+```swift
+init(reader: any MovieFrameReading, previewer: any PhotoPreviewing, limits: ViewerLimits)
+```
+
+Creates a maker of pictures.
+
+- Parameters:
+  - reader: Reads the first frame.
+  - previewer: Compresses it, and scales it for the thumbnail.
+  - limits: The app's sizes: ``ViewerLimits/previewMaximumPixelSize`` and
+    ``ViewerLimits/thumbnailPixelSize``.
+
+## `MoviePictures/pictures(of:)`
+
+internal, declared in `Sources/NopeCore/MoviePictures.swift`
+
+```swift
+func pictures(of url: URL) async -> (preview: PhotoPreview?, thumbnail: PhotoThumbnail?)
+```
+
+Makes a recording's pictures.
+
+- Parameter url: The recording's file.
+- Returns: The preview and the thumbnail, each `nil` when it couldn't be made.
+
 ## `MoviePreparer`
 
 internal, declared in `Sources/NopeCore/MoviePreparer.swift`
@@ -41063,6 +41259,26 @@ static let maximumPayload: Int
 
 The largest box read into memory: metadata lists and sample descriptions are far smaller.
 
+## `MovieReader/maximumSampleRate`
+
+internal, declared in `Sources/NopeCore/MovieReader.swift`
+
+```swift
+static let maximumSampleRate: Double
+```
+
+The highest sample rate taken for real, in hertz: above any the system records.
+
+## `MovieReader/maximumSoundChannels`
+
+internal, declared in `Sources/NopeCore/MovieReader.swift`
+
+```swift
+static let maximumSoundChannels: Int
+```
+
+The most sound channels taken for real; an iPhone records at most four.
+
 ## `MovieReader/read(_:)`
 
 internal, declared in `Sources/NopeCore/MovieReader.swift`
@@ -41075,6 +41291,34 @@ Reads a movie.
 
 - Parameter source: The file.
 - Returns: What it carries, and any problem.
+
+## `MovieReader/sound(fixedPart:)`
+
+internal, declared in `Sources/NopeCore/MovieReader.swift`
+
+```swift
+static func sound(fixedPart bytes: [UInt8]) -> VideoDetails.Sound?
+```
+
+The channels and the sample rate of a sound entry (Apple's QuickTime File Format, "Sound sample
+descriptions"). Versions 0 and 1 hold a 16-bit channel count and a 16.16 fixed-point rate;
+version 2 holds a 64-bit floating-point rate and a 32-bit channel count.
+
+They are only shown, never checked, so numbers that can't be right are left out instead of
+being a problem with the file.
+
+- Parameter bytes: The entry's fixed part.
+- Returns: The sound, or `nil`, also when there are too few bytes for the version.
+
+## `MovieReader/spaceTypes`
+
+internal, declared in `Sources/NopeCore/MovieReader.swift`
+
+```swift
+static let spaceTypes: Set<String>
+```
+
+The boxes that hold no data of their own: free space, and the room kept before `mdat`.
 
 ## `MovieRewrite`
 
@@ -50754,6 +50998,19 @@ Decodes a preview into pixels.
     faster and uses less memory.
 - Returns: The pixels, or `nil` if the data can't be decoded.
 
+## `PhotoPreviewing/preview(of:)`
+
+public, declared in `Sources/NopeCore/PhotoPreview.swift`
+
+```swift
+func preview(of picture: PhotoThumbnail) -> PhotoPreview?
+```
+
+No preview of pixels.
+
+- Parameter picture: Not used.
+- Returns: `nil`.
+
 ## `PhotoPreviewing/preview(of:maximumPixelSize:)`
 
 public, declared in `Sources/NopeCore/PhotoPreview.swift`
@@ -55762,6 +56019,69 @@ Follows the device, except while recording.
     an iPhone held sideways whose camera screen stays upright.
   - isRecording: Whether a recording is under way.
 
+## `RecordingContents`
+
+public, declared in `Sources/NopeCore/MoviePictures.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct RecordingContents
+```
+
+What an interface can show of a recording that was just saved: its first frame, and what the file
+holds.
+
+Stability: stable since 1.3.
+
+The camera model moves it from the save's result into ``CameraModel/sessionPhotos``, whose rules
+release it.
+
+## `RecordingContents/details`
+
+public, declared in `Sources/NopeCore/MoviePictures.swift`
+
+```swift
+let details: VideoDetails
+```
+
+What's in the file.
+
+## `RecordingContents/init(preview:thumbnail:details:)`
+
+public, declared in `Sources/NopeCore/MoviePictures.swift`
+
+```swift
+init(preview: PhotoPreview?, thumbnail: PhotoThumbnail?, details: VideoDetails)
+```
+
+Describes a recording's contents.
+
+- Parameters:
+  - preview: See ``preview``.
+  - thumbnail: See ``thumbnail``.
+  - details: See ``details``.
+
+## `RecordingContents/preview`
+
+public, declared in `Sources/NopeCore/MoviePictures.swift`
+
+```swift
+let preview: PhotoPreview?
+```
+
+The first frame at screen size, compressed, or `nil`.
+
+## `RecordingContents/thumbnail`
+
+public, declared in `Sources/NopeCore/MoviePictures.swift`
+
+```swift
+let thumbnail: PhotoThumbnail?
+```
+
+The first frame as a thumbnail, or `nil`.
+
 ## `RecordingDestination`
 
 public, declared in `Sources/NopeCore/ExternalDrive.swift`
@@ -56111,6 +56431,47 @@ protection and the same clean-up at the next launch.
 - Returns: Where to write.
 - Throws: The drive's error.
 
+## `RecordingLength`
+
+internal, declared in `Sources/NopeCore/Recording.swift`
+
+Conforms to: `BitwiseCopyable`, `Sendable`.
+
+```swift
+enum RecordingLength
+```
+
+A recording's length as a number that can always be shown, counted from and sent to a watch.
+
+The system gives "not a number" for a time it doesn't know and infinity for one without an end
+(Core Media, `CMTimeGetSeconds`), and neither can be made into a `Duration` or encoded as JSON.
+**Assumption:** that a camera can report such a length for a recording isn't shown on a device;
+the limit costs nothing when it never does.
+
+## `RecordingLength/limited(_:)`
+
+internal, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+static func limited(_ seconds: Double) -> Double
+```
+
+Limits a length to 0 through ``longest``.
+
+- Parameter seconds: The length as reported, in seconds.
+- Returns: The length, or 0 for one that isn't a number.
+
+## `RecordingLength/longest`
+
+internal, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+static let longest: Double
+```
+
+The longest length kept, in seconds: more than 31 years, far past any recording, and far
+inside what a `Duration` holds.
+
 ## `RecordingPlace`
 
 public, declared in `Sources/NopeCore/ExternalDrive.swift`
@@ -56235,12 +56596,12 @@ model.video.saver = RecordingSaver(
     library: PhotoKitMovieLibrary(brand: .app), rewriter: SystemMovieRewriter(brand: .app), signer: signer)
 ```
 
-## `RecordingSaver/init(library:rewriter:signer:storage:)`
+## `RecordingSaver/init(library:rewriter:signer:storage:pictures:)`
 
 public, declared in `Sources/NopeCore/RecordingSaver.swift`
 
 ```swift
-init(library: any MovieLibrary, rewriter: (any MovieRewriting)?, signer: (any RecordingSigning)?, storage: (any ExternalStorage)? = nil)
+init(library: any MovieLibrary, rewriter: (any MovieRewriting)?, signer: (any RecordingSigning)?, storage: (any ExternalStorage)? = nil, pictures: MoviePictures? = nil)
 ```
 
 Creates a saver.
@@ -56252,6 +56613,7 @@ Creates a saver.
   - signer: Signs recordings. With `nil`, a recording made with signing on is saved unsigned
     and says so.
   - storage: The external drives, the same as ``VideoModel/storage``, or `nil`.
+  - pictures: Makes the first frame's pictures, or `nil`, the default, for none.
 
 ## `RecordingSaver/isSignedCopy(_:of:)`
 
@@ -57892,6 +58254,18 @@ Creates a saved-photo record.
   - details: The photo's details, or `nil`.
   - bracket: The photo's place in a bracket, or `nil`.
 
+## `SavedPhoto/init(video:)`
+
+public, declared in `Sources/NopeCore/SavedPhoto.swift`
+
+```swift
+init(video: SavedRecording)
+```
+
+Creates the record of a saved video, for Last Photo (issue #22).
+
+- Parameter video: The recording. Its preview isn't kept here: ``SessionPhoto/preview`` holds it.
+
 ## `SavedPhoto/isProcessedFallback`
 
 public, declared in `Sources/NopeCore/SavedPhoto.swift`
@@ -57947,6 +58321,27 @@ let thumbnail: PhotoThumbnail?
 A small picture of the photo for the last-photo thumbnail (issue #36), or `nil` when
 there is no thumbnailer or the file couldn't be read. In memory only.
 
+## `SavedPhoto/video`
+
+public, declared in `Sources/NopeCore/SavedPhoto.swift`
+
+```swift
+let video: SavedRecording?
+```
+
+The recording, when this is a video and not a photo, or `nil`. A video has no
+``formats``, ``metadata`` or ``details``; its own are ``videoDetails``.
+
+## `SavedPhoto/videoDetails`
+
+public, declared in `Sources/NopeCore/SavedPhoto.swift`
+
+```swift
+let videoDetails: VideoDetails?
+```
+
+What's in the video, or `nil` for a photo and a video whose file wasn't read back.
+
 ## `SavedRecording`
 
 public, declared in `Sources/NopeCore/Recording.swift`
@@ -57971,6 +58366,17 @@ let byteCount: Int64
 
 The saved file's size, in bytes.
 
+## `SavedRecording/contents`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+var contents: RecordingContents? { get }
+```
+
+Its first frame and what's in the file, or `nil`: from a saver that reads neither, and in
+``VideoModel/state``, which holds no picture (``CameraModel/sessionPhotos`` does).
+
 ## `SavedRecording/duration`
 
 public, declared in `Sources/NopeCore/Recording.swift`
@@ -57991,12 +58397,12 @@ let end: RecordingEnd
 
 Why it ended.
 
-## `SavedRecording/init(duration:byteCount:plan:end:signature:isMissingTimecode:isUnevenlySpaced:place:)`
+## `SavedRecording/init(duration:byteCount:plan:end:signature:isMissingTimecode:isUnevenlySpaced:place:contents:)`
 
 public, declared in `Sources/NopeCore/Recording.swift`
 
 ```swift
-init(duration: Double, byteCount: Int64, plan: VideoPlan, end: RecordingEnd, signature: RecordingSignature, isMissingTimecode: Bool = false, isUnevenlySpaced: Bool = false, place: SavedRecordingPlace = .photos)
+init(duration: Double, byteCount: Int64, plan: VideoPlan, end: RecordingEnd, signature: RecordingSignature, isMissingTimecode: Bool = false, isUnevenlySpaced: Bool = false, place: SavedRecordingPlace = .photos, contents: RecordingContents? = nil)
 ```
 
 Describes a saved recording.
@@ -58011,6 +58417,7 @@ Describes a saved recording.
   - isUnevenlySpaced: Whether a time-lapse couldn't be made evenly spaced. Defaults to
     `false`.
   - place: Where it was saved. Defaults to Photos.
+  - contents: Its first frame and what's in the file. Defaults to `nil`.
 
 ## `SavedRecording/isMissingTimecode`
 
@@ -58064,6 +58471,31 @@ let signature: RecordingSignature
 ```
 
 Whether signing was on, and how it went.
+
+## `SavedRecording/with(_:)`
+
+internal, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+func with(_ contents: RecordingContents?) -> SavedRecording
+```
+
+The same recording with other contents.
+
+- Parameter contents: The contents, or `nil` for none.
+- Returns: The recording.
+
+## `SavedRecording/withoutContents`
+
+internal, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+var withoutContents: SavedRecording { get }
+```
+
+The same recording without its contents.
+
+Privacy rule (AGENTS.md, "Photos never linger"): a picture stays only where it is released.
 
 ## `SavedRecordingPlace`
 
@@ -67776,6 +68208,377 @@ let resolutions: [VideoResolution]
 
 The sizes the format in use can be recorded in now, the largest first.
 
+## `VideoDetails`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct VideoDetails
+```
+
+"What's in this video": the facts about one recording the app just saved, read back from the
+saved file (issue #22; docs/design/release-1.3-ux.md, section 7).
+
+Stability: stable since 1.3.
+
+The video counterpart of ``PhotoDetails``. ``RecordingSaver`` builds it from the read-back the
+file passed; only ``microphone`` comes from the camera, because the file doesn't hold it. A value
+the file doesn't hold is `nil` or missing, never estimated.
+
+Privacy: built in memory for a recording that was just saved and shown on screen only; nothing is
+logged, stored or copied (docs/PRIVACY.md, "Last photo and its details").
+
+## `VideoDetails/Entry`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+Conforms to: `Equatable`, `Identifiable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct Entry
+```
+
+One thing the file holds: a metadata item, a track or a part of the file.
+
+## `VideoDetails/Entry/Place`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum Place
+```
+
+Where an entry is.
+
+## `VideoDetails/Entry/Place/contentCredentials`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+case contentCredentials
+```
+
+The Content Credentials signature.
+
+## `VideoDetails/Entry/Place/fileStructure`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+case fileStructure
+```
+
+The boxes the file is made of.
+
+## `VideoDetails/Entry/Place/metadata`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+case metadata
+```
+
+The metadata items.
+
+## `VideoDetails/Entry/Place/tracks`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+case tracks
+```
+
+The tracks and how they are coded.
+
+## `VideoDetails/Entry/control`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+let control: PhotoDetails.TagEntry.Control
+```
+
+What decides whether it is saved.
+
+## `VideoDetails/Entry/hidesValue`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+var hidesValue: Bool { get }
+```
+
+Whether an interface hides the value until the person asks: a location.
+
+## `VideoDetails/Entry/id`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+let id: Int
+```
+
+The entry's place in the list, from 0.
+
+## `VideoDetails/Entry/init(id:name:place:value:control:)`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+init(id: Int, name: String, place: Place, value: String?, control: PhotoDetails.TagEntry.Control)
+```
+
+Describes an entry.
+
+- Parameters:
+  - id: See ``id``.
+  - name: See ``name``.
+  - place: See ``place``.
+  - value: See ``value``.
+  - control: See ``control``.
+
+## `VideoDetails/Entry/name`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+let name: String
+```
+
+Its name in the file, such as `com.apple.quicktime.make` or `moov/trak`. Not translated.
+
+## `VideoDetails/Entry/place`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+let place: Place
+```
+
+Where it is.
+
+## `VideoDetails/Entry/value`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+let value: String?
+```
+
+Its text in the file, or `nil` when it has none.
+
+## `VideoDetails/MicrophoneUse`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct MicrophoneUse
+```
+
+The microphone a recording started with. Its name is left out: the file doesn't hold it.
+
+## `VideoDetails/MicrophoneUse/init(kind:inputGain:)`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+init(kind: Microphone.Kind, inputGain: Double?)
+```
+
+Describes a microphone.
+
+- Parameters:
+  - kind: See ``kind``.
+  - inputGain: See ``inputGain``.
+
+## `VideoDetails/MicrophoneUse/inputGain`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+let inputGain: Double?
+```
+
+Its input gain, 0 to 1, or `nil` where the app can't set it.
+
+## `VideoDetails/MicrophoneUse/kind`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+let kind: Microphone.Kind
+```
+
+The kind of microphone.
+
+## `VideoDetails/Sound`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct Sound
+```
+
+A recording's sound track.
+
+## `VideoDetails/Sound/channelCount`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+let channelCount: Int
+```
+
+The number of channels: 1 is mono, 2 is stereo.
+
+## `VideoDetails/Sound/init(channelCount:sampleRate:)`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+init(channelCount: Int, sampleRate: Double)
+```
+
+Describes a sound track.
+
+- Parameters:
+  - channelCount: See ``channelCount``.
+  - sampleRate: See ``sampleRate``.
+
+## `VideoDetails/Sound/sampleRate`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+let sampleRate: Double
+```
+
+The samples in a second, in hertz, such as 48,000.
+
+## `VideoDetails/camera`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+let camera: String?
+```
+
+The device's maker and model as the file holds them, or `nil`.
+
+## `VideoDetails/entries`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+let entries: [Entry]
+```
+
+Everything the file holds.
+
+## `VideoDetails/init(_:plan:hasTimecode:)`
+
+internal, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+init(_ inventory: MovieInventory, plan: MovieMetadataPlan, hasTimecode: Bool)
+```
+
+Builds the details of a file that passed its read-back.
+
+- Parameters:
+  - inventory: What the read-back found.
+  - plan: What the file was allowed to hold.
+  - hasTimecode: Whether the file has the plan's timecode.
+
+## `VideoDetails/init(startedAt:sound:timecode:camera:lensModel:items:entries:microphone:)`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+init(startedAt: Date, sound: Sound?, timecode: MovieTimecode?, camera: String?, lensModel: String?, items: [PhotoDetails.ItemReceipt], entries: [Entry], microphone: MicrophoneUse?)
+```
+
+Describes a recording.
+
+- Parameters:
+  - startedAt: See ``startedAt``.
+  - sound: See ``sound-swift.property``.
+  - timecode: See ``timecode``.
+  - camera: See ``camera``.
+  - lensModel: See ``lensModel``.
+  - items: See ``items``.
+  - entries: See ``entries``.
+  - microphone: See ``microphone``.
+
+## `VideoDetails/items`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+let items: [PhotoDetails.ItemReceipt]
+```
+
+What happened to each detail a video can hold, in the order Settings lists them.
+
+## `VideoDetails/lensModel`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+let lensModel: String?
+```
+
+The lens's model as the file holds it, or `nil`.
+
+## `VideoDetails/microphone`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+var microphone: MicrophoneUse? { get }
+```
+
+The microphone the recording started with, or `nil` without sound and where it isn't known.
+
+## `VideoDetails/sound`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+let sound: Sound?
+```
+
+The sound track, or `nil` for a recording without one.
+
+## `VideoDetails/startedAt`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+let startedAt: Date
+```
+
+When the recording started, by the device's clock. In memory only; the file holds it only
+while its detail is on.
+
+## `VideoDetails/timecode`
+
+public, declared in `Sources/NopeCore/VideoDetails.swift`
+
+```swift
+let timecode: MovieTimecode?
+```
+
+The first frame's timecode, or `nil` for a recording without one.
+
 ## `VideoFormat`
 
 public, declared in `Sources/NopeCore/VideoFormat.swift`
@@ -68359,6 +69162,17 @@ Takes the finished file and starts saving it.
 
 - Parameter movie: The file.
 
+## `VideoModel/didSave`
+
+internal, declared in `Sources/NopeCore/VideoModel.swift`
+
+```swift
+@MainActor var didSave: @MainActor (SavedRecording) -> Void
+```
+
+Takes a saved recording with its contents, before ``state`` says that it is saved. The camera
+model keeps it for Last Photo (``CameraModel/sessionPhotos``).
+
 ## `VideoModel/didStart(at:date:)`
 
 internal, declared in `Sources/NopeCore/VideoModel.swift`
@@ -68595,6 +69409,16 @@ internal, declared in `Sources/NopeCore/ExternalDrive.swift`
 ```
 
 Reads the drives again, with their free space.
+
+## `VideoModel/recordedWith`
+
+internal, declared in `Sources/NopeCore/VideoModel.swift`
+
+```swift
+@MainActor var recordedWith: (lens: Lens?, microphone: VideoDetails.MicrophoneUse?)
+```
+
+The lens and the microphone the last recording started with, for its details in Last Photo.
 
 ## `VideoModel/recordingPlace`
 
@@ -71215,6 +72039,17 @@ let seconds: Double
 ```
 
 The time from the first photo to the last, in seconds.
+
+## `WatchBurstSummary/withLimitedTime`
+
+internal, declared in `Sources/NopeCore/WatchMessages.swift`
+
+```swift
+var withLimitedTime: WatchBurstSummary { get }
+```
+
+The summary with a time that can always be shown (``RecordingLength/limited(_:)``): a
+summary read from a message holds whatever number the message did.
 
 ## `WatchCameraProblem`
 
@@ -74436,6 +75271,17 @@ struct XMPDate
 
 What an XMP date (ISO 8601, XMP part 1, 8.2.1.1) carries beyond the date and time.
 
+## `XMPDate/characters`
+
+internal, declared in `Sources/NopeCore/MetadataVerifier.swift`
+
+```swift
+static let characters: Set<String.Element>
+```
+
+The characters of an XMP date: digits, the separators of the date, the time, the fraction
+and the zone, `T` and `Z`.
+
 ## `XMPDate/hasFraction`
 
 internal, declared in `Sources/NopeCore/MetadataVerifier.swift`
@@ -74467,6 +75313,27 @@ init(_ text: String)
 Reads a date such as `2026-11-12T00:11:51.473-05:00`.
 
 - Parameter text: The date text.
+
+## `XMPDate/isDate`
+
+internal, declared in `Sources/NopeCore/MetadataVerifier.swift`
+
+```swift
+let isDate: Bool
+```
+
+Whether the text can be a date: not empty, at most ``maximumLength`` characters, and only
+the characters a date is written with (``characters``). Not a check of the calendar.
+
+## `XMPDate/maximumLength`
+
+internal, declared in `Sources/NopeCore/MetadataVerifier.swift`
+
+```swift
+static let maximumLength: Int
+```
+
+The longest date text: `2026-11-12T00:11:51.473000000-05:00` is 35 characters.
 
 ## `XMPReader`
 

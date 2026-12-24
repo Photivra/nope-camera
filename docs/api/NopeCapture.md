@@ -8281,6 +8281,67 @@ internal, declared in `Sources/NopeCapture/SystemLocation.swift`
 
 The manager's current status.
 
+## `SystemMovieFrameReader`
+
+public, declared in `Sources/NopeCapture/SystemMovieFrameReader.swift`
+
+Conforms to: `MovieFrameReading`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct SystemMovieFrameReader
+```
+
+Reads a recording's first frame with AVFoundation, for Last Photo (issue #22).
+
+Stability: stable since 1.3.
+
+The frame is what a player shows: upright (`appliesPreferredTrackTransform`) and, for Log video,
+as flat as it was recorded.
+
+Privacy: the file is only read, from the app's own folder or the drive it was recorded to, and the
+picture stays in memory (AGENTS.md, "Photos never linger").
+
+## `SystemMovieFrameReader/firstFrame(of:maximumPixelSize:)`
+
+public, declared in `Sources/NopeCapture/SystemMovieFrameReader.swift`
+
+```swift
+func firstFrame(of url: URL, maximumPixelSize: Int) async -> PhotoThumbnail?
+```
+
+The first frame of a movie.
+
+- Parameters:
+  - url: The movie's file.
+  - maximumPixelSize: The longest side of the picture, in pixels.
+- Returns: The frame in sRGB, or `nil` when AVFoundation can't decode it, for example while
+  the app is in the background.
+
+## `SystemMovieFrameReader/init()`
+
+public, declared in `Sources/NopeCapture/SystemMovieFrameReader.swift`
+
+```swift
+init()
+```
+
+Creates a reader.
+
+## `SystemMovieFrameReader/pixels(of:)`
+
+internal, declared in `Sources/NopeCapture/SystemMovieFrameReader.swift`
+
+```swift
+static func pixels(of image: CGImage) -> PhotoThumbnail?
+```
+
+Draws a picture into the layout `PhotoThumbnail` describes: 8 bits, sRGB. The bitmap context
+owns its memory, and the pixels are copied out through the image it makes, so no pointer is
+handled here.
+
+- Parameter image: The picture.
+- Returns: The pixels, or `nil` when they can't be drawn.
+
 ## `SystemMovieRewriter`
 
 public, declared in `Sources/NopeCapture/SystemMovieRewriter.swift`

@@ -12,6 +12,8 @@ struct HelpScreenTests {
         #expect(HelpScreen.shareStep.rawValue == "screen.shareStep")
         #expect(HelpScreen.shareSummary.rawValue == "screen.shareSummary")
         #expect(HelpScreen.lockScreenNotice.rawValue == "screen.lockScreenNotice")
-        #expect(HelpScreen.allCases.count == 8)
+        // The Every Tag page of What's in This Video (#22).
+        #expect(HelpScreen.everyVideoTag.rawValue == "screen.everyVideoTag")
+        #expect(HelpScreen.allCases.count == 9)
     }
 }

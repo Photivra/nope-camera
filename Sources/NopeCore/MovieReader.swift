@@ -273,7 +273,7 @@ struct MovieReader {
                     codec: entry.type, compressorName: handler == "vide" ? compressorName(of: entry) : "",
                     extensions: children.map(\.type),
                     timedKeys: children.filter { entry.type == "mebx" && $0.type == "keys" }.flatMap { timedKeys(in: $0) },
-                    sound: handler == "soun" ? sound(of: entry) : nil))
+                    sound: handler == "soun" ? bytes(at: entry.payload.lowerBound, count: fixed, in: entry).flatMap(Self.sound) : nil))
         }
     }
 
@@ -338,15 +338,15 @@ struct MovieReader {
     /// They are only shown, never checked, so numbers that can't be right are left out instead of
     /// being a problem with the file.
     ///
-    /// - Parameter entry: The entry, at least as long as its version's fixed part.
-    /// - Returns: The sound, or `nil`.
-    private func sound(of entry: Box) -> VideoDetails.Sound? {
-        guard let bytes = bytes(at: entry.payload.lowerBound, count: 28, in: entry) else { return nil }
+    /// - Parameter bytes: The entry's fixed part.
+    /// - Returns: The sound, or `nil`, also when there are too few bytes for the version.
+    static func sound(fixedPart bytes: [UInt8]) -> VideoDetails.Sound? {
+        guard bytes.count >= 28 else { return nil }
         let channelCount: Int, sampleRate: Double
         if bytes[8..<10] == [0, 2] {
-            guard let more = self.bytes(at: entry.payload.lowerBound + 32, count: 12, in: entry) else { return nil }
-            sampleRate = Double(bitPattern: more[..<8].reduce(UInt64(0)) { $0 << 8 | UInt64($1) })
-            channelCount = Self.integer(Array(more[8...]))
+            guard bytes.count >= 44 else { return nil }
+            sampleRate = Double(bitPattern: bytes[32..<40].reduce(UInt64(0)) { $0 << 8 | UInt64($1) })
+            channelCount = Self.integer(Array(bytes[40..<44]))
         } else {
             channelCount = Self.integer(Array(bytes[16..<18]))
             sampleRate = Double(Self.integer(Array(bytes[24..<28]))) / 65_536

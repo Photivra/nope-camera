@@ -54,6 +54,15 @@ extension ImageIOTests {
             #expect(abs(Int(decoded.rgba[0]) - 200) < 12)
         }
 
+        /// A JPEG's sides are 16-bit numbers, so a wider picture can't be encoded and has no preview.
+        @Test func aPictureTooWideForAJPEGHasNoPreview() throws {
+            let previewer = ImageIOPreviewer(maximumPixelSize: 3072, quality: TestConfiguration.viewer.previewQuality)
+            let width = 70_000
+            let wide = try #require(
+                PhotoThumbnail(width: width, height: 1, rgba: Data(repeating: 255, count: width * PhotoThumbnail.bytesPerPixel)))
+            #expect(previewer.preview(of: wide) == nil)
+        }
+
         /// The Last Photo viewer's preview of a 12-megapixel photo, as the app wires it: a
         /// 3072 × 2304 JPEG with no metadata from the photo, decoded upright to sRGB pixels at its
         /// own size or smaller.
