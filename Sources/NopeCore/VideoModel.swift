@@ -19,6 +19,10 @@ public enum VideoIntent: Equatable, Sendable {
     /// applied at once, or when the recording in progress has ended.
     case setSettings(VideoSettings)
 
+    /// Set the self-timer of the record button (``VideoModel/startDelay``), or `nil` for none. Ignored
+    /// while a countdown or a recording is in progress.
+    case setStartDelay(SelfTimerDelay?)
+
     /// Start recording. Ignored unless ``CameraModel/canStartRecording``.
     case startRecording
 
@@ -76,6 +80,11 @@ public final class VideoModel {
 
     /// The person's settings, as the interface last sent them.
     public internal(set) var settings: VideoSettings = .neutral
+
+    /// The self-timer of the record button: a press counts down this long first, and a second press
+    /// cancels it. `nil`, no delay, until the person sets one. It is kept until it is changed or the
+    /// app closes, and never stored, so no later launch starts with a delay nobody expects.
+    public internal(set) var startDelay: SelfTimerDelay?
 
     /// The microphone access, as last read.
     public internal(set) var microphoneAccess: MicrophoneAccess = .notDetermined

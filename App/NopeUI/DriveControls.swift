@@ -19,6 +19,18 @@ enum DriveText {
         Duration.seconds(seconds).formatted(.units(allowed: [.seconds], width: .wide))
     }
 
+    /// The self-timer's name, the drive strip's word for it.
+    static var timerName: Text {
+        Text(String(localized: "Drive strip: Timer", defaultValue: "Timer", bundle: .module, comment: "Drive mode word in the strip above the shutter: a self-timer of 3 or 10 seconds. A short word; the strip holds five."))
+    }
+
+    /// The shutter's VoiceOver value while a self-timer is set.
+    ///
+    /// - Parameter delay: The delay.
+    static func timerValue(_ delay: SelfTimerDelay) -> Text {
+        Text("Self-timer: \(spokenSeconds(delay.seconds))", bundle: .module, comment: "VoiceOver value of the shutter when the self-timer is on. The value is a number of seconds in words, such as 3 seconds, formatted by the system.")
+    }
+
     /// What the shutter does now, for VoiceOver, or `nil` in single mode with nothing running.
     ///
     /// - Parameter model: The camera model.
@@ -29,6 +41,10 @@ enum DriveText {
         }
         if drive.countdown.isRunning {
             return Text("Counting down. Press to cancel.", bundle: .module, comment: "VoiceOver value of the shutter while the self-timer counts down: pressing the shutter cancels the photo.")
+        }
+        // Photo's modes and brackets don't change what the record button does.
+        if model.video.isOn {
+            return model.video.state.isActive ? nil : model.video.startDelay.map(timerValue)
         }
         if drive.burstProgress != nil {
             return Text("Taking a burst. Press to stop.", bundle: .module, comment: "VoiceOver value of the shutter while a burst runs: pressing the shutter stops it.")
@@ -45,7 +61,7 @@ enum DriveText {
         switch drive.mode {
         case .single: return nil
         case .timer(let delay):
-            return Text("Self-timer: \(spokenSeconds(delay.seconds))", bundle: .module, comment: "VoiceOver value of the shutter when the self-timer is on. The value is a number of seconds in words, such as 3 seconds, formatted by the system.")
+            return timerValue(delay)
         case .burst:
             return burstValue(model.burstSpeed)
         case .interval:
@@ -69,7 +85,7 @@ enum DriveText {
     ///
     /// - Parameter model: The camera model.
     static func shutterHint(_ model: CameraModel) -> Text? {
-        guard model.drive.mode == .burst, !model.astro.isOn, !model.drive.isBusy else { return nil }
+        guard model.drive.mode == .burst, !model.video.isOn, !model.astro.isOn, !model.drive.isBusy else { return nil }
         return Text("Double tap for one photo. Double tap and hold for a burst.", bundle: .module, comment: "VoiceOver hint of the shutter in burst mode: a double tap takes one photo; a double tap and hold takes photos until the finger lifts.")
     }
 

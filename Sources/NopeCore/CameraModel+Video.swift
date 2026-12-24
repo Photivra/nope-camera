@@ -92,6 +92,9 @@ extension CameraModel {
             video.settings = settings.clamped
             await applyWaitingVideoChanges()
             await applySoundControls()
+        case .setStartDelay(let delay):
+            guard !drive.countdown.isRunning, !video.state.isActive else { return }
+            video.startDelay = delay
         case .startRecording:
             await startRecording()
         case .stopRecording:
@@ -313,13 +316,18 @@ extension CameraModel {
         return .started
     }
 
-    /// Handles the record button, and every other shutter, in Video: it cancels a countdown the
-    /// watch or an assistant started, stops the recording in progress, or starts one.
+    /// Handles the record button, and every other shutter, in Video: it cancels a countdown, whoever
+    /// started it, stops the recording in progress, or starts one, after the self-timer when one is
+    /// set (``VideoModel/startDelay``).
     func pressRecord() async {
         if drive.countdown.isRunning {
             drive.countdown.cancel()
         } else if video.state.isActive {
             await video.requestStop(.person)
+        } else if let delay = video.startDelay {
+            guard canStartRecording, !drive.isBusy else { return }
+            // Checks again at zero: the camera may have changed during the countdown.
+            drive.countdown.start(seconds: delay.seconds) { [weak self] in await self?.startRecording() }
         } else {
             await startRecording()
         }

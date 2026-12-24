@@ -110,7 +110,7 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
         case .single:
             Text(String(localized: "Drive strip: Single", defaultValue: "Single", bundle: .module, comment: "Drive mode word in the strip above the shutter: each press takes one photo. A short word; the strip holds five."))
         case .timer:
-            Text(String(localized: "Drive strip: Timer", defaultValue: "Timer", bundle: .module, comment: "Drive mode word in the strip above the shutter: a self-timer of 3 or 10 seconds. A short word; the strip holds five."))
+            DriveText.timerName
         case .burst:
             Text("Burst", bundle: .module, comment: "Drive menu option on the camera: holding the shutter takes a rapid run of separate photos.")
         case .bracket:

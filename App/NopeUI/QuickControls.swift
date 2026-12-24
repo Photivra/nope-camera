@@ -159,6 +159,7 @@ enum QuickControls {
         flash,
         light,
         sound,
+        videoTimer,
         exposure,
         closeUp,
         farFocus,
@@ -317,6 +318,36 @@ enum QuickControls {
         return QuickControlItem(
             id: "sound", title: Text(SettingsText.videoSound), systemImage: isOn ? "microphone" : "microphone.slash",
             kind: .toggle(isOn: isOn) { value in settings.changeVideo { $0.recordsSound = value } })
+    }
+
+    /// Timer: the record button's self-timer, Off, 3 or 10 seconds. Shown in Video while nothing is
+    /// recorded; Photo has its timer in the drive strip.
+    ///
+    /// - Parameter context: The model and settings.
+    static func videoTimer(_ context: CameraControlContext) -> QuickControlItem? {
+        let video = context.model.video
+        guard video.isOn, !video.state.isActive else { return nil }
+        let off = QuickControlItem.Option(
+            id: "off", title: Text("Off", bundle: .module, comment: "Live readout value: a feature is off."),
+            isSelected: video.startDelay == nil
+        ) {
+            context.send(.video(.setStartDelay(nil)))
+        }
+        let delays = SelfTimerDelay.allCases.map { delay in
+            QuickControlItem.Option(
+                id: "\(delay.seconds)", title: Text(verbatim: DriveText.spokenSeconds(delay.seconds)),
+                isSelected: video.startDelay == delay
+            ) {
+                context.send(.video(.setStartDelay(delay)))
+            }
+        }
+        var item = QuickControlItem(
+            id: "videoTimer",
+            title: DriveText.timerName,
+            systemImage: "timer", kind: .menu([off] + delays),
+            value: video.startDelay.map { Text(verbatim: DriveText.shortSeconds($0.seconds)) } ?? QuickControlsText.off)
+        item.spokenValue = video.startDelay.map { Text(verbatim: DriveText.spokenSeconds($0.seconds)) }
+        return item
     }
 
     /// Flash: Off, Auto or On (issue #38). Shown only on a lens with a flash, with the modes the

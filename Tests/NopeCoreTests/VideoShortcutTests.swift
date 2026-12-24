@@ -116,6 +116,51 @@ struct VideoShortcutTests {
         #expect(model.video.state == .idle)
     }
 
+    // MARK: - The record button's own timer
+
+    @Test func theRecordButtonWaitsForItsTimer() async {
+        let clock = FakeClock()
+        let model = await makeModel(clock: clock)
+        #expect(model.video.startDelay == nil)
+        await model.send(.video(.setStartDelay(.threeSeconds)))
+        await model.send(.capture)
+        #expect(model.drive.countdown.remainingSeconds == 3 && model.video.state == .idle)
+        await model.send(.video(.setStartDelay(nil)))
+        #expect(model.video.startDelay == .threeSeconds, "it can't change during the countdown")
+        for _ in 0..<3 {
+            await waitUntil { clock.pendingSleeps > 0 }
+            clock.advance(by: 1)
+        }
+        await waitUntil { model.video.state.isActive }
+        #expect(model.video.state.isActive)
+        await model.send(.video(.setStartDelay(nil)))
+        #expect(model.video.startDelay == .threeSeconds, "it can't change while recording")
+        // The next press stops at once.
+        await model.send(.capture)
+        #expect(!model.drive.countdown.isRunning)
+    }
+
+    @Test func aSecondPressCancelsTheRecordButtonsTimer() async {
+        let model = await makeModel()
+        await model.send(.video(.setStartDelay(.tenSeconds)))
+        await model.send(.capture)
+        #expect(model.drive.countdown.remainingSeconds == 10)
+        await model.send(.capture)
+        #expect(!model.drive.countdown.isRunning && model.video.state == .idle)
+        #expect(model.drive.countdown.lastEnd == .canceled)
+        await model.send(.video(.setStartDelay(nil)))
+        await model.send(.capture)
+        #expect(model.video.state.isActive, "without a timer it records at once")
+    }
+
+    @Test func theTimerDoesNotStartWhenNothingCanBeRecorded() async {
+        let model = await makeModel()
+        await model.send(.video(.setStartDelay(.threeSeconds)))
+        model.video.plan = nil
+        await model.send(.capture)
+        #expect(!model.drive.countdown.isRunning)
+    }
+
     @Test func aBusyCameraRefusesTheSharedStart() async {
         let model = await makeModel(mode: .photo)
         #expect(await model.startRecording(afterSeconds: 0) == .refused)

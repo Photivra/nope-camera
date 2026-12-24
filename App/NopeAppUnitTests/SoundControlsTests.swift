@@ -31,6 +31,12 @@ struct SoundControlsTests {
         return CameraControlContext(model: model, settings: settings)
     }
 
+    /// Lets the intents that a control sends arrive.
+    private func waitUntil(_ condition: () -> Bool) async {
+        for _ in 0..<10_000 where !condition() { await Task.yield() }
+        #expect(condition())
+    }
+
     private static func status(_ microphones: [Microphone] = [], supportsStereo: Bool = true) -> SoundStatus {
         SoundStatus(
             microphones: microphones, currentMicrophoneID: nil, inputGain: nil, headphones: .none,
@@ -91,6 +97,53 @@ struct SoundControlsTests {
         await context.model.send(.video(.stopRecording))
         await context.model.send(.video(.setMode(.photo)))
         #expect(QuickControls.sound(context) == nil)
+    }
+
+    @Test func theTimerIsInQInVideo() async throws {
+        let context = await Self.context()
+        let model = context.model
+        var item = try #require(QuickControls.videoTimer(context))
+        #expect(!item.isOn && StatePills.videoTimer(context) == nil)
+        guard case .menu(let choices) = item.kind else { Issue.record("a menu expected"); return }
+        #expect(choices.map(\.id) == ["off", "3", "10"] && choices.map(\.isSelected) == [true, false, false])
+        choices[1].select()
+        await waitUntil { model.video.startDelay == .threeSeconds }
+        #expect(DriveText.shutterValue(model) == DriveText.timerValue(.threeSeconds))
+
+        item = try #require(QuickControls.videoTimer(context))
+        guard case .menu(let changed) = item.kind else { Issue.record("a menu expected"); return }
+        #expect(changed.map(\.isSelected) == [false, true, false])
+        var pill = try #require(StatePills.videoTimer(context))
+        #expect(pill.actions.map(\.id) == ["off", "10"])
+        pill.actions[1].perform()
+        await waitUntil { model.video.startDelay == .tenSeconds }
+        pill = try #require(StatePills.videoTimer(context))
+        pill.actions[0].perform()
+        await waitUntil { model.video.startDelay == nil }
+        changed[2].select()
+        await waitUntil { model.video.startDelay == .tenSeconds }
+        changed[0].select()
+        await waitUntil { model.video.startDelay == nil }
+        #expect(DriveText.shutterValue(model) == nil)
+
+        await model.send(.video(.setStartDelay(.threeSeconds)))
+        await model.send(.video(.startRecording))
+        #expect(QuickControls.videoTimer(context) == nil && StatePills.videoTimer(context) == nil)
+        #expect(DriveText.shutterValue(model) == nil)
+        await model.send(.video(.stopRecording))
+        await model.send(.video(.setMode(.photo)))
+        #expect(QuickControls.videoTimer(context) == nil)
+    }
+
+    /// Photo's drive mode stays as it was in Video, where the record button doesn't use it.
+    @Test func photosDriveModeIsNotReadOnTheRecordButton() async {
+        let model = await Self.context().model
+        await model.send(.drive(.setMode(.timer(.threeSeconds))))
+        #expect(DriveText.shutterValue(model) == nil)
+        await model.send(.drive(.setMode(.burst)))
+        #expect(DriveText.shutterValue(model) == nil && DriveText.shutterHint(model) == nil)
+        await model.send(.video(.setMode(.photo)))
+        #expect(DriveText.shutterHint(model) != nil)
     }
 
     @Test func aTimeLapseHasNoSoundInQ() async {

@@ -176,6 +176,7 @@ enum StatePills {
     /// ``VideoStatePills`` adds the pills of Video's own settings.
     static let videoBuilders: [@MainActor (CameraControlContext) -> StatePill?] = [
         light,
+        videoTimer,
         locks,
         exposure,
         fastShutter,
@@ -235,6 +236,31 @@ enum StatePills {
                 }
             ] + levels,
             value: percent)
+    }
+
+    /// The record button's self-timer while one is set and nothing is recorded; its menu picks the
+    /// other delay or turns it off.
+    ///
+    /// - Parameter context: The model and settings.
+    static func videoTimer(_ context: CameraControlContext) -> StatePill? {
+        let video = context.model.video
+        guard let delay = video.startDelay, !video.state.isActive else { return nil }
+        let others = SelfTimerDelay.allCases.filter { $0 != delay }.map { other in
+            StatePill.Action(id: "\(other.seconds)", title: Text(verbatim: DriveText.spokenSeconds(other.seconds))) {
+                context.send(.video(.setStartDelay(other)))
+            }
+        }
+        return StatePill(
+            id: "videoTimer", systemImage: "timer", text: Text(verbatim: DriveText.shortSeconds(delay.seconds)),
+            label: DriveText.timerName,
+            actions: [
+                StatePill.Action(
+                    id: "off", title: Text("Turn Off Timer", bundle: .module, comment: "Action of the Timer pill on the camera in Video: the record button starts a recording at once again (issue #22).")
+                ) {
+                    context.send(.video(.setStartDelay(nil)))
+                }
+            ] + others,
+            value: Text(verbatim: DriveText.spokenSeconds(delay.seconds)))
     }
 
     /// The flash mode while it is Auto or On and applies to the next photo; not in Burst, with

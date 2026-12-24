@@ -41,4 +41,5 @@ Open [Shooting Modes](settings:settings.shootingModes) in Settings. Under
 - While the camera offers both, the Manual Controls button reads "A" for Auto or "M" for Manual.
 - The [Apple Watch](topic:watch-video) and [Siri](topic:siri-video) can start and stop a
   recording too.
-- Shooting modes such as Timer and Burst are for photos.
+- For a delay, see [Self-timer](topic:self-timer#video). Other shooting modes are for
+  photos.

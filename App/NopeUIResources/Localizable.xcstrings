@@ -7240,6 +7240,10 @@
           }
         }
       }
+    },
+    "Turn Off Timer" : {
+      "comment" : "Action of the Timer pill on the camera in Video: the record button starts a recording at once again (issue #22).",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"
