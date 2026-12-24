@@ -8,6 +8,7 @@
       "setApart": {"starts": "Check it yourself", "label": "privacyNote"}},
     "CRYPTOGRAPHICALLY SIGNED, IF YOU CHOOSE": {"id": "signed", "headline": "signedHeadline", "lede": "signedLede", "figure": 5,
       "setApart": {"starts": "It is not proof", "label": "signedNote"}},
+    "VIDEO, LABELED FOR WHAT IT IS": {"id": "video", "headline": "videoHeadline", "lede": "videoLede", "figure": 6},
     "HONEST ABOUT THE LIMITS": {"id": "limits", "headline": "limitsHeadline", "lede": "limitsLede", "figure": 3, "honesty": true},
     "ON IPHONE, IPAD AND APPLE WATCH": {"id": "where", "headline": "whereHeadline"},
     "FOR EVERYONE": {"aside": "where", "id": "everyone", "headline": "everyoneHeading", "link": "everyoneLink"}
@@ -32,6 +33,8 @@
     "signedHeadline": {"md": "Signed. Checkable. Your choice.", "claims": ["C9"]},
     "signedLede": {"md": "A cryptographic signature that shows whether a file has changed since it was signed.", "claims": ["C9", "C21"]},
     "signedNote": {"md": "What a signature doesn’t show", "claims": ["none"]},
+    "videoHeadline": {"md": "Video, labeled for what it is.", "claims": ["C34"]},
+    "videoLede": {"md": "Every format is listed with what the camera still does to it.", "claims": ["C34"]},
     "limitsHeadline": {"md": "Honest about the limits.", "claims": ["C10"]},
     "limitsLede": {"md": "The app says what it can’t do, in the app, before you rely on it.", "claims": ["C10"]},
     "noAiHeading": {"md": "No AI Image Processing", "claims": ["C31"]},
@@ -57,7 +60,7 @@
   "devices": [
     {"md": "iPhone 11 or later, or iPhone SE (2nd generation) or later, with iOS 26 or later.", "claims": ["none"], "readme": ["iPhone 11 and later", "iPhone SE (2nd generation) and later", "iOS and iPadOS 26"]},
     {"md": "iPad models that run iPadOS 26 or later.", "claims": ["none"], "readme": ["**iPad:**", "iOS and iPadOS 26"]},
-    {"md": "The Apple Watch app is a remote shutter. It takes no photos itself.", "claims": ["none"], "readme": ["The watch app is a remote shutter; it takes no photos itself."]},
+    {"md": "The Apple Watch app is a remote shutter. It takes no photos and records no video itself.", "claims": ["none"], "readme": ["The watch app is a remote shutter; it takes no photos itself."]},
     {"md": "English only in version 1.2.0.", "claims": ["none"], "readme": ["Version 1.2.0 is in English only."]}
   ]
 }

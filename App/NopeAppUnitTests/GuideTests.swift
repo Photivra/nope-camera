@@ -72,7 +72,7 @@ struct GuideTests {
         let page = GuidePage.pictureStyles
         #expect(
             String(localized: page.text(lenses: GuideLenses([])))
-                == "Add your own LUTs (color looks in .cube files) in Settings, then swipe left or right on the camera to change the LUT. A LUT changes the HEIF and JPEG copies. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off.")
+                == "Add your own LUTs (color looks in .cube files) in Settings, then swipe left or right on the camera to change the LUT. A LUT changes the HEIF and JPEG copies, and video in the format HEVC · Processed. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off.")
         #expect(GuideText.pictureStylesText.table == "Honesty")
         let link = page.link(offersHelp: false)
         #expect(link?.destination == .pictureStyles)

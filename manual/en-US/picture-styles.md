@@ -12,16 +12,16 @@ related: luts-photos-video, picture-style-copies, picture-style-in-raw, get-cube
 tests: PictureStyleImportTests, PictureStyleSwipeTests, PictureStyleLibraryTests, PictureStyleBackupTests
 ---
 
-A LUT (lookup table) is a color look in a .cube file. The app uses none until you choose one.
+A LUT (lookup table) is a color look in a .cube file.
 For video: [LUTs for photos and video](topic:luts-photos-video).
-{ui:Swipe left or right on the camera to change the LUT. A LUT changes the HEIF and JPEG copies. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off.}
+{ui:Swipe left or right on the camera to change the LUT. A LUT changes the HEIF and JPEG copies, and video in the format HEVC · Processed. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off.}
 
 ## Add LUTs {#import}
 
 1. In [LUTs](settings:settings.pictureStyles), tap **{ui:Import .cube Files}**.
 2. Pick one or more .cube files in Files ([get them](topic:get-cube-files)).
 
-The app says which files it left out and why. The library holds up to {fact:pictureStyles.capacity} LUTs.
+The app says which files it left out and why. It holds up to {fact:pictureStyles.capacity} LUTs.
 
 ## Choose a LUT {#choose}
 
