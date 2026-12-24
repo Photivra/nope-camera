@@ -116,6 +116,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Compare: the text that says what each photo is moved from under the pictures to the top of Details. On iPhones 402 points wide or narrower, the bottom edge of the screen cut it. At the default text size Compare now fits without scrolling (issue #290).
 - Presets: Delete under a swiped preset asks before deleting and waits for your answer. The question closed by itself after about half a second, and the preset left the list although it was still saved.
 - Last Photo viewer: in Night Mode it fits the screen on an iPad and on an iPhone with a Home button. It was 32 points (iPad) and 20 points (iPhone SE) too tall, so the screen's top edge cut the time.
+- Night Mode at the accessibility text sizes: what scrolls on the camera and in the Last Photo viewer no longer shows through the time and battery at the top of the screen.
 
 ## [1.1.0] - 2026-12-14
 

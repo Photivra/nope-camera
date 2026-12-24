@@ -717,6 +717,7 @@ struct CameraReadyView: View {
                 .accessibilityHidden(showsStartIndicator)
         }
         .hardScrollEdges()
+        .endsBelowNightStatus()
         // The viewfinder is drawn outside the scroll view (CameraScreen); this keeps it inside.
         .transformAnchorPreference(key: ViewfinderFrame.self, value: .bounds) { $0.clip = $1 }
     }

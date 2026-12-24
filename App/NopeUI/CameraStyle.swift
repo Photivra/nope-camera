@@ -321,6 +321,50 @@ extension View {
     func hardScrollEdges() -> some View {
         scrollEdgeEffectStyle(.hard, for: .all)
     }
+
+    /// Ends scrolling content at the top of its room in Night Mode. The system draws a backing for
+    /// scrolled content only under its own status bar, which Night Mode hides, so the content ran
+    /// through Night Mode's own time and battery (``NightStatusIndicator``).
+    func endsBelowNightStatus() -> some View {
+        modifier(EndsBelowNightStatus())
+    }
+}
+
+/// Cuts what is above a view's top edge while Night Mode is on (``SwiftUICore/View/endsBelowNightStatus()``).
+/// One shape for both states, so a change of Night Mode keeps the scroll position.
+private struct EndsBelowNightStatus: ViewModifier {
+    /// Whether night mode is on.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// The content, cut at its top edge in Night Mode.
+    ///
+    /// - Parameter content: The scrolling content.
+    func body(content: Content) -> some View {
+        content.clipShape(BelowTopEdge(isCut: isNightMode))
+    }
+}
+
+/// Everything around a view, or only what is below its top edge.
+struct BelowTopEdge: Shape {
+    /// Whether what is above the top edge is left out.
+    let isCut: Bool
+
+    /// Creates the shape.
+    ///
+    /// - Parameter isCut: Whether what is above the top edge is left out.
+    init(isCut: Bool) {
+        self.isCut = isCut
+    }
+
+    /// The shape: further out than any screen on the sides that aren't cut.
+    ///
+    /// - Parameter rect: The view's bounds.
+    /// - Returns: The path.
+    nonisolated func path(in rect: CGRect) -> Path {
+        let around = rect.insetBy(dx: -10_000, dy: -10_000)
+        guard isCut else { return Path(around) }
+        return Path(CGRect(x: around.minX, y: rect.minY, width: around.width, height: around.maxY - rect.minY))
+    }
 }
 
 /// A camera color that becomes night mode's red (issue #61): teal and amber have too little red

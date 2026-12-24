@@ -1283,6 +1283,7 @@ struct PhotoViewerScreen: View {
         .scrollIndicators(.hidden)
         .scrollDisabled(zoom.isZoomed)
         .hardScrollEdges()
+        .endsBelowNightStatus()
     }
 
     /// The facts block and the actions in an arrangement. While a photo taken in the viewer
