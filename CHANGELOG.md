@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- The App Store description, its promotional text and the site's home page describe video, in development for 1.3.0 (#22): the formats and what the camera still does to each, stabilization, sound, details, signing and the Apple Watch.
 - Video, in development for 1.3.0 (#22): a round button in the lens row changes between Photo and Video. In Video the shutter starts and stops a recording, a line says what is recorded, a clock with "REC" and a red frame show that it is recording, and Settings › Shooting Modes › Camera chooses Photo and Video, Photo Only or Video Only. While the camera offers both, the Manual Controls button reads "A" or "M". Microphone access is asked for only on the first change to Video with Sound on.
 - Quick Start has a page about recording a video where the camera offers Video, and says that the Manual Controls button can read A or M; the first time in Video a tip explains the format line, until it is closed (#22).
 - Settings › Video, in development for 1.3.0 (#22): the format, resolution, frame rate, stabilization, timecode and sound of a recording, the timecode on the screen and the red frame, each found by search. The line on the camera that says what is recorded opens the formats, and for Apple Log in ProRes shows about how much time the free space holds. Settings search says when the camera is set to Photo Only or Video Only and a setting found is for the other.
