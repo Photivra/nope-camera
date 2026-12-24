@@ -270,7 +270,8 @@ extension CameraModel {
         video.saveSettings.alsoSaveUnmodified = video.settings.alsoSavesUnmodified
         let startedAt = wallClock()
         let details = MovieMetadataPlan(
-            settings: saveSettings.metadata, options: video.metadataOptions, codec: plan.format.codec, startedAt: startedAt,
+            settings: saveSettings.metadata, options: video.metadataOptions, codec: plan.format.codec,
+            isHDR: plan.format.isHDR, startedAt: startedAt,
             timeZone: .current, location: location?.location(isOn: saveSettings.metadata.isOn(.location)))
         video.details = details
         video.setTimecode(at: startedAt)

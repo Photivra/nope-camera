@@ -28,6 +28,7 @@ another format. For Apple Log in ProRes it ends with about how much time is left
 3. Go back and choose the **{ui:Resolution}** and the **{ui:Frame Rate}**.
 
 - **{ui:HEVC · Processed}** is ordinary video: {ui:The least processed standard video this device records.}
+- **{ui:HEVC HDR · Processed}** is [HDR video](topic:hdr-video).
 - Apple Log looks flat, and ProRes RAW needs an editor.
 - A dimmed format can be recorded only to an [external drive](topic:record-to-a-drive).
 - A lens that doesn't have the format you chose uses another. The camera's line says which.

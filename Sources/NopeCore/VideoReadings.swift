@@ -5,7 +5,7 @@ import Foundation
 ///
 /// Stability: stable since 1.3.
 public enum HistogramSignal: Equatable, Sendable, CaseIterable {
-    /// The live preview, which the device has processed: a photo, and standard video.
+    /// The live preview, which the device has processed: a photo, and standard and HDR video.
     case preview
     /// The Log signal as it is recorded, whatever look the viewfinder shows it through.
     case log
@@ -48,8 +48,8 @@ extension CameraModel {
 
     /// Whether false color's bands are approximate for what the camera records now, for its legend:
     /// in Log, whose bands are worked out from the log curve
-    /// (docs/design/release-1.3.md, section 4a), and in ProRes RAW, whose live frames
-    /// aren't the RAW values.
+    /// (docs/design/release-1.3.md, section 4a), in ProRes RAW, whose live frames
+    /// aren't the RAW values, and in HDR, whose curve the bands don't follow.
     public var falseColorIsApproximate: Bool {
         guard video.isOn, let format = video.plan?.format else { return false }
         return format != .standard

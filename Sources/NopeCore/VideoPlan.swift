@@ -6,12 +6,14 @@ import Foundation
 /// Stability: stable since 1.3.
 ///
 /// There is no default (decision 209): an app passes its options to ``VideoModel``. What stays
-/// fixed whatever an app passes: video HDR, Cinematic video, Center Stage and spatial video are
-/// never turned on, and a format is offered only where the camera has it.
+/// fixed whatever an app passes: Cinematic video, Center Stage and spatial video are never turned
+/// on, video HDR only in the format made for it (``VideoFormat/hdrHEVC``), and a format is offered
+/// only where the camera has it.
 ///
 /// ```swift
 /// let options = VideoOptions(
-///     offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard])
+///     offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard],
+///     hevcDataRate: .high)
 /// ```
 public struct VideoOptions: Equatable, Sendable {
     /// The formats the app offers.
@@ -21,14 +23,52 @@ public struct VideoOptions: Equatable, Sendable {
     /// none of them records in its least processed one.
     public let preferredFormats: [VideoFormat]
 
-    /// Creates options. Both arguments are required: the package chooses none.
+    /// How much data HEVC video may use.
+    public let hevcDataRate: HEVCDataRate
+
+    /// Creates options. Every argument is required: the package chooses none.
     ///
     /// - Parameters:
     ///   - offeredFormats: The formats the app offers.
     ///   - preferredFormats: The formats to start with, best first.
-    public init(offeredFormats: Set<VideoFormat>, preferredFormats: [VideoFormat]) {
+    ///   - hevcDataRate: How much data HEVC video may use.
+    public init(offeredFormats: Set<VideoFormat>, preferredFormats: [VideoFormat], hevcDataRate: HEVCDataRate) {
         self.offeredFormats = offeredFormats
         self.preferredFormats = preferredFormats
+        self.hevcDataRate = hevcDataRate
+    }
+}
+
+/// How much data HEVC video may use: more data is less compression, and a larger file.
+///
+/// Stability: stable since 1.3.
+public enum HEVCDataRate: Equatable, Sendable, CaseIterable {
+    /// What iOS chooses for the camera's format.
+    case system
+    /// What a dedicated camera uses at its highest quality, or what iOS chooses where that is more.
+    ///
+    /// The rates are the highest Sony's ILCE-7RM5 offers for 10-bit 4:2:0 HEVC at 3840 × 2160: 100
+    /// megabits a second at 24p and 150 at 60p, and above 60p the camera's highest HEVC rate, 200
+    /// (<https://helpguide.sony.net/ilc/2310/v1/en/contents/0412B_movie_setting.html>). Other sizes
+    /// get as much for each pixel. **Assumption:** that an iPhone's encoder accepts and holds these
+    /// rates; device check VS1 measures it.
+    case high
+
+    /// The rate to ask the encoder for.
+    ///
+    /// - Parameters:
+    ///   - pixelCount: The pixels of a frame.
+    ///   - frameRate: The rate the file plays at, in frames per second.
+    /// - Returns: The bits a second, or `nil` to leave it to iOS.
+    func bitsPerSecond(pixelCount: Int, frameRate: Int) -> Int? {
+        guard self == .high else { return nil }
+        let megabits =
+            switch frameRate {
+            case ...30: 100
+            case ...60: 150
+            default: 200
+            }
+        return Int(Double(megabits) * 1_000_000 * Double(pixelCount) / (3840 * 2160))
     }
 }
 
@@ -64,6 +104,11 @@ public struct VideoPlan: Equatable, Sendable {
     /// format line then says which one is recorded instead.
     public let replacesChosenFormat: Bool
 
+    /// The data rate the encoder is asked for, in bits per second, or `nil` to leave it to iOS: the
+    /// app's ``VideoOptions/hevcDataRate`` for HEVC, always `nil` for ProRes, whose rate its codec
+    /// sets.
+    public let bitsPerSecond: Int?
+
     /// The format.
     public var format: VideoFormat { option.format }
 
@@ -75,6 +120,8 @@ public struct VideoPlan: Equatable, Sendable {
     ///
     /// The format is the person's where the lens has it and the storage can take it. Otherwise it
     /// is the next more processed one that can be recorded, and failing that the least processed.
+    /// HDR takes no other format's place while there is another, and standard video, the nearest,
+    /// takes HDR's.
     /// Without a choice it is the first of the app's
     /// ``VideoOptions/preferredFormats`` that can be recorded, else the least processed. The size
     /// is the person's, else the format's largest; the frame rate the person's, else the format's
@@ -109,6 +156,10 @@ public struct VideoPlan: Equatable, Sendable {
         recordsSound = settings.recordsSound && microphoneIsAllowed && timeLapse == nil
         soundChannels = settings.soundChannels
         replacesChosenFormat = settings.format != nil && settings.format != format
+        bitsPerSecond =
+            option.format.codec == .hevc
+            ? app.hevcDataRate.bitsPerSecond(
+                pixelCount: option.dimensions.pixelCount, frameRate: timeLapse?.playbackRate ?? rate) : nil
     }
 
     /// Chooses the format.
@@ -120,8 +171,10 @@ public struct VideoPlan: Equatable, Sendable {
     /// - Returns: The format, or `nil` when there is none.
     static func format(chosen: VideoFormat?, from formats: [VideoFormat], preferred: [VideoFormat]) -> VideoFormat? {
         guard let chosen else { return preferred.first(where: formats.contains) ?? formats.first }
-        // The cases are in order from the least processed.
-        return VideoFormat.allCases.drop { $0 != chosen }.first(where: formats.contains) ?? formats.first
+        if formats.contains(chosen) { return chosen }
+        // The cases are in order from the least processed, HDR last.
+        if chosen.isHDR { return formats.last }
+        return VideoFormat.allCases.drop { $0 != chosen }.first { !$0.isHDR && formats.contains($0) } ?? formats.first
     }
 
     /// The nearest rate, the lower of two as near.

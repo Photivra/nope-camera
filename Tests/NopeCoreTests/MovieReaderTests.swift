@@ -172,6 +172,20 @@ struct MovieReaderTests {
         #expect(violations.contains(.unexpectedItem("mdta:com.apple.quicktime.detected-face")))
     }
 
+    /// What a player needs to show HDR passes only in an HDR recording, and nothing else with it (V42).
+    @Test func hdrsOwnBoxesPassOnlyInHDR() {
+        func inventory(_ extensions: [String]) -> MovieInventory {
+            var movie = Self.read(B.clean)
+            movie.tracks[0].entries = [.init(codec: "hvc1", compressorName: "HEVC", extensions: extensions, timedKeys: [])]
+            return movie
+        }
+        let hdr = inventory(["hvcC", "colr", "dvvC", "amve"])
+        #expect(MovieAllowlist.playable(.hevc, isHDR: true).violations(in: hdr).isEmpty)
+        #expect(MovieAllowlist.playable(.hevc).violations(in: hdr) == [.unexpectedBox("dvvC"), .unexpectedBox("amve")])
+        #expect(
+            MovieAllowlist.playable(.hevc, isHDR: true).violations(in: inventory(["hvcC", "abcd"])) == [.unexpectedBox("abcd")])
+    }
+
     // MARK: - Timecode
 
     /// The rate, the number of samples and the first frame, from 32- and 64-bit offsets.

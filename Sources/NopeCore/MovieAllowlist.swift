@@ -73,18 +73,29 @@ import Foundation
     /// until then a real recording may fail this check, which means it is not saved (AGENTS.md,
     /// "Fail closed"), never that something unlisted is.
     ///
-    /// - Parameter codec: The codec recorded.
+    /// - Parameters:
+    ///   - codec: The codec recorded.
+    ///   - isHDR: Whether the picture is HDR, which adds ``hdrExtensions``.
     /// - Returns: The allowlist.
-    public static func playable(_ codec: VideoFormat.Codec) -> MovieAllowlist {
+    public static func playable(_ codec: VideoFormat.Codec, isHDR: Bool = false) -> MovieAllowlist {
         MovieAllowlist(
             boxes: playableBoxes, handlers: ["vide", "soun"], codecs: codecs(of: codec).union(["lpcm", "in24", "sowt", "mp4a"]),
-            entryExtensions: [
+            entryExtensions: Set([
                 // Picture: the decoder's setup, color, clean aperture, pixel shape, fields and gamma.
                 "hvcC", "colr", "clap", "pasp", "fiel", "gama",
                 // Sound: the decoder's setup and the channels' places.
                 "wave", "esds", "chan",
-            ], items: [], timedKeys: [], allowsHeaderDates: false)
+            ]).union(isHDR ? hdrExtensions : []), items: [], timedKeys: [], allowsHeaderDates: false)
     }
+
+    /// The boxes that say how a player shows HDR video, in the picture's sample entry: `dvvC`, the
+    /// Dolby Vision decoder's setup, and `amve`, the light of the room the video is meant to be seen
+    /// in. Apple requires both of such a file (Technical Note TN3145, "HDR video metadata":
+    /// <https://developer.apple.com/documentation/technotes/tn3145-hdr-video-metadata>).
+    ///
+    /// **Assumption:** that `amve` holds a fixed value and not a measurement of the room; device
+    /// check VS1 compares recordings made in different light.
+    static let hdrExtensions: Set<String> = ["dvvC", "amve"]
 
     /// The sample entry codes of a codec.
     ///
