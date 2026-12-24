@@ -927,6 +927,13 @@ The failures, by cause. Each passes on iOS 27.2.
   all three rounds of build run 51382692666 and in two of three in run 51140403445, and the
   recording of the first shows it whole on one line after each round (the maintainer's decision of
   2026-12-23).
+- **"Send Feedback" on iOS 26.5, one test** (`testRateOrReviewIsALinkLastOnAbout`, iPhone 17 Pro):
+  the audit reported "Text clipped" for it in the 1.2.0 run of 2026-12-24, and the test's recording
+  shows it whole on one line. On iPhone before iOS 27 the test now measures that text instead (the
+  maintainer's decision of 2026-12-24); the rest of its audit is unchanged. Test only.
+- **A short hint on iOS 26.5, two unit tests** (`NoticeHintLayoutTests`): `ImageRenderer` leaves out
+  a view with `accessibilityFocused(_:)` there, so the hint's symbol and words were missing from the
+  test's drawing, though the app shows them. The tests now draw the hint in a window. Test only.
 - **A row at the end of Settings, one test** (`testBuiltFromCommitAtTheLargestTextSize`, iPad): in
   on-demand run 51490850038 (139fd3b1) the search for About and Licenses turned back after 12 drags,
   because the list's position read the same after one drag; the runs that passed needed 15 and 16.

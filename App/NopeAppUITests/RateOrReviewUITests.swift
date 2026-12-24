@@ -20,6 +20,19 @@ extension NopeAppUITests {
     /// The footer under the row.
     static let rateOrReviewFooter = "Opens the App Store. Ratings and reviews there are public."
 
+    /// The texts at the foot of About and Licenses whose "Text clipped" findings
+    /// ``testRateOrReviewIsALinkLastOnAbout()`` skips because it measures them instead: "Send
+    /// Feedback" on iPhone before iOS 27. On the iPhone 17 Pro (iOS 26.5) the audit reported it in
+    /// the 1.2.0 run of 2026-12-24, while the test's recording shows it whole on one line in its
+    /// 370-point row, as on iOS 27 (``measuredDefaultTexts(onPad:)``). Measured by the maintainer's
+    /// decision of 2026-12-24.
+    ///
+    /// - Parameter onPad: Whether the test runs on iPad.
+    /// - Returns: The texts measured instead.
+    static func measuredAboutFootTexts(onPad: Bool) -> [String] {
+        !onPad && ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27 ? ["Send Feedback"] : []
+    }
+
     /// Launches the app with the "denied" scenario and the arguments, and opens About and
     /// Licenses.
     @MainActor
@@ -76,7 +89,10 @@ extension NopeAppUITests {
         let problem = reportProblemLink(app)
         XCTAssertTrue(problem.exists, "Report a Problem on GitHub is on screen with the row")
         XCTAssertLessThan(problem.frame.minY, row.frame.minY)
-        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        let measured = Self.measuredAboutFootTexts(onPad: isPad)
+        for text in measured { XCTAssertTrue(app.cells.buttons[text].exists, "\(text) is on screen to be measured") }
+        assertMeasuredTextsWhole(app, measured, category: .large)
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad, measuredTexts: measured)
     }
 
     @MainActor
