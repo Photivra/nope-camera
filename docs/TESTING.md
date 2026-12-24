@@ -900,7 +900,11 @@ The failures, by cause. Each passes on iOS 27.2.
   the moment of each finding (iPhone at about 207 to 232 seconds, iPad at about 326 seconds, after
   scrolling). At the default size, before iOS 27 and each on the device it was reported on, those
   two texts are now measured instead (`measuredDefaultTexts(onPad:)`): the test checks that each
-  holds its whole text, as it does at the largest sizes. Test only.
+  holds its whole text, as it does at the largest sizes. Test only. On iOS 27.2, on the iPhone 18
+  Pro, "Send Feedback" at the foot of About and Licenses is measured too: the audit reported it in
+  all three rounds of build run 51382692666 and in two of three in run 51140403445, and the
+  recording of the first shows it whole on one line after each round (the maintainer's decision of
+  2026-12-23).
 - **The Lock Screen notice at the largest text size, one test** (issue #300,
   `testLockScreenCopyNoticeAtTheLargestTextSize`): the test turned the phone and looked for the
   Settings list at once. On iOS 26.5 the window still read 544 by 793 points right after the turn,
