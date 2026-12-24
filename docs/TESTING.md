@@ -4932,6 +4932,31 @@ With the Frame Rate and Timecode rows in view, the first audit at the largest si
 "Dynamic Type font sizes are unsupported" with no element; the second didn't, so the test passes
 under the rule above. If either test fails, the exception is withdrawn.
 
+#### The switch rows in Video settings
+
+At the largest text size the audit reported the name and the explanation of four switch rows as
+"Dynamic Type font sizes are partially unsupported" and "Text clipped": Headphone Monitoring,
+Time-lapse and Watch Haptics on iPhone, and Headphone Monitoring and Sound on iPad (iOS 27.2, Xcode
+27.3, 2026-12-24). The pictures show each text whole. By the maintainer's decision of 2026-12-24
+these two findings, on these texts only, are set aside in `testVideoSettingsPagesAtTheLargestTextSize`
+and `testVideoSettingsAtTheLargestTextSize` (`isMeasuredVideoSwitchFinding`), and other tests measure
+the texts instead: `testVideoSwitchTextsGrowAtEveryTextSize` the first three rows and
+`testVideoSettingsTextsGrowAtEveryTextSize` the Sound row. Each text is larger at every one of the
+nine text sizes than at the size before, and at least as high as the whole text in its width, less
+half a line for rounding. Their heights in points on iPhone, from the default size (Large) to
+AccessibilityXXXL:
+
+| Text | L | XL | XXL | XXXL | AX M | AX L | AX XL | AX XXL | AX XXXL |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Headphone Monitoring | 20.3 | 23 | 25.3 | 27.7 | 67.7 | 79.7 | 96 | 112.3 | 187.3 |
+| its explanation | 69.7 | 78 | 86.3 | 119 | 143.7 | 197.3 | 279.7 | 367.7 | 520.7 |
+| Time-lapse | 20.3 | 23 | 25.3 | 27.7 | 33.7 | 39.7 | 48 | 56.3 | 63.3 |
+| its explanation | 51.7 | 58 | 86.3 | 95 | 114.7 | 131.3 | 199.7 | 275.7 | 364.7 |
+| Watch Haptics | 20.3 | 23 | 25.3 | 27.7 | 33.7 | 39.7 | 48 | 112.3 | 125.3 |
+| its explanation | 69.7 | 98 | 108.3 | 143 | 143.7 | 197.3 | 279.7 | 413.7 | 572.7 |
+
+If a measuring test fails, the exception is withdrawn.
+
 #### The text size in What's in This Video
 
 At the largest text size the audit reported "Dynamic Type font sizes are unsupported" in What's in
