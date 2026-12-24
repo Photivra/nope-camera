@@ -301,6 +301,7 @@
 6 7 NopeAppUITests/testFormatSheetOpensSettings 44 73
 8 - NopeAppUITests/testFormatsAndPrivacySwitchesFollowTheRules 39 -
 9 1 NopeAppUITests/testFullAutoShowsOnlyTheDefaultControls 13 17
+5 4 NopeAppUITests/testGuideArrowKeys 60e 60e
 9 4 NopeAppUITests/testGuideAtTheLargestTextSize 69 77
 1 - NopeAppUITests/testGuideCardDismissIsFinal 18 -
 2 - NopeAppUITests/testGuideCardGivesWayToADriveCard 10 -
@@ -875,6 +876,7 @@
 6 3 NopeAppUITests/testPictureStylesPageWithNoStyles 116e 121e
 5 5 NopeAppUITests/testSidewaysSwipeWithNoStylesShowsTheHint 29e 30e
 2 6 NopeAppUITests/testRenamingAndDeletingASwipedStyle 40e 40e
+8 5 NopeAppUITests/testViewerArrowKeysPageFromAndToAVideo 50e 50e
 6 4 NopeAppUITests/testVideoInLastPhotoAndItsDetails 180e 180e
 3 7 NopeAppUITests/testVideoRecordsAndReturnsToPhoto 120e 120e
 4 6 NopeAppUITests/testVideoRecordsToADrive 120e 120e

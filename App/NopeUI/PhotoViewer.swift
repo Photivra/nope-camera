@@ -1357,6 +1357,9 @@ struct PhotoViewerScreen: View {
         // Debug builds only, for the simulated cancel: the swipe down comes back when the finger
         // lifts, which this drag of its own sees.
         .simultaneousGesture(DragGesture(minimumDistance: 0).onEnded { _ in isDragTurnedOff = false }, isEnabled: isDragTurnedOff)
+        .pagingArrowKeys(isCovered: showsDetails || shareSession.showsSheet) { offset in
+            if !zoom.isZoomed { move(by: offset) }
+        }
     }
 
     /// Whether string 106 shows on the photo's lower edge: Share… is offered and dimmed because
@@ -1547,7 +1550,9 @@ struct PhotoViewerScreen: View {
     }
 
     /// Hidden buttons for the keyboard: Escape closes, the arrows page (BUILD-SPEC.md, 3.14).
-    /// Key commands without priority yield to Full Keyboard Access (UIKit, `UIKeyCommand`).
+    /// Key commands without priority yield to Full Keyboard Access (UIKit, `UIKeyCommand`). On iPad
+    /// the arrows don't reach these buttons, and the pages handle them (``PagingArrowKeys``); on
+    /// iPhone the buttons still page while the pages don't have the keyboard's focus.
     private var keyCommands: some View {
         ZStack {
             Button(action: closeAnimated) { PhotoViewerText.close }

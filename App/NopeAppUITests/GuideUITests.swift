@@ -346,6 +346,37 @@ extension NopeAppUITests {
         }
     }
 
+    /// The arrow keys of a keyboard move between the pages, on iPad too (issue #145). Right to left
+    /// they swap.
+    @MainActor
+    func testGuideArrowKeys() throws {
+        var app = launchWithGuideCard()
+        openGuideFromCard(app)
+        settle()
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[1]), "the right arrow didn't go forward")
+        app.typeKey(.leftArrow, modifierFlags: [])
+        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]), "the left arrow didn't go back")
+        app.typeKey(.leftArrow, modifierFlags: [])
+        settle()
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[1]), "the right arrow didn't go forward after the first page")
+        // A click on Next leaves the keys with the page.
+        app.buttons["guide.next"].tap()
+        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[2]))
+        app.typeKey(.leftArrow, modifierFlags: [])
+        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[1]), "the left arrow didn't go back after Next")
+        app.terminate()
+
+        app = launchWithGuideCard(Self.rightToLeft)
+        openGuideFromCard(app)
+        settle()
+        app.typeKey(.leftArrow, modifierFlags: [])
+        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[1]), "right to left, the left arrow didn't go forward")
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]), "right to left, the right arrow didn't go back")
+    }
+
     @MainActor
     func testGuideRightToLeft() throws {
         let app = launchWithGuideCard(Self.rightToLeft)

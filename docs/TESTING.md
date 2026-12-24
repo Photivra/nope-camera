@@ -902,6 +902,10 @@ The failures, by cause. Each passes on iOS 27.2.
   scrolling). At the default size, before iOS 27 and each on the device it was reported on, those
   two texts are now measured instead (`measuredDefaultTexts(onPad:)`): the test checks that each
   holds its whole text, as it does at the largest sizes. Test only.
+  On 2026-12-23 the iOS 27.2 audit (iPhone 18 Pro Simulator, default size) reported "Text clipped"
+  once on that page's sentence "While access is on, assistants can see the names of your presets…";
+  a later round didn't repeat it, so the test passed. Screenshots show the whole sentence at the
+  default and at the largest text size.
 - **The Lock Screen notice at the largest text size, one test** (issue #300,
   `testLockScreenCopyNoticeAtTheLargestTextSize`): the test turned the phone and looked for the
   Settings list at once. On iOS 26.5 the window still read 544 by 793 points right after the turn,
@@ -1588,12 +1592,6 @@ other finding fails the test:
   findings on 3 or more elements, counted before measurement sets any aside, logs the audit's
   message and each element's identifier and frame and attaches a screenshot. Every other
   finding still fails, and the iPhone audit checks the summary;
-- `testViewerPagesThroughSessionPhotos` leaves out the arrow keys on iPad, an open finding: on the
-  iPad Air 11-inch (M4) Simulator (iOS 27.2, 2026-12-23) the left arrow didn't page the viewer in 5
-  runs of 5; it does on the iPhone 18 Pro Simulator. The cause isn't known. The Space bar works on
-  that iPad Simulator, so `testSpaceTakesAPhoto` and `testViewerEscapeAndHardwareShutterClose` run
-  there again (issue #145, "The open bugs that need a device or the Simulator"). The device checks
-  below (KB-5 and KB-6) cover a hardware keyboard on iPad;
 - the burst speeds were chosen from a menu until 1.1.0 (`testBurstSpeedMenu`, issue #151: on
   the iOS 26.5 Simulator the menu's choices held no explanation in the accessibility tree). The
   menu is gone (issue #225): the speeds are rows of the Burst sheet's list, each with its
@@ -5518,8 +5516,9 @@ Space uses the item, and Tab with H lists the commands. Apple's guide:
 | KB-2 | Go to Take Photo and press Space | One photo is saved | | |
 | KB-3 | Open Quick Menu, change a tile, press Escape | The panel closes and the outline is back on Quick Menu | | |
 | KB-4 | Open Settings, change a switch, open a menu row such as Dim After and choose a value | Each works with the keyboard alone | | |
-| KB-5 | Open the viewer. Press the left and right arrow keys, then Escape | The photo changes; Escape closes the viewer | | |
+| KB-5 | Open the viewer. Press the left and right arrow keys, then Tab through its controls, then Escape | The photo changes; every control is reached; Escape closes the viewer | | |
 | KB-6 | Turn Full Keyboard Access off. On the camera press Space once | One photo is saved. On iPad this is also the check of issue #145 | | |
+| KB-7 | With Full Keyboard Access off, press the left and right arrow keys in the viewer and in Quick Start | The photo or the page changes | | |
 
 ### Part 5: text size and the display settings
 
@@ -5978,10 +5977,27 @@ their skips are removed, and giving the shutter the first focus (`defaultFocus`)
 earlier finding, that Space reached the focused button, didn't come back; why it was seen isn't known.
 Still to do: Space on an iPad with a keyboard (KB-6).
 
-**The arrow keys in the viewer on iPad.** On the same Simulator the left arrow didn't page the viewer,
-in 5 runs of 5 of `testViewerPagesThroughSessionPhotos`; on the iPhone 18 Pro Simulator it did. Help
-says the arrow keys show the photo before or after. Press both arrows in the viewer on an iPad with a
-keyboard (KB-5): if they page, the finding is the Simulator's; if they don't, it is the app's.
+**The arrow keys on iPad (found with #145).** In the viewer and in Quick Start the arrow keys did
+nothing on the iPad Air 11-inch (M4) Simulator (iOS 27.2, 2026-12-23); on the iPhone 18 Pro Simulator
+they worked. What was tried in the viewer on the iPad Simulator, before the fix:
+
+| Trial | Left and right arrow |
+|---|---|
+| As it was: hidden buttons with the arrows as their `keyboardShortcut` | Nothing; the buttons' actions never ran |
+| The pages' scrolling turned off | Nothing |
+| No pages, so no scroll view | Nothing |
+| One of the hidden buttons with the letter J as its shortcut | J paged; the arrow still didn't |
+| The pages with the keyboard's focus and `onKeyPress` | Both paged |
+
+So the shortcuts work there, except for the arrow keys, and the pages' scroll view isn't what takes
+them. Apple's documentation of `UIKeyCommand.wantsPriorityOverSystemBehavior` says that the system
+gives keys to text input and to the focus system before key commands; that this is what happens to
+the arrows on iPad fits every trial, but wasn't seen directly. The pages of the viewer and of Quick
+Start now take the keyboard's focus when they appear and handle the arrows there
+(`PagingArrowKeys`, `PagingArrowTests`). `testViewerPagesThroughSessionPhotos`,
+`testViewerArrowKeysPageFromAndToAVideo` and `testGuideArrowKeys` failed on the iPad Simulator
+without the change and pass with it. Still to do: KB-5 and KB-7 on an iPad with a keyboard, which also
+shows whether the outline of Full Keyboard Access still reaches every control of the viewer.
 
 **#290, the audit finding on the iPhone 13 mini Simulator.** The iPhone 12 mini Simulator has it too.
 The counts and the comparison with the accessibility tree are in "The audit finding on the iPhone 13
