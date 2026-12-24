@@ -321,6 +321,36 @@ struct VideoModelTests {
         #expect(await saver.saved.map(\.details) == [details])
     }
 
+    // MARK: - The picture style
+
+    /// Only a format that takes styles shows one, a recording keeps the one it started with, and
+    /// Video's own switch says whether the unmodified recording is saved too (decisions V9 to V11).
+    @Test func aRecordingKeepsTheStyleOfItsStart() async throws {
+        let saver = FakeRecordingSaver(), backend = ScriptedVideoBackend()
+        let (model, events) = await Self.recordingModel(backend, saver: saver)
+        defer { events.cancel() }
+        let style = try PhotoSaverStyleTests.style()
+        model.pictureStyles = PictureStyleLibrary(styles: [style], capacity: 1)
+        model.saveSettings.chosenPictureStyle = style.id
+        #expect(model.video.plan?.format == .appleLogHEVC && model.appliedPictureStyle == nil, "Log takes none")
+        var settings = VideoSettings()
+        settings.format = .standard
+        settings.alsoSavesUnmodified = true
+        await model.send(.video(.setSettings(settings)))
+        #expect(model.appliedPictureStyle?.id == style.id)
+        await model.send(.video(.startRecording))
+        model.saveSettings.chosenPictureStyle = nil
+        #expect(model.appliedPictureStyle?.id == style.id, "the recording's own")
+        backend.emit(.recordingFinished(Self.movie()))
+        await waitUntil { if case .saved = model.video.state { true } else { false } }
+        #expect(await saver.saved.map(\.settings.pictureStyle?.id) == [style.id])
+        #expect(await saver.saved.map(\.settings.alsoSaveUnmodified) == [true])
+        #expect(model.appliedPictureStyle == nil)
+        await model.send(.video(.setMode(.photo)))
+        model.saveSettings.chosenPictureStyle = style.id
+        #expect(model.appliedPictureStyle?.id == model.saveSettings.pictureStyle?.id)
+    }
+
     @Test func theTimecodeIsOfTheConfirmedStart() async throws {
         let model = VideoModel(backend: nil)
         model.setTimecode(at: .distantPast)

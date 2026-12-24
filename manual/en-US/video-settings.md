@@ -9,7 +9,7 @@ settings: settings.video, settings.video.format, settings.video.resolution, sett
 screens: settings.video, settings.video.format
 needs: offersVideo
 since: 1.3.0
-related: finish-saving-while-locked, viewfinder-look, frame-guides-false-color, time-lapse-slow-motion, photo-and-video, video-sound, record-to-a-drive, timecode-clip-names, watch-haptics, shooting-modes, presets
+related: luts-photos-video, finish-saving-while-locked, viewfinder-look, frame-guides-false-color, time-lapse-slow-motion, photo-and-video, video-sound, record-to-a-drive, timecode-clip-names, watch-haptics, shooting-modes, presets
 tests: VideoSettingsRowsTests, VideoChoicesTests, VideoControlsTests, VideoUITests
 ---
 

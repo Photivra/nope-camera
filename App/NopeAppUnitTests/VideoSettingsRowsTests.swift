@@ -30,16 +30,35 @@ struct VideoSettingsRowsTests {
     @Test func everyRowInItsGroupInOrder() {
         #expect(
             Self.shown(Self.choices()) == [
-                [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoTimecode],
+                [
+                    .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified,
+                    .videoTimecode,
+                ],
                 [.videoSound, .videoMicrophone, .videoMonitoring], [.videoFinishSavingWhileLocked], [.videoTimeLapse],
                 [.videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame], [.videoWatchHaptics],
             ])
     }
 
     @Test func aRowTheFormatDoesNotHaveIsHidden() {
-        #expect(Self.shown(Self.choices(stabilizes: false)).first == [.videoFormat, .videoResolution, .videoFrameRate, .videoTimecode])
+        #expect(
+            Self.shown(Self.choices(stabilizes: false)).first
+                == [.videoFormat, .videoResolution, .videoFrameRate, .videoAlsoSaveUnmodified, .videoTimecode])
         // Nothing to record without a drive: the formats still say so.
         #expect(Self.shown(Self.choices(.proResRAW, storage: .externalDrive)).first == [.videoFormat, .videoTimecode])
+    }
+
+    /// Also Save Unmodified is for a format that takes a LUT, in an app that offers them (issue #362).
+    @Test func alsoSaveUnmodifiedIsOfferedWithLUTs() {
+        for (format, offersLUTs, isShown) in [
+            (VideoFormat.standard, true, true), (.standard, false, false), (.appleLogHEVC, true, false), (.proResRAW, true, false),
+        ] {
+            var base = SettingsSearch.Availability()
+            base.offersPictureStyles = offersLUTs
+            let video = base.withVideo(Self.choices(format), canPairAppleWatch: true)
+            #expect(VideoSettingsRows.rows(in: .whatIsRecorded, availability: video).contains(.videoAlsoSaveUnmodified) == isShown)
+            #expect(SettingsSearch.settings(matching: "original", availability: video).contains(.videoAlsoSaveUnmodified) == isShown)
+        }
+        #expect(SettingsID.videoAlsoSaveUnmodified.scrollTarget == .videoAlsoSaveUnmodified)
     }
 
     /// Viewfinder Look is for Log video only (issue #393, decision V33), first in its group.

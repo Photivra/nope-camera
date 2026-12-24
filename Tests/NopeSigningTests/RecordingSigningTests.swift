@@ -30,10 +30,10 @@ struct RecordingSigningTests {
 
     static func sign(
         _ bytes: [UInt8] = FixtureMovie.movie(), _ format: VideoFormat = .appleLogHEVC, stabilizes: Bool = false,
-        with signer: ContentCredentialsSigner = signer()
+        pictureStyle: AppliedPictureStyle? = nil, with signer: ContentCredentialsSigner = signer()
     ) async throws -> Data {
         try await withRecording(bytes) { movie, copy in
-            try await signer.sign(movie, to: copy, plan: FixtureMovie.plan(format, stabilizes: stabilizes)) { _ in }
+            try await signer.sign(movie, to: copy, plan: FixtureMovie.plan(format, stabilizes: stabilizes), pictureStyle: pictureStyle) { _ in }
             #expect(try Data(contentsOf: movie) == Data(bytes), "the recording isn't changed")
             #expect(try FileManager.default.contentsOfDirectory(atPath: movie.deletingLastPathComponent().path).count == 2)
             return try Data(contentsOf: copy)
@@ -91,7 +91,7 @@ struct RecordingSigningTests {
             + FixtureMovie.movieBox(FixtureMovie.offsets([28]))
         let progress = ProgressRecorder()
         try await Self.withRecording(bytes) { movie, copy in
-            try await Self.signer().sign(movie, to: copy, plan: FixtureMovie.plan(.standard)) { progress.add($0) }
+            try await Self.signer().sign(movie, to: copy, plan: FixtureMovie.plan(.standard), pictureStyle: nil) { progress.add($0) }
             let signed = try Data(contentsOf: copy)
             #expect(Report(try validate(signed, mediaType: Self.mediaType)).codes("success").contains("assertion.bmffHash.match"))
         }
@@ -124,7 +124,7 @@ struct RecordingSigningTests {
         try await Self.withRecording(FixtureMovie.movie()) { movie, copy in
             try Data([5]).write(to: copy)
             await #expect(throws: RecordingSigningError.signingFailed) {
-                try await Self.signer().sign(movie, to: copy, plan: FixtureMovie.plan(.standard)) { _ in }
+                try await Self.signer().sign(movie, to: copy, plan: FixtureMovie.plan(.standard), pictureStyle: nil) { _ in }
             }
             #expect(try Data(contentsOf: copy) == Data([5]))
         }
@@ -158,6 +158,23 @@ struct RecordingSigningTests {
             #expect(manifest.format == "video/quicktime" && manifest.instanceID.hasPrefix("xmp:iid:"))
             #expect(manifest.claimGeneratorInfo == [.init(name: "App", version: "1")])
         }
+    }
+
+    /// A recording with a LUT says so after the creation, as a photo's copy does, with its name only
+    /// when the file carries it.
+    @Test(arguments: [nil, "Warm"])
+    func aStyledRecordingRecordsAColorAdjustment(name: String?) async throws {
+        let manifest = ContentCredentialsManifest(
+            recording: FixtureMovie.plan(.standard), generator: ClaimGenerator(name: "App", version: "1"), instanceID: UUID(),
+            pictureStyle: AppliedPictureStyle(name: name))
+        let actions = try #require(manifest.assertions.first?.data.actions)
+        #expect(actions.map(\.action) == ["c2pa.created", "c2pa.color_adjustments"])
+        #expect(actions.last?.description == ContentCredentialsManifest.pictureStyleDescription)
+        #expect(actions.last?.parameters?.name == name && actions.last?.digitalSourceType == nil)
+        let signed = try await Self.sign(FixtureMovie.movie(width: 8), .standard, pictureStyle: AppliedPictureStyle(name: name))
+        let report = Report(try validate(signed, mediaType: Self.mediaType))
+        #expect(report.codes("success").contains("claimSignature.validated"))
+        #expect(report.codes("failure").allSatisfy { $0 == "signingCredential.untrusted" })
     }
 
     @Test func stabilizationIsStatedOnlyWhenItWasOn() {

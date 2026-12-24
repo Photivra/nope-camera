@@ -295,6 +295,10 @@
     "title": "Stabilization",
     "place": "Camera › Video"
   },
+  "settings.video.alsoSaveUnmodified": {
+    "title": "Also Save Unmodified",
+    "place": "Camera › Video"
+  },
   "settings.video.timecode": {
     "title": "Timecode",
     "place": "Camera › Video"

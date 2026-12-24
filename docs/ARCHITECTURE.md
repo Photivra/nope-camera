@@ -1206,6 +1206,7 @@ line shows it, and the file is made with it.
       MovieMetadataPlan, says what may be there
    2. anything else, or a timecode to add: MovieRewriting (SystemMovieRewriter) copies the same
       samples into a new file, which is read back in the same way
+      with a LUT in use, an HEVC recording is copied through it first (below)
    3. RecordingSigning (ContentCredentialsSigner) when signing is on: a signed copy of the
       checked file is written beside it and read back; the file that isn't used is deleted
    4. MovieLibrary (PhotoKitMovieLibrary) moves the file into Photos, add-only, named by ClipName;
@@ -1235,6 +1236,22 @@ of its copy without decoding any (`FrameSelector`), which is why each HEVC frame
 encoded on its own. When the copy can't be made, every frame is saved and the camera says so
 (`SavedRecording.isUnevenlySpaced`). A time-lapse counts as a series for the screen, which stays on
 and dims (`CameraModel.keepsScreenForSeries`).
+
+**A LUT in a recording.** HEVC recordings take the LUT in use (decision V10,
+`VideoFormat.takesPictureStyles`); Log and RAW video never do. The viewfinder shows it
+(`CameraModel.appliedPictureStyle`), and a recording keeps the one it started with. The camera
+records as it always does; when the recording has ended, `SystemMovieRewriter` makes a copy with
+every frame decoded, drawn by `MovieLookRenderer` (`NopeDevelop`, the filters photos' copies go
+through) and encoded in 10-bit HEVC at the recording's own data rate. Sound samples are passed on as they
+are. The app hands the renderer to the rewriter, because `NopeCapture` doesn't import Core Image. Drawing after
+the recording can't drop a frame while it runs; it takes room for the copy and time. How long, on a
+device, is not measured yet (VS8 of docs/plans/1.3.0.md).
+
+iOS stops the GPU and the encoder of an app in the background, so a copy may fail. The recording is
+then saved as it is, and the camera says why (`SavedRecording.style`: `RecordingStyle.failed` or
+`.noRoom`). With Settings › Video › Also Save Unmodified (`VideoSettings.alsoSavesUnmodified`) both
+files are saved, the one with the LUT first, and `SavedRecording.unmodified` says what became of the
+other. `VideoModel.saveStep` is `.styling` with the part done meanwhile.
 
 **Signing a recording.** A signed copy is written, not the checked file changed, so a signature that
 fails leaves that file as it was; it is then saved unsigned, and the camera says why

@@ -25,7 +25,8 @@ What's in This Video lists what the app read back from a video's file before it 
   and the kind of microphone. {ui:Only the kind of microphone is shown here. Its name isn't written into the video.}
 - **{ui:Lens and Camera}** and **{ui:Video details: File}**: the names in the file, its size and
   where it was saved.
-- **{ui:Processing}**: what the camera did to the picture.
+- **{ui:Processing}**: what the camera did to the picture, and whether the app applied a
+  [LUT](topic:luts-photos-video#video).
 - **{ui:Details in This Video}**: which optional details the file holds, and which were left out.
   To see the hidden location, tap **{ui:Show Value}**.
 - **{ui:Content Credentials}**: whether the video is signed. See

@@ -30,10 +30,11 @@ struct VideoFactsTests {
 
     static func recording(
         _ plan: VideoPlan, seconds: Double = 12.6, signature: RecordingSignature = .off, place: SavedRecordingPlace = .photos,
-        contents: RecordingContents? = nil
+        contents: RecordingContents? = nil,
+        style: RecordingStyle = .off
     ) -> SavedRecording {
         SavedRecording(
-            duration: seconds, byteCount: 120_000_000, plan: plan, end: .person, signature: signature, place: place,
+            duration: seconds, byteCount: 120_000_000, plan: plan, end: .person, signature: signature, style: style, place: place,
             contents: contents)
     }
 
@@ -58,6 +59,16 @@ struct VideoFactsTests {
         #expect(log.map(\.id) == [.resolution, .frameRate, .curve])
         #expect(log.map(\.value) == ["4K · 3840 × 2160 pixels", "30 fps", "Apple Log"])
         #expect(VideoFacts.picture(try Self.plan(.standard)).map(\.id) == [.resolution, .frameRate])
+    }
+
+    /// The LUT is named only when the file has it; the result says when it doesn't.
+    @Test func aLUTIsNamedWhereItIsInThePicture() throws {
+        let plan = try Self.plan(.standard)
+        #expect(VideoFacts.picture(plan, style: .applied(name: "Warm")).last?.id == .style)
+        #expect(VideoFacts.picture(plan, style: .applied(name: "Warm")).last?.value == "Warm")
+        #expect(VideoFacts.picture(plan, style: .failed).map(\.id) == [.resolution, .frameRate])
+        let result = VideoFacts.result(Self.recording(plan, style: .noRoom))
+        #expect(result == "Video saved. \(try #require(VideoText.notStyled(.noRoom)))")
     }
 
     @Test func onlyAHighFrameRateSaysThatItPlaysAsRecorded() throws {

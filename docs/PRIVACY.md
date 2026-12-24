@@ -62,7 +62,8 @@ for any user-facing claim comes from
   carry, is read back against the video
   allowlist (`MovieAllowlist`; see "Videos" under "Metadata plan"). If it holds anything else, or
   needs its timecode, the system's movie writer copies the same picture and sound into a new file
-  without it, and the copy is read back in the same way. If neither passes, nothing is saved and
+  without it, and the copy is read back in the same way. With a LUT in use, an HEVC recording is
+  copied through the LUT, in the same folder and under the same check. If neither passes, nothing is saved and
   the camera says so. With Sign Each File on, a signed copy is then written to the same folder and
   read back; it may add the Content Credentials box and nothing else, or the unsigned video is saved
   and the camera says so (see "Content Credentials"). The file to save is moved into Photos with
@@ -128,8 +129,8 @@ for any user-facing claim comes from
   and no picture is kept between launches (`docs/design/device-feedback-1.0.md`, section 1; the
   Honesty entry Your Photo Library Is Never Read). The Lock Screen camera can't open Photos,
   so its spot stays empty.
-- **Last video and its details** (issue #22): after a recording is checked, the app reads its first
-  frame from the file with AVFoundation (`SystemMovieFrameReader`), before the file is signed and
+- **Last video and its details** (issue #22): after a recording is checked, the app reads the first
+  frame of the file it saves (the one with the LUT, when there are two) with AVFoundation (`SystemMovieFrameReader`), before the file is signed and
   moved. The thumbnail and the viewer's preview are made from that frame, in memory, under the
   rules of a photo's. "What's in This Video" lists what the read-back found (`VideoDetails`): the
   sound's channels and sample rate, the optional details written or left out and why, and the
@@ -445,6 +446,10 @@ taken with a LUT hold the LUT as settings ("What a RAW file holds with a LUT" be
   copy (Also Save Unmodified) carry no LUT action. A signed RAW that holds the LUT as settings
   says so in its description, and with LUT Name on its `c2pa.created` action carries the
   name in the same `name` parameter ("Content Credentials (signing)" below).
+- **What a video with a LUT carries.** Nothing more in its metadata: the video allowlist has no item
+  for a LUT, and the copy is read back like any other. With Sign Each File on, its Content Credentials
+  hold the same `c2pa.color_adjustments` action as a photo's copy, with the LUT's name only with LUT
+  Name on. The unmodified video of Settings › Video › Also Save Unmodified holds no such action.
 - **What a RAW file holds with a LUT.** With Settings › LUTs › LUT in RAW
   Files off (the default; the maintainer's decision of 2026-12-23), nothing: the file is an unstyled
   photo's, byte for byte, and the signature and What's in This Photo say nothing of a LUT in it.

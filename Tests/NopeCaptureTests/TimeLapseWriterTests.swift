@@ -219,7 +219,7 @@ struct TimeLapseWriterTests {
         try await SystemMovieRewriterTests.rewriter.rewrite(
             url, to: copy,
             as: MovieRewrite(
-                keptKeys: [], items: [], timecode: MovieTimecode(frameNumber: 0, frameRate: 25), selection: selection))
+                keptKeys: [], items: [], timecode: MovieTimecode(frameNumber: 0, frameRate: 25), selection: selection)) { _ in }
         #expect(try await Self.times(copy, rate: 25) == [0, 1, 2])
         #expect(try await AVURLAsset(url: copy).load(.duration).seconds == selection.duration)
         let all = try await SystemMovieRewriterTests.samples(url)
@@ -236,7 +236,7 @@ struct TimeLapseWriterTests {
         try await SystemMovieRewriterTests.rewriter.rewrite(
             url, to: copy,
             as: MovieRewrite(
-                keptKeys: [], items: [], timecode: MovieTimecode(frameNumber: 0, frameRate: 25), selection: nil))
+                keptKeys: [], items: [], timecode: MovieTimecode(frameNumber: 0, frameRate: 25), selection: nil)) { _ in }
         #expect(try await SystemMovieRewriterTests.samples(copy) == SystemMovieRewriterTests.samples(url))
     }
 
@@ -249,7 +249,7 @@ struct TimeLapseWriterTests {
             try await SystemMovieRewriterTests.rewriter.rewrite(
                 url, to: copy,
                 as: MovieRewrite(
-                    keptKeys: [], items: [], timecode: nil, selection: MovieFrameSelection(frames: [0, 99], playbackRate: 25)))
+                    keptKeys: [], items: [], timecode: nil, selection: MovieFrameSelection(frames: [0, 99], playbackRate: 25))) { _ in }
         }
     }
 

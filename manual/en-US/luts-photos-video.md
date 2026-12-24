@@ -4,7 +4,8 @@ title: LUTs for photos and video
 summary: Which photos and videos get a LUT, when a video gets it, and which only preview one.
 kind: reference
 keywords: LUT, video, photo, Log, HEVC, ProRes, preview, slow motion, time-lapse, Lock Screen, unmodified, picture style
-index: Video, LUTs for > #video; Photos, LUTs for > #photos; Two lists of LUTs > #lists
+index: Video, LUTs for > #video; Photos, LUTs for > #photos; Also Save Unmodified, video > #video = settings.video.alsoSaveUnmodified; Two lists of LUTs > #lists
+settings: settings.video.alsoSaveUnmodified
 since: 1.3.0
 related: picture-styles, picture-style-copies, viewfinder-look, video-settings
 tests: PictureStyleVideoNoteTests, ViewfinderLookTests, PhotoSaverStyleTests
@@ -30,8 +31,8 @@ tests: PictureStyleVideoNoteTests, ViewfinderLookTests, PhotoSaverStyleTests
 The app shows the progress, and says so if the LUT couldn't be added, for example because storage is
 full or you left the app. The camera shows the LUT while you record. The sound isn't changed.
 
-One video is saved, with the LUT. To save the unmodified one too, as a second file, turn on **Also
-Save Unmodified** in Settings › Video. It is apart from the switch for photos.
+One video is saved, with the LUT. To save the unmodified one too, as a second file, turn on
+[Also Save Unmodified](settings:settings.video.alsoSaveUnmodified) in Settings › Video. It is apart from the switch for photos.
 
 {ui:Tone Curve with LUTs} is for photos only.
 

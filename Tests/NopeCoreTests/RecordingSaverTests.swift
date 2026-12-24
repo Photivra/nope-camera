@@ -25,11 +25,23 @@ struct RecordingSaverTests {
     /// A rewriter that writes the bytes a test gives it, or fails without them.
     actor FakeRewriter: MovieRewriting {
         private let bytes: [UInt8]?
+        /// What a copy with a look holds, or why it fails, in place of ``bytes``.
+        private let styled: Result<[UInt8], RecordingError>?
         private(set) var rewrites: [MovieRewrite] = []
         private(set) var copies: [URL] = []
-        init(_ bytes: [UInt8]?) { self.bytes = bytes }
-        func rewrite(_ source: URL, to target: URL, as rewrite: MovieRewrite) async throws(RecordingError) {
+        init(_ bytes: [UInt8]?, styled: Result<[UInt8], RecordingError>? = nil) {
+            self.bytes = bytes
+            self.styled = styled
+        }
+        func rewrite(
+            _ source: URL, to target: URL, as rewrite: MovieRewrite, progress: @escaping @Sendable (Double) -> Void
+        ) async throws(RecordingError) {
             rewrites.append(rewrite)
+            var bytes = bytes
+            if rewrite.look != nil, let styled {
+                progress(0.5)
+                bytes = try styled.get()
+            }
             guard let bytes else { throw .storageFull }
             _ = FileManager.default.createFile(atPath: target.path, contents: Data(bytes))
             copies.append(target)
@@ -48,9 +60,14 @@ struct RecordingSaverTests {
         static let box = MovieBuilder.box(
             "uuid", [0xD8, 0xFE, 0xC3, 0xD6, 0x1B, 0x0E, 0x48, 0x3C, 0x92, 0x97, 0x58, 0x28, 0x87, 0x7E, 0xC4, 0x81], [1, 2, 3])
 
+        /// The picture style each signature was told of.
+        let styles = Log<AppliedPictureStyle?>()
+
         func sign(
-            _ movie: URL, to destination: URL, plan: VideoPlan, progress: @escaping @Sendable (Double) -> Void
+            _ movie: URL, to destination: URL, plan: VideoPlan, pictureStyle: AppliedPictureStyle?,
+            progress: @escaping @Sendable (Double) -> Void
         ) async throws(RecordingSigningError) {
+            styles.add(pictureStyle)
             progress(0.5)
             // What was written before the error is left there, as a full disk leaves it.
             try? Data(copy([UInt8]((try? Data(contentsOf: movie)) ?? Data()))).write(to: destination)
@@ -58,19 +75,22 @@ struct RecordingSaverTests {
         }
     }
 
-    /// The steps a save reported.
-    final class Steps: @unchecked Sendable {
+    /// What a test records, in order.
+    final class Log<Value: Sendable>: @unchecked Sendable {
         private let lock = NSLock()
-        private var added: [RecordingSaveStep] = []
-        var values: [RecordingSaveStep] { lock.withLock { added } }
-        func add(_ step: RecordingSaveStep) { lock.withLock { added.append(step) } }
+        private var added: [Value] = []
+        var values: [Value] { lock.withLock { added } }
+        func add(_ value: Value) { lock.withLock { added.append(value) } }
     }
+    /// The steps a save reported.
+    typealias Steps = Log<RecordingSaveStep>
 
     /// Saves a file with these bytes; returns the result and whether any file is left.
     static func save(
         _ bytes: [UInt8]?, library: FakeMovieLibrary, rewriter: FakeRewriter? = nil, format: VideoFormat = .appleLogHEVC,
         signs: Bool = false, signer: FakeSigner? = nil, steps: Steps = Steps(), items: Set<MetadataItem> = [],
-        timecode: MovieTimecode? = nil, selection: MovieFrameSelection? = nil, pictures: MoviePictures? = nil
+        timecode: MovieTimecode? = nil, selection: MovieFrameSelection? = nil, pictures: MoviePictures? = nil,
+        styleOptions: PictureStyleRenderingOptions? = nil, change: (inout SaveSettings) -> Void = { _ in }
     ) async throws -> (result: Result<SavedRecording, RecordingError>, isLeft: Bool) {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -83,12 +103,14 @@ struct RecordingSaverTests {
                 microphoneIsAllowed: true))
         var settings = SaveSettings()
         settings.metadata.signsPhotos = signs
+        change(&settings)
         var details = MovieMetadataPlanTests.plan(items, codec: format.codec)
         details.timecode = timecode
         let movie = RecordedMovie(url: url, duration: 2, byteCount: 5, selection: selection)
         let result: Result<SavedRecording, RecordingError>
         do throws(RecordingError) {
-            let saver = RecordingSaver(library: library, rewriter: rewriter, signer: signer, pictures: pictures)
+            let saver = RecordingSaver(
+                library: library, rewriter: rewriter, signer: signer, pictures: pictures, pictureStyleOptions: styleOptions)
             result = .success(
                 try await saver.save(movie, plan: plan, end: .person, settings: settings, details: details, to: .photos) { steps.add($0) })
         } catch {

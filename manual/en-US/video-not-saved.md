@@ -3,8 +3,8 @@ id: video-not-saved
 title: A recording stopped or wasn't saved
 summary: What each message about a video that stopped, didn't start or wasn't saved means, and what to do about it.
 kind: problem
-keywords: video not saved, recording stopped, nothing recorded, storage full, too hot, drive removed, failed, error, lost video
-index: Recording Stopped > #stopped; Nothing Recorded > #nothing; Video Not Saved > #lost
+keywords: video not saved, recording stopped, nothing recorded, storage full, too hot, drive removed, failed, error, lost video, LUT
+index: Recording Stopped > #stopped; Nothing Recorded > #nothing; Video Not Saved > #lost; Video Saved Without the LUT > #lut
 since: 1.3.0
 claims: C6, C8
 related: photo-and-video, record-to-a-drive, finish-saving-while-locked, not-signed, photo-not-saved
@@ -30,6 +30,12 @@ If a drive was removed, the notice says what may be on it. See
 
 **{ui:Nothing Recorded}**: storage or the drive is full, the drive isn't connected or allowed,
 the lens can't record video, or the camera wasn't ready. Try again after you fix what it names.
+
+## Saved without the LUT {#lut}
+
+**{ui:Video Saved Without the LUT}**: the video is saved as recorded.
+
+See [LUTs for photos and video](topic:luts-photos-video#video).
 
 ## The video wasn't saved {#lost}
 

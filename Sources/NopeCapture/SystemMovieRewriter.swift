@@ -133,15 +133,11 @@ public struct SystemMovieRewriter: MovieRewriting {
                 track: track, outputSettings: drawing == nil ? nil : MovieFrameStyler.decodedSettings)
             output.alwaysCopiesSampleData = false
             let input: AVAssetWriterInput
-            if let drawing {
+            if drawing != nil {
                 let format = try formats.first ?? { throw Failure.refused }()
                 input = AVAssetWriterInput(
                     mediaType: .video,
                     outputSettings: MovieFrameStyler.encodedSettings(format, bitRate: try await track.load(.estimatedDataRate)))
-                let length = selection == nil ? duration.seconds : try await asset.load(.duration).seconds
-                styler = MovieFrameStyler(
-                    render: drawing, duration: length, progress: progress, next: { output.copyNextSampleBuffer() },
-                    didFail: { reader.cancelReading() })
             } else {
                 input = AVAssetWriterInput(mediaType: track.mediaType, outputSettings: nil, sourceFormatHint: formats.first)
             }
@@ -151,20 +147,22 @@ public struct SystemMovieRewriter: MovieRewriting {
             try require(reader.canAdd(output) && writer.canAdd(input))
             reader.add(output)
             writer.add(input)
-            let next: () -> CMSampleBuffer?
-            if drawing != nil, let styler {
-                next = { styler.next() }
-            } else {
-                next = { output.copyNextSampleBuffer() }
-            }
+            var next: () -> CMSampleBuffer? = { output.copyNextSampleBuffer() }
             if let selection, track.mediaType == .video {
                 input.mediaTimeScale = CMTimeScale(selection.playbackRate)
                 let selector = FrameSelector(selection, source: next)
                 selectors.append(selector)
-                copies.append(TrackCopy(to: input) { try? selector.next() })
-            } else {
-                copies.append(TrackCopy(to: input, next: next))
+                next = { try? selector.next() }
             }
+            if let drawing {
+                // After the selection: a frame that is left out isn't drawn.
+                let drawn = MovieFrameStyler(
+                    render: drawing, duration: duration.seconds, progress: progress, next: next,
+                    didFail: { reader.cancelReading() })
+                styler = drawn
+                next = { drawn.next() }
+            }
+            copies.append(TrackCopy(to: input, next: next))
         }
         if let timecode = rewrite.timecode {
             var sample = TimecodeSample.make(timecode, duration: duration)
@@ -190,9 +188,9 @@ public struct SystemMovieRewriter: MovieRewriting {
         }
         writer.endSession(atSourceTime: duration)
         await writer.finishWriting()
+        if let error = styler?.error { throw error }
         // A copy cut short by either side is not a copy, nor is one without a frame it should have.
         try require(selectors.allSatisfy(\.isComplete))
-        if let error = styler?.error { throw error }
         try require(reader.status == .completed, else: reader.error)
         try require(writer.status == .completed, else: writer.error)
     }

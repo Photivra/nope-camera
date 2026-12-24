@@ -100,6 +100,8 @@ Related documentation in the repository:
 - ``RecordingSigning``
 - ``RecordingSigningError``
 - ``RecordingSaveStep``
+- ``RecordingStyle``
+- ``UnmodifiedRecording``
 - ``MetadataReading``
 - ``MetadataReadBack``
 - ``PhotoLibrary``

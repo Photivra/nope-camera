@@ -23,6 +23,7 @@ Related documentation: `docs/ARCHITECTURE.md` and `docs/PRIVACY.md` in the repos
 
 - ``RAWDeveloper``
 - ``EncodingSettings``
+- ``MovieLookRenderer``
 
 ### Read-back
 
