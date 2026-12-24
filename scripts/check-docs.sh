@@ -33,6 +33,10 @@ if grep -E "/(Sources|Tests)/Nope[A-Za-z]+/.*: (warning|error):" "$build_log"; t
 fi
 
 # The app's interface: the same warning rule and the same comment rule, nothing exported.
+# -symbol-graph-skip-synthesized-members (swiftc -help-hidden: "Skip members inherited through
+# classes or default implementations") leaves out the members every SwiftUI view inherits. They are
+# declared outside App/NopeUI, so neither rule reads them; a member declared in App/NopeUI stays in
+# the graph where it is declared.
 app_derived="$derived-app"
 if ! xcodebuild -quiet docbuild \
   -project App/NopeCamera.xcodeproj \
@@ -40,7 +44,7 @@ if ! xcodebuild -quiet docbuild \
   -destination 'generic/platform=iOS Simulator' \
   -derivedDataPath "$app_derived" \
   CODE_SIGNING_ALLOWED=NO \
-  OTHER_SWIFT_FLAGS='$(inherited) -symbol-graph-minimum-access-level internal' 2>&1 | tee "$build_log"; then
+  OTHER_SWIFT_FLAGS='$(inherited) -symbol-graph-minimum-access-level internal -symbol-graph-skip-synthesized-members' 2>&1 | tee "$build_log"; then
   echo "docs: the DocC build of the app's interface failed"; exit 1
 fi
 if grep -E "/App/NopeUI/.*: (warning|error):" "$build_log"; then
