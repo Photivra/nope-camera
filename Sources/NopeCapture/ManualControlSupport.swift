@@ -199,6 +199,22 @@ struct WhiteBalanceGains: Equatable, Sendable {
             green: Swift.min(Swift.max(green, range.lowerBound), range.upperBound),
             blue: Swift.min(Swift.max(blue, range.lowerBound), range.upperBound))
     }
+
+    /// The white balance these gains stand for, or `nil` when a gain is outside the range the
+    /// camera converts.
+    ///
+    /// `temperatureAndTintValues(for:)` raises an exception for a gain outside 1 to the camera's
+    /// maximum (`AVCaptureDevice.h`). The camera's gains can change between two reads, so the
+    /// conversion gets the gains that were checked, never a second reading of the camera's.
+    ///
+    /// - Parameters:
+    ///   - maximum: The camera's `maxWhiteBalanceGain`.
+    ///   - convert: Converts gains the camera accepts. Not called for any others.
+    /// - Returns: The white balance, or `nil`.
+    func whiteBalance(maximum: Double, convert: (WhiteBalanceGains) -> WhiteBalance) -> WhiteBalance? {
+        guard self == limited(toMaximum: maximum) else { return nil }
+        return convert(self)
+    }
 }
 
 /// Lets through at most one reading per interval, so the camera's readings reach the interface
