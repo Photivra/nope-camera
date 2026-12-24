@@ -7248,6 +7248,26 @@
     "Stop soon so the recording is saved." : {
       "comment" : "Under the title Battery Low in the banner on the camera while a video is recorded and the battery is at 10% or less, not charging (issue #22, string VT64). The app doesn't stop the recording by itself.",
       "extractionState" : "manual"
+    },
+    "The record button, the dot beside REC and the frame use the theme's color instead of red. With the Standard theme they stay red." : {
+      "comment" : "Explains the Theme Color for Recording switch on the Video page in Settings (issue #22). REC is the text beside the recording time: keep it unchanged. Standard is the name of the app's first color theme.",
+      "extractionState" : "manual"
+    },
+    "Theme Color for Recording" : {
+      "comment" : "Switch on the Video page in Settings and its Voice Control name: the record button, the dot beside REC and the frame around the picture have the theme's color instead of red (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Search keywords: Theme Color for Recording" : {
+      "comment" : "Settings search keywords for Theme Color for Recording, separated by commas. Not shown on screen: include other spellings (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, record button, red, colour, appearance"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

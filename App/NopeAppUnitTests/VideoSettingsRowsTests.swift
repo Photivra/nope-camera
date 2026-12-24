@@ -35,7 +35,7 @@ struct VideoSettingsRowsTests {
                     .videoTimecode,
                 ],
                 [.videoSound, .videoMicrophone, .videoMonitoring], [.videoFinishSavingWhileLocked], [.videoTimeLapse],
-                [.videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame], [.videoWatchHaptics],
+                [.videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor], [.videoWatchHaptics],
             ])
     }
 
@@ -125,7 +125,7 @@ struct VideoSettingsRowsTests {
         let video = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true)
         for (word, id) in [
             ("ProRes", SettingsID.videoFormat), ("4K", .videoResolution), ("fps", .videoFrameRate), ("shake", .videoStabilization),
-            ("audio", .videoSound), ("Bluetooth", .videoMicrophone), ("headphone", .videoMonitoring), ("tally", .videoRedFrame),
+            ("audio", .videoSound), ("Bluetooth", .videoMicrophone), ("headphone", .videoMonitoring), ("tally", .videoRedFrame), ("record button", .videoThemeColor),
             ("vibration", .videoWatchHaptics), ("lock", .videoFinishSavingWhileLocked), ("timelapse", .videoTimeLapse), ("slow motion", .videoFrameRate),
             ("letterbox", .videoFrameGuides), ("false colour", .videoFalseColor),
             ("time code", .videoTimecode), ("sync", .videoShowTimecode), ("movie", .video),

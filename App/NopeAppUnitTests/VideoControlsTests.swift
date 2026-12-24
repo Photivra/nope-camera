@@ -38,6 +38,18 @@ struct VideoControlsTests {
                 isMissingTimecode: true))
     }
 
+    // MARK: - The recording color
+
+    /// Red unless the person chose the theme's color and the theme has one of its own.
+    @Test func recordingIsRedUnlessTheThemesColorIsChosen() {
+        #expect(!NopeColor.recordsInThemeColor(false, theme: .hotPink))
+        #expect(!NopeColor.recordsInThemeColor(true, theme: .standard))
+        #expect(NopeColor.recordsInThemeColor(true, theme: .hotPink))
+        #expect(NopeColor.recording(inThemeColor: false) == .red)
+        #expect(NopeColor.recording(inThemeColor: true) == NopeColor.label)
+        #expect(!NopeColor.recordsInThemeColor(true, theme: NopeTheme.resolved(chosen: .hotPink, isNightMode: true)))
+    }
+
     // MARK: - The Photo and Video button
 
     @Test func theButtonSaysWhatATapDoes() {

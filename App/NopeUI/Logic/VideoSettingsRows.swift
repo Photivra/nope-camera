@@ -50,7 +50,8 @@ enum VideoSettingsRows {
         case .sound: [.videoSound, .videoMicrophone, .videoMonitoring]
         case .whereItIsSaved: [.videoRecordTo, .videoClipNames, .videoFinishSavingWhileLocked]
         case .otherWays: [.videoTimeLapse]
-        case .onTheScreenOnly: [.videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame]
+        case .onTheScreenOnly: 
+            [.videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor]
         case .appleWatch: [.videoWatchHaptics]
         }
     }

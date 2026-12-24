@@ -674,9 +674,25 @@ enum NopeColor {
 
     /// System red (`#FF453A` in the dark appearance, 6.2:1 on black): the record button's disc, the
     /// dot beside "REC" and the red frame, always with a shape or word that says the same
-    /// (docs/design/release-1.3.md, section 2). Red in every theme until the themes can recolor it
-    /// (docs/design/release-1.3-ux.md, F5).
-    static var recording: Color { .red }
+    /// (docs/design/release-1.3.md, section 2). With Theme Color for Recording on, a theme other than
+    /// Standard has its own text color here instead (docs/design/release-1.3-ux.md, F5), which
+    /// the app's own themes keep at 7:1; Night Mode draws Standard.
+    ///
+    /// - Parameter inThemeColor: Whether the person chose the theme's color
+    ///   (``recordsInThemeColor(_:)``).
+    /// - Returns: The color.
+    static func recording(inThemeColor: Bool) -> Color { inThemeColor ? label : .red }
+
+    /// Whether recording has the theme's color now: the person chose it and the theme drawn isn't
+    /// Standard.
+    ///
+    /// - Parameters:
+    ///   - isChosen: Whether Theme Color for Recording is on.
+    ///   - theme: The theme drawn.
+    /// - Returns: Whether the theme's color replaces red.
+    static func recordsInThemeColor(_ isChosen: Bool, theme: NopeTheme = NopeThemeState.drawn.theme) -> Bool {
+        isChosen && !theme.isStandard
+    }
 
     /// A dark red (`#C1121F`): the watch's screen while the phone records, under white words (6.2:1),
     /// which the system's red doesn't carry (3.4:1). The same in every theme

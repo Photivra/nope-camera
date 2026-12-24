@@ -19,12 +19,11 @@ will be recorded.
 ## The line on the camera {#line}
 
 In Video, the line under the lens row says the format, the size and the frame rate. Tap it to choose
-another format. For Apple Log in ProRes it ends with about how much time the free space holds. The
-other formats don't show a time yet.
+another format. For Apple Log in ProRes it ends with about how much time is left.
 
 ## Format, size and frame rate {#format}
 
-1. Open [Format](settings:settings.video.format). The page lists the formats of the lens in use.
+1. Open [Format](settings:settings.video.format).
 2. Tap one. The checkmark marks the format recorded.
 3. Go back and choose the **{ui:Resolution}** and the **{ui:Frame Rate}**.
 
@@ -50,4 +49,7 @@ The **{ui:Video: Sound}** switch, the [Microphone](topic:video-sound) and
 [Frame Guides and False Color](topic:frame-guides-false-color).
 
 **{ui:Red Frame While Recording}**: {ui:Shows a red frame around the picture while recording, so you can see it from a distance.}
+
+[Theme Color for Recording](settings:settings.video.themeColor) replaces the red with the color of your [theme](topic:appearance).
+
 {ui:These change what you see. They are never recorded.}

@@ -71,6 +71,11 @@ struct WindowUprightRotation: ViewModifier {
 }
 
 extension EnvironmentValues {
+    /// Whether the person chose the theme's color for recording (Theme Color for Recording in
+    /// Settings, Video). `false` by default, so a drawing of the record button elsewhere, as in Quick
+    /// Start, is red. ``CameraReadyView`` sets it.
+    @Entry var choosesThemeColorForRecording = false
+
     /// Whether the live viewfinder is drawn in Red Viewfinder's red: `true` while Night Mode and
     /// Red Viewfinder are both on (decision 204 (a)). ``CameraScreen`` sets it on the viewfinder
     /// it gets from the app target, which then draws the picture through its brightness-to-red

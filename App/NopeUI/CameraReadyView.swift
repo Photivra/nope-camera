@@ -637,6 +637,7 @@ struct CameraReadyView: View {
         }
         .sensoryFeedback(NopeHaptic.saved, trigger: saveCount)
         .sensoryFeedback(NopeHaptic.notSaved, trigger: failureCount)
+        .environment(\.choosesThemeColorForRecording, model.video.settings.recordsInThemeColor)
         .driveFeedback(model.drive)
         .astroFeedback(model.astro, isNightModeOn: isNightMode)
         .announcesResourceWarnings(model)

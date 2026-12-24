@@ -312,6 +312,9 @@ struct RecordingStatusView: View {
     /// The first frame's timecode, to show in place of the elapsed time, or `nil`.
     let timecode: MovieTimecode?
 
+    /// Whether the person chose the theme's color for recording.
+    @Environment(\.choosesThemeColorForRecording) private var choosesThemeColor
+
     /// The most times a second the shown timecode changes: frames beyond it can't be read anyway,
     /// and drawing them costs battery (AGENTS.md, "Battery").
     private static let timecodeUpdatesPerSecond = 30
@@ -416,7 +419,7 @@ struct RecordingStatusView: View {
     private func clock(shown: String, spoken: String, name: Text) -> some View {
         HStack(spacing: NopeSpace.xs) {
             Circle()
-                .fill(NopeColor.recording)
+                .fill(NopeColor.recording(inThemeColor: NopeColor.recordsInThemeColor(choosesThemeColor)))
                 .frame(width: NopeSpace.s, height: NopeSpace.s)
             Text(verbatim: VideoText.rec)
             Text(verbatim: shown)
@@ -455,6 +458,9 @@ struct RecordingFrame: View {
     /// Whether Increase Contrast is on.
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Whether the person chose the theme's color for recording.
+    @Environment(\.choosesThemeColorForRecording) private var choosesThemeColor
+
     /// Creates the frame.
     ///
     /// - Parameter isRegularSize: Whether the window is a regular size.
@@ -476,7 +482,8 @@ struct RecordingFrame: View {
     var body: some View {
         Rectangle()
             .strokeBorder(
-                NopeColor.recording, lineWidth: Self.width(isRegularSize: isRegularSize, increaseContrast: contrast == .increased))
+                NopeColor.recording(inThemeColor: NopeColor.recordsInThemeColor(choosesThemeColor)),
+                lineWidth: Self.width(isRegularSize: isRegularSize, increaseContrast: contrast == .increased))
             .accessibilityIgnoresInvertColors()
             .accessibilityHidden(true)
             .allowsHitTesting(false)

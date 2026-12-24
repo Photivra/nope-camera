@@ -172,6 +172,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoShowTimecode = "settings.video.showTimecode"
     /// Red Frame While Recording, on Video.
     case videoRedFrame = "settings.video.redFrame"
+    /// Theme Color for Recording, on the Video page.
+    case videoThemeColor = "settings.video.themeColor"
     /// The Watch Haptics row, on Video, and its page.
     case videoWatchHaptics = "settings.video.watchHaptics"
     /// The Pinch menu (issue #95), on devices with two or more rear lenses.
@@ -325,7 +327,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .overlays
         case .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode,
             .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoFinishSavingWhileLocked, .videoTimeLapse,
-            .videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoWatchHaptics:
+            .videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor,
+            .videoWatchHaptics:
             .video
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
         }
@@ -353,7 +356,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .camera, .fastShutter, .focusOnFaces, .shootingModes, .video, .videoFormat, .videoResolution, .videoFrameRate,
             .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo,
             .videoClipNames, .videoFinishSavingWhileLocked, .videoTimeLapse, .videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode,
-            .videoRedFrame, .videoWatchHaptics, .pinch, .showNoRAWOnLensButtons, .shutterSound:
+            .videoRedFrame, .videoThemeColor, .videoWatchHaptics, .pinch, .showNoRAWOnLensButtons, .shutterSound:
             .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
             .overlaysFocusPeaking, .overlaysHistogram, .overlaysLiveReadout, .overlaysZebras,
@@ -827,6 +830,8 @@ enum SettingsText {
     static let videoFrameGuides = LocalizedStringResource("Frame Guides", bundle: bundle, comment: "Row on the Video page in Settings, a menu in Manual Tools, the name of its pill on the camera, and their Voice Control name: lines on the picture that show the shape of another frame, such as 2.39:1 (issue #22, string VT57).")
     /// "Red Frame While Recording".
     static let videoRedFrame = LocalizedStringResource("Red Frame While Recording", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: a red frame around the picture while a video is being recorded (issue #22, string VT32).")
+    /// "Theme Color for Recording".
+    static let videoThemeColor = LocalizedStringResource("Theme Color for Recording", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: the record button, the dot beside REC and the frame around the picture have the theme's color instead of red (issue #22).")
     /// "Watch Haptics".
     static let videoWatchHaptics = LocalizedStringResource("Watch Haptics", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, the page's main switch and their Voice Control name: taps on the Apple Watch when a video recording starts, is saved or fails (issue #22, string VT35).")
     /// "Start in Clean View".
@@ -976,6 +981,7 @@ enum SettingsText {
         case .videoFrameGuides: videoFrameGuides
         case .videoShowTimecode: VideoTimecodeText.showTimecode
         case .videoRedFrame: videoRedFrame
+        case .videoThemeColor: videoThemeColor
         case .videoWatchHaptics: videoWatchHaptics
         case .pinch: pinch
         case .showNoRAWOnLensButtons: showNoRAWOnLensButtons
@@ -1105,6 +1111,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Frame Guides", defaultValue: "video, aspect ratio, crop, letterbox, widescreen, cinema, 2.39, 1.85, 16:9, 9:16, 4:5, 1:1, square, vertical", bundle: bundle, comment: "Settings search keywords for Frame Guides, separated by commas. Not shown on screen (issue #22).")
         case .videoWatchHaptics:
             LocalizedStringResource("Search keywords: Watch Haptics", defaultValue: "video, Apple Watch, vibration, tap, buzz", bundle: bundle, comment: "Settings search keywords for Watch Haptics, separated by commas. Not shown on screen (issue #22).")
+        case .videoThemeColor:
+            LocalizedStringResource("Search keywords: Theme Color for Recording", defaultValue: "video, record button, red, colour, appearance", bundle: bundle, comment: "Settings search keywords for Theme Color for Recording, separated by commas. Not shown on screen: include other spellings (issue #22).")
         case .videoRedFrame:
             LocalizedStringResource("Search keywords: Red Frame While Recording", defaultValue: "video, tally, border, recording light", bundle: bundle, comment: "Settings search keywords for Red Frame While Recording, separated by commas. Not shown on screen (issue #22).")
         case .nightMode, .redViewfinder:
@@ -1510,7 +1518,7 @@ enum SettingsSearch {
             case .lastPhotoOpens: offersLastPhotoOpens
             case .lightMeter, .matchYourMeter: offersLightMeter
             case .video, .videoFormat, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoFinishSavingWhileLocked, .videoTimeLapse,
-                .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame:
+                .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor:
                 offersVideo
             case .videoResolution, .videoFrameRate: hasVideoFormat
             case .videoStabilization: offersVideoStabilization

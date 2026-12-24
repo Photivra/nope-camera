@@ -169,6 +169,7 @@ struct AppConfigurationTests {
         #expect(video.frameGuide == .off)
         #expect(video.viewfinderLook == .asRecorded && video.viewfinderTable == nil)
         #expect(video.showsRedFrame)
+        #expect(!video.recordsInThemeColor)
         #expect(!video.namesClips)
         #expect(video.clipScene.isEmpty)
         #expect(video.clipTake == 1)

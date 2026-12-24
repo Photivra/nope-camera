@@ -258,6 +258,12 @@ struct ShutterStyle: ButtonStyle {
     /// Whether Increase Contrast is on.
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Whether the person chose the theme's color for recording.
+    @Environment(\.choosesThemeColorForRecording) private var choosesThemeColor
+
+    /// Whether the record button has the theme's color now.
+    private var recordsInThemeColor: Bool { NopeColor.recordsInThemeColor(choosesThemeColor) }
+
     /// The dark hairline outside the ring, so the shutter's edge shows over a white scene
     /// (issue #68, "Contrast").
     private static var hairlineOpacity: Double { 0.6 }
@@ -333,7 +339,7 @@ struct ShutterStyle: ButtonStyle {
                 .fill(color)
                 .frame(width: ShutterButton.stopSide, height: ShutterButton.stopSide)
         case .record(let isTimeLapse):
-            Circle().fill(isEnabled ? NopeColor.recording : color)
+            Circle().fill(isEnabled ? NopeColor.recording(inThemeColor: recordsInThemeColor) : color)
                 .frame(width: NopeSize.shutterDisc, height: NopeSize.shutterDisc)
                 .overlay {
                     if isTimeLapse {
@@ -341,17 +347,18 @@ struct ShutterStyle: ButtonStyle {
                             .font(NopeFont.q)
                             .foregroundStyle(isNightMode ? NopeColor.nightInkDark : NopeColor.selectedLabel)
                             .accessibilityHidden(true)
-                    } else if isNightMode {
+                    } else if isNightMode || recordsInThemeColor {
+                        // Without red of its own, a word tells the disc from the shutter's.
                         Text(verbatim: VideoText.rec)
                             .font(NopeFont.status)
-                            .foregroundStyle(NopeColor.nightInkDark)
+                            .foregroundStyle(isNightMode ? NopeColor.nightInkDark : NopeColor.selectedLabel)
                             .minimumScaleFactor(0.5)
                             .accessibilityHidden(true)
                     }
                 }
         case .stopRecording:
             RoundedRectangle(cornerRadius: NopeRadius.small / 2)
-                .fill(isEnabled ? NopeColor.recording : color)
+                .fill(isEnabled ? NopeColor.recording(inThemeColor: recordsInThemeColor) : color)
                 .frame(width: ShutterButton.stopSide, height: ShutterButton.stopSide)
         }
     }

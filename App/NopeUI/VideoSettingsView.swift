@@ -61,6 +61,12 @@ enum VideoSettingsText {
         "Shows a red frame around the picture while recording, so you can see it from a distance.", bundle: .module,
         comment: "Explains the Red Frame While Recording switch on the Video page in Settings (issue #22, string VT33).")
 
+    /// The line under the Theme Color for Recording switch.
+    static let themeColorExplanation = Text(
+        "The record button, the dot beside REC and the frame use the theme's color instead of red. With the Standard theme they stay red.",
+        bundle: .module,
+        comment: "Explains the Theme Color for Recording switch on the Video page in Settings (issue #22). REC is the text beside the recording time: keep it unchanged. Standard is the name of the app's first color theme.")
+
     /// The line under standard video's name in the list of formats (string V39).
     static let standardExplanation = Text(
         "The least processed standard video this device records.", tableName: "Honesty", bundle: .module,
@@ -239,6 +245,8 @@ struct VideoSettingsView: View {
             toggle(id, \.showsTimecode, explanation: VideoTimecodeText.showTimecodeExplanation)
         case .videoRedFrame:
             toggle(id, \.showsRedFrame, explanation: VideoSettingsText.redFrameExplanation)
+        case .videoThemeColor:
+            toggle(id, \.recordsInThemeColor, explanation: VideoSettingsText.themeColorExplanation)
         case .videoWatchHaptics:
             SettingsPageRow(page: .videoWatchHaptics, value: WatchHapticsText.value(isOn: settings.video.watchHaptics.isOn))
         default:

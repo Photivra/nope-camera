@@ -152,6 +152,9 @@ public struct VideoSettings: Equatable, Sendable {
     public var viewfinderTable: ViewfinderTableID? = nil
     /// Whether the picture has a red frame while recording.
     public var showsRedFrame = true
+    /// Whether the record button, the dot beside "REC" and the frame around the picture have the
+    /// interface's theme color instead of red.
+    public var recordsInThemeColor = false
     /// Whether recordings on a drive are named by scene and take.
     public var namesClips = false
     /// The scene in a clip's name.
@@ -312,6 +315,8 @@ extension VideoSettings: Codable {
         case viewfinderTable
         /// ``VideoSettings/showsRedFrame``.
         case showsRedFrame
+        /// ``VideoSettings/recordsInThemeColor``.
+        case recordsInThemeColor
         /// ``VideoSettings/namesClips``.
         case namesClips
         /// ``VideoSettings/clipScene``.
@@ -375,6 +380,7 @@ extension VideoSettings: Codable {
         viewfinderLook = value(.viewfinderLook, base.viewfinderLook)
         viewfinderTable = value(.viewfinderTable, base.viewfinderTable)
         showsRedFrame = value(.showsRedFrame, base.showsRedFrame)
+        recordsInThemeColor = value(.recordsInThemeColor, base.recordsInThemeColor)
         namesClips = value(.namesClips, base.namesClips)
         clipScene = value(.clipScene, base.clipScene)
         clipTake = value(.clipTake, base.clipTake)
@@ -413,6 +419,7 @@ extension VideoSettings: Codable {
         try values.encode(viewfinderLook, forKey: .viewfinderLook)
         try values.encode(viewfinderTable, forKey: .viewfinderTable)
         try values.encode(showsRedFrame, forKey: .showsRedFrame)
+        try values.encode(recordsInThemeColor, forKey: .recordsInThemeColor)
         try values.encode(namesClips, forKey: .namesClips)
         try values.encode(clipScene, forKey: .clipScene)
         try values.encode(clipTake, forKey: .clipTake)
