@@ -222,11 +222,16 @@ struct ShortcutTests {
         defer { events.cancel() }
         backend.emit(.interrupted(.backgrounded))
         await waitUntil { model.sessionStatus == .interrupted(.backgrounded) }
-        let request = Task { await run(.takePhoto(PhotoShortcut()), on: model) }
-        await settle()
+        var outcome: ShortcutOutcome?
+        let request = Task { outcome = await run(.takePhoto(PhotoShortcut()), on: model) }
+        // Yields on the main actor, where the request runs, so it reaches its wait before the
+        // interruption ends. An answer by now means that it didn't wait.
+        await waitUntil(sleeps: 0) { outcome != nil }
+        #expect(outcome == nil)
         #expect(await backend.captureRequests.isEmpty)
         backend.emit(.interruptionEnded)
-        #expect(await request.value == .saved(isSigned: false))
+        await request.value
+        #expect(outcome == .saved(isSigned: false))
         #expect(await backend.captureRequests.count == 1)
     }
 
