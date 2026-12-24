@@ -251,6 +251,13 @@ extension NopeAppUITests {
         let app = launchOnSettingsPage(
             "manual", page: "settings.formats", title: "Formats",
             extraArguments: arguments + Self.manualControlsOnForShots)
+        // The marks are only measured in the named appearance if the app is in it: a Simulator can
+        // stop passing the setting on (``StuckAppearance``). A theme and Night Mode set their own
+        // light or dark look in every setting.
+        if arguments.isEmpty {
+            assertAppearance(
+                app, isLight: appearance == .light, in: presentedSample(app, navigationBar: "Formats"), "\(name): Formats")
+        }
         var problems = measureBar(app, title: "Formats", expected: ["help.button.settings.formats"], in: name)
         if arguments.contains(Self.nightModeOn[0]) {
             // The night back button (items 30 and 35): the element itself is the 44-point target,
