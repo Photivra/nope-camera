@@ -6101,6 +6101,7 @@ whether a photo was saved, the device and the iOS version.
 | S10 | S1 in low light with the steady hint showing | As S1, within Siri's time | Not run |
 | S11 | Shortcuts app: Take Photo with Number of Photos 50, no delay, app open on the camera, access on, Never; time it from Run to the answer | Record the time, the answer and the photos saved. Expected: "Photos saved …" with 50 saved. If the system's generic error appears instead (its time limit is about 30 seconds, `LNConnectionErrorDomain` 1014 in the Simulator), record when, and whether the photos kept saving | Not run |
 | S12 | Shortcuts app: Take Bracket with Type Focus and Focus Frames 50, the same settings; time it the same way | As S11, for the bracket's 50 frames | Not run |
+| S13 | S1 and S2 with another app in front and the app running behind it (opened, then left, not swiped away), first with Ask First Never, then with Every Action and Take Photo tapped | The app comes to the front and takes one photo; the answer as S1. The camera is interrupted while the app is in the background, and the request waits up to 10 seconds for iOS to give it back | Failed on 2026-12-24 with a pre-release build of 1.2.0 on iOS 27.3.1 (Every Action): the app opened, no photo. Fixed since; not run again |
 
 S11 and S12 check the final review's S8 (owner decision, 2026-11-22: a device check, no code
 change for 1.0.0): `perform()` waits for the whole run, and only a delay over 10 seconds is

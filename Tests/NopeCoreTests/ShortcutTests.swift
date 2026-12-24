@@ -213,6 +213,37 @@ struct ShortcutTests {
         #expect(await run(.takePhoto(PhotoShortcut()), on: model) == .cameraUnavailable(.notRunning))
     }
 
+    /// Siri brought the app back from the background: its request arrives before the system ends the
+    /// camera's background interruption, and the photo is taken once it does (issue #126).
+    @Test func waitsForTheCameraToComeBackFromTheBackground() async {
+        let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
+        let model = await makeModel(backend)
+        let events = Task { await model.observeEvents() }
+        defer { events.cancel() }
+        backend.emit(.interrupted(.backgrounded))
+        await waitUntil { model.sessionStatus == .interrupted(.backgrounded) }
+        let request = Task { await run(.takePhoto(PhotoShortcut()), on: model) }
+        await settle()
+        #expect(await backend.captureRequests.isEmpty)
+        backend.emit(.interruptionEnded)
+        #expect(await request.value == .saved(isSigned: false))
+        #expect(await backend.captureRequests.count == 1)
+    }
+
+    /// The camera doesn't come back in time: the request ends with the app's own answer.
+    @Test func aCameraThatStaysInTheBackgroundTimesOut() async {
+        let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
+        let model = await makeModel(backend)
+        let events = Task { await model.observeEvents() }
+        defer { events.cancel() }
+        backend.emit(.interrupted(.backgrounded))
+        await waitUntil { model.sessionStatus == .interrupted(.backgrounded) }
+        let outcome = await run(
+            .takePhoto(PhotoShortcut()), on: model, inbox: ShortcutInbox(sleep: Self.startTimeoutPassesAtOnce))
+        #expect(outcome == .cameraUnavailable(.notRunning))
+        #expect(await backend.captureRequests.isEmpty)
+    }
+
     @Test func waitsForTheCameraToStart() async {
         let backend = ScriptedBackend(capabilities: CameraModelTests.oneLens)
         let model = await makeModel(backend, start: false)
