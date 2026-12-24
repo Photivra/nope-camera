@@ -5879,18 +5879,18 @@ whether a photo was saved, the device and the iOS version.
 | # | Say, with these settings | Expected | Result |
 | --- | --- | --- | --- |
 | S1 | "Take a photo with nope", app open on the camera, access on, Ask First Never | One photo saved; "Photo saved and signed." or "Photo saved. It isn't signed." | Not run |
-| S2 | "Tell nope to take a photo", the same | The same as S1 | Not run |
+| S2 | "Tell nope to take a photo", the same | The same as S1 | Not run with the app open. From another app with Every Action: passed on 2026-12-24 (S13) |
 | S3 | "Take a picture in nope" and "Tell nope to take a picture", the same | The same as S1 | Not run |
-| S4 | S2 with Ask First Every Action: answer Take Photo, then repeat and answer Cancel | Confirm: as S1. Cancel: nothing taken, the app gives no answer of its own; record what Siri says | Not run |
-| S5 | S2 with access off | "Assistant Access is off. You can turn it on in Photivra Nope Camera, in Settings › Privacy." | Not run |
+| S4 | S2 with Ask First Every Action: answer Take Photo, then repeat and answer Cancel | Confirm: as S1. Cancel: nothing taken, the app gives no answer of its own; record what Siri says | Passed on 2026-12-24, iOS 27.3.1, with another app in front. Take Photo: one photo. Cancel ("Take a photo with nope"): nothing taken; what Siri said was not recorded |
+| S5 | S2 with access off | "Assistant Access is off. You can turn it on in Photivra Nope Camera, in Settings › Privacy." | Refused as expected on 2026-12-24, iOS 27.3.1; the exact words were not recorded |
 | S6 | S2 with the app closed (swiped away), access on, Never | The app opens on the camera and takes one photo; or "Open Photivra Nope Camera to do this. Nothing changed." where Siri can't open it | Not run |
 | S7 | S2 with the phone locked, access on, Never | Siri asks to unlock (Assistant Access check 11); nothing is taken while locked | Not run |
-| S8 | "Take a photo in 10 seconds with nope", app open, access on, Never | The countdown runs on the camera; Siri answers after the photo, as S1 | Not run |
+| S8 | "Take a photo in 10 seconds with nope", app open, access on, Never | The countdown runs on the camera; Siri answers after the photo, as S1 | Not run with the app open. From another app with Every Action: passed on 2026-12-24, iOS 27.3.1 (a countdown, one photo) |
 | S9 | Shortcuts app: Take Photo with Custom Delay 40, app open, access on, Never | At once: "Timer started, 40 seconds. Photivra Nope Camera shows the result."; Photos Saved 0; the photo is taken when the countdown ends | Not run |
 | S10 | S1 in low light with the steady hint showing | As S1, within Siri's time | Not run |
 | S11 | Shortcuts app: Take Photo with Number of Photos 50, no delay, app open on the camera, access on, Never; time it from Run to the answer | Record the time, the answer and the photos saved. Expected: "Photos saved …" with 50 saved. If the system's generic error appears instead (its time limit is about 30 seconds, `LNConnectionErrorDomain` 1014 in the Simulator), record when, and whether the photos kept saving | Not run |
 | S12 | Shortcuts app: Take Bracket with Type Focus and Focus Frames 50, the same settings; time it the same way | As S11, for the bracket's 50 frames | Not run |
-| S13 | S1 and S2 with another app in front and the app running behind it (opened, then left, not swiped away), first with Ask First Never, then with Every Action and Take Photo tapped | The app comes to the front and takes one photo; the answer as S1. The camera is interrupted while the app is in the background, and the request waits up to 10 seconds for iOS to give it back | Failed on 2026-12-24 with a pre-release build of 1.2.0 on iOS 27.3.1 (Every Action): the app opened, no photo. Fixed since; not run again |
+| S13 | S1 and S2 with another app in front and the app running behind it (opened, then left, not swiped away), first with Ask First Never, then with Every Action and Take Photo tapped | The app comes to the front and takes one photo; the answer as S1. The camera is interrupted while the app is in the background, and the request waits up to 10 seconds for iOS to give it back | Every Action: failed on 2026-12-24 with a pre-release build of 1.2.0 on iOS 27.3.1 (the app opened, no photo); after the fix it passed on the same iPhone with both sentences, one photo each. Never: not run |
 
 S11 and S12 check the final review's S8 (owner decision, 2026-11-22: a device check, no code
 change for 1.0.0): `perform()` waits for the whole run, and only a delay over 10 seconds is
