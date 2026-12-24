@@ -22,11 +22,14 @@ struct NopeForm<Content: View>: View {
     /// The system form, with the night mode rows.
     var body: some View {
         Form {
+            SheetTitleRowSection()
             Group {
                 LockScreenCopyNoticeSection()
                 content
             }
             .modifier(NightModeRowBackground())
+            // A page opened from a row has a title of its own.
+            .environment(\.sheetTitleRow, nil)
         }
         .modifier(NightModeRows())
         .modifier(LockScreenCopyNoticeList())
@@ -51,11 +54,14 @@ struct NopeList<Content: View>: View {
     /// The system list, with the night mode rows.
     var body: some View {
         List {
+            SheetTitleRowSection()
             Group {
                 LockScreenCopyNoticeSection()
                 content
             }
             .modifier(NightModeRowBackground())
+            // A page opened from a row has a title of its own.
+            .environment(\.sheetTitleRow, nil)
         }
         .modifier(NightModeRows())
         .modifier(LockScreenCopyNoticeList())

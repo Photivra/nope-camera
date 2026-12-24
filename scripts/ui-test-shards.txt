@@ -783,6 +783,8 @@
 4 1 NopeAppUITests/testHonestyLimitsEntriesAreThereInOrder 80 73
 2 7 NopeAppUITests/testHonestyHeadingsGrowWithTheTextSize 63e 79e
 2 - NopeAppUITests/testEverySettingsPageHelpOpensItsTopic 240 -
+1 3 NopeAppUITests/testEverySheetTitleIsWholeAtTheLargestStandardTextSize 160e 160e
+4 1 NopeAppUITests/testEverySheetTitleIsWholeAtTheLargestTextSize 270e 270e
 8 - NopeAppUITests/testGuideOpenHelpOpensHelpAfterTheGuideCloses 63 -
 5 2 NopeAppUITests/testHelpControlsPassAudits 186 162
 6 4 NopeAppUITests/testHelpRowsSearchAndTheGuideOpenHelp 95 88
