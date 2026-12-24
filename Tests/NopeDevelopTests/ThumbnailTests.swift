@@ -43,7 +43,7 @@ extension ImageIOTests {
 
         /// A video's first frame becomes the viewer's preview at its own size (issue #22).
         @Test func aPreviewOfAVideosFirstFrame() throws {
-            let previewer = ImageIOPreviewer(maximumPixelSize: 3072)
+            let previewer = ImageIOPreviewer(maximumPixelSize: 3072, quality: TestConfiguration.viewer.previewQuality)
             let pixels = Data((0..<(32 * 18)).flatMap { _ in [UInt8(200), 40, 40, 255] })
             let frame = try #require(PhotoThumbnail(width: 32, height: 18, rgba: pixels))
             let preview = try #require(previewer.preview(of: frame))
