@@ -149,6 +149,48 @@ extension NopeAppUITests {
         try app.performCompleteAccessibilityAudit { _ in false }
     }
 
+    /// The one-time tip about the format line shows the first time in Video and is gone for good once
+    /// closed. When it shows is unit tested (`VideoLineTipTests`); this checks that the camera shows it,
+    /// that Close works, and the tip's accessibility audit.
+    @MainActor
+    func testVideoLineTipIsClosedForGood() throws {
+        let app = launch("manual", extraArguments: ["-NopeSimulatedVideo", "-NopeSimulatedVideoTip"])
+        let mode = app.buttons["cameraModeButton"]
+        XCTAssertTrue(mode.appears(timeout: 20))
+        let close = app.buttons["videoLineTip.close"]
+        XCTAssertFalse(close.exists, "the tip waits for Video")
+        mode.tap()
+        XCTAssertTrue(close.appears(timeout: 10))
+        try app.performCompleteAccessibilityAudit { _ in false }
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        mode.tap()
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10))
+        mode.tap()
+        XCTAssertTrue(app.buttons["Record"].appears(timeout: 10))
+        XCTAssertFalse(close.exists)
+    }
+
+    /// Quick Start has its page about video where the camera offers Video; its link opens Settings ›
+    /// Video. The pages and their order are unit tested (`GuideTests`).
+    @MainActor
+    func testQuickStartHasAPageAboutVideo() throws {
+        let app = launchWithGuideCard(["-NopeSimulatedVideo"])
+        openGuideFromCard(app)
+        let title = app.staticTexts.matching(identifier: "guide.title").matching(NSPredicate(format: "label == 'Record a video'")).firstMatch
+        for _ in 0..<7 {
+            let next = app.buttons["guide.next"]
+            scrollUntilHittable(app, next)
+            next.tap()
+        }
+        XCTAssertTrue(title.appears(timeout: 5))
+        XCTAssertEqual(app.staticTexts["guide.pageNumber"].value as? String, "8 of 10")
+        settle()
+        try audit(app)
+        app.buttons["guide.link"].tap()
+        XCTAssertTrue(app.navigationBars["Video"].appears(timeout: 10))
+    }
+
     /// The texts of the Video page that the audit reported at the default text size as "Dynamic Type
     /// font sizes are partially unsupported", with the row that holds each, from the top down.
     static let measuredVideoTexts: [(name: String, row: String, predicate: String)] = [

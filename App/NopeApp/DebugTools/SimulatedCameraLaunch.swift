@@ -238,6 +238,11 @@ enum SimulatedCameraLaunch {
     /// (issue #117).
     static let guideCardArgument = "-NopeSimulatedGuideCard"
 
+    /// The launch argument that leaves the one-time tip about the video format line open in the
+    /// emptied settings store: `-NopeSimulatedVideoTip`. Without it the tip starts closed, so it
+    /// doesn't change the camera of the other video tests (issue #22).
+    static let videoTipArgument = "-NopeSimulatedVideoTip"
+
     /// The launch argument that lets the app decide Last Photo Opens on the emptied settings store
     /// as at its first launch of 1.1.0 (issue #263): `-NopeSimulatedLastPhotoInstall new` for a
     /// new install, `-NopeSimulatedLastPhotoInstall update` for a store 1.0.0 wrote (its marker,
@@ -270,6 +275,7 @@ enum SimulatedCameraLaunch {
             NopeSettings(store: UserDefaultsSettingsStore(store), configuration: .app).setSignsPhotos(true)
         }
         if !arguments.contains(guideCardArgument) { GuideInvitation(store: UserDefaultsSettingsStore(store)).dismiss() }
+        if !arguments.contains(videoTipArgument) { VideoLineTip(store: UserDefaultsSettingsStore(store)).close() }
         if let index = arguments.firstIndex(of: lastPhotoInstallArgument), index + 1 < arguments.count {
             if arguments[index + 1] == "update" { store.set(true, forKey: SharedSettingsStore.migrationKey) }
             SharedSettingsStore.decideLastPhotoOpens(in: store)

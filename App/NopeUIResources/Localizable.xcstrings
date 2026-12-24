@@ -1112,6 +1112,10 @@
       "comment" : "VoiceOver and Voice Control name of the shutter button in Video: a press starts recording a video (issue #22). A verb.",
       "extractionState" : "manual"
     },
+    "Record a video" : {
+      "comment" : "Title of the Quick Start guide's page about video, shown on a device that records it (issue #22). A heading.",
+      "extractionState" : "manual"
+    },
     "Record To" : {
       "comment" : "Row on the Video page in Settings, its page's title and its Voice Control name: where videos are recorded to, this iPhone or an external drive (issue #251).",
       "extractionState" : "manual"
@@ -1796,8 +1800,16 @@
       "comment" : "Page 4 of the Quick Start guide, on a device with two or more rear lenses and two front cameras (such as some iPads). Switch Camera is the name of the round button with arrows; use its translation.",
       "extractionState" : "manual"
     },
+    "Tap Auto (A) to set the exposure and focus yourself. Tap Manual (M) to go back to full auto." : {
+      "comment" : "Page 6 of the Quick Start guide. Auto and Manual are the words the Manual Controls button shows on the camera, or the letters A and M where the row has no room for a word; use the same translations and keep the letters.",
+      "extractionState" : "manual"
+    },
     "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors. Everything else is in Settings." : {
       "comment" : "Page 9, the last page, of the Quick Start guide. Q is the letter on the button, the same in every language; Quick Menu is the button's name; Appearance is the name of the Quick Menu's last tile, which opens the color themes: use the same translation; Settings is the app's settings screen. Describe Q only as a button that opens the menu.",
+      "extractionState" : "manual"
+    },
+    "Tap Switch to Video, then press the shutter to record, and again to stop. A line on the camera says what is recorded; tap it to change the format." : {
+      "comment" : "Quick Start's page \"Record a video\" (issue #22). Switch to Video is the name of the round button with a video camera; use its translation. The shutter is the large round button, which is red in Video.",
       "extractionState" : "manual"
     },
     "Text and Buttons" : {
@@ -3198,10 +3210,6 @@
     },
     "Tap a lens to switch to it. Switch Camera turns to the front camera and back." : {
       "comment" : "Page 4 of the Quick Start guide, on a device with two or more rear lenses and a front camera. Switch Camera is the name of the round button with arrows; use its translation.",
-      "extractionState" : "manual"
-    },
-    "Tap Auto to set the exposure and focus yourself. Tap Manual to go back to full auto." : {
-      "comment" : "Page 6 of the Quick Start guide. Auto and Manual are the words the Manual Controls button shows on the camera; use the same translations.",
       "extractionState" : "manual"
     },
     "Tap the farthest thing you want sharp, or move the slider." : {

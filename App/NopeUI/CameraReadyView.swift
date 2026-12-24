@@ -216,6 +216,9 @@ struct CameraReadyView: View {
     /// Screen camera).
     @Environment(\.guideInvitation) private var guideInvitation
 
+    /// The one-time tip about the video format line (issue #22), or `nil`.
+    @Environment(\.videoLineTip) private var videoLineTip
+
     /// What assistants did since the app opened, for the hint that takes the guide card's place.
     @Environment(\.assistantSession) private var assistantSession
 
@@ -801,6 +804,7 @@ struct CameraReadyView: View {
                 AutoExposureDial(model: model) { showsExposureDial = false }
             }
             guideCard
+            videoLineTipCard
             if showsControls {
                 manualControlsButton(.row)
                 LensRows(lenses: lenses, selectedID: model.selectedLensID) { select($0) }
@@ -1459,6 +1463,7 @@ struct CameraReadyView: View {
             ViewfinderPreviewLabel(model: model, settings: settings)
             pictureStyleHint
             guideCard
+            videoLineTipCard
             if showsControls, model.manual.isEnabled, !hidesReadouts {
                 // Each readout is a tile with its own backing (docs/design/screens/camera-manual).
                 ManualReadoutRow(model: model, openControl: $openControl, showsManualTools: $showsManualTools)
@@ -1470,7 +1475,7 @@ struct CameraReadyView: View {
     /// says so. It never covers a control: it is one more card of the picture's lower edge.
     @ViewBuilder private var guideCard: some View {
         if let guideInvitation,
-            guideInvitation.showsCard(GuideCardContext(camera: model, showsOtherCard: showsOtherBottomCard))
+            guideInvitation.showsCard(GuideCardContext(camera: model, showsOtherCard: showsOtherBottomCard || showsVideoLineTip))
         {
             GuideCard {
                 showsGuide = true
@@ -1478,6 +1483,22 @@ struct CameraReadyView: View {
                 guideInvitation.dismiss()
             }
         }
+    }
+
+    /// The one-time tip about the line that says what is recorded (docs/design/release-1.3-ux.md,
+    /// section 11), while ``VideoLineTip`` says so.
+    @ViewBuilder private var videoLineTipCard: some View {
+        if showsVideoLineTip {
+            VideoLineTipCard { videoLineTip?.close() }
+        }
+    }
+
+    /// Whether the tip shows: in Video, before a recording, with the line on the screen.
+    private var showsVideoLineTip: Bool {
+        guard let videoLineTip else { return false }
+        return videoLineTip.showsCard(
+            GuideCardContext(camera: model, showsOtherCard: showsOtherBottomCard),
+            isVideoReady: model.video.isOn && model.video.plan != nil && !model.video.state.isActive)
     }
 
     /// Whether a card, dial or hint shows on the picture's lower edge, which takes the guide

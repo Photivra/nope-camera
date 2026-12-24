@@ -2660,6 +2660,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | Video, ready to record | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Camera | Video, recording | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Camera | Video, recording to a drive | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
+| Camera | Video, the tip about the format line | default | left to right | dark | both | all | `NopeAppUITests/testVideoLineTipIsClosedForGood` |
 | Camera | Video, a recording in Last Photo | default | left to right | dark | both | all | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
 | Camera | Video, ready to record | largest | left to right | dark | both | all | `NopeAppUITests/testVideoAtTheLargestTextSize` |
 | Camera | Video, ready to record | default | left to right | Night Mode | both | all | `NopeAppUITests/testVideoInNightModeAndRightToLeft` |
@@ -2747,6 +2748,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Guide | page 9 of 9, Q and Settings | default | left to right | dark | both | all | `NopeAppUITests/testGuideHasNinePagesAndOpenAnswersTheCard` |
 | Guide | page 9 of 9, Q and Settings | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testGuideAtTheLargestTextSize` |
 | Guide | page 9 of 9, Q and Settings | default | right to left | Night Mode | both | all | `NopeAppUITests/testQuickStartLastPageInNightModeRightToLeft` |
+| Guide | page 8 of 10, Record a video, on a device with Video | default | left to right | dark | both | all | `NopeAppUITests/testQuickStartHasAPageAboutVideo` |
 | Help | default | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpInTheDarkAppearance` |
 | Help | default | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpHomeShowsSearchTheGroupsAndTheAToZ` |
 | Help | default | default | right to left | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testHelpRightToLeft` |

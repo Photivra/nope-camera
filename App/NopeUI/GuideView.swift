@@ -6,6 +6,11 @@ extension EnvironmentValues {
     /// shows no invitation card: the Lock Screen camera, previews and tests. The app sets it. The
     /// guide itself opens from Settings and Help either way.
     @Entry public var guideInvitation: GuideInvitation?
+
+    /// Whether Quick Start has its page about video (issue #22): where the camera shows the button
+    /// that changes between Photo and Video (`VideoModel/offersModeButton`). The app sets it for
+    /// every screen that opens the guide; `false` in the Lock Screen camera, previews and tests.
+    @Entry public var guideOffersVideo = false
 }
 
 /// One page of Quick Start, the short guide (issue #117; `docs/design/finish-1.0.md`, section
@@ -28,6 +33,9 @@ extension EnvironmentValues {
 /// (``pages(offersPictureStyles:)``), and takes out release 1.1.0's last page, More in Help
 /// (issue #237): the last page, Q and Settings, ends with a link to Help's home instead, where
 /// Help is offered (the maintainer's decision of 2026-12-22).
+///
+/// Release 1.3.0 adds Record a Video after the drive modes, on a device that records video
+/// (issue #22; docs/design/release-1.3-ux.md, section 11).
 enum GuidePage: CaseIterable, Identifiable {
     /// How to take a photo.
     case takePhoto
@@ -43,6 +51,8 @@ enum GuidePage: CaseIterable, Identifiable {
     case autoAndManual
     /// The drive modes.
     case driveModes
+    /// Recording a video (issue #22), shown only where the camera offers Video.
+    case recordVideo
     /// Picture Styles: the person's own color looks (issue #362), shown only where they are
     /// offered.
     case pictureStyles
@@ -52,13 +62,22 @@ enum GuidePage: CaseIterable, Identifiable {
     /// The page itself, so the pages can be listed with `ForEach`.
     var id: Self { self }
 
-    /// The pages the guide shows: all nine where picture styles are offered, otherwise eight,
-    /// without Picture Styles (the Lock Screen camera applies no style).
+    /// The pages the guide shows: Picture Styles only where styles are offered (the Lock Screen
+    /// camera applies none), and Record a Video only where the camera offers Video.
     ///
-    /// - Parameter offersPictureStyles: Whether picture styles are offered.
+    /// - Parameters:
+    ///   - offersPictureStyles: Whether picture styles are offered.
+    ///   - offersVideo: Whether the camera offers the button that changes to Video. Defaults to
+    ///     `false`.
     /// - Returns: The pages, in order.
-    static func pages(offersPictureStyles: Bool) -> [GuidePage] {
-        offersPictureStyles ? allCases : allCases.filter { $0 != .pictureStyles }
+    static func pages(offersPictureStyles: Bool, offersVideo: Bool = false) -> [GuidePage] {
+        allCases.filter { page in
+            switch page {
+            case .pictureStyles: offersPictureStyles
+            case .recordVideo: offersVideo
+            default: true
+            }
+        }
     }
 
     /// The page's number among the pages shown.
@@ -79,6 +98,7 @@ enum GuidePage: CaseIterable, Identifiable {
         case .hideControls: GuideText.hideControlsTitle
         case .autoAndManual: GuideText.autoAndManualTitle
         case .driveModes: GuideText.driveModesTitle
+        case .recordVideo: GuideText.recordVideoTitle
         case .pictureStyles: SettingsText.pictureStyles
         case .quickMenu: GuideText.quickMenuTitle
         }
@@ -97,6 +117,7 @@ enum GuidePage: CaseIterable, Identifiable {
         case .hideControls: GuideText.hideControlsText
         case .autoAndManual: GuideText.autoAndManualText
         case .driveModes: GuideText.driveModesText
+        case .recordVideo: GuideText.recordVideoText
         case .pictureStyles: GuideText.pictureStylesText
         case .quickMenu: GuideText.quickMenuText
         }
@@ -114,6 +135,7 @@ enum GuidePage: CaseIterable, Identifiable {
         case .privacy: GuideLink(title: SettingsText.details, destination: .details)
         case .hideControls: GuideLink(title: SettingsText.startInCleanView, destination: .startInCleanView)
         case .driveModes: GuideLink(title: SettingsText.shootingModes, destination: .shootingModes)
+        case .recordVideo: GuideLink(title: SettingsText.title(of: .video), destination: .video)
         case .pictureStyles: GuideLink(title: SettingsText.pictureStyles, destination: .pictureStyles)
         case .quickMenu: offersHelp ? GuideLink(title: GuideText.openHelp, hint: GuideText.openHelpHint, destination: .help) : nil
         case .takePhoto, .lenses, .autoAndManual: nil
@@ -202,7 +224,7 @@ struct GuideLenses: Equatable {
 }
 
 /// Quick Start, the short guide (issue #117; `docs/design/finish-1.0.md`, section 2.2; renamed by
-/// issue #237): nine short pages in a sheet (eight where picture styles are not offered), one idea
+/// issue #237): short pages in a sheet (``GuidePage/pages(offersPictureStyles:offersVideo:)``), one idea
 /// each, opened from the camera's invitation card, from the Quick Start row in Settings › More and
 /// from the row at the foot of Help's home.
 ///
@@ -243,6 +265,9 @@ struct GuideView: View {
 
     /// The person's picture styles, or `nil` where they aren't offered and their page is left out.
     @Environment(\.pictureStyles) private var pictureStyles
+
+    /// Whether the camera shows the button that changes to Video; its page is left out otherwise.
+    @Environment(\.guideOffersVideo) private var offersVideo
 
     /// Whether Reduce Motion is on: pages cross-fade.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -317,9 +342,9 @@ struct GuideView: View {
         .accessibilityIdentifier("guide")
     }
 
-    /// The pages shown: Picture Styles only where styles are offered.
+    /// The pages shown: Picture Styles and Record a Video only where they are offered.
     private var pages: [GuidePage] {
-        GuidePage.pages(offersPictureStyles: pictureStyles != nil)
+        GuidePage.pages(offersPictureStyles: pictureStyles != nil, offersVideo: offersVideo)
     }
 
     /// The page after the one shown, or `nil` on the last.
@@ -414,7 +439,7 @@ struct GuideView: View {
     }
 
     /// "2 of 9", read as "Page, 2 of 9": the label "Page" and the number as its value. The total
-    /// is the pages shown: 8 where picture styles are not offered.
+    /// is the pages shown: fewer where picture styles are not offered, more with Video.
     private var pageNumber: some View {
         Text(GuideText.pageNumber(page.number(in: pages), of: pages.count))
             .font(.subheadline)
@@ -589,6 +614,16 @@ struct GuideFigure: View {
                     Button {} label: { word.title }
                         .buttonStyle(NopeCapsuleStyle(isSelected: word == .single, size: NopeSize.driveWord, idleFill: .none))
                 }
+            }
+        case .recordVideo:
+            HStack(spacing: NopeSpace.l) {
+                Button {} label: {
+                    Image(systemName: CameraModeButton.systemImage(in: .photo))
+                        .font(.title3)
+                }
+                .buttonStyle(NopeIconButtonStyle())
+                ShutterButton(isEnabled: true, face: .record(isTimeLapse: false)) {}
+                    .frame(width: NopeSize.shutter, height: NopeSize.shutter)
             }
         case .pictureStyles:
             pictureStylesFigure
@@ -996,8 +1031,8 @@ enum GuideText {
 
     /// Page 6's text.
     static let autoAndManualText = LocalizedStringResource(
-        "Tap Auto to set the exposure and focus yourself. Tap Manual to go back to full auto.", bundle: bundle,
-        comment: "Page 6 of the Quick Start guide. Auto and Manual are the words the Manual Controls button shows on the camera; use the same translations.")
+        "Tap Auto (A) to set the exposure and focus yourself. Tap Manual (M) to go back to full auto.", bundle: bundle,
+        comment: "Page 6 of the Quick Start guide. Auto and Manual are the words the Manual Controls button shows on the camera, or the letters A and M where the row has no room for a word; use the same translations and keep the letters.")
 
     // Page 7.
 
@@ -1010,6 +1045,18 @@ enum GuideText {
     static let driveModesText = LocalizedStringResource(
         "Single, Timer, Burst and the other modes choose what a press does: one photo, a timer or a series.", bundle: bundle,
         comment: "Page 7 of the Quick Start guide. Single, Timer and Burst are drive mode words on the camera; use the same translations.")
+
+    // Record a Video (issue #22), where the camera offers Video.
+
+    /// "Record a video".
+    static let recordVideoTitle = LocalizedStringResource(
+        "Record a video", bundle: bundle, comment: "Title of the Quick Start guide's page about video, shown on a device that records it (issue #22). A heading.")
+
+    /// The page's text.
+    static let recordVideoText = LocalizedStringResource(
+        "Tap Switch to Video, then press the shutter to record, and again to stop. A line on the camera says what is recorded; tap it to change the format.",
+        bundle: bundle,
+        comment: "Quick Start's page \"Record a video\" (issue #22). Switch to Video is the name of the round button with a video camera; use its translation. The shutter is the large round button, which is red in Video.")
 
     // Page 8 (issue #362): its title is ``SettingsText/pictureStyles``.
 
