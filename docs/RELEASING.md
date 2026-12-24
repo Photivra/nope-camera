@@ -387,9 +387,10 @@ The tool doesn't publish the version's What's New text, so paste it into App Sto
 
 **For 1.2.0 (approved by the maintainer on 2026-12-23).** Written from the change log, for someone
 coming from 1.1.0. Use it as written. Before pasting, check each line against the release build, and
-take out any line whose check fails. Four lines rest on a check on an iPhone: a HEIF copy from the
-camera is 10-bit, a RAW editor opens a RAW file with its picture style, a dragged histogram stays
-where it is left, and the Light Meter opens from Siri and from its control.
+take out any line whose check fails. Five lines rest on a check on an iPhone: a HEIF copy from the
+camera is 10-bit, a RAW editor opens a RAW file with its picture style, each file is its own photo in
+Photos, a dragged histogram stays where it is left, and the Light Meter opens from Siri and from its
+control.
 
 ```text
 • Picture Styles: import your own .cube color looks and swipe on the camera to change them. They apply to the HEIF and JPEG copies, and the RAW data is never changed. The app comes with none.
@@ -397,6 +398,7 @@ where it is left, and the Light Meter opens from Siri and from its control.
 • HEIF and JPEG copies now have no tone curve, so they look flatter and are ready for editing. The Look setting is gone.
 • HEIF and JPEG copies are always saved at maximum quality, and HEIF copies are always 10-bit, so files can be larger than before.
 • New installs save RAW and a HEIF copy. If you are updating, your formats stay as they were.
+• Each file is now its own photo in Photos: with RAW and HEIF on, every shot adds two. To keep a copy and the RAW as one photo, choose HEIF or JPEG under Paired with RAW in Formats.
 • Lens Correction Instructions has its own switch and is on after this update, so RAW editors can correct the lens. You can turn it off in Details in Each Photo.
 • Turning off Remove All Optional Details no longer turns details on by itself.
 • Light Meter: a new layout fits on one iPhone screen. Calibration matches the reading to a meter you trust, and Calculate can work out the ISO for another camera.
