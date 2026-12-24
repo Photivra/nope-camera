@@ -40,7 +40,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Standard video is also offered on a camera whose only formats with standard colors are 8-bit, such as those older than iPhone 12's (#22).
 - Package: `VideoFormat.hdrHEVC` and `isHDR`, `VideoOptions.hevcDataRate` with `HEVCDataRate`, `VideoPlan.bitsPerSecond` and `MovieMetadataPlan.isHDR` (#22).
 - LUTs on video, in development for 1.3.0 (#362): a video in the format HEVC · Processed gets the LUT in use. The camera shows it while you record, and the line on the camera names it; after the recording the app applies it to every frame, with a progress bar, and encodes the picture again. If that fails, or storage has no room, the video is saved without the LUT and the camera says so. Settings › Video › Also Save Unmodified, off by default, saves the video without the LUT too. Log and ProRes RAW video never get a LUT.
-- Video on an iPhone held sideways, in development for 1.3.0 (#22): the recording's clock, the format line and the pills are on one line in the bar above the picture, and the sound meter is in the bar below it, so they do not cover it.
+- Video on an iPhone held sideways, in development for 1.3.0 (#22): the recording's clock, the format line and the pills are on one line in the bar above the picture, and the sound meter is in the bar below it, so they do not cover it. On iPad the sound meter, or "No sound", is under the format status on the picture; the status covered it.
 - Settings › Video › Theme Color for Recording, off by default, in development for 1.3.0 (#22): with a theme other than Standard, the record button, the dot beside "REC" and the frame have the theme's color instead of red, and the button reads "REC".
 - Package: `VideoSettings.recordsInThemeColor` (#22).
 - A self-timer for video, in development for 1.3.0 (#22): Timer in the quick menu starts a recording 3 or 10 seconds after the shutter is pressed; a second press cancels it. It stays until it is turned off or the app closes. With Timer or Burst chosen for photos, VoiceOver no longer reads that mode on the record button.
@@ -59,6 +59,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Dependencies: swift-crypto 5.4.0 (was 4.5.2) and swift-certificates 1.23.1 (was 1.21.1), the versions that fix five published advisories, with c2pa-swift-offline 1.0.1, which uses the same versions. swift-asn1 stays at 1.7.4 (#409).
 
 ### Fixed
+- Night Mode on iPad and on an iPhone with a Home button: the Last Photo viewer fits the screen, and its time is whole. The viewer was too tall, and the upper edge of the screen cut the time.
 - Picture Styles, Presets and the tables of Viewfinder Look: a swiped row stands apart from the rows around it in the dark appearance, in every theme and in Night Mode. It had their color, so only its round end showed.
 - Accessibility: a zoomed photo in the viewer and in Compare can be moved without dragging, by the actions Move Picture Up, Down, Left and Right, for VoiceOver, Voice Control, Switch Control and keyboards; Help's large picture zooms by the accessibility zoom action as well as by a pinch or a double tap.
 - iPad: the left and right arrow keys of a keyboard move between the photos and videos of the Last Photo viewer and between the pages of Quick Start, as on iPhone.

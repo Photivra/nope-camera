@@ -902,3 +902,4 @@
 3 7 NopeAppUITests/testWithOnlyRAWTheCameraHasNoStyles 80e 80e
 7 2 NopeAppUITests/testTheTimerAndTheLowBatteryBannerPassTheAudit 120e 120e
 4 2 NopeAppUITests/testVideoHeldSidewaysKeepsThePictureClear 60e 5e
+7 2 NopeAppUITests/testTheSoundMeterIsClearOfTheStatus 60e 60e
