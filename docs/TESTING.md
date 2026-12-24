@@ -5942,23 +5942,27 @@ off until it is turned on).
 The Simulator parts of #145 and #290 were run on 2026-12-23 (iOS 27.2); their results are below. The
 device checks haven't been run yet. Record the device, the iOS version, the build and each result here.
 
-**#307, Light Meter: Whole Frame works only sometimes (iPhone).** Use the build that logs what the
-camera reports for the exposure region, the exposure point, the exposure mode and face-driven
-exposure. Point the iPhone at a bright window beside a dark wall and leave it still. After each step,
-note the reading and where the outline is:
+**#307, Light Meter: Whole Frame works only sometimes (iPhone).** One cause is found in the code and
+fixed. A point tapped on the camera's picture stayed set when Whole Frame was chosen, and the app set
+that point after the region. Apple's documentation of `AVCaptureDevice.exposureRectOfInterest` says that
+setting the point returns the region to its default size, so the camera then metered around the tapped
+point. The tap ends when the scene changes, but not while the Light Meter is open, which fits "only
+sometimes". Now only Center sets the point (`DeviceControls.exposurePoint`); `LightMeterTests` cover it.
+That this was the cause on the maintainer's iPhone is an assumption until it is checked. Point the iPhone
+at a bright window beside a dark wall, with Manual Controls off, and leave it still:
 
-1. Open the Light Meter from Q and choose Center, then Whole Frame. Do it five times.
-2. In Whole Frame, close the Light Meter, tap the picture on the dark wall, and open the meter again.
-3. Move the iPhone until the tapped square goes away, then return to the same view.
-4. Change the lens and change back.
-5. Leave the app for 10 seconds and return.
-6. Bring a face into the picture, then take it out again.
-7. Turn Focus on Faces off and repeat step 6.
+1. Tap the dark wall on the camera, open the Light Meter from Q and choose Center, then Whole Frame. The
+   outline goes around the whole picture, and the reading is the same as in Whole Frame without the tap.
+   Do it five times, and once with Lock on.
+2. In Whole Frame, change the lens and change back, then leave the app for 10 seconds and return. The
+   reading is the same as before.
+3. Bring a face into the picture, then take it out again. If the reading follows the face more than the
+   change in the picture explains, turn Focus on Faces off and repeat. If it then doesn't, face-driven
+   exposure is a second cause, and Whole Frame turns it off.
 
-It shows the cause when a step leaves the region at another size than the whole frame while Whole
-Frame is chosen, or when the reading follows the face in step 6 and not in step 7. The step then
-names the fix: apply the region again after that change, or turn face-driven exposure off in Whole
-Frame. If all steps keep the whole frame, record that and the readings.
+If a step fails, use the build that logs what the camera reports for the exposure region, the exposure
+point, the exposure mode and face-driven exposure, and record which step leaves the region at another
+size than the whole frame.
 
 **#126, Siri (iPhone).** S1 to S5 in the next section. The issue closes when S2 saves one photo and
 Siri answers as S1 says.

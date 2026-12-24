@@ -123,6 +123,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `SaveSettings.showsPictureStyleSwipeHint` and `NopeSettings.setShowsPictureStyleSwipeHint(_:)` store whether the viewfinder shows the hint about swiping between picture styles; it is on by default (#362).
 
 ### Fixed
+- Metering: Whole Frame now measures the whole frame after a tap or a lock on the camera's picture too. Before, the camera went back to measuring around the tapped point, in the Light Meter as well. While Metering is Whole Frame, a tap moves focus only (#307).
 - Picture Styles: choosing a style with a large table no longer holds up the screen while the table is prepared; that is now done with the first frame drawn through it, and takes less time (#405).
 - Camera: the message a burst, bracket, interval series or astro run ends with stays when the cards on the picture start or stop scrolling, as with a dial open at a large text size, and VoiceOver doesn't repeat a hint then (#275).
 - Location: a reading that iOS made more than 60 seconds before it delivered it no longer tags a photo, so a photo taken right after the camera opens can't carry a place the device was at earlier. Until a new reading arrives, the photo has no location.

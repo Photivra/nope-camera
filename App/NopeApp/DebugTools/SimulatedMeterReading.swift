@@ -204,8 +204,7 @@ final class SpotMeteringBackend: ManualCaptureBackend, LightCaptureBackend, Live
     ///
     /// - Parameter controls: The controls.
     func applyControls(_ controls: DeviceControls) async throws(CaptureError) {
-        let exposed = controls.pointOfInterest.flatMap { $0.exposes ? $0.point : nil }
-        spot.withLock { $0 = controls.meteringSpot ?? exposed }
+        spot.withLock { $0 = controls.meteringSpot ?? controls.exposurePoint }
     }
 
     /// Sends ``readings`` one every ``interval`` seconds, each moved by the spot's shift at the
