@@ -2663,6 +2663,10 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | Video, the tip about the format line | default | left to right | dark | both | all | `NopeAppUITests/testVideoLineTipIsClosedForGood` |
 | Camera | Video, a recording in Last Photo | default | left to right | dark | both | all | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
 | Camera | Video, ready to record | largest | left to right | dark | both | all | `NopeAppUITests/testVideoAtTheLargestTextSize` |
+| Camera | Video, Sound off, ready to record | default | left to right | dark | both | all | `NopeAppUITests/testVideoWithNoSoundPassesTheAudit` |
+| Camera | Video, Sound off, recording | default | left to right | dark | both | all | `NopeAppUITests/testVideoWithNoSoundPassesTheAudit` |
+| Camera | Video, Time-lapse on, ready to record | default | left to right | dark | both | all | `NopeAppUITests/testTimeLapseOnTheCameraPassesTheAudit` |
+| Camera | Video, Time-lapse on, recording | default | left to right | dark | both | all | `NopeAppUITests/testTimeLapseOnTheCameraPassesTheAudit` |
 | Camera | Video, ready to record | default | left to right | Night Mode | both | all | `NopeAppUITests/testVideoInNightModeAndRightToLeft` |
 | Camera | Video, ready to record | default | right to left | dark | both | all | `NopeAppUITests/testVideoInNightModeAndRightToLeft` |
 | Camera | Video, recording | largest | left to right | dark | both | all | `NopeAppUITests/testVideoAtTheLargestTextSize` |

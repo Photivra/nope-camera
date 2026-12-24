@@ -236,6 +236,11 @@ struct ManualViewsTests {
         #expect(ManualPictureViewer.clamped(0.5) == 1)
         #expect(ManualPictureViewer.clamped(2.5) == 2.5)
         #expect(ManualPictureViewer.clamped(9) == 4)
+        // The accessibility zoom action steps by one, and stops at both ends.
+        #expect(ManualPictureViewer.stepped(1, zoomsIn: true) == 2)
+        #expect(ManualPictureViewer.stepped(4, zoomsIn: true) == 4)
+        #expect(ManualPictureViewer.stepped(2.5, zoomsIn: false) == 1.5)
+        #expect(ManualPictureViewer.stepped(1, zoomsIn: false) == 1)
     }
 }
 

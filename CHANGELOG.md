@@ -124,6 +124,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `SaveSettings.showsPictureStyleSwipeHint` and `NopeSettings.setShowsPictureStyleSwipeHint(_:)` store whether the viewfinder shows the hint about swiping between picture styles; it is on by default (#362).
 
 ### Fixed
+- Accessibility: a zoomed photo in the viewer and in Compare can be moved without dragging, by the actions Move Picture Up, Down, Left and Right, for VoiceOver, Voice Control, Switch Control and keyboards; Help's large picture zooms by the accessibility zoom action as well as by a pinch or a double tap.
 - Camera: the white balance shown with the live readings is worked out from the values that were checked, not from a second reading of the camera's, which could have closed the app if they left the camera's range in between. Found by reading the code; never seen to happen.
 - Picture Styles: choosing a style with a large table no longer holds up the screen while the table is prepared; that is now done with the first frame drawn through it, and takes less time (#405).
 - Camera: the message a burst, bracket, interval series or astro run ends with stays when the cards on the picture start or stop scrolling, as with a dial open at a large text size, and VoiceOver doesn't repeat a hint then (#275).

@@ -340,6 +340,18 @@ struct ComparisonPicturesView: View {
             .accessibilityZoomAction { action in
                 setZoom(zoom + (action.direction == .zoomIn ? Self.zoomStep : -Self.zoomStep))
             }
+            // Zoomed pictures move without a drag too (WCAG 2.2, 2.5.7): one named action for
+            // each direction they can still move in.
+            .accessibilityActions {
+                if zoom > 1 {
+                    ForEach(PictureMove.allCases, id: \.self) { step in
+                        let moved = step.moved(pan, page: proxy.size, scale: zoom)
+                        if moved != pan {
+                            Button { pan = moved } label: { PhotoViewerText.moveName(step) }
+                        }
+                    }
+                }
+            }
         }
     }
 
