@@ -119,6 +119,8 @@ import Foundation
     ) -> Bool {
         if let rule = allowlist.xmpTextRules[name] { return rule.accepts(property.value) }
         let date = XMPDate(property.value)
+        // Privacy rule: a date property holds a date and nothing else.
+        guard date.isDate else { return false }
         return (allowlist.allowsSubSecondDates || !date.hasFraction) && (allowlist.allowsTimeZoneDates || !date.hasZone)
     }
 }
@@ -129,11 +131,21 @@ struct XMPDate: Equatable {
     let hasFraction: Bool
     /// Whether a time zone follows the time: `Z`, or `+hh:mm` / `-hh:mm`.
     let hasZone: Bool
+    /// Whether the text can be a date: not empty, at most ``maximumLength`` characters, and only
+    /// the characters a date is written with (``characters``). Not a check of the calendar.
+    let isDate: Bool
+
+    /// The longest date text: `2026-11-12T00:11:51.473000000-05:00` is 35 characters.
+    static let maximumLength = 35
+    /// The characters of an XMP date: digits, the separators of the date, the time, the fraction
+    /// and the zone, `T` and `Z`.
+    static let characters = Set("0123456789-:.+TZ")
 
     /// Reads a date such as `2026-11-12T00:11:51.473-05:00`.
     ///
     /// - Parameter text: The date text.
     init(_ text: String) {
+        isDate = !text.isEmpty && text.count <= Self.maximumLength && text.allSatisfy(Self.characters.contains)
         guard let timeStart = text.firstIndex(of: "T") else {
             hasFraction = false
             hasZone = false
