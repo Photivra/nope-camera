@@ -2,6 +2,7 @@ import AVFoundation
 @_spi(NopeInternals) import NopeCore
 import Synchronization
 import Testing
+import VideoToolbox
 
 @testable import NopeCapture
 
@@ -34,13 +35,17 @@ struct SystemMovieRewriterTests {
             dataBuffer: data, formatDescription: format, numSamples: 48_000, presentationTimeStamp: .zero, packetDescriptions: [])
     }
 
-    /// Writes a one-second HEVC movie with these items, and returns its file.
-    static func movie(_ items: [MovieMetadataItem], hasSound: Bool = false) async throws -> URL {
+    /// Writes a one-second HEVC movie with these items, and returns its file. The encoder chooses the
+    /// bits a channel, unless 8 are asked for.
+    static func movie(_ items: [MovieMetadataItem], hasSound: Bool = false, isEightBit: Bool = false) async throws -> URL {
         let url = newFile()
         let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
         writer.metadata = MovieMetadataMapping.items(items)
-        let input = AVAssetWriterInput(
-            mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoWidthKey: 64, AVVideoHeightKey: 64])
+        var settings: [String: Any] = [AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoWidthKey: 64, AVVideoHeightKey: 64]
+        if isEightBit {
+            settings[AVVideoCompressionPropertiesKey] = [AVVideoProfileLevelKey: kVTProfileLevel_HEVC_Main_AutoLevel as String]
+        }
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input)
         writer.add(input)
         let sound = hasSound ? try Self.sound() : nil
@@ -197,6 +202,37 @@ struct SystemMovieRewriterTests {
         let reported = parts.withLock { $0 }
         #expect(reported == reported.sorted() && Set(reported).count == reported.count)
         #expect(reported.allSatisfy { (0...1).contains($0) } && (reported.last ?? 0) > 0.9)
+    }
+
+    /// The HEVC profile of a movie's picture, from its decoder's setup (`hvcC`, ISO/IEC 14496-15): 1 is
+    /// Main, with 8 bits a channel, and 2 is Main 10.
+    static func hevcProfile(_ url: URL) async throws -> Int {
+        let track = try #require(try await AVURLAsset(url: url).loadTracks(withMediaType: .video).first)
+        let format = try #require(try await track.load(.formatDescriptions).first)
+        #expect(format.mediaSubType == .hevc)
+        let atoms = try #require(
+            CMFormatDescriptionGetExtension(
+                format, extensionKey: kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms) as? [String: Any])
+        let setup = try #require(atoms["hvcC"] as? Data)
+        return Int(setup[setup.startIndex + 1] & 0x1F)
+    }
+
+    /// Standard video may have 8 bits a channel; its copy with a look has 10, and passes the same
+    /// check as any copy.
+    @Test func anEightBitRecordingsLookIsWrittenInTenBits() async throws {
+        let source = try await Self.movie(
+            [MovieMetadataItem(key: "com.apple.quicktime.model", text: "iPhone")], isEightBit: true)
+        let copy = Self.newFile()
+        defer { for file in [source, copy] { try? FileManager.default.removeItem(at: file) } }
+        #expect(try await Self.hevcProfile(source) == 1)
+        try await Self.whitening.rewrite(source, to: copy, as: Self.styled()) { _ in }
+        #expect(try await Self.hevcProfile(copy) == 2)
+        var list = MovieAllowlist.playable(.hevc)
+        // The writer puts the time into the headers, as with Date and Time Taken on. What a video holds
+        // with it off is device check VS1's question (docs/plans/notes-1.3/VM-VN.md).
+        list.allowsHeaderDates = true
+        let violations = list.violations(in: MovieInventory(reading: try MovieFile(url: copy)))
+        #expect(violations.isEmpty, "\(violations)")
     }
 
     /// The sound of a copy, with a look or without, is the recording's, byte for byte.

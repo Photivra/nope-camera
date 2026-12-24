@@ -1,4 +1,4 @@
-import Foundation
+import AVFoundation
 @_spi(NopeInternals) import NopeCore
 import Testing
 
@@ -19,11 +19,12 @@ func videoFormat(
 
 /// The plan for settings on one camera.
 func videoPlan(
-    _ formats: [CameraVideoFormat], settings: VideoSettings = .neutral, hasDrive: Bool = false, microphone: Bool = true
+    _ formats: [CameraVideoFormat], settings: VideoSettings = .neutral, hasDrive: Bool = false, microphone: Bool = true,
+    dataRate: HEVCDataRate = .system
 ) throws -> VideoPlan {
     let app = VideoOptions(
         offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard],
-        hevcDataRate: .system)
+        hevcDataRate: dataRate)
     return try #require(
         VideoPlan(
             settings: settings, options: VideoCatalog.options(from: formats), app: app, hasDrive: hasDrive,
@@ -305,6 +306,35 @@ struct VideoBackendTests {
         #expect(configuration.timeLapse == TimeLapse(interval: 2, playbackRate: 25))
         #expect(configuration.frameRate == 25)
         #expect(configuration.soundChannels == nil)
+    }
+
+    /// The plan's data rate reaches the time-lapse's encoder, which takes it (V43).
+    @Test func aTimeLapseIsEncodedAtThePlansDataRate() async throws {
+        let formats = [videoFormat(curves: [])]
+        let hardware = FakeVideoHardware(formats: ["wide": formats])
+        let backend = Self.backend(hardware)
+        let lens = try #require(await backend.deviceCapabilities().lens(withID: "wide"))
+        var settings = VideoSettings.neutral
+        settings.isTimeLapse = true
+        settings.timeLapsePlaybackRate = 25
+        let plan = try videoPlan(formats, settings: settings, dataRate: .high)
+        try await backend.startVideoSession(Self.request(lens, plan: plan))
+        let configuration = try #require(await hardware.configurations.last)
+        #expect(plan.bitsPerSecond == 100_000_000 && configuration.bitsPerSecond == plan.bitsPerSecond)
+
+        let recommended: [String: Any] = [
+            AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoWidthKey: 3840, AVVideoHeightKey: 2160,
+            AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 50_000_000],
+        ]
+        let encoder = TimeLapseWriter.videoSettings(
+            recommended, codec: configuration.format.codec, timeLapse: try #require(configuration.timeLapse),
+            bitsPerSecond: configuration.bitsPerSecond)
+        let compression = try #require(encoder[AVVideoCompressionPropertiesKey] as? [String: Any])
+        #expect(compression[AVVideoAverageBitRateKey] as? Int == 100_000_000)
+        let url = TimeLapseWriterTests.newFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let writer = try #require(TimeLapseWriterTests.writer(url, settings: encoder))
+        #expect(await TimeLapseWriterTests.finish(writer) == .failure(.recordingFailed), "no frame was written")
     }
 
     /// Slow motion is one of the camera's own rates (V16).
