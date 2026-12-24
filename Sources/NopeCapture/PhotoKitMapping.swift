@@ -36,7 +36,10 @@ enum PhotoKitMapping {
         /// Whether the resource must be added from a file (`addResource(with:fileURL:options:)`)
         /// instead of from memory (`addResource(with:data:options:)`).
         ///
-        /// Only the alternate of a pair is. Measured on 2026-11-15 in the iOS 27.2 Simulator,
+        /// A JPEG is, and so is the alternate of a pair; a HEIF and a DNG on its own come from
+        /// memory.
+        ///
+        /// **The alternate of a pair.** Measured on 2026-11-15 in the iOS 27.2 Simulator,
         /// and matching the failure on an iPhone 16 Pro Max (iOS 27.2.1): a request with a
         /// `.photo` and an `.alternatePhoto` fails with `PHPhotosErrorDomain` 3300
         /// (`PHPhotosErrorChangeNotSupported`) whenever the alternate is added from memory, for
@@ -46,7 +49,7 @@ enum PhotoKitMapping {
         /// memory succeeds. Apple documents none of this; its RAW capture article adds the
         /// alternate from memory, and that shape fails too. See docs/TESTING.md, "RAW pairs not
         /// saved (PhotoKit error 3300)".
-        var addsFromFile: Bool { type == .alternatePhoto }
+        var addsFromFile: Bool { type == .alternatePhoto || file.format == .jpeg }
     }
 
     /// Where a prepared resource's bytes come from.
@@ -93,6 +96,9 @@ enum PhotoKitMapping {
         let stagedFiles: [URL]
         /// Whether an alternate couldn't be staged, so its pair was saved as two assets.
         let unpairedBecauseStagingFailed: Bool
+        /// Whether a JPEG couldn't be staged. The change must then not be made: a JPEG is added
+        /// only from a file (``Resource/addsFromFile``).
+        let jpegStagingFailed: Bool
 
         /// Creates a prepared change.
         ///
@@ -100,10 +106,15 @@ enum PhotoKitMapping {
         ///   - requests: The resources of each creation request.
         ///   - stagedFiles: Every staged file.
         ///   - unpairedBecauseStagingFailed: Whether a pair was split because staging failed.
-        init(requests: [[PreparedResource]], stagedFiles: [URL], unpairedBecauseStagingFailed: Bool) {
+        ///   - jpegStagingFailed: Whether a JPEG couldn't be staged.
+        init(
+            requests: [[PreparedResource]], stagedFiles: [URL], unpairedBecauseStagingFailed: Bool,
+            jpegStagingFailed: Bool = false
+        ) {
             self.requests = requests
             self.stagedFiles = stagedFiles
             self.unpairedBecauseStagingFailed = unpairedBecauseStagingFailed
+            self.jpegStagingFailed = jpegStagingFailed
         }
     }
 
@@ -169,12 +180,13 @@ enum PhotoKitMapping {
         return [resource(.photo, copy), resource(.alternatePhoto, asset.primary)]
     }
 
-    /// Prepares the creation requests for a change: every resource from memory, except each
-    /// pair's alternate, which is staged as a file (``Resource/addsFromFile``).
+    /// Prepares the creation requests for a change: every resource from memory, except each JPEG
+    /// and each pair's alternate, which are staged as files (``Resource/addsFromFile``).
     ///
     /// If an alternate can't be staged (for example, while the device is locked a file with
     /// complete protection can't be created), its pair is saved as two assets from memory
-    /// instead, so the photo is still saved; the files are unchanged.
+    /// instead, so the photo is still saved; the files are unchanged. If a JPEG can't be staged,
+    /// the change must not be made (``PreparedChange/jpegStagingFailed``).
     ///
     /// - Parameters:
     ///   - assets: The assets to add.
@@ -184,6 +196,7 @@ enum PhotoKitMapping {
         var requests: [[PreparedResource]] = []
         var staged: [URL] = []
         var unpaired = false
+        var jpegFailed = false
         for asset in assets {
             var request: [PreparedResource] = []
             var split: [[PreparedResource]] = []
@@ -200,6 +213,10 @@ enum PhotoKitMapping {
                             type: resource.type, typeIdentifier: resource.typeIdentifier, source: .file(url),
                             fileName: resource.fileName))
                 } catch {
+                    guard resource.file.format != .jpeg else {
+                        jpegFailed = true
+                        continue
+                    }
                     unpaired = true
                     split.append([fromMemory(resource, as: .photo)])
                 }
@@ -207,7 +224,9 @@ enum PhotoKitMapping {
             requests.append(request)
             requests += split
         }
-        return PreparedChange(requests: requests, stagedFiles: staged, unpairedBecauseStagingFailed: unpaired)
+        return PreparedChange(
+            requests: requests, stagedFiles: staged, unpairedBecauseStagingFailed: unpaired,
+            jpegStagingFailed: jpegFailed)
     }
 
     /// A resource added from memory.
@@ -226,7 +245,7 @@ enum PhotoKitMapping {
     /// `(file)` after a staged one.
     ///
     /// - Parameter change: The prepared change.
-    /// - Returns: For example `public.heic+com.adobe.raw-image(file), public.jpeg`.
+    /// - Returns: For example `public.heic+com.adobe.raw-image(file), public.jpeg(file)`.
     static func shapeDescription(of change: PreparedChange) -> String {
         change.requests.map { request in
             request.map { resource in

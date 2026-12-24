@@ -99,6 +99,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `SaveSettings.showsPictureStyleSwipeHint` and `NopeSettings.setShowsPictureStyleSwipeHint(_:)` store whether the viewfinder shows the hint about swiping between picture styles; it is on by default (#362).
 
 ### Fixed
+- JPEG files are handed to Photos as files (#58).
 - HEIF and JPEG: with Time Zone on, a copy developed from the RAW now carries the time zone, as the RAW does. Before, it was missing, because the system doesn't report these tags when it reads a DNG (#58).
 - Location: a reading that iOS made more than 60 seconds before it delivered it no longer tags a photo, so a photo taken right after the camera opens can't carry a place the device was at earlier. Until a new reading arrives, the photo has no location.
 - Picture Styles: a `.cube` file whose name and title hold nothing readable is imported as "Style"; it got an empty name and was gone at the next launch (#362).
