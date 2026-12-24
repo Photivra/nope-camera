@@ -1249,9 +1249,12 @@ struct PhotoViewerScreen: View {
             .scaleEffect(reduceMotion || isVisible ? 1 : Self.openingScale)
             .offset(y: dismissOffset)
         }
-        // The window's size, whatever the content does: a zoomed or dragged photo made the
-        // stack measure wider than the window, which read as a resize and reset the zoom.
-        .containerRelativeFrame([.horizontal, .vertical])
+        // The size offered, whatever the content does: a zoomed or dragged photo made the stack
+        // measure wider than the window, which read as a resize and reset the zoom. Not
+        // `containerRelativeFrame`, which leaves out the inset Night Mode keeps for the hidden
+        // status bar (`SystemBarsModifier`): on iPad and on an iPhone with a Home button the viewer
+        // was that much too tall, and its upper part, with the time, was off the screen.
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
         .accessibilityElement(children: .contain)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frameInWindow = $0 }
