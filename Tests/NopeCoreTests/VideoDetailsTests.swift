@@ -145,6 +145,13 @@ struct VideoDetailsTests {
         #expect(Self.sound(version: 2, channels: 4_000_000_000, rate: 48_000) == nil)
     }
 
+    /// A sound entry with fewer bytes than its version needs has no sound to show.
+    @Test func aSoundEntryThatIsTooShortHasNoSound() {
+        let secondVersion = [UInt8](repeating: 0, count: 9) + [2] + [UInt8](repeating: 0, count: 33)
+        #expect(MovieReader.sound(fixedPart: [UInt8](repeating: 0, count: 27)) == nil)
+        #expect(MovieReader.sound(fixedPart: secondVersion) == nil)
+    }
+
     /// An entry shorter than its version's fields, in a movie cut to fit.
     @Test func aShortSoundEntryIsAProblem() {
         var fixed = [UInt8](repeating: 0, count: 30)
@@ -297,6 +304,17 @@ struct SavedVideoTests {
         let video = try #require(model.sessionPhotos.newest)
         #expect(video.preview == nil && video.previewWasReleased && video.isReleased)
         #expect(video.photo.videoDetails?.microphone == nil, "the camera named none")
+    }
+
+    /// Without a known start the video has the time it was kept.
+    @Test func aVideoWithNoKnownStartHasTheTimeItWasSaved() async throws {
+        let recording = try #require(await Self.recorded(nil).sessionPhotos.newest?.photo.video)
+        let model = await Self.recorded(nil)
+        model.video.details = nil
+        let before = Date.now
+        model.keepInSession(recording)
+        let takenAt = try #require(model.sessionPhotos.newest?.takenAt)
+        #expect((before...Date.now).contains(takenAt))
     }
 
     @Test func aVideoWithoutContentsOrSoundIsKeptToo() async throws {

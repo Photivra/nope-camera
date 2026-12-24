@@ -901,7 +901,11 @@ The failures, by cause. Each passes on iOS 27.2.
   the moment of each finding (iPhone at about 207 to 232 seconds, iPad at about 326 seconds, after
   scrolling). At the default size, before iOS 27 and each on the device it was reported on, those
   two texts are now measured instead (`measuredDefaultTexts(onPad:)`): the test checks that each
-  holds its whole text, as it does at the largest sizes. Test only.
+  holds its whole text, as it does at the largest sizes. Test only. On iOS 27.2, on the iPhone 18
+  Pro, "Send Feedback" at the foot of About and Licenses is measured too: the audit reported it in
+  all three rounds of build run 51382692666 and in two of three in run 51140403445, and the
+  recording of the first shows it whole on one line after each round (the maintainer's decision of
+  2026-12-23).
   On 2026-12-23 the iOS 27.2 audit (iPhone 18 Pro Simulator, default size) reported "Text clipped"
   once on that page's sentence "While access is on, assistants can see the names of your presets…";
   a later round didn't repeat it, so the test passed. Screenshots show the whole sentence at the

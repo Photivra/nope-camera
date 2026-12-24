@@ -145,7 +145,7 @@ enum PhotoViewerFacts {
         return Array(photos[first...last])
     }
 
-    /// The photo's VoiceOver label (``label(of:in:)``), followed for a bracket's frame by its
+    /// The photo's VoiceOver label (``label(of:in:isVideo:)``), followed for a bracket's frame by its
     /// chip's words: "Photo 6 of 7. Exposure bracket, frame 2 of 3, 0 EV." (docs/design/BRACKETING.md,
     /// section 4, "Viewer chip").
     ///
