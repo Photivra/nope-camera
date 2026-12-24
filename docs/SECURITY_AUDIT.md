@@ -75,7 +75,10 @@ MASVS-CODE-3. The only allowed dependencies are in `security/allowed-dependencie
     `checksum`, and recompute it: `swift package compute-checksum C2PAC.xcframework.zip`.
   - Check each pinned version against the GitHub Advisory Database and
     [OSV](https://osv.dev) (search by package name and version; for the Rust core,
-    `c2pa-rs` at the version the framework was built from, from its release notes).
+    `c2pa-rs` at the version the framework was built from, from its release notes). For each
+    Swift package, also read its own GitHub page of security advisories
+    (`https://github.com/apple/<package>/security/advisories`): in the 1.2.0 audit, OSV
+    returned none of the five listed under "Reviewed exceptions: Swift packages" below.
   - For the C2PA library's Rust crates, query OSV for every crates.io package in
     `c2pa-lib/Cargo.lock` (`api.osv.dev/v1/querybatch`). Reviewed exceptions are kept in
     `c2pa-lib/README.md`, "Advisories"; an advisory that is neither fixed nor listed there fails
@@ -86,6 +89,22 @@ MASVS-CODE-3. The only allowed dependencies are in `security/allowed-dependencie
 - **Pass:** no unlisted dependency; every pin exact; checksum matches; no known vulnerability
   that affects the code paths the app uses (or a documented, reviewed exception); every license
   GPL-3.0-only compatible and recorded; every Action pinned by SHA.
+
+**Reviewed exceptions: Swift packages.** Accepted by the maintainer on 2026-12-23 for 1.2.0; the
+update is planned for 1.3.0 (issue #409). An advisory that is neither fixed nor listed here, or in
+`c2pa-lib/README.md` for the Rust crates, fails this check.
+
+| Advisory | Package and version | Fixed in | Why it can't reach the app |
+|---|---|---|---|
+| GHSA-rch3-xxjq-365j (critical): X25519, on non-Apple platforms only | swift-crypto 4.5.2 | 5.1.2 | The app runs on Apple platforms only and does no key agreement. |
+| GHSA-jwv7-rv4f-rff2 (high): VOPRF input length | swift-crypto 4.5.2 | 5.0.3 | Nothing in the app calls VOPRF. |
+| GHSA-c24m-vphm-p22w (medium): scrypt memory limit | swift-crypto 4.5.2 | 5.1.2 | Nothing in the app calls scrypt. |
+| GHSA-48h7-29r9-gqp4 (high): excluded name constraints | swift-certificates 1.21.1 | 1.23.1 | The app verifies no certificate; it only makes its own. |
+| GHSA-jr8j-fgpq-6fx2 (low): names with a trailing period | swift-certificates 1.21.1 | 1.23.1 | The app verifies no certificate; it only makes its own. |
+
+The reasons rest on a search of `Sources/`, `App/` and `Vendor/` on 2026-12-23: no certificate
+verifier, key agreement, VOPRF or scrypt call. The app creates its certificate with `X509` and signs
+with CryptoKit (`Sources/NopeSigning/`).
 
 ### 2. Secrets in the repository and the binary
 
