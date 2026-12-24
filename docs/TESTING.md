@@ -907,7 +907,7 @@ The failures, by cause. Each passes on iOS 27.2.
   recording of the first shows it whole on one line after each round (the maintainer's decision of
   2026-12-23).
   On 2026-12-23 the iOS 27.2 audit (iPhone 18 Pro Simulator, default size) reported "Text clipped"
-  once on that page's sentence "While access is on, assistants can see the names of your presets…";
+  once on the Assistant Access page's sentence "While access is on, assistants can see the names of your presets…";
   a later round didn't repeat it, so the test passed. Screenshots show the whole sentence at the
   default and at the largest text size.
 - **The Lock Screen notice at the largest text size, one test** (issue #300,
