@@ -398,8 +398,29 @@ struct CameraReadyView: View {
         return .photo
     }
 
-    /// The screen.
-    var body: some View {
+    /// Makes a video that was just saved the last thing taken.
+    private func showSavedVideo() {
+        guard let newest = model.sessionPhotos.newest?.photo, newest.video != nil else { return }
+        sessionPhotos = [newest]
+    }
+
+    /// The details of the last thing taken: What's in This Video, or What's in This Photo.
+    @ViewBuilder private var lastDetails: some View {
+        let openPhotos = openPhotosApp.map { open in { open() } }
+        if let photo = sessionPhotos?.last, let recording = photo.video {
+            VideoDetailsSheet(
+                photo: photo, recording: recording, lens: model.sessionPhotos.photos.last { $0.photo == photo }?.lens,
+                openPhoto: openPhotos)
+        } else {
+            PhotoDetailsSheet(
+                photos: sessionPhotos ?? [], openPhoto: openPhotos, lenses: model.capabilities?.lenses ?? [],
+                session: model.sessionPhotos.photos)
+        }
+    }
+
+    /// The controls in their layout, with what the screen keeps for them. Apart from ``body``, which
+    /// the compiler otherwise can't type-check in reasonable time.
+    private var arrangedControls: some View {
         Group {
             switch layout {
             case .stacked: stacked
@@ -423,9 +444,12 @@ struct CameraReadyView: View {
         }
         // A saved video is the last thing taken (issue #22). Its result is announced, and its
         // warnings said, by the recording's own banner.
-        .onChange(of: model.sessionPhotos.newest?.id) {
-            if let newest = model.sessionPhotos.newest?.photo, newest.video != nil { sessionPhotos = [newest] }
-        }
+        .onChange(of: model.sessionPhotos.newest?.id, showSavedVideo)
+    }
+
+    /// The screen.
+    var body: some View {
+        arrangedControls
         // The space the picture, Q's panel and the picture's free middle are measured in: not
         // the window's, which moves while a sheet is over the camera, so measuring them never
         // redraws the camera behind Settings (a redraw sent the Settings list back to its top;
@@ -475,17 +499,7 @@ struct CameraReadyView: View {
         // glass, the audit reported the list's rows as low contrast and as not following Dynamic
         // Type at the largest size, and a swipe outside the small popover didn't scroll it.
         .sheet(isPresented: $showsPhotoDetails) {
-            Group {
-                if let photo = sessionPhotos?.last, let recording = photo.video {
-                    VideoDetailsSheet(
-                        photo: photo, recording: recording, lens: model.sessionPhotos.photos.last { $0.photo == photo }?.lens,
-                        openPhoto: openPhotosApp.map { open in { open() } })
-                } else {
-                    PhotoDetailsSheet(
-                        photos: sessionPhotos ?? [], openPhoto: openPhotosApp.map { open in { open() } },
-                        lenses: model.capabilities?.lenses ?? [], session: model.sessionPhotos.photos)
-                }
-            }
+            lastDetails
                 // Red on black in night mode, as every other sheet of the camera.
                 .nightModeStyle(isNightMode)
                 .presentationBackground(NopeColor.pageStyle)
