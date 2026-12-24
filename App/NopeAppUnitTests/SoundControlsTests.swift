@@ -63,6 +63,19 @@ struct SoundControlsTests {
         }
     }
 
+    /// While it says "Clipped" the meter is a button, so Voice Control, Switch Control and a
+    /// keyboard reach what a tap does; otherwise it is only a value that changes often.
+    @Test func theClippedMeterIsAButton() {
+        #expect(SoundMeterView.traits(isClipped: false) == .updatesFrequently)
+        #expect(SoundMeterView.traits(isClipped: true) == [.updatesFrequently, .isButton])
+    }
+
+    /// VoiceOver hears a clip when the mark appears, and nothing when it is removed.
+    @Test func aClipIsAnnouncedOnce() {
+        #expect(SoundMeterView.announcement(isClipped: true) == "The sound clipped.")
+        #expect(SoundMeterView.announcement(isClipped: false) == nil)
+    }
+
     // MARK: - Q
 
     @Test func soundIsInQOnlyInVideo() async throws {

@@ -41,8 +41,8 @@ hand that each feature needs are in the last one.
 | Differentiate Without Color Alone | Yes | Every status has text or a symbol (RAW badge, fallback badge, switch states, warnings); tested with the setting on |
 | Sufficient Contrast | Yes | Text 4.5:1 and icons 3:1, including over the viewfinder; audits pass with Increase Contrast on |
 | Reduced Motion | Yes | Crossfades instead of slides, no animated badges, with Reduce Motion on; tested |
-| Captions | Not applicable | The app has no video or audio content |
-| Audio Descriptions | Not applicable | The app has no video content |
+| Captions | Not applicable | The app has no audio or video content of its own, and doesn't play the videos it records: its viewer shows a video's first frame, and the video plays in Photos (1.3.0) |
+| Audio Descriptions | Not applicable | The app has no video content of its own and plays no video |
 
 ## Evidence from the automated tests (issue #321)
 
@@ -87,15 +87,15 @@ complete. Not run yet.
 
 | Feature | iPhone and iPad | Apple Watch |
 |---|---|---|
-| VoiceOver | VO-1 to VO-24 | AW-1 to AW-5 |
-| Voice Control | VC-1 to VC-11 | Not offered by Apple |
-| Larger Text | DS-1, DS-2, DS-11 | AW-6 |
+| VoiceOver | VO-1 to VO-24, VV-1 to VV-8, VV-19 | AW-1 to AW-5, VV-18 |
+| Voice Control | VC-1 to VC-11, VV-9, VV-10 | Not offered by Apple |
+| Larger Text | DS-1, DS-2, DS-11, VV-13 | AW-6 |
 | Dark Interface | DS-10, DS-12 | None: watchOS draws apps on black |
-| Differentiate Without Color Alone | DS-7 | AW-8 |
-| Sufficient Contrast | DS-5, DS-6, DS-11, DS-12 | AW-6 |
-| Reduced Motion | DS-8 | AW-7 |
+| Differentiate Without Color Alone | DS-7, VV-14 | AW-8 |
+| Sufficient Contrast | DS-5, DS-6, DS-11, DS-12, VV-16 | AW-6 |
+| Reduced Motion | DS-8, VV-17 | AW-7 |
 
-Switch Control (SC-1 to SC-6), Full Keyboard Access (KB-1 to KB-6), Bold Text, Button Shapes and
+Switch Control (SC-1 to SC-6, VV-11), Full Keyboard Access (KB-1 to KB-6, VV-12), Bold Text, Button Shapes and
 Smart Invert have no label of their own. AGENTS.md requires them, so a failure there still blocks
 the release.
 

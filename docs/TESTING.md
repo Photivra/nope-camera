@@ -2657,6 +2657,12 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | Video, recording | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Camera | Video, recording to a drive | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
 | Camera | Video, a recording in Last Photo | default | left to right | dark | both | all | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
+| Camera | Video, ready to record | largest | left to right | dark | both | all | `NopeAppUITests/testVideoAtTheLargestTextSize` |
+| Camera | Video, ready to record | default | left to right | Night Mode | both | all | `NopeAppUITests/testVideoInNightModeAndRightToLeft` |
+| Camera | Video, ready to record | default | right to left | dark | both | all | `NopeAppUITests/testVideoInNightModeAndRightToLeft` |
+| Camera | Video, recording | largest | left to right | dark | both | all | `NopeAppUITests/testVideoAtTheLargestTextSize` |
+| Camera | Video, recording | default | left to right | Night Mode | both | all | `NopeAppUITests/testVideoInNightModeAndRightToLeft` |
+| Camera | Video, recording | default | right to left | dark | both | all | `NopeAppUITests/testVideoInNightModeAndRightToLeft` |
 | Camera Access Is Off | default | default | left to right | dark | both | all | `NopeAppUITests/testDeniedAndUnavailableScreens` |
 | Camera Access Is Off | default | default | left to right | light | both | all | `NopeAppUITests/testDeniedAndUnavailableScreens` |
 | Camera Access Is Off | default | default | right to left | light | both | all | `NopeAppUITests/testDeniedAndUnavailableScreens` |
@@ -3523,6 +3529,24 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Video | the Resolution, Frame Rate, Timecode and Sound rows, each in view | largest | left to right | light | both | all | `NopeAppUITests/testVideoSettingsAtTheLargestTextSize` |
 | Settings › Video | the format choices | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Settings › Video › Record To | a drive chosen | default | left to right | light | both | all | `NopeAppUITests/testVideoRecordsToADrive` |
+| Settings › Video › Microphone | the page | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testVideoSettingsPagesPassAccessibilityAudits` |
+| Settings › Video › Microphone | the page | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testVideoSettingsPagesPassAccessibilityAudits` |
+| Settings › Video › Microphone | the page | largest | left to right | dark | iPhone | all | `NopeAppUITests/testVideoSettingsPagesAtTheLargestTextSize` |
+| Settings › Video › Microphone | the page | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testVideoSettingsPagesAtTheLargestTextSize` |
+| Settings › Video › Headphone Monitoring | the page | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testVideoSettingsPagesPassAccessibilityAudits` |
+| Settings › Video › Headphone Monitoring | the page | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testVideoSettingsPagesPassAccessibilityAudits` |
+| Settings › Video › Headphone Monitoring | the page | largest | left to right | dark | iPhone | all | `NopeAppUITests/testVideoSettingsPagesAtTheLargestTextSize` |
+| Settings › Video › Headphone Monitoring | the page | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testVideoSettingsPagesAtTheLargestTextSize` |
+| Settings › Video › Time-lapse | the page | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testVideoSettingsPagesPassAccessibilityAudits` |
+| Settings › Video › Time-lapse | the page | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testVideoSettingsPagesPassAccessibilityAudits` |
+| Settings › Video › Time-lapse | the page | largest | left to right | dark | iPhone | all | `NopeAppUITests/testVideoSettingsPagesAtTheLargestTextSize` |
+| Settings › Video › Time-lapse | the page | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testVideoSettingsPagesAtTheLargestTextSize` |
+| Settings › Video › Viewfinder Look | the page | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testVideoSettingsPagesPassAccessibilityAudits` |
+| Settings › Video › Viewfinder Look | the page | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testVideoSettingsPagesPassAccessibilityAudits` |
+| Settings › Video › Viewfinder Look | the page | largest | left to right | dark | iPhone | all | `NopeAppUITests/testVideoSettingsPagesAtTheLargestTextSize` |
+| Settings › Video › Viewfinder Look | the page | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testVideoSettingsPagesAtTheLargestTextSize` |
+| Settings › Video › Watch Haptics | the page | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testVideoSettingsPagesPassAccessibilityAudits` |
+| Settings › Video › Watch Haptics | the page | largest | left to right | dark | iPhone | all | `NopeAppUITests/testVideoSettingsPagesAtTheLargestTextSize` |
 | Share a Copy | neither option chosen, Continue unavailable | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Share a Copy | neither option chosen, Continue unavailable | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Share a Copy | neither option chosen, Continue unavailable | default | left to right | dark | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testAskEachTimeOffersBothWithNeitherChosen` |
@@ -5563,6 +5587,35 @@ so it has no row here.
 | AW-6 | VoiceOver off. Largest text size | Every control is reached by scrolling, and no text is cut off | |
 | AW-7 | Reduce Motion on, then Bold Text on | Nothing slides; text is bolder and whole | |
 | AW-8 | Look at the screen in Grayscale (Accessibility, on the watch) | A warning, a signed result and an unsigned one can be told apart without their colors | |
+
+### Part 7: Video (1.3.0)
+
+Added on 2026-12-24 for 1.3.0, which is the first release with this pass (the maintainer moved it
+from 1.2.0 on 2026-12-23). The words were read from the code of the 1.3.0 branch; none has been
+heard on a device. Use a device and lens that record video, with Sound on. Turn on one feature at a
+time, as above.
+
+| # | Do this | What should happen | iPhone | iPad |
+| --- | --- | --- | --- | --- |
+| VV-1 | VoiceOver on. Find Switch to Video beside the lenses and double-tap it | "Video" is spoken and a tap is felt. The button is now Switch to Photo, the shutter is Record, and the Viewfinder's value names the lens and the video format | | |
+| VV-2 | Swipe through the camera in Video | You hear Video Format with its value, Sound level with "Normal", "Loud" or "Clipping", the format line (such as "Apple Log, HEVC, 4K, 30 fps", and how long the free space lasts), with the hint "Opens the video formats in Settings." | | |
+| VV-3 | Double-tap Record. After a few seconds go to the clock above the picture, then double-tap Stop Recording | "Recording started." Then the clock reads "Recording" and the elapsed time when you go to it, not every second. After the stop: "Recording stopped.", "Saving video…", then "Video saved." or "Video saved and signed." | | |
+| VV-4 | While recording, go to Switch to Photo and to a lens that isn't in use | Each is read as dimmed, with "Stop recording to switch to Photo." and "Stop recording to change lenses." | | |
+| VV-5 | Press a volume button to start, and again to stop | The same announcements as VV-3 | | |
+| VV-6 | Record with a loud sound close to the microphone, such as a clap | "The sound clipped." is spoken once. Sound level's value is "Clipping", it is read as a button, and a double-tap or its action Clear Clipped Mark removes the mark | | |
+| VV-7 | After a recording, open Last Photo's viewer, then Video Details. Close both with the two-finger Z | The page is read as "Video", with where to play it. What's in This Video is read row by row, each with its name and value | | |
+| VV-8 | In Settings, Video, go through the page, then open Microphone, Headphone Monitoring, Time-lapse, Viewfinder Look and, on iPhone, Watch Haptics | Every row is read with its name, value and explanation. Each heading is a heading. A choice in use is read as selected | | |
+| VV-9 | Voice Control on. "Tap Switch to Video", "Tap Record", "Tap Stop Recording", "Tap Switch to Photo" | Each works by the name shown with "Show names" | | |
+| VV-10 | Voice Control on. After a clip (VV-6), "Tap Clipped" | The mark is removed. New in the review of 2026-12-24: before it, only a touch or VoiceOver's action removed it | | |
+| VV-11 | Switch Control on. Reach Switch to Video, Record and Stop Recording | Each is reached and works. After a clip, Sound level is reached and removes the mark | | |
+| VV-12 | Full Keyboard Access on. Tab to Switch to Video and press Space; press Space on Record, and again on Stop Recording | The camera changes to Video; the recording starts and stops | | |
+| VV-13 | Largest text size (DS-1). Change to Video, record and stop | Switch to Video and the format line are rows of the scrolling camera, whole. Record stays in place. "REC" and the time aren't cut off | | |
+| VV-14 | Differentiate Without Color, then Color Filters, Grayscale. Record | Recording is told by "REC", the time and the square in the button, not only by red. A clip is told by "Clipped" and "!" | | |
+| VV-15 | Smart Invert. Record with Red Frame While Recording on | The picture and the red frame keep their colors | | |
+| VV-16 | Night Mode in the app. Change to Video and record | The record button has "REC" on it, and everything is red on black and can be read | | |
+| VV-17 | Reduce Motion. Change between Photo and Video, start and stop | Nothing slides or grows; the button changes shape without moving | | |
+| VV-18 | On the Apple Watch, VoiceOver on, with the iPhone in Video. Start Recording, wait, then Stop Recording | "Recording started." on the watch, then the screen is read as "Recording" with the elapsed time, and the result is spoken after the stop. A tap is felt at the start and the stop if Watch Haptics is on | (Watch) | – |
+| VV-19 | Only if the storage is nearly full: record until the format line says "Less than 1 min left" | "Less than 1 minute of recording left." is spoken once. Skip this row otherwise | | |
 
 ### Record the result
 
