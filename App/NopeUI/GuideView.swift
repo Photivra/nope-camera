@@ -30,7 +30,7 @@ extension EnvironmentValues {
 /// Quick Menu (its tiles are fixed; nothing here changes them).
 ///
 /// Release 1.2.0 adds Picture Styles after the drive modes, shown only where styles are offered
-/// (``pages(offersPictureStyles:)``), and takes out release 1.1.0's last page, More in Help
+/// (``pages(offersPictureStyles:offersVideo:)``), and takes out release 1.1.0's last page, More in Help
 /// (issue #237): the last page, Q and Settings, ends with a link to Help's home instead, where
 /// Help is offered (the maintainer's decision of 2026-12-22).
 ///
