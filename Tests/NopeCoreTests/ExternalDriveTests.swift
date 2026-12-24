@@ -262,6 +262,22 @@ struct ExternalDriveTests {
         #expect(await storage.drives().isEmpty)
     }
 
+    /// The app writes to the one file iOS gave it: a name is used only when it is the name of one
+    /// file that shows in that file's folder.
+    @Test func aNameThatLeadsOutOfTheFolderIsNotUsed() async throws {
+        let storage = SimulatedExternalStorage(drives: [Self.drive])
+        defer { try? FileManager.default.removeItem(at: storage.root) }
+        let file = try await storage.newFile(on: "ssd")
+        try Data([1]).write(to: file)
+        let folder = file.deletingLastPathComponent()
+        for name in ["../A", "a/b", "..", ".", ".hidden", "", "a\\b", "a\0b"] {
+            #expect(DriveFileName.rename(file, to: name) == file.lastPathComponent, "\(name.debugDescription)")
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == [file.lastPathComponent])
+        #expect(!FileManager.default.fileExists(atPath: folder.deletingLastPathComponent().appendingPathComponent("A.mov").path))
+        #expect(DriveFileName.rename(file, to: "A") == "A.mov")
+    }
+
     @Test func aFileIsNamedDeletedOrLeft() async throws {
         let storage = SimulatedExternalStorage(drives: [Self.drive])
         defer { try? FileManager.default.removeItem(at: storage.root) }

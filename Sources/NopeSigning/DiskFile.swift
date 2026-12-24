@@ -59,6 +59,13 @@ final class DiskFile {
         try write(data)
     }
 
+    /// Moves the position to the first byte.
+    ///
+    /// - Throws: The system's error, for example for a file that was closed.
+    func rewind() throws {
+        try handle.seek(toOffset: 0)
+    }
+
     /// Closes the file. Nothing can be read or written afterwards.
     ///
     /// - Throws: The system's error, which can be that of an earlier write.

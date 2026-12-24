@@ -362,6 +362,28 @@ struct WatchVideoTests {
         #expect(remote.display == .savingVideo && !remote.isMainActionEnabled)
     }
 
+    /// A length the system doesn't know is "not a number", which can't be sent, counted from or
+    /// shown: it is limited where it enters, on the phone and on the watch.
+    @Test func aLengthThatIsNotATimeIsLimited() async throws {
+        #expect(RecordingLength.limited(4.5) == 4.5 && RecordingLength.limited(-1) == 0)
+        #expect(RecordingLength.limited(.nan) == 0 && RecordingLength.limited(.infinity) == 0)
+        #expect(RecordingLength.limited(1e300) == RecordingLength.longest)
+        let movie = RecordedMovie(url: URL(fileURLWithPath: "/dev/null"), duration: .nan, byteCount: 0)
+        #expect(movie.duration == 0)
+        guard case .saved(let recording) = try Self.saved(.off) else { return }
+        let saved = SavedRecording(duration: .nan, byteCount: 1, plan: recording.plan, end: .person, signature: .off)
+        #expect(saved.duration == 0)
+        // The phone can tell the watch of it.
+        let update = PhoneUpdate(status: Self.ready, result: .savedVideo(WatchVideoSummary(seconds: saved.duration, isSigned: false)))
+        #expect(try WatchMessageCoding.decodeUpdate(WatchMessageCoding.encode(update)) == update)
+        // The watch counts from a number that no recording has, and shows one, without failing.
+        let clock = FakeClock()
+        let (remote, _) = await makeRemote(PhoneUpdate(status: Self.recording, recordingSeconds: 1e300), clock: clock)
+        #expect(remote.recordingElapsed(at: clock.date) == .seconds(RecordingLength.longest))
+        let shown = WatchResultPresentation(.savedVideo(WatchVideoSummary(seconds: 1e300, isSigned: true)), unsignedReason: nil)
+        #expect(shown.lines == [.videoLength(RecordingLength.longest)])
+    }
+
     @Test func aTimeLapseHasItsOwnButton() async {
         let update = PhoneUpdate(status: .videoReady(WatchVideoReady(recordsSound: false, isTimeLapse: true)))
         let (remote, link) = await makeRemote(update)

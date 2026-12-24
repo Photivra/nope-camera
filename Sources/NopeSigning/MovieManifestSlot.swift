@@ -41,6 +41,10 @@ struct MovieManifestSlot: Equatable {
     /// samples, at up to 20 bytes each in the sample tables.
     static let maximumMovieBox = 1 << 28
 
+    /// The deepest the boxes on the way to a sample table may nest: `trak/mdia/minf/stbl` is 4, and
+    /// the limit keeps a file of boxes inside boxes from using up the stack.
+    static let maximumDepth = 8
+
     /// The longest `ftyp` taken, in bytes. A real one is a few dozen bytes; the limit keeps the
     /// insertion point inside the first part the signed copy is written in.
     static let maximumFileTypeBox = 1 << 12
@@ -74,10 +78,12 @@ struct MovieManifestSlot: Equatable {
             if box.type == "moov" { movieBox = range }
             position = range.upperBound
         }
-        guard let insertion, insertion <= Self.maximumFileTypeBox, let movieBox, movieBox.count <= Self.maximumMovieBox,
+        // A box's length is never negative; one that isn't a length is refused, not added.
+        guard length >= 0, let insertion, insertion <= Self.maximumFileTypeBox, let movieBox,
+            movieBox.count <= Self.maximumMovieBox,
             var bytes = source.bytes(in: movieBox), let movie = Self.box(bytes[0...], left: bytes.count)
         else { throw .unreadable }
-        try Self.move(by: length, in: movie.headerSize..<bytes.count, of: &bytes)
+        try Self.move(by: length, in: movie.headerSize..<bytes.count, of: &bytes, depth: 0)
         self.insertion = insertion
         self.movieBox = movieBox
         movedMovieBox = bytes
@@ -117,8 +123,12 @@ struct MovieManifestSlot: Equatable {
     ///   - length: How far.
     ///   - range: The boxes, inside `bytes`.
     ///   - bytes: The `moov` box.
+    ///   - depth: How many boxes inside `moov` are around the range.
     /// - Throws: ``Failure``.
-    private static func move(by length: Int, in range: Range<Int>, of bytes: inout [UInt8]) throws(Failure) {
+    private static func move(
+        by length: Int, in range: Range<Int>, of bytes: inout [UInt8], depth: Int
+    ) throws(Failure) {
+        guard depth <= maximumDepth else { throw .unreadable }
         var position = range.lowerBound
         while position < range.upperBound {
             guard let box = box(bytes[position..<range.upperBound], left: range.upperBound - position) else {
@@ -127,7 +137,7 @@ struct MovieManifestSlot: Equatable {
             let payload = position + box.headerSize..<position + box.size
             switch box.type {
             case let type where unsupportedTypes.contains(type): throw .unsupportedBox(type)
-            case let type where containers.contains(type): try move(by: length, in: payload, of: &bytes)
+            case let type where containers.contains(type): try move(by: length, in: payload, of: &bytes, depth: depth + 1)
             case "stco": try moveOffsets(by: length, width: 4, in: payload, of: &bytes)
             case "co64": try moveOffsets(by: length, width: 8, in: payload, of: &bytes)
             default: break
@@ -155,7 +165,7 @@ struct MovieManifestSlot: Equatable {
         let limit = width == 4 ? UInt64(UInt32.max) : UInt64(Int64.max)
         for start in stride(from: first, to: first + Int(count) * width, by: width) {
             let place = number(bytes[start..<start + width])
-            guard place <= limit - UInt64(length) else { throw .tooLarge }
+            guard UInt64(length) <= limit, place <= limit - UInt64(length) else { throw .tooLarge }
             let moved = place + UInt64(length)
             for index in 0..<width {
                 bytes[start + index] = UInt8(truncatingIfNeeded: moved >> UInt64((width - 1 - index) * 8))

@@ -150,7 +150,7 @@ public struct RecordedMovie: Equatable, Sendable {
         url: URL, duration: Double, byteCount: Int64, systemEnd: RecordingEnd? = nil, selection: MovieFrameSelection? = nil
     ) {
         self.url = url
-        self.duration = duration
+        self.duration = RecordingLength.limited(duration)
         self.byteCount = byteCount
         self.systemEnd = systemEnd
         self.selection = selection
@@ -208,7 +208,7 @@ public struct SavedRecording: Equatable, Sendable {
         isMissingTimecode: Bool = false, isUnevenlySpaced: Bool = false, place: SavedRecordingPlace = .photos,
         contents: RecordingContents? = nil
     ) {
-        self.duration = duration
+        self.duration = RecordingLength.limited(duration)
         self.byteCount = byteCount
         self.plan = plan
         self.end = end
@@ -412,4 +412,24 @@ public protocol RecordingSaving: Sendable {
         _ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan,
         to destination: RecordingDestination, progress: @escaping @Sendable (RecordingSaveStep) -> Void
     ) async throws(RecordingError) -> SavedRecording
+}
+
+/// A recording's length as a number that can always be shown, counted from and sent to a watch.
+///
+/// The system gives "not a number" for a time it doesn't know and infinity for one without an end
+/// (Core Media, `CMTimeGetSeconds`), and neither can be made into a `Duration` or encoded as JSON.
+/// **Assumption:** that a camera can report such a length for a recording isn't shown on a device;
+/// the limit costs nothing when it never does.
+enum RecordingLength {
+    /// The longest length kept, in seconds: more than 31 years, far past any recording, and far
+    /// inside what a `Duration` holds.
+    static let longest = 1e9
+
+    /// Limits a length to 0 through ``longest``.
+    ///
+    /// - Parameter seconds: The length as reported, in seconds.
+    /// - Returns: The length, or 0 for one that isn't a number.
+    static func limited(_ seconds: Double) -> Double {
+        seconds.isFinite ? min(max(seconds, 0), longest) : 0
+    }
 }

@@ -288,6 +288,34 @@ struct MovieReaderTests {
         #expect(MovieAllowlist.playable(.hevc).violations(in: left) == [.unexpectedBox("skip:data")])
     }
 
+    /// Nothing sits beside what the list compares: the room kept before the samples, a second box
+    /// or value in a metadata item, and a data reference that holds more than its flag.
+    @Test func nothingIsLeftUnreadBesideWhatIsCompared() {
+        var list = MovieAllowlist.playable(.hevc)
+        let room = Self.read(B.movie(B.header("mvhd"), B.picture, before: B.box("wide", [0, 7])))
+        #expect(list.violations(in: room) == [.unexpectedBox("wide:data")])
+        let empty = Self.read(B.movie(B.header("mvhd"), B.picture, before: B.box("wide", [0, 0])))
+        #expect(list.violations(in: empty).isEmpty)
+        let reference = B.track("vide", entry: B.videoEntry(), reference: B.dataReference(extra: [7]))
+        #expect(
+            list.violations(in: Self.read(B.movie(B.header("mvhd"), reference)))
+                == [.unreadable("movie: a data reference to another file")])
+
+        let key = "com.apple.quicktime.make"
+        func violations(_ values: [UInt8]...) -> [MovieViolation] {
+            let item = values.flatMap { $0 }
+            let metadata = B.box(
+                "meta", B.handler("mdta"), B.box("keys", B.zero4, B.be(1, 4), B.box("mdta", Array(key.utf8))),
+                B.box("ilst", B.be(item.count + 8, 4) + B.be(1, 4) + item))
+            return list.violations(in: Self.read(B.movie(B.header("mvhd"), B.picture, metadata)))
+        }
+        list.allowMetadata(["mdta:\(key)"])
+        let value = B.box("data", B.be(1, 4), B.zero4, Array("a".utf8))
+        #expect(violations(value).isEmpty)
+        #expect(violations(value, B.box("name", [7])) == [.unexpectedBox("moov/meta/ilst/name")])
+        #expect(violations(value, value) == [.unreadable("movie: a metadata item with more than one value")])
+    }
+
     @Test func aUUIDBoxShowsItsIdentifier() {
         let id = (1...16).map { UInt8($0) }
         let movie = Self.read(B.movie(B.header("mvhd"), B.picture, before: B.box("uuid", id)))

@@ -200,6 +200,9 @@ struct ClipNameTests {
         #expect(ClipName.base(scene: "  ", take: 1) == "T1")
         #expect(ClipName.base(scene: "../a/b:c\u{7}", take: 2) == "-a-b-c-_T2")
         #expect(ClipName.base(scene: "..", take: 2) == "T2")
+        // A dot behind a space would otherwise lead the name, and the file wouldn't show.
+        #expect(ClipName.base(scene: ". .hidden", take: 1) == "hidden_T1")
+        #expect(ClipName.base(scene: " . . ", take: 1) == "T1")
         let long = ClipName.base(scene: String(repeating: "👩‍👩‍👧‍👦", count: 40), take: 9999)
         #expect(long.utf8.count <= ClipName.maximumSceneBytes + 6 && long.hasSuffix("👩‍👩‍👧‍👦_T9999"))
     }
