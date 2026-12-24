@@ -6,6 +6,8 @@
 App/NopeUI/AboutScreen.swift
 # The bundled manual, found with Bundle.url(forResource:).
 App/NopeUI/ManualHomeView.swift
+# The bundled Normal Contrast tables, found with Bundle.url(forResource:).
+App/NopeUI/Configs/NormalContrastConfig.swift
 # Debug builds only: the app's own container, listed with FileManager.
 App/NopeApp/DebugTools/ContainerScan.swift
 # The ZIP that NSFileCoordinator makes of the app's own temporary folder.

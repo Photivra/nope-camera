@@ -5,142 +5,75 @@ import NopeCore
 // show Apple Log and Apple Log 2 video with the contrast and colors of Rec. 709 video. The app
 // sets one on the viewfinder only while the person has chosen it; it is never recorded.
 //
-// The app bundles no table made by anyone else. These are built in code from published values:
-// - The log curve is Apple's (Apple Log Profile, September 22, 2023). The document needs an Apple
-//   developer sign-in and was not read here: the constants, in the package's `AppleLogCurve`, are
-//   those colour-science 0.4.7 publishes from it.
-// - Apple Log is in ITU-R BT.2020 primaries, and Apple Log 2 in Apple Gamut with the same curve
-//   (Apple Log 2 Profile, 2025, as OpenColorIO-Config-ACES publishes it).
-// - An Apple engineer names this way, the papers' curve and primaries, for want of a system
-//   conversion: https://developer.apple.com/forums/thread/853370
-// Curve and primaries were compared with OpenColorIO 2.6.0 on 2026-12-23: within 0.002%.
+// The tables hold OpenColorIO 2.6.0's own conversion, from its built-in config
+// studio-config-v5.0.0_aces-v2.1_ocio-v2.6: "Apple Log" or "Apple Log 2" through the view
+// "ACES 2.0 - SDR 100 nits (Rec.709)" on the display "Rec.1886 Rec.709 - Display". They are in
+// App/NopeUIResources/NormalContrast.json, which scripts/build-normal-contrast.py makes and checks.
 
 /// Photivra Nope Camera's Normal Contrast tables, one for each log curve.
 ///
-/// For each color the camera records:
-///
-/// 1. Apple's log curve is undone, which gives linear light, where 0.18 is an 18% gray card.
-/// 2. The primaries are changed to Rec. 709's. Colors outside them are clipped.
-/// 3. The light is encoded with the ITU-R BT.709 curve.
-/// 4. Above ``knee``, highlights are rolled off instead of clipped, so the brightest light Log
-///    holds, 12 times a white card, is just white. The tones below it, a gray card's among them,
-///    keep BT.709's contrast.
-///
-/// Step 4 is this app's choice, not part of a standard: another app or an editor shows the
-/// highlights otherwise. The table is an approximation too, between its steps.
+/// ACES 2.0 maps all the light Log holds, 12 times a white card, into Rec. 709, and keeps each
+/// color's hue as it gets brighter. A gray card shows at 0.38 of the signal and a white card at
+/// 0.72. Another app or an editor may show the video otherwise.
 enum NormalContrastConfig {
-    /// The table's size along each axis. Measured against the exact conversion for 20,000 random
-    /// colors, in steps of 8-bit video: with 65, grays are within 1.4 and the mean is 0.7; with
-    /// 33, grays are within 3.8 and the mean is 1.9. The worst, at the edge of the clipped
-    /// colors, is 73 and 94.
-    static let size = 65
+    /// The tables' size along each axis. Measured against the exact conversion, in steps of 8-bit
+    /// video: for 20,000 colors of Rec. 709 scenes, from 4 stops under to 4 over, the mean error is
+    /// 0.3 and 99 in 100 are within 2.0; for 20,000 random signals, 0.5 and 8.3.
+    static let size = 33
 
-    /// The BT.709 signal above which highlights are rolled off: 0.7, light of about half a white
-    /// card. A white card then shows at 0.85.
-    static let knee = 0.7
-
-    /// The matrices from linear light in a log format's primaries to Rec. 709's, one row for each
-    /// output. All have the white point D65, so white stays white. Derived from the primaries
-    /// (x, y): BT.2020's (0.708, 0.292), (0.170, 0.797), (0.131, 0.046); Apple Gamut's
-    /// (0.725, 0.301), (0.221, 0.814), (0.068, -0.076); and BT.709's.
-    ///
-    /// - Parameter curve: The log format.
-    /// - Returns: The rows.
-    static func matrix(for curve: VideoFormat.LogCurve) -> [SIMD3<Double>] {
-        switch curve {
-        case .appleLog:
-            [
-                SIMD3(1.660491, -0.58764114, -0.07284986),
-                SIMD3(-0.12455047, 1.1328999, -0.00834942),
-                SIMD3(-0.01815076, -0.1005789, 1.11872966),
-            ]
-        case .appleLog2:
-            [
-                SIMD3(1.70728038, -0.51901992, -0.18826046),
-                SIMD3(-0.12501075, 1.31466237, -0.18965162),
-                SIMD3(-0.04362433, -0.19121437, 1.23483871),
-            ]
-        }
+    /// The bundled file: each table is `size³` colors, red changing fastest, then green, then blue
+    /// (the `.cube` order), each color three 16-bit little-endian integers, 65,535 for a signal of 1.
+    struct File: Decodable {
+        /// The tables' size along each axis.
+        let size: Int
+        /// The table for Apple Log.
+        let appleLog: Data
+        /// The table for Apple Log 2.
+        let appleLog2: Data
     }
 
-    /// The table for a log format, built the first time it is asked for. It is `nil` only if
-    /// ``ColorLookupTable`` refused the entries, which the unit tests show it doesn't.
+    /// The table for a log format, read the first time one is asked for. It is `nil` only if the
+    /// bundled file couldn't be read, which the unit tests show it can.
     ///
     /// - Parameter curve: The log format.
     /// - Returns: The table.
     static func table(for curve: VideoFormat.LogCurve) -> ColorLookupTable? {
-        switch curve {
-        case .appleLog: appleLog
-        case .appleLog2: appleLog2
+        bundled?[curve]
+    }
+
+    /// The bundled tables, or `nil` when the file is missing. `NopeUIResources.bundle` is looked for
+    /// beside the running program and then beside this code, which in the unhosted unit tests is the
+    /// test bundle, as the interface's own accessor does (`App/NopeUI/ModuleBundle.swift`): each
+    /// target compiles this folder, and that accessor is internal to the interface.
+    private static let bundled = [Bundle.main, Bundle(for: BundleToken.self)]
+        .compactMap { $0.url(forResource: "NopeUIResources", withExtension: "bundle") }
+        .compactMap { Bundle(url: $0)?.url(forResource: "NormalContrast", withExtension: "json") }
+        .first
+        .flatMap { try? Data(contentsOf: $0) }
+        .map { tables(from: $0) }
+
+    /// A class of the target that compiles this file, so that `Bundle(for:)` names its bundle.
+    private final class BundleToken {}
+
+    /// Reads the file's tables.
+    ///
+    /// - Parameter data: The file's bytes.
+    /// - Returns: The tables, without one that isn't valid.
+    static func tables(from data: Data) -> [VideoFormat.LogCurve: ColorLookupTable] {
+        guard let file = try? JSONDecoder().decode(File.self, from: data) else { return [:] }
+        return [.appleLog: file.appleLog, .appleLog2: file.appleLog2]
+            .compactMapValues { try? ColorLookupTable(size: file.size, entries: entries(from: $0)) }
+    }
+
+    /// A table's colors.
+    ///
+    /// - Parameter data: The colors as the file holds them (``File``).
+    /// - Returns: The colors; an incomplete last one is left out.
+    static func entries(from data: Data) -> [ColorLookupTable.Color] {
+        let bytes = [UInt8](data)
+        let signal = { (index: Int) in Float(UInt16(bytes[index]) | UInt16(bytes[index + 1]) << 8) / 65_535 }
+        return (0..<bytes.count / 6).map { color in
+            ColorLookupTable.Color(red: signal(color * 6), green: signal(color * 6 + 2), blue: signal(color * 6 + 4))  // not-a-color: a table entry
         }
-    }
-
-    /// The table for Apple Log.
-    private static let appleLog = try? ColorLookupTable(size: size, entries: entries(for: .appleLog))
-
-    /// The table for Apple Log 2.
-    private static let appleLog2 = try? ColorLookupTable(size: size, entries: entries(for: .appleLog2))
-
-    /// A table's entries, red changing fastest, then green, then blue (the `.cube` order).
-    ///
-    /// - Parameter curve: The log format.
-    /// - Returns: `size³` colors.
-    static func entries(for curve: VideoFormat.LogCurve) -> [ColorLookupTable.Color] {
-        let light = (0..<size).map { linear(Double($0) / Double(size - 1)) }
-        let rows = matrix(for: curve)
-        var colors: [ColorLookupTable.Color] = []
-        colors.reserveCapacity(size * size * size)
-        for blue in light {
-            for green in light {
-                for red in light {
-                    colors.append(color(of: SIMD3(red, green, blue), rows: rows))
-                }
-            }
-        }
-        return colors
-    }
-
-    /// Steps 2 to 4 for one color.
-    ///
-    /// - Parameters:
-    ///   - light: The linear light, in the log format's primaries.
-    ///   - rows: The matrix to Rec. 709's primaries (``matrix(for:)``).
-    /// - Returns: The Rec. 709 signal, each component from 0 to 1.
-    static func color(of light: SIMD3<Double>, rows: [SIMD3<Double>]) -> ColorLookupTable.Color {
-        let output = rows.map { Float(rolledOff(signal((light * $0).sum()))) }
-        return ColorLookupTable.Color(red: output[0], green: output[1], blue: output[2])  // not-a-color: a table entry
-    }
-
-    /// Undoes Apple's log curve.
-    ///
-    /// - Parameter value: The recorded value, 0 to 1.
-    /// - Returns: The linear light, 0.18 for an 18% gray card; slightly below 0 for the darkest.
-    static func linear(_ value: Double) -> Double {
-        AppleLogCurve.light(forSignal: value)
-    }
-
-    /// The BT.709 curve from linear light to signal (ITU-R BT.709-6, item 1.2), which goes on above
-    /// 1 here, for ``rolledOff(_:)``.
-    ///
-    /// - Parameter light: The linear light.
-    /// - Returns: The signal, 0 or below for light of 0 or below.
-    static func signal(_ light: Double) -> Double {
-        light < 0.018 ? 4.5 * light : 1.099 * pow(light, 0.45) - 0.099
-    }
-
-    /// The signal of the brightest light Log holds.
-    static let brightestSignal = signal(linear(1))
-
-    /// Rolls off a signal above ``knee``, with the curve of Reinhard et al., "Photographic Tone
-    /// Reproduction for Digital Images" (2002), equation 4: as steep as the signal at the knee, and
-    /// 1 at ``brightestSignal``.
-    ///
-    /// - Parameter signal: The BT.709 signal.
-    /// - Returns: The signal, from 0 to 1.
-    static func rolledOff(_ signal: Double) -> Double {
-        if signal <= knee { return max(signal, 0) }
-        let over = (signal - knee) / (1 - knee)
-        let white = (brightestSignal - knee) / (1 - knee)
-        return min(knee + (1 - knee) * over * (1 + over / (white * white)) / (1 + over), 1)
     }
 }

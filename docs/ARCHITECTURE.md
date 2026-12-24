@@ -1403,12 +1403,19 @@ picture style (plan 1.3.0, decision V33): it changes the viewfinder only and is 
   `ViewfinderTables.preview(for:recording:)` gives a table only while the camera records Log.
   Settings › Video › Viewfinder Look (`ViewfinderLookSettingsView`) and a menu in Manual Tools
   change it; `ViewfinderPreviewLabel` says on the picture that it isn't recorded.
-- **Normal Contrast.** The app's own choice beside the person's tables: `NormalContrastConfig` builds
-  one 65-step table for each log curve, from Apple's log curve and the BT.2020 or Apple Gamut
-  primaries, to Rec. 709, with the highlights rolled off. The curve and primaries match
-  OpenColorIO 2.6.0 within 0.002% (2026-12-23); the roll-off is the app's choice. Apple's papers
-  need a sign-in and were not read; the values come from colour-science and OpenColorIO, which
-  cite them. `LogPreview` says which preview the camera shows.
+- **Normal Contrast.** The app's own choice beside the person's tables: `NormalContrastConfig` reads
+  one 33-step table for each log curve from `App/NopeUIResources/NormalContrast.json`. They hold
+  OpenColorIO 2.6.0's conversion of Apple Log and Apple Log 2 through "ACES 2.0 - SDR 100 nits
+  (Rec.709)" on "Rec.1886 Rec.709 - Display". They replace a table built in code, which rolled off
+  red, green and blue each on its own and so turned bright colors toward yellow: calculated in Oklab,
+  a light skin tone one stop over by 23 degrees and an orange two stops over by 40, against about 1
+  degree or less with ACES 2.0. ACES 2.0 shows a gray card at 0.38 of the signal and a white card at
+  0.72, where the earlier table had 0.41 and 0.85, so the picture is darker. The committed file was
+  made on 2026-12-24 with OpenColorIO 2.6.0's ACES 2.0 source, compiled on its own, and its curve and
+  matrices worked out again; the steps match the reference values of OpenColorIO's own tests within
+  0.000001. `scripts/build-normal-contrast.py --check` compares the file with the released library;
+  that check, and the look on a device, are still to do. `LogPreview` says which preview the camera
+  shows.
 - **Drawing.** The app gives the table to the viewfinder with
   `viewfinderColorTable(_:input: .recordedSignal)`: the frame's values reach the table with no
   color conversion, and its output is read as Rec. 709. Red Viewfinder's table wins, as over a
