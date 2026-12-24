@@ -149,6 +149,39 @@ extension NopeAppUITests {
         try app.performCompleteAccessibilityAudit { _ in false }
     }
 
+    /// The arrow keys page from a photo to a video and back (issue #145). The viewer shows a video's
+    /// first frame and has no player, so no player's keys compete with them.
+    @MainActor
+    func testViewerArrowKeysPageFromAndToAVideo() throws {
+        let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"])
+        let mode = app.buttons["cameraModeButton"]
+        XCTAssertTrue(mode.appears(timeout: 20))
+        waitForTheShutter(app)
+        app.buttons["Take Photo"].tap()
+        let lastPhoto = app.buttons["Last Photo"]
+        XCTAssertTrue(lastPhoto.appears(timeout: 15))
+        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { mode.isEnabled })
+        mode.tap()
+        let record = app.buttons["Record"]
+        XCTAssertTrue(record.appears(timeout: 10))
+        record.tap()
+        let stop = app.buttons["Stop Recording"]
+        XCTAssertTrue(stop.appears(timeout: 5))
+        stop.tap()
+        XCTAssertTrue(record.appears(timeout: 15))
+        settle()
+        lastPhoto.tap()
+
+        let frame = app.descendants(matching: .any)["ViewerPhoto"]
+        XCTAssertTrue(frame.appears(timeout: 10), "the viewer didn't open")
+        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { frame.label == "Video 2 of 2" }, frame.label)
+        settle()
+        app.typeKey(.leftArrow, modifierFlags: [])
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { frame.label == "Photo 1 of 2" }, "from the video: \(frame.label)")
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { frame.label == "Video 2 of 2" }, "to the video: \(frame.label)")
+    }
+
     /// The one-time tip about the format line shows the first time in Video and is gone for good once
     /// closed. When it shows is unit tested (`VideoLineTipTests`); this checks that the camera shows it,
     /// that Close works, and the tip's accessibility audit.

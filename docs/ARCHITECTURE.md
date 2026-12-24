@@ -294,6 +294,9 @@ when the camera opens and when the option changes.
   returns to continuous auto at the center. A lock adjusts once and then locks (`.autoFocus` and
   `.autoExpose`), and stays until it is unlocked, another point is tapped, the lens changes or
   All Auto. With manual controls on, the point aims only what is still automatic.
+  Only while Metering is Center does auto exposure meter at the point
+  (`DeviceControls.exposurePoint`): setting one returns the region of Spot or Whole Frame to its
+  default size (issue #307).
 - **Fast shutter (full auto only)** sets `activeMaxExposureDuration` so the camera's own auto
   exposure raises ISO instead of slowing the shutter: no slower than the `FastShutter` choice or
   1/(2 × the 35 mm-equivalent focal length, computed from the field of view). When even the

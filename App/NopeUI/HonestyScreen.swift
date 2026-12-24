@@ -293,9 +293,9 @@ struct HonestyScreen: View {
             HonestyStatement(
                 title: Text("Live Activities on Other Devices", tableName: "Honesty", bundle: .module, comment: "Honesty heading: iOS may show the Live Activity on other devices. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0."),
                 text: Text(
-                    "iOS may also show Photivra Nope Camera's Live Activity on a paired Apple Watch, in CarPlay or on a Mac. It shows the same counts.",
+                    "iOS may also show Photivra Nope Camera's Live Activity on a paired Apple Watch, in CarPlay or on a Mac. It shows only counts and status, never a photo or its details.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Claim 25 in docs/research/privacy-claims.md. Live Activity, Apple Watch, CarPlay and Mac are Apple's names: use the names iOS shows in this language. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Keep \"may\". Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0."))
+                    comment: "Claim 25 in docs/research/privacy-claims.md. Live Activity, Apple Watch, CarPlay and Mac are Apple's names: use the names iOS shows in this language. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Keep \"may\". Must not claim more than the English. Approved by the maintainer, 2026-12-23."))
             HonestyStatement(
                 title: Text("Apple Watch Messages", tableName: "Honesty", bundle: .module, comment: "Honesty heading: how watchOS and iOS carry messages between Apple Watch and iPhone. Apple Watch is Apple's product name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0."),
                 text: Text(

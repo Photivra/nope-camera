@@ -308,6 +308,10 @@ struct GuideView: View {
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 .simultaneousGesture(swipe)
+                // On iPad the arrows don't reach the shortcuts of Back and Next.
+                .pagingArrowKeys { offset in
+                    if offset > 0 { goForward() } else { goBack() }
+                }
                 foot
             }
             // The screen's own background, inside night mode's red multiply: the sheet's, which

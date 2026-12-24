@@ -605,13 +605,11 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         defer { device.unlockForConfiguration() }
         let point = controls.pointOfInterest
         applyMetering(controls.metering, spot: controls.meteringSpot, to: device)
-        // In Center, a tapped point replaces the metering region; setting the point resets the
-        // region to its default size (AVCaptureDevice.h, exposurePointOfInterest). In Spot the
-        // region is already centered on the point (`meteringSpot`, issue #243): setting the
-        // region moves the point to its center, and setting the point again would undo the
-        // region (AVCaptureDevice.h, exposureRectOfInterest).
-        if let point, point.exposes, controls.meteringSpot == nil, device.isExposurePointOfInterestSupported {
-            device.exposurePointOfInterest = CGPoint(x: point.point.x, y: point.point.y)
+        // In Center, a tapped point replaces the metering region. In Spot and Whole Frame there is
+        // no point to set (`exposurePoint`, issues #243 and #307): setting one would return the
+        // region just set to its default size (AVCaptureDevice.h, exposureRectOfInterest).
+        if let exposurePoint = controls.exposurePoint, device.isExposurePointOfInterestSupported {
+            device.exposurePointOfInterest = CGPoint(x: exposurePoint.x, y: exposurePoint.y)
         }
         // Face detection is set before the exposure and focus modes, which apply it
         // (AVCaptureDevice.h, faceDrivenAutoExposureEnabled and faceDrivenAutoFocusEnabled).

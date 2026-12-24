@@ -906,6 +906,10 @@ The failures, by cause. Each passes on iOS 27.2.
   all three rounds of build run 51382692666 and in two of three in run 51140403445, and the
   recording of the first shows it whole on one line after each round (the maintainer's decision of
   2026-12-23).
+  On 2026-12-23 the iOS 27.2 audit (iPhone 18 Pro Simulator, default size) reported "Text clipped"
+  once on the Assistant Access page's sentence "While access is on, assistants can see the names of your presets…";
+  a later round didn't repeat it, so the test passed. Screenshots show the whole sentence at the
+  default and at the largest text size.
 - **The Lock Screen notice at the largest text size, one test** (issue #300,
   `testLockScreenCopyNoticeAtTheLargestTextSize`): the test turned the phone and looked for the
   Settings list at once. On iOS 26.5 the window still read 544 by 793 points right after the turn,
@@ -1592,12 +1596,6 @@ other finding fails the test:
   findings on 3 or more elements, counted before measurement sets any aside, logs the audit's
   message and each element's identifier and frame and attaches a screenshot. Every other
   finding still fails, and the iPhone audit checks the summary;
-- `testViewerPagesThroughSessionPhotos` leaves out the arrow keys on iPad, an open finding: on the
-  iPad Air 11-inch (M4) Simulator (iOS 27.2, 2026-12-23) the left arrow didn't page the viewer in 5
-  runs of 5; it does on the iPhone 18 Pro Simulator. The cause isn't known. The Space bar works on
-  that iPad Simulator, so `testSpaceTakesAPhoto` and `testViewerEscapeAndHardwareShutterClose` run
-  there again (issue #145, "The open bugs that need a device or the Simulator"). The device checks
-  below (KB-5 and KB-6) cover a hardware keyboard on iPad;
 - the burst speeds were chosen from a menu until 1.1.0 (`testBurstSpeedMenu`, issue #151: on
   the iOS 26.5 Simulator the menu's choices held no explanation in the accessibility tree). The
   menu is gone (issue #225): the speeds are rows of the Burst sheet's list, each with its
@@ -5552,8 +5550,9 @@ Space uses the item, and Tab with H lists the commands. Apple's guide:
 | KB-2 | Go to Take Photo and press Space | One photo is saved | | |
 | KB-3 | Open Quick Menu, change a tile, press Escape | The panel closes and the outline is back on Quick Menu | | |
 | KB-4 | Open Settings, change a switch, open a menu row such as Dim After and choose a value | Each works with the keyboard alone | | |
-| KB-5 | Open the viewer. Press the left and right arrow keys, then Escape | The photo changes; Escape closes the viewer | | |
+| KB-5 | Open the viewer. Press the left and right arrow keys, then Tab through its controls, then Escape | The photo changes; every control is reached; Escape closes the viewer | | |
 | KB-6 | Turn Full Keyboard Access off. On the camera press Space once | One photo is saved. On iPad this is also the check of issue #145 | | |
+| KB-7 | With Full Keyboard Access off, press the left and right arrow keys in the viewer and in Quick Start | The photo or the page changes | | |
 
 ### Part 5: text size and the display settings
 
@@ -6005,23 +6004,27 @@ off until it is turned on).
 The Simulator parts of #145 and #290 were run on 2026-12-23 (iOS 27.2); their results are below. The
 device checks haven't been run yet. Record the device, the iOS version, the build and each result here.
 
-**#307, Light Meter: Whole Frame works only sometimes (iPhone).** Use the build that logs what the
-camera reports for the exposure region, the exposure point, the exposure mode and face-driven
-exposure. Point the iPhone at a bright window beside a dark wall and leave it still. After each step,
-note the reading and where the outline is:
+**#307, Light Meter: Whole Frame works only sometimes (iPhone).** One cause is found in the code and
+fixed. A point tapped on the camera's picture stayed set when Whole Frame was chosen, and the app set
+that point after the region. Apple's documentation of `AVCaptureDevice.exposureRectOfInterest` says that
+setting the point returns the region to its default size, so the camera then metered around the tapped
+point. The tap ends when the scene changes, but not while the Light Meter is open, which fits "only
+sometimes". Now only Center sets the point (`DeviceControls.exposurePoint`); `LightMeterTests` cover it.
+That this was the cause on the maintainer's iPhone is an assumption until it is checked. Point the iPhone
+at a bright window beside a dark wall, with Manual Controls off, and leave it still:
 
-1. Open the Light Meter from Q and choose Center, then Whole Frame. Do it five times.
-2. In Whole Frame, close the Light Meter, tap the picture on the dark wall, and open the meter again.
-3. Move the iPhone until the tapped square goes away, then return to the same view.
-4. Change the lens and change back.
-5. Leave the app for 10 seconds and return.
-6. Bring a face into the picture, then take it out again.
-7. Turn Focus on Faces off and repeat step 6.
+1. Tap the dark wall on the camera, open the Light Meter from Q and choose Center, then Whole Frame. The
+   outline goes around the whole picture, and the reading is the same as in Whole Frame without the tap.
+   Do it five times, and once with Lock on.
+2. In Whole Frame, change the lens and change back, then leave the app for 10 seconds and return. The
+   reading is the same as before.
+3. Bring a face into the picture, then take it out again. If the reading follows the face more than the
+   change in the picture explains, turn Focus on Faces off and repeat. If it then doesn't, face-driven
+   exposure is a second cause, and Whole Frame turns it off.
 
-It shows the cause when a step leaves the region at another size than the whole frame while Whole
-Frame is chosen, or when the reading follows the face in step 6 and not in step 7. The step then
-names the fix: apply the region again after that change, or turn face-driven exposure off in Whole
-Frame. If all steps keep the whole frame, record that and the readings.
+If a step fails, use the build that logs what the camera reports for the exposure region, the exposure
+point, the exposure mode and face-driven exposure, and record which step leaves the region at another
+size than the whole frame.
 
 **#126, Siri (iPhone).** S1 to S5 in the next section. The issue closes when S2 saves one photo and
 Siri answers as S1 says.
@@ -6041,10 +6044,30 @@ their skips are removed, and giving the shutter the first focus (`defaultFocus`)
 earlier finding, that Space reached the focused button, didn't come back; why it was seen isn't known.
 Still to do: Space on an iPad with a keyboard (KB-6).
 
-**The arrow keys in the viewer on iPad.** On the same Simulator the left arrow didn't page the viewer,
-in 5 runs of 5 of `testViewerPagesThroughSessionPhotos`; on the iPhone 18 Pro Simulator it did. Help
-says the arrow keys show the photo before or after. Press both arrows in the viewer on an iPad with a
-keyboard (KB-5): if they page, the finding is the Simulator's; if they don't, it is the app's.
+**The arrow keys on iPad (found with #145).** In the viewer and in Quick Start the arrow keys did
+nothing on the iPad Air 11-inch (M4) Simulator (iOS 27.2, 2026-12-23); on the iPhone 18 Pro Simulator
+they worked. What was tried in the viewer on the iPad Simulator, before the fix:
+
+| Trial | Left and right arrow |
+|---|---|
+| As it was: hidden buttons with the arrows as their `keyboardShortcut` | Nothing; the buttons' actions never ran |
+| The pages' scrolling turned off | Nothing |
+| No pages, so no scroll view | Nothing |
+| One of the hidden buttons with the letter J as its shortcut | J paged; the arrow still didn't |
+| The pages with the keyboard's focus and `onKeyPress` | Both paged |
+
+So the shortcuts work there, except for the arrow keys, and the pages' scroll view isn't what takes
+them. Apple's documentation of `UIKeyCommand.wantsPriorityOverSystemBehavior` says that the system
+gives keys to text input and to the focus system before key commands; that this is what happens to
+the arrows on iPad fits every trial, but wasn't seen directly. The pages of the viewer and of Quick
+Start now take the keyboard's focus when they appear and handle the arrows there
+(`PagingArrowKeys`, `PagingArrowTests`). `testViewerPagesThroughSessionPhotos`,
+`testViewerArrowKeysPageFromAndToAVideo` and `testGuideArrowKeys` failed on the iPad Simulator
+without the change and pass with it. An arrow on the first page has to count as handled: left to
+the system, the next arrow did nothing in Quick Start on the iPad Simulator. With Full Keyboard Access
+turned on in the Simulator's settings, no key from XCTest did anything in the viewer and no outline
+showed, so that couldn't be checked there. Still to do: KB-5 and KB-7 on an iPad with a keyboard, which also
+shows whether the outline of Full Keyboard Access still reaches every control of the viewer.
 
 **#290, the audit finding on the iPhone 13 mini Simulator.** The iPhone 12 mini Simulator has it too.
 The counts and the comparison with the accessibility tree are in "The audit finding on the iPhone 13
@@ -6071,17 +6094,18 @@ whether a photo was saved, the device and the iOS version.
 | # | Say, with these settings | Expected | Result |
 | --- | --- | --- | --- |
 | S1 | "Take a photo with nope", app open on the camera, access on, Ask First Never | One photo saved; "Photo saved and signed." or "Photo saved. It isn't signed." | Not run |
-| S2 | "Tell nope to take a photo", the same | The same as S1 | Not run |
+| S2 | "Tell nope to take a photo", the same | The same as S1 | Not run with the app open. From another app with Every Action: passed on 2026-12-24 (S13) |
 | S3 | "Take a picture in nope" and "Tell nope to take a picture", the same | The same as S1 | Not run |
-| S4 | S2 with Ask First Every Action: answer Take Photo, then repeat and answer Cancel | Confirm: as S1. Cancel: nothing taken, the app gives no answer of its own; record what Siri says | Not run |
-| S5 | S2 with access off | "Assistant Access is off. You can turn it on in Photivra Nope Camera, in Settings › Privacy." | Not run |
+| S4 | S2 with Ask First Every Action: answer Take Photo, then repeat and answer Cancel | Confirm: as S1. Cancel: nothing taken, the app gives no answer of its own; record what Siri says | Passed on 2026-12-24, iOS 27.3.1, with another app in front. Take Photo: one photo. Cancel ("Take a photo with nope"): nothing taken; what Siri said was not recorded |
+| S5 | S2 with access off | "Assistant Access is off. You can turn it on in Photivra Nope Camera, in Settings › Privacy." | Refused as expected on 2026-12-24, iOS 27.3.1; the exact words were not recorded |
 | S6 | S2 with the app closed (swiped away), access on, Never | The app opens on the camera and takes one photo; or "Open Photivra Nope Camera to do this. Nothing changed." where Siri can't open it | Not run |
 | S7 | S2 with the phone locked, access on, Never | Siri asks to unlock (Assistant Access check 11); nothing is taken while locked | Not run |
-| S8 | "Take a photo in 10 seconds with nope", app open, access on, Never | The countdown runs on the camera; Siri answers after the photo, as S1 | Not run |
+| S8 | "Take a photo in 10 seconds with nope", app open, access on, Never | The countdown runs on the camera; Siri answers after the photo, as S1 | Not run with the app open. From another app with Every Action: passed on 2026-12-24, iOS 27.3.1 (a countdown, one photo) |
 | S9 | Shortcuts app: Take Photo with Custom Delay 40, app open, access on, Never | At once: "Timer started, 40 seconds. Photivra Nope Camera shows the result."; Photos Saved 0; the photo is taken when the countdown ends | Not run |
 | S10 | S1 in low light with the steady hint showing | As S1, within Siri's time | Not run |
 | S11 | Shortcuts app: Take Photo with Number of Photos 50, no delay, app open on the camera, access on, Never; time it from Run to the answer | Record the time, the answer and the photos saved. Expected: "Photos saved …" with 50 saved. If the system's generic error appears instead (its time limit is about 30 seconds, `LNConnectionErrorDomain` 1014 in the Simulator), record when, and whether the photos kept saving | Not run |
 | S12 | Shortcuts app: Take Bracket with Type Focus and Focus Frames 50, the same settings; time it the same way | As S11, for the bracket's 50 frames | Not run |
+| S13 | S1 and S2 with another app in front and the app running behind it (opened, then left, not swiped away), first with Ask First Never, then with Every Action and Take Photo tapped | The app comes to the front and takes one photo; the answer as S1. The camera is interrupted while the app is in the background, and the request waits up to 10 seconds for iOS to give it back | Every Action: failed on 2026-12-24 with a pre-release build of 1.2.0 on iOS 27.3.1 (the app opened, no photo); after the fix it passed on the same iPhone with both sentences, one photo each. Never: not run |
 
 S11 and S12 check the final review's S8 (owner decision, 2026-11-22: a device check, no code
 change for 1.0.0): `perform()` waits for the whole run, and only a delay over 10 seconds is

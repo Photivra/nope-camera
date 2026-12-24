@@ -170,16 +170,26 @@ extension NopeAppUITests {
         photo.swipeRight()
         XCTAssertTrue(wait(photo, "label == 'Photo 2 of 3'"))
         try audit(app)
-        // The arrow keys reach the viewer's commands on iPhone only: on the iPad Simulator (iOS 27.2)
-        // the left arrow never paged, in 5 runs of 5, while Space does reach its command
-        // (docs/TESTING.md, issue #145). The cause isn't known.
-        guard !isPad else { return }
+        // The arrow keys, on iPad through the pages' own keyboard focus (PagingArrowKeys, issue #145).
         app.typeKey(.leftArrow, modifierFlags: [])
-        XCTAssertTrue(wait(photo, "label == 'Photo 1 of 3'"))
+        XCTAssertTrue(wait(photo, "label == 'Photo 1 of 3'"), "the left arrow didn't page")
         app.typeKey(.leftArrow, modifierFlags: [])
         XCTAssertFalse(wait(photo, "label != 'Photo 1 of 3'", timeout: 2), "the first photo didn't stay")
         app.typeKey(.rightArrow, modifierFlags: [])
-        XCTAssertTrue(wait(photo, "label == 'Photo 2 of 3'"))
+        XCTAssertTrue(wait(photo, "label == 'Photo 2 of 3'"), "the right arrow didn't page after the first photo")
+        // A sheet takes the keyboard's focus; the pages have it again once it closes.
+        app.buttons["Photo Details"].tap()
+        let details = app.navigationBars["What's in This Photo"]
+        XCTAssertTrue(details.appears(timeout: 10))
+        details.buttons["Done"].tap()
+        XCTAssertTrue(wait(details, "exists == false"))
+        settle()
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertTrue(wait(photo, "label == 'Photo 3 of 3'"), "the right arrow didn't page after Photo Details")
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertFalse(wait(photo, "label != 'Photo 3 of 3'", timeout: 2), "the last photo didn't stay")
+        app.typeKey(.leftArrow, modifierFlags: [])
+        XCTAssertTrue(wait(photo, "label == 'Photo 2 of 3'"), "the left arrow didn't page after the last photo")
     }
 
     /// The three status variants (decision V11): Processed and signed, Not signed after a failure,
