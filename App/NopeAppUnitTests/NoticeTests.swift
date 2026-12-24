@@ -2,6 +2,7 @@ import Foundation
 @testable import NopeCore
 import SwiftUI
 import Testing
+import UIKit
 
 @testable import NopeUI
 
@@ -175,8 +176,11 @@ struct NoticeHintLayoutTests {
     /// The card's vertical padding, both edges together, in points.
     static let padding = NopeSpace.xs * 2
 
-    /// Draws a hint at a width, in Night Mode, whose backing is a solid color: a material isn't
-    /// drawn reliably outside a window.
+    /// Draws a hint at a width, in Night Mode, whose backing is a solid color.
+    ///
+    /// The hint is drawn in a window, as the app shows it, not with `ImageRenderer`: on iOS 26.5
+    /// that leaves out a view with `accessibilityFocused(_:)`, which ``NoticeArrival`` puts on the
+    /// symbol and the words (measured: 0 pixels of ink with it, 7690 without it).
     static func draw(
         _ sentence: String, width: CGFloat = 360, size: DynamicTypeSize = .large, isClosable: Bool = true
     ) -> ReadoutValueDrawingTests.Drawing? {
@@ -186,7 +190,36 @@ struct NoticeHintLayoutTests {
         .fixedSize(horizontal: false, vertical: true)
         .environment(\.isNightMode, true)
         .environment(\.dynamicTypeSize, size)
-        return ReadoutValueDrawingTests.draw(hint, width: width, scale: scale)
+        let controller = UIHostingController(rootView: hint)
+        controller.safeAreaRegions = []
+        controller.view.backgroundColor = .clear
+        let height = controller.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
+        let bounds = CGRect(x: 0, y: 0, width: width, height: height)
+        let window = (NightModeViewfinderTests.FramedWindowMaker() as any NightModeViewfinderTests.FramedWindowMaking)
+            .makeWindow(frame: bounds)
+        window.rootViewController = controller
+        window.isHidden = false
+        defer { window.isHidden = true }
+        window.layoutIfNeeded()
+        CATransaction.flush()
+        let pixelWidth = Int((width * scale).rounded(.up)), pixelHeight = Int((height * scale).rounded(.up))
+        guard pixelWidth > 0, pixelHeight > 0, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        var bytes = [UInt8](repeating: 0, count: pixelWidth * pixelHeight * 4)
+        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: pixelWidth, height: pixelHeight, bitsPerComponent: 8,
+                bytesPerRow: pixelWidth * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            // UIKit draws from the top down.
+            context.translateBy(x: 0, y: CGFloat(pixelHeight))
+            context.scaleBy(x: scale, y: -scale)
+            // The layers, not `drawHierarchy(in:afterScreenUpdates:)`: that draws nothing in the
+            // `xctest` process, which has no app and no window scene.
+            controller.view.layer.render(in: context)
+            return true
+        }
+        guard drawn else { return nil }
+        return ReadoutValueDrawingTests.Drawing(bytes: bytes, width: pixelWidth, height: pixelHeight, scale: scale)
     }
 
     /// The middle of the symbol's ink, in points from the card's top. The symbol is looked for in
