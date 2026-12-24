@@ -927,10 +927,15 @@ The failures, by cause. Each passes on iOS 27.2.
   all three rounds of build run 51382692666 and in two of three in run 51140403445, and the
   recording of the first shows it whole on one line after each round (the maintainer's decision of
   2026-12-23).
-- **"Send Feedback" on iOS 26.5, one test** (`testRateOrReviewIsALinkLastOnAbout`, iPhone 17 Pro):
-  the audit reported "Text clipped" for it in the 1.2.0 run of 2026-12-24, and the test's recording
-  shows it whole on one line. On iPhone before iOS 27 the test now measures that text instead (the
-  maintainer's decision of 2026-12-24); the rest of its audit is unchanged. Test only.
+- **The link rows at the foot of About and Licenses on iOS 26.5, one test**
+  (`testRateOrReviewIsALinkLastOnAbout`, iPhone 17 Pro): in the 1.2.0 runs of 2026-12-24 the audit
+  reported "Text clipped" for "Send Feedback" and "Rate or Review" in three of three rounds and for
+  "Report a Problem on GitHub" in two. The recordings show all three whole on one line. On iPhone
+  before iOS 27 the test now measures those rows instead (the maintainer's decisions of 2026-12-24);
+  the rest of its audit is unchanged. It passed three of three runs
+  on iOS 26.5. Each row is one link with no text element inside it, so the test measures the row (370
+  by 52 points; the text needs 22 points of height) and can't see words cut inside it; on iOS 27 the
+  audit still checks all three. Test only.
 - **A short hint on iOS 26.5, two unit tests** (`NoticeHintLayoutTests`): `ImageRenderer` leaves out
   a view with `accessibilityFocused(_:)` there, so the hint's symbol and words were missing from the
   test's drawing, though the app shows them. The tests now draw the hint in a window. Test only.
