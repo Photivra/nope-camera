@@ -3865,7 +3865,7 @@ of the app read the app's sources; those builds are now `release-checks`, beside
 | `ui-tests 1/9` … `9/9`, `ui-tests-ipad 1/7` … `7/7` | the build and `App/NopeAppUITests` | 119 to 136 each (listed times) |
 | `ui-build-watch` | the watch app and its tests | 11 to 18 (the build step in runs 49959345634 and 49976211729) |
 | `ui-tests-watch 1/2`, `2/2` | the watch build and `App/NopeWatchUITests` | about 11 minutes of tests each (listed times) and setup |
-| `docs-run` | `Sources/`, `App/NopeUI`, the `.docc` catalogs, `docs/api/` | 36 to 45 until 2026-12-24; not measured on GitHub since `check-docs.sh` leaves out inherited members (77 seconds on the Mac) |
+| `docs-run` | `Sources/`, `App/NopeUI`, the `.docc` catalogs, `docs/api/` | 9 (2026-12-24, since `check-docs.sh` leaves out inherited members; 36 to 45 before) |
 | `package-consumer` | the package, `Vendor/`, `Tools/PackageConsumer/` | not run on GitHub yet; 26 seconds on the Mac (2026-12-20, new derived data, Xcode 27.3) |
 | `example-app` | the package, `Vendor/`, `Examples/ExampleCamera/`, `scripts/check-brand.sh`, `scripts/third_party_notices.py` | not run on GitHub yet; 43 seconds for the build on the Mac (same day) |
 | `file-compat` | the fixtures from `unit-tests-run` | 1 to 2 |
