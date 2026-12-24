@@ -166,9 +166,8 @@ struct PhotoSaverTests {
         #expect(Set(saved.metadata.keys) == [.raw, .heif])
         let assets = await library.added
         #expect(assets.count == 1)
-        #expect(assets.first?.count == 1)
-        #expect(assets.first?.first?.primary.format == .raw)
-        #expect(assets.first?.first?.alternate?.format == .heif)
+        #expect(assets.first?.map(\.primary.format) == [.raw, .heif])
+        #expect(assets.first?.allSatisfy { $0.alternate == nil } == true)
     }
 
     @Test func everyFormatAndEveryCustomSwitchSaves() async throws {
@@ -183,8 +182,7 @@ struct PhotoSaverTests {
         #expect(saved.formats == [.raw, .heif, .jpeg])
         #expect(saved.signature == .signed)
         let assets = await library.added.first ?? []
-        #expect(assets.map(\.primary.format) == [.raw, .jpeg])
-        #expect(assets.first?.alternate?.format == .heif)
+        #expect(assets.map(\.primary.format) == [.raw, .heif, .jpeg])
     }
 
     /// Each copy is developed with the developer's own development (the app's
@@ -216,10 +214,10 @@ struct PhotoSaverTests {
         let saved = try await Self.saver(signer: FakeSigner(changesRawData: true), library: library).save(
             photo, settings: SaveSettings.rawPlusHEIFSigned)
         #expect(saved.signature == .unsigned(.signedFileFailedCheck))
-        let added = await library.added.first?.first
-        #expect(added?.primary.data == photo.data)
+        let added = await library.added.first
+        #expect(added?.first?.primary.data == photo.data)
         // The HEIF signed fine and is saved signed; the photo as a whole says it isn't signed.
-        #expect(added?.alternate?.data.suffix(26) == Data(HEIFBuilder.manifestBox([1, 2])))
+        #expect(added?.last?.primary.data.suffix(26) == Data(HEIFBuilder.manifestBox([1, 2])))
     }
 
     /// Issue #66: a signed file that fails the read-back (here one ImageIO couldn't open) is
@@ -355,16 +353,22 @@ struct PhotoSaverTests {
         #expect(plan.settings == MetadataSettings())
     }
 
-    @Test func assetsPairRAWWithHEIFFirstThenJPEG() {
+    @Test func withoutAPairingEveryFileIsItsOwnAsset() {
+        let files = [PhotoFormat.raw, .heif, .jpeg].map { PhotoFile(format: $0, data: Data([1])) }
+        #expect(PhotoLibraryAsset.assets(for: files) == files.map { PhotoLibraryAsset(primary: $0) })
+    }
+
+    @Test func assetsPairTheRAWWithTheChosenCopyOnly() {
         let raw = PhotoFile(format: .raw, data: Data([1]))
         #expect(!raw.isProcessedByDevice)
         let heif = PhotoFile(format: .heif, data: Data([2]))
         let jpeg = PhotoFile(format: .jpeg, data: Data([3]))
-        #expect(PhotoLibraryAsset.assets(for: [raw, jpeg]) == [PhotoLibraryAsset(primary: raw, alternate: jpeg)])
-        #expect(PhotoLibraryAsset.assets(for: [raw]) == [PhotoLibraryAsset(primary: raw)])
-        #expect(PhotoLibraryAsset.assets(for: [heif, jpeg]) == [PhotoLibraryAsset(primary: heif), PhotoLibraryAsset(primary: jpeg)])
+        #expect(PhotoLibraryAsset.assets(for: [raw, jpeg], pairing: .jpeg) == [PhotoLibraryAsset(primary: raw, alternate: jpeg)])
+        #expect(PhotoLibraryAsset.assets(for: [raw, jpeg], pairing: .heif) == [PhotoLibraryAsset(primary: raw), PhotoLibraryAsset(primary: jpeg)])
+        #expect(PhotoLibraryAsset.assets(for: [raw], pairing: .heif) == [PhotoLibraryAsset(primary: raw)])
+        #expect(PhotoLibraryAsset.assets(for: [heif, jpeg], pairing: .heif) == [PhotoLibraryAsset(primary: heif), PhotoLibraryAsset(primary: jpeg)])
         #expect(
-            PhotoLibraryAsset.assets(for: [raw, heif, jpeg])
+            PhotoLibraryAsset.assets(for: [raw, heif, jpeg], pairing: .heif)
                 == [PhotoLibraryAsset(primary: raw, alternate: heif), PhotoLibraryAsset(primary: jpeg)])
     }
 }

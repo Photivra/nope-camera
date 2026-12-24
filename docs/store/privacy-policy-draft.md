@@ -1,6 +1,6 @@
 # Photivra Nope Camera privacy policy
 
-Effective date: 2026-11-23. Last updated: 2026-12-24. App version: 1.1.0.
+Effective date: 2026-11-23. Last updated: 2026-12-24. App version: 1.2.0.
 
 This policy covers the Photivra Nope Camera app for iPhone and iPad, and its Apple Watch app, published by
 Shackelford Creative, LLC. It doesn't cover photivra.com or other Photivra products, which have their own policies.
@@ -70,9 +70,11 @@ connection.
   data, they are included in your device backups. A preset or scene name you type goes through the
   keyboard you use, as any typing does.
 - **Your picture styles.** The .cube files you import in Picture Styles are read only when you
-  pick them in the Files app, checked, and kept in the app's own storage with their names and
-  switches. The app doesn't sync or send them; like other app data, they are included in your
-  device backups. A backup you export is saved where you choose.
+  pick them in the app or open them in it from another app, checked, and kept in the app's own
+  storage with their names and switches. The app doesn't sync or send them; like other app data,
+  they are included in your device backups. A backup you export is saved where you choose.
+- **Temporary files.** Sharing a photo from the app, and exporting a backup of your picture
+  styles, use a temporary file. The app deletes it when that ends, or the next time the app opens.
 - **Your viewfinder tables.** The .cube files you import in Viewfinder Look are read only when you
   pick them, checked, and kept in the app's own storage with their names. They change only what the
   camera shows; they are never written into a video. The app doesn't sync or send them; like other
@@ -156,7 +158,7 @@ the app (Settings, then Honesty) explains each of these and names the setting wh
 - **Location.** With Location on, iOS works out where you are, and it may exchange data with
   Apple to do that. The app receives only the location iOS reports and never sends it anywhere.
 - **Live Activities.** iOS may also show the app's Live Activity on a paired Apple Watch, in
-  CarPlay or on a Mac. It shows the same counts.
+  CarPlay or on a Mac. It shows only counts and status, never a photo or its details.
 - **App use.** iOS keeps its own record of when you use any app, for Screen Time and
   suggestions.
 

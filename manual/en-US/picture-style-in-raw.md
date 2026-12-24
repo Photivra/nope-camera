@@ -8,7 +8,7 @@ index: Picture Style in RAW Files = settings.pictureStyles.storeInRAW; RAW edito
 settings: settings.pictureStyles.storeInRAW
 since: 1.2.0
 claims: C9
-related: picture-styles, picture-style-copies, open-raw-files, whats-in-this-photo
+related: style-missing-in-editor, picture-styles, picture-style-copies, open-raw-files, whats-in-this-photo
 tests: DNGLookSettingsTests, DNGLookLayoutTests, DNGLookSaveTests, PictureStyleStoreTests
 ---
 
@@ -18,10 +18,10 @@ tests: DNGLookSettingsTests, DNGLookLayoutTests, DNGLookSaveTests, PictureStyleS
 ## In a RAW editor {#editors}
 
 - RAW editors that read Adobe settings apply the style when they open the file.
-- An editor develops the RAW its own way, so its picture can differ from the app's HEIF or JPEG
-  copy.
+- An editor develops the RAW its own way, so its picture can differ from the copy.
 - The style is named "Picture Style" there, unless
   [Picture Style Name](settings:settings.details.pictureStyleName) is on.
+- No style there? See [what to check](topic:style-missing-in-editor).
 
 ## In Photos {#photos}
 

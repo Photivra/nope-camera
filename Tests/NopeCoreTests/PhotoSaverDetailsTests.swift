@@ -133,6 +133,7 @@ struct PhotoSaverDetailsValuesTests {
         options.colorSpace = .sRGB
         options.heifQuality = .medium
         settings.fileOptions = options
+        settings.rawPairing = .heif
         let photo = PhotoSaverTests.rawPhoto()
         let saved = try await PhotoSaverDetailsTests.saver(thumbnailer: nil).save(photo, settings: settings)
         let details = try #require(saved.details)
@@ -142,5 +143,13 @@ struct PhotoSaverDetailsValuesTests {
         let heif = try #require(details.files.first { $0.format == .heif })
         #expect(heif.colorSpace == .sRGB && heif.quality == .medium)
         #expect(details.files.first { $0.format == .raw }?.colorSpace == nil)
+    }
+
+    /// With Paired with RAW at None, every file is its own photo, so the details name no pairing.
+    @Test func separatePhotosHaveNoPairing() async throws {
+        let saved = try await PhotoSaverDetailsTests.saver(thumbnailer: nil).save(
+            PhotoSaverTests.rawPhoto(), settings: .rawPlusHEIFSigned)
+        let details = try #require(saved.details)
+        #expect(details.inPhotos == nil)
     }
 }

@@ -1288,6 +1288,7 @@ final class NopeAppUITests: XCTestCase {
         let list = settingsList(app)
         for towardEnd in [true, false] {
             var steps = 0
+            var unmovedDrags = 0
             var position = settingsListPosition(list)
             // The row's middle, where the tap lands, below the navigation bar too: a row can be
             // taller than the list at the largest text size, so the whole row isn't required. The
@@ -1302,7 +1303,14 @@ final class NopeAppUITests: XCTestCase {
                 point(towardEnd ? 0.7 : 0.4).press(forDuration: 0.05, thenDragTo: point(towardEnd ? 0.4 : 0.7))
                 steps += 1
                 let next = settingsListPosition(list)
-                if let next, next == position { break }
+                if let next, next == position {
+                    // One drag that reads as not moved isn't the list's end (``settingsElement(_:_:)``).
+                    unmovedDrags += 1
+                    XCTContext.runActivity(named: "Settings list read as not moved, \(unmovedDrags) in a row: \(next)") { _ in }
+                    if unmovedDrags == Self.unmovedDragsAtTheEnd { break }
+                } else {
+                    unmovedDrags = 0
+                }
                 position = next
             }
         }
@@ -2293,24 +2301,27 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(jpeg.isSelected)
     }
 
+    /// Paired with RAW is there with RAW and a copy, lists None and the copies that are on, and
+    /// starts at None.
     @MainActor
-    func testPairedWithRAWAppearsOnlyWithAllThreeFormats() throws {
+    func testPairedWithRAWAppearsWithRAWAndACopy() throws {
         let app = launch("denied")
         openSettings(app)
         open(app, row: "Formats")
         XCTAssertTrue(app.buttons["JPEG"].appears(timeout: 5))
-        // RAW and HEIF at first (the factory formats, from 1.2): JPEG makes three.
+        // RAW and HEIF at first (the factory formats, from 1.2).
         XCTAssertTrue(app.buttons["HEIF"].isSelected)
-        XCTAssertFalse(element(app, containing: "Paired with RAW").exists)
+        XCTAssertEqual(settingsElement(app, "settings.formats.pairedWithRAW").value as? String, "None")
+        XCTAssertTrue(element(app, containing: "each file is a separate photo").exists)
         app.buttons["JPEG"].tap()
-        XCTAssertTrue(element(app, containing: "Paired with RAW").appears(timeout: 5))
-        XCTAssertTrue(element(app, containing: "The other copy is saved as a separate photo").exists)
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         choose(app, "JPEG", inPickerLabeled: "Paired with RAW")
         let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Paired with RAW")).firstMatch
         XCTAssertTrue(picker.appears(timeout: 5))
         XCTAssertTrue(picker.label.hasSuffix("JPEG") || picker.value as? String == "JPEG", picker.label)
-        // Without RAW the choice doesn't apply.
+        // Without the paired copy nothing is paired; without RAW the choice doesn't apply.
+        app.buttons["JPEG"].tap()
+        XCTAssertEqual(settingsElement(app, "settings.formats.pairedWithRAW").value as? String, "None")
         app.buttons["RAW (DNG)"].tap()
         XCTAssertFalse(element(app, containing: "Paired with RAW").appears(timeout: 2))
     }

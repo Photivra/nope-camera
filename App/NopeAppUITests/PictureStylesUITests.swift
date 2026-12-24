@@ -287,6 +287,9 @@ extension NopeAppUITests {
         XCTAssertEqual(switchValue(toggle), "0", "Picture Style in RAW Files is off by default")
         flipSwitch(toggle)
         XCTAssertEqual(switchValue(toggle), "1")
+        // Under the switch, with Picture Style Name off: the general name a RAW editor shows.
+        app.swipeUp()
+        XCTAssertTrue(element(app, containing: "RAW editors list the style as").appears(timeout: 5))
         closeSettingsToCamera(app)
         swipePictureSideways(app, dx: -160)
         XCTAssertTrue(dawn.appears(timeout: 5), "the swipe chooses Dawn with only the RAW")

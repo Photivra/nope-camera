@@ -9,11 +9,10 @@ import Testing
 struct SaveSettingsOptionTests {
     @Test func defaultsAreTheEarlierBehavior() {
         let settings = SaveSettings.rawPlusHEIFSigned
-        #expect(settings.rawPairing == .heif)
+        #expect(settings.rawPairing == .separate)
         #expect(!settings.mirrorsFrontCamera)
         #expect(settings.fileOptions == DevelopedFileOptions())
         #expect(settings.fileOptions.isDefault)
-        #expect(!settings.offersRAWPairingChoice)
     }
 
     /// Settings saved before these options existed still decode, with every option at its default.
@@ -21,14 +20,25 @@ struct SaveSettingsOptionTests {
         let old = #"{"formats":["raw","heif","jpeg"],"metadata":{"removesAllOptionalDetails":true,"enabledItems":[],"signsPhotos":true,"ownerName":"","copyrightNotice":""},"developedLook":"flat"}"#
         let settings = try JSONDecoder().decode(SaveSettings.self, from: Data(old.utf8))
         #expect(settings.formats == [.raw, .heif, .jpeg])
-        #expect(settings.rawPairing == .heif)
+        #expect(settings.rawPairing == .separate)
         #expect(!settings.mirrorsFrontCamera)
         #expect(settings.fileOptions.isDefault)
     }
 
+    /// Settings and presets saved by 1.1.0 with Paired with RAW set to JPEG still decode, and start
+    /// with every file as its own photo: 1.1.0's choice said only which copy was paired.
+    @Test func a110PairingChoicePairsNothing() throws {
+        let old = #"{"formats":["raw","heif","jpeg"],"metadata":{"removesAllOptionalDetails":true,"enabledItems":[],"signsPhotos":true,"ownerName":"","copyrightNotice":""},"storedRAWPairing":"jpeg"}"#
+        var settings = try JSONDecoder().decode(SaveSettings.self, from: Data(old.utf8))
+        #expect(settings.formats == [.raw, .heif, .jpeg])
+        #expect(settings.rawPairing == .separate)
+        settings.rawPairing = .heif
+        #expect(settings.rawPairing == .heif)
+    }
+
     @Test func changedOptionsRoundTripAndDefaultsCompareEqual() throws {
         var settings = SaveSettings.rawPlusHEIFSigned
-        settings.rawPairing = .jpeg
+        settings.rawPairing = .heif
         settings.mirrorsFrontCamera = true
         var options = DevelopedFileOptions()
         options.heifBitDepth = .eight
@@ -38,13 +48,13 @@ struct SaveSettingsOptionTests {
         settings.fileOptions = options
         let decoded = try JSONDecoder().decode(SaveSettings.self, from: JSONEncoder().encode(settings))
         #expect(decoded == settings)
-        #expect(decoded.rawPairing == .jpeg)
+        #expect(decoded.rawPairing == .heif)
         #expect(decoded.mirrorsFrontCamera)
         #expect(decoded.fileOptions == options)
         #expect(!decoded.fileOptions.isDefault)
 
         // Setting each option back to its default gives settings equal to the first launch.
-        settings.rawPairing = .heif
+        settings.rawPairing = .separate
         settings.mirrorsFrontCamera = false
         settings.fileOptions = DevelopedFileOptions()
         #expect(settings == SaveSettings.rawPlusHEIFSigned)
@@ -76,12 +86,31 @@ struct SaveSettingsOptionTests {
         #expect(OutputSize.allCases.map(\.scale) == [1, 0.5, 0.25])
     }
 
-    @Test func thePairingChoiceAppliesOnlyWithAllThreeFormats() {
+    @Test func thePairingChoicesFollowTheFormats() {
+        var settings = SaveSettings()
+        #expect(settings.formats == [.raw])
+        #expect(settings.rawPairingChoices == [.separate] && !settings.offersRAWPairingChoice)
+        settings.setFormat(.jpeg, isSelected: true)
+        #expect(settings.rawPairingChoices == [.separate, .jpeg] && settings.offersRAWPairingChoice)
+        settings.setFormat(.heif, isSelected: true)
+        #expect(settings.rawPairingChoices == [.separate, .heif, .jpeg])
+        settings.setFormat(.raw, isSelected: false)
+        #expect(settings.rawPairingChoices == [.separate] && !settings.offersRAWPairingChoice)
+    }
+
+    /// Turning off the paired copy, or RAW, pairs nothing, never another copy; the choice is back
+    /// when the format is.
+    @Test func aPairedFormatThatIsTurnedOffPairsNothing() {
         var settings = SaveSettings.rawPlusHEIFSigned
         settings.setFormat(.jpeg, isSelected: true)
-        #expect(settings.offersRAWPairingChoice)
-        settings.setFormat(.raw, isSelected: false)
-        #expect(!settings.offersRAWPairingChoice)
+        settings.rawPairing = .jpeg
+        for format in [PhotoFormat.jpeg, .raw] {
+            settings.setFormat(format, isSelected: false)
+            #expect(settings.rawPairing == .separate, "\(format)")
+            settings.setFormat(format, isSelected: true)
+            #expect(settings.rawPairing == .jpeg, "\(format)")
+        }
+        #expect(RAWPairing.separate.format == nil)
         #expect(RAWPairing.heif.format == .heif)
         #expect(RAWPairing.jpeg.format == .jpeg)
     }
@@ -104,14 +133,13 @@ struct NopeSettingsOptionTests {
     @Test func optionsAreSavedAndReloaded() {
         let scratch = ScratchDefaults()
         let settings = NopeSettings(defaults: scratch.defaults)
-        #expect(settings.rawPairing == .heif)
+        #expect(settings.rawPairing == .separate)
         #expect(!settings.mirrorsFrontCamera)
         #expect(settings.fileOptions.isDefault)
         #expect(!settings.offersRAWPairingChoice(deviceSupportsBayerRAW: true))
-        settings.setFormat(.heif, isSelected: true)
-        #expect(!settings.offersRAWPairingChoice(deviceSupportsBayerRAW: true))
         settings.setFormat(.jpeg, isSelected: true)
         #expect(settings.offersRAWPairingChoice(deviceSupportsBayerRAW: true))
+        #expect(settings.rawPairingChoices == [.separate, .jpeg])
         #expect(!settings.offersRAWPairingChoice(deviceSupportsBayerRAW: false))
         settings.setRAWPairing(.jpeg)
         settings.setMirrorsFrontCamera(true)
@@ -131,8 +159,8 @@ struct RAWPairingAssetTests {
         PhotoFile(format: format, data: Data(format.rawValue.utf8))
     }
 
-    /// Every format combination, with each pairing: a RAW is paired with the chosen copy when
-    /// both exist, otherwise with the one there is; every other file is its own asset.
+    /// Every format combination, with each pairing: a RAW is paired with the chosen copy when both
+    /// exist; every other file is its own asset.
     @Test(arguments: RAWPairing.allCases)
     func everyFormatCombination(pairing: RAWPairing) {
         let combinations: [[PhotoFormat]] = [
@@ -147,7 +175,7 @@ struct RAWPairingAssetTests {
                 continue
             }
             let processed = formats.filter { $0 != .raw }
-            let partner: PhotoFormat? = processed.contains(pairing.format) ? pairing.format : processed.first
+            let partner = processed.first { $0 == pairing.format }
             #expect(assets.first?.primary.format == .raw, "\(description)")
             #expect(assets.first?.alternate?.format == partner, "\(description)")
             #expect(assets.dropFirst().map(\.primary.format) == processed.filter { $0 != partner }, "\(description)")
@@ -155,9 +183,11 @@ struct RAWPairingAssetTests {
         }
     }
 
-    @Test func theDefaultPairingIsHEIF() {
+    /// By default nothing is paired, so Photos gets every file as its own photo.
+    @Test func theDefaultPairsNothing() {
         let assets = PhotoLibraryAsset.assets(for: [.raw, .heif, .jpeg].map(Self.file))
-        #expect(assets.first?.alternate?.format == .heif)
+        #expect(assets.map(\.primary.format) == [.raw, .heif, .jpeg])
+        #expect(assets.allSatisfy { $0.alternate == nil })
     }
 }
 
@@ -199,10 +229,8 @@ struct PhotoSaverOptionTests {
         let saved = try await PhotoSaverTests.saver(library: library).save(PhotoSaverTests.rawPhoto(), settings: settings)
         #expect(saved.formats == [.raw, .heif, .jpeg])
         let assets = await library.added.first ?? []
-        #expect(assets.count == 2)
-        #expect(assets.first?.primary.format == .raw)
+        #expect(assets.map(\.primary.format) == [.raw] + [.heif, .jpeg].filter { $0 != pairing.format })
         #expect(assets.first?.alternate?.format == pairing.format)
-        #expect(assets.last?.primary.format == (pairing == .heif ? .jpeg : .heif))
     }
 
     @Test func theFileOptionsArePassedToTheDeveloper() async throws {

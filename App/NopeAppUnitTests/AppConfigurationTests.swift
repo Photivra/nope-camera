@@ -353,6 +353,14 @@ struct AppConfigurationTests {
         #expect(curve.red == curve.red.sorted())
     }
 
+    /// Every file starts as its own photo: no copy is paired with the RAW until the person chooses
+    /// one (the maintainer's decision of 2026-12-24).
+    @Test func everyFileStartsAsItsOwnPhoto() {
+        let save = FactorySettingsConfig.values.save
+        #expect(save.rawPairing == .separate)
+        #expect(save.rawPairingChoices == [.separate, .heif])
+    }
+
     /// No style is chosen, no copy gets the tone curve under a style, no unmodified copy is added
     /// no RAW file holds a style and no file names one until the person turns each on (decisions PS4,
     /// PS8, PS23 and PS24, and the maintainer's decision of 2026-12-23).

@@ -264,28 +264,26 @@ public struct PhotoLibraryAsset: Equatable, Sendable {
 
     /// Groups a photo's files into Photos assets.
     ///
-    /// A RAW and one processed file (HEIF if there is one, otherwise JPEG) become one asset with
-    /// the DNG as its main resource and the processed file as its alternate, as Apple documents
-    /// for RAW plus processed captures ("Capturing Photos in RAW and Apple ProRAW Formats", "Save
-    /// the photos to the photos library":
-    /// https://developer.apple.com/documentation/avfoundation/capturing-photos-in-raw-and-apple-proraw-formats).
-    /// Any other file is its own asset. When both a HEIF and a JPEG are saved, `pairing` says
-    /// which one is paired with the RAW (issue #50); the other is its own asset.
+    /// Every file is its own asset, in the files' order, unless `pairing` names a processed file
+    /// that is there together with a RAW (issue #50): those two become one asset, with the DNG as
+    /// ``primary`` and the processed file as ``alternate``, and come first. ``primary`` and ``alternate`` say which files belong together, not which one
+    /// a library shows: `NopeCapture`'s `PhotoKitLibrary` gives Photos the processed file as the
+    /// asset's photo and the DNG as its alternate.
     ///
     /// - Parameters:
     ///   - files: The photo's files.
-    ///   - pairing: The processed copy to pair with the RAW when there are two. Defaults to
-    ///     ``RAWPairing/heif``.
+    ///   - pairing: The processed copy to pair with the RAW. Defaults to
+    ///     ``RAWPairing/separate``, no pairing.
     ///   - name: The name every asset's files get, or `nil` for none.
     /// - Returns: The assets to create, in one change.
     public static func assets(
-        for files: [PhotoFile], pairing: RAWPairing = .heif, name: ExportFileName? = nil
+        for files: [PhotoFile], pairing: RAWPairing = .separate, name: ExportFileName? = nil
     ) -> [PhotoLibraryAsset] {
-        guard let raw = files.first(where: { $0.format == .raw }) else {
+        guard let raw = files.first(where: { $0.format == .raw }),
+            let partner = files.first(where: { $0.format == pairing.format })
+        else {
             return files.map { PhotoLibraryAsset(primary: $0, name: name) }
         }
-        let other: PhotoFormat = pairing == .heif ? .jpeg : .heif
-        let partner = files.first { $0.format == pairing.format } ?? files.first { $0.format == other }
         let others = files.filter { $0 != raw && $0 != partner }
         return [PhotoLibraryAsset(primary: raw, alternate: partner, name: name)]
             + others.map { PhotoLibraryAsset(primary: $0, name: name) }

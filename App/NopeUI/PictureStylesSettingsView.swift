@@ -299,6 +299,15 @@ struct PictureStylesSettingsView: View {
                     tableName: "Honesty", bundle: .module,
                     comment: "Explains the Picture Style in RAW Files switch. A style only you have is a .cube color look nobody else uses. Must not claim more than the English. Approved by the maintainer, 2026-12-23."))
             .settingsRow(.pictureStyleInRAW)
+        } footer: {
+            // Under the section's last row, Picture Style in RAW Files: why an editor doesn't show
+            // the name the person gave the style.
+            if settings.save.storesUnnamedPictureStyleInRAW {
+                Text(
+                    "RAW editors list the style as “Picture Style”. To show its own name there, turn on Picture Style Name in Details in Each Photo.",
+                    bundle: .module,
+                    comment: "Under the Picture Style in RAW Files switch while it is on and the Picture Style Name switch is off. “Picture Style” in quotation marks is the fixed English name a RAW editor shows: don't translate it. Picture Style Name is a switch on the Details in Each Photo page in Settings.")
+            }
         }
     }
 

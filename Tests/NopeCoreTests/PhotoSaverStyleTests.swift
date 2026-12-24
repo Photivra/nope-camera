@@ -84,7 +84,7 @@ struct PhotoSaverStyleTests {
         #expect(await developer.renderings.renderings == [expected, expected])
         #expect(await developer.base.developments.formats.isEmpty)
         #expect(saved.formats == [.raw, .heif, .jpeg])
-        #expect(await library.added.first?.count == 2)
+        #expect(await library.added.first?.count == 3)
         // The photo's details must not say "no tone curve" for a copy that got one (#353).
         let files = (await library.added.first ?? []).flatMap { [$0.primary] + ($0.alternate.map { [$0] } ?? []) }
         let styled = files.compactMap(\.pictureStyle)
@@ -106,7 +106,7 @@ struct PhotoSaverStyleTests {
         _ = try await Self.saver(developer: perCopy, library: withoutOptions, options: nil).save(
             PhotoSaverTests.rawPhoto(), settings: settings)
         #expect(await perCopy.renderings.renderings.isEmpty)
-        #expect(await withoutOptions.added.first?.count == 2)
+        #expect(await withoutOptions.added.first?.count == 3)
         let plain = FakeDeveloper()
         _ = try await Self.saver(developer: plain, library: FakeLibrary()).save(
             PhotoSaverTests.rawPhoto(), settings: settings)
@@ -120,12 +120,11 @@ struct PhotoSaverStyleTests {
             PhotoSaverTests.rawPhoto(), settings: Self.settings(style: try Self.style(), alsoSaveUnmodified: true))
         #expect(await developer.renderings.renderings.count == 2)
         #expect(await developer.base.developments.formats == [.heif, .jpeg])
-        // The photo's own files are one paired item and the JPEG; each unmodified copy is its own.
+        // The photo's own files first, then the unmodified copies; each file is its own item.
         let assets = await library.added
         #expect(assets.count == 1)
-        #expect(assets.first?.map(\.primary.format) == [.raw, .jpeg, .heif, .jpeg])
-        #expect(assets.first?.first?.alternate?.format == .heif)
-        #expect(assets.first?.dropFirst(2).allSatisfy { $0.alternate == nil } == true)
+        #expect(assets.first?.map(\.primary.format) == [.raw, .heif, .jpeg, .heif, .jpeg])
+        #expect(assets.first?.allSatisfy { $0.alternate == nil } == true)
         // The saved photo and its details describe the styled files only.
         #expect(saved.formats == [.raw, .heif, .jpeg])
     }

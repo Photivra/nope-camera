@@ -7,8 +7,8 @@ import Photos
 enum PhotoKitMapping {
     /// One resource to add to a new asset.
     struct Resource: Equatable {
-        /// The resource type: `.photo` for the asset's main file, `.alternatePhoto` for the
-        /// processed file paired with a RAW.
+        /// The resource type: `.photo` for the file Photos shows, `.alternatePhoto` for the RAW
+        /// paired with it.
         let type: PHAssetResourceType
         /// The file.
         let file: PhotoFile
@@ -85,7 +85,7 @@ enum PhotoKitMapping {
 
     /// The creation requests for one change, and the files staged for them.
     struct PreparedChange: Equatable {
-        /// One entry for each `PHAssetCreationRequest`: its resources, main file first.
+        /// One entry for each `PHAssetCreationRequest`: its resources, `.photo` first.
         let requests: [[PreparedResource]]
         /// Every staged file. The caller deletes each one after the change, whether or not it
         /// succeeded: Photos moves the files of a change that succeeds, so deleting what is left
@@ -143,28 +143,30 @@ enum PhotoKitMapping {
         }
     }
 
-    /// The resources of one asset: the main file as `.photo`, and a paired processed file as
-    /// `.alternatePhoto`, as Apple's RAW capture article does ("Capturing Photos in RAW and
-    /// Apple ProRAW Formats", "Save the photos to the photos library").
+    /// The resources of one asset. A RAW pair is its HEIF or JPEG copy as `.photo` and the DNG as
+    /// `.alternatePhoto`, so the copy is the picture's primary form: the copy holds the person's
+    /// picture style and the app's development, and Photos applies neither to a DNG.
+    ///
+    /// Apple documents this order for a JPEG and a RAW imported from a camera ("the primary form
+    /// of the asset" and "the alternate photo":
+    /// https://developer.apple.com/documentation/photos/phassetresourcetype/alternatephoto). Its
+    /// RAW capture article shows the opposite order, for a copy the system made. The choice of
+    /// the original (`PHAssetCreationRequest.originalResourceChoice`) needs iOS 27, so it isn't
+    /// used.
     ///
     /// Each file is given the asset's name (`PhotoLibraryAsset.name`) with its own extension,
     /// so the two files of a pair share a base name, as a camera's files do.
     ///
     /// - Parameter asset: The asset.
-    /// - Returns: The resources, main file first.
+    /// - Returns: The resources, the file Photos shows first.
     static func resources(for asset: PhotoLibraryAsset) -> [Resource] {
-        var resources = [
+        func resource(_ type: PHAssetResourceType, _ file: PhotoFile) -> Resource {
             Resource(
-                type: .photo, file: asset.primary, typeIdentifier: typeIdentifier(for: asset.primary.format),
-                fileName: asset.name?.fileName(for: asset.primary.format))
-        ]
-        if let alternate = asset.alternate {
-            resources.append(
-                Resource(
-                    type: .alternatePhoto, file: alternate, typeIdentifier: typeIdentifier(for: alternate.format),
-                    fileName: asset.name?.fileName(for: alternate.format)))
+                type: type, file: file, typeIdentifier: typeIdentifier(for: file.format),
+                fileName: asset.name?.fileName(for: file.format))
         }
-        return resources
+        guard let copy = asset.alternate else { return [resource(.photo, asset.primary)] }
+        return [resource(.photo, copy), resource(.alternatePhoto, asset.primary)]
     }
 
     /// Prepares the creation requests for a change: every resource from memory, except each
@@ -224,7 +226,7 @@ enum PhotoKitMapping {
     /// `(file)` after a staged one.
     ///
     /// - Parameter change: The prepared change.
-    /// - Returns: For example `com.adobe.raw-image+public.heic(file), public.jpeg`.
+    /// - Returns: For example `public.heic+com.adobe.raw-image(file), public.jpeg`.
     static func shapeDescription(of change: PreparedChange) -> String {
         change.requests.map { request in
             request.map { resource in

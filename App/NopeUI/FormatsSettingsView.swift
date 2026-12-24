@@ -78,17 +78,17 @@ struct FormatsSettingsView: View {
         }
         .sheetTitle(Text("Formats", bundle: .module, comment: "Settings row and screen title: the file formats each photo is saved in."))
         .settingsChoicePage(
-            isPresented: $showsPairing, title: Self.pairingTitle, selection: pairing, choices: [RAWPairing.allCases],
+            isPresented: $showsPairing, title: Self.pairingTitle, selection: pairing, choices: [settings.rawPairingChoices],
             name: Self.name(of:), notes: [Self.pairingExplanation])
     }
 
-    /// Which copy Photos keeps with the RAW when RAW, HEIF and JPEG are all saved (issue #50): a
-    /// choice row that pushes its page (issue #220). A page, not a menu: an open menu is drawn by
-    /// the system outside the app's views, where Night Mode's red filter can't reach it, and the
-    /// menu picker failed the Night Mode color tests.
+    /// Which copy, if any, is saved as one photo with the RAW (issues #50 and #362): a choice row
+    /// that pushes its page (issue #220). A page, not a menu: an open menu is drawn by the system
+    /// outside the app's views, where Night Mode's red filter can't reach it, and the menu picker
+    /// failed the Night Mode color tests.
     private var pairingPicker: some View {
         SettingsChoiceRow(
-            title: Self.pairingTitle, selection: pairing, choices: [RAWPairing.allCases], details: [Self.pairingExplanation],
+            title: Self.pairingTitle, selection: pairing, choices: [settings.rawPairingChoices], details: [Self.pairingExplanation],
             page: .pushedByForm(isPresented: $showsPairing), name: Self.name(of:)
         )
         .settingsRow(.pairedWithRAW)
@@ -102,22 +102,28 @@ struct FormatsSettingsView: View {
     /// "Paired with RAW".
     static let pairingTitle = LocalizedStringResource(
         "Paired with RAW", bundle: SettingsText.bundle,
-        comment: "Picker: which processed copy (HEIF or JPEG) Photos keeps together with the RAW. RAW is a file format name.")
+        comment: "Picker: which processed copy (HEIF or JPEG), if any, is saved together with the RAW as one photo. RAW is a file format name.")
 
-    /// Why there are two items in Photos when RAW, HEIF and JPEG are all saved.
+    /// What each choice puts in Photos.
     static var pairingExplanation: Text {
         Text(
-            "Photos keeps one copy with the RAW as a single photo. The other copy is saved as a separate photo.",
+            "None: each file is a separate photo. HEIF or JPEG: that copy and the RAW are one photo, and Photos shows the copy.",
             bundle: .module,
-            comment: "Explains why there are two items in Photos when RAW, HEIF and JPEG are all saved. Photos is the system photo library app. RAW is a file format name.")
+            comment: "Explains the choices of Paired with RAW: None, HEIF or JPEG. A copy is the HEIF or JPEG developed from the RAW. Photos is the system photo library app. RAW is a file format name.")
     }
 
-    /// A pairing's name: "HEIF" or "JPEG", the same in every language.
+    /// A pairing's name: "None", or the paired copy's format, the same in every language.
     ///
     /// - Parameter pairing: The pairing.
-    /// - Returns: The format's name.
+    /// - Returns: The name.
     static func name(of pairing: RAWPairing) -> Text {
-        Text(verbatim: name(of: pairing.format))
+        guard let format = pairing.format else {
+            return Text(
+                LocalizedStringResource(
+                    "Paired with RAW: none", defaultValue: "None", bundle: SettingsText.bundle,
+                    comment: "A choice of Paired with RAW: no copy is saved together with the RAW, so each file is a separate photo."))
+        }
+        return Text(verbatim: name(of: format))
     }
 
     /// One format's row: its name, a checkmark when selected, and why it's unavailable.

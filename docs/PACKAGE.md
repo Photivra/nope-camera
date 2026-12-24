@@ -132,7 +132,7 @@ most private save settings, `SaveSettings()`, whatever the factory snapshot hold
 | Sign each photo (`signsPhotos`) | Off |
 | Owner name and copyright notice | Empty |
 | Standard file tags (`metadata.writesStandardFileTags`) | On |
-| RAW pairing in Photos (`save.rawPairing`) | HEIF |
+| RAW pairing in Photos (`save.rawPairing`) | `separate`: each file is its own photo |
 | Mirror front camera photos (`save.mirrorsFrontCamera`) | Off |
 | HEIF quality, JPEG quality | The system's default, maximum |
 | HEIF bit depth, color space, copy size | 10 bits, Display P3, full size |

@@ -27,10 +27,13 @@ public struct SaveSettings: Equatable, Codable, Sendable {
         metadata = MetadataSettings()
     }
 
-    /// Which processed copy is paired with the RAW in Photos when RAW, HEIF and JPEG are all
-    /// saved. Stored as an optional so settings saved before it existed still decode; read
-    /// ``rawPairing``.
-    private var storedRAWPairing: RAWPairing?
+    /// Which processed copy the person pairs with the RAW in Photos. Stored as an optional so
+    /// settings saved before it existed still decode, as no pairing; read ``rawPairing``.
+    ///
+    /// Not 1.1.0's `storedRAWPairing`: that one said only which of two copies was paired, never
+    /// whether to pair, so it is no longer read, and everyone starts with separate photos (the
+    /// maintainer's decision of 2026-12-24).
+    private var storedPairedWithRAW: RAWPairing?
 
     /// Whether front camera photos are saved mirrored. Stored as an optional so settings saved
     /// before it existed still decode; read ``mirrorsFrontCamera``.
@@ -95,7 +98,7 @@ public struct SaveSettings: Equatable, Codable, Sendable {
         /// ``metadata``.
         case metadata
         /// ``rawPairing``'s stored value.
-        case storedRAWPairing
+        case storedPairedWithRAW
         /// ``mirrorsFrontCamera``'s stored value.
         case storedMirrorsFrontCamera
         /// ``fileOptions``' stored value.
@@ -114,17 +117,30 @@ public struct SaveSettings: Equatable, Codable, Sendable {
         case storedShowsPictureStyleSwipeHint
     }
 
-    /// Which processed copy Photos keeps with the RAW when RAW, HEIF and JPEG are all saved
-    /// (issue #50). ``RAWPairing/heif`` by default. Applies only while
-    /// ``offersRAWPairingChoice`` is `true`; otherwise the one processed copy is paired.
+    /// Which processed copy is saved as one photo with the RAW (issues #50 and #362).
+    /// ``RAWPairing/separate`` by default: every file is its own photo. It reads as `separate`
+    /// too while the chosen copy, or RAW, isn't selected; the choice comes back with the format.
     public var rawPairing: RAWPairing {
-        get { storedRAWPairing ?? .heif }
-        set { storedRAWPairing = newValue == .heif ? nil : newValue }
+        get {
+            guard let storedPairedWithRAW, rawPairingChoices.contains(storedPairedWithRAW) else { return .separate }
+            return storedPairedWithRAW
+        }
+        set { storedPairedWithRAW = newValue == .separate ? nil : newValue }
     }
 
-    /// Whether a choice of ``rawPairing`` applies: RAW, HEIF and JPEG are all selected.
+    /// The choices of ``rawPairing`` with the selected formats, in the order an interface lists
+    /// them: `separate`, then each selected copy, when RAW is selected.
+    public var rawPairingChoices: [RAWPairing] {
+        RAWPairing.allCases.filter { pairing in
+            guard let format = pairing.format else { return true }
+            return formats.isSuperset(of: [.raw, format])
+        }
+    }
+
+    /// Whether there is a choice of ``rawPairing``: RAW and at least one of HEIF and JPEG are
+    /// selected.
     public var offersRAWPairingChoice: Bool {
-        formats.isSuperset(of: [.raw, .heif, .jpeg])
+        rawPairingChoices.count > 1
     }
 
     /// Whether photos from the front camera are saved mirrored, as the viewfinder shows them
@@ -166,6 +182,13 @@ public struct SaveSettings: Equatable, Codable, Sendable {
     public var storesPictureStyleInRAW: Bool {
         get { storedStoresPictureStyleInRAW ?? false }
         set { storedStoresPictureStyleInRAW = newValue ? true : nil }
+    }
+
+    /// Whether RAW files hold the style under the app's general name (``DNGLookOptions/genericName``)
+    /// rather than its own: ``storesPictureStyleInRAW`` is on and
+    /// ``MetadataSettings/namesPictureStyle`` is off. An interface says so beside the switch.
+    public var storesUnnamedPictureStyleInRAW: Bool {
+        storesPictureStyleInRAW && !metadata.namesPictureStyle
     }
 
     /// Whether the camera shows the active picture style's name beside the photo format (Show

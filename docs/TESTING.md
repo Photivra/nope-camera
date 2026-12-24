@@ -679,7 +679,7 @@ Xcode's console (an assumption from developer reports, not from Apple's document
 **Tests.** `PhotoKitRequestShapeTests` (`NopeCaptureTests`) checks every format combination
 (RAW, HEIF, JPEG alone and in every combination, which is also every lens's processed fallback),
 with each pairing: every request has one `.photo` first, from memory, and at most one
-`.alternatePhoto`, from a file, only with a DNG as the main file; every file is saved exactly
+`.alternatePhoto`, from a file, only a DNG beside its HEIF or JPEG; every file is saved exactly
 once; only the alternate is staged; and when staging fails, each file is its own request.
 Burst, bracket, interval, Astro and comparison frames go through the same `PhotoSaver` call, so
 the same shapes. `ResourceStagingTests` checks the file names, contents and deletion. Checked by
@@ -688,6 +688,28 @@ of six cases (first launch signed, every item on unsigned, ultra wide, telephoto
 mirrored, a burst and an Astro frame): all 7 format combinations with both pairings saved, the
 library held the DNG as `.photo` with the chosen copy as `.alternatePhoto` and the other copy
 on its own, and no file was left in the temporary directory.
+
+Since 1.2.0 every file is its own asset, from memory, unless a copy is chosen in Paired with RAW.
+Then the pair is the other way round, so that Photos shows the copy with its picture style: the
+chosen copy is the `.photo` (from memory) and the DNG the `.alternatePhoto` (from a file).
+
+Checked with real saves on 2026-12-23, in an iOS 27.2 Simulator (iPhone 18 Pro) and an iOS 26.5
+Simulator (iPhone 17 Pro), with the real `PhotoKitLibrary` and add-only access, called from
+throwaway code in the app. Each case was saved with two sets of files: the matrix's signed first
+launch files, and a set made for this check, a 2048 × 1536 Bayer DNG in color with a gray HEIF and
+JPEG, each with its format's name in the picture, because the matrix's pictures are one flat color.
+On both systems and with both sets:
+
+| Paired with RAW | Files | Assets |
+|---|---|---|
+| None | DNG, HEIF, JPEG | three, one file each |
+| HEIF or JPEG | DNG and that copy | one: the copy as `.photo`, the DNG as `.alternatePhoto` |
+| HEIF or JPEG | DNG, HEIF, JPEG | two: that pair, and the other copy on its own |
+
+The staging folder (`NopeStaging`) was empty after every save. In Photos, the grid showed the copy
+for every pair, and so did the opened photo (one HEIF pair and one JPEG pair opened on each
+system), with the badge "JPEG + RAW". The DNG saved on its own showed in color, so Photos can draw
+that DNG and still shows the copy of a pair. Not checked: a device, and a DNG from a camera.
 
 ### Developed looks
 
@@ -910,6 +932,18 @@ The failures, by cause. Each passes on iOS 27.2.
   once on the Assistant Access page's sentence "While access is on, assistants can see the names of your presets…";
   a later round didn't repeat it, so the test passed. Screenshots show the whole sentence at the
   default and at the largest text size.
+- **"Send Feedback" on iOS 26.5, one test** (`testRateOrReviewIsALinkLastOnAbout`, iPhone 17 Pro):
+  the audit reported "Text clipped" for it in the 1.2.0 run of 2026-12-24, and the test's recording
+  shows it whole on one line. On iPhone before iOS 27 the test now measures that text instead (the
+  maintainer's decision of 2026-12-24); the rest of its audit is unchanged. Test only.
+- **A short hint on iOS 26.5, two unit tests** (`NoticeHintLayoutTests`): `ImageRenderer` leaves out
+  a view with `accessibilityFocused(_:)` there, so the hint's symbol and words were missing from the
+  test's drawing, though the app shows them. The tests now draw the hint in a window. Test only.
+- **A row at the end of Settings, one test** (`testBuiltFromCommitAtTheLargestTextSize`, iPad): in
+  on-demand run 51490850038 (139fd3b1) the search for About and Licenses turned back after 12 drags,
+  because the list's position read the same after one drag; the runs that passed needed 15 and 16.
+  The search now turns back only after two such drags in a row, as the search for a setting has done
+  since run 51140403445. Test only.
 - **The Lock Screen notice at the largest text size, one test** (issue #300,
   `testLockScreenCopyNoticeAtTheLargestTextSize`): the test turned the phone and looked for the
   Settings list at once. On iOS 26.5 the window still read 544 by 793 points right after the turn,
@@ -1069,6 +1103,14 @@ chose to skip it on 2026-12-15. The UI tests' accessibility audits (`performAcce
 and VoiceOver label tests run as usual. The What's New line that rested on a VoiceOver check
 ("Messages: ...", `docs/RELEASING.md`) is taken out. This is an exception for 1.1.0 only,
 recorded in AGENTS.md; the release audit is unchanged for later releases.
+
+#### The accessibility release pass of 1.2.0 (the maintainer's decision, 2026-12-23)
+
+1.2.0 is released without the manual accessibility pass of issue #320 that AGENTS.md
+("Accessibility", "Testing is part of full coverage") makes part of the release audit. The
+maintainer waived it for 1.2.0 on 2026-12-23, and the issue moved to 1.3.0. The UI tests'
+accessibility audits (`performAccessibilityAudit()`) and VoiceOver label tests run as usual. This is
+an exception for 1.2.0 only; the release audit is unchanged for later releases.
 
 ### The iOS 27 APIs and their iOS 26 fallbacks (issue #287)
 
@@ -3368,8 +3410,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Fast Shutter | manual controls on, "not used now" line | largest | left to right | light | iPhone | all | `NopeAppUITests/testFastShutterNoteLargestTextAndRightToLeft` |
 | Settings › Fast Shutter | manual controls on, scrolled to the end | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFastShutterNoteLargestTextAndRightToLeft` |
 | Settings › Fast Shutter | manual controls on, scrolled to the end | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testFastShutterNoteLargestTextAndRightToLeft` |
-| Settings › Formats | all three formats, Paired with RAW shown | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testPairedWithRAWAppearsOnlyWithAllThreeFormats` |
-| Settings › Formats | all three formats, Paired with RAW shown | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testPairedWithRAWAppearsOnlyWithAllThreeFormats` |
+| Settings › Formats | all three formats, Paired with RAW shown | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testPairedWithRAWAppearsWithRAWAndACopy` |
+| Settings › Formats | all three formats, Paired with RAW shown | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testPairedWithRAWAppearsWithRAWAndACopy` |
 | Settings › Formats | all three formats, Paired with RAW shown | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testPairedWithRAWAtTheLargestTextSize` |
 | Settings › Formats | all three formats, Paired with RAW shown | largest | left to right | light | iPhone | all but contrast (after a scroll, when the picker was below the fold) | `NopeAppUITests/testPairedWithRAWAtTheLargestTextSize` |
 | Settings › Formats | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
@@ -3389,7 +3431,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Formats | default | largest | left to right | light | iPhone | contrast only | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
 | Settings › Formats | opened from Formats for Other Lenses on a lens without RAW | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testFormatSheetOpensSettings` |
 | Settings › Formats | opened from Formats for Other Lenses on a lens without RAW | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testFormatSheetOpensSettings` |
-| Settings › Formats › Paired with RAW | the choices, HEIF chosen | default | left to right | light | both | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPairedWithRAWRowAlignsAndOpensItsPage` |
+| Settings › Formats › Paired with RAW | the choices, None chosen | default | left to right | light | both | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPairedWithRAWRowAlignsAndOpensItsPage` |
 | Settings › HEIF and JPEG Copies | all three formats, sRGB chosen, scrolled to the end | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFileOptionsChangeAndRestore` |
 | Settings › HEIF and JPEG Copies | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testSettingsRedesignInNightMode` |
 | Settings › HEIF and JPEG Copies | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testSettingsRedesignInNightMode` |
@@ -5695,7 +5737,8 @@ and one on 27, the oldest and newest supported versions (issue #78):
 - saving (`PhotoKitLibrary`, `SystemCaptureHardware`, `CoreImageRAWRenderer`): the add-only
   prompt appears once and declining it shows the "isn't allowed to add photos" banner, whose
   Open Settings opens the app's page in the Settings app; a RAW
-  plus HEIF appears as one photo in Photos with the RAW as the original; RAW plus HEIF, RAW plus
+  plus HEIF appears as one photo in Photos, which shows the HEIF: two photos of one scene with
+  different picture styles look different there; RAW plus HEIF, RAW plus
   JPEG, and RAW plus HEIF plus JPEG with each "Paired with RAW" choice are saved on the wide, 0.5×
   and 5× lenses, in full auto and manual, and in the Lock Screen camera while locked (see "RAW
   pairs not saved (PhotoKit error 3300)"); after these photos the app's container holds no photo
@@ -6575,8 +6618,8 @@ iPad, with Silent Mode on and with it off:
 
 ### Headphones as a remote shutter on a device (issue #81)
 
-Pending verification; nothing here is claimed in the store listing until it is checked. The app
-handles hardware buttons only through `onCameraCaptureEvent` (AVKit), so anything the system
+Checked with AirPods Pro 3 on 2026-12-24 (results below); not checked with other AirPods or with
+wired EarPods, and nothing here is claimed in the store listing. The app handles hardware buttons only through `onCameraCaptureEvent` (AVKit), so anything the system
 delivers as a capture event works without app code. From Apple's sources:
 - AirPods with the H2 chip send stem clicks as primary capture events from iOS 26; apps that
   already use the capture event interaction get it with no change, and the system plays a default
@@ -6604,6 +6647,20 @@ Steps, on an iPhone with iOS 26 or later, with the app open on the camera screen
   iPhone unlocked; Siri says the photo was saved, and whether it was signed (signing is off by default) Record what happens while the iPhone is
   locked (Siri asks to unlock, as on the iPhone).
 - Record the device, AirPods model and firmware, iOS version and region with the results.
+
+Results on 2026-12-24: an iPhone with iOS 27.3.1, a pre-release build of 1.2.0, AirPods Pro 3 (the
+firmware and region were not recorded). In iOS the setting is Settings › the AirPods › Controls &
+Gestures › Camera Remote. While it was off, a press played music with the camera on the screen. With
+Press Once:
+
+| Case | Result |
+| --- | --- |
+| One press, Single | Passed: one photo. The tone was not confirmed |
+| 3 s timer | Passed: the timer starts, one photo |
+| 10 s timer, second press | Passed: the timer is canceled |
+| Interval series | Passed: a press starts it and a press stops it |
+| A press with Settings open | Passed: nothing is taken |
+| Press and Hold, Burst, the astro helper, a paused camera, Siri through AirPods, AirPods Pro 2, AirPods 4, wired EarPods | Not run |
 
 ### Flash, light and night mode on a device
 
@@ -6757,9 +6814,11 @@ fake (`CoreLocationProviderTests`); its Core Location calls, in
   a processed photo of that size that opens in Photos; record the lenses and sizes. On a lens
   with Bayer RAW, confirm the RAW is 12 MP whatever `maxPhotoDimensions` is (the reason the
   choice isn't offered there);
-- **Paired with RAW** (issue #50): with RAW, HEIF and JPEG selected, Photos shows two items: the
-  RAW paired with the chosen copy, and the other copy on its own; note how Photos labels the
-  paired item and which copy it shows and shares by default, for each choice;
+- **Paired with RAW** (issues #50 and #362), with RAW, HEIF and JPEG selected and a picture style in
+  use. None: Photos shows three items for a shot, in a burst and a bracket too; the HEIF and the
+  JPEG show the style and the RAW doesn't. HEIF or JPEG: two items, the chosen copy with the RAW,
+  shown with its style, and the other copy on its own; note how Photos labels the paired item and
+  what it shares by default. Repeat with the Lock Screen camera while the phone is locked;
 - **Mirror Front Camera** (issue #45): see `docs/PRIVACY.md`, "Device checks";
 - **Location** (issue #43): turning Location on shows the system prompt with the localized
   `NSLocationWhenInUseUsageDescription`; Allow turns the switch on and shows "Location On"; Don't

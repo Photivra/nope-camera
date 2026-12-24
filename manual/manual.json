@@ -180,6 +180,7 @@
         "photo-not-saved",
         "video-not-saved",
         "cube-file-not-imported",
+        "style-missing-in-editor",
         "not-signed",
         "camera-access",
         "warnings",

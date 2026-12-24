@@ -193,16 +193,16 @@ extension NopeAppUITests {
             scrolled = 0
         }
         XCTAssertTrue(scrollDetails(app, to: app.buttons["Open in Photos"]))
-        // Files: the RAW, the HEIF and how they were added to Photos. The simulated read-back
+        // Files: the RAW and the HEIF, each its own photo, so no In Photos row. The simulated read-back
         // reports no bit depth for a copy, so its color space and quality aren't listed here;
         // the unit tests cover them.
-        // Back to the group's first row, the RAW: the rows under it (the HEIF, then how they were
-        // added to Photos) are in view with it, and a row above the view isn't in the list.
+        // Back to the group's first row, the RAW: the HEIF under it is in view with it, and a row
+        // above the view isn't in the list.
         let raw = element(app, containing: "12-bit · lossless")
         scrollDetailsBack(app, to: raw)
         XCTAssertTrue(raw.exists)
         XCTAssertTrue(element(app, containing: "HEIF, ").exists)
-        XCTAssertTrue(element(app, containing: "One photo: the RAW with its HEIF").exists)
+        XCTAssertFalse(element(app, containing: "One photo: the RAW with its HEIF").exists)
         try audit(app, afterScrolling: true, checksDynamicType: false)
     }
 

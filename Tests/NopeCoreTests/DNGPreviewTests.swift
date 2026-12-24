@@ -402,15 +402,15 @@ struct Save {
         let developer = PreviewingDeveloper()
         let photo = Self.rawPhoto()
         let saved = try await Self.saver(developer: developer, library: library).save(photo, settings: Self.rawPlusHEIF)
-        let asset = try #require(await library.added.first?.first)
-        #expect(asset.primary.format == .raw && Self.hasPreview(asset.primary))
-        #expect(asset.alternate?.format == .heif && !Self.hasPreview(asset.alternate))
+        let files = await library.added.first?.map(\.primary) ?? []
+        #expect(files.map(\.format) == [.raw, .heif])
+        #expect(Self.hasPreview(files.first) && !Self.hasPreview(files.last))
         // The preview step got the camera's DNG and 1.1.0's size, and the RAW image data is
         // unchanged.
         #expect(developer.log.recorded.map(\.data) == [photo.data])
         #expect(developer.log.sizes == [TestConfiguration.previewJPEG])
         #expect(TestConfiguration.previewJPEG.longestSide == 1024 && TestConfiguration.previewJPEG.maximumByteCount == 300_000)
-        #expect(MetadataFileReader.read(asset.primary.data, format: .raw).rawImageData == photo.rawImageData)
+        #expect(MetadataFileReader.read(try #require(files.first).data, format: .raw).rawImageData == photo.rawImageData)
         let details = try #require(saved.details)
         #expect(details.rawFile?.preview == PhotoDetails.Preview(longestSide: 1024, byteCount: CleanFiles.previewJPEG().count))
         #expect(details.files.first { $0.format == .heif }?.preview == nil)

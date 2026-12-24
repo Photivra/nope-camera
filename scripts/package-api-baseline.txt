@@ -3835,6 +3835,7 @@ NopeCore	NopeSettings/photoSize(for:)	@MainActor func photoSize(for lens: Lens) 
 NopeCore	NopeSettings/photoSizes	@MainActor var photoSizes: [Lens.ID : PhotoDimensions] { get set }
 NopeCore	NopeSettings/pinch	@MainActor var pinch: PinchAction { get set }
 NopeCore	NopeSettings/rawPairing	@MainActor var rawPairing: RAWPairing { get }
+NopeCore	NopeSettings/rawPairingChoices	@MainActor var rawPairingChoices: [RAWPairing] { get }
 NopeCore	NopeSettings/reload()	@discardableResult @MainActor func reload() -> Bool
 NopeCore	NopeSettings/rememberedDrive	@MainActor var rememberedDrive: RememberedDrive { get }
 NopeCore	NopeSettings/save	@MainActor var save: SaveSettings { get set }
@@ -4415,7 +4416,7 @@ NopeCore	PhotoLibraryAsset	: Sendable
 NopeCore	PhotoLibraryAsset	: SendableMetatype
 NopeCore	PhotoLibraryAsset	struct PhotoLibraryAsset
 NopeCore	PhotoLibraryAsset/alternate	let alternate: PhotoFile?
-NopeCore	PhotoLibraryAsset/assets(for:pairing:name:)	static func assets(for files: [PhotoFile], pairing: RAWPairing = .heif, name: ExportFileName? = nil) -> [PhotoLibraryAsset]
+NopeCore	PhotoLibraryAsset/assets(for:pairing:name:)	static func assets(for files: [PhotoFile], pairing: RAWPairing = .separate, name: ExportFileName? = nil) -> [PhotoLibraryAsset]
 NopeCore	PhotoLibraryAsset/init(primary:alternate:name:)	init(primary: PhotoFile, alternate: PhotoFile? = nil, name: ExportFileName? = nil)
 NopeCore	PhotoLibraryAsset/name	let name: ExportFileName?
 NopeCore	PhotoLibraryAsset/primary	let primary: PhotoFile
@@ -4907,9 +4908,10 @@ NopeCore	RAWPairing	: RawRepresentable
 NopeCore	RAWPairing	: Sendable
 NopeCore	RAWPairing	: SendableMetatype
 NopeCore	RAWPairing	enum RAWPairing
-NopeCore	RAWPairing/format	var format: PhotoFormat { get }
+NopeCore	RAWPairing/format	var format: PhotoFormat? { get }
 NopeCore	RAWPairing/heif	case heif
 NopeCore	RAWPairing/jpeg	case jpeg
+NopeCore	RAWPairing/separate	case separate
 NopeCore	RAWSessionOptions	: Equatable
 NopeCore	RAWSessionOptions	: Sendable
 NopeCore	RAWSessionOptions	: SendableMetatype
@@ -5092,11 +5094,13 @@ NopeCore	SaveSettings/neutralFileNames	var neutralFileNames: Bool
 NopeCore	SaveSettings/offersRAWPairingChoice	var offersRAWPairingChoice: Bool { get }
 NopeCore	SaveSettings/pictureStyle	var pictureStyle: PictureStyle?
 NopeCore	SaveSettings/rawPairing	var rawPairing: RAWPairing { get set }
+NopeCore	SaveSettings/rawPairingChoices	var rawPairingChoices: [RAWPairing] { get }
 NopeCore	SaveSettings/setFormat(_:isSelected:)	@discardableResult mutating func setFormat(_ format: PhotoFormat, isSelected: Bool) -> Bool
 NopeCore	SaveSettings/showsPictureStyleName	var showsPictureStyleName: Bool { get set }
 NopeCore	SaveSettings/showsPictureStyleSwipeHint	var showsPictureStyleSwipeHint: Bool { get set }
 NopeCore	SaveSettings/showsSteadyHint	var showsSteadyHint: Bool
 NopeCore	SaveSettings/storesPictureStyleInRAW	var storesPictureStyleInRAW: Bool { get set }
+NopeCore	SaveSettings/storesUnnamedPictureStyleInRAW	var storesUnnamedPictureStyleInRAW: Bool { get }
 NopeCore	SaveSettings/toneCurveWithStyles	var toneCurveWithStyles: Bool { get set }
 NopeCore	SaveSettings/whenSharing	var whenSharing: WhenSharing
 NopeCore	SaveSignpostInterval	: Sendable

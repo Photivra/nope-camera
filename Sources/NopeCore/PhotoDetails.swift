@@ -309,7 +309,8 @@ public struct PhotoDetails: Equatable, Sendable {
     /// What the camera reported for this photo (shutter, ISO and lens), kept in memory with the
     /// details for the session, or `nil` for details made outside ``PhotoSaver``.
     public let capture: CaptureReport?
-    /// How a RAW and a copy were added to Photos as one asset, or `nil` when there was no pair.
+    /// How a RAW and a copy were added to Photos as one asset, or `nil` when every file was added
+    /// as its own.
     public let inPhotos: PhotosPairing?
     /// Whether the files were written with the Standard File Tags (``MetadataSettings/writesStandardFileTags``).
     public let writesStandardFileTags: Bool
@@ -542,13 +543,13 @@ extension PhotoDetails {
     ///   - distortionCorrection: The lens's distortion correction for a processed fallback, or
     ///     `nil`.
     ///   - options: The options the HEIF and JPEG copies were developed with.
-    ///   - pairing: Which copy the person pairs with the RAW in Photos.
+    ///   - pairing: Which copy the person pairs with the RAW in Photos, if any.
     ///   - capture: What the camera reported, or `nil`.
     /// - Returns: The details.
     static func build(
         files: [CheckedFile], plan: MetadataPlan, signature: SignatureStatus,
         timings: SaveTimings, rawClipping: RAWClippingResult? = nil, distortionCorrection: DistortionCorrection? = nil,
-        options: DevelopedFileOptions = DevelopedFileOptions(), pairing: RAWPairing = .heif,
+        options: DevelopedFileOptions = DevelopedFileOptions(), pairing: RAWPairing = .separate,
         capture: CaptureReport? = nil
     ) -> PhotoDetails {
         let inventories = files.map(\.readBack.file.inventory)

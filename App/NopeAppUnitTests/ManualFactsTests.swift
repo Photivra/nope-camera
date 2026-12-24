@@ -93,7 +93,7 @@ struct ManualFactsTests {
             FactWords.list(OutputColorSpace.allCases.map { CopiesSettingsView.name(of: $0) }, "or")
         },
         "copies.colorSpaceDefault": .compare { CopiesSettingsView.name(of: DevelopedFileOptions().colorSpace) },
-        "pairedWithRAW.default": .compare { FormatsSettingsView.name(of: FactWords.newSettings().rawPairing.format) },
+        "pairedWithRAW.default": .compare { try FactWords.english(FormatsSettingsView.name(of: FactWords.newSettings().rawPairing)) },
         "photoSize.default": .compare { FactWords.defaultPhotoSizeWords() },
         "copies.copySizeDefault": .compare { try FactWords.english(CopiesSettingsView.title(of: DevelopedFileOptions().size)) },
         "pinch.default": .compare { try FactWords.english(PinchText.name(FactWords.newSettings().pinch)) },

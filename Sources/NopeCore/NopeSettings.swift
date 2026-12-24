@@ -563,14 +563,20 @@ public final class NopeSettings {
         storeSave()
     }
 
-    /// Which processed copy is paired with the RAW in Photos when RAW, HEIF and JPEG are all
-    /// saved. ``RAWPairing/heif`` by default.
+    /// Which processed copy is saved as one photo with the RAW. ``RAWPairing/separate``, every
+    /// file its own photo, by default (``SaveSettings/rawPairing``).
     public var rawPairing: RAWPairing {
         save.rawPairing
     }
 
-    /// Whether the choice of ``rawPairing`` applies: RAW, HEIF and JPEG are all selected and
-    /// the device has Bayer RAW.
+    /// The choices of ``rawPairing`` with the selected formats
+    /// (``SaveSettings/rawPairingChoices``).
+    public var rawPairingChoices: [RAWPairing] {
+        save.rawPairingChoices
+    }
+
+    /// Whether the choice of ``rawPairing`` applies: RAW and a copy are selected and the device
+    /// has Bayer RAW.
     ///
     /// - Parameter deviceSupportsBayerRAW: Whether any camera on the device gives Bayer RAW.
     /// - Returns: `true` when an interface should offer the choice.
@@ -578,9 +584,9 @@ public final class NopeSettings {
         deviceSupportsBayerRAW && save.offersRAWPairingChoice
     }
 
-    /// Sets which processed copy is paired with the RAW, and saves the change.
+    /// Sets which processed copy is paired with the RAW, if any, and saves the change.
     ///
-    /// - Parameter pairing: The copy to pair.
+    /// - Parameter pairing: The copy to pair, or ``RAWPairing/separate``.
     public func setRAWPairing(_ pairing: RAWPairing) {
         save.rawPairing = pairing
         storeSave()
