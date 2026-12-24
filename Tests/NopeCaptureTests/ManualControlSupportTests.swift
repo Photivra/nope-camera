@@ -111,6 +111,31 @@ struct ManualControlSupportTests {
         #expect(gains.limited(toMaximum: 0) == WhiteBalanceGains(red: 1, green: 1, blue: 1))
     }
 
+    @Test func onlyTheCheckedGainsAreConvertedToAWhiteBalance() {
+        let gains = WhiteBalanceGains(red: 1, green: 2, blue: 4)
+        var converted: [WhiteBalanceGains] = []
+        let whiteBalance = gains.whiteBalance(maximum: 4) {
+            converted.append($0)
+            return WhiteBalance(temperature: 5000, tint: 10)
+        }
+        #expect(whiteBalance == WhiteBalance(temperature: 5000, tint: 10))
+        #expect(converted == [gains])
+    }
+
+    @Test(arguments: [
+        WhiteBalanceGains(red: 0, green: 2, blue: 2), WhiteBalanceGains(red: 2, green: 0.99, blue: 2),
+        WhiteBalanceGains(red: 2, green: 2, blue: 4.01), WhiteBalanceGains(red: .nan, green: 2, blue: 2),
+    ])
+    func gainsTheCameraRefusesAreNeverConverted(_ gains: WhiteBalanceGains) {
+        var conversions = 0
+        let whiteBalance = gains.whiteBalance(maximum: 4) { _ in
+            conversions += 1
+            return WhiteBalance(temperature: 5000, tint: 0)
+        }
+        #expect(whiteBalance == nil)
+        #expect(conversions == 0)
+    }
+
     @Test func throttleSendsFourReadingsASecond() {
         var throttle = ReadingThrottle()
         let step1 = throttle.decide(at: 10)

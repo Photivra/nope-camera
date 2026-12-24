@@ -150,6 +150,17 @@ struct VideoControlsTests {
         #expect(VideoText.formatLine(plan, secondsLeft: 0).hasPrefix("Apple Log · ProRes · 4K · 30 fps · Less"))
     }
 
+    /// VoiceOver hears that the room is running out when the line says "Less than 1 min left", and
+    /// not while the time left is longer or unknown.
+    @Test func theLastMinuteIsAnnounced() {
+        #expect(VideoText.isLastMinute(0))
+        #expect(VideoText.isLastMinute(59.9))
+        #expect(!VideoText.isLastMinute(60))
+        #expect(!VideoText.isLastMinute(.infinity))
+        #expect(!VideoText.isLastMinute(nil))
+        #expect(VideoText.lastMinuteAnnouncement == "Less than 1 minute of recording left.")
+    }
+
     /// A time-lapse is named first, with the rate its file plays at (V22).
     @Test func theLineStartsWithTheTimeLapse() throws {
         let english = Locale(identifier: "en_US")

@@ -298,7 +298,7 @@ Draft copy, in the state of 2026-11-19 (no manual pass done):
 >
 > **Siri and Shortcuts.** "Take a photo with nope." works after you turn on Assistant Access in Settings, under Privacy. The app then asks before each action; Only Before a Photo or Never asks less. VoiceOver, Voice Control, Switch Control, the volume buttons and Camera Control always work.
 >
-> **Sound and video.** The app has no audio or video content, so captions and audio descriptions don't apply. No information is given by sound alone.
+> **Sound and video.** The app has no audio or video content of its own and doesn't play the videos it records, which play in Photos. So captions and audio descriptions don't apply. No information is given by sound alone.
 >
 > ## Report a problem
 >

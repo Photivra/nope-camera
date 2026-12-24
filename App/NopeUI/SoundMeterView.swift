@@ -122,11 +122,44 @@ struct SoundMeterView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(SoundText.meterName)
         .accessibilityValue(Text(verbatim: SoundText.value(meter.loudness)))
-        .accessibilityAddTraits(.updatesFrequently)
+        .accessibilityAddTraits(Self.traits(isClipped: meter.isClipped))
+        // The tap's equal for Voice Control, Switch Control and a keyboard, which reach buttons:
+        // "Tap Clipped" answers to the word on the meter (AGENTS.md, "Voice Control, Switch
+        // Control and Full Keyboard Access").
+        .accessibilityInputLabels(meter.isClipped ? [SoundText.meterName, SoundText.clipped] : [SoundText.meterName])
+        .accessibilityAction { if meter.isClipped { clearClipping() } }
         .accessibilityActions {
             if meter.isClipped { Button(action: clearClipping) { SoundText.clearClipped } }
         }
         .accessibilityIdentifier("soundMeter")
+        // VoiceOver hears a clip once, when the mark appears: the mark stays for those who see it,
+        // and the meter's value says it only when asked (AGENTS.md, "VoiceOver": the viewfinder
+        // announces warnings). Low priority, so it never cuts off "Recording started."
+        .onChange(of: meter.isClipped) { _, isClipped in
+            guard let words = Self.announcement(isClipped: isClipped) else { return }
+            var announcement = AttributedString(words)
+            announcement.accessibilitySpeechAnnouncementPriority = .low
+            AccessibilityNotification.Announcement(announcement).post()
+        }
+    }
+
+    /// The meter's traits: its value changes often, and while it says "Clipped" it is a button,
+    /// whose press removes the mark, so Voice Control, Switch Control and Full Keyboard Access
+    /// reach what a tap does.
+    ///
+    /// - Parameter isClipped: Whether the meter shows the clip mark.
+    /// - Returns: The traits.
+    static func traits(isClipped: Bool) -> AccessibilityTraits {
+        isClipped ? [.updatesFrequently, .isButton] : .updatesFrequently
+    }
+
+    /// What VoiceOver says when the clip mark changes: the sound clipped, or nothing when the mark
+    /// is removed.
+    ///
+    /// - Parameter isClipped: Whether the meter shows the clip mark now.
+    /// - Returns: The announcement, or `nil` for none.
+    static func announcement(isClipped: Bool) -> String? {
+        isClipped ? SoundText.clippedAnnouncement : nil
     }
 
     /// One channel's bar.

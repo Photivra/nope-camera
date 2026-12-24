@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photivra Nope Camera design: Appearance and Light Meter</title>
+<style>
+
+:root{--bg:#f2f2f7;--card:#fff;--ink:#1c1c1e;--muted:#5f5f64;--rule:#d1d1d6;--pick:#0b6b60}
+@media (prefers-color-scheme: dark){:root{--bg:#000;--card:#1c1c1e;--ink:#f2f2f7;--muted:#a1a1a6;--rule:#3a3a3c;--pick:#5fe0d0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:28px;letter-spacing:-.02em;margin:0 0 8px}
+h2{font-size:22px;letter-spacing:-.01em;margin:48px 0 8px}
+h3{font-size:17px;margin:24px 0 4px}
+p{margin:0 0 12px;max-width:820px}
+a{color:inherit}
+.muted{color:var(--muted)}
+nav.set{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+nav.set a{display:inline-block;padding:6px 12px;border-radius:16px;background:var(--card);text-decoration:none;font-size:13px;font-weight:600}
+nav.set a.here{background:var(--ink);color:var(--bg)}
+ul{margin:0 0 12px;padding-left:20px;max-width:820px}li{margin:0 0 4px}
+.figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:32px 24px;margin-top:16px;align-items:start}
+.figs.wide{grid-template-columns:repeat(auto-fill,minmax(480px,1fr))}
+.figs.small{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+figure{margin:0}
+figure img{display:block;max-width:100%;height:auto;background:#000;box-shadow:0 0 0 1px var(--rule)}
+figcaption{font-size:13px;color:var(--muted);margin-top:12px}
+figcaption b{display:block;color:var(--ink);font-size:14px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin:16px 0;background:var(--card);border-radius:12px;overflow:hidden;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:8px 12px;border-bottom:1px solid var(--rule)}
+tr:last-child td{border-bottom:0}
+thead th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+code{font:13px ui-monospace,Menlo,monospace}
+.pick{border-left:4px solid var(--pick);background:var(--card);border-radius:0 12px 12px 0;padding:16px 24px;margin-top:16px}
+.pick p:last-child,.pick ul:last-child{margin-bottom:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:16px}
+.cards a{display:block;background:var(--card);border-radius:16px;padding:16px 20px;text-decoration:none}
+.cards a b{display:block;font-size:17px}.cards a span{color:var(--muted);font-size:13px}
+.sw{border-radius:12px;padding:16px;display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.swl{font-size:12px;color:var(--muted);margin:16px 0 4px;font-weight:600}
+.scale{display:flex;align-items:flex-end;gap:16px;margin:8px 0 16px}
+.scale div{text-align:center;font-size:12px;color:var(--muted)}
+.scale i{display:block;background:var(--ink);height:16px;margin:0 auto 4px;border-radius:1px}
+.radii{display:flex;gap:16px;margin:8px 0}
+.radii div{text-align:center;font-size:12px;color:var(--muted)}
+.radii i{display:block;width:64px;height:64px;border:2px solid var(--ink);border-bottom-color:transparent;border-right-color:transparent;margin:0 auto 4px}
+.chip2{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;box-shadow:0 0 0 1px var(--rule)}
+
+
+</style>
+</head>
+<body><main>
+<nav class="set"><a href="overview.html">Overview</a><a href="design-system.html">Design system</a><a href="camera.html">Camera</a><a href="drive.html">Drive modes</a><a href="burst.html">Burst</a><a href="quick-menu.html">Q</a><a href="manual-controls.html">Manual Controls</a><a href="sheets.html">Sheets</a><a href="viewer.html">Last Photo viewer</a><a href="photo-details.html">Photo Details</a><a href="settings.html">Settings</a><a href="layouts.html">Layouts</a><a href="ipad.html">iPad</a><a href="duo.html">iPhone Duo</a><a href="system.html">System</a><a href="watch.html">Apple Watch</a><a href="appearance-light-meter.html" class=here>Appearance and Light Meter</a><a href="navigation.html">Navigation map</a><a href="icon.html">Icon</a></nav>
+<h1>Appearance and Light Meter</h1>
+<p class="muted">Two screens the design set had no figure of (issue 254). Every figure is a screenshot of the app on the iPhone Simulator, scaled to two pixels per point, not a drawing. The gray area in the Light Meter is where the Simulator, which has no camera, shows no picture.</p>
+<h2 id="appearance">Appearance</h2>
+<p>Opened from Q or Settings. A theme changes the app’s colors, never the photos (issue 257).</p>
+<div class="figs"><figure id="appearance-dark"><a href="screens/appearance-dark.html"><img src="screens/appearance-dark.png" width="260" alt="Appearance" loading="lazy"></a><figcaption><b>Appearance</b>One row for each color, with its color and its dark version side by side; the chosen one has a ring and a checkmark. Custom has its own group with its two colors.</figcaption></figure><figure id="appearance-light"><a href="screens/appearance-light.html"><img src="screens/appearance-light.png" width="260" alt="Appearance, light" loading="lazy"></a><figcaption><b>Appearance, light</b>The same page while the device uses its light appearance.</figcaption></figure><figure id="appearance-custom"><a href="screens/appearance-custom.html"><img src="screens/appearance-custom.png" width="260" alt="Appearance, custom colors" loading="lazy"></a><figcaption><b>Appearance, custom colors</b>Custom colors are drawn exactly as chosen, here black on dark green, and are not checked for contrast.</figcaption></figure><figure id="appearance-night"><a href="screens/appearance-night.html"><img src="screens/appearance-night.png" width="260" alt="Appearance in Night Mode" loading="lazy"></a><figcaption><b>Appearance in Night Mode</b>Everything is red on black. Custom colors can’t be changed until Night Mode is off, and the note says so.</figcaption></figure><figure id="appearance-largest"><a href="screens/appearance-largest.html"><img src="screens/appearance-largest.png" width="260" alt="Appearance, largest text size" loading="lazy"></a><figcaption><b>Appearance, largest text size</b>Each color and each dark version has a row of its own.</figcaption></figure></div>
+<h2 id="light-meter">Light Meter</h2>
+<p>Opened from Q or Manual Tools (issues 256 and 391). It measures reflected light with the camera and works out a shutter speed, an aperture or an ISO.</p>
+<div class="figs"><figure id="light-meter-live"><a href="screens/light-meter-live.html"><img src="screens/light-meter-live.png" width="260" alt="Light Meter" loading="lazy"></a><figcaption><b>Light Meter</b>Opened from Q. The picture takes the height the page leaves; under it are the reading, Hold and Metering, then what to work out: Shutter, Aperture or ISO.</figcaption></figure><figure id="light-meter-held"><a href="screens/light-meter-held.html"><img src="screens/light-meter-held.png" width="260" alt="Light Meter, reading held" loading="lazy"></a><figcaption><b>Light Meter, reading held</b>Hold keeps the reading, which says Held, and turns into Resume.</figcaption></figure><figure id="light-meter-spot"><a href="screens/light-meter-spot.html"><img src="screens/light-meter-spot.png" width="260" alt="Light Meter, Spot" loading="lazy"></a><figcaption><b>Light Meter, Spot</b>Opened from Manual Tools, with a way back. With Spot, a tap on the picture moves the square.</figcaption></figure><figure id="light-meter-iso"><a href="screens/light-meter-iso.html"><img src="screens/light-meter-iso.png" width="260" alt="Light Meter, ISO worked out" loading="lazy"></a><figcaption><b>Light Meter, ISO worked out</b>With ISO chosen, the page takes an aperture and a shutter speed and works out the ISO.</figcaption></figure><figure id="light-meter-calibration"><a href="screens/light-meter-calibration.html"><img src="screens/light-meter-calibration.png" width="260" alt="Light Meter, calibrated" loading="lazy"></a><figcaption><b>Light Meter, calibrated</b>While Calibration is on, a line under the reading says by how much it is shifted.</figcaption></figure><figure id="light-meter-too-dark"><a href="screens/light-meter-too-dark.html"><img src="screens/light-meter-too-dark.png" width="260" alt="Light Meter, too dark to meter" loading="lazy"></a><figcaption><b>Light Meter, too dark to meter</b>At the end of the camera’s range the page says so and shows no value.</figcaption></figure><figure id="light-meter-setting"><a href="screens/light-meter-setting.html"><img src="screens/light-meter-setting.png" width="260" alt="Light Meter in Settings" loading="lazy"></a><figcaption><b>Light Meter in Settings</b>Calibration shifts the readings in thirds of a stop, so that they agree with a meter the person trusts.</figcaption></figure></div>
+<p class="muted">Not shown here, because there is no screenshot of the current layout: the Light Meter in Night Mode, at the largest text size and sideways, and both screens on iPad.</p>
+</main></body>
+</html>
