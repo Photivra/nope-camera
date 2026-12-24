@@ -3341,6 +3341,10 @@
       "comment" : "Live readout value: no processing feature is off.",
       "extractionState" : "manual"
     },
+    "None: each file is a separate photo. HEIF or JPEG: that copy and the RAW are one photo, and Photos shows the copy." : {
+      "comment" : "Explains the choices of Paired with RAW: None, HEIF or JPEG. A copy is the HEIF or JPEG developed from the RAW. Photos is the system photo library app. RAW is a file format name.",
+      "extractionState" : "manual"
+    },
     "None Saved" : {
       "comment" : "Value of the Presets row in Settings: no preset is saved yet. The Presets tile in the Quick Menu says None instead.",
       "extractionState" : "manual"
@@ -3434,8 +3438,20 @@
       "extractionState" : "manual"
     },
     "Paired with RAW" : {
-      "comment" : "Picker: which processed copy (HEIF or JPEG) Photos keeps together with the RAW. RAW is a file format name.",
+      "comment" : "Picker: which processed copy (HEIF or JPEG), if any, is saved together with the RAW as one photo. RAW is a file format name.",
       "extractionState" : "manual"
+    },
+    "Paired with RAW: none" : {
+      "comment" : "A choice of Paired with RAW: no copy is saved together with the RAW, so each file is a separate photo.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        }
+      }
     },
     "Paused: %lld of %lld frames" : {
       "comment" : "Focus bracket card while the series is paused: the frames taken, of how many.\nShown on the camera while the night sky helper's frames are paused because the camera is paused (for example by a call): they continue, after the start delay, when the camera is back. Both numbers are counts of frames.",
@@ -3587,10 +3603,6 @@
       "comment" : "Picker for how many photos an interval series takes.",
       "extractionState" : "manual"
     },
-    "Photos keeps one copy with the RAW as a single photo. The other copy is saved as a separate photo." : {
-      "comment" : "Explains why there are two items in Photos when RAW, HEIF and JPEG are all saved. Photos is the system photo library app. RAW is a file format name.",
-      "extractionState" : "manual"
-    },
     "Photos taken: %lld" : {
       "comment" : "Burst progress on the camera: how many photos of the running burst are taken so far.",
       "extractionState" : "manual"
@@ -3681,6 +3693,10 @@
     },
     "Red Viewfinder" : {
       "comment" : "Switch: in night mode, the live camera picture on screen is shown in red too.",
+      "extractionState" : "manual"
+    },
+    "RAW editors list the style as “Picture Style”. To show its own name there, turn on Picture Style Name in Details in Each Photo." : {
+      "comment" : "Under the Picture Style in RAW Files switch while it is on and the Picture Style Name switch is off. “Picture Style” in quotation marks is the fixed English name a RAW editor shows: don't translate it. Picture Style Name is a switch on the Details in Each Photo page in Settings.",
       "extractionState" : "manual"
     },
     "Rename" : {

@@ -31,11 +31,12 @@ for any user-facing claim comes from
   `NSLocationWhenInUseUsageDescription`) is asked for only when the person turns on the Location
   switch, and never in the background (see "Location").
 - **Photos:** each photo's files are built in memory with metadata from the allowlist (below),
-  read back and checked, and added to Photos with add-only access. A RAW and its HEIF (or JPEG)
-  are one Photos asset: the processed file is the photo and the DNG its alternate
-  (`PhotoKitMapping.resources(for:)`), so that Photos shows the copy, with its picture style. With
-  RAW, HEIF and JPEG all selected, Settings › Formats › Paired with RAW chooses the copy (HEIF by
-  default); the other is its own asset (issue #50). Pairing changes nothing in any file. The package's built-in
+  read back and checked, and added to Photos with add-only access. Each file is its own Photos
+  asset, unless the person pairs a copy with the RAW in Settings › Formats › Paired with RAW (None by
+  default, `SaveSettings.rawPairing`, issues #50 and #362). Then the RAW and the chosen HEIF or JPEG
+  are one asset: the processed file is the photo and the DNG its alternate
+  (`PhotoKitMapping.resources(for:)`), so that Photos shows the copy, with its picture style. Pairing
+  changes nothing in any file. The package's built-in
   format is RAW only (`SaveSettings`, issue #80). From 1.2, Photivra Nope Camera's factory settings
   add a HEIF copy (`FactorySettingsConfig`, the maintainer's decision of 2026-12-23); a person
   updating from an earlier version who never chose formats keeps RAW only
@@ -239,7 +240,7 @@ for any user-facing claim comes from
   in the file and Neutral File Names is off. Otherwise it is a random name of eight characters
   (`NeutralFileName`: digits 2 to 9 and capital letters without I, L and O, from the system's
   secure random number generator), new for every photo and every share, with no counter and
-  nothing that names the app. The two files of a RAW pair share one name with their own
+  nothing that names the app. The files of one shot share one name with their own
   extensions. The name is decided from the file as read back (`ExportFileName`), never from the
   settings, so a name adds nothing the file doesn't hold. Without a name, Photos would give the
   file one of its own.
@@ -1006,8 +1007,8 @@ Simulator has no camera and no real DNG can be made in a unit test:
   replacement dictionary;
 - the developed HEIF (10-bit) and JPEG look right and pass the read-back;
 - the processed fallback HEIF passes the read-back;
-- the add-only prompt appears once, and a RAW plus HEIF shows as one photo in Photos, which
-  shows the HEIF;
+- the add-only prompt appears once, and a RAW plus HEIF shows as two photos in Photos, or as one,
+  which shows the HEIF, with HEIF chosen in Paired with RAW;
 - an exiftool dump of each saved file matches the tables above;
 - with "Remove all optional details" on (the default) and with every switch on, a RAW is saved
   (issue #65), and the saved DNG's `DateTime`, `Make`, `Model` and `Software` are empty with the

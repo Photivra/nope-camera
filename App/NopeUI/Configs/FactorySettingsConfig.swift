@@ -25,8 +25,9 @@ enum FactorySettingsConfig {
         FactorySettings(
             // RAW and HEIF, every optional detail removed but Lens Correction Instructions, which has
             // its own switch and starts on (the maintainer's decision of 2026-12-21), signing
-            // off; the RAW pairing, front-camera mirroring and the copies' file options unset, so
-            // each reads as its built-in value and is stored only once the person changes it.
+            // off; the RAW pairing (none: each file is its own photo), front-camera mirroring and
+            // the copies' file options unset, so each reads as its built-in value and is stored
+            // only once the person changes it.
             save: save,
             showsManualControls: false,
             startsInCleanView: false,

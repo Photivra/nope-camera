@@ -688,10 +688,11 @@ mirrored, a burst and an Astro frame): all 7 format combinations with both pairi
 library held the DNG as `.photo` with the chosen copy as `.alternatePhoto` and the other copy
 on its own, and no file was left in the temporary directory.
 
-Since 1.2.0 the two are the other way round, so that Photos shows the copy: the chosen copy is
-the `.photo` (from memory) and the DNG the `.alternatePhoto` (from a file). This order has unit
-tests only so far; saving it and what Photos shows aren't yet checked in a Simulator or on a
-device.
+Since 1.2.0 every file is its own asset, from memory, unless a copy is chosen in Paired with RAW.
+Then the pair is the other way round, so that Photos shows the copy with its picture style: the
+chosen copy is the `.photo` (from memory) and the DNG the `.alternatePhoto` (from a file). This
+order has unit tests only so far; saving it and what Photos shows aren't yet checked in a Simulator
+or on a device.
 
 ### Developed looks
 
@@ -3326,8 +3327,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Fast Shutter | manual controls on, "not used now" line | largest | left to right | light | iPhone | all | `NopeAppUITests/testFastShutterNoteLargestTextAndRightToLeft` |
 | Settings › Fast Shutter | manual controls on, scrolled to the end | default | right to left | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFastShutterNoteLargestTextAndRightToLeft` |
 | Settings › Fast Shutter | manual controls on, scrolled to the end | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testFastShutterNoteLargestTextAndRightToLeft` |
-| Settings › Formats | all three formats, Paired with RAW shown | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testPairedWithRAWAppearsOnlyWithAllThreeFormats` |
-| Settings › Formats | all three formats, Paired with RAW shown | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testPairedWithRAWAppearsOnlyWithAllThreeFormats` |
+| Settings › Formats | all three formats, Paired with RAW shown | default | left to right | light | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testPairedWithRAWAppearsWithRAWAndACopy` |
+| Settings › Formats | all three formats, Paired with RAW shown | default | left to right | light | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testPairedWithRAWAppearsWithRAWAndACopy` |
 | Settings › Formats | all three formats, Paired with RAW shown | largest | left to right | light | iPad | all but contrast (iPad) | `NopeAppUITests/testPairedWithRAWAtTheLargestTextSize` |
 | Settings › Formats | all three formats, Paired with RAW shown | largest | left to right | light | iPhone | all but contrast (after a scroll, when the picker was below the fold) | `NopeAppUITests/testPairedWithRAWAtTheLargestTextSize` |
 | Settings › Formats | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testNightModeSettingsScreensPassAccessibilityAudits` |
@@ -3347,7 +3348,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Formats | default | largest | left to right | light | iPhone | contrast only | `NopeAppUITests/testSettingsAtTheLargestTextSizeInTheLightSetting` |
 | Settings › Formats | opened from Formats for Other Lenses on a lens without RAW | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testFormatSheetOpensSettings` |
 | Settings › Formats | opened from Formats for Other Lenses on a lens without RAW | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testFormatSheetOpensSettings` |
-| Settings › Formats › Paired with RAW | the choices, HEIF chosen | default | left to right | light | both | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPairedWithRAWRowAlignsAndOpensItsPage` |
+| Settings › Formats › Paired with RAW | the choices, None chosen | default | left to right | light | both | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPairedWithRAWRowAlignsAndOpensItsPage` |
 | Settings › HEIF and JPEG Copies | all three formats, sRGB chosen, scrolled to the end | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFileOptionsChangeAndRestore` |
 | Settings › HEIF and JPEG Copies | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testSettingsRedesignInNightMode` |
 | Settings › HEIF and JPEG Copies | default | default | left to right | Night Mode | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testSettingsRedesignInNightMode` |
@@ -6540,9 +6541,11 @@ fake (`CoreLocationProviderTests`); its Core Location calls, in
   a processed photo of that size that opens in Photos; record the lenses and sizes. On a lens
   with Bayer RAW, confirm the RAW is 12 MP whatever `maxPhotoDimensions` is (the reason the
   choice isn't offered there);
-- **Paired with RAW** (issue #50): with RAW, HEIF and JPEG selected, Photos shows two items: the
-  RAW paired with the chosen copy, and the other copy on its own; note how Photos labels the
-  paired item and which copy it shows and shares by default, for each choice;
+- **Paired with RAW** (issues #50 and #362), with RAW, HEIF and JPEG selected and a picture style in
+  use. None: Photos shows three items for a shot, in a burst and a bracket too; the HEIF and the
+  JPEG show the style and the RAW doesn't. HEIF or JPEG: two items, the chosen copy with the RAW,
+  shown with its style, and the other copy on its own; note how Photos labels the paired item and
+  what it shares by default. Repeat with the Lock Screen camera while the phone is locked;
 - **Mirror Front Camera** (issue #45): see `docs/PRIVACY.md`, "Device checks";
 - **Location** (issue #43): turning Location on shows the system prompt with the localized
   `NSLocationWhenInUseUsageDescription`; Allow turns the switch on and shows "Location On"; Don't

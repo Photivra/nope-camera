@@ -296,6 +296,18 @@ struct PictureStyleStoreTests {
         #expect(try !String(decoding: JSONEncoder().encode(settings.save), as: UTF8.self).contains("ShowsPictureStyleName"))
     }
 
+    /// The note about the general name shows only while RAW files hold the style without its name.
+    @Test func aStyleInRAWFilesIsUnnamedUntilItsNameIsOn() {
+        var settings = SaveSettings()
+        #expect(!settings.storesUnnamedPictureStyleInRAW)
+        settings.storesPictureStyleInRAW = true
+        #expect(settings.storesUnnamedPictureStyleInRAW)
+        settings.metadata.namesPictureStyle = true
+        #expect(!settings.storesUnnamedPictureStyleInRAW)
+        settings.storesPictureStyleInRAW = false
+        #expect(!settings.storesUnnamedPictureStyleInRAW)
+    }
+
     /// Picture Style in RAW Files is off unless turned on, is kept, and goes with the encoded
     /// settings, so presets keep it; settings and presets stored before it existed read as off.
     @Test func pictureStyleInRAWFilesIsOffAndIsKept() throws {

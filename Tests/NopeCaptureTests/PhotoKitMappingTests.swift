@@ -87,14 +87,26 @@ struct PhotoKitRequestShapeTests {
             // Every file is saved exactly once.
             let identifiers = change.requests.flatMap { $0.map(\.typeIdentifier) }
             #expect(identifiers.sorted() == formats.map(PhotoKitMapping.typeIdentifier(for:)).sorted(), "\(description)")
-            // A RAW with a processed copy is one pair; only its DNG is staged.
-            let paired = formats.contains(.raw) && formats.count > 1
+            // A RAW with the chosen copy is one pair; only its DNG is staged.
+            let paired = formats.contains(.raw) && formats.contains { $0 == pairing.format }
             #expect(change.requests.first?.count == (paired ? 2 : 1), "\(description)")
             #expect(change.stagedFiles.count == (paired ? 1 : 0), "\(description)")
             #expect(stager.staged.map(\.format) == (paired ? [.raw] : []), "\(description)")
             if paired {
                 #expect(change.requests[0][1].source == .file(change.stagedFiles[0]), "\(description)")
             }
+        }
+    }
+
+    /// With Paired with RAW at None, each file is one request from memory, and nothing is staged.
+    @Test func separateFilesAreOneRequestEachFromMemory() {
+        for formats in Self.fileSets {
+            let stager = RecordingStager()
+            let change = PhotoKitMapping.prepare(
+                PhotoLibraryAsset.assets(for: formats.map(Self.file)), stage: stager.stage)
+            #expect(change.requests.allSatisfy { $0.count == 1 && Self.isValidShape($0) }, "\(formats)")
+            #expect(change.requests.flatMap { $0.map(\.typeIdentifier) } == formats.map(PhotoKitMapping.typeIdentifier(for:)))
+            #expect(change.stagedFiles.isEmpty && stager.staged.isEmpty, "\(formats)")
         }
     }
 
@@ -111,7 +123,7 @@ struct PhotoKitRequestShapeTests {
             let assets = PhotoLibraryAsset.assets(for: formats.map(Self.file), pairing: pairing)
             let change = PhotoKitMapping.prepare(assets) { _ throws -> URL in throw StagingFailed() }
             let description = "\(formats), \(pairing)"
-            let paired = formats.contains(.raw) && formats.count > 1
+            let paired = formats.contains(.raw) && formats.contains { $0 == pairing.format }
             #expect(change.unpairedBecauseStagingFailed == paired, "\(description)")
             #expect(change.stagedFiles.isEmpty, "\(description)")
             #expect(change.requests.allSatisfy { $0.count == 1 && Self.isValidShape($0) }, "\(description)")
@@ -151,7 +163,7 @@ struct PhotoKitRequestShapeTests {
             domain: "PHPhotosErrorDomain", code: 3302,
             userInfo: [NSUnderlyingErrorKey: NSError(domain: NSCocoaErrorDomain, code: 4)])
         #expect(PhotoKitMapping.logDescription(of: wrapped) == "PHPhotosErrorDomain 3302 (underlying NSCocoaErrorDomain 4)")
-        let assets = PhotoLibraryAsset.assets(for: [.raw, .heif, .jpeg].map(Self.file))
+        let assets = PhotoLibraryAsset.assets(for: [.raw, .heif, .jpeg].map(Self.file), pairing: .heif)
         let change = PhotoKitMapping.prepare(assets) { _ in URL(fileURLWithPath: "/staged/a.dng") }
         #expect(PhotoKitMapping.shapeDescription(of: change) == "public.heic+com.adobe.raw-image(file), public.jpeg")
     }
@@ -174,7 +186,7 @@ struct PhotoKitFileNameTests {
     @Test func aSplitPairKeepsItsNames() {
         let assets = PhotoLibraryAsset.assets(
             for: [PhotoFile(format: .raw, data: Data([1])), PhotoFile(format: .heif, data: Data([2]))],
-            name: ExportFileName(base: "8F3K2QXD", isDated: false))
+            pairing: .heif, name: ExportFileName(base: "8F3K2QXD", isDated: false))
         let change = PhotoKitMapping.prepare(assets) { _ throws -> URL in throw CocoaError(.fileWriteNoPermission) }
         #expect(change.unpairedBecauseStagingFailed)
         #expect(change.requests.flatMap { $0.map(\.fileName) } == ["8F3K2QXD.heic", "8F3K2QXD.dng"])
@@ -182,7 +194,7 @@ struct PhotoKitFileNameTests {
 
     @Test func everyAssetOfOnePhotoGetsTheName() {
         let files = [PhotoFormat.raw, .heif, .jpeg].map { PhotoFile(format: $0, data: Data([1])) }
-        let assets = PhotoLibraryAsset.assets(for: files, name: name)
+        let assets = PhotoLibraryAsset.assets(for: files, pairing: .heif, name: name)
         #expect(assets.allSatisfy { $0.name == name })
         #expect(PhotoKitMapping.resources(for: assets[1]).map(\.fileName) == ["2026-11-22 14.03.07.jpg"])
     }

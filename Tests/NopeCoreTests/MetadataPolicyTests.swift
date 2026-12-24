@@ -159,7 +159,7 @@ struct MetadataPolicyTests {
         #expect(PhotoSaverTests.saver(library: FakeLibrary()).metadataPolicy == .documented)
         let saved = try await saver.save(PhotoSaverTests.rawPhoto(settings.metadata), settings: settings)
         #expect(saved.formats == [.raw, .heif])
-        let heif = try #require(await library.added.first?.first?.alternate)
+        let heif = try #require(await library.added.first?.last?.primary)
         let inventory = MetadataFileReader.read(heif.data, format: .heif).inventory
         #expect(inventory.tags.contains { $0.directory == .exif && $0.tag == 0xA408 })
         let files = try #require(saved.details?.files)

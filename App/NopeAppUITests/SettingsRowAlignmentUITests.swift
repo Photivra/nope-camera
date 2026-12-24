@@ -646,12 +646,12 @@ extension NopeAppUITests {
     }
 
     /// Formats: Paired with RAW, a row that pushes its page, has its chevron on the title's first
-    /// line, not centered on the row as the system's pushed picker had it; its page lists HEIF and
-    /// JPEG with a checkmark, and choosing one goes back to the row with the new value.
+    /// line, not centered on the row as the system's pushed picker had it; its page lists None, HEIF
+    /// and JPEG with a checkmark, and choosing one goes back to the row with the new value.
     @MainActor
     func testPairedWithRAWRowAlignsAndOpensItsPage() throws {
         let app = launchOnSettingsPage("denied", page: "settings.formats", title: "Formats")
-        // RAW and HEIF at first (the factory formats, from 1.2): JPEG too, so the row is offered.
+        // RAW and HEIF at first (the factory formats, from 1.2): JPEG too, so its page lists all three choices.
         app.buttons["JPEG"].tap()
         let identifier = "settings.formats.pairedWithRAW"
         XCTAssertTrue(app.descendants(matching: .any)[identifier].appears(timeout: 5))
@@ -659,7 +659,7 @@ extension NopeAppUITests {
         let row = settingsElement(app, identifier)
         XCTAssertTrue(row.label.hasPrefix("Paired with RAW"), row.label)
         // The value is read as the row's value, as the system's pushed picker had it.
-        XCTAssertEqual(row.value as? String, "HEIF")
+        XCTAssertEqual(row.value as? String, "None")
         row.tap()
         XCTAssertTrue(app.navigationBars["Paired with RAW"].appears(timeout: 5))
         // Only the choices: no first row that repeats the title (issue #220, finding 3.1). The

@@ -2296,24 +2296,27 @@ final class NopeAppUITests: XCTestCase {
         XCTAssertTrue(jpeg.isSelected)
     }
 
+    /// Paired with RAW is there with RAW and a copy, lists None and the copies that are on, and
+    /// starts at None.
     @MainActor
-    func testPairedWithRAWAppearsOnlyWithAllThreeFormats() throws {
+    func testPairedWithRAWAppearsWithRAWAndACopy() throws {
         let app = launch("denied")
         openSettings(app)
         open(app, row: "Formats")
         XCTAssertTrue(app.buttons["JPEG"].appears(timeout: 5))
-        // RAW and HEIF at first (the factory formats, from 1.2): JPEG makes three.
+        // RAW and HEIF at first (the factory formats, from 1.2).
         XCTAssertTrue(app.buttons["HEIF"].isSelected)
-        XCTAssertFalse(element(app, containing: "Paired with RAW").exists)
+        XCTAssertEqual(settingsElement(app, "settings.formats.pairedWithRAW").value as? String, "None")
+        XCTAssertTrue(element(app, containing: "each file is a separate photo").exists)
         app.buttons["JPEG"].tap()
-        XCTAssertTrue(element(app, containing: "Paired with RAW").appears(timeout: 5))
-        XCTAssertTrue(element(app, containing: "The other copy is saved as a separate photo").exists)
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         choose(app, "JPEG", inPickerLabeled: "Paired with RAW")
         let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Paired with RAW")).firstMatch
         XCTAssertTrue(picker.appears(timeout: 5))
         XCTAssertTrue(picker.label.hasSuffix("JPEG") || picker.value as? String == "JPEG", picker.label)
-        // Without RAW the choice doesn't apply.
+        // Without the paired copy nothing is paired; without RAW the choice doesn't apply.
+        app.buttons["JPEG"].tap()
+        XCTAssertEqual(settingsElement(app, "settings.formats.pairedWithRAW").value as? String, "None")
         app.buttons["RAW (DNG)"].tap()
         XCTAssertFalse(element(app, containing: "Paired with RAW").appears(timeout: 2))
     }

@@ -657,7 +657,7 @@ enum SettingsText {
     /// "Formats".
     static let formats = LocalizedStringResource("Formats", bundle: bundle, comment: "Settings row and screen title: the file formats each photo is saved in.")
     /// "Paired with RAW".
-    static let pairedWithRAW = LocalizedStringResource("Paired with RAW", bundle: bundle, comment: "Picker: which processed copy (HEIF or JPEG) Photos keeps together with the RAW. RAW is a file format name.")
+    static let pairedWithRAW = LocalizedStringResource("Paired with RAW", bundle: bundle, comment: "Picker: which processed copy (HEIF or JPEG), if any, is saved together with the RAW as one photo. RAW is a file format name.")
     /// "HEIF and JPEG Copies".
     static let copies = LocalizedStringResource("HEIF and JPEG Copies", bundle: bundle, comment: "Settings row and screen title: how the HEIF and JPEG copies are developed from the RAW, and their file options. HEIF, JPEG and RAW are file format names.")
     /// "Development".

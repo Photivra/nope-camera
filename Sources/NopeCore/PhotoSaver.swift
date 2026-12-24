@@ -23,10 +23,10 @@ import Foundation
 ///    signed file the same way. A signed file that fails is never saved: the unsigned file,
 ///    which passed, is saved instead, and the status says it isn't signed
 ///    (``SignatureStatus/UnsignedReason/signedFileFailedCheck``).
-/// 4. Add the files to Photos with add-only access (``PhotoLibrary``), a RAW and its processed
-///    file as one asset (``PhotoLibraryAsset/assets(for:pairing:name:)``, with the person's
-///    ``SaveSettings/rawPairing``), named by the files' read-back (``ExportFileName``, issue
-///    #133).
+/// 4. Add the files to Photos with add-only access (``PhotoLibrary``), each file as its own
+///    asset unless the person pairs a copy with the RAW (``SaveSettings/rawPairing``,
+///    ``PhotoLibraryAsset/assets(for:pairing:name:)``), named by the files' read-back
+///    (``ExportFileName``, issue #133).
 /// 5. Make the last-photo thumbnail (``PhotoThumbnailing``), the compressed screen-size preview
 ///    for ``SessionPhotos`` (``PhotoPreviewing``), and the "What's in this photo" details (``PhotoDetails``) from the
 ///    saved files, in memory.

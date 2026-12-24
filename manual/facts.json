@@ -56,8 +56,8 @@
     "compare": "CopiesSettingsView.name(of:) of DevelopedFileOptions().colorSpace, OutputColorSpace.displayP3"
   },
   "pairedWithRAW.default": {
-    "text": "HEIF",
-    "compare": "FormatsSettingsView.name(of:) of a new NopeSettings()'s rawPairing.format, RAWPairing.heif"
+    "text": "None",
+    "compare": "FormatsSettingsView.name(of:) of a new NopeSettings()'s rawPairing, RAWPairing.separate"
   },
   "photoSize.default": {
     "text": "the smallest size",

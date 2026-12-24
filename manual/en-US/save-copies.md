@@ -33,8 +33,8 @@ sharpening and local tone mapping turned off.
   [How HEIF and JPEG copies are developed](topic:neutral-copies) and
   [File options for HEIF and JPEG copies](topic:copy-file-options). The copies are always saved
   at maximum quality.
-- With RAW and a copy, Photos keeps the two as one photo. See
-  [Paired with RAW](topic:paired-with-raw).
+- Each file is its own photo in Photos, unless you
+  [pair a copy with the RAW](topic:paired-with-raw).
 - With VoiceOver, and in the live readout, the camera names the files of the next photo, such as
   **{ui:HEIF and JPEG from one RAW frame}**.
 - On a lens that can't save RAW, the Formats sheet says:

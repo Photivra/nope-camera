@@ -288,7 +288,7 @@ extension PhotoDetails {
         }
 
         /// The pairing of the saved files, as the library was asked to add them, or `nil`
-        /// without a RAW and a copy.
+        /// without a pairing, or without a RAW and a copy.
         ///
         /// - Parameters:
         ///   - files: The saved files.

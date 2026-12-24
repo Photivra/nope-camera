@@ -15,8 +15,10 @@ tests: PhotoSaverStyleTests, PictureStyleStoreTests, CopyLookFilterTests, AppCon
 
 - The HEIF and JPEG copies get the style's colors. The RAW data is never changed; see
   [A picture style in the RAW file](topic:picture-style-in-raw).
+- In Photos, the copies show the style and a RAW doesn't; see
+  [Paired with RAW](topic:paired-with-raw#styles).
 - The style's table is applied in sRGB, the color space most .cube files are made for. Colors
-  outside sRGB are clipped in the styled copy. The RAW and an unmodified copy keep every color.
+  outside sRGB are clipped in the styled copy.
 - The Lock Screen camera can't read your styles, so it applies none and shows no style name.
 
 ## Tone Curve with Styles {#tone-curve}

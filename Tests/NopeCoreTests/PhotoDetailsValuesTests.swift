@@ -116,7 +116,7 @@ struct PhotoDetailsValuesTests {
 
     static func build(
         _ files: [PhotoDetails.CheckedFile], settings: MetadataSettings = everything,
-        options: DevelopedFileOptions = DevelopedFileOptions(), pairing: RAWPairing = .heif,
+        options: DevelopedFileOptions = DevelopedFileOptions(), pairing: RAWPairing = .separate,
         capture: PhotoDetails.CaptureReport? = nil
     ) -> PhotoDetails {
         PhotoDetails.build(
@@ -264,6 +264,7 @@ struct PhotoDetailsValuesTests {
         let jpeg = PhotoFile(format: .jpeg, data: Data([3]))
         #expect(PhotoDetails.PhotosPairing(files: [raw, heif], pairing: .heif) == .init(pairedFormat: .heif, separateFormat: nil))
         #expect(PhotoDetails.PhotosPairing(files: [raw, heif, jpeg], pairing: .jpeg) == .init(pairedFormat: .jpeg, separateFormat: .heif))
+        #expect(PhotoDetails.PhotosPairing(files: [raw, heif, jpeg], pairing: .separate) == nil)
         #expect(PhotoDetails.PhotosPairing(files: [raw], pairing: .heif) == nil)
         #expect(PhotoDetails.PhotosPairing(files: [heif, jpeg], pairing: .heif) == nil)
     }
