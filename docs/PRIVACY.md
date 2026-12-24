@@ -402,7 +402,7 @@ Shortcuts app and other assistants that run App Intents may use the app's action
 ## LUTs (issue #362)
 
 LUTs, named picture styles in 1.2.0 and still in the code (plan `docs/plans/1.2.0-picture-styles.md`, decisions PS1 to PS25) are `.cube`
-color tables the person imports. They change the HEIF and JPEG copies. The RAW data is never
+color tables the person imports. They change the HEIF and JPEG copies, and HEVC · Processed video. The RAW data is never
 changed. Only with LUT in RAW Files on (off by default) does the RAW file of a photo
 taken with a LUT hold the LUT as settings ("What a RAW file holds with a LUT" below).
 
@@ -469,7 +469,7 @@ taken with a LUT hold the LUT as settings ("What a RAW file holds with a LUT" be
   them. A copy shared without optional details never holds them.
 - **Siri and Shortcuts.** Choose LUT offers the names of turned-on LUTs only while
   Assistant Access is on, like preset names, and is a gated action.
-- **Colors.** The table is applied in sRGB; colors outside sRGB are clipped in the copy with the LUT
+- **Colors.** The table is applied in sRGB; colors outside sRGB are clipped in the copy or video with the LUT
   only (decision PS25).
 
 ## Viewfinder tables for Log video (issue #393)

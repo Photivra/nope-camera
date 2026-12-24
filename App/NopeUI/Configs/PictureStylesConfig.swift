@@ -10,8 +10,8 @@ enum PictureStylesConfig {
     static let capacity = 25
 
     /// Tables are applied in sRGB, the color space nearly every .cube file is made for, and
-    /// colors outside sRGB are clipped in the styled copy only (decision PS25). The RAW and an
-    /// unmodified copy keep every color.
+    /// colors outside sRGB are clipped in the styled copy or video only (decision PS25). The RAW and
+    /// an unmodified copy or video keep every color.
     static let rendering = PictureStyleRenderingOptions(tableSpace: .sRGB)
 
     /// How a style is written into the DNG as develop settings a RAW editor applies when it opens

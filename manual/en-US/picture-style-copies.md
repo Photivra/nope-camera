@@ -18,7 +18,7 @@ tests: PhotoSaverStyleTests, PictureStyleStoreTests, CopyLookFilterTests, AppCon
 - In Photos, the copies show the LUT and a RAW doesn't; see
   [Paired with RAW](topic:paired-with-raw#styles).
 - The LUT's table is applied in sRGB, the color space most .cube files are made for. Colors
-  outside sRGB are clipped in the copy with the LUT.
+  outside sRGB are clipped in the copy or video with the LUT.
 - The Lock Screen camera can't read your LUTs, so it applies none and shows no LUT name.
 
 ## Tone Curve with LUTs {#tone-curve}
