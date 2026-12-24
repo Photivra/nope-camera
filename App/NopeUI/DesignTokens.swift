@@ -723,16 +723,21 @@ enum NopeColor {
     /// Not in tokens.md.
     static var swipeFillLight: Color { Color(.sRGB, red: 0x6C / 255, green: 0x6C / 255, blue: 0x70 / 255) }
 
-    /// The system's gray for a row of a grouped list while its swipe buttons are uncovered
-    /// (`systemGray5`, `#E5E5EA` in the light appearance and `#2C2C2E` in the dark one, as measured
-    /// in Reminders and Safari, iOS 27.2), with Standard outside night mode
-    /// (``SwipedRowBackground``). Not in tokens.md. The rows' own gray on watchOS, which has no
-    /// such color and no settings pages.
+    /// The gray of a grouped list's row while its swipe buttons are uncovered, with Standard
+    /// outside night mode (``SwipedRowBackground``): `systemGray5`, `#E5E5EA` in the light
+    /// appearance and `#2C2C2E` in the dark one, as measured in Reminders and Safari (iOS 27.2).
+    /// In a sheet the dark rows at rest are `#2C2C2E` too (``systemGroupedRow``), so an open row
+    /// was lost among them; there it is `systemGray4`, `#3A3A3C`, as far from the rows as the
+    /// system's is on a page (1.2:1). Not in tokens.md. The rows' own gray on watchOS, which has
+    /// no such color and no settings pages.
     static var systemSwipedRow: Color {
         #if os(watchOS)
         systemGroupedRow
         #else
-        Color(uiColor: .systemGray5)
+        Color(uiColor: UIColor { traits in
+            let isDarkSheet = traits.userInterfaceStyle == .dark && traits.userInterfaceLevel == .elevated
+            return (isDarkSheet ? UIColor.systemGray4 : .systemGray5).resolvedColor(with: traits)
+        })
         #endif
     }
 

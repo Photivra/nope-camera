@@ -40,8 +40,9 @@ struct NopeSwipeActions<Buttons: View>: ViewModifier {
 }
 
 /// A row's background: the list's own (``NightModeRowBackground``) at rest; while the row's
-/// buttons are uncovered, round on their side, and with Standard in the system's gray for it.
-/// It is always a color, never `nil`, for the reason ``NightModeRowBackground`` gives.
+/// buttons are uncovered, round on their side, and set apart from the rows around it, whose
+/// separators the system hides: another color, or in night mode, whose rows are too dark for
+/// that, an outline. It is always a color, never `nil`, for the reason ``NightModeRowBackground`` gives.
 struct SwipedRowBackground: View {
     /// The corners' radius while the buttons are uncovered, in points: the system's own, measured
     /// on the iPhone 18 Pro Simulator (iOS 27.2).
@@ -63,8 +64,13 @@ struct SwipedRowBackground: View {
     /// The row's shape in its color. The change fades, as the system's does.
     var body: some View {
         let radius = Self.trailingRadius(isOpen: isOpen)
-        UnevenRoundedRectangle(bottomTrailingRadius: radius, topTrailingRadius: radius)
+        let shape = UnevenRoundedRectangle(bottomTrailingRadius: radius, topTrailingRadius: radius)
+        shape
             .fill(Self.color(isOpen: isOpen, isNightMode: isNightMode, themeRow: NopeColor.row))
+            .overlay {
+                shape.strokeBorder(NopeColor.nightOutlineUnderMultiply)
+                    .opacity(Self.outlineOpacity(isOpen: isOpen, isNightMode: isNightMode))
+            }
             .animation(NopeMotion.fade, value: isOpen)
     }
 
@@ -82,10 +88,23 @@ struct SwipedRowBackground: View {
     ///   - isOpen: Whether the row's buttons are uncovered.
     ///   - isNightMode: Whether night mode is on.
     ///   - themeRow: The theme's row color, `nil` with Standard (``NopeColor/row``).
-    /// - Returns: ``NopeColor/systemSwipedRow`` for an open row with Standard outside night mode;
-    ///   otherwise the row's color at rest (``NightModeRowBackground``).
+    /// - Returns: For an open row outside night mode, ``NopeColor/systemSwipedRow`` with Standard
+    ///   and ``NopeColor/controlFill`` with another theme, a step from its rows on which its text
+    ///   keeps its contrast; otherwise the row's color at rest (``NightModeRowBackground``).
     static func color(isOpen: Bool, isNightMode: Bool, themeRow: Color?) -> Color {
-        if isOpen, !isNightMode, themeRow == nil { return NopeColor.systemSwipedRow }
-        return NightModeRowBackground.rowBackground(isNightMode: isNightMode, themeRow: themeRow)
+        guard isOpen, !isNightMode else {
+            return NightModeRowBackground.rowBackground(isNightMode: isNightMode, themeRow: themeRow)
+        }
+        return themeRow == nil ? NopeColor.systemSwipedRow : NopeColor.controlFill
+    }
+
+    /// The opacity of the row's outline.
+    ///
+    /// - Parameters:
+    ///   - isOpen: Whether the row's buttons are uncovered.
+    ///   - isNightMode: Whether night mode is on.
+    /// - Returns: 1 for an open row in night mode, otherwise 0.
+    static func outlineOpacity(isOpen: Bool, isNightMode: Bool) -> Double {
+        isOpen && isNightMode ? 1 : 0
     }
 }
