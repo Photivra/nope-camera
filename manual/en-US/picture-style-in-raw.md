@@ -28,7 +28,7 @@ tests: DNGLookSettingsTests, DNGLookLayoutTests, DNGLookSaveTests, PictureStyleS
 Photos doesn't use these settings. With the switch on and only RAW saved: {ui:Only RAW is saved. The LUT is stored in the RAW file for RAW editors that read Adobe settings. Photos shows the RAW without the LUT.}
 To see the LUT in Photos, also [save a HEIF or JPEG copy](topic:save-copies).
 
-With the switch off: {ui:Only RAW is saved, so LUTs aren't used. Add HEIF or JPEG in Formats, or turn on LUT in RAW Files.}
+With the switch off: {ui:Only RAW is saved, so photos don't get the LUT. Add HEIF or JPEG in Formats, or turn on LUT in RAW Files.}
 
 ## Good to know {#notes}
 

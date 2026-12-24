@@ -1036,8 +1036,8 @@
       "comment" : "Footer of What's in This Video (issue #22). The app has add-only access to the photo library. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "Only RAW is saved, so LUTs aren't used. Add HEIF or JPEG in Formats, or turn on LUT in RAW Files." : {
-      "comment" : "Shown at the top of the LUTs page while only the RAW file is saved and LUT in RAW Files, a switch on the same page, is off: no saved file would have a LUT, so the camera uses none. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list. Must not claim more than the English. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23.",
+    "Only RAW is saved, so photos don't get the LUT. Add HEIF or JPEG in Formats, or turn on LUT in RAW Files." : {
+      "comment" : "Shown at the top of the LUTs page while only the RAW file is saved and LUT in RAW Files, a switch on the same page, is off: no saved file would have a LUT, so the camera uses none. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list. Must not claim more than the English. Draft wording for the Honesty review: LUT for picture style, and \"photos don't get the LUT\", because video can still get it, are new since the maintainer approved it.",
       "extractionState" : "manual"
     },
     "Only RAW is saved. The LUT is stored in the RAW file for RAW editors that read Adobe settings. Photos shows the RAW without the LUT." : {
@@ -1060,8 +1060,8 @@
       "comment" : "Claim 29 in docs/research/privacy-claims.md (PHAccessLevel.addOnly); docs/PRIVACY.md, \"Last photo and its details\"; docs/design/device-feedback-1.0.md, section 1. Last Photo is the name of the spot beside the shutter; Photos and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "Photivra Nope Camera comes with no LUTs and applies none unless you add one and choose it. A LUT changes the HEIF and JPEG copies. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off. Its colors are applied in sRGB, so colors outside sRGB are clipped in the copy with the LUT." : {
-      "comment" : "Issue #362, plan decisions PS1, PS2 and PS25; docs/PRIVACY.md, \"LUTs\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF, JPEG and sRGB are names of file formats and a color space. Must not claim more than the English. LUT in RAW Files is a switch in Settings. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23.",
+    "Photivra Nope Camera comes with no LUTs and applies none unless you add one and choose it. A LUT changes the HEIF and JPEG copies. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off. Its colors are applied in sRGB, so colors outside sRGB are clipped in the copy with the LUT. A LUT also changes video in the format HEVC · Processed: the app adds it after the recording ends, which processes the video again. Log and ProRes RAW video never get a LUT." : {
+      "comment" : "Issue #362, plan decisions PS1, PS2 and PS25; docs/PRIVACY.md, \"LUTs\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF, JPEG and sRGB are names of file formats and a color space. Must not claim more than the English. LUT in RAW Files is a switch in Settings. HEVC · Processed is the name of a video format; use its translation. Draft wording for the Honesty review: LUT for picture style, and the two sentences about video, are new since the maintainer approved it on 2026-12-23.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera contains no analytics, crash-reporting or advertising code, and collects no data." : {
@@ -2132,12 +2132,12 @@
       "comment" : "Confirmation before sharing a RAW pair as saved when its files hold where the photo was taken (issue #132, string 238). Share and Cancel follow.",
       "extractionState" : "manual"
     },
-    "These LUTs are for photos. For Log video, import LUTs in Settings › Video › Viewfinder Look: they change only what the camera shows. No LUT is recorded into a video." : {
-      "comment" : "On the LUTs page in Settings, on a device that records Log video. Viewfinder Look is a page in Settings › Video, with its own list of LUTs; use its translation. Log is the name of a kind of video signal. Draft wording for the Honesty review. Must not claim more than the English.",
+    "A LUT also changes video in the format HEVC · Processed. The app adds it after the recording ends, which processes the video again. If the app can't add it, the video is saved without it. Log and ProRes RAW video never get a LUT. To see Log video through one, import it in Settings › Video › Viewfinder Look: it changes only what the camera shows." : {
+      "comment" : "On the LUTs page in Settings, on a device that records Log video. HEVC · Processed is the name of a video format; use its translation. ProRes RAW is a format name. Viewfinder Look is a page in Settings › Video, with its own list of LUTs; use its translation. Log is the name of a kind of video signal. Draft wording for the Honesty review. Must not claim more than the English.",
       "extractionState" : "manual"
     },
-    "These LUTs are for photos. No LUT is recorded into a video." : {
-      "comment" : "On the LUTs page in Settings, on a device that records video but no Log video. A LUT is a .cube color look. Draft wording for the Honesty review. Must not claim more than the English.",
+    "A LUT also changes video in the format HEVC · Processed. The app adds it after the recording ends, which processes the video again. If the app can't add it, the video is saved without it." : {
+      "comment" : "On the LUTs page in Settings, on a device that records video but no Log video. A LUT is a .cube color look. HEVC · Processed is the name of a video format; use its translation. Draft wording for the Honesty review. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "These settings are too large for iOS to pass on. It is still using your earlier settings." : {

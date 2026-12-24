@@ -50,9 +50,9 @@ struct PictureStyleHintCard: View {
     static func rawOnlyMessage(storesStyle: Bool) -> LocalizedStringResource {
         guard storesStyle else {
             return LocalizedStringResource(
-                "Only RAW is saved, so LUTs aren't used. Add HEIF or JPEG in Formats, or turn on LUT in RAW Files.", table: "Honesty",
+                "Only RAW is saved, so photos don't get the LUT. Add HEIF or JPEG in Formats, or turn on LUT in RAW Files.", table: "Honesty",
                 bundle: SettingsText.bundle,
-                comment: "Shown at the top of the LUTs page while only the RAW file is saved and LUT in RAW Files, a switch on the same page, is off: no saved file would have a LUT, so the camera uses none. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list. Must not claim more than the English. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23.")
+                comment: "Shown at the top of the LUTs page while only the RAW file is saved and LUT in RAW Files, a switch on the same page, is off: no saved file would have a LUT, so the camera uses none. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list. Must not claim more than the English. Draft wording for the Honesty review: LUT for picture style, and \"photos don't get the LUT\", because video can still get it, are new since the maintainer approved it.")
         }
         return LocalizedStringResource(
             "Only RAW is saved. The LUT is stored in the RAW file for RAW editors that read Adobe settings. Photos shows the RAW without the LUT.", table: "Honesty",

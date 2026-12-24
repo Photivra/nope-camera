@@ -128,8 +128,8 @@ signature; to keep it, share the original file.
   file, a description of the photo or video as a camera capture (for a video, also its format, what
   the camera did to it, and whether stabilization was on), and a certificate whose details are the
   same for every user (no name, email, device or location). The signature holds no date or time.
-- A copy saved with a LUT also says that a LUT you chose was applied. It names the
-  LUT only if you turn on LUT Name.
+- A photo copy or a video saved with a LUT also says that a LUT you chose was applied. It names
+  the LUT only if you turn on LUT Name.
 - With LUT in RAW Files on (off by default), a RAW file saved with a LUT
   holds the LUT's color table as settings for RAW editors, signed or not. A LUT only you have
   can link those files to each other and to your device, with or without its name. A signed one also says that it holds a LUT you chose. The

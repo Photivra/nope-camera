@@ -1,9 +1,9 @@
 ---
 id: luts-photos-video
 title: LUTs for photos and video
-summary: Which photos and videos a LUT changes, and which only show it on the camera.
+summary: Which photos and videos get a LUT, when a video gets it, and which only preview one.
 kind: reference
-keywords: LUT, video, photo, Log, HEVC, ProRes, preview, slow motion, time-lapse, Lock Screen, picture style
+keywords: LUT, video, photo, Log, HEVC, ProRes, preview, slow motion, time-lapse, Lock Screen, unmodified, picture style
 index: Video, LUTs for > #video; Photos, LUTs for > #photos; Two lists of LUTs > #lists
 since: 1.3.0
 related: picture-styles, picture-style-copies, viewfinder-look, video-settings
@@ -21,14 +21,21 @@ tests: PictureStyleVideoNoteTests, ViewfinderLookTests, PhotoSaverStyleTests
 
 ## Video {#video}
 
-- No video is recorded with a LUT in it. That goes for every format, for slow motion and for
-  time-lapse.
-- **Log video:** [Viewfinder Look](topic:viewfinder-look) can show the camera's picture through a LUT
-  you import. It is a preview, and the recording stays as the camera made it.
-- **Other video:** the camera shows it with no LUT.
+- **{ui:HEVC · Processed}**, slow motion and time-lapse included: gets the same LUT as photos,
+  whatever photo formats you save.
+- **Apple Log and ProRes RAW:** never get a LUT. [Viewfinder Look](topic:viewfinder-look) can show Log
+  video through one on the camera, as a preview.
+
+{ui:A LUT also changes video in the format HEVC · Processed. The app adds it after the recording ends, which processes the video again. If the app can't add it, the video is saved without it.}
+The app shows the progress, and says so if the LUT couldn't be added, for example because storage is
+full or you left the app. The camera shows the LUT while you record. The sound isn't changed.
+
+One video is saved, with the LUT. To save the unmodified one too, as a second file, turn on **Also
+Save Unmodified** in Settings › Video. It is apart from the switch for photos.
+
+{ui:Tone Curve with LUTs} is for photos only.
 
 ## Two lists {#lists}
 
-The LUTs in Settings › LUTs are for photos. The tables in Viewfinder Look are for Log video. A file
-imported in one isn't in the other, because a look made for Log
-can be far too strong on a photo.
+The LUTs in Settings › LUTs are for photos and {ui:HEVC · Processed}. The tables in Viewfinder Look
+are for Log video. A look made for Log can be far too strong on other pictures.
