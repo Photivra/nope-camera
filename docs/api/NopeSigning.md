@@ -1531,6 +1531,18 @@ Writes over bytes in the middle of the file.
     some of the old.
 - Throws: ``Failure/notReplaceable``, or the system's error.
 
+## `DiskFile/rewind()`
+
+internal, declared in `Sources/NopeSigning/DiskFile.swift`
+
+```swift
+func rewind() throws
+```
+
+Moves the position to the first byte.
+
+- Throws: The system's error, for example for a file that was closed.
+
 ## `DiskFile/seek(by:from:)`
 
 internal, declared in `Sources/NopeSigning/DiskFile.swift`
@@ -1931,6 +1943,17 @@ let insertion: Int
 ```
 
 Where the box goes: the end of `ftyp`.
+
+## `MovieManifestSlot/maximumDepth`
+
+internal, declared in `Sources/NopeSigning/MovieManifestSlot.swift`
+
+```swift
+static let maximumDepth: Int
+```
+
+The deepest the boxes on the way to a sample table may nest: `trak/mdia/minf/stbl` is 4, and
+the limit keeps a file of boxes inside boxes from using up the stack.
 
 ## `MovieManifestSlot/maximumFileTypeBox`
 
