@@ -239,6 +239,14 @@ public struct WatchBurstSummary: Equatable, Codable, Sendable {
         self.rate = rate
         self.endedByLostLink = endedByLostLink
     }
+
+    /// The summary with a time that can always be shown (``RecordingLength/limited(_:)``): a
+    /// summary read from a message holds whatever number the message did.
+    var withLimitedTime: WatchBurstSummary {
+        WatchBurstSummary(
+            saved: saved, allSigned: allSigned, seconds: RecordingLength.limited(seconds), rate: rate,
+            endedByLostLink: endedByLostLink)
+    }
 }
 
 /// What the phone sends the watch: the camera's status, and the result of the watch's last photo

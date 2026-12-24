@@ -226,6 +226,22 @@ struct MetadataVerifierTests {
         #expect(date.hasZone == zone)
     }
 
+    @Test(arguments: [
+        ("2026-11-12T00:11:51.473000000-05:00", true), ("2026", true), ("", false), ("2026-11-12 00:11", false),
+        ("2026-11-12T00:11:51.4730000000-05:00", false), ("A. Person", false), ("2026-11-12T00:11:51z", false),
+    ])
+    func anXMPDateHoldsOnlyADate(text: String, isDate: Bool) {
+        #expect(XMPDate(text).isDate == isDate)
+        var settings = MetadataSettings()
+        settings.set(.dateAndTime, isOn: true)
+        settings.set(.subSecondTime, isOn: true)
+        settings.set(.timeZone, isOn: true)
+        let allowlist = MetadataPlan(settings: settings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .heif, signed: false)
+        let name = MetadataAllowlist.XMPName(MetadataPlan.xmpNamespace, "CreateDate")
+        let property = MetadataInventory.XMPProperty(namespace: name.namespace, name: name.name, value: text)
+        #expect(MetadataVerifier.accepts(property, name: name, allowlist: allowlist) == isDate)
+    }
+
     @Test func textRulesAcceptOnlyTheirValues() {
         #expect(MetadataAllowlist.TextRule.exactly("a").accepts("a"))
         #expect(!MetadataAllowlist.TextRule.exactly("a").accepts(nil))
@@ -280,12 +296,16 @@ struct MetadataFailClosedFuzzTests {
     @Test func unexpectedContainerBlocksAreRejected() {
         let jpegAllowlist = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .jpeg, signed: false)
         for (marker, payload, name) in [
-            (UInt8(0xE2), Array("MPF\0".utf8), "jpeg:APP2"), (0xED, [0x01], "jpeg:APP13"), (0xEB, [0x4A], "jpeg:APP11"),
+            (UInt8(0xE2), Array("MPF\0".utf8), "jpeg:APP2"), (0xED, [0x01], "jpeg:APP13"), (0xEB, [0x4A, 0x50], "jpeg:APP11"),
             (0xE9, [0x00], "jpeg:APP9"),
         ] {
             let file = CleanFiles.jpeg(for: jpegAllowlist, extraSegments: [(marker, payload)])
             #expect(violations(file, .jpeg, jpegAllowlist) == [.unexpectedBlock(name)])
         }
+        // Only the manifest's segments: another APP11 segment is refused in a signed file too.
+        let signedJPEG = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .jpeg, signed: true)
+        let otherSegment = CleanFiles.jpeg(for: signedJPEG, extraSegments: [(0xEB, [0x4A])])
+        #expect(violations(otherSegment, .jpeg, signedJPEG) == [.unexpectedBlock("jpeg:APP11:other")])
         let heifAllowlist = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .heif, signed: false)
         let thumbnail = HEIFBuilder.build(items: [.init(id: 1, type: "hvc1")], references: ["thmb"])
         #expect(violations(thumbnail, .heif, heifAllowlist) == [.unexpectedBlock("heif:reference:thmb")])
