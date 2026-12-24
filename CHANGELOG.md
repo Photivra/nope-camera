@@ -113,6 +113,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Details in Each Photo: after location access is declined, the note on how to allow it shows every time; a check of the access made as the page opened could finish later and hide it (issue #339).
 - Compare: the text that says what each photo is moved from under the pictures to the top of Details. On iPhones 402 points wide or narrower, the bottom edge of the screen cut it. At the default text size Compare now fits without scrolling (issue #290).
 - Presets: Delete under a swiped preset asks before deleting and waits for your answer. The question closed by itself after about half a second, and the preset left the list although it was still saved.
+- Last Photo viewer: in Night Mode it fits the screen on an iPad and on an iPhone with a Home button. It was 32 points (iPad) and 20 points (iPhone SE) too tall, so the screen's top edge cut the time.
 
 ## [1.1.0] - 2026-12-14
 
