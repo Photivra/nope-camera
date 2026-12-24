@@ -3,8 +3,7 @@ import NopeCore
 // Photivra Nope Camera's video choices (issue #22; docs/plans/1.3.0.md, 3.7): which formats it
 // offers, which it starts with, and every video setting's first value. Honesty rule (AGENTS.md,
 // rule 3): what the app says about its video rests on these values. Whatever an app passes, the
-// package never turns on Cinematic video, Center Stage or spatial video, and video HDR only in the
-// format made for it.
+// package never turns on video HDR, Cinematic video, Center Stage or spatial video.
 //
 // Not used on the Lock Screen: whether its camera may record waits for device check VD4.
 
@@ -15,7 +14,6 @@ enum VideoConfig {
     /// 2026-12-21), and on a lens without Log with standard video, labeled as processed (V39).
     /// HEVC is recorded at a high data rate, with no setting (the maintainer's decision of
     /// 2026-12-24, V43).
-    /// HDR video is offered last and never started with (V42).
     /// For another app: any formats, and any to start with.
     static let options = VideoOptions(
         offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard],

@@ -147,7 +147,6 @@ struct RecordingSigningTests {
             .appleLog2ProRes: "Recorded by App in Apple Log 2, ProRes. \(log)", .appleLog2HEVC: "Recorded by App in Apple Log 2, HEVC. \(log)",
             .appleLogProRes: "Recorded by App in Apple Log, ProRes. \(log)", .appleLogHEVC: "Recorded by App in Apple Log, HEVC. \(log)",
             .standard: "Recorded by App in HEVC and processed by the device's camera: noise reduction, sharpening and tone.",
-            .hdrHEVC: "Recorded by App in HEVC HDR (HLG) and processed by the device's camera: noise reduction, sharpening and tone. The camera may have combined several exposures in a frame.",
         ]
         for format in VideoFormat.allCases {
             let manifest = ContentCredentialsManifest(

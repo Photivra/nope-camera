@@ -84,22 +84,8 @@ struct VideoPlanTests {
             $0.frameRate = 60
             $0.timeLapsePlaybackRate = 30
         }
-        let options = [VideoFixture.option(.hdrHEVC, rates: [30, 60])]
+        let options = [VideoFixture.option(.standard, rates: [30, 60])]
         #expect(try #require(Self.plan(lapse, options: options, app: high)).bitsPerSecond == 100_000_000)
-    }
-
-    /// HDR is recorded only where it is chosen, and standard video is the nearest to it (V42).
-    @Test func hdrTakesNoOtherFormatsPlace() {
-        let format = { (chosen: VideoFormat?, formats: [VideoFormat]) in
-            VideoPlan.format(chosen: chosen, from: formats, preferred: [.appleLogHEVC, .standard])
-        }
-        #expect(format(nil, [.standard, .hdrHEVC]) == .standard)
-        #expect(format(.hdrHEVC, [.appleLogHEVC, .standard, .hdrHEVC]) == .hdrHEVC)
-        #expect(format(.hdrHEVC, [.proResRAW, .appleLogHEVC, .standard]) == .standard)
-        #expect(format(.standard, [.appleLogHEVC, .hdrHEVC]) == .appleLogHEVC)
-        #expect(format(.appleLogProRes, [.standard, .hdrHEVC]) == .standard)
-        #expect(format(.standard, [.hdrHEVC]) == .hdrHEVC, "the lens has nothing else")
-        #expect(format(.hdrHEVC, []) == nil)
     }
 
     @Test func nothingToRecordIsNoPlan() {

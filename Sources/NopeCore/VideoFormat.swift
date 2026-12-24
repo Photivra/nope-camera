@@ -25,12 +25,6 @@ public enum VideoFormat: String, Codable, CaseIterable, Sendable {
     /// It has 10 bits a channel where the camera has such a format, else 8. An interface labels it
     /// "HEVC · Processed" (V39).
     case standard
-    /// HDR that plays without an editor: 10-bit HEVC with the Hybrid Log-Gamma curve in BT.2020
-    /// (V42). The most processed: as ``standard``, and the camera may combine normal and short
-    /// exposures, which can't be turned off in this color space
-    /// (<https://developer.apple.com/documentation/avfoundation/avcapturedevice/isvideohdrenabled>).
-    /// Recorded only where it is chosen.
-    case hdrHEVC
 
     /// The log curves Apple defines for capture (`AVCaptureColorSpace.appleLog` and
     /// `.appleLog2`).
@@ -56,7 +50,7 @@ public enum VideoFormat: String, Codable, CaseIterable, Sendable {
         switch self {
         case .appleLog2ProRes, .appleLog2HEVC: .appleLog2
         case .appleLogProRes, .appleLogHEVC: .appleLog
-        case .proResRAW, .standard, .hdrHEVC: nil
+        case .proResRAW, .standard: nil
         }
     }
 
@@ -65,20 +59,12 @@ public enum VideoFormat: String, Codable, CaseIterable, Sendable {
         switch self {
         case .proResRAW: .proResRAW
         case .appleLog2ProRes, .appleLogProRes: .proRes422HQ
-        case .appleLog2HEVC, .appleLogHEVC, .standard, .hdrHEVC: .hevc
+        case .appleLog2HEVC, .appleLogHEVC, .standard: .hevc
         }
     }
 
-    /// Whether the picture is recorded in HDR. The device then merges exposures where the scene
-    /// needs it, and adds Dolby Vision data to each frame
-    /// (<https://developer.apple.com/wwdc21/10047>).
-    public var isHDR: Bool {
-        self == .hdrHEVC
-    }
-
     /// Whether a picture style may be recorded into the file: standard video only. Log and RAW
-    /// video never take one (decisions V9 and V10), nor does HDR: the styles are applied in sRGB,
-    /// which holds no HDR (V42).
+    /// video never take one (decisions V9 and V10).
     public var takesPictureStyles: Bool {
         self == .standard
     }

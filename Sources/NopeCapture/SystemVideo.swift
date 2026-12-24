@@ -103,7 +103,6 @@ final class SystemVideo: @unchecked Sendable {
                 frameRateRanges: format.videoSupportedFrameRateRanges.map {
                     $0.minFrameRate...max($0.minFrameRate, $0.maxFrameRate)
                 }, logCurves: curves, supportsStandardRange: colors.contains(.sRGB) || colors.contains(.P3_D65),
-                supportsHDR: colors.contains(.HLG_BT2020),
                 supportsStabilization: format.isVideoStabilizationModeSupported(.standard),
                 isBinned: format.isVideoBinned, fieldOfViewDegrees: Double(format.videoFieldOfView),
                 isoRange: Double(format.minISO)...Double(max(format.minISO, format.maxISO)),
@@ -149,10 +148,8 @@ final class SystemVideo: @unchecked Sendable {
         defer { device.unlockForConfiguration() }
         let format = device.formats[configuration.formatIndex]
         device.activeFormat = format
-        // HDR combines or tone maps frames; it stays off in every format but HDR's own, in whose
-        // color space the camera ignores this property: HDR "is effectively always on and can't be
-        // disabled" (Apple's documentation for `isVideoHDREnabled`). Setting it by hand needs the
-        // automatic choice off first (AVCaptureDevice.h, `videoHDREnabled`).
+        // HDR combines or tone maps frames; it stays off whatever an app passes. Setting it by hand
+        // needs the automatic choice off first (AVCaptureDevice.h, `videoHDREnabled`).
         device.automaticallyAdjustsVideoHDREnabled = false
         if format.isVideoHDRSupported { device.isVideoHDREnabled = false }
         guard let color = Self.colorSpace(for: configuration.format, format: format) else {
@@ -305,7 +302,6 @@ final class SystemVideo: @unchecked Sendable {
             case .appleLog: [.appleLog]
             case .appleLog2: [.appleLog2]
             // Rec. 709, the standard every player shows alike; ProRes RAW's color is the editor's.
-            case nil where format.isHDR: [.HLG_BT2020]
             case nil: format == .proResRAW ? camera.supportedColorSpaces : [.sRGB, .P3_D65]
             }
         return wanted.first(where: camera.supportedColorSpaces.contains)

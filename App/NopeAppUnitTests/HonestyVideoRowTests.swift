@@ -32,26 +32,7 @@ struct HonestyVideoRowTests {
                 == [.appleLog] + Self.always)
         #expect(
             HonestyVideoRow.rows(capabilities: Self.capabilities(VideoFormat.allCases), offersDrives: true)
-                == HonestyVideoRow.allCases.filter { $0 != .noHDR })
-    }
-
-    /// A device that records HDR doesn't say that there is none (V42).
-    @Test func noVideoHDRIsSaidOnlyWhereThereIsNone() {
-        let rows = HonestyVideoRow.rows(capabilities: Self.capabilities([.standard, .hdrHEVC]), offersDrives: false)
-        #expect(rows == [.standard, .hdr, .stabilization, .hdrIsAChoice, .sound, .microphone, .temporaryFile])
-    }
-
-    /// The new words wait for the maintainer's approval.
-    @Test func theWordsOnHDRAreInTheCatalog() throws {
-        for text in [
-            "HEVC HDR · Processed",
-            "Plays in HDR without editing. The camera can combine several exposures in each frame, and the app can't turn that off.",
-            "HDR video keeps more light and color than standard video and plays without editing. It is the most processed format: besides noise reduction, sharpening and tone changes, the camera can combine normal and short exposures in each frame, and iOS adds Dolby Vision data that tells a screen how to show it. The app can't turn that off.",
-            "Video HDR Is Your Choice",
-            "Photivra Nope Camera keeps video HDR off unless you choose the format HEVC HDR · Processed. The app never merges frames itself. In every format, the camera's own noise reduction may use more than one frame, and the app can't turn that off.",
-        ] {
-            #expect(try HonestyLimitsCatalogTests.texts(text).contains(text))
-        }
+                == HonestyVideoRow.allCases)
     }
 
     @Test func theEntryOnDrivesShowsOnlyWhereTheDeviceRecordsToOne() {
@@ -66,7 +47,6 @@ struct HonestyVideoRowTests {
         #expect(HonestyVideoRow(.appleLog2ProRes) == .appleLog2)
         #expect(HonestyVideoRow(.appleLog2HEVC) == .appleLog2)
         #expect(HonestyVideoRow(.standard) == .standard)
-        #expect(HonestyVideoRow(.hdrHEVC) == .hdr)
         #expect(HonestyVideoRow(.proResRAW) == nil)
     }
 

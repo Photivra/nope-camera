@@ -3,7 +3,7 @@ id: video-settings
 title: Video Settings
 summary: Choose the format, size, frame rate, stabilization and sound of your videos.
 kind: task
-keywords: video, format, codec, Apple Log, ProRes, ProRes RAW, HEVC, resolution, 4K, 1080p, open gate, frame rate, fps, stabilization, sound, red frame, time left
+keywords: video, format, codec, Apple Log, ProRes, ProRes RAW, HEVC, resolution, 4K, 1080p, open gate, frame rate, fps, stabilization, sound, red frame, time left, data rate, bitrate, file size
 index: Video settings = settings.video; Format, video > #format = settings.video.format; Resolution, video > #format = settings.video.resolution; Frame Rate > #format = settings.video.frameRate; Stabilization > #stabilization = settings.video.stabilization; Sound in videos > #sound = settings.video.sound; Red Frame While Recording > #screen = settings.video.redFrame; Theme Color for Recording > #screen = settings.video.themeColor; Time left, video > #line
 settings: settings.video, settings.video.format, settings.video.resolution, settings.video.frameRate, settings.video.stabilization, settings.video.sound, settings.video.redFrame, settings.video.themeColor
 screens: settings.video, settings.video.format
@@ -28,17 +28,17 @@ another format. For Apple Log in ProRes it ends with about how much time is left
 3. Go back and choose the **{ui:Resolution}** and the **{ui:Frame Rate}**.
 
 - **{ui:HEVC · Processed}** is ordinary video: {ui:The least processed standard video this device records.}
-- **{ui:HEVC HDR · Processed}** is [HDR video](topic:hdr-video).
+- HEVC takes about 750 MB a minute in 4K at 30 fps.
 - Apple Log looks flat, and ProRes RAW needs an editor.
 - A dimmed format can be recorded only to an [external drive](topic:record-to-a-drive).
-- A lens that doesn't have the format you chose uses another. The camera's line says which.
+- A lens without your format uses another; the camera's line says which.
 - [Time-lapse and slow motion](topic:time-lapse-slow-motion).
 - **{ui:What Video Formats Still Process}** opens [Honesty](topic:honesty-screen).
 
 ## Stabilization {#stabilization}
 
-{ui:Crops and steadies each frame. This is processing.} It is off until you turn it on, and the line
-on the camera then ends with **{ui:Stabilized}**. The switch shows only where the format allows it.
+{ui:Crops and steadies each frame. This is processing.} It is off until you turn it on; the camera's
+line then ends with **{ui:Stabilized}**. The switch shows only where the format allows it.
 
 ## Sound {#sound}
 

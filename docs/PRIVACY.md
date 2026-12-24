@@ -967,12 +967,6 @@ on an iPhone (device check VS1). The names are those of AVFoundation's constants
 
 Sub-second time, the exact model for RAW editors and maker notes have no counterpart in a video.
 
-- **HDR video** (the format HEVC HDR · Processed) holds two more boxes, which a player needs to show it
-  ([TN3145](https://developer.apple.com/documentation/technotes/tn3145-hdr-video-metadata)): `dvvC`, the
-  Dolby Vision decoder's setup, and `amve`, the light of the room the video is meant to be seen in. iOS
-  also adds Dolby Vision data to each frame, which says how to show its brightness; it is part of the
-  picture's data, and the read-back doesn't look into it. No setting turns these off, and no other format
-  may hold the boxes. **Assumption:** that `amve` is a fixed value and not a measurement of the room (VS1).
 - **An item iOS writes is kept or removed, never made up.** An item the app writes is compared
   with the app's own text when the file is read back.
 - **Never saved, whatever is on:** content identifiers, the camera's identifier, tracks that
