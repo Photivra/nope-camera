@@ -30,6 +30,13 @@ enum JPEGReader {
     static let iccIdentifier: [UInt8] = Array("ICC_PROFILE".utf8) + [0]
     /// The identifier that starts a JFIF APP0 segment.
     static let jfifIdentifier: [UInt8] = Array("JFIF".utf8) + [0]
+    /// The first bytes of an APP11 segment that holds a part of a JUMBF box, as a Content
+    /// Credentials manifest is stored: the common identifier `JP` (ISO/IEC 19566-5, annex D;
+    /// C2PA 2.1, section A.3.1).
+    static let jumbfIdentifier: [UInt8] = Array("JP".utf8)
+    /// The block name of an APP11 segment that doesn't start with ``jumbfIdentifier``. No
+    /// allowlist holds it.
+    static let otherAPP11Block = "jpeg:APP11:other"
 
     /// The most segments a file may have before the reader gives up.
     static let maximumSegments = 4096
@@ -108,6 +115,8 @@ enum JPEGReader {
         case 0xE1 where payload.starts(with: xmpIdentifier): return "jpeg:APP1:XMP"
         case 0xE2 where payload.starts(with: iccIdentifier): return "jpeg:APP2:ICC"
         case 0xED where payload == emptyIPTCSegment: return "jpeg:APP13:empty-IPTC"
+        // Privacy rule: a signed file may hold the manifest's segments and no other APP11 segment.
+        case 0xEB where !payload.starts(with: jumbfIdentifier): return otherAPP11Block
         case 0xE0...0xEF: return "jpeg:APP\(marker - 0xE0)"
         default: return String(format: "jpeg:marker-%02X", marker)
         }

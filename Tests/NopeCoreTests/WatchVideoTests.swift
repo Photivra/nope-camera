@@ -382,6 +382,10 @@ struct WatchVideoTests {
         #expect(remote.recordingElapsed(at: clock.date) == .seconds(RecordingLength.longest))
         let shown = WatchResultPresentation(.savedVideo(WatchVideoSummary(seconds: 1e300, isSigned: true)), unsignedReason: nil)
         #expect(shown.lines == [.videoLength(RecordingLength.longest)])
+        // A burst's time is limited the same way.
+        let burst = WatchResultPresentation(
+            .savedBurst(WatchBurstSummary(saved: 3, allSigned: true, seconds: 1e300, rate: nil)), unsignedReason: nil)
+        #expect(burst.lines == [.summary(WatchBurstSummary(saved: 3, allSigned: true, seconds: RecordingLength.longest, rate: nil))])
     }
 
     @Test func aTimeLapseHasItsOwnButton() async {

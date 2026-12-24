@@ -696,7 +696,7 @@ public struct WatchResultPresentation: Equatable, Sendable {
             burst = nil
         case .savedBurst(let summary):
             mark = summary.allSigned ? .seal : unsignedMark
-            lines = [.summary(summary)] + (summary.allSigned ? [] : reasonLines) + (summary.endedByLostLink ? [.lostLink] : [])
+            lines = [.summary(summary.withLimitedTime)] + (summary.allSigned ? [] : reasonLines) + (summary.endedByLostLink ? [.lostLink] : [])
             burst = summary
         case .savedSome:
             // The warning mark, never the seal: something went wrong. No signing line, because
