@@ -1417,9 +1417,11 @@ picture style (plan 1.3.0, decision V33): it changes the viewfinder only and is 
   frame's values reach the table with no color conversion. The output of the person's table is read as
   Rec. 709 (`.recordedSignal`), and that of the app's own as sRGB (`.recordedSignalToSRGB`), so no
   second curve is applied to it. Red Viewfinder's table wins, as over a style.
-- **How exact it is.** The lookup is tetrahedral (`TetrahedralTableKernel`), because Core Image doesn't
-  say how `CIColorCube` interpolates, and while Log is recorded the live frames are asked for in 10
-  bits (`LiveFrameFormat`). Worked out on 2026-12-24 with OpenColorIO 2.6.0 against the exact ACES
+- **How exact it is.** The lookup is tetrahedral (`TetrahedralTableKernel`), because `CIColorCube`
+  interpolates trilinearly (measured on 2026-12-25 in the iOS 27.2 Simulator). The kernel is part
+  of the app's code as text; Core Image compiles it in the background when a table is set, and
+  `CIColorCube` draws until it is ready. While Log is recorded the live frames are asked for in 10 bits
+  (`LiveFrameFormat`). Worked out on 2026-12-24 with OpenColorIO 2.6.0 against the exact ACES
   view, for 100,000 random colors over 12 stops, as the mean error in steps of 10-bit video (four are
   one step of an 8-bit screen):
 

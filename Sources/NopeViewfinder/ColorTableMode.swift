@@ -306,13 +306,13 @@ enum TableFrameGeometry {
     ///   - picture: The picture, read for the same input (``picture(of:input:)``).
     ///   - cube: The table's size and Core Image data (``TableCubeData``).
     ///   - input: What the table reads.
-    ///   - kernel: The lookup for the recorded signal, or `nil` for `CIColorCube`'s, which is used if
-    ///     Core Image couldn't compile the kernel.
+    ///   - kernel: The lookup for the recorded signal, or `nil` for `CIColorCube`'s, which is used
+    ///     until the kernel is compiled, and always if Core Image can't compile it.
     /// - Returns: The picture, in Core Image's working color space, or `nil` when Core Image
     ///   can't make it.
     static func looked(
         _ picture: CIImage, cube: (size: Int, data: Data), input: ViewfinderTableInput,
-        kernel: CIKernel? = TetrahedralTableKernel.kernel
+        kernel: CIKernel? = TetrahedralTableKernel.ready
     ) -> CIImage? {
         switch input {
         case .displayedColor:

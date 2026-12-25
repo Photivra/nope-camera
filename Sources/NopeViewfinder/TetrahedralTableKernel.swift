@@ -1,18 +1,42 @@
 import CoreImage
+import os
 
 /// Looks colors up in a table on the GPU by tetrahedral interpolation, as
 /// `ColorLookupTable.color(for:)` does on the CPU (issue #393).
 ///
-/// Core Image's own `CIColorCube` doesn't say how it interpolates between a table's points. For Log
-/// video the way matters: the tables bend sharply there, and luts-from-aces measured trilinear
+/// Core Image's own `CIColorCube` interpolates trilinearly (measured on 2026-12-25 in the iOS 27.2
+/// Simulator; its documentation doesn't say). For Log video the way matters: the tables bend sharply there, and luts-from-aces measured trilinear
 /// interpolation to be less exact than tetrahedral on every kind of color (its docs/ACCURACY.md).
 ///
 /// The kernel is part of the app's code, as text that Core Image compiles on the device: a Swift
 /// package can't pass Xcode the build settings a compiled Core Image kernel needs. Nothing is
 /// loaded or downloaded.
 enum TetrahedralTableKernel {
-    /// The kernel, compiled the first time it is used, or `nil` if Core Image refuses it.
+    /// The kernel, compiled the first time it is asked for, or `nil` if Core Image refuses it.
+    ///
+    /// Compiling it the first time ever took 2.6 seconds on a Mac (2026-12-25), so a frame never waits
+    /// for it: drawing uses ``ready``.
     static let kernel = make(from: source)
+
+    /// The kernel once it is compiled.
+    private static let compiled = OSAllocatedUnfairLock<CIKernel?>(initialState: nil)
+
+    /// The kernel if ``prepare(then:)`` has compiled it, otherwise `nil`. Never waits.
+    static var ready: CIKernel? {
+        compiled.withLock { $0 }
+    }
+
+    /// Compiles the kernel in the background, once however often it is called.
+    ///
+    /// - Parameter completion: Called on a background queue when ``ready`` is set.
+    static func prepare(then completion: @escaping @Sendable () -> Void = {}) {
+        // A dispatch queue, because compiling blocks its thread and Swift's own pool has few.
+        DispatchQueue.global(qos: .userInitiated).async {
+            let made = kernel
+            compiled.withLock { $0 = made }
+            completion()
+        }
+    }
 
     /// Compiles a kernel.
     ///

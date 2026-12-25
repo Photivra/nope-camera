@@ -23,6 +23,9 @@ struct RedViewfinder: ViewModifier {
     /// How Log video is shown while the camera records it, or `nil` for as recorded.
     let preview: LogPreview?
 
+    /// The app's own table for Log video, once it is read, with the log format it is for.
+    @State private var normalContrast: (curve: VideoFormat.LogCurve, table: ColorLookupTable?)?
+
     /// Creates the modifier.
     ///
     /// - Parameters:
@@ -45,15 +48,28 @@ struct RedViewfinder: ViewModifier {
                 ? previewTable
                 : ViewfinderTableChoice.table(drawsInRed: drawsInRed, redTable: RedViewfinderConfig.table, style: style),
             input: showsPreview ? previewInput : .displayedColor)
+            // Reading a table takes longer than a frame of the interface may (measured on a Mac on
+            // 2026-12-25: 23 to 56 ms), so it is read in the background; the picture is as recorded
+            // until then.
+            .task(id: previewCurve) {
+                guard let curve = previewCurve else { return }
+                let table = await Task.detached { NormalContrastTables.table(for: curve) }.value
+                if !Task.isCancelled { normalContrast = (curve, table) }
+            }
     }
 
     /// The table for Log video: the app's own for the log format, or the person's.
     private var previewTable: ColorLookupTable? {
         switch preview {
-        case .normalContrast(let curve): NormalContrastTables.table(for: curve)
+        case .normalContrast(let curve): normalContrast?.curve == curve ? normalContrast?.table : nil
         case .table(let table): table.table
         case nil: nil
         }
+    }
+
+    /// The log format to show through the app's own table, or `nil` when it isn't in use.
+    private var previewCurve: VideoFormat.LogCurve? {
+        if case .normalContrast(let curve) = preview { curve } else { nil }
     }
 
     /// What that table reads, and what its output is made for: an sRGB screen for the app's own
@@ -64,7 +80,7 @@ struct RedViewfinder: ViewModifier {
 }
 
 /// The app's own tables for Log video (`NormalContrastConfig`), each read from its file the first
-/// time it is asked for and then kept, because the viewfinder's body asks for one on every update.
+/// time it is asked for and then kept.
 private enum NormalContrastTables {
     /// The table for a log format. It is `nil` only if the app's own file were missing or damaged,
     /// which the unit tests show it isn't.

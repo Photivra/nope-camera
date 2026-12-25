@@ -231,6 +231,14 @@ struct ColorTableModeTests {
         #expect(drawn[3] == 1)
     }
 
+    /// Compiling the kernel is asked for ahead of drawing, so no frame waits for it.
+    @Test func theKernelIsReadyOnceItIsPrepared() async {
+        await withCheckedContinuation { continuation in
+            TetrahedralTableKernel.prepare { continuation.resume() }
+        }
+        #expect(TetrahedralTableKernel.ready != nil)
+    }
+
     /// Without the kernel the picture still goes through the table, with `CIColorCube`.
     @Test func withoutTheKernelCoreImagesOwnLookupIsUsed() throws {
         #expect(TetrahedralTableKernel.make(from: "not Metal") == nil)

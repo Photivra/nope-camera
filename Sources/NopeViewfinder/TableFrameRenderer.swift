@@ -69,12 +69,14 @@ final class TableFrameRenderer: TableFrameReceiving, @unchecked Sendable {
 
     /// Uses a new table, or none. Called on the main thread, so the table's data is not built here
     /// but for the first frame drawn through it, on the video queue: for a 65-point table that took
-    /// longer than a frame of the interface may (issue #405).
+    /// longer than a frame of the interface may (issue #405). A table for the recorded signal also
+    /// starts compiling its lookup, in the background; frames are drawn with Core Image's until then.
     ///
     /// - Parameters:
     ///   - table: The table.
     ///   - input: What the table reads.
     func setTable(_ table: ColorLookupTable?, input: ViewfinderTableInput) {
+        if table != nil, input != .displayedColor { TetrahedralTableKernel.prepare() }
         state.withLock {
             $0.table = table
             $0.cube = nil
