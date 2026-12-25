@@ -42,6 +42,5 @@ only the file, such as HEIF, with no triangle. VoiceOver still reads
 
 On a lens without RAW that lets apps choose, the {ui:Distortion Correction} switch in
 [Settings](settings:settings.distortionCorrection) lets the camera straighten lines the lens
-bends. It is {fact:distortionCorrection.default} until you turn it on. RAW is never corrected: it
-keeps the lens correction instructions, so editors can correct it, while
-[Lens Correction Instructions](settings:settings.details.lensCorrections) is on.
+bends. It is {fact:distortionCorrection.default} until you turn it on. RAW is never
+corrected.
