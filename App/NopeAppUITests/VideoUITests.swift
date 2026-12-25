@@ -524,8 +524,12 @@ extension NopeAppUITests {
     /// lower edge, as "Dynamic Type font sizes are partially unsupported".
     static let measuredVideoProcessingText = "Apple Log keeps more light and color"
 
-    /// Each of ``measuredVideoDetailsTexts`` and ``measuredVideoSummaryTexts``, and the text that starts
-    /// with ``measuredVideoProcessingText``, is larger at every one of the nine text sizes than at the
+    /// The start of the note under Sound in What's in This Video. On iPad one audit of three reported it
+    /// at the default size as "Dynamic Type font sizes are partially unsupported".
+    static let measuredVideoMicrophoneText = "Only the kind of microphone is shown here."
+
+    /// Each of ``measuredVideoDetailsTexts`` and ``measuredVideoSummaryTexts``, and the texts that start
+    /// with ``measuredVideoMicrophoneText`` and ``measuredVideoProcessingText``, is larger at every one of the nine text sizes than at the
     /// size before, and stays inside the window (docs/TESTING.md, "The text size in What's in This
     /// Video"). The text under Processing is also as high as all its lines, so that none is cut.
     @MainActor
@@ -550,7 +554,25 @@ extension NopeAppUITests {
                 XCTAssertLessThanOrEqual(frame.maxX, app.windows.firstMatch.frame.maxX, "\(name) at \(category)")
                 areas[name, default: []].append(frame.width * frame.height)
             }
-            // The text under Processing: the list makes its row only as it scrolls near.
+            // The note under Sound, which comes before Processing: the list makes a row only as it
+            // scrolls near.
+            let microphone = app.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH %@", Self.measuredVideoMicrophoneText)).firstMatch
+            scrollSheet(app, to: microphone)
+            settle()
+            XCTAssertTrue(microphone.exists, "the note under Sound at \(category)")
+            if microphone.exists {
+                let frame = microphone.frame
+                NSLog("Video details text %@: %@ %.1f x %.1f", category, "Microphone note", frame.width, frame.height)
+                XCTAssertGreaterThanOrEqual(frame.minX, 0, "the note under Sound at \(category)")
+                XCTAssertLessThanOrEqual(frame.maxX, app.windows.firstMatch.frame.maxX, "the note under Sound at \(category)")
+                areas[Self.measuredVideoMicrophoneText, default: []].append(frame.width * frame.height)
+                let shot = XCTAttachment(screenshot: app.screenshot())
+                shot.name = "Microphone note \(category)"
+                shot.lifetime = .keepAlways
+                add(shot)
+            }
+            // The text under Processing.
             let processing = app.staticTexts.matching(
                 NSPredicate(format: "label BEGINSWITH %@", Self.measuredVideoProcessingText)).firstMatch
             scrollSheet(app, to: processing)
@@ -600,7 +622,8 @@ extension NopeAppUITests {
             add(shot)
             app.terminate()
         }
-        let measured = Self.measuredVideoDetailsTexts + Self.measuredVideoSummaryTexts.map(\.name) + [Self.measuredVideoProcessingText]
+        let measured = Self.measuredVideoDetailsTexts + Self.measuredVideoSummaryTexts.map(\.name)
+            + [Self.measuredVideoMicrophoneText, Self.measuredVideoProcessingText]
         for label in measured {
             let grown = areas[label] ?? []
             XCTAssertEqual(grown.count, Self.textSizeCategories.count, label)

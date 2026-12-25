@@ -5080,7 +5080,7 @@ audit reports nothing. On that Simulator it saw 50 texts in 12 positions, one of
 the sheet.
 
 `testVideoDetailsTextsGrowAtEveryTextSize` measures the four texts, the two signing texts again
-under Content Credentials, and the text under Processing, at each of the nine text sizes: each is
+under Content Credentials, the note under Sound, and the text under Processing, at each of the nine text sizes: each is
 larger than at the size before, and inside the window. Their width and height in points, from the default size (Large) to
 AccessibilityXXXL:
 
