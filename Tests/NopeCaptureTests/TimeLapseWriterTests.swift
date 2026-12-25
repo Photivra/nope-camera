@@ -164,6 +164,11 @@ struct TimeLapseWriterTests {
     }
 
     /// A frame the encoder can't read ends the recording without a file.
+    ///
+    /// The encoder refuses the frame a moment after it was appended, so the writer can fail at any
+    /// point of `finish`, also between its look at the writer's status and the calls after it. This
+    /// test ended with a crash in `endSession(atSourceTime:)` in about 1 of 300 runs (iOS 27.2
+    /// Simulator, 2026-12-24) while `finish` called it.
     @Test func aFrameTheEncoderCannotReadIsNoRecording() async throws {
         let url = Self.newFile()
         defer { try? FileManager.default.removeItem(at: url) }
