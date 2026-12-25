@@ -146,7 +146,16 @@ extension NopeAppUITests {
         let rightInk = inkPixels(app, in: right, background: paper)
         XCTAssertGreaterThan(rightInk, 0, "no link text in the row's right half")
         XCTAssertEqual(leftInk, 0, "link text in the row's left half")
-        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        // "Send Feedback" on iPhone (iOS 27.2): in build run 51694004806 the audit reported it as
+        // clipped in all three rounds here too, while the recording shows it whole on one line.
+        // Measured instead, as in the left-to-right sweep (``measuredDefaultTexts(onPad:)``), by the
+        // maintainer's decision of 2026-12-24.
+        let measured = Self.measuredDefaultTexts(onPad: isPad)["About and Licenses"] ?? []
+        for text in measured {
+            let link = app.descendants(matching: .any).matching(identifier: Self.sendFeedbackRow).firstMatch
+            assertHoldsItsWholeText(link, text, style: .body, category: .large, in: app)
+        }
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad, measuredTexts: measured)
     }
 
     @MainActor

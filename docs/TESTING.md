@@ -942,7 +942,18 @@ The failures, by cause. Each passes on iOS 27.2.
   Pro, "Send Feedback" at the foot of About and Licenses is measured too: the audit reported it in
   all three rounds of build run 51382692666 and in two of three in run 51140403445, and the
   recording of the first shows it whole on one line after each round (the maintainer's decision of
-  2026-12-23).
+  2026-12-23). `testRateOrReviewRightToLeft` measures it too: in build run 51694004806 the
+  audit reported it there in all three rounds, and the recording shows it whole on one line before
+  the first (the maintainer's decision of 2026-12-24).
+- **Bracket Settings' footer, one test** (`testFocusNotOfferedWithoutManualFocus`): on the iPhone 17
+  Pro (iOS 26.5) the audit reported "Potentially inaccessible text" with no element in three of three
+  rounds of one run, and nothing in three others. The sheet's lower edge cuts the footer under Return
+  Focus When Done. On iPhone that finding is set aside while the footer is cut; the test then scrolls
+  the footer wholly into the window and runs the same check with nothing set aside. Test only.
+- **Interval Shooting left open, one test** (`testTheAstroSwitchIsDisabledWhileTheFramesRun`,
+  iPhone): in build run 51694004806 the swipe meant to close the sheet scrolled its list instead, so
+  Stop was tapped behind the sheet and the frames went on. The test now closes the sheet with Done
+  and waits until it is gone. Test only.
 - **The link rows at the foot of About and Licenses on iOS 26.5, one test**
   (`testRateOrReviewIsALinkLastOnAbout`, iPhone 17 Pro): in the 1.2.0 runs of 2026-12-24 the audit
   reported "Text clipped" for "Send Feedback" and "Rate or Review" in three of three rounds and for
