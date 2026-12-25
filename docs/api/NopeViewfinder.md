@@ -105,7 +105,8 @@ public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
 ```
 
 Draws the live picture through a color lookup table, as ``viewfinderColorTable(_:)`` does,
-with a choice of what the table reads (issue #393).
+with a choice of what the table reads (issue #393). A table that reads the recorded signal is
+looked up by tetrahedral interpolation, as `ColorLookupTable.color(for:)` does.
 
 ```swift
 Viewfinder(source: model.previewSource)
@@ -292,7 +293,8 @@ public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
 ```
 
 Draws the live picture through a color lookup table, as ``viewfinderColorTable(_:)`` does,
-with a choice of what the table reads (issue #393).
+with a choice of what the table reads (issue #393). A table that reads the recorded signal is
+looked up by tetrahedral interpolation, as `ColorLookupTable.color(for:)` does.
 
 ```swift
 Viewfinder(source: model.previewSource)
@@ -657,12 +659,12 @@ the table, fitted into the drawing area over black.
   - area: The drawing area's size, in pixels.
 - Returns: The picture, with the drawing area as its extent.
 
-## `TableFrameGeometry/looked(_:cube:input:)`
+## `TableFrameGeometry/looked(_:cube:input:kernel:)`
 
 internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
 
 ```swift
-static func looked(_ picture: CIImage, cube: (size: Int, data: Data), input: ViewfinderTableInput) -> CIImage?
+static func looked(_ picture: CIImage, cube: (size: Int, data: Data), input: ViewfinderTableInput, kernel: CIKernel? = TetrahedralTableKernel.kernel) -> CIImage?
 ```
 
 A picture through a table.
@@ -671,6 +673,8 @@ A picture through a table.
   - picture: The picture, read for the same input (``picture(of:input:)``).
   - cube: The table's size and Core Image data (``TableCubeData``).
   - input: What the table reads.
+  - kernel: The lookup for the recorded signal, or `nil` for `CIColorCube`'s, which is used if
+    Core Image couldn't compile the kernel.
 - Returns: The picture, in Core Image's working color space, or `nil` when Core Image
   can't make it.
 
@@ -1037,6 +1041,79 @@ Follows the viewfinder's table and whether it is on screen.
   - isOnScreen: Whether the viewfinder is on screen.
 - Returns: Whether the mode is on afterwards.
 
+## `TetrahedralTableKernel`
+
+internal, declared in `Sources/NopeViewfinder/TetrahedralTableKernel.swift`
+
+Conforms to: `BitwiseCopyable`, `Sendable`.
+
+```swift
+enum TetrahedralTableKernel
+```
+
+Looks colors up in a table on the GPU by tetrahedral interpolation, as
+`ColorLookupTable.color(for:)` does on the CPU (issue #393).
+
+Core Image's own `CIColorCube` doesn't say how it interpolates between a table's points. For Log
+video the way matters: the tables bend sharply there, and luts-from-aces measured trilinear
+interpolation to be less exact than tetrahedral on every kind of color (its docs/ACCURACY.md).
+
+The kernel is part of the app's code, as text that Core Image compiles on the device: a Swift
+package can't pass Xcode the build settings a compiled Core Image kernel needs. Nothing is
+loaded or downloaded.
+
+## `TetrahedralTableKernel/kernel`
+
+internal, declared in `Sources/NopeViewfinder/TetrahedralTableKernel.swift`
+
+```swift
+static let kernel: CIKernel?
+```
+
+The kernel, compiled the first time it is used, or `nil` if Core Image refuses it.
+
+## `TetrahedralTableKernel/looked(_:cube:kernel:)`
+
+internal, declared in `Sources/NopeViewfinder/TetrahedralTableKernel.swift`
+
+```swift
+static func looked(_ picture: CIImage, cube: (size: Int, data: Data), kernel: CIKernel) -> CIImage?
+```
+
+A picture looked up in a table, with no color conversion before or after.
+
+- Parameters:
+  - picture: The picture; its values are the table's input, held to 0 to 1.
+  - cube: The table's size and Core Image data (``TableCubeData``).
+  - kernel: The kernel.
+- Returns: The picture, or `nil` when Core Image can't make it.
+
+## `TetrahedralTableKernel/make(from:)`
+
+internal, declared in `Sources/NopeViewfinder/TetrahedralTableKernel.swift`
+
+```swift
+static func make(from source: String) -> CIKernel?
+```
+
+Compiles a kernel.
+
+- Parameter source: The Metal source.
+- Returns: Its first kernel, or `nil` when it doesn't compile.
+
+## `TetrahedralTableKernel/source`
+
+internal, declared in `Sources/NopeViewfinder/TetrahedralTableKernel.swift`
+
+```swift
+static let source: String
+```
+
+The Metal source. The table is a picture `size²` wide and `size` high: red changes fastest
+along a row, then green, and each row is one blue, the first at the top. A color's cell is cut
+into six tetrahedra; the color lies in the one whose corners are reached by stepping along the
+axes in the order of the color's fractions, largest first.
+
 ## `View/viewfinderColorTable(_:)`
 
 public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
@@ -1079,7 +1156,8 @@ public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
 ```
 
 Draws the live picture through a color lookup table, as ``viewfinderColorTable(_:)`` does,
-with a choice of what the table reads (issue #393).
+with a choice of what the table reads (issue #393). A table that reads the recorded signal is
+looked up by tetrahedral interpolation, as `ColorLookupTable.color(for:)` does.
 
 ```swift
 Viewfinder(source: model.previewSource)
@@ -1238,7 +1316,8 @@ public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
 ```
 
 Draws the live picture through a color lookup table, as ``viewfinderColorTable(_:)`` does,
-with a choice of what the table reads (issue #393).
+with a choice of what the table reads (issue #393). A table that reads the recorded signal is
+looked up by tetrahedral interpolation, as `ColorLookupTable.color(for:)` does.
 
 ```swift
 Viewfinder(source: model.previewSource)
@@ -1339,7 +1418,8 @@ public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
 ```
 
 Draws the live picture through a color lookup table, as ``viewfinderColorTable(_:)`` does,
-with a choice of what the table reads (issue #393).
+with a choice of what the table reads (issue #393). A table that reads the recorded signal is
+looked up by tetrahedral interpolation, as `ColorLookupTable.color(for:)` does.
 
 ```swift
 Viewfinder(source: model.previewSource)
@@ -1375,6 +1455,16 @@ case displayedColor
 
 The color the viewfinder would show, sRGB-encoded: for a table made for ordinary pictures.
 
+## `ViewfinderTableInput/outputColorSpace`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+var outputColorSpace: CFString { get }
+```
+
+The color space a table's output is read in.
+
 ## `ViewfinderTableInput/recordedSignal`
 
 public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
@@ -1390,3 +1480,14 @@ video.
 **Assumptions,** to be checked on a device (docs/plans/1.3.0.md, VS2 and VS13): while the
 camera records Log, its live frames hold the log signal too; and the table was made for
 Rec. 709 output, which the file doesn't say.
+
+## `ViewfinderTableInput/recordedSignalToSRGB`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+case recordedSignalToSRGB
+```
+
+The values the camera records, as for ``recordedSignal``, for a table whose output is made
+for an sRGB screen: it is drawn as sRGB, with no other curve in between.

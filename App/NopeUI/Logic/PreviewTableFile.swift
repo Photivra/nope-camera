@@ -9,16 +9,15 @@ import NopeCore
 /// millionths, as differences within each channel, their bytes sorted by place, compressed with raw
 /// DEFLATE (RFC 1951). Only the app's own files are read this way, never one a person picks:
 /// `scripts/check-security.sh` checks each against `security/allowed-preview-tables.txt`.
-enum PreviewTableFile {
+public enum PreviewTableFile {
     /// Reads a table from the app's resources.
     ///
     /// - Parameters:
     ///   - name: The file's name, without `.previewtable`.
     ///   - size: The table's size along each axis.
-    ///   - bundle: The bundle that holds it.
     /// - Returns: The table, or `nil` when the file is missing or doesn't hold a table of that size.
-    static func table(named name: String, size: Int, in bundle: Bundle = .module) -> ColorLookupTable? {
-        guard let url = bundle.url(forResource: name, withExtension: "previewtable"),
+    public static func table(named name: String, size: Int) -> ColorLookupTable? {
+        guard let url = Bundle.module.url(forResource: name, withExtension: "previewtable"),
             let file = try? Data(contentsOf: url)
         else { return nil }
         return table(from: file, size: size)

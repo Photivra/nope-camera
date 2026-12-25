@@ -303,6 +303,14 @@ struct ColorTableModeTests {
         }
     }
 
+    /// Where Core Image can't look the frame up, here in a table with no data, the frame is drawn
+    /// without it, and still fills the area.
+    @Test func aFrameIsDrawnWithoutATableCoreImageRefuses() throws {
+        let area = CGSize(width: 30, height: 20)
+        let image = TableFrameGeometry.image(for: try testFrame(), cube: (size: 0, data: Data()), area: area)
+        #expect(image.extent == CGRect(origin: .zero, size: area))
+    }
+
     @Test func theEnvironmentCarriesTheTable() throws {
         let table = try identityTable()
         var values = EnvironmentValues()
