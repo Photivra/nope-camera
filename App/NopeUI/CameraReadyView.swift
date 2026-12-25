@@ -2316,6 +2316,9 @@ struct SettingsGear: View {
     /// Whether it is drawn with the enabled look (``NopeDrawnEnabled``).
     @NopeDrawnEnabled private var isDrawnEnabled
 
+    /// Creates the drawing.
+    init() {}
+
     /// The gear on the control fill, as ``NopeIconButtonStyle`` draws it.
     var body: some View {
         let appearance = NopeControlAppearance.resolve(
