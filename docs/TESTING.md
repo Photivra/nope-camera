@@ -1170,7 +1170,27 @@ must pass before the app is submitted to the App Store.
   doesn't check that the app is dark, probably passed there in light only; it is no proof of the
   dark look on iOS 26.5.
 
-After that only one UI test and documentation changed. The pull request needs a one-time exception
+After that the time zone in HEIF and JPEG files, the way a JPEG is handed to Photos, two Night Mode
+layouts and the viewer's RAW-only photo changed. Night Mode's layouts are shared screens, so on
+2026-12-25 the maintainer had all UI tests run once more, before the merge:
+
+- **The full run** 51694004806 on `bd89559c` (iOS 27.2 and watchOS 27): 771 tests on iPad (34
+  skipped) and the 48 watch tests ran without a failure. Of 867 tests on iPhone (25 skipped) three
+  failed: `testTheAstroSwitchIsDisabledWhileTheFramesRun`, `testRateOrReviewRightToLeft` and
+  `testAssistantAccessPageAtTheLargestTextSize`. All three were faults of the tests or findings the
+  recordings and measurements contradict, and each test was changed (above). The first two passed
+  after the change on `d3561947` (run 51765254997).
+- **iOS 26.5** (`bd89559c`, on a Mac, Xcode 27.3): the package's unit tests (2,861 passed, 2 skipped,
+  2 known issues) and the app's (846 passed, 1 skipped), and the first iPhone UI shard (87 of 91
+  passed, 3 skipped). One UI test failed, `testFocusNotOfferedWithoutManualFocus`; it was changed
+  (above) and passed on iOS 26.5 and 27.2.
+- **The lens correction instructions** (`0fb28fcf`): the script names the whole suite, because the
+  change is in shared files. The maintainer decided that the closest tests are enough (saving,
+  bursts, brackets, the viewer, file tags and the changed texts): 227 tests each on iPhone and iPad,
+  none failed (runs 51712749640, 51712760648, 51712771768, 51712783552, 51712794758 and
+  51712805407). The package's 2,883 unit tests and the app's 846 passed with 100% coverage.
+
+After that only UI tests and documentation changed. The pull request needs a one-time exception
 to the `main` ruleset, made and removed by the maintainer, as for #294 and #308. No `ui-tests
 (owner Mac)` proof was made. This is an exception for this pull request only, recorded in
 AGENTS.md; the release steps in `docs/RELEASING.md` are unchanged.
@@ -1746,7 +1766,9 @@ other finding fails the test:
     (`settings.assistantAccess.notUsedNow`). One of six iPad results on GitHub's runners reported
     it (build 51140403445), and none of 24 audits on a Mac did; what triggers it is not known.
     `testAssistantAccessTitleGrowsAtEveryTextSize` measures the line at all nine text sizes, and
-    it is shown whole at the largest;
+    it is shown whole at the largest. Since 2026-12-25 this one check on this line is set aside on
+    iPhone too, by the maintainer's decision: build run 51694004806 reported it on the iPhone 18
+    Pro, and the measuring test passed on iPhone and iPad in the same run;
   - the Settings audits that walk every page, in night mode
     (`testNightModeSettingsScreensPassAccessibilityAudits`, and the same audit at the largest
     text size and right to left) and in the system appearance
@@ -5058,9 +5080,9 @@ audit reports nothing. On that Simulator it saw 50 texts in 12 positions, one of
 the sheet.
 
 `testVideoDetailsTextsGrowAtEveryTextSize` measures the four texts, the two signing texts again
-under Content Credentials, and the text under Processing, at each of the nine text sizes: each is
-larger than at the size before, and inside the window. Their width and height in points, from the default size (Large) to
-AccessibilityXXXL:
+under Content Credentials, the note under Sound, and the text under Processing, at each of the nine
+text sizes: each is larger than at the size before, and inside the window. Their width and height in
+points, from the default size (Large) to AccessibilityXXXL:
 
 | Text | L | XL | XXL | XXXL | AX M | AX L | AX XL | AX XXL | AX XXXL |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -5070,6 +5092,7 @@ AccessibilityXXXL:
 | Signing is off in Settings, in the summary | 166 × 18 | 183.7 × 20.3 | 203.7 × 23 | 219.7 × 25.3 | 258 × 30 | 173.7 × 72 | 206.7 × 86 | 240 × 100.3 | 211.7 × 174.7 |
 | Not signed, under Content Credentials | 83 × 20.3 | 92 × 23 | 99.7 × 25.3 | 108 × 27.7 | 131.3 × 33.7 | 154 × 39.7 | 186 × 48 | 217.3 × 56.3 | 244.3 × 63.3 |
 | Signing is off in Settings, under Content Credentials | 147 × 15.7 | 166 × 18 | 183.7 × 20.3 | 203.7 × 23 | 238 × 27.7 | 279 × 32.3 | 190 × 79.7 | 217.7 × 91.7 | 251.3 × 104.7 |
+| Only the kind of microphone…, under Sound (its row) | 370 × 45.7 | 370 × 50 | 370 × 54.3 | 370 × 81 | 370 × 95.7 | 370 × 108.3 | 370 × 167.7 | 370 × 235.7 | 370 × 266.7 |
 | Apple Log keeps more light and color…, under Processing (its row) | 370 × 138.3 | 370 × 173 | 370 × 185.3 | 370 × 202.7 | 370 × 301.7 | 370 × 389.7 | 370 × 558 | 370 × 758.3 | 370 × 961.3 |
 
 On the iPad Air 11-inch (M4) Simulator (iOS 27.2, 2026-12-25):
@@ -5082,6 +5105,7 @@ On the iPad Air 11-inch (M4) Simulator (iOS 27.2, 2026-12-25):
 | Signing is off in Settings, in the summary | 166 × 18 | 184 × 20.5 | 204 × 23 | 219.5 × 25.5 | 258 × 30 | 310 × 36 | 369 × 43 | 429 × 50.5 | 497.5 × 58.5 |
 | Not signed, under Content Credentials | 83 × 20.5 | 92 × 23 | 99.5 × 25.5 | 108 × 27.5 | 131.5 × 33.5 | 154 × 39.5 | 186 × 48 | 217.5 × 56.5 | 244.5 × 63.5 |
 | Signing is off in Settings, under Content Credentials | 147 × 16 | 166 × 18 | 184 × 20.5 | 204 × 23 | 238 × 27.5 | 279 × 32.5 | 339.5 × 39.5 | 389 × 45.5 | 448.5 × 53 |
+| Only the kind of microphone…, under Sound (its row) | 780 × 30 | 780 × 32 | 780 × 34.5 | 780 × 37 | 780 × 68.5 | 780 × 77.5 | 780 × 91.5 | 780 × 103.5 | 780 × 167 |
 | Apple Log keeps more light and color…, under Processing (its row) | 780 × 94.5 | 780 × 101 | 780 × 107.5 | 780 × 115.5 | 780 × 165.5 | 780 × 189.5 | 780 × 270 | 780 × 366.5 | 780 × 465.5 |
 
 The text under Processing fills its list row, whose frame has 20 points at each side of the text and 15
@@ -5095,12 +5119,26 @@ largest size, with the sheet scrolled so that the text's end is 21 points above 
 reports the same words with no element, in each of its three rounds and in both runs
 (2026-12-24, 16:03 and 2026-12-25, 01:57). That it is the same text there is likely, not proven. The
 first of the two runs passed only because of the gap described under "Findings on an element that is
-gone". No exception covers either finding.
+gone".
+
+By the maintainer's decision of 2026-12-25 `testVideoDetailsAtTheLargestTextSize` sets aside, on iPad
+only, a Dynamic Type finding that names no element, and logs each one: the rule of "Help pages in the
+iPad sheet" below, tested by `HelpSheetAuditRuleTests`. A finding that names an element still fails, and
+so does every finding on iPhone. The text it most likely means is measured at all nine text sizes by
+`testVideoDetailsTextsGrowAtEveryTextSize`, with every line in view.
+
+By a second decision of the same day `testVideoInLastPhotoAndItsDetails` uses the same rule at the
+sheet's top, at the default size. There, on the iPad Air 11-inch (M4) Simulator (iOS 27.2, Xcode 27.3),
+three audits in a row reported "Dynamic Type font sizes are partially unsupported" with no element, and
+one of the three also on the note under Sound, "Only the kind of microphone is shown here…". Which text
+the first one means isn't known. On iPhone the test passed. The finding comes and goes: the test's next
+iPad run, with the rule in place, didn't report it.
 
 By the maintainer's decision of 2026-12-25 `testVideoInLastPhotoAndItsDetails` leaves out only the
 Dynamic Type check of the sheet scrolled to Every Tag, at the default size. Every other check runs
 there, and every check runs at the sheet's top and on Every Tag. If one of the two tests above fails,
-the exception is withdrawn.
+the exception is withdrawn. The finding set aside on iPad doesn't count as such a failure (the same day's
+decision).
 
 #### Trial: text findings settled by measurement
 

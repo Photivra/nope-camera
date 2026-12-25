@@ -198,7 +198,7 @@ extension NopeAppUITests {
 
         app.buttons["Video Details"].tap()
         XCTAssertTrue(app.navigationBars["What's in This Video"].appears(timeout: 10))
-        try audit(app)
+        try audit(app, alsoIgnoring: { self.isSetAsideInVideoDetails($0) })
         let everyTag = app.descendants(matching: .any)["VideoDetails.everyTag"].firstMatch
         scrollSheet(app, to: everyTag)
         XCTAssertTrue(everyTag.isHittable)
@@ -365,6 +365,21 @@ extension NopeAppUITests {
         return try texts(list.snapshot())
     }
 
+    /// Whether a finding on What's in This Video is set aside, and logged: on iPad, a Dynamic Type finding
+    /// that names no element, by the rule of the Help pages in the iPad sheet
+    /// (``isSetAsideOnAHelpSheet(_:namesElement:isPad:)``; the maintainer's decisions of 2026-12-25;
+    /// docs/TESTING.md, "The text size in What's in This Video").
+    ///
+    /// - Parameter issue: The finding.
+    /// - Returns: Whether it is set aside.
+    @MainActor
+    private func isSetAsideInVideoDetails(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        let aside = Self.isSetAsideOnAHelpSheet(issue.auditType, namesElement: issue.element != nil, isPad: isPad)
+        if aside { NSLog("Video details: set aside %@ with no element (decision of 2026-12-25)", issue.compactDescription) }
+        return aside
+    }
+
     /// What's in This Video at the largest text size, audited from its top to its end, a part of the
     /// sheet at a time. The test keeps every text the list loads, and fails unless each was in view
     /// whole in an audited position; a text taller than the sheet must have been in view part by part.
@@ -379,6 +394,9 @@ extension NopeAppUITests {
     ///
     /// The audit changes the text size and back, and the list then stands higher up than before, so
     /// each position is reached from the top of the sheet opened again, before every round.
+    ///
+    /// On iPad a Dynamic Type finding that names no element is set aside
+    /// (``isSetAsideInVideoDetails(_:)``). Any finding on an element still fails, and so does every one on iPhone.
     @MainActor
     func testVideoDetailsAtTheLargestTextSize() throws {
         let app = launchOnVideoDetails(extraArguments: Self.largestTextSize)
@@ -461,7 +479,7 @@ extension NopeAppUITests {
             shot.lifetime = .keepAlways
             add(shot)
             let atTarget = target
-            try audit(app, beforeAnotherRound: {
+            try audit(app, alsoIgnoring: { self.isSetAsideInVideoDetails($0) }, beforeAnotherRound: {
                 do { try place(atTarget) } catch { XCTFail("the sheet couldn't be scrolled back: \(error)") }
             })
 
@@ -513,8 +531,12 @@ extension NopeAppUITests {
     /// lower edge, as "Dynamic Type font sizes are partially unsupported".
     static let measuredVideoProcessingText = "Apple Log keeps more light and color"
 
-    /// Each of ``measuredVideoDetailsTexts`` and ``measuredVideoSummaryTexts``, and the text that starts
-    /// with ``measuredVideoProcessingText``, is larger at every one of the nine text sizes than at the
+    /// The start of the note under Sound in What's in This Video. On iPad one audit of three reported it
+    /// at the default size as "Dynamic Type font sizes are partially unsupported".
+    static let measuredVideoMicrophoneText = "Only the kind of microphone is shown here."
+
+    /// Each of ``measuredVideoDetailsTexts`` and ``measuredVideoSummaryTexts``, and the texts that start
+    /// with ``measuredVideoMicrophoneText`` and ``measuredVideoProcessingText``, is larger at every one of the nine text sizes than at the
     /// size before, and stays inside the window (docs/TESTING.md, "The text size in What's in This
     /// Video"). The text under Processing is also as high as all its lines, so that none is cut.
     @MainActor
@@ -539,7 +561,25 @@ extension NopeAppUITests {
                 XCTAssertLessThanOrEqual(frame.maxX, app.windows.firstMatch.frame.maxX, "\(name) at \(category)")
                 areas[name, default: []].append(frame.width * frame.height)
             }
-            // The text under Processing: the list makes its row only as it scrolls near.
+            // The note under Sound, which comes before Processing: the list makes a row only as it
+            // scrolls near.
+            let microphone = app.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH %@", Self.measuredVideoMicrophoneText)).firstMatch
+            scrollSheet(app, to: microphone)
+            settle()
+            XCTAssertTrue(microphone.exists, "the note under Sound at \(category)")
+            if microphone.exists {
+                let frame = microphone.frame
+                NSLog("Video details text %@: %@ %.1f x %.1f", category, "Microphone note", frame.width, frame.height)
+                XCTAssertGreaterThanOrEqual(frame.minX, 0, "the note under Sound at \(category)")
+                XCTAssertLessThanOrEqual(frame.maxX, app.windows.firstMatch.frame.maxX, "the note under Sound at \(category)")
+                areas[Self.measuredVideoMicrophoneText, default: []].append(frame.width * frame.height)
+                let shot = XCTAttachment(screenshot: app.screenshot())
+                shot.name = "Microphone note \(category)"
+                shot.lifetime = .keepAlways
+                add(shot)
+            }
+            // The text under Processing.
             let processing = app.staticTexts.matching(
                 NSPredicate(format: "label BEGINSWITH %@", Self.measuredVideoProcessingText)).firstMatch
             scrollSheet(app, to: processing)
@@ -589,7 +629,8 @@ extension NopeAppUITests {
             add(shot)
             app.terminate()
         }
-        let measured = Self.measuredVideoDetailsTexts + Self.measuredVideoSummaryTexts.map(\.name) + [Self.measuredVideoProcessingText]
+        let measured = Self.measuredVideoDetailsTexts + Self.measuredVideoSummaryTexts.map(\.name)
+            + [Self.measuredVideoMicrophoneText, Self.measuredVideoProcessingText]
         for label in measured {
             let grown = areas[label] ?? []
             XCTAssertEqual(grown.count, Self.textSizeCategories.count, label)
