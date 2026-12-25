@@ -511,9 +511,15 @@ extension NopeAppUITests {
         ("the summary's Signing is off in Settings", "label == 'Signing is off in Settings'"),
     ]
 
-    /// Each of ``measuredVideoDetailsTexts`` and ``measuredVideoSummaryTexts`` is larger at every one
-    /// of the nine text sizes than at the size before, and stays inside the window (docs/TESTING.md,
-    /// "The text size in What's in This Video").
+    /// The start of the text under Processing in What's in This Video, the longest one of a video in
+    /// Apple Log. On iPad the audit reported it at the default size, where its row is near the sheet's
+    /// lower edge, as "Dynamic Type font sizes are partially unsupported".
+    static let measuredVideoProcessingText = "Apple Log keeps more light and color"
+
+    /// Each of ``measuredVideoDetailsTexts`` and ``measuredVideoSummaryTexts``, and the text that starts
+    /// with ``measuredVideoProcessingText``, is larger at every one of the nine text sizes than at the
+    /// size before, and stays inside the window (docs/TESTING.md, "The text size in What's in This
+    /// Video"). The text under Processing is also as high as all its lines, so that none is cut.
     @MainActor
     func testVideoDetailsTextsGrowAtEveryTextSize() throws {
         // Every text and size is measured, and each failure reported, not only the first.
@@ -535,6 +541,31 @@ extension NopeAppUITests {
                 XCTAssertGreaterThanOrEqual(frame.minX, 0, "\(name) at \(category)")
                 XCTAssertLessThanOrEqual(frame.maxX, app.windows.firstMatch.frame.maxX, "\(name) at \(category)")
                 areas[name, default: []].append(frame.width * frame.height)
+            }
+            // The text under Processing: the list makes its row only as it scrolls near.
+            let processing = app.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH %@", Self.measuredVideoProcessingText)).firstMatch
+            scrollSheet(app, to: processing)
+            settle()
+            XCTAssertTrue(processing.exists, "the text under Processing at \(category)")
+            if processing.exists {
+                let frame = processing.frame
+                NSLog("Video details text %@: %@ %.1f x %.1f", category, "Processing", frame.width, frame.height)
+                XCTAssertGreaterThanOrEqual(frame.minX, 0, "the text under Processing at \(category)")
+                XCTAssertLessThanOrEqual(
+                    frame.maxX, app.windows.firstMatch.frame.maxX, "the text under Processing at \(category)")
+                // The frame is the list row's: the text is 20 points from its sides and 15 from its top
+                // and bottom. A cut line is a whole one, and rounding is less than half.
+                let (whole, textLine) = Self.wholeHeight(
+                    of: processing.label, style: .body, size: "UICTContentSizeCategory" + category, width: frame.width - 40)
+                NSLog("Video details text %@: Processing needs %.1f, has %.1f, a line is %.1f", category, whole, frame.height - 30, textLine)
+                XCTAssertGreaterThan(
+                    frame.height - 30, whole - textLine / 2, "the text under Processing is cut off at \(category)")
+                areas[Self.measuredVideoProcessingText, default: []].append(frame.width * frame.height)
+                let shot = XCTAttachment(screenshot: app.screenshot())
+                shot.name = "Processing \(category)"
+                shot.lifetime = .keepAlways
+                add(shot)
             }
             // Every Tag is the row under Content Credentials. The viewer behind the sheet and the
             // summary at the top say "Not signed" too, so only the sheet's list is read, and the
@@ -561,7 +592,8 @@ extension NopeAppUITests {
             add(shot)
             app.terminate()
         }
-        for label in Self.measuredVideoDetailsTexts + Self.measuredVideoSummaryTexts.map(\.name) {
+        let measured = Self.measuredVideoDetailsTexts + Self.measuredVideoSummaryTexts.map(\.name) + [Self.measuredVideoProcessingText]
+        for label in measured {
             let grown = areas[label] ?? []
             XCTAssertEqual(grown.count, Self.textSizeCategories.count, label)
             if let index = Self.firstSizeNotLarger(grown) {

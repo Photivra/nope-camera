@@ -5001,9 +5001,9 @@ view part by part, with nothing left out. The four texts are audited at the shee
 audit reports nothing. On that Simulator it saw 50 texts in 12 positions, one of them taller than
 the sheet.
 
-`testVideoDetailsTextsGrowAtEveryTextSize` measures the four texts, and the two signing texts again
-under Content Credentials, at each of the nine text sizes: each is larger than at the size before,
-and inside the window. Their width and height in points, from the default size (Large) to
+`testVideoDetailsTextsGrowAtEveryTextSize` measures the four texts, the two signing texts again
+under Content Credentials, and the text under Processing, at each of the nine text sizes: each is
+larger than at the size before, and inside the window. Their width and height in points, from the default size (Large) to
 AccessibilityXXXL:
 
 | Text | L | XL | XXL | XXXL | AX M | AX L | AX XL | AX XXL | AX XXXL |
@@ -5014,6 +5014,32 @@ AccessibilityXXXL:
 | Signing is off in Settings, in the summary | 166 × 18 | 183.7 × 20.3 | 203.7 × 23 | 219.7 × 25.3 | 258 × 30 | 173.7 × 72 | 206.7 × 86 | 240 × 100.3 | 211.7 × 174.7 |
 | Not signed, under Content Credentials | 83 × 20.3 | 92 × 23 | 99.7 × 25.3 | 108 × 27.7 | 131.3 × 33.7 | 154 × 39.7 | 186 × 48 | 217.3 × 56.3 | 244.3 × 63.3 |
 | Signing is off in Settings, under Content Credentials | 147 × 15.7 | 166 × 18 | 183.7 × 20.3 | 203.7 × 23 | 238 × 27.7 | 279 × 32.3 | 190 × 79.7 | 217.7 × 91.7 | 251.3 × 104.7 |
+| Apple Log keeps more light and color…, under Processing (its row) | 370 × 138.3 | 370 × 173 | 370 × 185.3 | 370 × 202.7 | 370 × 301.7 | 370 × 389.7 | 370 × 558 | 370 × 758.3 | 370 × 961.3 |
+
+On the iPad Air 11-inch (M4) Simulator (iOS 27.2, 2026-12-25):
+
+| Text | L | XL | XXL | XXXL | AX M | AX L | AX XL | AX XXL | AX XXXL |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Length | 53 × 20.5 | 59 × 23 | 64 × 25.5 | 69.5 × 27.5 | 85 × 33.5 | 99.5 × 39.5 | 120 × 48 | 140.5 × 56.5 | 158 × 63.5 |
+| its value, 0:03 | 35.5 × 20.5 | 39.5 × 23 | 43.5 × 25.5 | 47.5 × 27.5 | 58.5 × 33.5 | 68.5 × 39.5 | 82.5 × 48 | 96.5 × 56.5 | 108.5 × 63.5 |
+| Not signed, in the summary | 83 × 20.5 | 92 × 23 | 99.5 × 25.5 | 108 × 27.5 | 131.5 × 33.5 | 154 × 39.5 | 186 × 48 | 217.5 × 56.5 | 244.5 × 63.5 |
+| Signing is off in Settings, in the summary | 166 × 18 | 184 × 20.5 | 204 × 23 | 219.5 × 25.5 | 258 × 30 | 310 × 36 | 369 × 43 | 429 × 50.5 | 497.5 × 58.5 |
+| Not signed, under Content Credentials | 83 × 20.5 | 92 × 23 | 99.5 × 25.5 | 108 × 27.5 | 131.5 × 33.5 | 154 × 39.5 | 186 × 48 | 217.5 × 56.5 | 244.5 × 63.5 |
+| Signing is off in Settings, under Content Credentials | 147 × 16 | 166 × 18 | 184 × 20.5 | 204 × 23 | 238 × 27.5 | 279 × 32.5 | 339.5 × 39.5 | 389 × 45.5 | 448.5 × 53 |
+| Apple Log keeps more light and color…, under Processing (its row) | 780 × 94.5 | 780 × 101 | 780 × 107.5 | 780 × 115.5 | 780 × 165.5 | 780 × 189.5 | 780 × 270 | 780 × 366.5 | 780 × 465.5 |
+
+The text under Processing fills its list row, whose frame has 20 points at each side of the text and 15
+above and below it. The test takes these off and compares the rest with the height all the text's
+lines need, so a line cut off fails.
+
+On iPad the audit reports that text. At the default size, at the sheet's top, it is near the sheet's
+lower edge (from 1,009 to 1,103.5 of 1,180 points) and was reported as "Dynamic Type font sizes are
+partially unsupported"; in the test's recording the audit's enlarged text runs past the edge. At the
+largest size, with the sheet scrolled so that the text's end is 21 points above the edge, the audit
+reports the same words with no element, in each of its three rounds and in both runs
+(2026-12-24, 16:03 and 2026-12-25, 01:57). That it is the same text there is likely, not proven. The
+first of the two runs passed only because of the gap described under "Findings on an element that is
+gone". No exception covers either finding.
 
 By the maintainer's decision of 2026-12-25 `testVideoInLastPhotoAndItsDetails` leaves out only the
 Dynamic Type check of the sheet scrolled to Every Tag, at the default size. Every other check runs
@@ -5114,6 +5140,14 @@ So the rules never read the element itself:
   and the next audit's finding is the one kept, so a row laid out again between audits still
   counts as reported again. A finding whose element was gone before its label could be read
   counts as reported again by a later finding of the same type and description, and so does a later finding whose element is gone.
+- `XCUIAccessibilityAuditIssue.element` is looked up on every read and is `nil` while the lookup finds
+  nothing, so one finding can have an element in one read and none in the next, and the log's "no
+  element" can mean either. Until 2026-12-25 a finding with an element and one without never counted
+  as the same. In the iPad run of 2026-12-24, 16:03, `testVideoDetailsAtTheLargestTextSize` got the same
+  Dynamic Type finding in all three rounds and passed: the log shows the third finding's element found
+  on the lookup's second try, right after it was logged as "no element", while the earlier finding's
+  element still wasn't. Now only two labels that were both read make two findings of one type
+  different; otherwise the description decides.
 
 The lazy Settings list on iPad also removes rows scrolled out of the popover. In
 `testOverlaySettingsAndManualTools` full-window swipes looked for the Viewfinder Overlays row: one
