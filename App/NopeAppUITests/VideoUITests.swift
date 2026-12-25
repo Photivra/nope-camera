@@ -205,7 +205,10 @@ extension NopeAppUITests {
         let everyTag = app.descendants(matching: .any)["VideoDetails.everyTag"].firstMatch
         scrollSheet(app, to: everyTag)
         XCTAssertTrue(everyTag.isHittable)
-        try app.performCompleteAccessibilityAudit { _ in false }
+        // After the scroll the text size is checked at the largest size and measured instead
+        // (`testVideoDetailsAtTheLargestTextSize`, `testVideoDetailsTextsGrowAtEveryTextSize`;
+        // docs/TESTING.md, "The text size in What's in This Video").
+        try app.performCompleteAccessibilityAudit(for: Self.auditTypes(contrast: true, dynamicType: false)) { _ in false }
         everyTag.tap()
         XCTAssertTrue(app.navigationBars["Every Tag"].appears(timeout: 5))
         try app.performCompleteAccessibilityAudit { _ in false }
