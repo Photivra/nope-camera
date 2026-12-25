@@ -8,7 +8,10 @@ name: build
 # that proof before the shards start (scripts/mac-proof-probe.sh), the shards and the watch tests
 # are skipped and the smoke tests run instead (docs/TESTING.md, "The Mac proof and the smoke
 # tests"). A hot release, a pull request the maintainer labels hot-release, runs a reduced set of UI
-# tests instead (scripts/hot-release-probe.sh; docs/TESTING.md, "Hot release runs").
+# tests instead (scripts/hot-release-probe.sh; docs/TESTING.md, "Hot release runs"). A draft pull
+# request runs the smoke tests and the UI tests it can affect, and no run repeats a UI test that
+# passed on the same app and tests (scripts/ui_test_plan.py; docs/TESTING.md, "Draft pull requests
+# and tests that already passed").
 #
 # The scope job decides first whether the change needs the macOS jobs: a change of documents,
 # store text or the site only doesn't, and their required checks then report "Not needed for this
@@ -21,7 +24,9 @@ name: build
 # matches the local toolchain. See docs/TESTING.md, "Continuous integration".
 
 on:
+  # ready_for_review: a draft's run is reduced, and the full suite runs when it is marked ready.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -59,7 +64,7 @@ jobs:
   scope:
     name: scope
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       actions: read
       contents: read
@@ -75,9 +80,16 @@ jobs:
       hot_note_iphone: ${{ steps.hot.outputs.hot_note_iphone }}
       hot_note_ipad: ${{ steps.hot.outputs.hot_note_ipad }}
       hot_note_watch: ${{ steps.hot.outputs.hot_note_watch }}
-      targeted: ${{ steps.targeted.outputs.targeted }}
-      targeted_ids: ${{ steps.targeted.outputs.targeted_ids }}
-      targeted_watch: ${{ steps.targeted.outputs.targeted_watch }}
+      planned: ${{ steps.plan.outputs.planned }}
+      plan_run: ${{ steps.plan.outputs.plan_run }}
+      plan_matrix: ${{ steps.plan.outputs.plan_matrix }}
+      plan_watch: ${{ steps.plan.outputs.plan_watch }}
+      plan_failed_iphone: ${{ steps.plan.outputs.plan_failed_iphone }}
+      plan_failed_ipad: ${{ steps.plan.outputs.plan_failed_ipad }}
+      plan_failed_watch: ${{ steps.plan.outputs.plan_failed_watch }}
+      plan_note_iphone: ${{ steps.plan.outputs.plan_note_iphone }}
+      plan_note_ipad: ${{ steps.plan.outputs.plan_note_ipad }}
+      plan_note_watch: ${{ steps.plan.outputs.plan_note_watch }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -120,29 +132,33 @@ jobs:
           NOPE_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           GH_TOKEN: ${{ github.token }}
         run: scripts/hot-release-probe.sh >> "$GITHUB_OUTPUT"
-      # A test-only fix after the previous head's run failed on UI tests: the UI checks run only the
-      # chosen tests in ui-tests-targeted (scripts/targeted-run-probe.sh; docs/TESTING.md, "A
-      # test-only fix after a failed run").
-      - name: Whether this is a test-only fix after a failed run
-        id: targeted
-        if: steps.hot.outputs.hot != 'true'
+      # What the UI tests of this commit build from and run with, for this run's plan and, as an
+      # artifact, for a later run's.
+      - name: Record the UI test inputs
+        id: inputs
+        run: |
+          python3 -I scripts/ui_test_plan.py inputs > ui-tests-inputs.json
+          echo "name=ui-tests-inputs-$(python3 -I -c 'import json; print(json.load(open("ui-tests-inputs.json"))["app"][:16])')" >> "$GITHUB_OUTPUT"
+      # The UI tests this run needs, less those that already passed on the same app and tests: on a
+      # draft the smoke tests and the ones its changes can affect, otherwise all of them
+      # (scripts/ui_test_plan.py; docs/TESTING.md, "Draft pull requests and tests that already
+      # passed").
+      - name: Which UI tests run
+        id: plan
+        if: steps.scope.outputs.app != 'false' && steps.proof.outputs.mac_proof != 'true' && steps.hot.outputs.hot != 'true'
         env:
           NOPE_CI_EVENT: ${{ github.event_name }}
-          NOPE_CI_BEFORE: ${{ github.event.before }}
-          NOPE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          NOPE_CI_DRAFT: ${{ github.event.pull_request.draft }}
+          NOPE_CI_FULL_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          NOPE_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           GH_TOKEN: ${{ github.token }}
-        run: scripts/targeted-run-probe.sh >> "$GITHUB_OUTPUT"
-      # The base branch's commit in the merge this run tests, for the next head's probe above: a
-      # targeted run stands on this one only while the base branch hasn't moved.
-      - name: Record the base branch's commit
-        if: github.event_name == 'pull_request'
-        run: git rev-parse --verify "HEAD^1^{commit}" > ui-tested-base.txt
-      - name: Upload the base branch's commit
-        if: github.event_name == 'pull_request'
+        run: python3 -I scripts/ui_test_plan.py plan ui-tests-inputs.json >> "$GITHUB_OUTPUT"
+      - name: Upload the UI test inputs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ui-tested-base
-          path: ui-tested-base.txt
+          name: ${{ steps.inputs.outputs.name }}
+          path: ui-tests-inputs.json
           overwrite: true
           retention-days: 30
 
@@ -385,7 +401,7 @@ jobs:
   ui-tests-shard:
     name: ui-tests ${{ matrix.shard }}/9
     needs: [scope, ui-build]
-    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && needs.scope.outputs.hot != 'true' && needs.scope.outputs.targeted != 'true' && needs.ui-build.result == 'success' }}
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && needs.scope.outputs.hot != 'true' && needs.scope.outputs.planned != 'true' && needs.ui-build.result == 'success' }}
     runs-on: xcode-27
     # About 112 minutes of tests by the listed times (estimates, docs/TESTING.md;
     # `scripts/ui-test-shards.sh times`) and 7 of setup; on a runner that has to remount a
@@ -434,20 +450,21 @@ jobs:
             ui-tests-interrupted.xcresult
           retention-days: 7
 
-  # Runs only for a test-only fix after a failed run (scripts/targeted-run-probe.sh), in place of
-  # the iPhone and iPad shards: the tests the scope chose, once per device, with the shards'
-  # scripts. `ui-tests` and `ui-tests-ipad` report its result (docs/TESTING.md, "A test-only fix
-  # after a failed run").
-  ui-tests-targeted:
-    name: ui-tests targeted ${{ matrix.device }}
+  # Runs in place of the iPhone and iPad shards when the scope job made a plan: on a draft pull
+  # request, and when some UI tests already passed on the same app and tests
+  # (scripts/ui_test_plan.py). The tests that are left, on each device in parts of at most about a
+  # shard. `ui-tests` and `ui-tests-ipad` report its result (docs/TESTING.md, "Draft pull requests
+  # and tests that already passed").
+  ui-tests-planned:
+    name: ui-tests planned ${{ matrix.device }} ${{ matrix.part }}
     needs: [scope, ui-build]
-    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && needs.scope.outputs.targeted == 'true' && needs.scope.outputs.targeted_ids != '' && needs.ui-build.result == 'success' }}
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && needs.scope.outputs.planned == 'true' && needs.scope.outputs.plan_run == 'true' && needs.ui-build.result == 'success' }}
     runs-on: xcode-27
-    timeout-minutes: 150
+    timeout-minutes: 180
     strategy:
       fail-fast: false
-      matrix:
-        device: ["iPhone 18 Pro", "iPad Air 11-inch (M4)"]
+      # Empty unless there is a plan, and then this job is skipped.
+      matrix: ${{ fromJSON(needs.scope.outputs.plan_run == 'true' && needs.scope.outputs.plan_matrix || '{"include":[{"device":"none","part":0,"ids":""}]}') }}
     env:
       NOPE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
@@ -463,17 +480,25 @@ jobs:
       - name: Run the chosen UI tests with accessibility audits
         id: tests
         env:
-          IDS: ${{ needs.scope.outputs.targeted_ids }}
+          IDS: ${{ matrix.ids }}
           DEVICE: ${{ matrix.device }}
-        run: scripts/run-ui-test-shard.sh --only "$IDS" "$DEVICE" products ui-tests-targeted.xcresult
+        run: scripts/run-ui-test-shard.sh --only "$IDS" "$DEVICE" products ui-tests-planned.xcresult
+      - name: Upload the per-test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-ui-tests-planned-${{ strategy.job-index }}
+          path: ui-tests-planned-results.jsonl
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Upload test results
         if: failure() || (steps.tests.outputs.flaky != '' && steps.tests.outputs.flaky != '0')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ui-tests-targeted-${{ strategy.job-index }}-xcresult
+          name: ui-tests-planned-${{ strategy.job-index }}-xcresult
           path: |
-            ui-tests-targeted.xcresult
-            ui-tests-targeted-interrupted.xcresult
+            ui-tests-planned.xcresult
+            ui-tests-planned-interrupted.xcresult
           retention-days: 7
 
   # Runs only for a hot release (scripts/hot-release-probe.sh), in place of the iPhone and iPad
@@ -566,8 +591,10 @@ jobs:
   # (scripts/check-owner-mac-proof.sh; docs/TESTING.md, "When the GitHub UI runners are failing:
   # a proof from the owner's Mac").
   ui-tests:
-    name: ui-tests
-    needs: [scope, ui-tests-shard, ui-tests-smoke, ui-tests-targeted, ui-tests-hot]
+    # A draft's run is reduced, so its check has a name of its own and never stands in for the
+    # required one.
+    name: ${{ github.event.pull_request.draft && 'ui-tests (draft)' || 'ui-tests' }}
+    needs: [scope, ui-build, ui-tests-shard, ui-tests-smoke, ui-tests-planned, ui-tests-hot]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -588,9 +615,11 @@ jobs:
         env:
           SCOPE_RESULT: ${{ needs.scope.result }}
           SCOPE_APP: ${{ needs.scope.outputs.app }}
-          # A test-only fix (scope output targeted) reports the chosen tests instead of the shards.
-          SHARDS: ${{ needs.scope.outputs.hot == 'true' && needs.ui-tests-hot.result || needs.scope.outputs.targeted == 'true' && needs.scope.outputs.mac_proof != 'true' && (needs.scope.outputs.targeted_ids == '' && 'success' || needs.ui-tests-targeted.result) || needs.ui-tests-shard.result }}
+          # With a plan, its jobs report instead of the shards; a test that failed earlier on the same
+          # app and tests fails the check.
+          SHARDS: ${{ needs.scope.outputs.hot == 'true' && needs.ui-tests-hot.result || needs.scope.outputs.planned == 'true' && (needs.scope.outputs.plan_failed_iphone != '' && 'failure' || needs.ui-build.result != 'success' && 'failure' || needs.scope.outputs.plan_run != 'true' && 'success' || needs.ui-tests-planned.result) || needs.ui-tests-shard.result }}
           NOPE_HOT_NOTE: ${{ needs.scope.outputs.hot_note_iphone }}
+          NOPE_PLAN_NOTE: ${{ needs.scope.outputs.plan_note_iphone }}
           NOPE_HEAD_SHA: ${{ needs.scope.outputs.proof_sha || github.event.pull_request.head.sha || github.sha }}
           NOPE_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           GH_TOKEN: ${{ github.token }}
@@ -599,7 +628,7 @@ jobs:
   ui-tests-ipad-shard:
     name: ui-tests-ipad ${{ matrix.shard }}/7
     needs: [scope, ui-build]
-    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && needs.scope.outputs.hot != 'true' && needs.scope.outputs.targeted != 'true' && needs.ui-build.result == 'success' }}
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && needs.scope.outputs.hot != 'true' && needs.scope.outputs.planned != 'true' && needs.ui-build.result == 'success' }}
     runs-on: xcode-27
     # About 129 minutes of tests by the listed times (estimates;
     # `scripts/ui-test-shards.sh times`) and 7 of setup, up to 12.5 more for a runtime remount,
@@ -649,8 +678,10 @@ jobs:
   # (scripts/check-owner-mac-proof.sh; docs/TESTING.md, "When the GitHub UI runners are failing:
   # a proof from the owner's Mac").
   ui-tests-ipad:
-    name: ui-tests-ipad
-    needs: [scope, ui-tests-ipad-shard, ui-tests-targeted, ui-tests-hot]
+    # A draft's run is reduced, so its check has a name of its own and never stands in for the
+    # required one.
+    name: ${{ github.event.pull_request.draft && 'ui-tests-ipad (draft)' || 'ui-tests-ipad' }}
+    needs: [scope, ui-build, ui-tests-ipad-shard, ui-tests-planned, ui-tests-hot]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -665,8 +696,9 @@ jobs:
         env:
           SCOPE_RESULT: ${{ needs.scope.result }}
           SCOPE_APP: ${{ needs.scope.outputs.app }}
-          SHARDS: ${{ needs.scope.outputs.hot == 'true' && needs.ui-tests-hot.result || needs.scope.outputs.targeted == 'true' && needs.scope.outputs.mac_proof != 'true' && (needs.scope.outputs.targeted_ids == '' && 'success' || needs.ui-tests-targeted.result) || needs.ui-tests-ipad-shard.result }}
+          SHARDS: ${{ needs.scope.outputs.hot == 'true' && needs.ui-tests-hot.result || needs.scope.outputs.planned == 'true' && (needs.scope.outputs.plan_failed_ipad != '' && 'failure' || needs.ui-build.result != 'success' && 'failure' || needs.scope.outputs.plan_run != 'true' && 'success' || needs.ui-tests-planned.result) || needs.ui-tests-ipad-shard.result }}
           NOPE_HOT_NOTE: ${{ needs.scope.outputs.hot_note_ipad }}
+          NOPE_PLAN_NOTE: ${{ needs.scope.outputs.plan_note_ipad }}
           NOPE_HEAD_SHA: ${{ needs.scope.outputs.proof_sha || github.event.pull_request.head.sha || github.sha }}
           NOPE_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           GH_TOKEN: ${{ github.token }}
@@ -686,7 +718,7 @@ jobs:
   ui-build-watch:
     name: ui-build-watch
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && (needs.scope.outputs.hot != 'true' || needs.scope.outputs.hot_watch == 'true') && (needs.scope.outputs.targeted != 'true' || needs.scope.outputs.targeted_watch == 'true') }}
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && (needs.scope.outputs.hot != 'true' || needs.scope.outputs.hot_watch == 'true') && (needs.scope.outputs.planned != 'true' || needs.scope.outputs.plan_watch == 'true') }}
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
@@ -718,7 +750,7 @@ jobs:
   ui-tests-watch-run:
     name: ui-tests-watch ${{ matrix.shard }}/2
     needs: [scope, ui-build, ui-build-watch]
-    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && (needs.scope.outputs.hot != 'true' || needs.scope.outputs.hot_watch == 'true') && (needs.scope.outputs.targeted != 'true' || needs.scope.outputs.targeted_watch == 'true') && needs.ui-build.result == 'success' && needs.ui-build-watch.result == 'success' }}
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && (needs.scope.outputs.hot != 'true' || needs.scope.outputs.hot_watch == 'true') && (needs.scope.outputs.planned != 'true' || needs.scope.outputs.plan_watch == 'true') && needs.ui-build.result == 'success' && needs.ui-build-watch.result == 'success' }}
     runs-on: xcode-27
     timeout-minutes: 45
     strategy:
@@ -800,7 +832,7 @@ jobs:
   ui-tests-watch-again:
     name: ui-tests-watch ${{ matrix.shard }}/2 (second runner)
     needs: [scope, ui-build, ui-build-watch, ui-tests-watch-run]
-    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && (needs.scope.outputs.hot != 'true' || needs.scope.outputs.hot_watch == 'true') && (needs.scope.outputs.targeted != 'true' || needs.scope.outputs.targeted_watch == 'true') && needs.ui-build.result == 'success' && needs.ui-build-watch.result == 'success' && needs.ui-tests-watch-run.result != 'success' }}
+    if: ${{ !cancelled() && needs.scope.outputs.app != 'false' && needs.scope.outputs.mac_proof != 'true' && (needs.scope.outputs.hot != 'true' || needs.scope.outputs.hot_watch == 'true') && (needs.scope.outputs.planned != 'true' || needs.scope.outputs.plan_watch == 'true') && needs.ui-build.result == 'success' && needs.ui-build-watch.result == 'success' && needs.ui-tests-watch-run.result != 'success' }}
     runs-on: xcode-27
     timeout-minutes: 45
     strategy:
@@ -873,7 +905,9 @@ jobs:
   # Passes when every watch shard passed, on its runner or on a second one; otherwise only with
   # a valid proof from the owner's Mac, as `ui-tests` (scripts/check-owner-mac-proof.sh).
   ui-tests-watch:
-    name: ui-tests-watch
+    # A draft's run is reduced, so its check has a name of its own and never stands in for the
+    # required one.
+    name: ${{ github.event.pull_request.draft && 'ui-tests-watch (draft)' || 'ui-tests-watch' }}
     needs: [scope, ui-build-watch, ui-tests-watch-run, ui-tests-watch-again]
     if: always()
     runs-on: ubuntu-latest
@@ -889,8 +923,9 @@ jobs:
         env:
           SCOPE_RESULT: ${{ needs.scope.result }}
           SCOPE_APP: ${{ needs.scope.outputs.app }}
-          SHARDS: ${{ (needs.ui-tests-watch-run.result == 'success' || needs.ui-tests-watch-again.result == 'success' || (needs.scope.outputs.hot == 'true' && needs.scope.outputs.hot_watch != 'true') || (needs.scope.outputs.targeted == 'true' && needs.scope.outputs.mac_proof != 'true' && needs.scope.outputs.targeted_watch != 'true')) && 'success' || needs.ui-tests-watch-run.result }}
+          SHARDS: ${{ needs.scope.outputs.plan_failed_watch != '' && 'failure' || (needs.ui-tests-watch-run.result == 'success' || needs.ui-tests-watch-again.result == 'success' || (needs.scope.outputs.hot == 'true' && needs.scope.outputs.hot_watch != 'true') || (needs.scope.outputs.planned == 'true' && needs.scope.outputs.plan_watch != 'true')) && 'success' || needs.ui-tests-watch-run.result }}
           NOPE_HOT_NOTE: ${{ needs.scope.outputs.hot_note_watch }}
+          NOPE_PLAN_NOTE: ${{ needs.scope.outputs.plan_note_watch }}
           NOPE_HEAD_SHA: ${{ needs.scope.outputs.proof_sha || github.event.pull_request.head.sha || github.sha }}
           NOPE_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           GH_TOKEN: ${{ github.token }}

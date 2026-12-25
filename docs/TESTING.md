@@ -3819,7 +3819,7 @@ runners at all ("Which changes run which jobs", below). Jobs:
 | `ui-build` | Builds the app and the UI tests once (`build-for-testing`) and uploads the test run and the apps |
 | `ui-tests 1/9` … `9/9` | The UI tests with accessibility audits on the iPhone 18 Pro Simulator, one shard per job (`test-without-building`) |
 | `ui-tests-ipad 1/7` … `7/7` | The same tests in seven shards on the iPad Air 11-inch (M4) Simulator |
-| `ui-tests targeted iPhone 18 Pro`, `… iPad Air 11-inch (M4)` | Only for a test-only fix after a failed run, in place of the shards: the chosen tests once on each device ("A test-only fix after a failed run", issue #329) |
+| `ui-tests planned <device> <part>` | On a draft, or when some UI tests already passed on the same app and tests, in place of the shards: the tests that are left, in parts of at most about a shard ("Draft pull requests and tests that already passed") |
 | `ui-tests hot <device> <part>` | Only for a hot release, in place of the shards: the smoke tests and the tests the change can affect, in parts of about an hour ("Hot release runs", issue #384) |
 | `ui-tests`, `ui-tests-ipad` | Pass when every iPhone (iPad) shard passed, when the scope said the change doesn't need them, or else with a valid proof from the owner's Mac (below); both are required status checks |
 | `file-compat` | The pinned c2patool and exiftool (`scripts/install-file-validators.sh`) on the fixtures from `unit-tests-run`; both are required (see "File compatibility") |
@@ -3993,8 +3993,8 @@ of the app read the app's sources; those builds are now `release-checks`, beside
 | reporting jobs | the results above | under 1 minute each |
 
 A change of documents, store text or the site alone is a light run: `scope` and the reporting
-jobs, about 1 minute of runner time (run 49928456321). A test-only fix after a failed UI run skips
-the shards ("A test-only fix after a failed run"). Every other change to an app input runs every
+jobs, about 1 minute of runner time (run 49928456321). A UI test that already passed on the
+same app and tests isn't repeated ("Draft pull requests and tests that already passed"). Every other change to an app input runs every
 job above; skipping `unit-tests-run` or `docs-run` when their own inputs are unchanged is still
 open in issue #280.
 
@@ -4067,26 +4067,9 @@ scripts/owner-mac-ui-proof.sh --after <A>     # runs the chosen tests; posts on 
 - **Unit tests and coverage** are unchanged: CI's `unit-tests` runs them all on B, with the
   coverage gate.
 
-**On GitHub's runners** the same rules apply to a push to a pull request after the previous
-head's `build` run failed on UI tests. The scope job's `scripts/targeted-run-probe.sh` takes the
-previous head (the push's `before`) as the base when its newest run finished and failed, no job was
-canceled, every failed job is a UI shard (or a check that reports one), and the base branch hasn't
-moved since: the run tested the pull request merged with it, and its scope job recorded that commit
-in the artifact `ui-tested-base`. It reads each failed
-shard's per-test results (the artifacts `test-results-…`), which must name the failed tests, and
-asks `scripts/test_only_fix.py decide`. When it says targeted:
-
-- the iPhone and iPad shards are skipped, and `ui-tests targeted` runs the chosen tests once on
-  each device (two jobs, a matrix); `ui-tests` and `ui-tests-ipad` report its result;
-- the watch jobs run only when a watch test is chosen; otherwise `ui-tests-watch` passes;
-- everything else runs in full: `repo-checks`, the unit tests with the coverage gate, `docs`, the
-  C2PA library, `release-checks`, `ui-build` and `file-compat`.
-
-A failed unit-test job is not a base, because its failed tests aren't recorded per test: the next
-commit runs in full. A push to `main` always runs in full (or uses the Mac proof).
-
-`scripts/test-test-only-fix.sh`, `scripts/test-targeted-run-probe.sh` (both in `repo-checks`) and
-`scripts/test-owner-mac-proof.sh` cover each rule with a passing and a failing case.
+On GitHub's runners the next section's rules apply instead.
+`scripts/test-test-only-fix.sh` (in `repo-checks`) and `scripts/test-owner-mac-proof.sh` cover each
+rule with a passing and a failing case.
 
 A run's per-test results name a UI test `Class/testName`, and `-only-testing` needs
 `Target/Class/testName`. `decide` adds the target from the `App/<Target>/` folder of the changed
@@ -4114,6 +4097,58 @@ in all; its two iPad shards that passed took 2 h 53 min and 2 h 59 min each, and
 shards were canceled after about 2 h 30 min each. The proof (`scripts/owner-mac-ui-proof.sh
 --after`) itself was not run: it requires Xcode 27.2, and the Mac had 27.3.
 
+### Draft pull requests and tests that already passed
+
+Two rules keep GitHub's runners from repeating the UI suite (the maintainer's decision of
+2026-12-25). `scripts/ui_test_plan.py plan`, in the scope job, applies both. The unit tests with the
+coverage gate, `docs`, the C2PA library, `release-checks`, `ui-build` and `file-compat` aren't
+reduced by either.
+
+**A draft runs what its change can affect.** Open a pull request as a draft while commits are still
+coming, and mark it ready for review on its final commit.
+
+- A push to a draft runs the smoke tests and the tests `scripts/affected_tests.py` chooses, on each
+  device. When the change can affect every screen, only the smoke tests run.
+- Marking it ready starts a run of the full suite, less what already passed. So does every later push
+  to a pull request that is ready. The label `ci:full` gives a draft the full suite too.
+- A draft's checks are named `ui-tests (draft)`, `ui-tests-ipad (draft)` and `ui-tests-watch (draft)`.
+  The ruleset's `ui-tests`, `ui-tests-ipad` and `ui-tests-watch` aren't reported until the pull
+  request is ready, so a reduced run can't let it merge.
+
+**A test that passed isn't repeated on the same app and tests.** Every run records what its UI tests
+build from and run with, in the artifact `ui-tests-inputs-<key>`: the content key without the test
+sources (`scripts/ui-content-key.sh --without-tests`), with the parts of `build.yml` that choose
+Xcode, the Simulators and how the app and its tests are built; and each test source's git blob id. A
+later run finds the runs with the same key and reads their per-test results (`test-results-…`).
+
+- A result counts only from a `build.yml` run of this repository's own branches in the last 7 days.
+  GitHub updates its runner images about weekly, and the key doesn't hold the image's version.
+- Any change to the app, the package, the configuration or a script the tests may use gives a new
+  key, so no earlier result counts.
+- When only test sources changed, the tests in the changed files run again, and the others keep their
+  result. A change to a helper that other test files call runs everything.
+- **A failed test needs a fix.** A test that failed on the same app and tests fails its check, even if
+  it passed in another run or attempt. The tests that have no result yet still run, so the next fix
+  runs only its own tests. When the fault is the runner's, a proof from the owner's Mac still passes
+  the check.
+- A test that was cut short, or whose job was canceled before it reported, has no result and runs.
+- The watch tests run together, unless every one has passed.
+- When nothing can be reused, or an earlier result can't be read, the full suite runs in its shards.
+
+This covers the push to `main` after a squash merge, a change of workflows or documents, a fix that
+changes only tests, and a run that was canceled part way. The three UI checks' summaries say how many
+tests ran, how many had passed and in which runs. A valid proof from the owner's Mac and a hot release
+come first; neither uses a plan.
+
+`scripts/test_ui_test_plan.py` (in `repo-checks`) covers both rules, and evaluates `build.yml`'s
+conditions for each result.
+
+**Checked on real results, 2026-12-25.** With the logs of run 51140403445 (commit bdb2eccc, two
+attempts), a second run of that commit would run none of its 858 iPhone, 762 iPad and 48 watch tests.
+It would fail for the two iPad tests and the one watch test that failed. The watch test passed in the
+second attempt and still counts as failed. No run on GitHub has used a plan yet: record the first
+one's jobs and elapsed time here.
+
 ### Hot release runs (issue #384)
 
 A pull request to `main` with the label `hot-release` gets a reduced UI run when its change
@@ -4132,8 +4167,8 @@ When the run is hot:
 
 `ui-tests`, `ui-tests-ipad` and `ui-tests-watch` then pass with "passed, reduced for a hot release"
 and how many tests ran and were skipped. A hot run is never taken for a full pass: it posts no
-status, so there is no proof from the owner's Mac, and it is no base for a test-only fix
-(`scripts/targeted-run-probe.sh`). The push to `main` after the merge isn't a pull request, so it
+status, so there is no proof from the owner's Mac. The tests that passed in it
+count for a later run of the same app and tests, as any run's do. The push to `main` after the merge isn't a pull request, so it
 runs the full suite.
 
 A valid proof from the owner's Mac comes first (the full suite has then passed), and the label

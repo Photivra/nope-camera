@@ -103,7 +103,7 @@ workflow=$here/../.github/workflows/build.yml
 # Read with <<<, not a pipe: grep -q stops at its first match, and with pipefail the closed pipe then
 # fails the check when awk hasn't finished writing.
 job_text() { awk -v j="  $1:" '$0 == j { on = 1; next } /^  [A-Za-z0-9_-]+:$/ { on = 0 } on' "$workflow"; }
-for job in ui-tests-shard ui-tests-ipad-shard ui-tests-targeted ui-tests-hot ui-tests-watch-run ui-tests-watch-again; do
+for job in ui-tests-shard ui-tests-ipad-shard ui-tests-planned ui-tests-hot ui-tests-watch-run ui-tests-watch-again; do
   if grep -q "^    if:.*needs.scope.outputs.mac_proof != 'true'" <<<"$(job_text "$job")"; then ok "build.yml: $job is skipped with a Mac proof"
   else bad "build.yml: $job is skipped with a Mac proof"; fi
 done
@@ -111,8 +111,6 @@ for job in scope ui-tests ui-tests-ipad ui-tests-watch; do
   if grep -qF 'NOPE_BASE_SHA: ${{ github.event.pull_request.base.sha }}' <<<"$(job_text "$job")"; then ok "build.yml: $job reads the logins at the base commit"
   else bad "build.yml: $job reads the logins at the base commit"; fi
 done
-if grep -qF 'name: ui-tested-base' <<<"$(job_text scope)"; then ok "build.yml: scope records the base branch's commit"
-else bad "build.yml: scope records the base branch's commit"; fi
 for job in unit-tests-run ui-build; do
   if grep -q 'mac_proof' <<<"$(job_text "$job")"; then bad "build.yml: $job still runs with a Mac proof"
   else ok "build.yml: $job still runs with a Mac proof"; fi
@@ -120,7 +118,7 @@ done
 if grep -q "^    if:.*needs.scope.outputs.mac_proof == 'true'" <<<"$(job_text ui-tests-smoke)" \
    && grep -qF 'scripts/ui-smoke-tests.sh ids' <<<"$(job_text ui-tests-smoke)"; then ok "build.yml: the smoke job runs the smoke list with a Mac proof"
 else bad "build.yml: the smoke job runs the smoke list with a Mac proof"; fi
-if grep -qF 'needs: [scope, ui-tests-shard, ui-tests-smoke, ui-tests-targeted, ui-tests-hot]' <<<"$(job_text ui-tests)" \
+if grep -qF 'needs: [scope, ui-build, ui-tests-shard, ui-tests-smoke, ui-tests-planned, ui-tests-hot]' <<<"$(job_text ui-tests)" \
    && grep -qF 'run: scripts/ui-smoke-tests.sh require "$SCOPE_APP" "$MAC_PROOF" "$SMOKE"' <<<"$(job_text ui-tests)"; then ok "build.yml: ui-tests requires the smoke tests with a Mac proof"
 else bad "build.yml: ui-tests requires the smoke tests with a Mac proof"; fi
 if grep -qF 'run: scripts/mac-proof-probe.sh >> "$GITHUB_OUTPUT"' <<<"$(job_text scope)"; then ok "build.yml: the scope job runs the probe"
