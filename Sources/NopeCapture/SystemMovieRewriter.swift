@@ -187,7 +187,9 @@ public struct SystemMovieRewriter: MovieRewriting {
         await withTaskGroup(of: Void.self) { group in
             for track in copies { group.addTask { await track.run() } }
         }
-        writer.endSession(atSourceTime: duration)
+        // Without `endSession(atSourceTime:)`: every sample has its own duration, so the session ends with
+        // the last one, which is where the recording ends, and that call ends the app when the writer
+        // fails during it (`TimeLapseWriter.finish(end:_:)`).
         await writer.finishWriting()
         if let error = styler?.error { throw error }
         // A copy cut short by either side is not a copy, nor is one without a frame it should have.
