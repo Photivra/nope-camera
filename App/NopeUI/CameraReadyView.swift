@@ -1357,6 +1357,10 @@ struct CameraReadyView: View {
                         }
                     } else if rotation.isSideways {
                         pictureStatus
+                    } else if model.video.isOn, showsControls {
+                        // The status is above the picture here, so the sound meter has the upper
+                        // corner, and the notices go under it.
+                        soundStatus
                     }
                 } notices: {
                     warningsAndBanner
@@ -1696,7 +1700,8 @@ struct CameraReadyView: View {
             viewfinderLayer
             ViewfinderOverlays(model: model, settings: settings, recordedOrientation: recordedOrientation)
                 .transformEnvironment(\.cameraIsCovered) { $0 = $0 || presentsOwnSheet }
-            if model.video.isOn, showsControls, !showsMeterInBottomStack, layout != .column {
+            // Elsewhere the meter is one of ``PictureOverlay``'s rows, so no notice lies on it.
+            if isScrolling, model.video.isOn, showsControls {
                 soundStatus
                     .padding(NopeSpace.xs)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

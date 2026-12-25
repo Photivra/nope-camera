@@ -358,6 +358,12 @@ extension NopeAppUITests {
         app.buttons["3 seconds"].firstMatch.tap()
         app.buttons["Quick Menu"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["statePill.videoTimer"].firstMatch.appears(timeout: 5))
+        // A notice goes under the sound meter, never on it.
+        let meter = app.descendants(matching: .any)["soundMeter"].firstMatch
+        XCTAssertTrue(meter.appears(timeout: 5))
+        let chip = app.descendants(matching: .any)["warningChip.battery"].firstMatch
+        XCTAssertTrue(chip.appears(timeout: 5))
+        XCTAssertFalse(meter.frame.intersects(chip.frame), "\(chip.frame) lies on the sound meter at \(meter.frame)")
         try app.performCompleteAccessibilityAudit { _ in false }
 
         record.tap()
@@ -365,6 +371,7 @@ extension NopeAppUITests {
         XCTAssertTrue(stop.appears(timeout: 10), "the recording starts at zero")
         let banner = app.descendants(matching: .any)["recordingBatteryBanner"].firstMatch
         XCTAssertTrue(banner.appears(timeout: 5))
+        XCTAssertFalse(meter.frame.intersects(banner.frame), "\(banner.frame) lies on the sound meter at \(meter.frame)")
         try app.performCompleteAccessibilityAudit { _ in false }
         stop.tap()
         XCTAssertTrue(record.appears(timeout: 10))
