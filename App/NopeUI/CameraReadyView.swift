@@ -2275,8 +2275,22 @@ struct SettingsButton: View {
         self.action = action
     }
 
-    /// The button.
+    /// The button, or while Q is open the same drawing as a plain view, from which a tap still opens
+    /// Settings: the accessibility audit reports a hidden `Button` as an element with no
+    /// description, and `accessibilityHidden(_:)` alone leaves it in the tree XCTest reads (iPad
+    /// Air 11-inch (M4) Simulator, iOS 27.2).
     var body: some View {
+        if isHiddenForQuickMenu {
+            SettingsGear()
+                .onTapGesture(perform: action)
+                .accessibilityHidden(true)
+        } else {
+            button
+        }
+    }
+
+    /// The button, offered to assistive technologies.
+    private var button: some View {
         Button(action: action) {
             Label {
                 Text("Settings", bundle: .module, comment: "Title of the settings screen, and the camera button that opens it.")
@@ -2288,37 +2302,32 @@ struct SettingsButton: View {
         }
         .buttonStyle(NopeIconButtonStyle())
         .accessibilityLabel(Text("Settings", bundle: .module, comment: "Title of the settings screen, and the camera button that opens it."))
-        .modifier(HiddenFromAssistiveTechnologies(isHidden: isHiddenForQuickMenu))
     }
 }
 
-/// Takes a control out of the accessibility tree while `isHidden`, so VoiceOver, Voice Control,
-/// Switch Control and Full Keyboard Access don't offer it, and leaves it on screen for a tap.
-/// `accessibilityHidden(_:)` alone left the camera's Settings button in the tree XCTest reads
-/// (iPad Air 11-inch (M4) Simulator, iOS 27.2), as it did the camera's rows under Q's panel, so
-/// the control's accessibility is replaced by a clear view, which has none.
-struct HiddenFromAssistiveTechnologies: ViewModifier {
-    /// Whether the control is taken out of the accessibility tree.
-    let isHidden: Bool
+/// The Settings button's drawing without its button, for ``SettingsButton`` while Q is open. It
+/// has no press or pointer effect and no Large Content Viewer: Q's Settings row has those.
+struct SettingsGear: View {
+    /// Whether night mode is on.
+    @Environment(\.isNightMode) private var isNightMode
 
-    /// Creates the modifier.
-    ///
-    /// - Parameter isHidden: Whether the control is taken out of the accessibility tree.
-    init(isHidden: Bool) {
-        self.isHidden = isHidden
-    }
+    /// Whether Increase Contrast is on.
+    @Environment(\.colorSchemeContrast) private var contrast
 
-    /// The control, without accessibility while hidden.
-    ///
-    /// - Parameter content: The control.
-    func body(content: Content) -> some View {
-        if isHidden {
-            content
-                .accessibilityRepresentation { Color.clear }
-                .accessibilityHidden(true)
-        } else {
-            content
-        }
+    /// Whether it is drawn with the enabled look (``NopeDrawnEnabled``).
+    @NopeDrawnEnabled private var isDrawnEnabled
+
+    /// The gear on the control fill, as ``NopeIconButtonStyle`` draws it.
+    var body: some View {
+        let appearance = NopeControlAppearance.resolve(
+            isSelected: false, idleFill: .control, isDestructive: false, prominence: .standard,
+            isEnabled: isDrawnEnabled, isNightMode: isNightMode, increaseContrast: contrast == .increased)
+        Image(systemName: "gearshape")
+            .font(.title3)
+            .foregroundStyle(appearance.label)
+            .frame(width: NopeSize.iconButton, height: NopeSize.iconButton)
+            .modifier(NopeControlBackground(appearance: appearance, shape: RoundedRectangle(cornerRadius: NopeSize.iconButton / 2)))
+            .nopeHitTarget()
     }
 }
 

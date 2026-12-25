@@ -63,6 +63,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Dependencies: swift-crypto 5.4.0 (was 4.5.2) and swift-certificates 1.23.1 (was 1.21.1), the versions that fix five published advisories, with c2pa-swift-offline 1.0.1, which uses the same versions. swift-asn1 stays at 1.7.4 (#409).
 
 ### Fixed
+- iPad: while the Quick menu is open, the accessibility audit no longer finds an element without a name in the place of the camera's Settings button. The button looks the same and still opens Settings with a tap.
 - Night Mode: the exposure meter's scale, and the lens label on a device with one rear lens, are drawn in the full red. They were 2.85:1 on black, below the 4.5:1 that text needs.
 - Night Mode at the accessibility text sizes: what scrolls on the camera and in the Last Photo viewer no longer shows through the time and battery at the top of the screen.
 - At the accessibility text sizes, in development for 1.3.0 (#22): "Play it in Photos." is under a video's picture in the Last Photo viewer, where it covered nearly all of it.
