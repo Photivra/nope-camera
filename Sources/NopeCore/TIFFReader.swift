@@ -28,6 +28,9 @@ struct TIFFReader {
     /// The ASCII field type.
     static let asciiType: UInt16 = 2
 
+    /// The UNDEFINED field type.
+    static let undefinedType: UInt16 = 7
+
     /// The most numeric values recorded for one tag (``MetadataInventory/Tag/values``). The
     /// details screen needs a handful (a 3 × 3 color matrix has 9); longer arrays, such as strip
     /// offsets, aren't shown, so they aren't copied.
@@ -93,6 +96,8 @@ struct TIFFReader {
         var primaryImageData: Data?
         /// The bytes of each XMP packet in a DNG's IFD0 (tag 700, type BYTE), in file order.
         var developSettings: [Data] = []
+        /// The bytes of the one `OpcodeList3` in a DNG's IFD0 (type UNDEFINED), or `nil`.
+        var lensCorrections: Data?
 
         /// Creates an empty result: no tags, no problems and no image data.
         init() {}
@@ -163,6 +168,7 @@ struct TIFFReader {
             if directory == .primary && extractImageData {
                 result.primaryImageData = imageData(in: entries)
                 result.developSettings = developSettings(in: entries)
+                result.lensCorrections = lensCorrections(in: entries)
             }
             offset = next
             directory = .followingImage
@@ -322,6 +328,18 @@ struct TIFFReader {
         entries.filter { $0.tag == Tag.xmlPacket && $0.type == Self.byteType }.compactMap { entry in
             entry.valueOffset.map { Data(bytes[$0..<$0 + entry.count]) }
         }
+    }
+
+    /// The bytes of IFD0's `OpcodeList3`, or `nil` for none, more than one, another type, or one
+    /// outside the file.
+    ///
+    /// - Parameter entries: IFD0's entries.
+    /// - Returns: The list.
+    private func lensCorrections(in entries: [Entry]) -> Data? {
+        let lists = entries.filter { $0.tag == DNGLensCorrections.tag }
+        guard lists.count == 1, let list = lists.first, list.type == Self.undefinedType, let start = list.valueOffset
+        else { return nil }
+        return Data(bytes[start..<start + list.count])
     }
 
     /// IFD0's tiles or strips, concatenated in order.

@@ -621,6 +621,15 @@ would fail those checks with its notice. A lost write fails only the settings ch
   writer adds the preview and changes nothing else, refuses what it can't place, and survives
   damaged files; `DNGPreviewSigningTests` (`NopeSigning`) checks that a signed DNG with its
   preview verifies and that one changed bit in the preview fails the signature.
+- The camera's lens correction instructions (`OpcodeList3`, issue #58): `DNGLensCorrectionsTests`
+  checks which lists are allowed (only `FixVignetteRadial` and `GainMap`, each exactly as long as its
+  kind says, and a `GainMap` with a map for each of its one or three color planes; every other
+  opcode, length and leftover byte is refused, and damaged lists never crash the check), the
+  reader, and the save: the DNG holds the camera's bytes and RAW data, the signer gets
+  the file that already holds them, and with the switch off or after a failed check the DNG is the
+  camera's. `DNGLensCorrectionLayoutTests` (`NopeDevelop`) checks that the writer adds one entry and
+  the list and changes nothing else, refuses what it can't place, survives damaged files, and keeps
+  the list only when ImageIO still opens the DNG.
 - `ImageIOReadBackTests` and `RAWDeveloperTests` (`NopeDevelop`) encode real HEIF and JPEG files
   in the Simulator and read them back clean for the first-launch and all-on settings. `NopeUI`'s views are not part of
 the coverage gate: they are covered by the app's unit tests, UI tests and accessibility audits
@@ -6706,6 +6715,20 @@ the style still chosen. Export the originals from Photos.
 8. With the switch off, the RAW files have no `XMLPacket`, What's in This Photo and the signature say
    nothing of a style in them, and a RAW editor opens them unstyled; the HEIF copy has the style.
    With RAW alone the camera names no style, a swipe does nothing, and Picture Styles says why.
+
+### The camera's lens correction instructions on a device (issue #58)
+
+Not done yet. The unit tests cover the check, the place in the file and the read-back. On an iPhone,
+take two RAW photos with each camera with Lens Correction Instructions on, and one with it off, and
+export the originals.
+
+1. `exiftool -a -G1 -u` lists `OpcodeList3` for the photos taken with the switch on, and not for the
+   one with it off. What's in This Photo says Stored, not applied, and Not stored.
+2. The list holds only `FixVignetteRadial` and `GainMap`. If a camera's photos have none, its list may
+   be a form the check refuses. Record the sizes and values, and compare the
+   two photos of each camera.
+3. `dng_validate` reports no error, and Photos and a RAW editor open every file.
+4. A signed RAW is valid in `c2patool`.
 
 ### Processing disclosure and new defaults on a device (issue #80)
 

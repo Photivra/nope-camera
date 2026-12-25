@@ -2270,12 +2270,12 @@ let exposureDuration: Double?
 
 The exposure duration read just before the capture, in seconds.
 
-## `HardwarePhoto/init(data:dimensions:exposureDuration:iso:pixelSample:rawImageData:rawClipping:)`
+## `HardwarePhoto/init(data:dimensions:exposureDuration:iso:pixelSample:rawImageData:lensCorrections:rawClipping:)`
 
 internal, declared in `Sources/NopeCapture/CaptureHardware.swift`
 
 ```swift
-init(data: Data, dimensions: PhotoDimensions, exposureDuration: Double?, iso: Double?, pixelSample: [UInt8]?, rawImageData: Data? = nil, rawClipping: RAWClippingResult? = nil)
+init(data: Data, dimensions: PhotoDimensions, exposureDuration: Double?, iso: Double?, pixelSample: [UInt8]?, rawImageData: Data? = nil, lensCorrections: Data? = nil, rawClipping: RAWClippingResult? = nil)
 ```
 
 Creates a photo result.
@@ -2287,6 +2287,7 @@ Creates a photo result.
   - iso: The ISO before the capture.
   - pixelSample: The sampled pixel buffer bytes, or `nil`.
   - rawImageData: The reference RAW image data, or `nil`.
+  - lensCorrections: The lens correction instructions, or `nil`.
   - rawClipping: The RAW clipping, or `nil`.
 
 ## `HardwarePhoto/iso`
@@ -2298,6 +2299,17 @@ let iso: Double?
 ```
 
 The ISO read just before the capture.
+
+## `HardwarePhoto/lensCorrections`
+
+internal, declared in `Sources/NopeCapture/CaptureHardware.swift`
+
+```swift
+let lensCorrections: Data?
+```
+
+For Bayer RAW, the lens correction instructions (`OpcodeList3`) of the system's own DNG, or
+`nil`.
 
 ## `HardwarePhoto/pixelSample`
 

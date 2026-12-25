@@ -902,6 +902,25 @@ future system tag (`0xC7FF`) in every format and directory, unexpected segments 
 (XMP, multi-picture, thumbnails, gain maps), and random byte damage, and check that every such
 file is rejected and no input crashes the reader.
 
+### Lens correction instructions
+
+The system leaves the camera's lens correction instructions (`OpcodeList3`) out of the DNG it makes
+with the app's own metadata, so the app adds them (`PhotoSaver`, `DNGLensCorrectionLayout`). While the
+Lens Correction Instructions switch is on, it copies the list from the system's own DNG of the same
+photo, byte for byte, into the saved DNG. It does so only when:
+
+- the list holds nothing but known corrections of vignetting (darker corners), `FixVignetteRadial`
+  and `GainMap` (DNG 1.7, chapter 7), each exactly as long as its kind says, and a
+  `GainMap` with one map for one color plane or three for three, as the system gives a black picture
+  of a RAW with fewer maps than planes. A list with anything else is refused whole
+  (`DNGLensCorrections.isAllowed(_:)`);
+- the DNG with the list still opens, passes the read-back, holds the same RAW image data, and holds
+  the same bytes as the camera's list.
+
+Otherwise the DNG is saved without the list, and What's in This Photo says it isn't stored. The pixels
+aren't changed either way, and a signature covers the list. With the switch off, the app writes no
+list. HEIF and JPEG copies never hold one. A copy shared without optional details has none.
+
 ### Exact tags by format
 
 Written by the system or by the app only when listed here. `MetadataPlanTests` asserts these sets
@@ -1009,8 +1028,10 @@ Simulator has no camera and no real DNG can be made in a unit test:
   metadata, and keeps the required DNG tags);
 - the reference RAW image data matches the saved DNG's (the two flattenings give identical
   sensor data);
-- AVFoundation writes the lens correction opcodes and the maker note only when they are in the
-  replacement dictionary;
+- with Lens Correction Instructions on, the saved DNG's `OpcodeList3` equals the one in the system's
+  own DNG byte for byte, and with it off the saved DNG has none ("Lens correction instructions"
+  above);
+- AVFoundation writes the maker note only when it is in the replacement dictionary;
 - the developed HEIF (10-bit) and JPEG look right and pass the read-back;
 - the processed fallback HEIF passes the read-back;
 - the add-only prompt appears once, and a RAW plus HEIF shows as two photos in Photos, or as one,

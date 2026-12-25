@@ -189,6 +189,10 @@ enum DNGPreviewLayout {
         case alreadyHasSettings
         /// The develop settings are too short to be a value of their own (``DNGLookLayout``).
         case emptySettings
+        /// IFD0 already has lens correction instructions (``DNGLensCorrectionLayout``).
+        case alreadyHasLensCorrections
+        /// The instructions are too short to be a value of their own (``DNGLensCorrectionLayout``).
+        case emptyLensCorrections
     }
 
     /// The `SubIFDs` tag (TIFF-EP; DNG 1.7, chapter 4).
@@ -484,6 +488,39 @@ extension DNGPreviewLayout {
             file.insert(contentsOf: entry(tag: tag, type: type, count: count, value: start), at: point)
             file += [UInt8](repeating: 0, count: start - file.count)
             return file + appended
+        }
+
+        /// Builds the new file with one more entry in IFD0, whose value follows IFD0 directly, before
+        /// the image data. IFD0 stays where it is, and every offset that points past the new entry
+        /// moves by the entry and the value, padded to a word boundary (TIFF 6.0, section 2).
+        ///
+        /// For a value ImageIO needs to decode the RAW: with an opcode list after the image data it
+        /// gives no picture (measured with macOS 27.3 and the iOS 27.2 Simulator, 2026-12-24).
+        ///
+        /// - Parameters:
+        ///   - tag: The entry's tag, which IFD0 doesn't have.
+        ///   - type: Its field type, of one byte per value.
+        ///   - value: Its value, longer than 4 bytes.
+        ///   - maximumFileSize: The largest file allowed.
+        /// - Returns: The file with the entry and the value.
+        /// - Throws: ``Failure`` if a field overflows.
+        func inserting(tag: Int, type: Int, value: [UInt8], maximumFileSize: Int) throws(Failure) -> [UInt8] {
+            let point = insertionPoint(of: tag)
+            let count = u16(firstDirectory)
+            let end = firstDirectory + 2 + count * entrySize + 4
+            let padded = value + [UInt8](repeating: 0, count: value.count % 2)
+            let growth = entrySize + padded.count
+            guard count < Int(UInt16.max), bytes.count + growth <= maximumFileSize else { throw .tooLarge }
+            var file = bytes
+            for offset in offsets where offset.value >= point {
+                let moved = offset.value + growth
+                guard !offset.isShort || moved <= Int(UInt16.max) else { throw .tooLarge }
+                write(moved, at: offset.position, isShort: offset.isShort, into: &file)
+            }
+            write(count + 1, at: firstDirectory, isShort: true, into: &file)
+            file.insert(contentsOf: padded, at: end)
+            file.insert(contentsOf: entry(tag: tag, type: type, count: value.count, value: end + entrySize), at: point)
+            return file
         }
 
         /// The preview's directory and its out-of-line value, ready to append; the JPEG follows
