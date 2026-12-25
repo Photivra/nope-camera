@@ -389,7 +389,7 @@ enum VideoText {
     static func notStyled(_ style: RecordingStyle) -> String? {
         switch style {
         case .off, .applied: nil
-        case .failed: String(localized: "The video was saved without the LUT, because it couldn't be applied.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without the LUT the person chose, because the file with the LUT could not be made or saved (issue #362). A LUT is the person's own .cube color look. Honesty wording: never imply the video has the LUT. Approved by the maintainer, 2026-12-24.")
+        case .failed: String(localized: "The video was saved without the LUT, because it couldn't be applied.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without the LUT the person chose, because the file with the LUT could not be made or saved (issue #362). A LUT is the person's own .cube color look. Honesty wording: never imply the video has the LUT. Draft wording for the Honesty review.")
         }
     }
 

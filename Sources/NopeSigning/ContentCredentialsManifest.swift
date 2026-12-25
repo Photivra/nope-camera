@@ -180,18 +180,20 @@ struct ContentCredentialsManifest: Encodable, Equatable {
                 parameters: storedPictureStyleName.map(Parameters.init(name:)))
         ]
         if let pictureStyle {
-            actions.append(Self.adjustment(pictureStyle))
+            actions.append(Self.adjustment(pictureStyle, Self.pictureStyleDescription))
         }
         self.assertions = [Assertion(label: Self.actionsLabel, data: Actions(actions: actions))]
     }
 
     /// The action of a picture style applied to a copy or a recording.
     ///
-    /// - Parameter style: The style.
+    /// - Parameters:
+    ///   - style: The style.
+    ///   - description: The sentence that says how it was applied.
     /// - Returns: The color adjustment, with the style's name only when it is given.
-    private static func adjustment(_ style: AppliedPictureStyle) -> Action {
+    private static func adjustment(_ style: AppliedPictureStyle, _ description: String) -> Action {
         Action(
-            action: colorAdjustmentsAction, digitalSourceType: nil, description: pictureStyleDescription,
+            action: colorAdjustmentsAction, digitalSourceType: nil, description: description,
             parameters: style.name.map(Parameters.init(name:)))
     }
 
@@ -201,6 +203,10 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     /// parameter, never in the sentence, so text from an imported file can't add wording to a
     /// signed sentence.
     static let pictureStyleDescription = "A LUT the person chose was applied to this copy."
+
+    /// The same for a recording, which is no copy: the camera recorded it through the style. Draft
+    /// wording for the Honesty review.
+    static let recordingStyleDescription = "A LUT the person chose was applied to the video while it was recorded."
 
     /// The sentence that follows a DNG's description when the file holds a picture style as develop
     /// settings (issue #362). The maintainer approved its wording on 2026-12-24. It isn't a
@@ -266,7 +272,7 @@ struct ContentCredentialsManifest: Encodable, Equatable {
         let created = Action(
             action: Self.createdAction, digitalSourceType: DigitalSourceType(plan.format).uri,
             description: Self.description(of: plan, by: generator.name))
-        let actions = [created] + (pictureStyle.map { [Self.adjustment($0)] } ?? [])
+        let actions = [created] + (pictureStyle.map { [Self.adjustment($0, Self.recordingStyleDescription)] } ?? [])
         assertions = [Assertion(label: Self.actionsLabel, data: Actions(actions: actions))]
     }
 

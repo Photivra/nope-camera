@@ -438,7 +438,7 @@ taken with a LUT hold the LUT as settings ("What a RAW file holds with a LUT" be
   launch.
 - **What a copy with a LUT carries.** The same metadata as any copy: the LUT adds no EXIF, XMP or
   other tag. With Sign Each File on, the Content Credentials add a `c2pa.color_adjustments`
-  action after `c2pa.created` (wording approved by the maintainer, 2026-12-21): "A picture
+  action after `c2pa.created` (wording approved by the maintainer, 2026-12-21): "A
   LUT the person chose was applied to this copy." With
   Settings › Privacy › Details in Each File › LUT Name on (off by default), the
   action also carries the LUT's name, in its own `name` parameter; the sentence stays the
@@ -449,7 +449,8 @@ taken with a LUT hold the LUT as settings ("What a RAW file holds with a LUT" be
   name in the same `name` parameter ("Content Credentials (signing)" below).
 - **What a video with a LUT carries.** Nothing more in its metadata: the video allowlist has no item
   for a LUT, and the file is read back like any other. With Sign Each File on, its Content Credentials
-  hold the same `c2pa.color_adjustments` action as a photo's copy, with the LUT's name only with LUT
+  hold a `c2pa.color_adjustments` action too, "A LUT the person chose was applied to the video while it was
+  recorded.", with the LUT's name only with LUT
   Name on. The unmodified video of Settings › Video › Also Save Unmodified holds no such action.
 - **What a RAW file holds with a LUT.** With Settings › LUTs › LUT in RAW
   Files off (the default; the maintainer's decision of 2026-12-23), nothing: the file is an unstyled

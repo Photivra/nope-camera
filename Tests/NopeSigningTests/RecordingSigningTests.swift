@@ -169,7 +169,7 @@ struct RecordingSigningTests {
             pictureStyle: AppliedPictureStyle(name: name))
         let actions = try #require(manifest.assertions.first?.data.actions)
         #expect(actions.map(\.action) == ["c2pa.created", "c2pa.color_adjustments"])
-        #expect(actions.last?.description == ContentCredentialsManifest.pictureStyleDescription)
+        #expect(actions.last?.description == "A LUT the person chose was applied to the video while it was recorded.")
         #expect(actions.last?.parameters?.name == name && actions.last?.digitalSourceType == nil)
         let signed = try await Self.sign(FixtureMovie.movie(width: 8), .standard, pictureStyle: AppliedPictureStyle(name: name))
         let report = Report(try validate(signed, mediaType: Self.mediaType))

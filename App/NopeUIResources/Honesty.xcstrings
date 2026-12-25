@@ -3166,8 +3166,8 @@
       "comment" : "Explains the Watch Haptics switch in Settings (issue #22, string VT37). watchOS plays an app's haptics only while the app is active. Photivra Nope Camera is the app's full name: keep it. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "After recording, Photivra Nope Camera applied the LUT to every frame and encoded the picture again. The sound wasn't changed." : {
-      "comment" : "In What's in This Video, under Processing, for a video with the person's LUT, their own .cube color look (issue #362). Encoded again: the picture was compressed a second time. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-24.",
+    "Photivra Nope Camera applied the LUT to every frame while recording. The sound wasn't changed." : {
+      "comment" : "In What's in This Video, under Processing, for a video with the person's LUT, their own .cube color look (issue #362). Must not claim more, or admit less, than the English. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
     "The unmodified video was saved too, as a separate video." : {
@@ -3179,7 +3179,7 @@
       "extractionState" : "manual"
     },
     "The video was saved without the LUT, because it couldn't be applied." : {
-      "comment" : "Shown after a video was saved without the LUT the person chose, because the file with the LUT could not be made or saved (issue #362). A LUT is the person's own .cube color look. Honesty wording: never imply the video has the LUT. Approved by the maintainer, 2026-12-24.",
+      "comment" : "Shown after a video was saved without the LUT the person chose, because the file with the LUT could not be made or saved (issue #362). A LUT is the person's own .cube color look. Honesty wording: never imply the video has the LUT. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
     "The unmodified video isn't signed." : {
