@@ -810,6 +810,14 @@ The person's settings live in one place that every target of the app can read: t
   WatchConnectivity ("Apple Watch remote shutter"
   below).
 
+- **Settings of an app built on the package.** `AppSetting` declares one, and `NopeSettings` reads,
+  changes and resets it (`value(of:)`, `setValue(_:of:)`, `resetValue(of:)`). With the scope
+  `.withSettings` its key is under `NopeSettings.app.`, so presets, Factory Defaults and the Lock
+  Screen camera's copy hold it like any setting; with `.onItsOwn` it is under `NopeApp.` and nothing
+  else holds it. `StoredDataUpdate` changes an app's stored data once per device when a new version
+  needs it. Photivra Nope Camera uses neither. [STORED-DATA.md](STORED-DATA.md) is the guide, and lists
+  every stored key.
+
 ### Settings presets (issue #72)
 
 A preset is a named snapshot of every setting, applied all at once when the person chooses it.

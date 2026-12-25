@@ -344,6 +344,8 @@ Each point is a value or a protocol your app passes. The package has no default 
 | Point | What you pass | In the example |
 | --- | --- | --- |
 | Settings store | Any `SettingsStoring`. The package has `UserDefaultsSettingsStore` and `InMemorySettingsStore` | `settingsStore(arguments:)` below |
+| Settings of your own | An `AppSetting` for each, read and changed through `NopeSettings` ([STORED-DATA.md](STORED-DATA.md)) | Not used |
+| Updates of your stored data | A list of `StoredDataUpdate`, run before `NopeSettings` is created ([STORED-DATA.md](STORED-DATA.md)) | Not used |
 | Configuration | `NopeConfiguration`, every value required | `ExampleConfiguration.configuration` (above) |
 | Metadata policy | A `MetadataPolicy`. The package names one, `MetadataPolicy.documented`, the allowlist that [PRIVACY.md](PRIVACY.md) documents | `.documented` |
 | Factory settings | A `NopeSettingsSnapshot`; `NopeSettingsSnapshot.empty` leaves every setting at its built-in value | HEIF only (above) |
@@ -363,6 +365,9 @@ static func settingsStore(arguments: [String]) -> any SettingsStoring {
     arguments.contains(inMemorySettingsArgument) ? InMemorySettingsStore() : UserDefaultsSettingsStore(.standard)
 }
 ```
+
+How to read, change, extend, update and delete what is stored is in
+[STORED-DATA.md](STORED-DATA.md), with a list of every stored value.
 
 **Save destination.** [`FolderLibrary.swift`](../Examples/ExampleCamera/ExampleCamera/FolderLibrary.swift)
 writes each file into a folder of the app's container, with complete file protection, instead of
@@ -544,6 +549,7 @@ outside-consumer project fails to build when the stable tier loses something it 
 
 - The package's tiers, version rules and built-in values: [PACKAGE.md](PACKAGE.md)
 - Writing an interface: [BUILDING-AN-INTERFACE.md](BUILDING-AN-INTERFACE.md)
+- Stored data, and settings of your own: [STORED-DATA.md](STORED-DATA.md)
 - Modules and data flow: [ARCHITECTURE.md](ARCHITECTURE.md)
 - Tests and checks: [TESTING.md](TESTING.md)
 - The API, one file per module: [api/](api/)

@@ -48,6 +48,7 @@ struct SettingsPresetsTests {
         },
         "cameraMode": { $0.setCameraMode(.video) },
         "cameraModeOffer": { $0.setCameraModeOffer(.videoOnly) },
+        "appValues": { $0.setValue(.never, of: .tips) },
         "photoSizes": {
             // A lens without Bayer RAW that offers two sizes; the larger isn't the default.
             let lens = Lens(
@@ -133,6 +134,20 @@ struct SettingsPresetsTests {
         #expect(presets.lastResult == result)
         #expect(presets.saved.map(\.name) == ["Night"])
         #expect(SettingsPresets(settings: settings).saved.map(\.name) == ["Night"])
+    }
+
+    @Test func reloadShowsPresetsStoredWithoutThisList() throws {
+        let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .test)
+        let presets = SettingsPresets(settings: settings)
+        #expect(!presets.reload(), "nothing changed")
+        // Another process of the app, or a store that receives presets from elsewhere.
+        let preset = try SettingsPresets(settings: settings).saveCurrent(named: "Night", camera: nil)
+        #expect(presets.saved.isEmpty)
+        #expect(presets.reload())
+        #expect(presets.saved == [preset])
+        SettingsPresets(settings: settings).delete(preset.id)
+        #expect(presets.reload())
+        #expect(presets.saved.isEmpty)
     }
 
     @Test func anOlderPresetGivesALaterSettingItsDefault() async throws {
