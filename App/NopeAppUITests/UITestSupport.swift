@@ -180,8 +180,9 @@ extension XCUIApplication {
     /// Issues are judged after the audit, not inside its handler, because querying the app from
     /// inside the handler can make the audit time out. Before the handler sees a contrast issue,
     /// the element's contrast is measured from a screenshot, and the issue is set aside when the
-    /// measured ratio is 7:1 or more (``isSetAsideByMeasuredContrast(_:)``; docs/TESTING.md,
-    /// "Contrast findings set aside by measurement"). Every other issue reaches the handler.
+    /// measured ratio is 7:1 or more, or 4.5:1 or more in Night Mode's red
+    /// (``isSetAsideByMeasuredContrast(_:)``; docs/TESTING.md, "Contrast findings set aside by
+    /// measurement"). Every other issue reaches the handler.
     ///
     /// When an issue's element is gone by the time the audit ends, the screen is audited once
     /// more after it settles, and the second audit's issues are judged instead.
