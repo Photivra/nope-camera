@@ -1,0 +1,11 @@
+# Swift Package Index configuration (https://github.com/SwiftPackageIndex/SPIManifest). The index
+# reads at most 1,500 bytes of this file. The package doesn't build for macOS, so its DocC
+# documentation is built for iOS; on watchOS only NopeWatchLink is built, because the watch app
+# links it and NopeCore only.
+version: 1
+builder:
+  configs:
+    - platform: ios
+      documentation_targets: [NopeCore, NopeCapture, NopeDevelop, NopeSigning, NopeViewfinder, NopeWatchLink]
+    - platform: watchos
+      scheme: NopeWatchLink

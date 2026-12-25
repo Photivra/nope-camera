@@ -1,0 +1,14 @@
+# The lowest version of each Swift package dependency that Package.swift may allow, one per line:
+# identity, version. scripts/check-package-adoption.sh fails when a requirement's lower bound is
+# below it. A floor is raised, never lowered: raise it in the pull request that moves a
+# dependency past a published advisory (docs/SECURITY_AUDIT.md, check 1).
+
+# 1.0.1 requires the swift-crypto and swift-certificates versions below (issue #409).
+c2pa-swift-offline 1.0.1
+# 1.23.1 is past GHSA-48h7-29r9-gqp4 and GHSA-jr8j-fgpq-6fx2 (issue #409).
+swift-certificates 1.23.1
+# No advisory: the version tested since 1.0.0.
+swift-asn1 1.7.4
+# 5.4.0 is past GHSA-rch3-xxjq-365j, GHSA-c24m-vphm-p22w and GHSA-jwv7-rv4f-rff2 (issue #409).
+# swift-certificates 1.23.1 alone allows swift-crypto from 4.0.0, so this floor is what keeps 4.x out.
+swift-crypto 5.4.0

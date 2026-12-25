@@ -29,13 +29,20 @@ let package = Package(
         // The network-free C2PA library and its Swift wrapper (module C2PA): c2pa-rs built from
         // source with every network feature off, and c2pa-swift without its networking code
         // (https://github.com/Shackelford-Creative/c2pa-swift-offline, issue #401). The Apple packages
-        // below are the wrapper's own dependencies, pinned exactly; NopeSigning also uses
-        // swift-certificates and swift-asn1 to build each photo's certificate
-        // (security/allowed-dependencies.txt).
-        .package(url: "https://github.com/Shackelford-Creative/c2pa-swift-offline.git", exact: "1.0.1"),
-        .package(url: "https://github.com/apple/swift-certificates.git", exact: "1.23.1"),
-        .package(url: "https://github.com/apple/swift-asn1.git", exact: "1.7.4"),
-        .package(url: "https://github.com/apple/swift-crypto.git", exact: "5.4.0"),
+        // below are the wrapper's own dependencies; NopeSigning also uses swift-certificates and
+        // swift-asn1 to build each photo's certificate (security/allowed-dependencies.txt).
+        //
+        // Each requirement is a range, so that an app's other packages can share these packages
+        // (docs/PACKAGE.md, "Dependencies"). A lower bound is the tested version, never below
+        // security/dependency-floors.txt; Package.resolved pins the tested versions for this
+        // repository's own builds. c2pa-swift-offline holds a binary library, so only its patch
+        // releases are allowed without a change here. swift-crypto is declared, though no target
+        // here imports it, to hold its floor: swift-certificates alone allows it from 4.0.0.
+        .package(
+            url: "https://github.com/Shackelford-Creative/c2pa-swift-offline.git", .upToNextMinor(from: "1.0.1")),
+        .package(url: "https://github.com/apple/swift-certificates.git", from: "1.23.1"),
+        .package(url: "https://github.com/apple/swift-asn1.git", from: "1.7.4"),
+        .package(url: "https://github.com/apple/swift-crypto.git", from: "5.4.0"),
     ],
     targets: [
         .target(name: "NopeCore", swiftSettings: strictSettings),

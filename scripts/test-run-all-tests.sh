@@ -118,7 +118,7 @@ stub() { # stub <path> [extra shell lines]: records "<name> <args>" and fails wh
 }
 for s in check-one.sh check-two.sh test-check-coverage.sh test-dump-tags.sh check-coverage.sh check-file-compat.sh \
     check-launch-screen.sh run-watch-ui-tests.sh check-docs.sh test-check-site.sh check-site.sh add-simulator-runtime.sh \
-    run-unit-tests-oldest-os.sh check-brand.sh; do
+    run-unit-tests-oldest-os.sh check-brand.sh check-package-adoption.sh; do
   stub "$d/repo/scripts/$s"
 done
 stub "$d/repo/scripts/add-simulator-runtime.sh" 'echo udid=OLD-1'
@@ -165,7 +165,7 @@ mkdir -p "$d/out/DerivedData-ui/Build/Products"
 run
 check "a full run passes" "$status" 0
 check "a full run runs the steps in CI's order" "$(calls)" \
-  "check-one.sh ;check-two.sh --flag;test-check-coverage.sh ;test-dump-tags.sh ;xcodebuild test;xcodebuild test;check-coverage.sh $d/out/DerivedData-unit;swift test;xcodebuild build;xcodebuild build;check-brand.sh --products;xcodebuild build-for-testing;check-launch-screen.sh $d/out/DerivedData-ui/Build/Products/Debug-iphonesimulator/nope.app;ui-test-shards.sh count;run-ui-test-shard.sh 1;run-ui-test-shard.sh 2;ui-test-shards.sh count;run-ui-test-shard.sh 1;prepare-simulator.sh --start;xcodebuild build-for-testing;run-watch-ui-tests.sh platform=watchOS;check-docs.sh $d/out/DerivedData-docs;"
+  "check-one.sh ;check-two.sh --flag;test-check-coverage.sh ;test-dump-tags.sh ;xcodebuild test;xcodebuild test;check-coverage.sh $d/out/DerivedData-unit;swift test;xcodebuild build;check-package-adoption.sh ;xcodebuild build;check-brand.sh --products;check-package-adoption.sh ;xcodebuild build-for-testing;check-launch-screen.sh $d/out/DerivedData-ui/Build/Products/Debug-iphonesimulator/nope.app;ui-test-shards.sh count;run-ui-test-shard.sh 1;run-ui-test-shard.sh 2;ui-test-shards.sh count;run-ui-test-shard.sh 1;prepare-simulator.sh --start;xcodebuild build-for-testing;run-watch-ui-tests.sh platform=watchOS;check-docs.sh $d/out/DerivedData-docs;"
 check "the summary table lists each part and a total" "$(sed -n '/^Step /,$p' <<<"$output" | grep -cE '^(repo-checks|ui-tests 2/2|ui-tests-ipad 1/1|ui-tests-watch|docs|total) ')" 6
 check "the file validators are skipped when they aren't installed" "$(grep -c '^file-compat  *skipped' <<<"$output")" 2
 check "a full run says every step passed" "$(tail -1 <<<"$output")" "Every step that ran passed."
@@ -189,10 +189,10 @@ check "--from starts at the step" "$(calls)" \
   "ui-test-shards.sh count;run-ui-test-shard.sh 1;prepare-simulator.sh --start;xcodebuild build-for-testing;run-watch-ui-tests.sh platform=watchOS;check-docs.sh $d/out/DerivedData-docs;"
 rm -f "$d/pwd"
 run --only package-consumer
-check "package-consumer runs one build" "$status/$(calls)" "0/xcodebuild build;"
+check "package-consumer runs one build, then checks that it used the tested versions" "$status/$(calls)" "0/xcodebuild build;check-package-adoption.sh ;"
 check "package-consumer builds in Tools/PackageConsumer" "$(cat "$d/pwd")" "$(cd "$d/repo/Tools/PackageConsumer" && pwd -P)"
 run --only example-app
-check "example-app builds, then checks the built app's brand" "$status/$(calls)" "0/xcodebuild build;check-brand.sh --products;"
+check "example-app builds, then checks the built app's brand and the versions it used" "$status/$(calls)" "0/xcodebuild build;check-brand.sh --products;check-package-adoption.sh ;"
 check "the brand check reads the example's built app" \
   "$(grep -c "^check-brand.sh --products $d/out/DerivedData-example-app/Build/Products/Debug-iphoneos/ExampleCamera.app$" "$d/calls")" 1
 echo "-scheme ExampleCamera" >"$d/fail"
