@@ -1406,18 +1406,37 @@ picture style (plan 1.3.0, decision V33): it changes the viewfinder only and is 
   `ViewfinderTables.preview(for:recording:)` gives a table only while the camera records Log.
   Settings › Video › Viewfinder Look (`ViewfinderLookSettingsView`) and a menu in Manual Tools
   change it; `ViewfinderPreviewLabel` says on the picture that it isn't recorded.
-- **Normal Contrast.** The app's own choice beside the person's tables: `NormalContrastConfig` builds
-  one 65-step table for each log curve, from Apple's log curve and the BT.2020 or Apple Gamut
-  primaries, to Rec. 709, with the highlights rolled off. The curve and primaries match
-  OpenColorIO 2.6.0 within 0.002% (2026-12-23); the roll-off is the app's choice. Apple's papers
-  need a sign-in and were not read; the values come from colour-science and OpenColorIO, which
-  cite them. `LogPreview` says which preview the camera shows.
-- **Drawing.** The app gives the table to the viewfinder with
-  `viewfinderColorTable(_:input: .recordedSignal)`: the frame's values reach the table with no
-  color conversion, and its output is read as Rec. 709. Red Viewfinder's table wins, as over a
-  style. Two assumptions wait for a device: that live frames hold the Log signal while the camera
-  records Log, and that 8-bit frames are enough for it. A `.cube` file doesn't say which signal it
-  was made for, so the app can't tell a table for another camera's Log.
+- **Normal Contrast.** The app's own choice beside the person's tables: `NormalContrastConfig` names
+  two bundled tables, one for each log curve, from luts-from-aces 1.0.0
+  (<https://github.com/Photivra/luts-from-aces>): the ACES 2.0 view "SDR 100 nits (Rec.709)" for an
+  sRGB screen, 65 points along each axis. `scripts/build_log_preview_tables.py` checks the release's
+  files and packs the same values into `.previewtable` files (0.9 and 0.8 MB, where the `.cube` files
+  have 7.4 MB each), which `PreviewTableFile` reads and `security/allowed-preview-tables.txt` pins.
+  `LogPreview` says which preview the camera shows.
+- **Drawing.** The app gives the table to the viewfinder with `viewfinderColorTable(_:input:)`: the
+  frame's values reach the table with no color conversion. The output of the person's table is read as
+  Rec. 709 (`.recordedSignal`), and that of the app's own as sRGB (`.recordedSignalToSRGB`), so no
+  second curve is applied to it. Red Viewfinder's table wins, as over a style.
+- **How exact it is.** The lookup is tetrahedral (`TetrahedralTableKernel`), because `CIColorCube`
+  interpolates trilinearly (measured on 2026-12-25 in the iOS 27.2 Simulator). The kernel is part
+  of the app's code as text; Core Image compiles it in the background when a table is set, and
+  `CIColorCube` draws until it is ready. While Log is recorded the live frames are asked for in 10 bits
+  (`LiveFrameFormat`). Worked out on 2026-12-24 with OpenColorIO 2.6.0 against the exact ACES
+  view, for 100,000 random colors over 12 stops, as the mean error in steps of 10-bit video (four are
+  one step of an 8-bit screen):
+
+  | | Apple Log | Apple Log 2 |
+  |---|---|---|
+  | 8-bit frames, trilinear lookup | 3.1 | 3.9 |
+  | 8-bit frames, tetrahedral lookup | 3.0 | 3.7 |
+  | 10-bit frames, tetrahedral lookup (used) | 1.0 | 1.3 |
+
+  Grays are then within 1 step. The largest errors, up to 60 steps, are in saturated colors. These are
+  calculations, not measurements of the screen, and leave out the frames' reduced color resolution.
+- **Not known yet.** That live frames hold the Log signal while the camera records Log, that a device
+  offers 10-bit live frames beside a recording, and the frame rate with all this, wait for an iPhone. A
+  `.cube` file doesn't say which signal it was made for, so the app can't tell a table for another
+  camera's Log.
 
 ### Signing
 

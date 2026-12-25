@@ -239,7 +239,10 @@ test, and the Honesty wording is then reviewed. Another app built on the package
     its `.cube` type, copied in rather than opened in place, and one opened-URL handler, which
     takes only local `.cube` files; no share extension and no other type. Each file is read as
     data, at most the parser's size limit plus one byte, and validated by the package before
-    anything is kept; the copy iOS made is deleted; the app bundles no `.cube` file;
+    anything is kept; the copy iOS made is deleted; the app bundles no `.cube` file. Its only
+    color tables of its own are the two that preview Log video on the viewfinder (Normal Contrast; issue #393, the
+    maintainer's decision of 2026-12-24), listed with their checksums in
+    `security/allowed-preview-tables.txt`;
   - recording to an external drive the person picked (issue #251) is not file import: the app writes
     to the one file iOS gives it there, and lists or reads nothing else on the drive;
   - a `mailto:` link to the project's own address may open the mail app, only when the person
@@ -466,7 +469,9 @@ and need no build.
     `App/NopeApp-Info.plist`, never opened in place), or declares any other document type,
     opened URL or drop target;
   - holds a `.cube` file outside the tests and the developer example apps (`Examples/`): the app
-    bundles no picture style.
+    bundles no picture style;
+  - holds a `.previewtable` file, a color table that previews Log video, that isn't listed with its
+    checksum in `security/allowed-preview-tables.txt`.
 - `scripts/check-no-ai.sh` fails the pull request when app code imports or links an AI or
   machine-learning framework, or the repository holds a model file.
 - **Allowlists are reviewed decisions.** A pull request that edits a file in `security/`

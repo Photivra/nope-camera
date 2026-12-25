@@ -186,6 +186,68 @@ struct ColorTableModeTests {
         #expect(zip(displayed, color).contains { abs(Int($0) - Int($1)) > 1 }, "\(displayed)")
     }
 
+    /// A table made for an sRGB screen gets the same values, and its output is drawn as sRGB.
+    @Test func aTableForAnSRGBScreenIsDrawnAsSRGB() throws {
+        let color: [UInt8] = [40, 90, 200, 255]
+        let table = try identityTable(size: 33)
+        let drawn = try drawnColor(color, input: .recordedSignalToSRGB, space: CGColorSpace.sRGB, table: table)
+        #expect(zip(drawn, color).allSatisfy { abs(Int($0) - Int($1)) <= 1 }, "\(drawn)")
+        #expect(ViewfinderTableInput.recordedSignal.outputColorSpace == CGColorSpace.itur_709)
+        #expect(ViewfinderTableInput.recordedSignalToSRGB.outputColorSpace == CGColorSpace.sRGB)
+    }
+
+    /// The kernel gives what the package's own tetrahedral lookup does, in every one of a cell's six
+    /// tetrahedra and at the table's ends, and a wrong axis or a trilinear lookup would show.
+    @Test(arguments: [
+        SIMD3<Float>(0.9, 0.6, 0.3), SIMD3(0.9, 0.3, 0.6), SIMD3(0.6, 0.9, 0.3), SIMD3(0.3, 0.9, 0.6),
+        SIMD3(0.6, 0.3, 0.9), SIMD3(0.3, 0.6, 0.9), SIMD3(0.4, 0.4, 0.4), SIMD3(0, 0, 0), SIMD3(1, 1, 1),
+        SIMD3(1.5, -0.5, 0.25), SIMD3(0.51, 0.02, 0.77),
+    ])
+    func theKernelIsTheTetrahedralLookup(color: SIMD3<Float>) throws {
+        let kernel = try #require(TetrahedralTableKernel.kernel)
+        // Outputs with no pattern, so neighboring points differ much.
+        let size = 5
+        let entries = (0..<size * size * size).map { index in
+            ColorLookupTable.Color(
+                red: Float((index * 37) % 101) / 100, green: Float((index * 59) % 103) / 102,
+                blue: Float((index * 83) % 107) / 106)
+        }
+        let table = try ColorLookupTable(size: size, entries: entries)
+        let input = [color.x, color.y, color.z, 1]
+        let picture = CIImage(
+            bitmapData: input.withUnsafeBytes { Data($0) }, bytesPerRow: 16, size: CGSize(width: 1, height: 1),
+            format: .RGBAf, colorSpace: nil)
+        let looked = try #require(
+            TetrahedralTableKernel.looked(picture, cube: TableCubeData.make(from: table), kernel: kernel))
+        #expect(looked.extent == picture.extent)
+        var drawn = [Float](repeating: 0, count: 4)
+        CIContext(options: [.workingColorSpace: NSNull(), .workingFormat: CIFormat.RGBAf]).render(
+            looked, toBitmap: &drawn, rowBytes: 16, bounds: looked.extent, format: .RGBAf, colorSpace: nil)
+        let clamped = color.clamped(lowerBound: SIMD3(repeating: 0), upperBound: SIMD3(repeating: 1))
+        let expected = table.color(for: .init(red: clamped.x, green: clamped.y, blue: clamped.z))
+        #expect(abs(drawn[0] - expected.red) < 1e-4, "\(drawn) \(expected)")
+        #expect(abs(drawn[1] - expected.green) < 1e-4, "\(drawn) \(expected)")
+        #expect(abs(drawn[2] - expected.blue) < 1e-4, "\(drawn) \(expected)")
+        #expect(drawn[3] == 1)
+    }
+
+    /// Compiling the kernel is asked for ahead of drawing, so no frame waits for it.
+    @Test func theKernelIsReadyOnceItIsPrepared() async {
+        await withCheckedContinuation { continuation in
+            TetrahedralTableKernel.prepare { continuation.resume() }
+        }
+        #expect(TetrahedralTableKernel.ready != nil)
+    }
+
+    /// Without the kernel the picture still goes through the table, with `CIColorCube`.
+    @Test func withoutTheKernelCoreImagesOwnLookupIsUsed() throws {
+        #expect(TetrahedralTableKernel.make(from: "not Metal") == nil)
+        let picture = CIImage(color: CIColor(red: 0.2, green: 0.4, blue: 0.6)).cropped(to: CGRect(x: 0, y: 0, width: 2, height: 2))
+        let cube = TableCubeData.make(from: try identityTable())
+        let looked = try #require(TableFrameGeometry.looked(picture, cube: cube, input: .recordedSignal, kernel: nil))
+        #expect(looked.extent == picture.extent)
+    }
+
     @Test func theFrameRateIsCapped() {
         #expect(TableFrameRate.interval(isLowPowerMode: false, heat: .nominal) == 1.0 / 30)
         #expect(TableFrameRate.interval(isLowPowerMode: false, heat: .fair) == 1.0 / 30)
@@ -247,6 +309,14 @@ struct ColorTableModeTests {
                 for: try testFrame(width: 4, height: 2, angle: 90, mirrored: mirrored), cube: cube, area: area)
             #expect(image.extent == CGRect(origin: .zero, size: area))
         }
+    }
+
+    /// Where Core Image can't look the frame up, here in a table with no data, the frame is drawn
+    /// without it, and still fills the area.
+    @Test func aFrameIsDrawnWithoutATableCoreImageRefuses() throws {
+        let area = CGSize(width: 30, height: 20)
+        let image = TableFrameGeometry.image(for: try testFrame(), cube: (size: 0, data: Data()), area: area)
+        #expect(image.extent == CGRect(origin: .zero, size: area))
     }
 
     @Test func theEnvironmentCarriesTheTable() throws {

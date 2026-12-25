@@ -1060,7 +1060,7 @@
       "comment" : "Claim 29 in docs/research/privacy-claims.md (PHAccessLevel.addOnly); docs/PRIVACY.md, \"Last photo and its details\"; docs/design/device-feedback-1.0.md, section 1. Last Photo is the name of the spot beside the shutter; Photos and iOS are Apple's names. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "Photivra Nope Camera comes with no LUTs and applies none unless you add one and choose it. A LUT changes the HEIF and JPEG copies, and video in the format HEVC · Processed. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off. Its colors are applied in sRGB, so colors outside sRGB are clipped in the copy or video with the LUT. The app adds the LUT to a video after the recording ends, which processes the video again. Log and ProRes RAW video never get a LUT." : {
+    "Photivra Nope Camera comes with no LUTs for your photo or video files, and applies none unless you add one and choose it. A LUT changes the HEIF and JPEG copies, and video in the format HEVC · Processed. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off. Its colors are applied in sRGB, so colors outside sRGB are clipped in the copy or video with the LUT. The app adds the LUT to a video after the recording ends, which processes the video again. Log and ProRes RAW video never get a LUT." : {
       "comment" : "Issue #362, plan decisions PS1, PS2 and PS25; docs/PRIVACY.md, \"LUTs\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF, JPEG and sRGB are names of file formats and a color space. Must not claim more than the English. LUT in RAW Files is a switch in Settings. HEVC · Processed is the name of a video format; use its translation. Draft wording for the Honesty review: LUT for picture style, and what it says about video, are new since the maintainer approved it on 2026-12-23.",
       "extractionState" : "manual"
     },
@@ -3154,8 +3154,8 @@
       "comment" : "Footer under the choices of Viewfinder Look in Settings: the look is only a preview, and is never recorded (issue #393). Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "Normal Contrast converts Apple Log to Rec. 709 and softens the highlights. It is an approximation: an editor may show the video differently." : {
-      "comment" : "Explains Normal Contrast on Viewfinder Look in Settings: the app's own conversion of Apple Log to Rec. 709, for the screen only (issue #22). Highlights are the brightest parts of the picture. Rec. 709 is a name. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
+    "Normal Contrast shows Apple Log as Rec. 709 video, through a table made from ACES 2.0. It is an approximation: an editor may show the video differently." : {
+      "comment" : "Explains Normal Contrast on Viewfinder Look in Settings: a color table of the app's own that shows Apple Log as ordinary video, for the screen only (issue #393). The table is made from ACES 2.0, a color standard of the film industry. ACES and Rec. 709 are names. Must not claim more than the English, nor that the table is an official ACES product. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "Preview: normal contrast. Not recorded." : {

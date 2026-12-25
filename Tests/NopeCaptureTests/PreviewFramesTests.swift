@@ -128,4 +128,20 @@ struct PreviewFramesTests {
         let size = LiveVideoFrameSize.size(for: PhotoDimensions(width: width, height: height))
         #expect(size == PhotoDimensions(width: frameWidth, height: frameHeight))
     }
+
+    /// 10-bit frames are asked for only while they hold Log, and 8-bit ones wherever no 10-bit ones
+    /// are offered.
+    @Test func logIsReadFromTenBitFrames() {
+        let full8 = kCVPixelFormatType_420YpCbCr8BiPlanarFullRange
+        let video8 = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
+        let full10 = kCVPixelFormatType_420YpCbCr10BiPlanarFullRange
+        let video10 = kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
+        let all = [video8, full8, video10, full10]
+        #expect(LiveFrameFormat.wanted(for: .preview, offered: all) == full8)
+        #expect(LiveFrameFormat.wanted(for: .log, offered: all) == full10)
+        #expect(LiveFrameFormat.wanted(for: .log, offered: [video8, full8, video10]) == video10)
+        #expect(LiveFrameFormat.wanted(for: .log, offered: [video8, full8]) == full8)
+        #expect(LiveFrameFormat.wanted(for: .preview, offered: [video10, video8]) == video8)
+        #expect(LiveFrameFormat.wanted(for: .preview, offered: [video10]) == nil)
+    }
 }

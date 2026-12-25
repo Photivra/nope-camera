@@ -642,6 +642,18 @@ cube_files() {
 while IFS= read -r f; do
   [[ -n "$f" ]] && report "a .cube file would ship: $f; the app bundles no picture style"
 done < <(cube_files)
+# The app's own tables for previewing Log video (issue #393; the maintainer's decision of
+# 2026-12-24) are the files security/allowed-preview-tables.txt lists, byte for byte.
+preview_tables() {
+  if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then git ls-files; else find . -type f | sed 's|^\./||'; fi |
+    grep -iE '\.previewtable$' | grep -vE "$not_shipped" | scoped || true
+}
+while IFS= read -r f; do
+  [[ -z "$f" ]] && continue
+  sum=$(python3 -I -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$f")
+  grep -qxF "$sum  $f" security/allowed-preview-tables.txt 2>/dev/null ||
+    report "a color table that isn't in security/allowed-preview-tables.txt: $f"
+done < <(preview_tables)
 
 # 19. No background modes (AGENTS.md, "Prevention first"): no Info.plist or build setting declares
 #     one, and no code schedules background work. `beginBackgroundTask`, the short extension that

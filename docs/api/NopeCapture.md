@@ -3105,6 +3105,38 @@ constituents minus one, or has a factor that isn't finite and above 0.
   - virtualCameras: The system's virtual cameras.
 - Returns: The magnification by camera `uniqueID`; empty without a rear wide camera.
 
+## `LiveFrameFormat`
+
+internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+Conforms to: `BitwiseCopyable`, `Sendable`.
+
+```swift
+enum LiveFrameFormat
+```
+
+The pixel format of the live frames asked for.
+
+## `LiveFrameFormat/wanted(for:offered:)`
+
+internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+static func wanted(for signal: HistogramSignal, offered: [OSType]) -> OSType?
+```
+
+Asks for 8-bit frames, enough for a picture, and while the frames hold the Log signal for
+10-bit ones: a table that turns Log into ordinary video spreads its steps apart. Worked out for
+Apple Log through ACES 2.0's SDR view (2026-12-24, 100,000 random colors over 12 stops),
+rounding a frame to 8 bits moves a color by 2.9 steps of 10-bit video on average, and to 10
+bits by 0.7. Full range (0 to 255,
+or 0 to 1023) comes before video range, which ``LumaPlane`` converts.
+
+- Parameters:
+  - signal: What the frames hold.
+  - offered: The formats the video output offers.
+- Returns: The format, or `nil` to leave the device's own.
+
 ## `LiveVideoFrameSize`
 
 internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
@@ -3408,8 +3440,8 @@ enum LumaFormat
 
 How the brightness of a live video frame is stored: the bi-planar formats the analysis can read.
 
-8-bit frames are what the video output is asked for. A camera format that offers no 8-bit frames
-(Apple Log is 10-bit) is read from its 10-bit ones.
+The video output is asked for 8-bit frames, and for 10-bit ones while the camera records Log
+(``LiveFrameFormat``).
 
 ## `LumaFormat/bytesPerSample`
 

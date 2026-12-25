@@ -429,7 +429,7 @@ taken with a LUT hold the LUT as settings ("What a RAW file holds with a LUT" be
   used. A damaged index never leads to deleting the tables: their LUTs come back, turned off,
   as "LUT 1", "LUT 2" and so on. A backup is made and written one file at a time. No
   photo, location, date or device identifier. Device backups include the folder as they include
-  the app's other data; the app never syncs or sends it. The app bundles no LUT.
+  the app's other data; the app never syncs or sends it. The app bundles no LUT for photos or video files; its two tables for previewing Log video are described below.
 - **The Lock Screen camera** never reads the folder and applies no LUT.
 - **Export Backup** writes one ZIP of the stored tables and a settings file (names, order,
   switches) to a temporary file with complete file protection, which the system Files mover
@@ -483,6 +483,8 @@ changes the viewfinder only: no recording, photo or metadata carries it or its n
   LUTs only). A `.cube` file opened from another app goes to LUTs.
 - **Said on the screen.** While a table is drawn, the picture carries "Preview: (its name). Not
   recorded." With the app's own Normal Contrast it says "Preview: normal contrast. Not recorded."
+- **The app's own tables.** Normal Contrast uses two tables that come with the app, made from ACES 2.0
+  by the project's library luts-from-aces. Nothing is downloaded.
 - **Validated as LUTs are.** `ViewfinderTables` uses the LUTs' importer and
   store: the size caps, the strict grammar, the cleaned name, the re-written table, the complete
   file protection and the checks when it is read back (above). `ShapedCubeFile` adds DaVinci

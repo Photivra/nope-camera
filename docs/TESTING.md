@@ -6207,8 +6207,8 @@ In a Linux container (Swift 6.2, release build, 15 runs) that took 59 ms in the 
 screen updates at 60 a second, and 9 ms with the present code, which also runs on the video queue.
 On the oldest iPhone at hand, swipe between two 65-point styles ten times with Instruments' Animation
 Hitches running, and choose Normal Contrast in Viewfinder Look once after a fresh start with Apple
-Log on: that table is worked out on the main thread the first time, which isn't measured. No hitch
-passes.
+Log on: its table is read and its lookup compiled in the background, so the picture keeps moving. No
+hitch passes.
 
 **#145, the Space bar on iPad.** On the iPad Air 11-inch (M4) Simulator, XCTest reported no element
 with the keyboard's focus before or after Space, and Space took the photo without a change to the app.

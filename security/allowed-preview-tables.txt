@@ -1,0 +1,10 @@
+# The color tables the app carries, for its own preview of Log video only: SHA-256 and path. No
+# other .previewtable file may ship, and none that differs (scripts/check-security.sh). They are never
+# recorded, and they aren't LUTs the person can choose for photos or video. A changed line is a
+# reviewed decision: see AGENTS.md, "Security checks".
+#
+# Made by scripts/build_log_preview_tables.py from two files of luts-from-aces 1.0.0
+# (https://github.com/Photivra/luts-from-aces/releases/tag/v1.0.0), whose checksums the script
+# holds. Normal Contrast in Settings > Video > Viewfinder Look; the maintainer's decision of 2026-12-24.
+86bc32438ff247b33608b9b0a79ce4b23338473f107aee79239d44ea06f6455e  App/NopeUIResources/AppleLog.previewtable
+9b53509ac8506cf2b40b2cfd3df7a16228d63ca97531ca2ef01726648f5bb13e  App/NopeUIResources/AppleLog2.previewtable

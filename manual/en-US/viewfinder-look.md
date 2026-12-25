@@ -22,7 +22,7 @@ camera. {ui:This changes only what the camera shows while it records Log. The re
 2. Open [Viewfinder Look](settings:settings.video.viewfinderLook) and tap **{ui:Normal Contrast}**, or
    **{ui:As Recorded}** for the flat picture.
 
-{ui:Normal Contrast converts Apple Log to Rec. 709 and softens the highlights. It is an approximation: an editor may show the video differently.}
+{ui:Normal Contrast shows Apple Log as Rec. 709 video, through a table made from ACES 2.0. It is an approximation: an editor may show the video differently.}
 
 ## Use your own table {#import}
 
