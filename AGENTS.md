@@ -144,8 +144,9 @@ app's policy.
   signed file is read back, and the unsigned file is saved if it fails.
 - **Photos never linger.** They go from memory to Photos. Any temporary file uses complete file
   protection and is deleted immediately. One exception: the capture staging file that hands a
-  RAW pair's second file to Photos uses protection until first unlock, so a save that finishes
-  while the phone is locked keeps the pair together; it is still deleted right after the save.
+  JPEG, or a RAW pair's second file, to Photos uses protection until first unlock, so a save that
+  finishes while the phone is locked still saves the JPEG and keeps the pair together; it is still
+  deleted right after the save.
   The files of the newest photos may stay in memory, never on disk, so that they can be shared;
   they are released when the app leaves the foreground. A copy being shared is a temporary file
   with complete file protection, removed when the share ends and at the next launch.
