@@ -130,7 +130,8 @@ choice for one pull request, never the default.
    checks' results carry over from the last full release.
 4. Merge, then archive, upload and submit as for any release. Each step that reaches users is
    yours.
-5. The push to `main` runs the full UI suite on the merged commit. Run the iOS 26 check ("The
+5. The push to `main` runs the full UI suite on the merged commit, less the tests that already passed
+   on the same app and tests (docs/TESTING.md, "Draft pull requests and tests that already passed"). Run the iOS 26 check ("The
    release's test runs", step 3) on it too. Both must pass before the next normal release; fix a
    failure forward, in a new pull request.
 

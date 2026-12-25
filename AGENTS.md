@@ -607,6 +607,11 @@ Code is written for the next one to read it, whether a person or an agent.
   "Run the tests a change affects"); the whole suite runs once, on the final commit.
   A failure is fixed, not rerun until it passes; a test that passed only on a second try counts
   as a failure.
+- **Draft until the final commit** (the maintainer's decision of 2026-12-25). Open a pull request as
+  a draft while commits are still coming, and mark it ready for review on its final commit. A draft
+  runs the smoke tests and the UI tests it can affect; the full UI suite runs once it is ready. A UI
+  test that passed on the same app and tests isn't run again (docs/TESTING.md, "Draft pull requests
+  and tests that already passed").
 - **Resume a failed run; never restart it** (the maintainer's decision of 2026-12-20; faster
   testing is a project goal). When a run, in CI or on the Mac, stops on a bug in a test rather
   than in the app, fix the test, then run only the fixed tests and the tests the fix changed,

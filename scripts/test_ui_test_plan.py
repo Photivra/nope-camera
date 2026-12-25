@@ -1,0 +1,518 @@
+"""Tests for scripts/ui_test_plan.py and for how build.yml uses its plan: a small repository with an
+app, UI tests and their lists, and a stand-in for gh that serves earlier runs and their results.
+Nothing reaches GitHub.
+
+    python3 -I scripts/test_ui_test_plan.py
+"""
+
+import contextlib
+import datetime
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+import unittest.mock
+import zipfile
+
+sys.dont_write_bytecode = True
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import ui_test_plan  # noqa: E402
+
+NOW = datetime.datetime(2026, 12, 25, 12, tzinfo=datetime.timezone.utc)
+REPO = "Photivra/nope-camera"
+WORKFLOW = """name: build
+# A comment.
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app
+
+jobs:
+  scope:
+    runs-on: ubuntu-latest
+  ui-build:
+    runs-on: xcode-27
+    # A comment.
+    steps:
+      - run: xcodebuild build-for-testing
+  ui-tests-shard:
+    timeout-minutes: 150
+  ui-build-watch:
+    runs-on: xcode-27
+"""
+RULES = """none docs/*
+none scripts/ui-test-shards.txt
+full App/NopeAppUITests/Support.swift
+tests App/NopeUI/Level* Level*
+tests App/NopeWatch/* @watch
+tests App/NopeAppUITests/* @self
+tests App/NopeWatchUITests/* @watch
+full *
+"""
+SHARDS = """# <iPhone shard> <iPad shard> Class/test <seconds> <seconds>
+1 1 SmokeUITests/testLaunch 10 10
+1 1 LevelUITests/testLevel 4000 100
+1 - LevelUITests/testOnPhone 4000 -
+1 1 OtherUITests/testOther 30 30
+"""
+IPHONE = {"SmokeUITests/testLaunch", "LevelUITests/testLevel", "LevelUITests/testOnPhone", "OtherUITests/testOther"}
+IPAD = IPHONE - {"LevelUITests/testOnPhone"}
+WATCH = {"WatchUITests/testOne", "WatchUITests/testTwo"}
+
+
+def suite(name, *tests):
+    return f"final class {name}: XCTestCase {{\n" + "".join(f"    func {test}() {{}}\n" for test in tests) + "}\n"
+
+
+class Case(unittest.TestCase):
+    def setUp(self):
+        self.work = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.work)
+        self.root = os.path.join(self.work, "repo")
+        os.makedirs(self.root)
+        for path, text in {
+            ".github/workflows/build.yml": WORKFLOW,
+            "docs/a.md": "one\n",
+            "scripts/affected-tests-rules.txt": RULES,
+            "scripts/ui-test-shards.txt": SHARDS,
+            "scripts/ui-smoke-tests.txt": "# smoke\nSmokeUITests/testLaunch\n",
+            "scripts/watch-ui-test-shards.txt": "1 WatchUITests/testOne 5\n1 WatchUITests/testTwo 5\n",
+            "App/NopeUI/LevelView.swift": "one\n",
+            "App/NopeUI/Camera.swift": "one\n",
+            "App/NopeWatch/Row.swift": "one\n",
+            "App/NopeAppUITests/Support.swift": "func shared() {}\n",
+            "App/NopeAppUITests/SmokeUITests.swift": suite("SmokeUITests", "testLaunch"),
+            "App/NopeAppUITests/LevelUITests.swift": suite("LevelUITests", "testLevel", "testOnPhone"),
+            "App/NopeAppUITests/OtherUITests.swift": suite("OtherUITests", "testOther"),
+            "App/NopeWatchUITests/WatchUITests.swift": suite("WatchUITests", "testOne", "testTwo"),
+        }.items():
+            self.write(path, text)
+        shutil.copy(os.path.join(HERE, "ui-content-key.sh"), os.path.join(self.root, "scripts"))
+        self.git("init", "-q")
+        self.base = self.commit()
+        # The stand-in for gh: it prints the file named after the call, and fails without one.
+        self.api = os.path.join(self.work, "api")
+        os.makedirs(self.api)
+        self.gh = os.path.join(self.work, "gh")
+        with open(self.gh, "w", encoding="utf-8") as handle:
+            handle.write('#!/bin/sh\nname=$(printf %s "$2" | tr "/?&=" "____")\nexec cat "$FAKE_API/$name"\n')
+        os.chmod(self.gh, 0o755)
+        self.runs, self.next_id, self.read = [], 100, {}
+
+    def write(self, path, text):
+        full = os.path.join(self.root, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w", encoding="utf-8") as handle:
+            handle.write(text)
+
+    def git(self, *args):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "core.hooksPath=/dev/null",
+                               "-C", self.root, *args], check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(self, **files):
+        for path, text in files.items():
+            self.write(path, text)
+        self.git("add", "-A")
+        self.git("commit", "-q", "--allow-empty", "-m", "change")
+        return self.git("rev-parse", "HEAD")
+
+    def change(self, *paths):
+        for path in paths:
+            with open(os.path.join(self.root, path), "a", encoding="utf-8") as handle:
+                handle.write("// changed\n")
+        return self.commit()
+
+    def serve(self, path, content):
+        name = re.sub(r"[/?&=]", "_", path)
+        with open(os.path.join(self.api, name), "wb") as handle:
+            handle.write(content if isinstance(content, bytes) else json.dumps(content).encode())
+
+    def artifact(self, run, name, members, created="2026-12-25T00:00:00Z", expired=False, fork=False):
+        self.next_id += 1
+        packed = io.BytesIO()
+        with zipfile.ZipFile(packed, "w") as archive:
+            for member, text in members.items():
+                archive.writestr(member, text)
+        self.serve(f"repos/{REPO}/actions/artifacts/{self.next_id}/zip", packed.getvalue())
+        return {"id": self.next_id, "name": name, "expired": expired, "created_at": created,
+                "workflow_run": {"id": run, "repository_id": 1, "head_repository_id": 2 if fork else 1}}
+
+    def row(self, test, result, device="iPhone 18 Pro", job="ui-tests 1/9", attempt=1, mode="once"):
+        return {"test": test, "result": result, "device": device, "job": job, "run_attempt": str(attempt), "mode": mode}
+
+    def rows(self, result="passed", iphone=IPHONE, ipad=IPAD, watch=WATCH):
+        return ([self.row(test, result) for test in sorted(iphone)]
+                + [self.row(test, result, "iPad Air 11-inch (M4)", "ui-tests-ipad 1/7") for test in sorted(ipad)]
+                + [self.row(test, result, "Apple Watch Series 12 (46mm)", "ui-tests-watch") for test in sorted(watch)])
+
+    def inputs(self):
+        """ui_test_plan.inputs, read once per commit: it takes a few dozen git calls."""
+        head = self.git("rev-parse", "HEAD")
+        if head not in self.read:
+            self.read[head] = ui_test_plan.inputs(self.root)
+        return self.read[head]
+
+    def run_with(self, *results, inputs=None, path=".github/workflows/build.yml", event="push", **artifact):
+        """Records a run of the checked-out commit; each of `results` is one results artifact's rows."""
+        run = len(self.runs) + 1
+        found = inputs if inputs is not None else [json.dumps(self.inputs())]
+        key = self.inputs()["app"][:16]
+        members = {f"{number}.json": text for number, text in enumerate(found)}
+        self.runs.append((key, self.artifact(run, f"ui-tests-inputs-{key}", {**members, "note.txt": "x"}, **artifact)))
+        self.serve(f"repos/{REPO}/actions/runs/{run}", {"path": path, "event": event})
+        listed = [self.artifact(run, f"test-results-ui-tests-{number}",
+                                {"ui-tests-results.jsonl": "\n".join(map(json.dumps, rows)) + "\n\n"})
+                  for number, rows in enumerate(results, 1)] + [self.artifact(run, "ui-tests-build", {"a.jsonl": "not json"})]
+        self.serve(f"repos/{REPO}/actions/runs/{run}/artifacts?per_page=100&page=1", {"total_count": len(listed), "artifacts": listed})
+        return run, listed
+
+    def plan(self, draft=False, event="pull_request", full="false", serve=True, base=None):
+        """The outputs and the summary of a plan for the checked-out commit."""
+        key = self.inputs()["app"][:16]
+        listed = [artifact for each, artifact in self.runs if each == key]
+        if serve:
+            self.serve(f"repos/{REPO}/actions/artifacts?name=ui-tests-inputs-{key}&per_page=100&page=1",
+                       {"total_count": len(listed), "artifacts": listed})
+        head = os.path.join(self.work, "inputs.json")
+        with open(head, "w", encoding="utf-8") as handle:
+            json.dump(self.inputs(), handle)
+        summary = os.path.join(self.work, "summary")
+        with open(summary, "w", encoding="utf-8"):
+            pass
+        environment = {"NOPE_CI_EVENT": event, "NOPE_CI_DRAFT": "true" if draft else "false", "NOPE_CI_FULL_LABEL": full,
+                       "BASE_SHA": base or self.base, "NOPE_HEAD_SHA": self.git("rev-parse", "HEAD"),
+                       "GITHUB_REPOSITORY": REPO, "NOPE_GH": self.gh, "FAKE_API": self.api, "GITHUB_STEP_SUMMARY": summary}
+        printed = io.StringIO()
+        with unittest.mock.patch.dict(os.environ, environment), contextlib.redirect_stdout(printed):
+            self.assertEqual(ui_test_plan.main(["plan", head, "--root", self.root], NOW), 0)
+        out = dict(line.split("=", 1) for line in printed.getvalue().splitlines())
+        with open(summary, encoding="utf-8") as handle:
+            self.summary = handle.read()
+        return out
+
+    def ran(self, out):
+        """{device: tests} the plan's jobs run."""
+        found = {}
+        for job in json.loads(out["plan_matrix"])["include"]:
+            found.setdefault(job["device"], set()).update(each.split("/", 1)[1] for each in job["ids"].split(","))
+        return found
+
+    def assertFull(self, out, why):
+        self.assertEqual(out, {"planned": "false"})
+        self.assertIn(why, self.summary)
+
+
+class Inputs(Case):
+    def test_the_key_covers_the_app_and_the_build_but_not_tests_comments_or_other_jobs(self):
+        first = ui_test_plan.inputs(self.root)
+        self.assertIn("App/NopeAppUITests/LevelUITests.swift", first["tests"])
+        self.assertNotIn("App/NopeUI/LevelView.swift", first["tests"])
+        self.change("App/NopeAppUITests/LevelUITests.swift", "docs/a.md")
+        second = ui_test_plan.inputs(self.root)
+        self.assertEqual(first["app"], second["app"])
+        self.assertNotEqual(first["tests"], second["tests"])
+        self.commit(**{".github/workflows/build.yml": WORKFLOW.replace("A comment", "Another").replace("150", "180")})
+        self.assertEqual(ui_test_plan.inputs(self.root)["app"], first["app"])
+        for old, new in (("27.2", "27.3"), ("build-for-testing", "build-for-testing -quiet")):
+            self.commit(**{".github/workflows/build.yml": WORKFLOW.replace(old, new)})
+            self.assertNotEqual(ui_test_plan.inputs(self.root)["app"], first["app"])
+        self.commit(**{".github/workflows/build.yml": WORKFLOW})
+        self.change("App/NopeUI/Camera.swift")
+        self.assertNotEqual(ui_test_plan.inputs(self.root)["app"], first["app"])
+
+    def test_a_workflow_without_a_part_is_refused(self):
+        with self.assertRaisesRegex(ui_test_plan.NoPlan, "has no ui-build-watch"):
+            ui_test_plan.workflow_parts(WORKFLOW.replace("ui-build-watch", "other"))
+
+    def test_the_command_line(self):
+        printed = io.StringIO()
+        with contextlib.redirect_stdout(printed):
+            self.assertEqual(ui_test_plan.main(["inputs", "--root", self.root]), 0)
+        self.assertEqual(json.loads(printed.getvalue()), ui_test_plan.inputs(self.root))
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(ui_test_plan.main([]), 2)
+            self.assertEqual(ui_test_plan.main(["plan"]), 2)
+        script = subprocess.run([sys.executable, "-I", ui_test_plan.__file__], capture_output=True, check=False)
+        self.assertEqual(script.returncode, 2)
+
+
+class Reuse(Case):
+    def test_no_earlier_run_is_the_full_suite(self):
+        self.assertFull(self.plan(), "no earlier run has a result")
+
+    def test_a_full_pass_on_the_same_app_and_tests_leaves_nothing_to_run(self):
+        self.run_with(self.rows())
+        self.change("docs/a.md")
+        out = self.plan(event="push")
+        self.assertEqual((out["planned"], out["plan_run"], out["plan_watch"]), ("true", "false", "false"))
+        self.assertEqual([out[f"plan_failed_{each}"] for each in ui_test_plan.KINDS], ["", "", ""])
+        self.assertIn("4 of 4 UI tests are needed; 0 run now. 4 already passed on the same app and tests (runs 1).", out["plan_note_iphone"])
+        self.assertIn(out["plan_note_watch"], self.summary)
+
+    def test_an_app_change_runs_everything(self):
+        self.run_with(self.rows())
+        self.change("App/NopeUI/LevelView.swift")
+        self.assertFull(self.plan(), "no earlier run has a result")
+
+    def test_tests_without_a_result_run_and_long_ones_are_split(self):
+        self.run_with(self.rows(iphone={"SmokeUITests/testLaunch"}, ipad=IPAD - {"OtherUITests/testOther"}, watch={"WatchUITests/testOne"}))
+        out = self.plan()
+        self.assertEqual(self.ran(out), {"iPhone 18 Pro": IPHONE - {"SmokeUITests/testLaunch"},
+                                         "iPad Air 11-inch (M4)": {"OtherUITests/testOther"}})
+        self.assertEqual([job["part"] for job in json.loads(out["plan_matrix"])["include"]], [1, 2, 1])
+        self.assertEqual((out["plan_run"], out["plan_watch"]), ("true", "true"))
+        self.assertIn("2 of 2 UI tests are needed; 2 run now.", out["plan_note_watch"])
+
+    def test_a_test_that_was_cut_short_runs_and_one_skipped_by_its_condition_does_not(self):
+        rows = [each for each in self.rows() if each["test"] != "OtherUITests/testOther" or "iPhone" not in each["device"]]
+        rows += [self.row("OtherUITests/testOther", "interrupted")]
+        for each in rows:
+            if each["test"] == "SmokeUITests/testLaunch":
+                each["result"] = "skipped"
+        self.run_with(rows)
+        self.assertEqual(self.ran(self.plan()), {"iPhone 18 Pro": {"OtherUITests/testOther"}})
+
+    def test_a_test_cut_short_that_passed_in_the_same_attempt_counts(self):
+        self.run_with([self.row("OtherUITests/testOther", "interrupted")] + self.rows())
+        self.assertEqual(self.plan()["plan_run"], "false")
+
+    def test_a_failure_is_not_cleared_by_a_pass_on_the_same_code(self):
+        rows = [each for each in self.rows() if (each["test"], each["device"]) != ("OtherUITests/testOther", "iPhone 18 Pro")]
+        self.run_with(rows + [self.row("OtherUITests/testOther", "failed")], [self.row("OtherUITests/testOther", "passed", attempt=2)])
+        self.run_with(self.rows())
+        out = self.plan()
+        self.assertEqual((out["plan_failed_iphone"], out["plan_failed_ipad"], out["plan_run"]), ("1", "", "false"))
+        self.assertIn("1 failed on the same app and tests and need a fix, not another run: OtherUITests/testOther (runs 1).",
+                      out["plan_note_iphone"])
+
+    def test_a_flaky_watch_test_fails_the_watch_check(self):
+        self.run_with(self.rows(watch={"WatchUITests/testOne"}) + [self.row("WatchUITests/testTwo", "flaky", "Apple Watch Series 12 (46mm)")])
+        out = self.plan()
+        self.assertEqual((out["plan_failed_watch"], out["plan_watch"]), ("1", "false"))
+
+    def test_only_failures_still_make_a_plan_and_a_long_list_is_cut(self):
+        many = {f"ManyUITests/test{number}" for number in range(12)}
+        self.commit(**{"App/NopeAppUITests/ManyUITests.swift": suite("ManyUITests", *(each.split("/")[1] for each in many)),
+                       "scripts/ui-test-shards.txt": SHARDS + "".join(f"1 1 {each} 1 1\n" for each in many)})
+        self.run_with([self.row(each, "failed") for each in many])
+        out = self.plan()
+        self.assertEqual((out["planned"], out["plan_failed_iphone"]), ("true", "12"))
+        self.assertIn("and more (runs 1)", out["plan_note_iphone"])
+
+    def test_a_fix_of_a_test_runs_that_file_again_and_keeps_the_rest(self):
+        rows = [each for each in self.rows() if each["test"] != "LevelUITests/testLevel"]
+        self.run_with(rows + [self.row("LevelUITests/testLevel", "failed")])
+        self.change("App/NopeAppUITests/LevelUITests.swift")
+        out = self.plan()
+        self.assertEqual(self.ran(out), {"iPhone 18 Pro": {"LevelUITests/testLevel", "LevelUITests/testOnPhone"},
+                                         "iPad Air 11-inch (M4)": {"LevelUITests/testLevel"}})
+        self.assertEqual((out["plan_failed_iphone"], out["plan_watch"]), ("", "false"))
+        # The fixed file's run and the first run together cover the next commit.
+        self.run_with([self.row(test, "passed") for test in ("LevelUITests/testLevel", "LevelUITests/testOnPhone")]
+                      + [self.row("LevelUITests/testLevel", "passed", "iPad Air 11-inch (M4)")])
+        self.change("docs/a.md")
+        self.assertEqual(self.plan(event="push")["plan_run"], "false")
+
+    def test_a_watch_test_fix_runs_the_watch_tests(self):
+        self.run_with(self.rows())
+        self.change("App/NopeWatchUITests/WatchUITests.swift")
+        out = self.plan()
+        self.assertEqual((out["plan_run"], out["plan_watch"]), ("false", "true"))
+
+    def test_a_changed_shared_helper_runs_everything(self):
+        self.run_with(self.rows())
+        self.change("App/NopeAppUITests/Support.swift")
+        self.assertFull(self.plan(), "no earlier run has a result")
+
+    def test_a_repeated_run_is_no_result(self):
+        self.run_with([self.row(test, "passed", mode="repeat") for test in IPHONE])
+        self.assertFull(self.plan(), "no earlier run has a result")
+
+    def test_a_removed_test_is_not_needed(self):
+        self.run_with(self.rows() + [self.row("GoneUITests/testGone", "failed")])
+        self.assertEqual(self.plan()["plan_failed_iphone"], "")
+
+
+class Records(Case):
+    def test_runs_that_do_not_count(self):
+        for name, options in {"a fork's": {"fork": True}, "an old run": {"created": "2026-12-18T11:59:59Z"},
+                              "another workflow": {"path": ".github/workflows/other.yml"}, "another event": {"event": "workflow_dispatch"},
+                              "another app with the same short key": {"inputs": [json.dumps({"app": "0" * 64, "tests": {}})]}}.items():
+            with self.subTest(name):
+                self.runs = []
+                self.run_with(self.rows(), **options)
+                self.assertFull(self.plan(), "no earlier run has a result")
+
+    def test_a_run_within_the_days_and_a_path_with_its_branch_count(self):
+        self.run_with(self.rows(), created="2026-12-18T12:00:00Z", path=".github/workflows/build.yml@refs/heads/main")
+        self.assertEqual(self.plan()["plan_run"], "false")
+
+    def test_what_cannot_be_read_is_the_full_suite(self):
+        self.assertFull(self.plan(serve=False), "GitHub didn't answer")
+        self.run_with(self.rows(), inputs=["{}", "{}"])
+        self.assertFull(self.plan(), "has no single inputs file")
+        self.runs = []
+        self.run_with(self.rows(), inputs=["not json"])
+        self.assertFull(self.plan(), "couldn't be read (JSONDecodeError)")
+
+    def test_an_expired_or_missing_result_is_the_full_suite(self):
+        run, listed = self.run_with(self.rows())
+        listed[0]["expired"] = True
+        self.serve(f"repos/{REPO}/actions/runs/{run}/artifacts?per_page=100&page=1", {"total_count": 2, "artifacts": listed})
+        self.assertFull(self.plan(), "the artifact test-results-ui-tests-1 of run 1 has expired")
+        listed[0].update(expired=False, id=9999)
+        self.serve(f"repos/{REPO}/actions/runs/{run}/artifacts?per_page=100&page=1", {"total_count": 2, "artifacts": listed})
+        self.assertFull(self.plan(), "GitHub didn't answer")
+
+    def test_every_page_of_a_list_is_read(self):
+        run, listed = self.run_with(self.rows(), [self.row("OtherUITests/testOther", "failed", job="other")])
+        for page, part in enumerate((listed[:1], listed[1:]), 1):
+            self.serve(f"repos/{REPO}/actions/runs/{run}/artifacts?per_page=100&page={page}", {"total_count": 3, "artifacts": part})
+        self.assertEqual(self.plan()["plan_failed_iphone"], "1")
+
+    def test_too_many_runs_is_the_full_suite(self):
+        with unittest.mock.patch.object(ui_test_plan, "MAX_RUNS", 1):
+            self.run_with(self.rows())
+            self.assertEqual(self.plan()["planned"], "true")
+            self.run_with(self.rows())
+            self.assertFull(self.plan(), "more than 1 runs have the same app")
+
+
+class Draft(Case):
+    def test_a_draft_runs_the_smoke_tests_and_the_tests_it_affects(self):
+        self.change("App/NopeUI/LevelView.swift")
+        out = self.plan(draft=True)
+        self.assertEqual(self.ran(out), {"iPhone 18 Pro": IPHONE - {"OtherUITests/testOther"},
+                                         "iPad Air 11-inch (M4)": IPAD - {"OtherUITests/testOther"}})
+        self.assertEqual(out["plan_watch"], "false")
+        self.assertIn("A draft: only the smoke tests and the tests its changes can affect.", out["plan_note_iphone"])
+        self.assertIn("The full suite runs when the pull request is ready for review.", out["plan_note_iphone"])
+
+    def test_a_draft_that_can_affect_every_screen_runs_the_smoke_tests(self):
+        self.change("App/NopeUI/Camera.swift")
+        out = self.plan(draft=True)
+        self.assertEqual(self.ran(out), {name: {"SmokeUITests/testLaunch"} for name in ("iPhone 18 Pro", "iPad Air 11-inch (M4)")})
+        self.assertEqual(out["plan_watch"], "false")
+        self.assertIn("because its changes can affect every screen", out["plan_note_ipad"])
+
+    def test_a_draft_of_the_watch_app_runs_the_watch_tests(self):
+        self.change("App/NopeWatch/Row.swift")
+        self.assertEqual(self.plan(draft=True)["plan_watch"], "true")
+
+    def test_a_draft_does_not_repeat_a_pass_and_the_ready_run_keeps_its_results(self):
+        self.change("App/NopeUI/LevelView.swift")
+        ran = IPHONE - {"OtherUITests/testOther"}
+        self.run_with(self.rows(iphone=ran, ipad=IPAD - {"OtherUITests/testOther"}, watch=set()))
+        self.assertEqual(self.plan(draft=True)["plan_run"], "false")
+        out = self.plan()
+        self.assertEqual(self.ran(out), {name: {"OtherUITests/testOther"} for name in ("iPhone 18 Pro", "iPad Air 11-inch (M4)")})
+        self.assertEqual(out["plan_watch"], "true")
+        self.assertNotIn("draft", out["plan_note_iphone"].lower())
+
+    def test_a_draft_without_readable_results_still_runs_its_tests(self):
+        self.change("App/NopeUI/LevelView.swift")
+        self.assertEqual(self.plan(draft=True, serve=False)["plan_run"], "true")
+
+    def test_the_label_and_a_push_are_not_a_draft(self):
+        self.change("App/NopeUI/LevelView.swift")
+        self.assertFull(self.plan(draft=True, full="true"), "no earlier run has a result")
+        self.assertFull(self.plan(draft=True, event="push"), "no earlier run has a result")
+
+    def test_a_draft_whose_changes_cannot_be_read_is_the_full_suite(self):
+        self.assertFull(self.plan(draft=True, base="0" * 40), "couldn't be read (CalledProcessError)")
+
+
+class Workflow(unittest.TestCase):
+    """How build.yml uses the plan, by evaluating its expressions."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(os.path.join(HERE, "..", ui_test_plan.WORKFLOW), encoding="utf-8") as handle:
+            cls.text = handle.read()
+
+    def job(self, name):
+        return re.search(rf"^  {name}:\n((?:(?:    .*|  *#.*)?\n)*)", self.text, re.M).group(1)
+
+    def evaluate(self, expression, **values):
+        """A GitHub expression of names, strings, ==, !=, !, && and ||; an unset name is ''."""
+        names = {key.replace("__", "."): value for key, value in values.items()}
+        code = re.sub(r"'[^']*'|[A-Za-z_][\w.-]*(?:\(\))?",
+                      lambda m: m.group(0) if m.group(0)[0] == "'" else repr(names.get(m.group(0), "")), expression)
+        code = re.sub(r"!(?!=)", " not ", code).replace("&&", " and ").replace("||", " or ")
+        return eval(code, {"__builtins__": {}})  # The repository's own workflow file.
+
+    def scope(self, **outputs):
+        return {f"needs.scope.outputs.{name}": value for name, value in outputs.items()}
+
+    def shards(self, name, **values):
+        return self.evaluate(re.search(r"SHARDS: \$\{\{ (.*) \}\}", self.job(name)).group(1), **values)
+
+    def test_the_checks_follow_the_plan(self):
+        for check, kind, shard in (("ui-tests", "iphone", "ui-tests-shard"), ("ui-tests-ipad", "ipad", "ui-tests-ipad-shard")):
+            built = {"needs.ui-build.result": "success", f"needs.{shard}.result": "skipped", "needs.ui-tests-planned.result": "skipped"}
+            planned = {**built, **self.scope(planned="true", plan_run="false")}
+            self.assertEqual(self.shards(check, **planned), "success")
+            self.assertEqual(self.shards(check, **{**planned, "needs.ui-build.result": "failure"}), "failure")
+            self.assertEqual(self.shards(check, **planned, **self.scope(**{f"plan_failed_{kind}": "2"})), "failure")
+            for result in ("success", "failure", "cancelled", "skipped"):
+                run = {**planned, **self.scope(plan_run="true"), "needs.ui-tests-planned.result": result}
+                self.assertEqual(self.shards(check, **run), result)
+                full = {**built, **self.scope(planned="false"), f"needs.{shard}.result": result}
+                self.assertEqual(self.shards(check, **full), result)
+
+    def test_the_watch_check_follows_the_plan(self):
+        idle = {"needs.ui-tests-watch-run.result": "skipped", "needs.ui-tests-watch-again.result": "skipped"}
+        self.assertEqual(self.shards("ui-tests-watch", **idle, **self.scope(planned="true", plan_watch="false")), "success")
+        self.assertEqual(self.shards("ui-tests-watch", **idle, **self.scope(planned="true", plan_watch="true")), "skipped")
+        self.assertEqual(self.shards("ui-tests-watch", **idle, **self.scope(planned="false")), "skipped")
+        self.assertEqual(self.shards("ui-tests-watch", **{**idle, "needs.ui-tests-watch-run.result": "success"},
+                                     **self.scope(planned="true", plan_watch="true", plan_failed_watch="1")), "failure")
+
+    def runs(self, name, **outputs):
+        values = {**{f"needs.{job}.result": "success" for job in ("c2pa-lib", "ui-build", "ui-build-watch")}, "cancelled()": "",
+                  "needs.ui-tests-watch-run.result": "failure", **self.scope(app="true", **outputs)}
+        return bool(self.evaluate(re.search(r"^    if: \$\{\{ (.*) \}\}$", self.job(name), re.M).group(1), **values))
+
+    def test_the_jobs_follow_the_plan(self):
+        for name in ("ui-tests-shard", "ui-tests-ipad-shard"):
+            self.assertTrue(self.runs(name))
+            self.assertTrue(self.runs(name, planned="false"))
+            self.assertFalse(self.runs(name, planned="true"))
+        self.assertTrue(self.runs("ui-tests-planned", planned="true", plan_run="true"))
+        self.assertFalse(self.runs("ui-tests-planned", planned="true", plan_run="false"))
+        self.assertFalse(self.runs("ui-tests-planned"))
+        for name in ("ui-build-watch", "ui-tests-watch-run", "ui-tests-watch-again"):
+            self.assertTrue(self.runs(name))
+            self.assertTrue(self.runs(name, planned="true", plan_watch="true"))
+            self.assertFalse(self.runs(name, planned="true", plan_watch="false"))
+
+    def test_a_drafts_checks_have_names_of_their_own(self):
+        self.assertIn("types: [opened, synchronize, reopened, ready_for_review]", self.text)
+        for name in ("ui-tests", "ui-tests-ipad", "ui-tests-watch"):
+            expression = re.search(r"^    name: \$\{\{ (.*) \}\}$", self.job(name), re.M).group(1)
+            self.assertEqual(self.evaluate(expression, github__event__pull_request__draft=True), f"{name} (draft)")
+            self.assertEqual(self.evaluate(expression, github__event__pull_request__draft=False), name)
+            self.assertEqual(self.evaluate(expression), name)
+
+    def test_the_scope_job_passes_every_output_on_and_records_the_inputs(self):
+        scope = self.job("scope")
+        for name in ("planned", "plan_run", "plan_matrix", "plan_watch", *(f"plan_{each}_{kind}" for each in ("failed", "note")
+                                                                         for kind in ui_test_plan.KINDS)):
+            self.assertIn(f"{name}: ${{{{ steps.plan.outputs.{name} }}}}", scope)
+        self.assertIn("name: ${{ steps.inputs.outputs.name }}", scope)
+        self.assertIn("name=ui-tests-inputs-", scope)
+
+    def test_the_devices_are_the_shards_devices(self):
+        for device in dict(ui_test_plan.hot_release.DEVICES).values():
+            self.assertIn(f'"{device}" products', self.text)
+
+    def test_this_repository_has_inputs(self):
+        self.assertRegex(ui_test_plan.inputs(os.path.join(HERE, ".."))["app"], "^[0-9a-f]{64}$")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -303,6 +303,15 @@ hot "UI: a hot run that failed goes to the proof check" fail "proof check: ui-te
 hot "UI: hot tests that didn't run go to the proof check" fail "proof check: ui-tests-ipad skipped" "${proof[@]}" ui-tests-ipad success true skipped
 hot "a check other than the UI's ignores the note" pass "Ran and passed." docs success true success
 
+# A run with a UI test plan: the note is written whatever the result, and decides nothing.
+planned() { NOPE_PLAN_NOTE="3 of 858 UI tests ran now." required "$@"; }
+planned "UI: a planned run that passed goes to the proof check" pass "proof check: ui-tests success" "${proof[@]}" ui-tests success true success
+if grep -qF "3 of 858 UI tests ran now." "$work/summary"; then ok "UI: the summary says what a planned run rests on"; else bad "UI: the summary says what a planned run rests on"; fi
+planned "UI: a planned run that failed goes to the proof check" fail "proof check: ui-tests failure" "${proof[@]}" ui-tests success true failure
+if grep -qF "3 of 858 UI tests ran now." "$work/summary"; then ok "UI: so does the summary of one that failed"; else bad "UI: so does the summary of one that failed"; fi
+planned "a check other than the UI's ignores the plan" pass "Ran and passed." docs success true success
+if grep -qF "3 of 858" "$work/summary"; then bad "the other check's summary has no plan"; else ok "the other check's summary has no plan"; fi
+
 # --- build.yml: every job follows the scope rule --------------------------------------------------
 # check_workflow <file>: every job but `scope` needs `scope`. A job that does work runs only when
 # `!cancelled()` and the scope didn't say app=false; a reporting job runs `if: always()` and

@@ -213,7 +213,7 @@ holds() { # holds <name> <job> <text>
   if grep -qF -- "$3" <<<"$(job_text "$2")"; then ok "build.yml: $1"; else bad "build.yml: $1"; fi
 }
 holds "the scope job runs the probe" scope 'run: scripts/hot-release-probe.sh >> "$GITHUB_OUTPUT"'
-holds "a hot run isn't a test-only fix too" scope "if: steps.hot.outputs.hot != 'true'"
+holds "a hot run gets no other UI test plan" scope "steps.hot.outputs.hot != 'true'"
 for job in ui-tests-shard ui-tests-ipad-shard; do holds "$job is skipped on a hot run" "$job" "&& needs.scope.outputs.hot != 'true' &&"; done
 for job in ui-build-watch ui-tests-watch-run ui-tests-watch-again; do
   holds "$job runs on a hot run only when the watch tests do" "$job" "&& (needs.scope.outputs.hot != 'true' || needs.scope.outputs.hot_watch == 'true') &&"

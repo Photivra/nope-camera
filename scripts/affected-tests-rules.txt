@@ -32,7 +32,6 @@ none scripts/test-affected-tests.sh
 none scripts/ui-smoke-tests.txt
 none scripts/ui-smoke-tests.sh
 none scripts/mac-proof-probe.sh
-none scripts/targeted-run-probe.sh
 none scripts/hot-release-probe.sh
 none scripts/hot-release-rules.txt
 none scripts/test-*

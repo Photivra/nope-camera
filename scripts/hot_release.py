@@ -116,10 +116,10 @@ def smoke_tests(root):
         return {line.split()[0] for line in handle if line.strip() and not line.strip().startswith("#")}
 
 
-def parts(tests):
-    """Splits {test: seconds} into lists of about PART_SECONDS, the longest test first, each into
-    the part with the least time."""
-    count = max(1, math.ceil(sum(tests.values()) / PART_SECONDS))
+def parts(tests, seconds=PART_SECONDS):
+    """Splits {test: seconds} into lists of about `seconds`, the longest test first, each into the
+    part with the least time."""
+    count = max(1, math.ceil(sum(tests.values()) / seconds))
     lists, totals = [[] for _ in range(count)], [0] * count
     for name in sorted(tests, key=lambda each: (-tests[each], each)):
         index = totals.index(min(totals))

@@ -77,8 +77,8 @@ jobs:
         run: scripts/test-run-with-watchdog.sh
       - name: Test the test-only fix decision (issue #329)
         run: scripts/test-test-only-fix.sh
-      - name: Test the targeted-run probe (issue #329)
-        run: scripts/test-targeted-run-probe.sh
+      - name: Test the UI test plan (drafts, and tests that already passed)
+        run: python3 -I scripts/test_ui_test_plan.py
       - name: Test the hot release decision, then check its rules (issue #384)
         run: scripts/test-hot-release.sh && python3 -I scripts/hot_release.py check
       - name: Test the audit coverage check, then check that every accessibility audit is in the coverage table
