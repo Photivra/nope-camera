@@ -394,8 +394,8 @@ enum VideoText {
     static func notStyled(_ style: RecordingStyle) -> String? {
         switch style {
         case .off, .applied: nil
-        case .failed: String(localized: "The video was saved without the LUT, because it couldn't be applied. Keep the camera open until the next video is saved.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without the LUT the person chose, for example because they left the app while it was applied (issue #362). A LUT is the person's own .cube color look. Honesty wording: never imply the video has the LUT. Draft wording for the Honesty review.")
-        case .noRoom: String(localized: "The video was saved without the LUT: there was no room for the copy with it. Free up space for the next one.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without the LUT the person chose, because the storage had no room (issue #362). A LUT is the person's own .cube color look. Honesty wording: never imply the video has the LUT. Draft wording for the Honesty review.")
+        case .failed: String(localized: "The video was saved without the LUT, because it couldn't be applied. Keep the camera open until the next video is saved.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without the LUT the person chose, for example because they left the app while it was applied (issue #362). A LUT is the person's own .cube color look. Honesty wording: never imply the video has the LUT. Approved by the maintainer, 2026-12-24.")
+        case .noRoom: String(localized: "The video was saved without the LUT: there was no room for the copy with it. Free up space for the next one.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without the LUT the person chose, because the storage had no room (issue #362). A LUT is the person's own .cube color look. Honesty wording: never imply the video has the LUT. Approved by the maintainer, 2026-12-24.")
         }
     }
 
@@ -407,12 +407,12 @@ enum VideoText {
     static func unmodifiedNotSigned(_ recording: SavedRecording) -> String? {
         guard case .saved(let signature) = recording.unmodified, signature.isMissing, !recording.signature.isMissing
         else { return nil }
-        return String(localized: "The unmodified video isn't signed.", table: "Honesty", bundle: .module, comment: "Shown after two videos were saved, one with the person's LUT and one without, and the one without couldn't be signed although signing is on (issue #362). Honesty wording: never imply it is signed. Draft wording for the Honesty review.")
+        return String(localized: "The unmodified video isn't signed.", table: "Honesty", bundle: .module, comment: "Shown after two videos were saved, one with the person's LUT and one without, and the one without couldn't be signed although signing is on (issue #362). Honesty wording: never imply it is signed. Approved by the maintainer, 2026-12-24.")
     }
 
     /// That the video with the LUT is saved and the unmodified one isn't.
     static var unmodifiedNotSaved: String {
-        String(localized: "The video with the LUT is saved. The unmodified video couldn't be saved.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved with the person's LUT while Also Save Unmodified is on, and the second video, without the LUT, couldn't be saved (issue #362). Draft wording for the Honesty review.")
+        String(localized: "The video with the LUT is saved. The unmodified video couldn't be saved.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved with the person's LUT while Also Save Unmodified is on, and the second video, without the LUT, couldn't be saved (issue #362). Approved by the maintainer, 2026-12-24.")
     }
 
     /// Why a video was saved unsigned although signing is on, and what to do where something helps
@@ -516,10 +516,10 @@ struct RecordingNotice: Equatable {
                     String(localized: "Video Saved, Not Signed", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved without the Content Credentials signature the person asked for (issue #22, string VT26). Honesty wording: never imply the video is signed. Approved by the maintainer, 2026-12-23."), unsigned))
             }
             if let sentence = VideoText.notStyled(recording.style) {
-                problems.append((String(localized: "Video Saved Without the LUT", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved without the LUT the person chose (issue #362). A sentence under it says why. Draft wording for the Honesty review."), sentence))
+                problems.append((String(localized: "Video Saved Without the LUT", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when a video was saved without the LUT the person chose (issue #362). A sentence under it says why. Approved by the maintainer, 2026-12-24."), sentence))
             }
             if recording.unmodified == .failed {
-                problems.append((String(localized: "Unmodified Video Not Saved", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when the video with the LUT was saved but the unmodified one of Also Save Unmodified was not (issue #362). A sentence under it says so. Draft wording for the Honesty review."), VideoText.unmodifiedNotSaved))
+                problems.append((String(localized: "Unmodified Video Not Saved", table: "Honesty", bundle: .module, comment: "Title of the banner on the camera when the video with the LUT was saved but the unmodified one of Also Save Unmodified was not (issue #362). A sentence under it says so. Approved by the maintainer, 2026-12-24."), VideoText.unmodifiedNotSaved))
             }
             if recording.isUnevenlySpaced {
                 problems.append((

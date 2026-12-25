@@ -19,11 +19,13 @@ and says "tables" for its own list, which previews Log video only (decision V33)
 
 ## Texts that rest on group VP (LUTs in HEVC recordings, decision V10)
 
-Written on 2026-12-24 for what group VP builds, before it was combined: `PictureStyleVideoNote` and
-its two sentences in `PictureStylesSettingsView`, the Help topic `luts-photos-video`, two texts in
-`site/content/support.json`, the Honesty statement "LUTs Only When You Choose", and "Only RAW is
-saved, so photos don't get the LUT". Check them against the finished code, and make Help's "Also Save
-Unmodified" in Settings › Video a link to its row.
+`PictureStyleVideoNote` and its two sentences in `PictureStylesSettingsView`, the Help topic
+`luts-photos-video`, two texts in `site/content/support.json`, the Honesty statement "LUTs Only When
+You Choose", and "Only RAW is saved, so photos don't get the LUT". Checked by reading against
+`RecordingSaver` and `CameraModel+Video` on 2026-12-24; not tried on an iPhone.
+
+The maintainer approved the LUT texts of the Honesty table, Siri, the signed sentences and the privacy
+policy draft on 2026-12-24.
 
 ## Not compiled yet
 

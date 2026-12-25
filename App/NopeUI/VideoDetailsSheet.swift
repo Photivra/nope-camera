@@ -52,12 +52,12 @@ enum VideoDetailsText {
 
     /// What the LUT did to the file.
     static var styled: Text {
-        Text("After recording, Photivra Nope Camera applied the LUT to every frame and encoded the picture again. The sound wasn't changed.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under Processing, for a video with the person's LUT, their own .cube color look (issue #362). Encoded again: the picture was compressed a second time. Must not claim more, or admit less, than the English. Draft wording for the Honesty review.")
+        Text("After recording, Photivra Nope Camera applied the LUT to every frame and encoded the picture again. The sound wasn't changed.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under Processing, for a video with the person's LUT, their own .cube color look (issue #362). Encoded again: the picture was compressed a second time. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-24.")
     }
 
     /// That there is a second video, without the LUT.
     static var unmodifiedSaved: Text {
-        Text("The unmodified video was saved too, as a separate video.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under Processing: Also Save Unmodified saved a second video, without the LUT (issue #362). Draft wording for the Honesty review.")
+        Text("The unmodified video was saved too, as a separate video.", tableName: "Honesty", bundle: .module, comment: "In What's in This Video, under Processing: Also Save Unmodified saved a second video, without the LUT (issue #362). Approved by the maintainer, 2026-12-24.")
     }
 
     /// What is said of the microphone (text 82).

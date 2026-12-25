@@ -567,7 +567,7 @@ Descriptions (written into the file in English; owner-approved wording pending):
 - DNG: "Captured by Photivra Nope Camera as a single frame of RAW sensor data, with as little processing as the
   device allows."
 - A DNG that holds a LUT as develop settings (`XMLPacket`) adds (wording approved by the
-  maintainer, 2026-12-23, with "picture style" where it now says "LUT"): "The file also holds a LUT the person chose, as settings a RAW
+  maintainer, 2026-12-24): "The file also holds a LUT the person chose, as settings a RAW
   editor can apply. The RAW data is unchanged." It is added only when the read-back found the
   settings in the file; a RAW without a LUT, or saved without its settings, has the first
   sentence alone. The LUT's name is never in the sentence. With LUT Name on it is the
