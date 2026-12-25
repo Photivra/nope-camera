@@ -45,14 +45,14 @@ for any user-facing claim comes from
   processed fallback (see "Processing"). If a
   file fails the check, nothing is saved and the screen says "Not saved: Photivra Nope Camera
   couldn't confirm that the photo holds only the details you chose." Files aren't written to disk,
-  with one exception PhotoKit requires: a RAW paired with a processed copy is added to Photos from a
-  file, written under a random name in the app's temporary directory, moved into Photos, and
+  with two exceptions: a JPEG, and a RAW paired with a processed copy (which PhotoKit accepts only
+  from a file). Each is added to Photos from a file, written under a random name in the app's temporary directory, moved into Photos, and
   deleted as soon as the save ends if anything is left (`docs/TESTING.md`, "RAW pairs not saved
   (PhotoKit error 3300)"). That file is protected until the device is first unlocked after it
   starts (`completeFileProtectionUntilFirstUserAuthentication`), not with complete protection:
   a file with complete protection can't be written while the device is locked, so a pair taken
   with the Lock Screen camera, or still saving after the screen locked, would be split into two
-  photos. It exists only for the moment the save takes.
+  photos, and a JPEG couldn't be saved. It exists only for the moment the save takes.
 - **Signing:** every file is signed with Content Credentials when the signature switch is on
   (off by default, issue #80), and the screen says "Saved and signed." With it off, the screen
   says "Saved. Not signed: signing is off in Settings." If signing fails, the photo is saved
