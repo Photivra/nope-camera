@@ -844,8 +844,8 @@ final class NopeAppUITests: XCTestCase {
     }
 
     /// Whether a later audit reported the same finding as an earlier one: the same type on an
-    /// element with the same label, or the same type and description when the audit named no
-    /// element.
+    /// element with the same label, or the same type and description when either finding has no
+    /// element to read a label from.
     ///
     /// - Parameters:
     ///   - later: The later audit's finding.
@@ -861,9 +861,9 @@ final class NopeAppUITests: XCTestCase {
         _ later: XCUIAccessibilityAuditIssue, as earlier: XCUIAccessibilityAuditIssue, labeled label: String?
     ) -> Bool {
         guard later.auditType == earlier.auditType else { return false }
-        guard later.element != nil, earlier.element != nil else {
-            return later.element == nil && earlier.element == nil && later.compactDescription == earlier.compactDescription
-        }
+        // `element` is looked up on each read, and is `nil` while the lookup finds nothing: one finding
+        // can have an element in one read and none in the next. So a missing element never makes two
+        // findings different; only two labels that were both read do.
         guard let label, let laterLabel = later.currentElement?.label else {
             return later.compactDescription == earlier.compactDescription
         }
