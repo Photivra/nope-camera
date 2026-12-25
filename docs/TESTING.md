@@ -4957,6 +4957,13 @@ AccessibilityXXXL:
 
 If a measuring test fails, the exception is withdrawn.
 
+#### Record To beside the iPad's popover
+
+On iPad, `testVideoRecordsToADrive` reported "Potentially inaccessible text" with no element on the
+Record To page, as other audits beside the Settings popover do (`isTextCutByAPopover`). By the
+maintainer's decision of 2026-12-25 the test sets aside this finding, only without an element and only
+while a popover is open. Every finding on an element still fails, and so does every finding on iPhone.
+
 #### The text size in What's in This Video
 
 At the largest text size the audit reported "Dynamic Type font sizes are unsupported" in What's in
