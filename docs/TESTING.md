@@ -5074,8 +5074,8 @@ test target builds too; issue #336): the frame's most common color is the
 background, and the foreground is the color that at least 0.5% of the frame's pixels reach
 (nine pixels at least); the ratio is the WCAG 2.2 contrast of the two. The finding is set aside
 only when the measured ratio is **7:1 or more**, WCAG 2.2's enhanced level for text (1.4.6). A
-finding measured below 7:1, one on an element that isn't wholly in the window, one with no
-element, and every finding of another type go on to the test's own rules as before, so text that
+finding measured below its minimum, one on an element that isn't wholly in the window, one with
+no element, and every finding of another type go on to the test's own rules as before, so text that
 is really low in contrast still fails.
 
 A finding on a control that isn't enabled is set aside at **3:1 or more** instead, the floor of
@@ -5094,10 +5094,17 @@ checks the measurement on drawn images: the WCAG formula's fixed points
 (21:1 for white on black, 5.25:1 for the night red on black), the background found by count, and
 that a few stray pixels can't raise the result.
 
-Night mode's form rows are not set aside this way: the night red is 5.0:1 on their
-`#1C0000` (`NopeColor.nightRowUnderMultiply`), below 7:1, so they pass the audit on their own
-or fail. Until 2026-11-19 they were `#2C0000` in sheets (4.74:1), which the iOS 26.5 audit reported
-as "Contrast nearly passed" (`testProcessedMarkerAtTheLargestTextSizeRightToLeftAndNightMode`,
+In Night Mode the minimum is **4.5:1**, WCAG 2.2's minimum for text (the maintainer's decision of
+2026-12-25): the night red on black is 5.25:1 at best, so no finding there could ever reach 7:1.
+Night Mode is read from the picture: every pixel of the element's frame must be a shade of red or
+black (green and blue at most 2 of 255), and one pixel of another color keeps 7:1. The case behind
+it is `testOverlaysAreSolidInNightMode` on iPhone: the audit reported "-1" and "-2" on the meter
+scale in three rounds, and both measured 5.25:1. A darker red still fails: the secondary gray under
+the night red is 2.85:1.
+
+Night mode's form rows are judged at that minimum too: the night red is 5.0:1 on their
+`#1C0000` (`NopeColor.nightRowUnderMultiply`). Until 2026-11-19 they were `#2C0000` in sheets
+(4.74:1), which the iOS 26.5 audit reported as "Contrast nearly passed" (`testProcessedMarkerAtTheLargestTextSizeRightToLeftAndNightMode`,
 `testProcessedMarkerOnALensWithoutRAW`).
 
 #### Backgrounds over the live picture

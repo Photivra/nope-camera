@@ -8,7 +8,9 @@ import CoreGraphics
 /// screenshots show far above WCAG 2.2's minimum: the "Guides" header of Viewfinder Overlays,
 /// black on `#EFEFF3`, about 18:1. A finding is set aside only when the measured ratio is at
 /// least ``setAsideMinimum``, 7:1, which is WCAG 2.2's enhanced level for text (1.4.6) and well
-/// above the 4.5:1 minimum (1.4.3), so text that is really low in contrast still fails.
+/// above the 4.5:1 minimum (1.4.3), so text that is really low in contrast still fails. Night
+/// Mode's red on black is 5.25:1 at best and can't reach 7:1, so a frame drawn only in red is
+/// judged at the minimum itself, ``nightSetAsideMinimum``.
 ///
 /// The measurement takes the frame's most common color as the background, and as the
 /// foreground the color that a share of the frame's pixels reach (``foregroundShare``): the
@@ -31,14 +33,47 @@ enum MeasuredContrast {
     /// setting on, and `DisabledContrastUITests` measures its look in the button gallery.
     static let disabledSetAsideMinimum = 3.0
 
+    /// The lowest measured ratio at which a contrast finding on an element drawn only in Night
+    /// Mode's red and black is set aside: 4.5:1, WCAG 2.2's minimum for text (1.4.3). Pure red on
+    /// black is 5.25:1, the most Night Mode can reach.
+    static let nightSetAsideMinimum = 4.5
+
+    /// The most green or blue a pixel may have and still count as Night Mode's red: 2 of 255, for
+    /// rounding when a screenshot is converted to sRGB.
+    static let nightTolerance: UInt8 = 2
+
     /// The lowest measured ratio at which a contrast finding is set aside, for an element that
     /// is or isn't enabled. No finding is set aside without a measurement: a disabled control
     /// below its floor fails the audit like any other.
     ///
-    /// - Parameter isEnabled: Whether the element the finding is on is enabled.
-    /// - Returns: ``setAsideMinimum`` for an enabled element, ``disabledSetAsideMinimum`` otherwise.
-    static func setAsideMinimum(isEnabled: Bool) -> Double {
-        isEnabled ? setAsideMinimum : disabledSetAsideMinimum
+    /// - Parameters:
+    ///   - isEnabled: Whether the element the finding is on is enabled.
+    ///   - isNightRed: Whether its frame is drawn only in Night Mode's red and black
+    ///     (``isNightRed(ofRGBA:)``).
+    /// - Returns: ``disabledSetAsideMinimum`` for an element that isn't enabled; otherwise
+    ///   ``nightSetAsideMinimum`` in Night Mode's red and ``setAsideMinimum`` in any other colors.
+    static func setAsideMinimum(isEnabled: Bool, isNightRed: Bool = false) -> Double {
+        guard isEnabled else { return disabledSetAsideMinimum }
+        return isNightRed ? nightSetAsideMinimum : setAsideMinimum
+    }
+
+    /// Whether pixels in 8-bit RGBA order are all shades of red or black, as Night Mode draws
+    /// them: read from the picture itself, so no test has to say that Night Mode is on, and one
+    /// pixel of another color keeps the 7:1 minimum. `false` when there are no pixels.
+    ///
+    /// - Parameter bytes: Four bytes per pixel: red, green, blue, alpha.
+    static func isNightRed(ofRGBA bytes: [UInt8]) -> Bool {
+        let count = bytes.count / 4
+        return count > 0
+            && (0..<count).allSatisfy { bytes[$0 * 4 + 1] <= nightTolerance && bytes[$0 * 4 + 2] <= nightTolerance }
+    }
+
+    /// Whether an image, drawn into an 8-bit sRGB bitmap, is all shades of red or black, or
+    /// `false` when it can't be drawn.
+    ///
+    /// - Parameter image: The image, such as an element's screenshot.
+    static func isNightRed(_ image: CGImage) -> Bool {
+        rgba(of: image).map(isNightRed(ofRGBA:)) ?? false
     }
 
     /// The share of a frame's pixels that must reach a contrast for it to count as the
@@ -107,6 +142,13 @@ enum MeasuredContrast {
     ///
     /// - Parameter image: The image, such as an element's screenshot.
     static func ratio(of image: CGImage) -> Double? {
+        rgba(of: image).flatMap(ratio(ofRGBA:))
+    }
+
+    /// An image's pixels in 8-bit sRGB RGBA order, or `nil` when it can't be drawn.
+    ///
+    /// - Parameter image: The image.
+    private static func rgba(of image: CGImage) -> [UInt8]? {
         let width = image.width, height = image.height
         guard width > 0, height > 0, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
@@ -118,7 +160,7 @@ enum MeasuredContrast {
             context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
             return true
         }
-        return drawn ? ratio(ofRGBA: bytes) : nil
+        return drawn ? bytes : nil
     }
 
     /// The number of pixels of an image other than its most common color, its background, or
