@@ -24,7 +24,7 @@
     "questionsHeading": {"md": "Common questions", "claims": ["none"]},
     "pronunciationQuestion": {"md": "How do you say Photivra?", "claims": ["none"]},
     "styleHeading": {"md": "Make your own LUT", "claims": ["none"]},
-    "styleIntro": {"md": "A LUT (lookup table) is a color look in a .cube file. For photos and for video in the format HEVC · Processed, you import it in Settings, then LUTs. The app comes with none. A LUT fits best when it is made for the picture it starts from, so start from one of the app’s own copies. More about [LUTs](/help/picture-styles/) is in Help.", "claims": ["none"]},
+    "styleIntro": {"md": "A LUT (lookup table) is a color look in a .cube file. For photos and for video in the format HEVC · Processed, you import it in Settings, then LUTs. The app comes with none for your photo or video files. A LUT fits best when it is made for the picture it starts from, so start from one of the app’s own copies. More about [LUTs](/help/picture-styles/) is in Help.", "claims": ["none"]},
     "styleExportHeading": {"md": "From an editor that exports .cube files", "claims": ["none"]},
     "styleCurve": {"md": "The app’s copies have no tone curve, so they look flat. If you made the look for a picture with normal contrast, turn on Tone Curve with LUTs in the app instead of adding contrast to the look.", "claims": ["none"]},
     "styleChartHeading": {"md": "From an identity chart", "claims": ["none"]},

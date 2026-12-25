@@ -175,7 +175,7 @@ struct PictureStylesSettingsView: View {
             PictureStylePicker(settings: settings, styles: styles)
                 .settingsContainerRow(.pictureStyleInUse)
         } footer: {
-            Text("Swipe left or right on the camera to change the LUT. A LUT changes the HEIF and JPEG copies, and video in the format HEVC · Processed. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off.", tableName: "Honesty", bundle: .module, comment: "Footer under the LUT picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English. LUT in RAW Files is a switch in Settings. HEVC · Processed is the name of a video format; use its translation. Draft wording for the Honesty review: LUT for picture style, and the video format, are new since the maintainer approved it on 2026-12-23.")
+            Text("Swipe left or right on the camera to change the LUT. A LUT changes the HEIF and JPEG copies, and video in the format HEVC · Processed. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off.", tableName: "Honesty", bundle: .module, comment: "Footer under the LUT picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English. LUT in RAW Files is a switch in Settings. HEVC · Processed is the name of a video format; use its translation. Approved by the maintainer, 2026-12-24.")
         }
     }
 
@@ -241,9 +241,9 @@ struct PictureStylesSettingsView: View {
             Group {
                 switch note {
                 case .processedVideo:
-                    Text("Video in the format HEVC · Processed gets the LUT after the recording ends, which processes the video again. If the app can't add the LUT, the video is saved without it.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, on a device that records video but no Log video. A LUT is a .cube color look. HEVC · Processed is the name of a video format; use its translation. Draft wording for the Honesty review. Must not claim more than the English.")
+                    Text("Video in the format HEVC · Processed gets the LUT after the recording ends, which processes the video again. If the app can't add the LUT, the video is saved without it.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, on a device that records video but no Log video. A LUT is a .cube color look. HEVC · Processed is the name of a video format; use its translation. Approved by the maintainer, 2026-12-24. Must not claim more than the English.")
                 case .processedVideoAndViewfinderLook:
-                    Text("Video in the format HEVC · Processed gets the LUT after the recording ends, which processes the video again. If the app can't add the LUT, the video is saved without it. Log and ProRes RAW video never get a LUT. To see Log video through one, import it in Settings › Video › Viewfinder Look: it changes only what the camera shows.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, on a device that records Log video. HEVC · Processed is the name of a video format; use its translation. ProRes RAW is a format name. Viewfinder Look is a page in Settings › Video, with its own list of LUTs; use its translation. Log is the name of a kind of video signal. Draft wording for the Honesty review. Must not claim more than the English.")
+                    Text("Video in the format HEVC · Processed gets the LUT after the recording ends, which processes the video again. If the app can't add the LUT, the video is saved without it. Log and ProRes RAW video never get a LUT. To preview Log video, choose a Log format in Settings › Video, then Viewfinder Look: Normal Contrast or a LUT you import there. It changes only what the camera shows.", tableName: "Honesty", bundle: .module, comment: "On the LUTs page in Settings, on a device that records Log video. HEVC · Processed is the name of a video format; use its translation. ProRes RAW is a format name. Viewfinder Look is a page in Settings › Video, with its own list of LUTs, and Normal Contrast is a choice on it; use their translations. Log is the name of a kind of video signal. Approved by the maintainer, 2026-12-24. Must not claim more than the English.")
                 }
             }
             .accessibilityIdentifier("settings.pictureStyles.video")
@@ -305,7 +305,7 @@ struct PictureStylesSettingsView: View {
                 explanation: Text(
                     "Develops the copy with Apple's standard tone curve before the LUT, as most LUTs expect. Off, the LUT goes on the neutral development.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Tone Curve with LUTs switch: when on, a copy with a LUT is first developed with Apple's standard contrast curve. Off, the LUT is applied to the copy developed with no curve. Must not claim more than the English. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21."))
+                    comment: "Explains the Tone Curve with LUTs switch: when on, a copy with a LUT is first developed with Apple's standard contrast curve. Off, the LUT is applied to the copy developed with no curve. Must not claim more than the English. Approved by the maintainer, 2026-12-24."))
             .settingsRow(.toneCurveWithStyles)
             ExplainedToggle(
                 isOn: Binding(get: { settings.save.alsoSaveUnmodified }, set: { settings.setAlsoSaveUnmodified($0) }),
@@ -313,7 +313,7 @@ struct PictureStylesSettingsView: View {
                 explanation: Text(
                     "With a LUT in use, also saves the copy without the LUT, as a separate photo.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Also Save Unmodified switch: when on and a LUT is in use, the HEIF or JPEG copy without the LUT is saved too, as its own photo. Must not claim more than the English. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21."))
+                    comment: "Explains the Also Save Unmodified switch: when on and a LUT is in use, the HEIF or JPEG copy without the LUT is saved too, as its own photo. Must not claim more than the English. Approved by the maintainer, 2026-12-24."))
             .settingsRow(.alsoSaveUnmodified)
             ExplainedToggle(
                 isOn: Binding(
@@ -322,7 +322,7 @@ struct PictureStylesSettingsView: View {
                 explanation: Text(
                     "Stores the LUT in the RAW file as settings a RAW editor can apply or turn off. A LUT only you have can link those RAW files to each other and to your device.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Explains the LUT in RAW Files switch. A LUT only you have is a .cube color look nobody else uses. Must not claim more than the English. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23."))
+                    comment: "Explains the LUT in RAW Files switch. A LUT only you have is a .cube color look nobody else uses. Must not claim more than the English. Approved by the maintainer, 2026-12-24."))
             .settingsRow(.pictureStyleInRAW)
         } footer: {
             // Under the section's last row, LUT in RAW Files: why an editor doesn't show

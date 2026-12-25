@@ -756,17 +756,17 @@ enum SettingsText {
     /// "Export Backup".
     static let exportPictureStyles = LocalizedStringResource("Export Backup", bundle: bundle, comment: "Button on LUTs that saves every LUT, with their names, order and switches, as one ZIP file.")
     /// "Tone Curve with LUTs".
-    static let toneCurveWithStyles = LocalizedStringResource("Tone Curve with LUTs", table: "Honesty", bundle: bundle, comment: "Switch on LUTs: a copy with a LUT is developed with Apple's standard tone curve before the LUT. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21.")
+    static let toneCurveWithStyles = LocalizedStringResource("Tone Curve with LUTs", table: "Honesty", bundle: bundle, comment: "Switch on LUTs: a copy with a LUT is developed with Apple's standard tone curve before the LUT. Approved by the maintainer, 2026-12-24.")
     /// "Also Save Unmodified".
     static let alsoSaveUnmodified = LocalizedStringResource("Also Save Unmodified", table: "Honesty", bundle: bundle, comment: "Switch on LUTs: with a LUT in use, the copy without the LUT is saved too. Approved by the maintainer, 2026-12-21.")
     /// "LUT in RAW Files".
-    static let pictureStyleInRAW = LocalizedStringResource("LUT in RAW Files", table: "Honesty", bundle: bundle, comment: "Switch on LUTs: whether a RAW file holds the LUT in use as settings for RAW editors. RAW is a file format name. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23.")
+    static let pictureStyleInRAW = LocalizedStringResource("LUT in RAW Files", table: "Honesty", bundle: bundle, comment: "Switch on LUTs: whether a RAW file holds the LUT in use as settings for RAW editors. RAW is a file format name. Approved by the maintainer, 2026-12-24.")
     /// "Show LUT Name".
     static let showStyleName = LocalizedStringResource("Show LUT Name", bundle: bundle, comment: "Switch on LUTs: whether the camera shows the name of the LUT in use next to the photo format.")
     /// "Show Swipe Hint", the switch for the hint a swipe shows with no picture style turned on.
     static let showSwipeHint = LocalizedStringResource("Show Swipe Hint", bundle: bundle, comment: "Switch on LUTs: whether a sideways swipe on the camera with no LUT turned on shows a hint that leads to LUTs.")
     /// "LUT Name", on Details in Each File.
-    static let pictureStyleName = LocalizedStringResource("LUT Name", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each File: whether a photo saved with a LUT names the LUT in its Content Credentials. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21.")
+    static let pictureStyleName = LocalizedStringResource("LUT Name", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each File: whether a photo saved with a LUT names the LUT in its Content Credentials. Approved by the maintainer, 2026-12-24.")
     /// "Photo Size".
     static let photoSize = LocalizedStringResource("Photo Size", bundle: bundle, comment: "Settings row and screen title: the size of photos from lenses that offer more than one.")
     /// "Mirror Front Camera".

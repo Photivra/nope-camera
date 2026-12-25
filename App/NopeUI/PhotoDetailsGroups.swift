@@ -439,7 +439,7 @@ struct FilesSection: View {
     static let previewTitle = Text("Preview for file browsers", tableName: "Honesty", bundle: .module, comment: "Row in the photo details, under the RAW file: the small JPEG picture inside the RAW file that Finder, Files and other file browsers show as its thumbnail. Name it as a preview, never as the photo. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
 
     /// The title of the row that says the RAW file holds the picture style (issue #362).
-    nonisolated static let styleTitle = Text("LUT", tableName: "Honesty", bundle: .module, comment: "Row in the photo details, under the RAW file: the RAW file holds the person's LUT (their own .cube color look) as settings. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23.")
+    nonisolated static let styleTitle = Text("LUT", tableName: "Honesty", bundle: .module, comment: "Row in the photo details, under the RAW file: the RAW file holds the person's LUT (their own .cube color look) as settings. Approved by the maintainer, 2026-12-24.")
 
     /// How the RAW file holds it: as settings.
     static let styleValue = Text("Stored as settings", tableName: "Honesty", bundle: .module, comment: "Value of the LUT row in the photo details: the LUT is in the RAW file as settings for RAW editors, not applied to the RAW data. Approved by the maintainer, 2026-12-23.")
@@ -611,7 +611,7 @@ struct ProcessingSection: View {
         case .developed:
             Text("No tone curve, noise reduction, sharpening or local tone mapping.", tableName: "Honesty", bundle: .module, comment: "In the photo details, under a copy the app developed from the RAW: what the development does (issue #353). The same claims as the processing note. Approved by the maintainer, 2026-12-21.")
         case .developedWithToneCurve:
-            Text("Apple's standard tone curve, because Tone Curve with LUTs is on. No noise reduction, sharpening or local tone mapping.", tableName: "Honesty", bundle: .module, comment: "In the photo details, under a copy with a LUT that also got the decoder's global tone curve because the person's Tone Curve with LUTs setting was on (issues #353, #362). \"Tone Curve with LUTs\" is the setting's name. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21.")
+            Text("Apple's standard tone curve, because Tone Curve with LUTs is on. No noise reduction, sharpening or local tone mapping.", tableName: "Honesty", bundle: .module, comment: "In the photo details, under a copy with a LUT that also got the decoder's global tone curve because the person's Tone Curve with LUTs setting was on (issues #353, #362). \"Tone Curve with LUTs\" is the setting's name. Approved by the maintainer, 2026-12-24.")
         case .none, .byDevice:
             EmptyView()
         }

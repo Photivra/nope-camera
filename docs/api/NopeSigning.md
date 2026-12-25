@@ -599,8 +599,7 @@ static let storedPictureStyleDescription: String
 ```
 
 The sentence that follows a DNG's description when the file holds a picture style as develop
-settings (issue #362). The maintainer approved its wording on 2026-12-23, with "picture style"
-where it now says "LUT". It isn't a
+settings (issue #362). The maintainer approved its wording on 2026-12-24. It isn't a
 `c2pa.color_adjustments` action, because the RAW data isn't adjusted, and like
 ``pictureStyleDescription`` it never holds the style's name: with the person's switch on
 (PS8) the name goes in the action's `name` parameter, as a copy's does (the maintainer's

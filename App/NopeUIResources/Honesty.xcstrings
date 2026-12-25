@@ -102,7 +102,7 @@
       "extractionState" : "manual"
     },
     "A LUT is in use, so those copies also get it. A file from this lens never does." : {
-      "comment" : "Processing note of a lens that can't save RAW, while the person has a LUT in use (issue #362): the LUT goes on the HEIF and JPEG copies developed from a RAW, never on this lens's own file. Must not claim more than the English. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21. Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Processing note of a lens that can't save RAW, while the person has a LUT in use (issue #362): the LUT goes on the HEIF and JPEG copies developed from a RAW, never on this lens's own file. Must not claim more than the English. Approved by the maintainer, 2026-12-24. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "A photo can't be opened or shown correctly without these. They describe the camera's sensor and color, not you." : {
@@ -234,7 +234,7 @@
       }
     },
     "Add your own LUTs (color looks in .cube files) in Settings, then swipe left or right on the camera to change the LUT. A LUT changes the HEIF and JPEG copies, and video in the format HEVC · Processed. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off." : {
-      "comment" : "Page 8 of the Quick Start guide, under \"LUTs\". A color look is a LUT, a .cube file the person adds. Settings is the app's settings screen. HEIF, JPEG and RAW are file format names. Must not claim more than the English. LUT in RAW Files is a switch in Settings. HEVC · Processed is the name of a video format; use its translation. Draft wording for the Honesty review: LUT for picture style, and the video format, are new since the maintainer approved it on 2026-12-23.",
+      "comment" : "Page 8 of the Quick Start guide, under \"LUTs\". A color look is a LUT, a .cube file the person adds. Settings is the app's settings screen. HEIF, JPEG and RAW are file format names. Must not claim more than the English. LUT in RAW Files is a switch in Settings. HEVC · Processed is the name of a video format; use its translation. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "After 3 minutes without a touch, or with Keep Screen On when the screen dims, the app pauses the camera to save battery. It never pauses during a series or a save, and a touch resumes it without taking a photo." : {
@@ -306,7 +306,7 @@
       "extractionState" : "manual"
     },
     "Apple's standard tone curve, because Tone Curve with LUTs is on. No noise reduction, sharpening or local tone mapping." : {
-      "comment" : "In the photo details, under a copy with a LUT that also got the decoder's global tone curve because the person's Tone Curve with LUTs setting was on (issues #353, #362). \"Tone Curve with LUTs\" is the setting's name. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21.",
+      "comment" : "In the photo details, under a copy with a LUT that also got the decoder's global tone curve because the person's Tone Curve with LUTs setting was on (issues #353, #362). \"Tone Curve with LUTs\" is the setting's name. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "Approximate · other areas in gray" : {
@@ -425,7 +425,7 @@
       "extractionState" : "manual"
     },
     "Develops the copy with Apple's standard tone curve before the LUT, as most LUTs expect. Off, the LUT goes on the neutral development." : {
-      "comment" : "Explains the Tone Curve with LUTs switch: when on, a copy with a LUT is first developed with Apple's standard contrast curve. Off, the LUT is applied to the copy developed with no curve. Must not claim more than the English. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21.",
+      "comment" : "Explains the Tone Curve with LUTs switch: when on, a copy with a LUT is first developed with Apple's standard contrast curve. Off, the LUT is applied to the copy developed with no curve. Must not claim more than the English. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "Different" : {
@@ -705,19 +705,19 @@
       "extractionState" : "manual"
     },
     "LUT" : {
-      "comment" : "Row in the photo details, under the RAW file: the RAW file holds the person's LUT (their own .cube color look) as settings. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23.",
+      "comment" : "Row in the photo details, under the RAW file: the RAW file holds the person's LUT (their own .cube color look) as settings. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "LUT in RAW Files" : {
-      "comment" : "Switch on LUTs: whether a RAW file holds the LUT in use as settings for RAW editors. RAW is a file format name. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23.",
+      "comment" : "Switch on LUTs: whether a RAW file holds the LUT in use as settings for RAW editors. RAW is a file format name. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "LUT Name" : {
-      "comment" : "Switch on Details in Each File: whether a photo saved with a LUT names the LUT in its Content Credentials. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21.",
+      "comment" : "Switch on Details in Each File: whether a photo saved with a LUT names the LUT in its Content Credentials. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "LUTs Only When You Choose" : {
-      "comment" : "Honesty heading: the app applies a LUT (a .cube color table the person imports) only when the person chooses one (issue #362). Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21.",
+      "comment" : "Honesty heading: the app applies a LUT (a .cube color table the person imports) only when the person chooses one (issue #362). Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "Most of the app's code and documentation was written with Claude, an AI model made by Anthropic, following the maintainer's planning direction and rules. Each change is checked by the project's automated tests before it is merged, and the history on GitHub shows which changes Claude helped write. The app itself adds no AI image processing to your photos." : {
@@ -918,8 +918,8 @@
       "comment" : "Voice Control name of the Manifest SHA-256 row of one file in the photo details. The placeholder is the file's format, such as RAW (DNG). SHA-256 is a standard name; keep it unchanged.",
       "extractionState" : "manual"
     },
-    "Names the LUT in use in the Content Credentials when Sign Each File is on, and in the RAW file when LUT in RAW Files is on. Off, they say only that a LUT was applied. A unique name can link your photos to each other and to your device." : {
-      "comment" : "Explains the LUT Name switch. Content Credentials is the name of the signature standard; Sign Each File is a switch in Settings. Must not claim more than the English. LUT in RAW Files is a switch in Settings. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23.",
+    "Names the LUT in use in the Content Credentials when Sign Each File is on, and in the RAW file when LUT in RAW Files is on. Off, they say only that a LUT was applied. A unique name can link your photos and videos to each other and to your device." : {
+      "comment" : "Explains the LUT Name switch. Content Credentials is the name of the signature standard; Sign Each File is a switch in Settings. Must not claim more than the English. LUT in RAW Files is a switch in Settings. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "Names videos recorded to a drive by scene and take. The scene is only in the file's name, never inside the file." : {
@@ -1037,11 +1037,11 @@
       "extractionState" : "manual"
     },
     "Only RAW is saved, so photos don't get the LUT. Add HEIF or JPEG in Formats, or turn on LUT in RAW Files." : {
-      "comment" : "Shown at the top of the LUTs page while only the RAW file is saved and LUT in RAW Files, a switch on the same page, is off: no saved file would have a LUT, so the camera uses none. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list. Must not claim more than the English. Draft wording for the Honesty review: LUT for picture style, and \"photos don't get the LUT\", because video can still get it, are new since the maintainer approved it.",
+      "comment" : "Shown at the top of the LUTs page while only the RAW file is saved and LUT in RAW Files, a switch on the same page, is off: no saved file would have a LUT, so the camera uses none. RAW, HEIF and JPEG are file format names; Formats is the name of the formats list. Must not claim more than the English. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "Only RAW is saved. The LUT is stored in the RAW file for RAW editors that read Adobe settings. Photos shows the RAW without the LUT." : {
-      "comment" : "Shown at the top of the LUTs page while only the RAW file is saved: the LUT in use is written into the RAW file as settings that RAW editors which read Adobe settings apply; the Photos app shows the file without it. RAW is a file format name; Photos is the system photo library app; Adobe is a company name. Must not claim more than the English. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-22.",
+      "comment" : "Shown at the top of the LUTs page while only the RAW file is saved: the LUT in use is written into the RAW file as settings that RAW editors which read Adobe settings apply; the Photos app shows the file without it. RAW is a file format name; Photos is the system photo library app; Adobe is a company name. Must not claim more than the English. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "Only the kind of microphone is shown here. Its name isn't written into the video." : {
@@ -1061,7 +1061,7 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera comes with no LUTs for your photo or video files, and applies none unless you add one and choose it. A LUT changes the HEIF and JPEG copies, and video in the format HEVC · Processed. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off. Its colors are applied in sRGB, so colors outside sRGB are clipped in the copy or video with the LUT. The app adds the LUT to a video after the recording ends, which processes the video again. Log and ProRes RAW video never get a LUT." : {
-      "comment" : "Issue #362, plan decisions PS1, PS2 and PS25; docs/PRIVACY.md, \"LUTs\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF, JPEG and sRGB are names of file formats and a color space. Must not claim more than the English. LUT in RAW Files is a switch in Settings. HEVC · Processed is the name of a video format; use its translation. Draft wording for the Honesty review: LUT for picture style, and what it says about video, are new since the maintainer approved it on 2026-12-23.",
+      "comment" : "Issue #362, plan decisions PS1, PS2 and PS25; docs/PRIVACY.md, \"LUTs\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF, JPEG and sRGB are names of file formats and a color space. Must not claim more than the English. LUT in RAW Files is a switch in Settings. HEVC · Processed is the name of a video format; use its translation. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera contains no analytics, crash-reporting or advertising code, and collects no data." : {
@@ -1807,7 +1807,7 @@
       "extractionState" : "manual"
     },
     "Stores the LUT in the RAW file as settings a RAW editor can apply or turn off. A LUT only you have can link those RAW files to each other and to your device." : {
-      "comment" : "Explains the LUT in RAW Files switch. A LUT only you have is a .cube color look nobody else uses. Must not claim more than the English. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23.",
+      "comment" : "Explains the LUT in RAW Files switch. A LUT only you have is a .cube color look nobody else uses. Must not claim more than the English. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "Sub-Second Time" : {
@@ -1839,7 +1839,7 @@
       }
     },
     "Swipe left or right on the camera to change the LUT. A LUT changes the HEIF and JPEG copies, and video in the format HEVC · Processed. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off." : {
-      "comment" : "Footer under the LUT picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English. LUT in RAW Files is a switch in Settings. HEVC · Processed is the name of a video format; use its translation. Draft wording for the Honesty review: LUT for picture style, and the video format, are new since the maintainer approved it on 2026-12-23.",
+      "comment" : "Footer under the LUT picker. HEIF, JPEG and RAW are file format names. Must not claim more than the English. LUT in RAW Files is a switch in Settings. HEVC · Processed is the name of a video format; use its translation. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "Takes at most %lld photos. Needs up to %@ of storage." : {
@@ -2132,12 +2132,12 @@
       "comment" : "Confirmation before sharing a RAW pair as saved when its files hold where the photo was taken (issue #132, string 238). Share and Cancel follow.",
       "extractionState" : "manual"
     },
-    "Video in the format HEVC · Processed gets the LUT after the recording ends, which processes the video again. If the app can't add the LUT, the video is saved without it. Log and ProRes RAW video never get a LUT. To see Log video through one, import it in Settings › Video › Viewfinder Look: it changes only what the camera shows." : {
-      "comment" : "On the LUTs page in Settings, on a device that records Log video. HEVC · Processed is the name of a video format; use its translation. ProRes RAW is a format name. Viewfinder Look is a page in Settings › Video, with its own list of LUTs; use its translation. Log is the name of a kind of video signal. Draft wording for the Honesty review. Must not claim more than the English.",
+    "Video in the format HEVC · Processed gets the LUT after the recording ends, which processes the video again. If the app can't add the LUT, the video is saved without it. Log and ProRes RAW video never get a LUT. To preview Log video, choose a Log format in Settings › Video, then Viewfinder Look: Normal Contrast or a LUT you import there. It changes only what the camera shows." : {
+      "comment" : "On the LUTs page in Settings, on a device that records Log video. HEVC · Processed is the name of a video format; use its translation. ProRes RAW is a format name. Viewfinder Look is a page in Settings › Video, with its own list of LUTs, and Normal Contrast is a choice on it; use their translations. Log is the name of a kind of video signal. Approved by the maintainer, 2026-12-24. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "Video in the format HEVC · Processed gets the LUT after the recording ends, which processes the video again. If the app can't add the LUT, the video is saved without it." : {
-      "comment" : "On the LUTs page in Settings, on a device that records video but no Log video. A LUT is a .cube color look. HEVC · Processed is the name of a video format; use its translation. Draft wording for the Honesty review. Must not claim more than the English.",
+      "comment" : "On the LUTs page in Settings, on a device that records video but no Log video. A LUT is a .cube color look. HEVC · Processed is the name of a video format; use its translation. Approved by the maintainer, 2026-12-24. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "These settings are too large for iOS to pass on. It is still using your earlier settings." : {
@@ -2237,7 +2237,7 @@
       "extractionState" : "manual"
     },
     "Tone Curve with LUTs" : {
-      "comment" : "Switch on LUTs: a copy with a LUT is developed with Apple's standard tone curve before the LUT. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21.",
+      "comment" : "Switch on LUTs: a copy with a LUT is developed with Apple's standard tone curve before the LUT. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "Try again." : {
@@ -2399,7 +2399,7 @@
       "extractionState" : "manual"
     },
     "With a LUT in use, also saves the copy without the LUT, as a separate photo." : {
-      "comment" : "Explains the Also Save Unmodified switch: when on and a LUT is in use, the HEIF or JPEG copy without the LUT is saved too, as its own photo. Must not claim more than the English. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-21.",
+      "comment" : "Explains the Also Save Unmodified switch: when on and a LUT is in use, the HEIF or JPEG copy without the LUT is saved too, as its own photo. Must not claim more than the English. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "With Compare on, Photivra Nope Camera takes a second photo with the phone's processing, only to show it next to yours. That photo is never saved, signed or shared, and it is discarded when you close the comparison. Only your own photo goes to Photos." : {
@@ -3167,39 +3167,39 @@
       "extractionState" : "manual"
     },
     "After recording, Photivra Nope Camera applied the LUT to every frame and encoded the picture again. The sound wasn't changed." : {
-      "comment" : "In What's in This Video, under Processing, for a video with the person's LUT, their own .cube color look (issue #362). Encoded again: the picture was compressed a second time. Must not claim more, or admit less, than the English. Draft wording for the Honesty review.",
+      "comment" : "In What's in This Video, under Processing, for a video with the person's LUT, their own .cube color look (issue #362). Encoded again: the picture was compressed a second time. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "The unmodified video was saved too, as a separate video." : {
-      "comment" : "In What's in This Video, under Processing: Also Save Unmodified saved a second video, without the LUT (issue #362). Draft wording for the Honesty review.",
+      "comment" : "In What's in This Video, under Processing: Also Save Unmodified saved a second video, without the LUT (issue #362). Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "With a LUT in use, also saves the video without the LUT, as a separate video." : {
-      "comment" : "Explains the Also Save Unmodified switch on the Video page in Settings: when on and a LUT is in use, the video without the LUT is saved too, as its own video (issue #362). A LUT is the person's own .cube color look. Must not claim more than the English. Draft wording for the Honesty review.",
+      "comment" : "Explains the Also Save Unmodified switch on the Video page in Settings: when on and a LUT is in use, the video without the LUT is saved too, as its own video (issue #362). A LUT is the person's own .cube color look. Must not claim more than the English. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "The video was saved without the LUT, because it couldn't be applied. Keep the camera open until the next video is saved." : {
-      "comment" : "Shown after a video was saved without the LUT the person chose, for example because they left the app while it was applied (issue #362). A LUT is the person's own .cube color look. Honesty wording: never imply the video has the LUT. Draft wording for the Honesty review.",
+      "comment" : "Shown after a video was saved without the LUT the person chose, for example because they left the app while it was applied (issue #362). A LUT is the person's own .cube color look. Honesty wording: never imply the video has the LUT. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "The video was saved without the LUT: there was no room for the copy with it. Free up space for the next one." : {
-      "comment" : "Shown after a video was saved without the LUT the person chose, because the storage had no room (issue #362). A LUT is the person's own .cube color look. Honesty wording: never imply the video has the LUT. Draft wording for the Honesty review.",
+      "comment" : "Shown after a video was saved without the LUT the person chose, because the storage had no room (issue #362). A LUT is the person's own .cube color look. Honesty wording: never imply the video has the LUT. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "The unmodified video isn't signed." : {
-      "comment" : "Shown after two videos were saved, one with the person's LUT and one without, and the one without couldn't be signed although signing is on (issue #362). Honesty wording: never imply it is signed. Draft wording for the Honesty review.",
+      "comment" : "Shown after two videos were saved, one with the person's LUT and one without, and the one without couldn't be signed although signing is on (issue #362). Honesty wording: never imply it is signed. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "The video with the LUT is saved. The unmodified video couldn't be saved." : {
-      "comment" : "Shown after a video was saved with the person's LUT while Also Save Unmodified is on, and the second video, without the LUT, couldn't be saved (issue #362). Draft wording for the Honesty review.",
+      "comment" : "Shown after a video was saved with the person's LUT while Also Save Unmodified is on, and the second video, without the LUT, couldn't be saved (issue #362). Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "Video Saved Without the LUT" : {
-      "comment" : "Title of the banner on the camera when a video was saved without the LUT the person chose (issue #362). A sentence under it says why. Draft wording for the Honesty review.",
+      "comment" : "Title of the banner on the camera when a video was saved without the LUT the person chose (issue #362). A sentence under it says why. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "Unmodified Video Not Saved" : {
-      "comment" : "Title of the banner on the camera when the video with the LUT was saved but the unmodified one of Also Save Unmodified was not (issue #362). A sentence under it says so. Draft wording for the Honesty review.",
+      "comment" : "Title of the banner on the camera when the video with the LUT was saved but the unmodified one of Also Save Unmodified was not (issue #362). A sentence under it says so. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     }
   },

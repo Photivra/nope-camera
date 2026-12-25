@@ -38,7 +38,7 @@ enum VideoSettingsText {
     /// What Also Save Unmodified does (decision V11).
     static let alsoSaveUnmodifiedExplanation = Text(
         "With a LUT in use, also saves the video without the LUT, as a separate video.", tableName: "Honesty", bundle: .module,
-        comment: "Explains the Also Save Unmodified switch on the Video page in Settings: when on and a LUT is in use, the video without the LUT is saved too, as its own video (issue #362). A LUT is the person's own .cube color look. Must not claim more than the English. Draft wording for the Honesty review.")
+        comment: "Explains the Also Save Unmodified switch on the Video page in Settings: when on and a LUT is in use, the video without the LUT is saved too, as its own video (issue #362). A LUT is the person's own .cube color look. Must not claim more than the English. Approved by the maintainer, 2026-12-24.")
 
     /// The line under the Finish Saving While Locked switch.
     static let finishSavingWhileLockedExplanation = Text(

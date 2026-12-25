@@ -34,7 +34,7 @@ It is off by default.
 ## The LUT's name {#name}
 
 **{ui:LUT Name}** is in [Details in Each File](settings:settings.details).
-{ui:Names the LUT in use in the Content Credentials when Sign Each File is on, and in the RAW file when LUT in RAW Files is on. Off, they say only that a LUT was applied. A unique name can link your photos to each other and to your device.}
+{ui:Names the LUT in use in the Content Credentials when Sign Each File is on, and in the RAW file when LUT in RAW Files is on. Off, they say only that a LUT was applied. A unique name can link your photos and videos to each other and to your device.}
 
 ## Presets {#presets}
 
