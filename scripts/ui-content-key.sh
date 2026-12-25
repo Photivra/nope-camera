@@ -13,7 +13,8 @@
 # blob id of every file under scripts/ except the proof scripts (owner-mac-ui-proof.sh,
 # check-owner-mac-proof.sh, test-owner-mac-proof.sh, mac-proof-probe.sh, test-mac-proof-probe.sh
 # and this one), the smoke list and its script (ui-smoke-tests.sh and .txt), and the local
-# affected-tests choice (affected_tests.py, affected-tests-rules.txt, test-affected-tests.sh), the
+# affected-tests choice (affected_tests.py, test_affected_tests.py, affected-tests-rules.txt,
+# test-affected-tests.sh), the
 # test-only fix choice (test_only_fix.py, test-test-only-fix.sh; issue #329), the UI test plan
 # (ui_test_plan.py, test_ui_test_plan.py), the hot release choice (hot_release.py,
 # hot-release-rules.txt, hot-release-probe.sh, test-hot-release.sh; issue #384), and
@@ -39,7 +40,7 @@ rev=${1:-HEAD}
 git rev-parse --verify --quiet "$rev^{commit}" >/dev/null || { echo "error: $rev is not a commit" >&2; exit 2; }
 
 paths=(App Sources Tests Config Vendor Tools c2pa-lib Package.swift Package.resolved)
-not_inputs='^scripts/(owner-mac-ui-proof|check-owner-mac-proof|test-owner-mac-proof|ui-content-key|mac-proof-probe|test-mac-proof-probe|ui-smoke-tests|test-affected-tests)\.sh$|^scripts/(ui-smoke-tests|affected-tests-rules|hot-release-rules)\.txt$|^scripts/(affected_tests|test_only_fix|hot_release|ui_test_plan|test_ui_test_plan)\.py$|^scripts/(test-test-only-fix|hot-release-probe|test-hot-release)\.sh$|^scripts/(preview-site|check-site|test-check-site|check-store|test-check-store)\.sh$|^scripts/(build-site|site_api|site_checks|site_manual|site_release_guard|site_style_chart|test_check_site|test_site_api|test_site_style_chart)\.py$'
+not_inputs='^scripts/(owner-mac-ui-proof|check-owner-mac-proof|test-owner-mac-proof|ui-content-key|mac-proof-probe|test-mac-proof-probe|ui-smoke-tests|test-affected-tests)\.sh$|^scripts/(ui-smoke-tests|affected-tests-rules|hot-release-rules)\.txt$|^scripts/(affected_tests|test_affected_tests|test_only_fix|hot_release|ui_test_plan|test_ui_test_plan)\.py$|^scripts/(test-test-only-fix|hot-release-probe|test-hot-release)\.sh$|^scripts/(preview-site|check-site|test-check-site|check-store|test-check-store)\.sh$|^scripts/(build-site|site_api|site_checks|site_manual|site_release_guard|site_style_chart|test_check_site|test_site_api|test_site_style_chart)\.py$'
 
 test_sources='^(Tests|App/NopeAppUITests|App/NopeAppIntentsUITests|App/NopeWatchUITests)$|^scripts/(ui-test-shards|audit-coverage-baseline)\.txt$'
 

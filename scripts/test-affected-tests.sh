@@ -106,6 +106,9 @@ for path in Examples/ExampleCamera/ExampleCamera/ExampleApp.swift Tools/PackageC
   if rules_select "$path" | grep -qx mode=none; then ok "repository rules: $path runs no UI tests"; else bad "repository rules: $path runs no UI tests"; fi
 done
 
+# How a String Catalog's changed texts are traced to their screens.
+if out=$(python3 -I "$here/test_affected_tests.py" 2>&1); then ok "changed texts: scripts/test_affected_tests.py"; else bad "changed texts: scripts/test_affected_tests.py" "$out"; fi
+
 # --affected with other options is refused.
 if ! "$here/run-all-tests.sh" --affected HEAD --only docs --dry-run >/dev/null 2>&1; then ok "run-all-tests: --affected with --only is refused"; else bad "run-all-tests: --affected with --only is refused"; fi
 if ! "$here/run-all-tests.sh" --affected not-a-commit --dry-run >/dev/null 2>&1; then ok "run-all-tests: --affected needs a commit"; else bad "run-all-tests: --affected needs a commit"; fi

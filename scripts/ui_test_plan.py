@@ -228,12 +228,12 @@ def listed_tests(root):
     return tests
 
 
-def needed(root, tests, draft_paths):
+def needed(root, tests, draft_paths, draft_base):
     """({kind: tests the run needs}, a sentence for a draft's notes); draft_paths is None when the run
-    isn't a draft's."""
+    isn't a draft's, and draft_base is the commit the draft starts from."""
     if draft_paths is None:
         return {each: set(tests[each]) for each in KINDS}, ""
-    mode, watch, ids, _ = affected_tests.select(root, draft_paths)
+    mode, watch, ids, _ = affected_tests.select(root, draft_paths, draft_base)
     chosen = hot_release.smoke_tests(root) | {each.split("/", 1)[1] for each in ids}
     need = {column: chosen & set(tests[column]) for column, _ in hot_release.DEVICES}
     if mode == "full":
@@ -248,10 +248,10 @@ def named(run_ids):
     return ", ".join(str(run) for run in sorted(set(run_ids)))
 
 
-def plan(root, head, found, draft_paths):
+def plan(root, head, found, draft_paths, draft_base=None):
     """The plan's outputs, as {name: value}."""
     tests = listed_tests(root)
-    need, draft = needed(root, tests, draft_paths)
+    need, draft = needed(root, tests, draft_paths, draft_base)
     passed, failed = settled(root, head, found)
     out, include, failures, reused = {}, [], {}, 0
     for each in KINDS:
@@ -304,12 +304,13 @@ def main(argv, now=None):
     try:
         with open(args[1], encoding="utf-8") as handle:
             head = json.load(handle)
-        paths = None
+        paths = base = None
         if (environment("NOPE_CI_EVENT") == "pull_request" and environment("NOPE_CI_DRAFT") == "true"
                 and environment("NOPE_CI_FULL_LABEL") != "true"):
             diff = hot_release.git(root, "diff", "--name-only", "-z", "--no-renames",
                                    f"{environment('BASE_SHA')}...{environment('NOPE_HEAD_SHA')}")
             paths = sorted(path for path in diff.split("\0") if path)
+            base = hot_release.git(root, "merge-base", environment("BASE_SHA"), environment("NOPE_HEAD_SHA")).strip()
         try:
             found = records(environment("GITHUB_REPOSITORY"), head, now or datetime.datetime.now(datetime.timezone.utc))
         except (NoPlan, OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile):
@@ -317,7 +318,7 @@ def main(argv, now=None):
             if paths is None:
                 raise
             found = []
-        out = plan(root, head, found, paths)
+        out = plan(root, head, found, paths, base)
         reason = "\n".join(f"- {out[f'plan_note_{each}']}" for each in KINDS)
     except NoPlan as error:
         out, reason = {"planned": "false"}, f"The full suite runs: {error}."

@@ -399,6 +399,18 @@ class Draft(Case):
         self.assertEqual(out["plan_watch"], "false")
         self.assertIn("because its changes can affect every screen", out["plan_note_ipad"])
 
+    def test_a_drafts_changed_text_runs_the_tests_of_its_screen(self):
+        rules = "texts *.xcstrings\n" + RULES
+        texts = "App/NopeUIResources/Localizable.xcstrings"
+        view = 'struct LevelView: View { var body: some View { Text("Hold it level") } }\n'
+        self.base = self.commit(**{texts: json.dumps({"strings": {}}), "App/NopeUI/LevelView.swift": view,
+                                   "scripts/affected-tests-rules.txt": rules})
+        self.commit(**{texts: json.dumps({"strings": {"Hold it level": {}}})})
+        out = self.plan(draft=True)
+        self.assertIn("A draft: only the smoke tests and the tests its changes can affect.", out["plan_note_iphone"])
+        self.assertIn("LevelUITests/testLevel", out["plan_matrix"])
+        self.assertNotIn("OtherUITests", out["plan_matrix"])
+
     def test_a_draft_of_the_watch_app_runs_the_watch_tests(self):
         self.change("App/NopeWatch/Row.swift")
         self.assertEqual(self.plan(draft=True)["plan_watch"], "true")

@@ -130,6 +130,8 @@ def parts(tests, seconds=PART_SECONDS):
 
 def choose(root, paths):
     """Returns (matrix, watch, notes) for the changed paths, or raises NotHot."""
+    # Without the base, a changed String Catalog counts as able to affect every screen: a hot release
+    # takes no change to interface text (docs/TESTING.md, "Hot release runs").
     mode, watch, ids, reasons = affected_tests.select(root, paths)
     if mode == "full":
         whole = next(reason for reason in reasons if "everything runs" in reason or reason.startswith("*"))
