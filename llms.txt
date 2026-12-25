@@ -24,6 +24,7 @@ The rules for the maintainer and coding agents are in AGENTS.md. Read it before 
 - [docs/BUILDING-AN-INTERFACE.md](docs/BUILDING-AN-INTERFACE.md): how to write an interface on the package: the states to render, the intents to send, the manual controls, the drive modes, and how Photivra Nope Camera's own interface is hosted
 - [docs/STORED-DATA.md](docs/STORED-DATA.md): what the package stores on the device and how an app built on it manages that data: the settings store, settings of the app's own, updates between versions, presets, LUTs, temporary files, reset and delete, and every stored key
 - [docs/PACKAGE.md](docs/PACKAGE.md): the package's products, its stable and not-promised tiers, the version and deprecation rules, the API check and the outside-consumer project, and each setting's built-in value
+- [docs/UPGRADING.md](docs/UPGRADING.md): what an app built on the package changes when it moves to a newer version, one section per release: every changed stable declaration with what to do, the package's requirements, and what is new
 - [docs/TESTING.md](docs/TESTING.md): how to run the checks, unit tests, UI tests and documentation build; CI jobs
 - [docs/PRIVACY.md](docs/PRIVACY.md): what the app writes and removes, and the metadata plan
 - [docs/POWER.md](docs/POWER.md): what the camera uses while it waits: the idle pause, the lower viewfinder rate, the live aids' rest, and the energy measurements of device check 28

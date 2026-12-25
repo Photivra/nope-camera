@@ -131,6 +131,18 @@ struct FactorySettingsValuesTests {
         #expect(written.appearance == "standard")
     }
 
+    /// An app written for 1.2 calls the initializer without the video values: it still compiles,
+    /// keeps every value it passes and gets the package's built-in values for the three it doesn't.
+    @Test func theInitializerOf12GivesTheBuiltInVideoValues() {
+        let maker: any InitializerOf12.Type = DeprecatedInitializer.self
+        var expected = Self.changed
+        expected.video = .neutral
+        expected.cameraMode = .photo
+        expected.cameraModeOffer = .photoAndVideo
+        #expect(expected != Self.changed)
+        #expect(maker.values(from: Self.changed) == expected)
+    }
+
     /// A nil appearance is not stored; a torch level is clamped; Single can't be hidden.
     @Test func theValuesAreStoredAsTheSettingsStoreThem() throws {
         var values = TestConfiguration.values110
@@ -152,5 +164,33 @@ struct FactorySettingsValuesTests {
         let settings = NopeSettings(store: store, configuration: Self.configuration(Self.changed))
         #expect(store.keys(withPrefix: "").isEmpty)
         #expect(try Self.keys(of: settings.makeSnapshot()).isEmpty)
+    }
+}
+
+/// The way the tests call the deprecated initializer of 1.2: through a requirement that isn't
+/// deprecated, so that the call gives no warning, which the package's build treats as an error.
+private protocol InitializerOf12 {
+    static func values(from values: FactorySettings) -> FactorySettings
+}
+
+private enum DeprecatedInitializer: InitializerOf12 {
+    @available(*, deprecated)
+    static func values(from values: FactorySettings) -> FactorySettings {
+        FactorySettings(
+            save: values.save, showsManualControls: values.showsManualControls,
+            startsInCleanView: values.startsInCleanView, lastPhotoOpens: values.lastPhotoOpens,
+            overlays: values.overlays, fastShutter: values.fastShutter, flashMode: values.flashMode,
+            torchLevel: values.torchLevel, isNightModeOn: values.isNightModeOn,
+            tintsViewfinderInNightMode: values.tintsViewfinderInNightMode, keepsScreenOn: values.keepsScreenOn,
+            dimAfter: values.dimAfter, keepsNightModeAfterAstro: values.keepsNightModeAfterAstro,
+            showsLiveActivity: values.showsLiveActivity, followsFaces: values.followsFaces, pinch: values.pinch,
+            hiddenDriveModes: values.hiddenDriveModes, timerDelay: values.timerDelay, burstSpeed: values.burstSpeed,
+            startsOnTimer: values.startsOnTimer, interval: values.interval, showsSteadyHint: values.showsSteadyHint,
+            appearance: values.appearance, customColors: values.customColors, shutterSound: values.shutterSound,
+            whenSharing: values.whenSharing, neutralFileNames: values.neutralFileNames,
+            showsProcessedMarker: values.showsProcessedMarker,
+            showsNoRAWOnLensButtons: values.showsNoRAWOnLensButtons, photoSizes: values.photoSizes,
+            assistantAccess: values.assistantAccess, assistantAsk: values.assistantAsk,
+            correctsDistortion: values.correctsDistortion, meterMatch: values.meterMatch)
     }
 }

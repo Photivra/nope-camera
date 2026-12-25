@@ -1,0 +1,121 @@
+# Upgrading an app built on the package
+
+What to change in an app built on NopeKit, the Swift package behind Photivra Nope Camera, when it
+moves to a newer version of the package. One section per release, newest first. Each section lists
+every change to the stable tier ([PACKAGE.md](PACKAGE.md), "Three tiers") that can stop an app
+from compiling or change what it does, with what to do; then the package's requirements; then
+what is new. Every change is also under "For developers" in [`CHANGELOG.md`](../CHANGELOG.md), and
+the stable tier is recorded, member by member, in `scripts/package-api-baseline.txt`.
+
+Declarations marked `@_spi(NopeInternals)` are not promised and are not listed here.
+
+## 1.2 to 1.3
+
+Worked out by comparing `scripts/package-api-baseline.txt` and `Package.swift` of 1.2.0 with those
+of 1.3.0.
+
+### In short
+
+- An app that calls `FactorySettings`' memberwise initializer sees a deprecation warning.
+- An app that switches over one of 13 enumerations without a `default` handles their new cases.
+- An app that also depends on swift-crypto allows version 5.
+- Everything else compiles as before. Video is new, and stays off until an app turns it on.
+
+### Changes that can stop an app from compiling
+
+New cases are additions by [PACKAGE.md](PACKAGE.md), "Versions and breaking changes". The new
+major version of swift-crypto is in a minor release of the package because it fixes published
+advisories (issue #409).
+
+| Declaration | What changed | What to do |
+| --- | --- | --- |
+| `FactorySettings.init(save:…meterMatch:)` | Deprecated. `init(save:…meterMatch:video:cameraMode:cameraModeOffer:)` replaces it. The old one passes the package's built-in values: `.neutral`, `.photo` and `.photoAndVideo`. | Nothing, unless your app treats warnings as errors. Move to the new initializer before a major version removes the old one; an app without video can pass `.photoOnly` for `cameraModeOffer`. |
+| 13 enumerations (next table) | 52 new cases. | Add the cases to each `switch` that has no `default`, or end it with `@unknown default`, which also covers cases added later. |
+| swift-crypto | Required from 5.4.0; 1.2.0 required exactly 4.5.2. | If your app or another of its packages requires swift-crypto below 5, raise that requirement. swift-crypto's notes for 5.0 say its interface matches CryptoKit's from Xcode 27. |
+
+The new cases:
+
+| Enumeration | New cases |
+| --- | --- |
+| `AssistantAction` | `setCameraMode`, `setSound`, `setVideoSwitch`, `startRecording`, `stopRecording` |
+| `CameraIntent` | `video(_:)` |
+| `CaptureEvent` | `recordingFailed(_:)`, `recordingFinished(_:)` |
+| `LensChangeBlocker` | `recording` |
+| `MetadataItem` | `noiseData` |
+| `ShortcutOutcome` | `alreadyRecording`, `cameraIsInPhoto`, `cameraIsInVideo`, `cameraIsPhotoOnly`, `cameraIsVideoOnly`, `cameraModeLockedByRecording`, `cameraModeSet(_:)`, `noRecording`, `recordingCancelled`, `recordingNotStarted(_:)`, `recordingStarted`, `recordingTimerStarted(seconds:)`, `soundSet(isOn:)`, `videoNotSaved(_:)`, `videoSaved(_:lacksMicrophone:)`, `videoStillSaving`, `videoUnavailable` |
+| `ShortcutRequest` | `setCameraMode(_:)`, `setSound(isOn:)`, `startRecording(delaySeconds:)`, `stopRecording` |
+| `WatchCommand` | `startRecording(delay:)`, `stopRecording` |
+| `WatchRemote.Display` | `countingDownToRecording(secondsLeft:)`, `recording(_:)`, `savingVideo`, `startingRecording`, `videoReady(_:)` |
+| `WatchRemote.MainAction` | `startRecording`, `startTimeLapse`, `stopRecording` |
+| `WatchResult` | `notRecorded`, `recordingCancelled`, `recordingStopped`, `savedVideo(_:)` |
+| `WatchResultPresentation.Line` | `videoLength(_:)`, `videoNotSigned` |
+| `WatchStatus` | `countingDownToRecording(secondsLeft:)`, `recording(_:)`, `savingVideo`, `startingRecording`, `videoReady(_:)` |
+
+### Changed declarations that compile as before
+
+Each call written for 1.2 still compiles, because every new parameter has a default value. Only a
+reference to the function by its full name, such as `FalseColorMap.init(frame:)`, needs the new
+name.
+
+| 1.2 | 1.3 |
+| --- | --- |
+| `AVFoundationCaptureBackend.init(brand:capture:)` | `init(brand:capture:makeRenderer:)`; `makeRenderer` is `nil` by default |
+| `FalseColorMap.init(frame:)` | `init(frame:signal:)`; `signal` is `.preview` by default |
+| `FrameAnalysis.init(frame:needs:)` | `init(frame:needs:signal:)`; `signal` is `.preview` by default |
+| `PhoneUpdate.init(status:result:unsignedReason:)` | `init(status:result:unsignedReason:recordingSeconds:haptic:)`; both new parameters are `nil` by default |
+| `SeriesScreenKeeper.update(isSeriesRunning:isInForeground:keepScreenOn:)` | `update(isSeriesRunning:isRecording:isInForeground:keepScreenOn:)`; `isRecording` is `false` by default |
+| `SimulatedCaptureBackend.init(…requestLog:capturePreference:)` | Three new parameters before `requestLog`: `recordable` (`.none`), `microphone` (`.allowed`), `recordingError` (`nil`) |
+| `PictureStyles.init(store:capacity:)` | Now a `convenience` initializer. The class is `final`, so no call changes. |
+
+Two protocols have a new requirement with a default implementation, so a type of your own that
+conforms compiles as before: `LocationProviding.locationUpdates()` (the default passes on
+`locations()`) and `PhotoPreviewing.preview(of:)` (the default returns `nil`, and Last Photo then
+shows a video without its picture).
+
+`AVFoundationCaptureBackend` and `SimulatedCaptureBackend` now also conform to
+`VideoCaptureBackend` and `SoundCaptureBackend`, and `ContentCredentialsSigner` to
+`RecordingSigning`.
+
+### Changes in what the package does
+
+- `PictureStyleFileStore.init(folder:recoveredName:)`: the default `recoveredName` is now `"LUT"`;
+  it was `"Style"`. Pass `recoveredName: "Style"` to keep the 1.2 name for a table recovered
+  without one.
+- `MetadataItem.allCases` has a new item, `noiseData`. A list of switches built from `allCases`
+  shows it; it is off unless the person or the app's factory settings turn it on.
+- Video is off until an app gives `CameraModel.video` its options (`VideoOptions`). An app that
+  sets nothing records nothing and is never asked for the microphone.
+
+### The package's requirements
+
+| | 1.2 | 1.3 |
+| --- | --- | --- |
+| Platforms | iOS and iPadOS 26, watchOS 26 | The same |
+| Products | `NopeCore`, `NopeCapture`, `NopeDevelop`, `NopeSigning`, `NopeViewfinder`, `NopeWatchLink` | The same |
+| Swift tools version | 6.2 | 6.2 |
+| C2PA library | Built in this repository from c2pa-rs 0.92.9, a binary target of the package | The package c2pa-swift-offline, 1.0.x from 1.0.1 (c2pa-rs 0.92.10) |
+| swift-certificates | Exactly 1.21.1 | From 1.23.1, below 2.0.0 |
+| swift-asn1 | Exactly 1.7.4 | From 1.7.4, below 2.0.0 |
+| swift-crypto | Exactly 4.5.2 | From 5.4.0, below 6.0.0 |
+
+- The dependencies are version ranges from 1.3.0, so an app's other packages can share them
+  ([PACKAGE.md](PACKAGE.md), "Dependencies", which also says what holds until c2pa-swift-offline
+  1.0.2). Commit your app's `Package.resolved` to keep the versions you tested.
+- The versions of swift-crypto and swift-certificates fix five published advisories (issue #409).
+- The environment variable `NOPE_C2PA_LIB_FROM_SOURCE` is gone with the binary target.
+  c2pa-swift-offline's `docs/BUILDING.md` says how to build the library yourself.
+
+### New in 1.3
+
+- **Video.** `CameraModel.video` (`VideoModel`), `VideoOptions`, `VideoSettings`,
+  `CameraIntent.video(_:)`, `CameraMode` and `CameraModeOffer`, recording to Photos or to an
+  external drive, sound, and signing of videos (`RecordingSigning`). An app that turns video on
+  needs `NSMicrophoneUsageDescription`.
+  [BUILDING-YOUR-OWN-CAMERA.md](BUILDING-YOUR-OWN-CAMERA.md) lists the values in "Customizing
+  Photivra Nope Camera's configuration, file by file" (`VideoConfig.swift`).
+- **Stored data.** `AppSetting` (settings of an app's own in the package's store),
+  `StoredDataUpdate` and `SettingsPresets.reload()`: [STORED-DATA.md](STORED-DATA.md).
+- **Viewfinder tables.** `ViewfinderTables` and `ViewfinderTableID`, for previewing Log video
+  through a color table.
+- `DeviceControls.exposurePoint`: where auto exposure meters while Metering is Center.
+- The README's quick start, compiled in `Tools/PackageConsumer`.

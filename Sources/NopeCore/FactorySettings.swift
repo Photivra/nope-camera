@@ -200,6 +200,79 @@ public struct FactorySettings: Equatable, Sendable {
 }
 
 extension FactorySettings {
+    /// Creates the values as 1.2 did, without the three that 1.3 added. They get the package's
+    /// built-in values: ``VideoSettings/neutral``, ``CameraMode/photo`` and
+    /// ``CameraModeOffer/photoAndVideo``.
+    ///
+    /// - Parameters:
+    ///   - save: See ``save``.
+    ///   - showsManualControls: See ``showsManualControls``.
+    ///   - startsInCleanView: See ``startsInCleanView``.
+    ///   - lastPhotoOpens: See ``lastPhotoOpens``.
+    ///   - overlays: See ``overlays``.
+    ///   - fastShutter: See ``fastShutter``.
+    ///   - flashMode: See ``flashMode``.
+    ///   - torchLevel: See ``torchLevel``; 0 to 1.
+    ///   - isNightModeOn: See ``isNightModeOn``.
+    ///   - tintsViewfinderInNightMode: See ``tintsViewfinderInNightMode``.
+    ///   - keepsScreenOn: See ``keepsScreenOn``.
+    ///   - dimAfter: See ``dimAfter``.
+    ///   - keepsNightModeAfterAstro: See ``keepsNightModeAfterAstro``.
+    ///   - showsLiveActivity: See ``showsLiveActivity``.
+    ///   - followsFaces: See ``followsFaces``.
+    ///   - pinch: See ``pinch``.
+    ///   - hiddenDriveModes: See ``hiddenDriveModes``.
+    ///   - timerDelay: See ``timerDelay``.
+    ///   - burstSpeed: See ``burstSpeed``.
+    ///   - startsOnTimer: See ``startsOnTimer``.
+    ///   - interval: See ``interval``.
+    ///   - showsSteadyHint: See ``showsSteadyHint``.
+    ///   - appearance: See ``appearance``.
+    ///   - customColors: See ``customColors``.
+    ///   - shutterSound: See ``shutterSound``.
+    ///   - whenSharing: See ``whenSharing``.
+    ///   - neutralFileNames: See ``neutralFileNames``.
+    ///   - showsProcessedMarker: See ``showsProcessedMarker``.
+    ///   - showsNoRAWOnLensButtons: See ``showsNoRAWOnLensButtons``.
+    ///   - photoSizes: See ``photoSizes``.
+    ///   - assistantAccess: See ``assistantAccess``.
+    ///   - assistantAsk: See ``assistantAsk``.
+    ///   - correctsDistortion: See ``correctsDistortion``.
+    ///   - meterMatch: See ``meterMatch``.
+    @available(
+        *, deprecated,
+        message: "Pass video, cameraMode and cameraModeOffer too (docs/UPGRADING.md, 1.2 to 1.3)."
+    )
+    public init(
+        save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens,
+        overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool,
+        tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool,
+        showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>,
+        timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?,
+        showsSteadyHint: Bool,
+        appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing,
+        neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool,
+        photoSizes: [Lens.ID: PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel,
+        correctsDistortion: Bool, meterMatch: MeterMatch
+    ) {
+        self.init(
+            save: save, showsManualControls: showsManualControls, startsInCleanView: startsInCleanView,
+            lastPhotoOpens: lastPhotoOpens, overlays: overlays, fastShutter: fastShutter, flashMode: flashMode,
+            torchLevel: torchLevel, isNightModeOn: isNightModeOn,
+            tintsViewfinderInNightMode: tintsViewfinderInNightMode, keepsScreenOn: keepsScreenOn, dimAfter: dimAfter,
+            keepsNightModeAfterAstro: keepsNightModeAfterAstro, showsLiveActivity: showsLiveActivity,
+            followsFaces: followsFaces, pinch: pinch, hiddenDriveModes: hiddenDriveModes, timerDelay: timerDelay,
+            burstSpeed: burstSpeed, startsOnTimer: startsOnTimer, interval: interval,
+            showsSteadyHint: showsSteadyHint, appearance: appearance, customColors: customColors,
+            shutterSound: shutterSound, whenSharing: whenSharing, neutralFileNames: neutralFileNames,
+            showsProcessedMarker: showsProcessedMarker, showsNoRAWOnLensButtons: showsNoRAWOnLensButtons,
+            photoSizes: photoSizes, assistantAccess: assistantAccess, assistantAsk: assistantAsk,
+            correctsDistortion: correctsDistortion, meterMatch: meterMatch, video: .neutral, cameraMode: .photo,
+            cameraModeOffer: .photoAndVideo)
+    }
+}
+
+extension FactorySettings {
     /// Every value as the person's settings hold it now, for comparing a configuration's values
     /// with another's (the app's unit tests compare its factory settings with the package's
     /// built-in values this way).

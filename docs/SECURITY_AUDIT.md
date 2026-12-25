@@ -68,9 +68,12 @@ MASVS-CODE-3. The only allowed dependencies are in `security/allowed-dependencie
 
 - **Run:**
   - `scripts/check-security.sh` (allowlist check against every `Package.resolved`).
-  - Open each `Package.resolved` and confirm every pin has an exact `revision` and a `version`;
-    in `Package.swift` and the Xcode project, every requirement is `.exact(...)` or a revision,
-    never a range or branch.
+  - Open each `Package.resolved` and confirm every pin has an exact `revision` and a `version`,
+    and that `scripts/check-package-adoption.sh` passes: the four files pin the same versions,
+    every requirement in `Package.swift` is a version range (never a branch or a revision) that
+    holds the pinned version, and no lower bound is below `security/dependency-floors.txt`. The
+    Xcode projects name no remote package. When a dependency moves past an advisory, raise its
+    floor and its lower bound in the same pull request.
   - For the C2PA binary framework (`C2PAC.xcframework`), confirm the `binaryTarget` has a
     `checksum`, and recompute it: `swift package compute-checksum C2PAC.xcframework.zip`.
   - Check each pinned version against the GitHub Advisory Database and
@@ -86,7 +89,8 @@ MASVS-CODE-3. The only allowed dependencies are in `security/allowed-dependencie
   - Read each dependency's license at the pinned version and compare it with `THIRD_PARTY.md`.
   - GitHub Actions: every `uses:` in `.github/workflows/` is pinned to a full commit SHA
     (`grep -nE 'uses: [^@]+@[0-9a-f]{40}' .github/workflows/*.yml` matches every `uses:` line).
-- **Pass:** no unlisted dependency; every pin exact; checksum matches; no known vulnerability
+- **Pass:** no unlisted dependency; every `Package.resolved` pin exact and the same in all four files,
+  and every requirement a range at or above its floor; checksum matches; no known vulnerability
   that affects the code paths the app uses (or a documented, reviewed exception); every license
   GPL-3.0-only compatible and recorded; every Action pinned by SHA.
 
@@ -627,7 +631,7 @@ distribution-signed with `get-task-allow` false (check 4).
 
 Copy this into the audit report issue for each release.
 
-- [ ] 1. Dependencies allowlisted, pinned exactly, checksums verified, no known vulnerabilities, licenses recorded; Actions pinned by SHA
+- [ ] 1. Dependencies allowlisted, pinned in `Package.resolved` with ranges at or above their floors, checksums verified, no known vulnerabilities, licenses recorded; Actions pinned by SHA
 - [ ] 2. Full-history secret scan clean
 - [ ] 3. Binary: no secrets, no Debug tools, no networking symbols in the app or any linked binary (no exceptions); signature verifies
 - [ ] 4. Signed entitlements match the allowlist
