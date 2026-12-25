@@ -1,0 +1,34 @@
+import SwiftUI
+import Testing
+
+@testable import NopeUI
+
+/// The camera's Settings button while Q is open: a plain drawing with nothing for
+/// assistive technologies to read, that must look the same as the button it stands in for.
+@MainActor
+struct SettingsGearTests {
+    /// The pixels of the Settings button.
+    ///
+    /// - Parameters:
+    ///   - isHidden: Whether it is drawn as while Q is open.
+    ///   - isNight: Whether night mode is on.
+    ///   - isEnabled: Whether the camera's controls are enabled.
+    /// - Returns: The pixels.
+    private func pixels(isHidden: Bool, isNight: Bool, isEnabled: Bool) throws -> Data {
+        let renderer = ImageRenderer(
+            content: SettingsButton(isHiddenForQuickMenu: isHidden) {}
+                .disabled(!isEnabled)
+                .environment(\.isNightMode, isNight)
+                .environment(\.colorScheme, .dark))
+        renderer.scale = 3
+        return try #require(renderer.cgImage?.dataProvider?.data as Data?)
+    }
+
+    @Test(arguments: [false, true], [false, true])
+    func theGearLooksLikeTheButton(isNight: Bool, isEnabled: Bool) throws {
+        let button = try pixels(isHidden: false, isNight: isNight, isEnabled: isEnabled)
+        #expect(try pixels(isHidden: true, isNight: isNight, isEnabled: isEnabled) == button)
+        // The pixels do show the look: they change with night mode.
+        #expect(try pixels(isHidden: false, isNight: !isNight, isEnabled: isEnabled) != button)
+    }
+}
