@@ -293,7 +293,8 @@ public final class NopeSettings {
     public private(set) var meterMatch: MeterMatch
 
     /// Every video choice (issue #22). An interface sends them to the camera with
-    /// ``VideoIntent/setSettings(_:)``. In presets and the Lock Screen camera's snapshot.
+    /// ``VideoIntent/setSettings(_:)``. In presets, not in the Lock Screen camera's copy
+    /// (``makeLockScreenSnapshot()``).
     public private(set) var video: VideoSettings
 
     /// Every video choice before the person changes it: the configuration's factory settings
@@ -301,10 +302,12 @@ public final class NopeSettings {
     /// returns a choice to it.
     public let factoryVideo: VideoSettings
 
-    /// Whether the camera was left in Photo or Video, where it opens next. In presets.
+    /// Whether the camera was left in Photo or Video, where it opens next. In presets, not in
+    /// the Lock Screen camera's copy (``makeLockScreenSnapshot()``).
     public private(set) var cameraMode: CameraMode
 
-    /// The modes the camera offers: Settings › Shooting Modes › Camera (decision V29). In presets.
+    /// The modes the camera offers: Settings › Shooting Modes › Camera (decision V29). In presets,
+    /// not in the Lock Screen camera's copy (``makeLockScreenSnapshot()``).
     public private(set) var cameraModeOffer: CameraModeOffer
 
     /// Where the settings are stored. ``SharedSettingsSync`` watches it and
@@ -1424,6 +1427,13 @@ public final class NopeSettings {
         static let presetExcludedKeys: Set<String> = assistantKeys.union([
             shutterSound, whenSharing, neutralFileNames, hiddenDriveModes, lastPhotoOpens, meterMatch,
         ])
+        /// Every key only Video reads, which the Lock Screen camera's copy leaves out
+        /// (``NopeSettings/makeLockScreenSnapshot()``): that camera has no Video, and the video
+        /// choices, which hold names a person types and device identifiers, would be the largest
+        /// part of a copy that must stay under Apple's 4 KB
+        /// (``NopeSettingsSnapshot/appContextLimit``). Video on the Lock Screen (issue #22, group
+        /// VL), if it is ever built, has to take back what it needs from here. Presets keep them all.
+        static let videoOnlyKeys: Set<String> = [video, cameraMode, cameraModeOffer]
     }
 }
 
