@@ -354,7 +354,6 @@ struct RecordingStatusView: View {
         case .saving:
             switch saveStep {
             case .saving: saving
-            case .styling(let done): progress(done, text: VideoText.styling, identifier: "stylingVideo")
             case .signing(let done): progress(done, text: VideoText.signing, identifier: "signingVideo")
             }
         case .idle, .starting, .saved, .failed:
@@ -377,7 +376,7 @@ struct RecordingStatusView: View {
         .accessibilityIdentifier("savingVideo")
     }
 
-    /// "Applying LUT…" or "Signing video…" over a bar with the part done, one element for VoiceOver,
+    /// "Signing video…" over a bar with the part done, one element for VoiceOver,
     /// which reads the percentage when asked.
     ///
     /// - Parameters:

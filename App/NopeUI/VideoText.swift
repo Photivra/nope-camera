@@ -106,11 +106,6 @@ enum VideoText {
         String(localized: "Signing video…", bundle: .module, comment: "Shown on the camera with a progress bar after a recording stopped, while the video gets its Content Credentials signature, before it is added to Photos (issue #22, string VT72).")
     }
 
-    /// "Applying LUT…", over a bar with the part done.
-    static var styling: String {
-        String(localized: "Applying LUT…", bundle: .module, comment: "Shown on the camera with a progress bar after a recording stopped, while the LUT, the person's own color look, is applied to every frame of the video, before it is signed and saved (issue #362). LUT is a term; don't translate it.")
-    }
-
     /// Announced when a recording starts (string VT5).
     static var started: String {
         String(localized: "Recording started.", bundle: .module, comment: "Announced by VoiceOver when a video recording has started (issue #22, string VT5).")
@@ -394,8 +389,7 @@ enum VideoText {
     static func notStyled(_ style: RecordingStyle) -> String? {
         switch style {
         case .off, .applied: nil
-        case .failed: String(localized: "The video was saved without the LUT, because it couldn't be applied. Keep the camera open until the next video is saved.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without the LUT the person chose, for example because they left the app while it was applied (issue #362). A LUT is the person's own .cube color look. Honesty wording: never imply the video has the LUT. Approved by the maintainer, 2026-12-24.")
-        case .noRoom: String(localized: "The video was saved without the LUT: there was no room for the copy with it. Free up space for the next one.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without the LUT the person chose, because the storage had no room (issue #362). A LUT is the person's own .cube color look. Honesty wording: never imply the video has the LUT. Approved by the maintainer, 2026-12-24.")
+        case .failed: String(localized: "The video was saved without the LUT, because it couldn't be applied.", table: "Honesty", bundle: .module, comment: "Shown after a video was saved without the LUT the person chose, because the file with the LUT could not be made or saved (issue #362). A LUT is the person's own .cube color look. Honesty wording: never imply the video has the LUT. Approved by the maintainer, 2026-12-24.")
         }
     }
 

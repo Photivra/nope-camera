@@ -1,5 +1,6 @@
 import AVFoundation
 @_spi(NopeInternals) import NopeCore
+import Synchronization
 import Testing
 
 @testable import NopeCapture
@@ -29,13 +30,13 @@ struct TimeLapseWriterTests {
     /// A writer into a new file.
     static func writer(
         _ url: URL, interval: Double? = 2, rate: Int = 25, settings: [String: Any] = settings, rotation: Double = 0,
-        freeBytes: @escaping () -> Int64? = { nil }
+        render: MovieFrameRenderer? = nil, freeBytes: @escaping () -> Int64? = { nil }
     ) -> TimeLapseWriter? {
         let timeLapse = TimeLapse(interval: interval, playbackRate: rate)
         return TimeLapseWriter(
             url, timeLapse: timeLapse, cameraFrameRate: 1,
             settings: TimeLapseWriter.videoSettings(settings, codec: .hevc, timeLapse: timeLapse, bitsPerSecond: nil), rotation: rotation,
-            metadata: [MovieMetadataItem(key: "com.apple.quicktime.author", text: "Ann")], freeBytes: freeBytes)
+            metadata: [MovieMetadataItem(key: "com.apple.quicktime.author", text: "Ann")], render: render, freeBytes: freeBytes)
     }
 
     /// Free space a test changes.
@@ -50,7 +51,7 @@ struct TimeLapseWriterTests {
     }
 
     /// Appends a frame, again while the encoder isn't ready for it.
-    static func append(_ seconds: Double, to writer: TimeLapseWriter, isDue: Bool = true) async throws -> TimeLapseWriter.Step {
+    static func append(_ seconds: Double, to writer: TimeLapseWriter, isDue: Bool = true) async throws -> FrameStep {
         let frame = try frame(at: seconds)
         for _ in 0..<1000 {
             let step = writer.append(frame)
@@ -93,6 +94,37 @@ struct TimeLapseWriterTests {
         let track = try #require(try await asset.loadTracks(withMediaType: .video).first)
         #expect(try await track.load(.preferredTransform).b == 1)
         #expect(try await asset.load(.metadata).contains { $0.identifier == .quickTimeMetadataAuthor })
+    }
+
+    /// With a look, each frame that is due is drawn, and only those; sound has no place in the file.
+    @Test func aLookIsDrawnOnTheFramesThatAreDue() async throws {
+        let url = Self.newFile(), drawn = Mutex(0)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let writer = try #require(
+            Self.writer(
+                url, settings: MovieFrameDrawer.videoSettings(Self.settings, bitsPerSecond: nil),
+                render: { frame, target in
+                    drawn.withLock { $0 += 1 }
+                    try SystemMovieRewriterTests.whiten(frame, target)
+                }))
+        writer.append(sound: try SystemMovieRewriterTests.sound())
+        for second in 0..<6 {
+            let isDue = second.isMultiple(of: 2)
+            #expect(try await Self.append(Double(second), to: writer, isDue: isDue) == (isDue ? .written : .skipped))
+        }
+        _ = try await Self.finish(writer).get()
+        #expect(drawn.withLock { $0 } == 3)
+        let frames = try await SystemMovieRewriterTests.frames(url)
+        #expect(frames.count == 3 && frames.allSatisfy { abs($0.luma - 940) <= 8 }, "\(frames.map(\.luma))")
+        #expect(MovieInventory(reading: try MovieFile(url: url)).tracks.map(\.handler) == ["vide"])
+    }
+
+    /// A due frame that can't be drawn ends the time-lapse: one left out would shift all the others.
+    @Test func aFrameThatCannotBeDrawnEndsTheTimeLapse() throws {
+        let url = Self.newFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let writer = try #require(Self.writer(url, render: { _, _ in throw SystemMovieRewriter.Failure.refused }))
+        #expect(writer.append(try Self.frame(at: 0)) == .full(nil))
     }
 
     /// One picture track and no fragments, which the read-back refuses.
@@ -152,7 +184,7 @@ struct TimeLapseWriterTests {
         let settings: [String: Any] = [AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoWidthKey: 3840, AVVideoHeightKey: 2160]
         let writer = try #require(Self.writer(url, settings: settings))
         var written = 0
-        var last = TimeLapseWriter.Step.written
+        var last = FrameStep.written
         while last == .written, written < 300 {
             last = writer.append(try Self.frame(at: Double(written) * 2, width: 3840, height: 2160))
             if last == .written { written += 1 }
@@ -223,7 +255,7 @@ struct TimeLapseWriterTests {
         try await SystemMovieRewriterTests.rewriter.rewrite(
             url, to: copy,
             as: MovieRewrite(
-                keptKeys: [], items: [], timecode: MovieTimecode(frameNumber: 0, frameRate: 25), selection: selection)) { _ in }
+                keptKeys: [], items: [], timecode: MovieTimecode(frameNumber: 0, frameRate: 25), selection: selection))
         #expect(try await Self.times(copy, rate: 25) == [0, 1, 2])
         #expect(try await AVURLAsset(url: copy).load(.duration).seconds == selection.duration)
         let all = try await SystemMovieRewriterTests.samples(url)
@@ -240,7 +272,7 @@ struct TimeLapseWriterTests {
         try await SystemMovieRewriterTests.rewriter.rewrite(
             url, to: copy,
             as: MovieRewrite(
-                keptKeys: [], items: [], timecode: MovieTimecode(frameNumber: 0, frameRate: 25), selection: nil)) { _ in }
+                keptKeys: [], items: [], timecode: MovieTimecode(frameNumber: 0, frameRate: 25), selection: nil))
         #expect(try await SystemMovieRewriterTests.samples(copy) == SystemMovieRewriterTests.samples(url))
     }
 
@@ -253,7 +285,7 @@ struct TimeLapseWriterTests {
             try await SystemMovieRewriterTests.rewriter.rewrite(
                 url, to: copy,
                 as: MovieRewrite(
-                    keptKeys: [], items: [], timecode: nil, selection: MovieFrameSelection(frames: [0, 99], playbackRate: 25))) { _ in }
+                    keptKeys: [], items: [], timecode: nil, selection: MovieFrameSelection(frames: [0, 99], playbackRate: 25)))
         }
     }
 

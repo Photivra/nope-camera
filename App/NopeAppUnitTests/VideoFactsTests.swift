@@ -67,8 +67,8 @@ struct VideoFactsTests {
         #expect(VideoFacts.picture(plan, style: .applied(name: "Warm")).last?.id == .style)
         #expect(VideoFacts.picture(plan, style: .applied(name: "Warm")).last?.value == "Warm")
         #expect(VideoFacts.picture(plan, style: .failed).map(\.id) == [.resolution, .frameRate])
-        let result = VideoFacts.result(Self.recording(plan, style: .noRoom))
-        #expect(result == "Video saved. \(try #require(VideoText.notStyled(.noRoom)))")
+        let result = VideoFacts.result(Self.recording(plan, style: .failed))
+        #expect(result == "Video saved. \(try #require(VideoText.notStyled(.failed)))")
     }
 
     @Test func onlyAHighFrameRateSaysThatItPlaysAsRecorded() throws {

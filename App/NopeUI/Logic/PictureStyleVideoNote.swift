@@ -3,8 +3,8 @@ import NopeCore
 // What Settings > LUTs says about video (issue #362). App logic under the coverage gate
 // (App/NopeUI/Logic/).
 
-/// The note on Settings > LUTs about video: standard video, "HEVC · Processed", gets the LUT in use
-/// after the recording ends (decision V10, docs/plans/1.3.0.md, group VP). Log and RAW video never
+/// The note on Settings > LUTs about video: standard video, "HEVC · Processed", is recorded through the
+/// LUT in use (decision V10, docs/plans/1.3.0.md, group VP). Log and RAW video never
 /// do, and Log video has its own preview, Viewfinder Look.
 enum PictureStyleVideoNote: Equatable, Sendable {
     /// Standard video gets the LUT, and the device records no Log video, so it has no Viewfinder Look.

@@ -62,10 +62,8 @@ extension CameraModel {
             case .missingDrive: nil
             }
         guard let rate = video.plan?.estimatedBytesPerSecond, let free = bytes else { return nil }
-        // The unmodified recording is as large as the one with the style: both have the same data rate.
-        let files = videoStyle != nil && video.settings.alsoSavesUnmodified ? 2.0 : 1
         return RecordingTimeLeft.seconds(
-            freeBytes: free, reservedBytes: 0, recordedBytes: 0, bytesPerSecond: rate * files, isSigned: saveSettings.metadata.signsPhotos)
+            freeBytes: free, reservedBytes: 0, recordedBytes: 0, bytesPerSecond: rate, isSigned: saveSettings.metadata.signsPhotos)
     }
 
     /// The picture style the viewfinder shows and the next photo or recording is saved with, or `nil`
@@ -101,15 +99,24 @@ extension CameraModel {
 
     /// Whether the camera runs in Video, ready for other files than the next recording makes.
     private var needsOtherVideoFiles: Bool {
-        guard video.isOn, let running = runningVideoRequest else { return false }
-        return videoRequest(for: running.lens)?.lookUse != running.lookUse
+        guard video.isOn, sessionStatus.canCapture, let running = runningVideoRequest,
+            let next = selectedLens.flatMap(videoRequest)
+        else { return false }
+        return next.lookUse != running.lookUse
     }
 
     /// Restarts the camera in Video when the chosen style changes which files a recording makes: from
-    /// none to one, or back. Changing from one style to another doesn't. Does nothing while the camera
-    /// is starting; ``startBackend(for:)`` calls it again then.
+    /// none to one, or back. Changing from one style to another doesn't. ``startSession()`` calls it at
+    /// its end, for a style chosen while the camera was starting.
+    ///
+    /// One change runs at a time (``videoLookChange``), so the camera isn't started twice for a style
+    /// chosen just before the record button is pressed. During a recording the change waits for its end.
     func followVideoLook() {
-        if needsOtherVideoFiles { Task { await applyWaitingVideoChanges() } }
+        guard videoLookChange == nil, needsOtherVideoFiles else { return }
+        videoLookChange = Task {
+            repeat { await applyWaitingVideoChanges() } while needsOtherVideoFiles && cameraModeChangeBlocker == nil
+            videoLookChange = nil
+        }
     }
 
     /// Handles one of Video's intents.
@@ -266,7 +273,6 @@ extension CameraModel {
         guard let request = videoRequest(for: lens), let videoBackend = video.backend else { throw .configurationFailed }
         try await videoBackend.startVideoSession(request)
         runningVideoRequest = request
-        followVideoLook()
         await applySoundControls()
     }
 
@@ -292,7 +298,8 @@ extension CameraModel {
     /// Starts a recording, if one can start now.
     func startRecording() async {
         // A style chosen a moment ago: the camera has to be ready for the files it makes.
-        if canStartRecording, needsOtherVideoFiles { await applyWaitingVideoChanges() }
+        followVideoLook()
+        await videoLookChange?.value
         guard canStartRecording, let backend = video.backend, let plan = video.plan else { return }
         deviceStatus.refresh()
         video.requestedEnd = nil

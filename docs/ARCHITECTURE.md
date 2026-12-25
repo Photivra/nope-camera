@@ -1224,7 +1224,7 @@ only its timecode is saved without it when the copy can't be made (`SavedRecordi
 240 fps where the camera has them, and the file plays at the rate recorded (decision V16).
 
 A time-lapse (`VideoPlan.timeLapse`, decision V17) replaces the movie output, which writes every
-frame, with a video data output (`SystemTimeLapse`). The camera runs at its rate nearest the playback
+frame, with a video data output (`SystemFrameRecorder`). The camera runs at its rate nearest the playback
 rate, `TimeLapseSchedule` says which frames are due, and `TimeLapseWriter` gives each to an
 `AVAssetWriter` as the camera made it, with its new time. `VideoPlan.fileFrameRate` is the rate the
 file plays at, which the format line and the timecode use.
@@ -1239,19 +1239,29 @@ and dims (`CameraModel.keepsScreenForSeries`).
 
 **A LUT in a recording.** HEVC recordings take the LUT in use (decision V10,
 `VideoFormat.takesPictureStyles`); Log and RAW video never do. The viewfinder shows it
-(`CameraModel.appliedPictureStyle`), and a recording keeps the one it started with. The camera
-records as it always does; when the recording has ended, `SystemMovieRewriter` makes a copy with
-every frame decoded, drawn by `MovieLookRenderer` (`NopeDevelop`, the filters photos' copies go
-through) and encoded in 10-bit HEVC at the recording's own data rate. Sound samples are passed on as they
-are. The app hands the renderer to the rewriter, because `NopeCapture` doesn't import Core Image. Drawing after
-the recording can't drop a frame while it runs; it takes room for the copy and time. How long, on a
-device, is not measured yet (VS8 of docs/plans/1.3.0.md).
+(`CameraModel.appliedPictureStyle`), and a recording keeps the one it started with. The picture is
+recorded through it: a video data output (`SystemFrameRecorder`) hands each of the camera's frames to
+`LookMovieWriter`, `MovieFrameDrawer` has it drawn by `MovieLookRenderer` (`NopeDevelop`, the filters
+photos' copies go through) into a 10-bit buffer, and an `AVAssetWriter` encodes that in 10-bit HEVC at the
+plan's data rate, once. The microphone's sound comes from the level meter's output
+(`SystemSound.forward`) and is encoded with the settings iOS recommends for it. The app hands the renderer
+to `AVFoundationCaptureBackend`, because `NopeCapture` doesn't import Core Image.
 
-iOS stops the GPU and the encoder of an app in the background, so a copy may fail. The recording is
-then saved as it is, and the camera says why (`SavedRecording.style`: `RecordingStyle.failed` or
-`.noRoom`). With Settings › Video › Also Save Unmodified (`VideoSettings.alsoSavesUnmodified`) both
-files are saved, the one with the LUT first, and `SavedRecording.unmodified` says what became of the
-other. `VideoModel.saveStep` is `.styling` with the part done meanwhile.
+A frame that comes while the encoder or the GPU is busy is left out. After a second without a frame that
+could be drawn, or when the storage is nearly full, the recording ends and what there is is saved. How
+many frames a second an iPhone draws, and how warm it gets, is not measured yet (VS8 of
+docs/plans/1.3.0.md).
+
+With Settings › Video › Also Save Unmodified (`VideoSettings.alsoSavesUnmodified`) the movie output
+records the unmodified video at the same time. `LookRecording` joins the two: the recording has started
+when both files have, and when one ends the other is stopped. `RecordedMovie.hasLook` and `unmodified`
+say what came of it. The file with the LUT is saved first. If it can't be made or saved, the unmodified
+one is saved in its place (`RecordingStyle.failed`); `SavedRecording.unmodified` says what became of
+the second file. A time-lapse with a LUT has each due frame drawn before `TimeLapseWriter` writes it.
+
+Which outputs the session needs depends on the files, so `VideoRequest.lookUse` is part of what the
+camera runs, and choosing a first LUT, or none, restarts it in Video; going from one LUT to another
+doesn't.
 
 **Signing a recording.** A signed copy is written, not the checked file changed, so a signature that
 fails leaves that file as it was; it is then saved unsigned, and the camera says why

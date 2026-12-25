@@ -286,8 +286,6 @@ struct VideoControlsTests {
         #expect(size(.saving).width > 0 && size(.stopping).width > 0)
         #expect(size(.saving, .signing(0.4)).width > 0)
         #expect(size(.saving, .signing(0.4)) != size(.saving))
-        #expect(VideoText.styling == "Applying LUT…")
-        #expect(size(.saving, .styling(0.4)).width > 0 && size(.saving, .styling(0.4)) != size(.saving))
         #expect(size(.idle) == .zero)
         #expect(try size(Self.saved(.person)) == .zero)
     }
@@ -326,15 +324,13 @@ struct VideoControlsTests {
     @Test func aMissingLUTIsAlwaysSaid() throws {
         #expect(try Self.notice(.applied(name: "Warm")) == nil)
         #expect(try Self.notice(.applied(name: "Warm"), .saved(.off)) == nil)
-        for style in [RecordingStyle.failed, .noRoom] {
-            let reason = try #require(VideoText.notStyled(style))
-            let alone = try #require(try Self.notice(style))
-            #expect(alone.title == "Video Saved Without the LUT" && alone.sentence == reason && alone.severity == .warning)
-            let unsigned = try #require(try Self.notice(style, signature: .failed))
-            #expect(unsigned.title == "Video Saved, Not Signed" && unsigned.sentence.hasSuffix(reason))
-            let stopped = try #require(try Self.notice(style, end: .tooHot))
-            #expect(stopped.title == "Recording Stopped" && stopped.sentence.hasSuffix(reason))
-        }
+        let reason = try #require(VideoText.notStyled(.failed))
+        let alone = try #require(try Self.notice(.failed))
+        #expect(alone.title == "Video Saved Without the LUT" && alone.sentence == reason && alone.severity == .warning)
+        let unsigned = try #require(try Self.notice(.failed, signature: .failed))
+        #expect(unsigned.title == "Video Saved, Not Signed" && unsigned.sentence.hasSuffix(reason))
+        let stopped = try #require(try Self.notice(.failed, end: .tooHot))
+        #expect(stopped.title == "Recording Stopped" && stopped.sentence.hasSuffix(reason))
     }
 
     /// The unmodified video that is missing, or alone unsigned, is said too.

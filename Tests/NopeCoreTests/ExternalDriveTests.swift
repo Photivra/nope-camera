@@ -250,6 +250,58 @@ struct ExternalDriveTests {
         #expect(storage.openFileCount == 0)
     }
 
+    /// A recorder with a style in use that keeps the unmodified video too.
+    static func styledCamera(
+        _ storage: any ExternalStorage, backend: ScriptedVideoBackend
+    ) async throws -> (CameraModel, Task<Void, Never>) {
+        let style = try PhotoSaverStyleTests.style()
+        let model = VideoModelTests.model(backend)
+        model.video.storage = storage
+        model.video.pictureStyleOptions = PhotoSaverStyleTests.options
+        model.pictureStyles = PictureStyleLibrary(styles: [style], capacity: 1)
+        model.saveSettings.chosenPictureStyle = style.id
+        var settings = Self.settings()
+        settings.format = .standard
+        settings.alsoSavesUnmodified = true
+        await model.send(.video(.setSettings(settings)))
+        await model.send(.start)
+        await model.send(.video(.setMode(.video)))
+        return (model, Task { await model.observeEvents() })
+    }
+
+    /// The camera gets a file on the drive for each video, and one it doesn't report is deleted.
+    @Test func bothVideosGoToTheDrive() async throws {
+        let storage = SimulatedExternalStorage(drives: [Self.drive])
+        defer { try? FileManager.default.removeItem(at: storage.root) }
+        let backend = ScriptedVideoBackend(recordable: Self.recordable)
+        let (model, events) = try await Self.styledCamera(storage, backend: backend)
+        defer { events.cancel() }
+        await model.send(.video(.startRecording))
+        let file = try #require(await backend.recordingFiles.first ?? nil)
+        let look = try #require(await backend.recordingLooks.first ?? nil)
+        let second = try #require(look.unmodifiedFile)
+        #expect(file != second && [file, second].allSatisfy { $0.path.hasPrefix(storage.root.path) })
+        #expect(storage.openFileCount == 2)
+        for url in [file, second] { try Data([1]).write(to: url) }
+        backend.emit(.recordingFinished(VideoModelTests.movie(url: file)))
+        await waitUntil { !FileManager.default.fileExists(atPath: second.path) }
+        #expect(FileManager.default.fileExists(atPath: file.path), "it is the saver's now")
+        #expect(storage.openFileCount == 1)
+    }
+
+    /// Without a second file there is no recording, and the first file goes.
+    @Test func aDriveThatGivesOneFileRecordsNothing() async throws {
+        let storage = OneFileStorage(Self.drive)
+        defer { try? FileManager.default.removeItem(at: storage.base.root) }
+        let backend = ScriptedVideoBackend(recordable: Self.recordable)
+        let (model, events) = try await Self.styledCamera(storage, backend: backend)
+        defer { events.cancel() }
+        await model.send(.video(.startRecording))
+        #expect(model.video.state == .failed(.startFailed, nil))
+        #expect(await backend.recordingStarts == 0)
+        await waitUntil { storage.base.openFileCount == 0 }
+    }
+
     @Test func followingDrivesNeedsStorage() async {
         await VideoModelTests.model(ScriptedVideoBackend()).observeDrives()
     }

@@ -63,7 +63,8 @@ for any user-facing claim comes from
   allowlist (`MovieAllowlist`; see "Videos" under "Metadata plan"). If it holds anything else, or
   needs its timecode, the system's movie writer copies the same picture and sound into a new file
   without it, and the copy is read back in the same way. With a LUT in use, an HEVC recording is
-  copied through the LUT, in the same folder and under the same check. If neither passes, nothing is saved and
+  written through the LUT by the app itself, into the same folder and under the same check; with Also Save
+  Unmodified on, a second file without it is recorded beside it, and both are checked. If neither passes, nothing is saved and
   the camera says so. With Sign Each File on, a signed copy is then written to the same folder and
   read back; it may add the Content Credentials box and nothing else, or the unsigned video is saved
   and the camera says so (see "Content Credentials"). The file to save is moved into Photos with
@@ -447,7 +448,7 @@ taken with a LUT hold the LUT as settings ("What a RAW file holds with a LUT" be
   says so in its description, and with LUT Name on its `c2pa.created` action carries the
   name in the same `name` parameter ("Content Credentials (signing)" below).
 - **What a video with a LUT carries.** Nothing more in its metadata: the video allowlist has no item
-  for a LUT, and the copy is read back like any other. With Sign Each File on, its Content Credentials
+  for a LUT, and the file is read back like any other. With Sign Each File on, its Content Credentials
   hold the same `c2pa.color_adjustments` action as a photo's copy, with the LUT's name only with LUT
   Name on. The unmodified video of Settings › Video › Also Save Unmodified holds no such action.
 - **What a RAW file holds with a LUT.** With Settings › LUTs › LUT in RAW

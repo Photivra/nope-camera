@@ -1,0 +1,197 @@
+import AVFoundation
+@_spi(NopeInternals) import NopeCore
+import Synchronization
+import Testing
+
+@testable import NopeCapture
+
+/// A video recorded through a look, written from frames and sound made here. Functional tests, as for
+/// the time-lapse: only the system's writer and reader show which frames and which sound a file holds
+/// and when they play.
+struct LookMovieWriterTests {
+    typealias Movies = SystemMovieRewriterTests
+
+    static let videoSettings = MovieFrameDrawer.videoSettings(TimeLapseWriterTests.settings, bitsPerSecond: nil)
+    static let soundSettings: [String: Any] = [
+        AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 48_000, AVNumberOfChannelsKey: 1,
+    ]
+
+    /// A writer into a new file, whose look makes every frame the brightest gray.
+    static func writer(
+        _ url: URL, settings: [String: Any] = videoSettings, hasSound: Bool = false, soundSettings: [String: Any] = soundSettings,
+        rate: Int = 30, rotation: Double = 0, metadata: [MovieMetadataItem] = [], render: @escaping MovieFrameRenderer = Movies.whiten,
+        freeBytes: @escaping () -> Int64? = { nil }
+    ) -> LookMovieWriter? {
+        LookMovieWriter(
+            url, render: render, settings: settings, soundSettings: hasSound ? soundSettings : nil, frameRate: rate, rotation: rotation,
+            metadata: metadata, freeBytes: freeBytes)
+    }
+
+    static func finish(_ writer: LookMovieWriter, end: RecordingEnd? = nil) async -> Result<RecordedMovie, RecordingError> {
+        await withCheckedContinuation { continuation in writer.finish(end: end) { continuation.resume(returning: $0) } }
+    }
+
+    /// Appends a frame, again while the encoder isn't ready for it.
+    static func append(_ seconds: Double, to writer: LookMovieWriter) async throws -> FrameStep {
+        let frame = try TimeLapseWriterTests.frame(at: seconds)
+        for _ in 0..<1000 {
+            let step = writer.append(frame)
+            if step != .skipped { return step }
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        return .skipped
+    }
+
+    /// Records this many frames at 30 a second, with two seconds of sound that starts half a second
+    /// before the first.
+    static func record(_ count: Int, from start: Double, hasSound: Bool = false, to writer: LookMovieWriter) async throws {
+        for index in 0..<count {
+            #expect(try await append(start + Double(index) / 30, to: writer) == .written)
+            if hasSound, index == 0 {
+                for part in [-0.5, 0.5] { writer.append(sound: try Movies.sound(at: start + part)) }
+            }
+        }
+    }
+
+    /// Every frame is drawn and plays at its own time, upright, in 10 bits, with the file's details.
+    @Test func everyFrameIsDrawnAtItsTime() async throws {
+        let url = Movies.newFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let author = MovieMetadataItem(key: "com.apple.quicktime.author", text: "Ann")
+        let writer = try #require(Self.writer(url, rotation: 90, metadata: [author]))
+        // The camera's clock doesn't start at zero.
+        try await Self.record(30, from: 100, to: writer)
+        let movie = try await Self.finish(writer).get()
+        #expect(movie.url == url && abs(movie.duration - 1) < 0.001 && movie.byteCount > 0 && movie.systemEnd == nil)
+        let frames = try await Movies.frames(url)
+        #expect(frames.count == 30 && frames.allSatisfy { abs($0.luma - 940) <= 8 }, "\(frames.map(\.luma))")
+        #expect(frames.enumerated().allSatisfy { abs($1.time - Double($0) / 30) < 0.001 })
+        #expect(try await Movies.hevcProfile(url) == 2)
+        let asset = AVURLAsset(url: url)
+        let track = try #require(try await asset.loadTracks(withMediaType: .video).first)
+        #expect(try await track.load(.preferredTransform).b == 1)
+        #expect(try await asset.load(.metadata).contains { $0.identifier == .quickTimeMetadataAuthor })
+        let inventory = MovieInventory(reading: try MovieFile(url: url))
+        #expect(inventory.problems.isEmpty && inventory.tracks.map(\.handler) == ["vide"])
+        #expect(!inventory.boxes.contains { $0.contains("moof") || $0.contains("mvex") }, "no movie fragments")
+        Movies.expectListedNames(in: inventory)
+    }
+
+    /// The sound starts and ends with the picture; what was heard before the first frame isn't in it.
+    @Test func theSoundIsInStepWithThePicture() async throws {
+        let url = Movies.newFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let writer = try #require(Self.writer(url, hasSound: true))
+        writer.append(sound: try Movies.sound(at: 98.5))
+        try await Self.record(30, from: 100, hasSound: true, to: writer)
+        writer.append(sound: try Movies.sound(at: 98.5))
+        _ = try await Self.finish(writer).get()
+        let asset = AVURLAsset(url: url)
+        for type in [AVMediaType.video, .audio] {
+            let track = try #require(try await asset.loadTracks(withMediaType: type).first)
+            let range = try await track.load(.timeRange)
+            #expect(abs(range.start.seconds) < 0.05 && abs(range.duration.seconds - 1) < 0.05, "\(type.rawValue) \(range)")
+        }
+        Movies.expectListedNames(in: MovieInventory(reading: try MovieFile(url: url)))
+    }
+
+    /// One frame that can't be drawn is left out, and the others keep their times.
+    @Test func aFrameThatCannotBeDrawnIsLeftOut() async throws {
+        let url = Movies.newFile(), drawn = Mutex(0)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let writer = try #require(
+            Self.writer(url) { frame, target in
+                if drawn.withLock({ $0 += 1; return $0 }) == 2 { throw SystemMovieRewriter.Failure.refused }
+                try Movies.whiten(frame, target)
+            })
+        #expect(try await Self.append(0, to: writer) == .written)
+        #expect(writer.append(try TimeLapseWriterTests.frame(at: 1.0 / 30)) == .skipped)
+        #expect(try await Self.append(2.0 / 30, to: writer) == .written)
+        let movie = try await Self.finish(writer).get()
+        #expect(abs(movie.duration - 0.1) < 0.001)
+        #expect(try await TimeLapseWriterTests.times(url, rate: 30) == [0, 2])
+    }
+
+    /// The app draws nothing any more: after a second the recording ends, with what it has.
+    @Test func aSecondWithoutADrawnFrameEndsTheRecording() async throws {
+        let url = Movies.newFile(), drawn = Mutex(0)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let writer = try #require(
+            Self.writer(url, rate: 3) { _, _ in
+                if drawn.withLock({ $0 += 1; return $0 }) > 1 { throw SystemMovieRewriter.Failure.refused }
+            })
+        #expect(try await Self.append(0, to: writer) == .written)
+        // Until the encoder is ready again nothing is drawn, so nothing fails.
+        var steps: [FrameStep] = []
+        while drawn.withLock({ $0 }) < 4 {
+            let before = drawn.withLock { $0 }
+            let step = writer.append(try TimeLapseWriterTests.frame(at: Double(before)))
+            if drawn.withLock({ $0 }) > before { steps.append(step) } else { try await Task.sleep(for: .milliseconds(1)) }
+        }
+        #expect(steps == [.skipped, .skipped, .full(.cameraStopped)])
+        let movie = try await Self.finish(writer, end: .cameraStopped).get()
+        #expect(movie.systemEnd == .cameraStopped)
+        #expect(try await TimeLapseWriterTests.times(url, rate: 3) == [0])
+    }
+
+    /// The free space is read once a second.
+    @Test func aRecordingEndsBeforeTheStorageIsFull() async throws {
+        let url = Movies.newFile(), storage = TimeLapseWriterTests.Storage()
+        defer { try? FileManager.default.removeItem(at: url) }
+        // At one frame a second, that is before every frame.
+        let writer = try #require(Self.writer(url, rate: 1, freeBytes: { storage.free }))
+        #expect(try await Self.append(0, to: writer) == .written)
+        storage.free -= 1
+        #expect(writer.append(try TimeLapseWriterTests.frame(at: 1)) == .full(.storageFull))
+        #expect(try await Self.finish(writer, end: .storageFull).get().systemEnd == .storageFull)
+        var reads = 0
+        let rarely = try #require(Self.writer(Movies.newFile(), rate: 30, render: { _, _ in }, freeBytes: { reads += 1; return nil }))
+        for index in 0..<31 { _ = rarely.append(try TimeLapseWriterTests.frame(at: Double(index) / 30)) }
+        #expect(reads == 2)
+        if case .success(let movie) = await Self.finish(rarely) { try FileManager.default.removeItem(at: movie.url) }
+    }
+
+    /// Without a frame there is no recording, and a finished writer takes nothing more.
+    @Test func nothingWrittenIsNoRecording() async throws {
+        for (end, error) in [(nil, RecordingError.recordingFailed), (RecordingEnd.storageFull, .storageFull)] {
+            let url = Movies.newFile()
+            defer { try? FileManager.default.removeItem(at: url) }
+            let writer = try #require(Self.writer(url, hasSound: true))
+            writer.append(sound: try Movies.sound())
+            #expect(await Self.finish(writer, end: end) == .failure(error))
+            #expect(writer.append(try TimeLapseWriterTests.frame(at: 0)) == .full(nil))
+        }
+    }
+
+    /// A file that was deleted while it was written is not reported as a recording.
+    @Test func aFileThatIsGoneIsNoRecording() async throws {
+        let url = Movies.newFile()
+        let writer = try #require(Self.writer(url))
+        #expect(try await Self.append(0, to: writer) == .written)
+        try FileManager.default.removeItem(at: url)
+        #expect(await Self.finish(writer) == .failure(.recordingFailed))
+    }
+
+    @Test func whatAVFoundationRefusesIsNoWriter() {
+        #expect(Self.writer(URL(filePath: "/nowhere/a.mov")) == nil)
+        #expect(Self.writer(Movies.newFile(), settings: Self.soundSettings) == nil)
+        #expect(Self.writer(Movies.newFile(), hasSound: true, soundSettings: Self.videoSettings) == nil)
+    }
+
+    /// While the encoder isn't ready a frame is left out, and a later one is taken again.
+    @Test func aFrameTheEncoderIsNotReadyForIsSkipped() async throws {
+        let url = Movies.newFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let settings: [String: Any] = [AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoWidthKey: 3840, AVVideoHeightKey: 2160]
+        let writer = try #require(
+            Self.writer(url, settings: MovieFrameDrawer.videoSettings(settings, bitsPerSecond: nil), render: { _, _ in }))
+        var written = 0, last = FrameStep.written
+        while last == .written, written < 300 {
+            last = writer.append(try TimeLapseWriterTests.frame(at: Double(written) / 30, width: 3840, height: 2160))
+            if last == .written { written += 1 }
+        }
+        #expect(last == .skipped)
+        _ = try await Self.finish(writer).get()
+        #expect(try await TimeLapseWriterTests.times(url, rate: 30).count == written)
+    }
+}

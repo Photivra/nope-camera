@@ -1,8 +1,6 @@
 import AVFoundation
 @_spi(NopeInternals) import NopeCore
-import Synchronization
 import Testing
-import VideoToolbox
 
 @testable import NopeCapture
 
@@ -21,8 +19,9 @@ struct SystemMovieRewriterTests {
         FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).mov")
     }
 
-    /// One second of 48 kHz mono sound whose samples count up, so no two parts are alike.
-    static func sound() throws -> CMSampleBuffer {
+    /// One second of 48 kHz mono sound whose samples count up, so no two parts are alike, from this
+    /// time on, in seconds.
+    static func sound(at seconds: Double = 0) throws -> CMSampleBuffer {
         let format = try CMAudioFormatDescription(
             audioStreamBasicDescription: AudioStreamBasicDescription(
                 mSampleRate: 48_000, mFormatID: kAudioFormatLinearPCM,
@@ -32,19 +31,16 @@ struct SystemMovieRewriterTests {
         let data = try CMBlockBuffer(length: bytes.count)
         try bytes.withUnsafeBytes { try data.replaceDataBytes(with: $0) }
         return try CMSampleBuffer(
-            dataBuffer: data, formatDescription: format, numSamples: 48_000, presentationTimeStamp: .zero, packetDescriptions: [])
+            dataBuffer: data, formatDescription: format, numSamples: 48_000,
+            presentationTimeStamp: CMTime(seconds: seconds, preferredTimescale: 48_000), packetDescriptions: [])
     }
 
-    /// Writes a one-second HEVC movie with these items, and returns its file. The encoder chooses the
-    /// bits a channel, unless 8 are asked for.
-    static func movie(_ items: [MovieMetadataItem], hasSound: Bool = false, isEightBit: Bool = false) async throws -> URL {
+    /// Writes a one-second HEVC movie with these items, and returns its file.
+    static func movie(_ items: [MovieMetadataItem], hasSound: Bool = false) async throws -> URL {
         let url = newFile()
         let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
         writer.metadata = MovieMetadataMapping.items(items)
-        var settings: [String: Any] = [AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoWidthKey: 64, AVVideoHeightKey: 64]
-        if isEightBit {
-            settings[AVVideoCompressionPropertiesKey] = [AVVideoProfileLevelKey: kVTProfileLevel_HEVC_Main_AutoLevel as String]
-        }
+        let settings: [String: Any] = [AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoWidthKey: 64, AVVideoHeightKey: 64]
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input)
         writer.add(input)
@@ -111,7 +107,7 @@ struct SystemMovieRewriterTests {
         for (items, keys) in cases {
             let copy = Self.newFile()
             defer { try? FileManager.default.removeItem(at: copy) }
-            try await Self.rewriter.rewrite(source, to: copy, as: Mapping.rewrite(items)) { _ in }
+            try await Self.rewriter.rewrite(source, to: copy, as: Mapping.rewrite(items))
             let inventory = MovieInventory(reading: try MovieFile(url: copy))
             #expect(inventory.problems.isEmpty)
             #expect(inventory.tracks.map(\.handler) == ["vide"])
@@ -128,7 +124,7 @@ struct SystemMovieRewriterTests {
         let timecode = MovieTimecode(frameNumber: 108_005, frameRate: 30)
         let copy = Self.newFile()
         defer { try? FileManager.default.removeItem(at: copy) }
-        try await Self.rewriter.rewrite(source, to: copy, as: Mapping.rewrite([], timecode: timecode)) { _ in }
+        try await Self.rewriter.rewrite(source, to: copy, as: Mapping.rewrite([], timecode: timecode))
         let inventory = MovieInventory(reading: try MovieFile(url: copy))
         #expect(inventory.problems.isEmpty)
         #expect(inventory.tracks.map(\.handler).sorted() == ["tmcd", "vide"])
@@ -138,28 +134,16 @@ struct SystemMovieRewriterTests {
         Self.expectListedNames(in: inventory)
     }
 
-    // MARK: - A look
-
-    /// The look handed to the tests' renderers, which don't read it.
-    static let look = CopyLook(toneCurve: nil, colorTable: nil, colorTableSpace: .sRGB)
-
-    /// The rewrite of a movie with a look.
-    static func styled(selection: MovieFrameSelection? = nil, timecode: MovieTimecode? = nil) -> MovieRewrite {
-        MovieRewrite(keptKeys: [], items: [], timecode: timecode, selection: selection, look: look)
-    }
-
-    /// A rewriter whose look makes every frame the brightest gray.
-    static let whitening = SystemMovieRewriter(brand: brand) { _ in
-        { frame, target in
-            #expect(CVPixelBufferGetWidth(frame) == CVPixelBufferGetWidth(target))
-            CVPixelBufferLockBaseAddress(target, [])
-            defer { CVPixelBufferUnlockBaseAddress(target, []) }
-            for (plane, value) in [(0, UInt16(940)), (1, 512)] {
-                let base = try #require(CVPixelBufferGetBaseAddressOfPlane(target, plane))
-                let count = CVPixelBufferGetBytesPerRowOfPlane(target, plane) * CVPixelBufferGetHeightOfPlane(target, plane) / 2
-                // Ten bits, in the high bits of each value (kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange).
-                for index in 0..<count { base.storeBytes(of: value << 6, toByteOffset: index * 2, as: UInt16.self) }
-            }
+    /// Makes a drawn frame the brightest gray, whatever the camera's was.
+    static let whiten: MovieFrameRenderer = { frame, target in
+        #expect(CVPixelBufferGetWidth(frame) == CVPixelBufferGetWidth(target))
+        CVPixelBufferLockBaseAddress(target, [])
+        defer { CVPixelBufferUnlockBaseAddress(target, []) }
+        for (plane, value) in [(0, UInt16(940)), (1, 512)] {
+            let base = try #require(CVPixelBufferGetBaseAddressOfPlane(target, plane))
+            let count = CVPixelBufferGetBytesPerRowOfPlane(target, plane) * CVPixelBufferGetHeightOfPlane(target, plane) / 2
+            // Ten bits, in the high bits of each value (kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange).
+            for index in 0..<count { base.storeBytes(of: value << 6, toByteOffset: index * 2, as: UInt16.self) }
         }
     }
 
@@ -168,7 +152,9 @@ struct SystemMovieRewriterTests {
         let asset = AVURLAsset(url: url)
         let track = try #require(try await asset.loadTracks(withMediaType: .video).first)
         let reader = try AVAssetReader(asset: asset)
-        let output = AVAssetReaderTrackOutput(track: track, outputSettings: MovieFrameStyler.decodedSettings)
+        let output = AVAssetReaderTrackOutput(
+            track: track,
+            outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange])
         reader.add(output)
         reader.startReading()
         var result: [(luma: Int, time: Double)] = []
@@ -180,28 +166,6 @@ struct SystemMovieRewriterTests {
             result.append((Int(base.load(as: UInt16.self) >> 6), sample.presentationTimeStamp.seconds))
         }
         return result
-    }
-
-    /// Every frame is drawn, at its own time, and the file passes the read-back with its timecode.
-    @Test func aLookChangesEveryFrame() async throws {
-        let source = try await Self.movie([MovieMetadataItem(key: "com.apple.quicktime.model", text: "iPhone")])
-        let copy = Self.newFile()
-        defer { for file in [source, copy] { try? FileManager.default.removeItem(at: file) } }
-        let parts = Mutex<[Double]>([])
-        try await Self.whitening.rewrite(
-            source, to: copy, as: Self.styled(timecode: MovieTimecode(frameNumber: 5, frameRate: 30))
-        ) { part in parts.withLock { $0.append(part) } }
-        let (before, after) = (try await Self.frames(source), try await Self.frames(copy))
-        #expect(before.map(\.time) == after.map(\.time) && after.count == 30)
-        #expect(after.allSatisfy { abs($0.luma - 940) <= 8 }, "\(after.map(\.luma))")
-        #expect(before.allSatisfy { $0.luma < 500 })
-        let inventory = MovieInventory(reading: try MovieFile(url: copy))
-        #expect(inventory.problems.isEmpty && inventory.items.isEmpty)
-        #expect(inventory.tracks.map(\.handler).sorted() == ["tmcd", "vide"])
-        Self.expectListedNames(in: inventory)
-        let reported = parts.withLock { $0 }
-        #expect(reported == reported.sorted() && Set(reported).count == reported.count)
-        #expect(reported.allSatisfy { (0...1).contains($0) } && (reported.last ?? 0) > 0.9)
     }
 
     /// The HEVC profile of a movie's picture, from its decoder's setup (`hvcC`, ISO/IEC 14496-15): 1 is
@@ -217,69 +181,15 @@ struct SystemMovieRewriterTests {
         return Int(setup[setup.startIndex + 1] & 0x1F)
     }
 
-    /// Standard video may have 8 bits a channel; its copy with a look has 10, and passes the same
-    /// check as any copy.
-    @Test func anEightBitRecordingsLookIsWrittenInTenBits() async throws {
-        let source = try await Self.movie(
-            [MovieMetadataItem(key: "com.apple.quicktime.model", text: "iPhone")], isEightBit: true)
-        let copy = Self.newFile()
-        defer { for file in [source, copy] { try? FileManager.default.removeItem(at: file) } }
-        #expect(try await Self.hevcProfile(source) == 1)
-        try await Self.whitening.rewrite(source, to: copy, as: Self.styled()) { _ in }
-        #expect(try await Self.hevcProfile(copy) == 2)
-        var list = MovieAllowlist.playable(.hevc)
-        // The writer puts the time into the headers, as with Date and Time Taken on. What a video holds
-        // with it off is device check VS1's question (docs/plans/notes-1.3/VM-VN.md).
-        list.allowsHeaderDates = true
-        let violations = list.violations(in: MovieInventory(reading: try MovieFile(url: copy)))
-        #expect(violations.isEmpty, "\(violations)")
-    }
-
-    /// The sound of a copy, with a look or without, is the recording's, byte for byte.
+    /// The sound of a copy is the recording's, byte for byte.
     @Test func aCopyLeavesTheSoundAlone() async throws {
-        let source = try await Self.movie([], hasSound: true)
-        defer { try? FileManager.default.removeItem(at: source) }
+        let source = try await Self.movie([], hasSound: true), copy = Self.newFile()
+        defer { for file in [source, copy] { try? FileManager.default.removeItem(at: file) } }
         let sound = try await Self.samples(source, .audio).reduce(Data(), +)
         #expect(sound.count == 96_000)
-        for (rewriter, rewrite) in [(Self.whitening, Self.styled()), (Self.rewriter, Mapping.rewrite([]))] {
-            let copy = Self.newFile()
-            defer { try? FileManager.default.removeItem(at: copy) }
-            try await rewriter.rewrite(source, to: copy, as: rewrite) { _ in }
-            #expect(try await Self.samples(copy, .audio).reduce(Data(), +) == sound)
-            #expect(MovieInventory(reading: try MovieFile(url: copy)).tracks.map(\.handler).sorted() == ["soun", "vide"])
-        }
-    }
-
-    /// The frames a selection leaves out aren't drawn.
-    @Test func aLookIsDrawnOnTheChosenFramesOnly() async throws {
-        let source = try await Self.movie([]), copy = Self.newFile()
-        defer { for file in [source, copy] { try? FileManager.default.removeItem(at: file) } }
-        let drawn = Mutex(0)
-        let rewriter = SystemMovieRewriter(brand: Self.brand) { _ in { _, _ in drawn.withLock { $0 += 1 } } }
-        try await rewriter.rewrite(
-            source, to: copy, as: Self.styled(selection: MovieFrameSelection(frames: [0, 10, 20], playbackRate: 25))) { _ in }
-        #expect(drawn.withLock { $0 } == 3)
-        #expect(try await Self.frames(copy).map(\.time) == [0, 0.04, 0.08])
-    }
-
-    /// One frame that can't be drawn, or an app that draws none: no copy.
-    @Test func aLookThatCannotBeDrawnIsNoCopy() async throws {
-        let source = try await Self.movie([])
-        defer { try? FileManager.default.removeItem(at: source) }
-        let drawn = Mutex(0)
-        let failing = SystemMovieRewriter(brand: Self.brand) { _ in
-            { _, _ in
-                if drawn.withLock({ $0 += 1; return $0 }) == 3 { throw RecordingError.saveFailed }
-            }
-        }
-        for rewriter in [failing, Self.rewriter] {
-            let copy = Self.newFile()
-            defer { try? FileManager.default.removeItem(at: copy) }
-            await #expect(throws: RecordingError.saveFailed) {
-                try await rewriter.rewrite(source, to: copy, as: Self.styled()) { _ in }
-            }
-        }
-        #expect(drawn.withLock { $0 } == 3, "none after the one that failed")
+        try await Self.rewriter.rewrite(source, to: copy, as: Mapping.rewrite([]))
+        #expect(try await Self.samples(copy, .audio).reduce(Data(), +) == sound)
+        #expect(MovieInventory(reading: try MovieFile(url: copy)).tracks.map(\.handler).sorted() == ["soun", "vide"])
     }
 
     @Test func aFileThatIsNoMovieIsNotCopied() async throws {
@@ -287,7 +197,7 @@ struct SystemMovieRewriterTests {
         try Data("not a movie".utf8).write(to: url)
         defer { try? FileManager.default.removeItem(at: url) }
         await #expect(throws: RecordingError.saveFailed) {
-            try await Self.rewriter.rewrite(url, to: copy, as: Mapping.rewrite([])) { _ in }
+            try await Self.rewriter.rewrite(url, to: copy, as: Mapping.rewrite([]))
         }
     }
 

@@ -1,7 +1,7 @@
 ---
 id: luts-photos-video
 title: LUTs for photos and video
-summary: Which photos and videos get a LUT, when a video gets it, and which only preview one.
+summary: Which photos and videos get a LUT, how a video gets it, and which only preview one.
 kind: reference
 keywords: LUT, video, photo, Log, HEVC, ProRes, preview, slow motion, time-lapse, Lock Screen, unmodified, picture style
 index: Video, LUTs for > #video; Photos, LUTs for > #photos; Also Save Unmodified, video > #video = settings.video.alsoSaveUnmodified; Two lists of LUTs > #lists
@@ -27,12 +27,14 @@ tests: PictureStyleVideoNoteTests, ViewfinderLookTests, PhotoSaverStyleTests
 - **Apple Log and ProRes RAW:** never get a LUT. [Viewfinder Look](topic:viewfinder-look) can show Log
   video through one on the camera, as a preview.
 
-{ui:Video in the format HEVC · Processed gets the LUT after the recording ends, which processes the video again. If the app can't add the LUT, the video is saved without it.}
-The app shows the progress, and says so if the LUT couldn't be added, for example because storage is
-full or you left the app. Swipe to change the LUT before you record. The camera shows it as you record. The sound isn't changed.
+{ui:Video in the format HEVC · Processed is recorded through the LUT, which can't be removed from it afterward. To keep the video without the LUT too, turn on Also Save Unmodified in Settings › Video.}
 
-One video is saved, with the LUT. To save the unmodified one too, as a second file, turn on
-[Also Save Unmodified](settings:settings.video.alsoSaveUnmodified) in Settings › Video. Photos have their own switch.
+Swipe to choose the LUT before you record. The camera shows it as you record, and it can't change until
+you stop. The sound isn't changed.
+
+With [Also Save Unmodified](settings:settings.video.alsoSaveUnmodified) on, both videos are recorded at
+the same time, as two files, so they need twice the storage. If only the one with the LUT fails, the
+other is saved and the camera says so. Photos have their own switch.
 
 {ui:Tone Curve with LUTs} is for photos only.
 

@@ -7225,10 +7225,6 @@
         }
       }
     },
-    "Applying LUT…" : {
-      "comment" : "Shown on the camera with a progress bar after a recording stopped, while the LUT, the person's own color look, is applied to every frame of the video, before it is signed and saved (issue #362). LUT is a term; don't translate it.",
-      "extractionState" : "manual"
-    },
     "Search keywords: Video Also Save Unmodified" : {
       "comment" : "Settings search keywords for Also Save Unmodified on the Video page, separated by commas. Not shown on screen (issue #362). LUT is a name.",
       "extractionState" : "manual",

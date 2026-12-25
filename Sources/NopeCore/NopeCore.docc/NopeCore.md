@@ -101,6 +101,9 @@ Related documentation in the repository:
 - ``RecordingSigningError``
 - ``RecordingSaveStep``
 - ``RecordingStyle``
+- ``RecordingLook``
+- ``RecordingLookUse``
+- ``UnmodifiedMovie``
 - ``UnmodifiedRecording``
 - ``MetadataReading``
 - ``MetadataReadBack``

@@ -51,6 +51,7 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
     private(set) var recordingFiles: [URL?] = []
     private(set) var recordingsReadableWhileLocked: [Bool] = []
     private(set) var recordingMetadata: [MovieMetadataItem] = []
+    private(set) var recordingLooks: [RecordingLook?] = []
 
     let capabilities: DeviceCapabilities
 
@@ -87,8 +88,11 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
         return answer
     }
     func startVideoSession(_ request: VideoRequest) async throws(CaptureError) { videoStarts.append(request) }
-    func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool) async throws(RecordingError) {
+    func startRecording(
+        metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool, look: RecordingLook?
+    ) async throws(RecordingError) {
         recordingStarts += 1
+        recordingLooks.append(look)
         recordingMetadata = metadata
         recordingFiles.append(file)
         recordingsReadableWhileLocked.append(readableWhileLocked)

@@ -204,7 +204,8 @@ public struct RecordingSaver: RecordingSaving {
     private static func style(of movie: RecordedMovie, settings: SaveSettings, format: VideoFormat) -> RecordingStyle {
         // Log and RAW video never take a style (decision V9), whatever the settings hold.
         guard let style = settings.pictureStyle, format.takesPictureStyles else { return .off }
-        return movie.hasLook ? .applied(name: style.name) : .failed
+        // A table that can't be read changed nothing, so the video isn't said to have the style.
+        return movie.hasLook && style.table != nil ? .applied(name: style.name) : .failed
     }
 
     /// Describes a saved recording.

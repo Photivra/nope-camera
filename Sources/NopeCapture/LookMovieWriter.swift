@@ -93,10 +93,11 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     /// - Returns: `nil` when AVFoundation refuses the settings. That is asked first, because an input
     ///   for settings it refuses is an exception.
     private static func input(_ type: AVMediaType, settings: [String: Any], for writer: AVAssetWriter) -> AVAssetWriterInput? {
-        guard writer.canApply(outputSettings: settings, forMediaType: type) else { return nil }
-        let input = AVAssetWriterInput(mediaType: type, outputSettings: settings)
+        guard writer.canApply(outputSettings: settings, forMediaType: type),
+            case let input = AVAssetWriterInput(mediaType: type, outputSettings: settings), writer.canAdd(input)
+        else { return nil }
         input.expectsMediaDataInRealTime = true
-        return writer.canAdd(input) ? input : nil
+        return input
     }
 
     /// Draws a frame of the camera and writes it.
@@ -125,7 +126,8 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
             writer.startSession(atSourceTime: time)
             start = time
         }
-        guard picture.append(drawn) else { return .full(nil) }
+        // A refusal is the writer's failure, which the next frame and the end find.
+        picture.append(drawn)
         end = time + CMTime(value: 1, timescale: CMTimeScale(frameRate))
         return .written
     }

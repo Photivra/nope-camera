@@ -205,6 +205,9 @@ public final class CameraModel {
     /// The wait that applies video changes once the camera is free, or `nil`.
     @ObservationIgnored var videoChangeWait: Task<Void, Never>?
 
+    /// The restart for a picture style that changes which files a recording makes, or `nil`.
+    @ObservationIgnored var videoLookChange: Task<Void, Never>?
+
     /// The astro helper (issue #60). Its intents arrive as ``CameraIntent/astro(_:)``.
     public let astro = AstroModel()
 
@@ -987,6 +990,7 @@ public final class CameraModel {
             // Starting the camera returns its controls to automatic; apply the manual ones again.
             await manual.sessionDidStart()
             await light.sessionDidStart()
+            followVideoLook()
         } catch {
             sessionStatus = .failed(error)
             // The camera didn't start, so a light waiting for it is turned off rather than left

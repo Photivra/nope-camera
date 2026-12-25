@@ -75,20 +75,24 @@ struct MovieHeaderTimesTests {
         #expect(after.map(\.luma) == frames.map(\.luma) && after.map(\.time) == frames.map(\.time))
     }
 
-    /// A copy with a LUT has every frame, the sound and the timecode, and no time.
-    @Test func aCopyWithALookHasNoTimes() async throws {
-        let source = try await Movies.movie([], hasSound: true)
-        defer { try? FileManager.default.removeItem(at: source) }
-        let sound = try await Movies.samples(source, .audio).reduce(Data(), +)
-        let prepared = try await MoviePreparer(rewriter: Movies.whitening).styled(
-            source, look: Movies.look, plan: Self.plan(timecode: MovieTimecode(frameNumber: 5, frameRate: 30)), selection: nil,
-            files: Self.files, progress: { _ in })
-        defer { try? FileManager.default.removeItem(at: prepared.url) }
-        try await Self.expectBlankAndPlayable(prepared, tracks: ["soun", "tmcd", "vide"])
-        #expect(try Self.inventory(prepared.url).tracks.compactMap(\.timecode).map(\.firstFrame) == [5])
-        let frames = try await Movies.frames(prepared.url)
+    /// A video recorded through a LUT, written by the app's own writer: it passes the read-back as it is,
+    /// with its sound, and keeps every frame.
+    @Test func aVideoWithALookHasNoTimes() async throws {
+        let url = Movies.newFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let writer = try #require(LookMovieWriterTests.writer(url, hasSound: true))
+        try await LookMovieWriterTests.record(30, from: 100, hasSound: true, to: writer)
+        _ = try await LookMovieWriterTests.finish(writer).get()
+        let before = try Self.inventory(url)
+        #expect(!before.datedHeaders.isEmpty)
+        var list = Self.plan().allowlist()
+        list.allowsHeaderDates = true
+        #expect(list.violations(in: before).isEmpty, "\(list.violations(in: before))")
+        let prepared = try await MoviePreparer(rewriter: nil).prepare(url, plan: Self.plan(), files: Self.files)
+        #expect(prepared.url == url)
+        try await Self.expectBlankAndPlayable(prepared, tracks: ["soun", "vide"])
+        let frames = try await Movies.frames(url)
         #expect(frames.count == 30 && frames.allSatisfy { abs($0.luma - 940) <= 8 })
-        #expect(try await Movies.samples(prepared.url, .audio).reduce(Data(), +) == sound)
     }
 
     /// A time-lapse, written by the app's own writer while it records.

@@ -329,6 +329,7 @@ struct VideoModelTests {
         let saver = FakeRecordingSaver(), backend = ScriptedVideoBackend()
         let (model, events) = await Self.recordingModel(backend, saver: saver)
         defer { events.cancel() }
+        model.video.pictureStyleOptions = PhotoSaverStyleTests.options
         let style = try PhotoSaverStyleTests.style()
         model.pictureStyles = PictureStyleLibrary(styles: [style], capacity: 1)
         model.saveSettings.chosenPictureStyle = style.id
@@ -344,11 +345,100 @@ struct VideoModelTests {
         backend.emit(.recordingFinished(Self.movie()))
         await waitUntil { if case .saved = model.video.state { true } else { false } }
         #expect(await saver.saved.map(\.settings.pictureStyle?.id) == [style.id])
-        #expect(await saver.saved.map(\.settings.alsoSaveUnmodified) == [true])
+        let look = try #require(await backend.recordingLooks.first ?? nil)
+        #expect(look.look == CopyRendering.styled(with: style, toneCurve: false, options: PhotoSaverStyleTests.options).look)
+        #expect(look.keepsUnmodified && look.unmodifiedFile == nil)
+        #expect(await backend.videoStarts.last?.lookUse == .besideUnmodified)
         #expect(model.appliedPictureStyle == nil)
+        // The style was turned off while the recording ran: the camera follows once it may.
+        await waitUntil { model.runningVideoRequest?.lookUse == .off }
         await model.send(.video(.setMode(.photo)))
         model.saveSettings.chosenPictureStyle = style.id
         #expect(model.appliedPictureStyle?.id == model.saveSettings.pictureStyle?.id)
+    }
+
+    /// A model in Video with standard video, which takes styles, and two of them to choose from.
+    static func styledModel(_ backend: ScriptedVideoBackend) async throws -> (CameraModel, [PictureStyle]) {
+        let styles = try [1, 2].map {
+            PictureStyle(
+                id: PictureStyleLibraryTests.id($0), name: "S\($0)", isEnabled: true,
+                table: try #require(try PhotoSaverStyleTests.style().table))
+        }
+        let model = Self.model(backend)
+        model.video.pictureStyleOptions = PhotoSaverStyleTests.options
+        model.pictureStyles = PictureStyleLibrary(styles: styles, capacity: 2)
+        var settings = VideoSettings()
+        settings.format = .standard
+        await model.send(.video(.setSettings(settings)))
+        await model.send(.start)
+        await model.send(.video(.setMode(.video)))
+        return (model, styles)
+    }
+
+    /// The camera is made ready for a style's file when the first is chosen, and not again for another.
+    @Test func onlyTheFirstStyleRestartsTheCamera() async throws {
+        let backend = ScriptedVideoBackend()
+        let (model, styles) = try await Self.styledModel(backend)
+        #expect(await backend.videoStarts.map(\.lookUse) == [.off])
+        model.saveSettings.chosenPictureStyle = styles[0].id
+        await waitUntil { model.runningVideoRequest?.lookUse == .alone && model.canStartRecording }
+        model.saveSettings.chosenPictureStyle = styles[1].id
+        #expect(model.appliedPictureStyle?.id == styles[1].id)
+        await model.send(.video(.startRecording))
+        #expect(await backend.videoStarts.map(\.lookUse) == [.off, .alone])
+        #expect(await backend.recordingLooks.map { $0?.keepsUnmodified } == [false])
+    }
+
+    /// The record button pressed right after a style was chosen or turned off records what is shown.
+    @Test func aStyleChosenAMomentAgoIsRecorded() async throws {
+        let backend = ScriptedVideoBackend()
+        let (model, styles) = try await Self.styledModel(backend)
+        model.saveSettings.chosenPictureStyle = styles[0].id
+        await model.send(.video(.startRecording))
+        #expect(model.video.state.isActive)
+        #expect(await backend.recordingLooks.map { $0 != nil } == [true])
+        #expect(await backend.videoStarts.map(\.lookUse) == [.off, .alone], "restarted once")
+    }
+
+    /// An app that says nothing about styles in video records none, and a time-lapse needs no other
+    /// outputs for one.
+    @Test func whatHasNoLookOfItsOwn() async throws {
+        let backend = ScriptedVideoBackend()
+        let (model, styles) = try await Self.styledModel(backend)
+        model.video.pictureStyleOptions = nil
+        model.saveSettings.chosenPictureStyle = styles[0].id
+        #expect(model.appliedPictureStyle == nil)
+        model.video.pictureStyleOptions = PhotoSaverStyleTests.options
+        var settings = model.video.settings
+        settings.isTimeLapse = true
+        await model.send(.video(.setSettings(settings)))
+        #expect(model.appliedPictureStyle?.id == styles[0].id)
+        #expect(await backend.videoStarts.last?.lookUse == .off)
+        await model.send(.video(.startRecording))
+        #expect(await backend.recordingLooks.map { $0 != nil } == [true])
+    }
+
+    /// The simulated camera makes the files a look asks for, each where it was told to.
+    @Test func theSimulatedCameraMakesBothFiles() async throws {
+        let backend = SimulatedCaptureBackend(
+            permission: .authorized, capabilities: CameraModelTests.oneLens, recordable: VideoFixture.capabilities,
+            capturePreference: .bayerRAWWhereAvailable)
+        let look = CopyLook.none
+        let place = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).mov")
+        var events = backend.events.makeAsyncIterator()
+        for (keeps, file) in [(false, URL?.none), (true, nil), (true, place)] {
+            try await backend.startRecording(
+                metadata: [], to: nil, readableWhileLocked: false,
+                look: RecordingLook(look: look, keepsUnmodified: keeps, unmodifiedFile: file))
+            await backend.stopRecording()
+            guard case .recordingFinished(let movie) = await events.next() else { Issue.record("no recording"); return }
+            #expect(movie.hasLook && movie.files.count == (keeps ? 2 : 1))
+            if let file { #expect(movie.unmodified == .recorded(file, selection: nil)) }
+            for url in movie.files {
+                #expect(try Data(contentsOf: url) == SimulatedCaptureBackend.placeholderMovieData)
+                try FileManager.default.removeItem(at: url)
+            }
+        }
     }
 
     @Test func theTimecodeIsOfTheConfirmedStart() async throws {

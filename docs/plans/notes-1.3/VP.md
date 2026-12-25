@@ -1,14 +1,16 @@
 # Group VP: LUTs in HEVC recordings (issue #362, decisions V9 to V11)
 
-Built on 2026-12-24, after the recording ends rather than while it runs. docs/ARCHITECTURE.md, "A LUT in
-a recording", says how.
+First built on 2026-12-24 as a second pass after the recording ended. The maintainer's decision of
+2026-12-25: the LUT goes into the video while it records. docs/ARCHITECTURE.md, "A LUT in a recording",
+says how.
 
-## Why after the recording
+## What that changes
 
-Nothing on the capture path changes, so a frame can't be dropped by the LUT, and the unmodified file
-exists first: a recording is never lost for its LUT. The cost is time after the recording and room
-for a second file. Device check VS8 measures both, with heat, before release. If it shows that
-drawing while recording is fine, `MovieLookRenderer` can be used there too.
+- The picture is encoded once instead of twice, and nothing is waited for after the recording.
+- The iPhone draws every frame while it records. If it can't keep up, frames are missing from the video.
+- With Also Save Unmodified off there is no unmodified video to fall back to: if the LUT can't be drawn,
+  the recording doesn't start, or ends with what there is.
+- With it on, two videos are encoded at the same time.
 
 ## Decisions
 
@@ -16,12 +18,12 @@ drawing while recording is fine, `MovieLookRenderer` can be used there too.
 - The LUT and the switch are taken when the recording starts. The LUT can't be changed until it ends.
 - Tone Curve with LUTs is for RAW development only. A standard video already has the camera's curve.
 - The file with the LUT is saved first, and Last Photo shows it.
+- One file ending ends the recording: nobody goes on filming with half of what they asked for.
 
 ## Not checked yet
 
-- On an iPhone: speed, heat, space, and that Photos and other players show the copy's colors as the
-  viewfinder did (VS8).
-- What happens when the app leaves the foreground at each step: expected is a video saved without the
-  LUT, with the notice.
-- The encoder name iOS writes into the copy, against the allowlist (VS1). If it isn't listed, the copy
-  is refused and the video is saved without the LUT.
+VS8, on an iPhone: docs/TESTING.md, "A LUT in a video on a device". If a frame rate can't be recorded
+through a LUT, the format's row has to say so, and the app has to stop offering the two together.
+
+The time left isn't shown for HEVC yet, because its data rate isn't known (`VideoPlan.estimatedBytesPerSecond`).
+Once it is, it has to count two files while the unmodified video is recorded too.

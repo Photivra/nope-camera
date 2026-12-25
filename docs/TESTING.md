@@ -507,7 +507,7 @@ The only files excluded are hardware adapters listed in `scripts/coverage-exclus
 | `Sources/NopeCapture/SystemCameraAuthorization.swift` | Requesting access shows a system prompt | On-device check |
 | `Sources/NopeCapture/SystemCaptureHardware.swift` | The capture session, camera input and photo output need camera hardware | On-device check |
 | `Sources/NopeCapture/SystemLiveView.swift` | The live analysis video output and the readout's key-value observations need a running camera | On-device check |
-| `Sources/NopeCapture/SystemTimeLapse.swift` | A time-lapse's video output needs a running camera | On-device check ("Slow motion and time-lapse on a device") |
+| `Sources/NopeCapture/SystemFrameRecorder.swift` | The video output of a time-lapse and of a video with a LUT needs a running camera | On-device checks ("Slow motion and time-lapse on a device", "A LUT in a video on a device") |
 | `Sources/NopeCapture/SystemSound.swift` | The audio session, the level meter's audio output and the headphones need a microphone and an audio route | On-device check ("Sound for video on a device") |
 | `Sources/NopeCapture/SystemExternalStorage.swift` | External drives need a device with a drive connected, and access shows a system prompt | On-device check ("External drives") |
 | `Sources/NopeCapture/PreviewRotation.swift` | `AVCaptureDevice.RotationCoordinator` needs a camera device | On-device check |
@@ -7823,6 +7823,35 @@ plan). Use an iPhone with the app in Video.
    that touching it brings the brightness back.
 8. **Ends.** Leaving the app, a call, and nearly full storage each leave a saved video that plays, with
    the reason shown.
+
+### A LUT in a video on a device (issue #362, to be run)
+
+Not run yet (spike VS8 of the 1.3.0 plan). The Simulator has no camera, so only a device shows whether
+the frames are drawn and encoded in time. Use an iPhone, the format HEVC · Processed, a 65-point LUT and
+a clock with hundredths of a second in the picture. Count the frames and their times with `ffprobe`.
+
+1. **Every size and rate.** Two minutes in each of 1080p and 4K at 24, 30 and 60 fps, on each lens, with
+   Also Save Unmodified off and on. The camera starts, no frame is missing from either file, and both have
+   the same length. A size and rate that loses frames isn't offered with a LUT, and the app says why.
+2. **Slow motion.** The same at 120 and 240 fps.
+3. **Heat and battery.** Twenty minutes in 4K at 30 fps, without a LUT, with one, and with the unmodified
+   video beside it: when the device warns of heat, and the battery used. What a recording that ends for
+   heat leaves plays in full.
+4. **The colors.** The saved video, a photo with the same LUT and the viewfinder look alike, on the back
+   and front cameras.
+5. **The sound.** A clap at the start and after ten minutes is in step in both files, with the built-in
+   microphone and with a wired and a Bluetooth one. Stereo stays stereo.
+6. **Upright** in both orientations, on the back and front cameras, and not mirrored.
+7. **Ends.** Leaving the app, a call, locking the device, and nearly full storage each leave a video with
+   the LUT that plays, and the unmodified one when it was asked for.
+8. **Changing the LUT.** Turning a LUT on or off restarts the camera once, and how long the viewfinder
+   stands still; changing from one LUT to another doesn't. A press of the record button right after either
+   records what the viewfinder shows.
+9. **On a drive,** both files are there, named after the clip.
+10. **What the files hold.** The on-device tag check on both files, with every switch off and with every
+    switch on: the encoder's and the handlers' names are on the allowlist.
+11. **A time-lapse with a LUT,** at a fixed interval and automatic: check 5 and 6 of "Slow motion and
+    time-lapse on a device".
 
 ### Container scan (issue #135)
 

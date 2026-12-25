@@ -25,23 +25,11 @@ struct RecordingSaverTests {
     /// A rewriter that writes the bytes a test gives it, or fails without them.
     actor FakeRewriter: MovieRewriting {
         private let bytes: [UInt8]?
-        /// What a copy with a look holds, or why it fails, in place of ``bytes``.
-        private let styled: Result<[UInt8], RecordingError>?
         private(set) var rewrites: [MovieRewrite] = []
         private(set) var copies: [URL] = []
-        init(_ bytes: [UInt8]?, styled: Result<[UInt8], RecordingError>? = nil) {
-            self.bytes = bytes
-            self.styled = styled
-        }
-        func rewrite(
-            _ source: URL, to target: URL, as rewrite: MovieRewrite, progress: @escaping @Sendable (Double) -> Void
-        ) async throws(RecordingError) {
+        init(_ bytes: [UInt8]?) { self.bytes = bytes }
+        func rewrite(_ source: URL, to target: URL, as rewrite: MovieRewrite) async throws(RecordingError) {
             rewrites.append(rewrite)
-            progress(0.5)
-            var bytes = bytes
-            if rewrite.look != nil, let styled {
-                bytes = try styled.get()
-            }
             guard let bytes else { throw .storageFull }
             _ = FileManager.default.createFile(atPath: target.path, contents: Data(bytes))
             copies.append(target)
@@ -85,12 +73,30 @@ struct RecordingSaverTests {
     /// The steps a save reported.
     typealias Steps = Log<RecordingSaveStep>
 
+    /// The unmodified recording beside one with a picture style.
+    enum Beside {
+        case none, failed
+        /// One that holds these bytes.
+        case file([UInt8])
+
+        /// What the camera reports of it, after its file is written.
+        func written(to url: URL, selection: MovieFrameSelection? = nil) throws -> UnmodifiedMovie {
+            switch self {
+            case .none: return .none
+            case .failed: return .failed
+            case .file(let bytes):
+                try Data(bytes).write(to: url)
+                return .recorded(url, selection: selection)
+            }
+        }
+    }
+
     /// Saves a file with these bytes; returns the result and whether any file is left.
     static func save(
         _ bytes: [UInt8]?, library: FakeMovieLibrary, rewriter: FakeRewriter? = nil, format: VideoFormat = .appleLogHEVC,
         signs: Bool = false, signer: FakeSigner? = nil, steps: Steps = Steps(), items: Set<MetadataItem> = [],
         timecode: MovieTimecode? = nil, selection: MovieFrameSelection? = nil, pictures: MoviePictures? = nil,
-        styleOptions: PictureStyleRenderingOptions? = nil, change: (inout SaveSettings) -> Void = { _ in }
+        hasLook: Bool = false, beside: Beside = .none, change: (inout SaveSettings) -> Void = { _ in }
     ) async throws -> (result: Result<SavedRecording, RecordingError>, isLeft: Bool) {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -106,11 +112,14 @@ struct RecordingSaverTests {
         change(&settings)
         var details = MovieMetadataPlanTests.plan(items, codec: format.codec)
         details.timecode = timecode
-        let movie = RecordedMovie(url: url, duration: 2, byteCount: 5, selection: selection)
+        let second = folder.appendingPathComponent("b.mov")
+        let movie = RecordedMovie(
+            url: url, duration: 2, byteCount: 5, selection: selection, hasLook: hasLook,
+            unmodified: try beside.written(to: second, selection: selection))
         let result: Result<SavedRecording, RecordingError>
         do throws(RecordingError) {
             let saver = RecordingSaver(
-                library: library, rewriter: rewriter, signer: signer, pictures: pictures, pictureStyleOptions: styleOptions)
+                library: library, rewriter: rewriter, signer: signer, pictures: pictures)
             result = .success(
                 try await saver.save(movie, plan: plan, end: .person, settings: settings, details: details, to: .photos) { steps.add($0) })
         } catch {
@@ -464,7 +473,8 @@ struct RecordingSaverTests {
 
     @Test func aDriveNeedsStorage() async throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try Data(B.clean).write(to: url)
+        let second = url.appendingPathExtension("mov")
+        for file in [url, second] { try Data(B.clean).write(to: file) }
         let plan = try #require(
             VideoPlan(
                 settings: .neutral, options: [VideoFixture.option(.standard)], app: VideoFixture.app, hasDrive: true,
@@ -472,15 +482,15 @@ struct RecordingSaverTests {
         let saver = RecordingSaver(library: FakeMovieLibrary(), rewriter: nil, signer: nil)
         await #expect(throws: RecordingError.savingUnavailable) {
             try await saver.save(
-                RecordedMovie(url: url, duration: 1, byteCount: 1), plan: plan, end: .person, settings: SaveSettings(),
+                RecordedMovie(url: url, duration: 1, byteCount: 1, hasLook: true, unmodified: .recorded(second, selection: nil)), plan: plan, end: .person, settings: SaveSettings(),
                 details: MovieMetadataPlanTests.plan([]), to: .drive(ExternalDriveTests.drive, clipName: nil)) { _ in }
         }
-        #expect(!FileManager.default.fileExists(atPath: url.path))
+        for file in [url, second] { #expect(!FileManager.default.fileExists(atPath: file.path)) }
     }
 }
 
 /// A drive that gives the recording's file and then no other, as one without room may.
-private struct OneFileStorage: ExternalStorage {
+struct OneFileStorage: ExternalStorage {
     let base: SimulatedExternalStorage
     /// The files asked for so far.
     private let asked = OSAllocatedUnfairLock(initialState: 0)
