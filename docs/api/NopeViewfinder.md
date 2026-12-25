@@ -664,7 +664,7 @@ the table, fitted into the drawing area over black.
 internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
 
 ```swift
-static func looked(_ picture: CIImage, cube: (size: Int, data: Data), input: ViewfinderTableInput, kernel: CIKernel? = TetrahedralTableKernel.kernel) -> CIImage?
+static func looked(_ picture: CIImage, cube: (size: Int, data: Data), input: ViewfinderTableInput, kernel: CIKernel? = TetrahedralTableKernel.ready) -> CIImage?
 ```
 
 A picture through a table.
@@ -673,8 +673,8 @@ A picture through a table.
   - picture: The picture, read for the same input (``picture(of:input:)``).
   - cube: The table's size and Core Image data (``TableCubeData``).
   - input: What the table reads.
-  - kernel: The lookup for the recorded signal, or `nil` for `CIColorCube`'s, which is used if
-    Core Image couldn't compile the kernel.
+  - kernel: The lookup for the recorded signal, or `nil` for `CIColorCube`'s, which is used
+    until the kernel is compiled, and always if Core Image can't compile it.
 - Returns: The picture, in Core Image's working color space, or `nil` when Core Image
   can't make it.
 
@@ -897,7 +897,8 @@ func setTable(_ table: ColorLookupTable?, input: ViewfinderTableInput)
 
 Uses a new table, or none. Called on the main thread, so the table's data is not built here
 but for the first frame drawn through it, on the video queue: for a 65-point table that took
-longer than a frame of the interface may (issue #405).
+longer than a frame of the interface may (issue #405). A table for the recorded signal also
+starts compiling its lookup, in the background; frames are drawn with Core Image's until then.
 
 - Parameters:
   - table: The table.
@@ -1054,8 +1055,8 @@ enum TetrahedralTableKernel
 Looks colors up in a table on the GPU by tetrahedral interpolation, as
 `ColorLookupTable.color(for:)` does on the CPU (issue #393).
 
-Core Image's own `CIColorCube` doesn't say how it interpolates between a table's points. For Log
-video the way matters: the tables bend sharply there, and luts-from-aces measured trilinear
+Core Image's own `CIColorCube` interpolates trilinearly (measured on 2026-12-25 in the iOS 27.2
+Simulator; its documentation doesn't say). For Log video the way matters: the tables bend sharply there, and luts-from-aces measured trilinear
 interpolation to be less exact than tetrahedral on every kind of color (its docs/ACCURACY.md).
 
 The kernel is part of the app's code, as text that Core Image compiles on the device: a Swift
@@ -1070,7 +1071,10 @@ internal, declared in `Sources/NopeViewfinder/TetrahedralTableKernel.swift`
 static let kernel: CIKernel?
 ```
 
-The kernel, compiled the first time it is used, or `nil` if Core Image refuses it.
+The kernel, compiled the first time it is asked for, or `nil` if Core Image refuses it.
+
+Compiling it the first time ever took 2.6 seconds on a Mac (2026-12-25), so a frame never waits
+for it: drawing uses ``ready``.
 
 ## `TetrahedralTableKernel/looked(_:cube:kernel:)`
 
@@ -1100,6 +1104,28 @@ Compiles a kernel.
 
 - Parameter source: The Metal source.
 - Returns: Its first kernel, or `nil` when it doesn't compile.
+
+## `TetrahedralTableKernel/prepare(then:)`
+
+internal, declared in `Sources/NopeViewfinder/TetrahedralTableKernel.swift`
+
+```swift
+static func prepare(then completion: @escaping @Sendable () -> Void = {})
+```
+
+Compiles the kernel in the background, once however often it is called.
+
+- Parameter completion: Called on a background queue when ``ready`` is set.
+
+## `TetrahedralTableKernel/ready`
+
+internal, declared in `Sources/NopeViewfinder/TetrahedralTableKernel.swift`
+
+```swift
+static var ready: CIKernel? { get }
+```
+
+The kernel if ``prepare(then:)`` has compiled it, otherwise `nil`. Never waits.
 
 ## `TetrahedralTableKernel/source`
 
