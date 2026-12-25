@@ -76,6 +76,9 @@ let package = Package(
         // the app (issue #336); App/NopeCamera.xcodeproj builds its MeasuredContrast.swift into
         // the UI test target too.
         .testTarget(name: "ContrastMeasurementTests", swiftSettings: strictSettings),
+        // The measurement of the rule on trial for the audits' text findings, built the same way
+        // (docs/TESTING.md, "Trial: text findings settled by measurement").
+        .testTarget(name: "TextMeasurementTests", swiftSettings: strictSettings),
         .testTarget(
             name: "NopeViewfinderTests", dependencies: ["NopeViewfinder", "NopeCapture", "NopeCore"],
             swiftSettings: strictSettings),

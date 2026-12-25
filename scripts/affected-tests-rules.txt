@@ -24,6 +24,7 @@ full .github/workflows/build.yml
 none .github/*
 # The contrast measurement is a unit test file that the UI test target builds too (issue #336).
 full Tests/ContrastMeasurementTests/MeasuredContrast.swift
+full Tests/TextMeasurementTests/MeasuredText.swift
 none Tests/*
 none App/NopeAppUnitTests/*
 none scripts/affected-tests-rules.txt

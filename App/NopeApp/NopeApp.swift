@@ -183,6 +183,9 @@ struct NopeApp: App {
             case .none where NoticeGallery.isRequested:
                 // UI tests only: every notice form (`-NopeNoticeGallery`, issue #221).
                 NoticeGallery()
+            case .none where TextRuleGallery.isRequested:
+                // UI tests only: whole and broken texts (`-NopeTextRuleGallery`).
+                TextRuleGallery()
             case .none:
                 cameraScreen
             }

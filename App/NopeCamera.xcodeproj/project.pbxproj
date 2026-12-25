@@ -40,6 +40,7 @@
 		E10000000000000000000111 /* NopeUIResources.bundle in Resources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000503 /* NopeUIResources.bundle */; };
 		E10000000000000000000112 /* NopeUIResources.bundle in Resources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000503 /* NopeUIResources.bundle */; };
 		C90000000000000000000101 /* MeasuredContrast.swift in Sources */ = {isa = PBXBuildFile; fileRef = C90000000000000000000501 /* MeasuredContrast.swift */; };
+		C90000000000000000000102 /* MeasuredText.swift in Sources */ = {isa = PBXBuildFile; fileRef = C90000000000000000000502 /* MeasuredText.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -185,6 +186,7 @@
 		E10000000000000000000502 /* NopeAppUnitTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NopeAppUnitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		E10000000000000000000503 /* NopeUIResources.bundle */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NopeUIResources.bundle; sourceTree = BUILT_PRODUCTS_DIR; };
 		C90000000000000000000501 /* MeasuredContrast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MeasuredContrast.swift; path = ../Tests/ContrastMeasurementTests/MeasuredContrast.swift; sourceTree = "<group>"; };
+		C90000000000000000000502 /* MeasuredText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MeasuredText.swift; path = ../Tests/TextMeasurementTests/MeasuredText.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -383,6 +385,7 @@
 				C80000000000000000000502 /* NopeTheme.swift */,
 				C80000000000000000000507 /* ChipFit.swift */,
 				C90000000000000000000501 /* MeasuredContrast.swift */,
+				C90000000000000000000502 /* MeasuredText.swift */,
 				A10000000000000000000503 /* NopeApp.entitlements */,
 				A10000000000000000000508 /* NopeApp-Info.plist */,
 				A10000000000000000000507 /* NopeControls.entitlements */,
@@ -847,6 +850,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C90000000000000000000101 /* MeasuredContrast.swift in Sources */,
+				C90000000000000000000102 /* MeasuredText.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

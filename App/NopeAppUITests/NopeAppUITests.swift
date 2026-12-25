@@ -30,6 +30,7 @@ final class NopeAppUITests: XCTestCase {
                     for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: saving)],
                     timeout: 30)
             }
+            measureTextFindings()
             if app.state != .notRunning {
                 app.terminate()
                 _ = app.wait(for: .notRunning, timeout: 30)
@@ -178,6 +179,10 @@ final class NopeAppUITests: XCTestCase {
     /// Whether the iPhone is turned on its side, so the camera's icons and text are drawn turned
     /// a quarter turn inside the portrait layout (see ``audit(_:afterScrolling:file:line:)``).
     private var iPhoneSideways = false
+
+    /// The text findings of this test that ``measureTextFindings()`` measures when it is over (on
+    /// trial; docs/TESTING.md, "Trial: text findings settled by measurement").
+    var textFindings: [MeasuredTextFinding] = []
 
     /// Waits for the format chip and returns whether its VoiceOver value contains the text,
     /// such as "single-frame RAW" or "Processed: no RAW on this lens".
@@ -850,6 +855,8 @@ final class NopeAppUITests: XCTestCase {
             }
             round += 1
         }
+        // On trial: only writes to the log, and changes no result (docs/TESTING.md).
+        measureAfterTheTest(remaining, in: app)
         for issue in remaining {
             XCTFail(issue.failureDescription, file: file, line: line)
         }
