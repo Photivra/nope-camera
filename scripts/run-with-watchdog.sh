@@ -9,7 +9,8 @@
 # passed 5 times in 5. When the output stops for too long, the watchdog samples every `xctest`
 # process with `sample` and prints the Simulator's recent log of it, so the next hang names the
 # waiting code, and the job ends with that record instead of at its limit with none.
-# WATCHDOG_DIAGNOSE replaces those diagnostics with another command (the tests use it).
+# WATCHDOG_DIAGNOSE replaces those diagnostics with another command, and WATCHDOG_GRACE the 30 seconds
+# a command gets to end after the stop (the tests use both).
 # Uses only what macOS's bash 3.2 has (CI's `bash` is /bin/bash): the command writes to a file,
 # and the script copies each new part of it to its own output once a second, so no `read -t`
 # status is involved (bash 3.2's timeout status is 1, the same as the end of the input).
@@ -40,7 +41,6 @@ work=$(mktemp -d)
 log="$work/output"
 : >"$log"
 printed=0
-killer_pid=
 
 # Prints what the command has written since the last call.
 print_new_output() {
@@ -54,14 +54,9 @@ print_new_output() {
 
 "$@" >"$log" 2>&1 &
 command_pid=$!
-# On the way out, end the command if it still runs, and the stand-by killer with its `sleep`.
+# On the way out, end the command if it still runs.
 end_all() {
   kill "$command_pid" 2>/dev/null
-  if [[ -n $killer_pid ]]; then
-    local sleeper
-    sleeper=$(pgrep -P "$killer_pid")
-    kill "$killer_pid" $sleeper 2>/dev/null
-  fi
   rm -rf "$work"
 }
 trap end_all EXIT
@@ -84,9 +79,11 @@ while kill -0 "$command_pid" 2>/dev/null; do
     children=$(pgrep -P "$command_pid")
     kill "$command_pid" 2>/dev/null
     [[ -n $children ]] && kill $children 2>/dev/null
-    # A command that ignores the stop is ended 30 seconds later.
-    ( sleep 30; kill -9 "$command_pid" 2>/dev/null ) >/dev/null 2>&1 &
-    killer_pid=$!
+    # A command that ignores the stop is ended later. Waited for here, not in the background: a
+    # background wait ended while it started could leave its `sleep` running after this script.
+    grace_end=$((SECONDS + ${WATCHDOG_GRACE:-30}))
+    while kill -0 "$command_pid" 2>/dev/null && (( SECONDS < grace_end )); do sleep 1; done
+    kill -9 "$command_pid" 2>/dev/null
     break
   fi
 done
