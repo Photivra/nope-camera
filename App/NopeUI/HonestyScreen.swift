@@ -140,7 +140,7 @@ struct HonestyScreen: View {
                 text: Text(
                     "Photivra Nope Camera comes with no LUTs for your photo or video files, and applies none unless you add one and choose it. A LUT changes the HEIF and JPEG copies, and video in the format HEVC · Processed. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off. Its colors are applied in sRGB, so colors outside sRGB are clipped in the copy or video with the LUT. A video is recorded through the LUT, which is processing. Log and ProRes RAW video never get a LUT.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Issue #362, plan decisions PS1, PS2 and PS25; docs/PRIVACY.md, \"LUTs\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF, JPEG and sRGB are names of file formats and a color space. Must not claim more than the English. LUT in RAW Files is a switch in Settings. HEVC · Processed is the name of a video format; use its translation. Draft wording for the Honesty review."))
+                    comment: "Issue #362, plan decisions PS1, PS2 and PS25; docs/PRIVACY.md, \"LUTs\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF, JPEG and sRGB are names of file formats and a color space. Must not claim more than the English. LUT in RAW Files is a switch in Settings. HEVC · Processed is the name of a video format; use its translation. Approved by the maintainer, 2026-12-24."))
             HonestyStatement(title: Text(SettingsText.honestyCloseUpFocus), text: closeUpFocusText)
                 .settingsRow(.honestyCloseUpFocus)
                 .accessibilityFocused($isCloseUpEntryFocused)

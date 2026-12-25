@@ -204,8 +204,8 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     /// signed sentence.
     static let pictureStyleDescription = "A LUT the person chose was applied to this copy."
 
-    /// The same for a recording, which is no copy: the camera recorded it through the style. Draft
-    /// wording for the Honesty review.
+    /// The same for a recording, which is no copy: the camera recorded it through the style. Approved
+    /// by the maintainer, 2026-12-24.
     static let recordingStyleDescription = "A LUT the person chose was applied to the video while it was recorded."
 
     /// The sentence that follows a DNG's description when the file holds a picture style as develop

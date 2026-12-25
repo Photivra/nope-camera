@@ -1061,7 +1061,7 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera comes with no LUTs for your photo or video files, and applies none unless you add one and choose it. A LUT changes the HEIF and JPEG copies, and video in the format HEVC · Processed. The RAW data is never changed. With LUT in RAW Files on, the RAW file holds the LUT as settings a RAW editor can apply or turn off. Its colors are applied in sRGB, so colors outside sRGB are clipped in the copy or video with the LUT. A video is recorded through the LUT, which is processing. Log and ProRes RAW video never get a LUT." : {
-      "comment" : "Issue #362, plan decisions PS1, PS2 and PS25; docs/PRIVACY.md, \"LUTs\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF, JPEG and sRGB are names of file formats and a color space. Must not claim more than the English. LUT in RAW Files is a switch in Settings. HEVC · Processed is the name of a video format; use its translation. Draft wording for the Honesty review.",
+      "comment" : "Issue #362, plan decisions PS1, PS2 and PS25; docs/PRIVACY.md, \"LUTs\". Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF, JPEG and sRGB are names of file formats and a color space. Must not claim more than the English. LUT in RAW Files is a switch in Settings. HEVC · Processed is the name of a video format; use its translation. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera contains no analytics, crash-reporting or advertising code, and collects no data." : {
@@ -2133,11 +2133,11 @@
       "extractionState" : "manual"
     },
     "Video in the format HEVC · Processed is recorded through the LUT, which can't be removed from it afterward. To keep the video without the LUT too, turn on Also Save Unmodified in Settings › Video. Log and ProRes RAW video never get a LUT. To preview Log video, choose a Log format in Settings › Video, then Viewfinder Look: Normal Contrast or a LUT you import there. It changes only what the camera shows." : {
-      "comment" : "On the LUTs page in Settings, on a device that records Log video. HEVC · Processed is the name of a video format; use its translation. ProRes RAW is a format name. Viewfinder Look is a page in Settings › Video, with its own list of LUTs, and Normal Contrast is a choice on it; use their translations. Log is the name of a kind of video signal. Also Save Unmodified is a switch in Settings › Video; use its translation. Must not claim more than the English. Draft wording for the Honesty review.",
+      "comment" : "On the LUTs page in Settings, on a device that records Log video. HEVC · Processed is the name of a video format; use its translation. ProRes RAW is a format name. Viewfinder Look is a page in Settings › Video, with its own list of LUTs, and Normal Contrast is a choice on it; use their translations. Log is the name of a kind of video signal. Also Save Unmodified is a switch in Settings › Video; use its translation. Must not claim more than the English. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "Video in the format HEVC · Processed is recorded through the LUT, which can't be removed from it afterward. To keep the video without the LUT too, turn on Also Save Unmodified in Settings › Video." : {
-      "comment" : "On the LUTs page in Settings, on a device that records video but no Log video. A LUT is a .cube color look. HEVC · Processed is the name of a video format; use its translation. Also Save Unmodified is a switch in Settings › Video; use its translation. Must not claim more than the English. Draft wording for the Honesty review.",
+      "comment" : "On the LUTs page in Settings, on a device that records video but no Log video. A LUT is a .cube color look. HEVC · Processed is the name of a video format; use its translation. Also Save Unmodified is a switch in Settings › Video; use its translation. Must not claim more than the English. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "These settings are too large for iOS to pass on. It is still using your earlier settings." : {
@@ -3167,7 +3167,7 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera applied the LUT to every frame while recording. The sound wasn't changed." : {
-      "comment" : "In What's in This Video, under Processing, for a video with the person's LUT, their own .cube color look (issue #362). Must not claim more, or admit less, than the English. Draft wording for the Honesty review.",
+      "comment" : "In What's in This Video, under Processing, for a video with the person's LUT, their own .cube color look (issue #362). Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "The unmodified video was saved too, as a separate video." : {
@@ -3179,7 +3179,7 @@
       "extractionState" : "manual"
     },
     "The video was saved without the LUT, because it couldn't be applied." : {
-      "comment" : "Shown after a video was saved without the LUT the person chose, because the file with the LUT could not be made or saved (issue #362). A LUT is the person's own .cube color look. Honesty wording: never imply the video has the LUT. Draft wording for the Honesty review.",
+      "comment" : "Shown after a video was saved without the LUT the person chose, because the file with the LUT could not be made or saved (issue #362). A LUT is the person's own .cube color look. Honesty wording: never imply the video has the LUT. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "The unmodified video isn't signed." : {
