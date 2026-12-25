@@ -1826,6 +1826,54 @@ Decodes a DNG to the preview's picture, at most a given number of pixels on its 
 side, or `nil` when it can't. Tests pass a fake: ImageIO doesn't decode a hand-built DNG
 in the Simulator.
 
+## `DNGTimeZone`
+
+internal, declared in `Sources/NopeDevelop/DNGTimeZone.swift`
+
+Conforms to: `BitwiseCopyable`, `Sendable`.
+
+```swift
+enum DNGTimeZone
+```
+
+Reads a DNG's time zone for the copies developed from it.
+
+ImageIO doesn't report the EXIF `OffsetTime`, `OffsetTimeOriginal` and `OffsetTimeDigitized`
+tags (Exif 3.0, 4.6.5) of a DNG that has them, though it writes them to a HEIF or JPEG and
+reads `DateTimeOriginal` from the same directory (measured on macOS 27 with DNGs from an
+iPhone, 2026-12-24). A copy built from ImageIO's properties alone had no time zone with the
+Time Zone switch on, so the values come from the project's own tag reader.
+
+## `DNGTimeZone/adding(to:from:metadata:)`
+
+internal, declared in `Sources/NopeDevelop/DNGTimeZone.swift`
+
+```swift
+static func adding(to properties: [String : Any], from dng: Data, metadata: MetadataPlan) -> [String : Any]
+```
+
+Adds the DNG's time zone to the properties ImageIO reported for it.
+
+Privacy rule: the result is only a source, from which `MetadataPlan` copies what the
+switches allow. The time zone isn't even read when its switch is off.
+
+- Parameters:
+  - properties: The DNG's ImageIO properties.
+  - dng: The DNG's bytes.
+  - metadata: The plan of the copy.
+- Returns: The properties, with each time zone tag the DNG holds and ImageIO left out. A
+  value ImageIO reports is kept.
+
+## `DNGTimeZone/fields`
+
+internal, declared in `Sources/NopeDevelop/DNGTimeZone.swift`
+
+```swift
+static let fields: [MetadataField]
+```
+
+The fields the Time Zone switch controls, from the catalog.
+
 ## `DetailFreeCopyWriter`
 
 public, declared in `Sources/NopeDevelop/DetailFreeCopyWriter.swift`

@@ -147,8 +147,9 @@ app's policy.
   signed file is read back, and the unsigned file is saved if it fails.
 - **Photos never linger.** They go from memory to Photos. Any temporary file uses complete file
   protection and is deleted immediately. One exception: the capture staging file that hands a
-  RAW pair's second file to Photos uses protection until first unlock, so a save that finishes
-  while the phone is locked keeps the pair together; it is still deleted right after the save.
+  JPEG, or a RAW pair's second file, to Photos uses protection until first unlock, so a save that
+  finishes while the phone is locked still saves the JPEG and keeps the pair together; it is still
+  deleted right after the save.
   Recordings are the other: a video is too large for memory, so it is written to a temporary file,
   checked and signed there, moved into Photos when that ends, and deleted at once on failure and at
   the next launch. The app chooses whether that file can be read while the device is locked: until

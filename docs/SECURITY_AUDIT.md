@@ -438,7 +438,7 @@ complete file protection and is deleted at once (AGENTS.md, "Photos never linger
   - Code: every `write(to:` in Release code passes `.completeFileProtection` and is followed
     by deletion in a `defer`; `grep -rn 'write(to:\|FileManager\|temporaryDirectory' Sources App`.
     The one exception, and the one Release write of a photo file, is `ResourceStaging.stage(_:)`
-    (the alternate of a RAW pair, which PhotoKit accepts only from a file): it uses
+    (the alternate of a RAW pair, which PhotoKit accepts only from a file, and a JPEG): it uses
     `.completeFileProtectionUntilFirstUserAuthentication` (`ResourceStaging.protection`), so a
     pair can be saved while the device is locked (the Lock Screen camera, or a save that ends
     after the screen locks), and `PhotoKitLibrary` removes it in a `defer` after the change.
@@ -461,8 +461,10 @@ complete file protection and is deleted at once (AGENTS.md, "Photos never linger
     put nothing on the clipboard. In code, `grep -rn 'CSSearchable\|NSUserActivity\|UIPasteboard'
     Sources App` finds no use that carries photo data.
 - **Pass:** after the session the container holds only `Library/Preferences/<bundle id>.plist`,
-  the person's picture styles (Application Support › Picture Styles, since 1.2.0;
-  `docs/PRIVACY.md`) and system-managed folders, with no photo data, thumbnails, DNG/HEIF/JPEG files, reports or
+  the App Group's own settings file (check 12), the copy of the settings iOS keeps for the Lock
+  Screen camera, the person's picture styles (Application Support › Picture Styles, since 1.2.0;
+  `docs/PRIVACY.md`) and system-managed files (shader and
+  launch caches, window records, launch screen pictures), with no photo data, thumbnails, DNG/HEIF/JPEG files, reports or
   logs; snapshots show no photo content; nothing from the app in system search or on the
   clipboard.
 
@@ -479,6 +481,8 @@ MASVS-STORAGE-2, MASVS-PRIVACY-2.
 - **Pass:** only the documented setting keys (switch states, formats, options), with Boolean
   or enum values. No photo data, metadata values, file names, dates of use, counters, device
   identifiers or the user's name and copyright text unless the user entered it for that switch.
+  The four markers beside the settings are listed in `docs/PRIVACY.md`, "Settings shared with the
+  extensions".
   Debug-only keys (for example an armed debug run) never appear in a Release build. The one
   other key is `NopePresets.saved` (issue #72): JSON of the saved presets, each with the name the
   person typed, a random identifier, the same setting values and the camera values listed in

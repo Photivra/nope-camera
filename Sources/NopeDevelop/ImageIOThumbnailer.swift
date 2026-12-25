@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreImage
 import Foundation
 import ImageIO
 import NopeCore
@@ -54,7 +55,8 @@ public struct ImageIOThumbnailer: PhotoThumbnailing {
             kCGImageSourceShouldCache: false,
         ]
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-            let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
+            let decoded = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
+            case let image = largerRAWImage(of: data, than: decoded, maximumPixelSize: maximumPixelSize) ?? decoded,
             let space = CGColorSpace(name: CGColorSpace.sRGB),
             let context = CGContext(
                 data: nil, width: image.width, height: image.height, bitsPerComponent: 8,
@@ -63,6 +65,27 @@ public struct ImageIOThumbnailer: PhotoThumbnailing {
         else { return nil }
         context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
         return context.makeImage()
+    }
+
+    /// The RAW of a DNG for which ImageIO gave less than was asked for: on iOS it gives a DNG's
+    /// embedded preview, however large a picture is asked for (measured with the iOS 27.2 Simulator,
+    /// 2026-12-24). Core Image always decodes the RAW, upright.
+    ///
+    /// - Parameters:
+    ///   - data: The file's bytes.
+    ///   - decoded: What ImageIO gave.
+    ///   - maximumPixelSize: The longest side asked for, in pixels.
+    /// - Returns: The RAW's picture, or `nil` for another format, when `decoded` is as large as asked
+    ///   for or as the RAW, and when Core Image can't decode the data.
+    private static func largerRAWImage(of data: Data, than decoded: CGImage, maximumPixelSize: Int) -> CGImage? {
+        let decodedSide = max(decoded.width, decoded.height)
+        guard decodedSide < maximumPixelSize, [Data([0x49, 0x49, 42, 0]), Data([0x4D, 0x4D, 0, 42])].contains(data.prefix(4)),
+            let filter = CIRAWFilter(imageData: data, identifierHint: "com.adobe.raw-image")
+        else { return nil }
+        let side = max(filter.nativeSize.width, filter.nativeSize.height)
+        guard side > CGFloat(decodedSide) else { return nil }
+        filter.scaleFactor = Float(min(1, CGFloat(maximumPixelSize) / side))
+        return filter.outputImage.flatMap { CIContext(options: [.cacheIntermediates: false]).createCGImage($0, from: $0.extent) }
     }
 
     /// Decodes an image at a reduced size into the layout `PhotoThumbnail` describes. The

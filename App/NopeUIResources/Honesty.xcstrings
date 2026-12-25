@@ -684,8 +684,8 @@
       "comment" : "Explanation of Input Gain in Settings › Video › Microphone. Honesty wording: it must say that the file changes. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "Lets the camera correct lens distortion in processed photos and in videos, on lenses that allow it. RAW files are never corrected. With Lens Correction Instructions on, they keep the instructions editors use to correct them." : {
-      "comment" : "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW) and in videos, where the lens lets apps turn it off. RAW (DNG) files are never corrected, but keep the instructions editors use to correct them, when Lens Correction Instructions is on in Details in Each File. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-23.",
+    "Lets the camera correct lens distortion in processed photos and in videos, on lenses that allow it. RAW files are never corrected." : {
+      "comment" : "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW) and in videos, where the lens lets apps turn it off. RAW (DNG) files are never corrected. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. The 1.3 text without the sentence 1.2 took out: the maintainer approved the two on 2026-12-23 and 2026-12-24.",
       "extractionState" : "manual"
     },
     "Live aids measure the preview on the screen, not the RAW file. They change nothing in a saved photo or video. While Apple Log is the video format, the histogram shows the Log signal." : {
@@ -847,7 +847,7 @@
       "extractionState" : "manual"
     },
     "Lens Correction Instructions" : {
-      "comment" : "Metadata item: instructions editors can use to correct lens distortion. Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Metadata item: instructions editors can use to correct the lens's vignetting (darker corners). Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Preview in RAW Files" : {
@@ -1268,8 +1268,8 @@
       "comment" : "What turning off the lens model costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds, not what software can infer from it. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
-    "Off: editors can't automatically correct this lens's distortion and vignetting. The RAW's pixels are never corrected either way." : {
-      "comment" : "What turning off lens correction instructions costs. Honesty wording: a fluent speaker must review every translation before release. Scoped to the RAW: on a lens without RAW the device may correct its processed file. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
+    "Off: editors can't use them to correct this lens's vignetting (darker corners). The RAW's pixels are never corrected either way." : {
+      "comment" : "What turning off lens correction instructions costs. Honesty wording: a fluent speaker must review every translation before release. Scoped to the RAW: on a lens without RAW the device may correct its processed file. \"Them\" is the Lens Correction Instructions. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "Off: nothing is lost. Only written if you enter them." : {

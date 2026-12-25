@@ -29,7 +29,7 @@ Run it when the Mac is otherwise idle: the UI tests are sensitive to load.
 | `unit-tests` | The coverage gate's and the tag dumper's tests, the NopeKit unit tests and the app's unit tests (the `NopeUI` scheme) with coverage on `build.yml`'s iPhone Simulator, `scripts/check-coverage.sh` ("Unit tests and coverage"), and the store page tool's tests (`swift test --package-path Tools/StorePage`) | `unit-tests-run`, `unit-tests` |
 | `file-compat` | `scripts/check-file-compat.sh` on the unit tests' fixtures, when `c2patool` and `exiftool` are on `PATH` (`scripts/install-file-validators.sh`, "External validators"); otherwise skipped | `file-compat` |
 | `package-consumer` | `Tools/PackageConsumer` built for a generic iOS device, from its own folder, with plain imports of the package's six products (`docs/PACKAGE.md`; issue #202). No Simulator | `package-consumer` |
-| `example-app` | `Examples/ExampleCamera` built for a generic iOS device, then `scripts/check-brand.sh --products` on the built `ExampleCamera.app` (issue #206). No Simulator. The brand check fails until #380 (below, "Continuous integration") | `example-app` |
+| `example-app` | `Examples/ExampleCamera` built for a generic iOS device, then `scripts/check-brand.sh --products` on the built `ExampleCamera.app` (issue #206). No Simulator. | `example-app` |
 | `ui-build` | One `build-for-testing` of the app and its UI tests, and the launch screen checks of the built app | `ui-build` |
 | `ui-tests` | Every iPhone shard (`scripts/run-ui-test-shard.sh`) | `ui-tests 1/9` … `9/9`, `ui-tests` |
 | `ui-tests-ipad` | Every iPad shard, without any test the iPad jobs skip (read from `build.yml`; none now) | `ui-tests-ipad 1/7` … `7/7`, `ui-tests-ipad` |
@@ -689,7 +689,7 @@ mirrored, a burst and an Astro frame): all 7 format combinations with both pairi
 library held the DNG as `.photo` with the chosen copy as `.alternatePhoto` and the other copy
 on its own, and no file was left in the temporary directory.
 
-Since 1.2.0 every file is its own asset, from memory, unless a copy is chosen in Paired with RAW.
+Since 1.2.0 every file is its own asset, from memory (a JPEG from a file, see below), unless a copy is chosen in Paired with RAW.
 Then the pair is the other way round, so that Photos shows the copy with its picture style: the
 chosen copy is the `.photo` (from memory) and the DNG the `.alternatePhoto` (from a file).
 
@@ -710,6 +710,13 @@ The staging folder (`NopeStaging`) was empty after every save. In Photos, the gr
 for every pair, and so did the opened photo (one HEIF pair and one JPEG pair opened on each
 system), with the badge "JPEG + RAW". The DNG saved on its own showed in color, so Photos can draw
 that DNG and still shows the copy of a pair. Not checked: a device, and a DNG from a camera.
+
+### JPEGs are added from a file
+
+`PhotoKitMapping.Resource.addsFromFile` is also true for a JPEG: `ResourceStaging` writes it and
+Photos moves it into the library. If it can't be written, nothing is saved and the app says "Not
+saved". `PhotoKitRequestShapeTests` checks that every JPEG is staged in every format combination
+and pairing, and that one that can't be staged stops the change.
 
 ### Developed looks
 
@@ -1282,6 +1289,11 @@ validator fails it. `dng_validate` doesn't run in CI; the maintainer approved it
 (2026-12-24), built from Adobe's DNG SDK outside this repository. Updating a pin is a
 reviewed change to the script, with the new checksum.
 `scripts/test-check-file-compat.sh` tests the script with stand-in validators.
+
+**Run locally on 2026-12-24** with the pinned validators, on the 268 files the 1.2.0 tests write
+(72 DNG, 98 HEIF, 98 JPEG, iOS 27.2 Simulator): passed. All 68 signed files are `Valid`, with
+`signingCredential.untrusted` the only failure, the 200 others hold no manifest, and exiftool
+reported no errors.
 
 **Run locally on 2026-11-16** with `scripts/install-file-validators.sh` (c2patool 0.28.4,
 exiftool 13.55) on the 280 fixtures of this branch: `check-file-compat.sh --require "c2patool
@@ -3954,9 +3966,9 @@ of the app read the app's sources; those builds are now `release-checks`, beside
 | `ui-tests 1/9` … `9/9`, `ui-tests-ipad 1/7` … `7/7` | the build and `App/NopeAppUITests` | 119 to 136 each (listed times) |
 | `ui-build-watch` | the watch app and its tests | 11 to 18 (the build step in runs 49959345634 and 49976211729) |
 | `ui-tests-watch 1/2`, `2/2` | the watch build and `App/NopeWatchUITests` | about 11 minutes of tests each (listed times) and setup |
-| `docs-run` | `Sources/`, the `.docc` catalogs, `docs/api/` | 36 to 45 |
-| `package-consumer` | the package, `Vendor/`, `Tools/PackageConsumer/` | not run on GitHub yet; 26 seconds on the Mac (2026-12-20, new derived data, Xcode 27.3) |
-| `example-app` | the package, `Vendor/`, `Examples/ExampleCamera/`, `scripts/check-brand.sh`, `scripts/third_party_notices.py` | not run on GitHub yet; 43 seconds for the build on the Mac (same day) |
+| `docs-run` | `Sources/`, `App/NopeUI`, the `.docc` catalogs, `docs/api/` | 9 (2026-12-24, since `check-docs.sh` leaves out inherited members; 36 to 45 before) |
+| `package-consumer` | the package, `Vendor/`, `Tools/PackageConsumer/` | 3 (run 51633150179); 26 seconds on the Mac (2026-12-20, new derived data, Xcode 27.3) |
+| `example-app` | the package, `Vendor/`, `Examples/ExampleCamera/`, `scripts/check-brand.sh`, `scripts/third_party_notices.py` | 4 (run 51633150179); 43 seconds for the build on the Mac (2026-12-20) |
 | `file-compat` | the fixtures from `unit-tests-run` | 1 to 2 |
 | reporting jobs | the results above | under 1 minute each |
 
@@ -7857,7 +7869,7 @@ a clock with hundredths of a second in the picture. Count the frames and their t
 ### Container scan (issue #135)
 
 Photivra Nope Camera writes temporary files in four folders of its own inside its temporary
-directory, `tmp/NopeStaging` (the second file of a RAW pair while Photos adds it),
+directory, `tmp/NopeStaging` (a JPEG, and the second file of a RAW pair, while Photos adds it),
 `tmp/NopeShare` (copies handed to the share sheet), and `tmp/NopeRecordingWhileLocked` or, with
 Finish Saving While Locked off, `tmp/NopeRecording` (a video while it is
 recorded, checked and saved). The app and the Lock Screen camera empty them

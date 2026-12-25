@@ -691,6 +691,10 @@ enum FileCheck {
             missing.remove(MetadataAllowlist.TagID(.exif, 0xA001))
         }
         #expect(missing.isEmpty, "\(label): written but not in the file: \(missing.sorted { $0.tag < $1.tag })")
+        // With Time Zone on, a developed copy carries the DNG's, which ImageIO doesn't report.
+        if compatibilityCase.metadata.isOn(.timeZone) {
+            #expect(present.contains(MetadataAllowlist.TagID(.exif, 0x9011)), "\(label): no OffsetTimeOriginal")
+        }
 
         // A signed file validates; an unsigned one has no manifest.
         let kind = SignableFile(file)

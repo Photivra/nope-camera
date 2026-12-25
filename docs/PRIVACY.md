@@ -85,14 +85,14 @@ for any user-facing claim comes from
   processed fallback (see "Processing"). If a
   file fails the check, nothing is saved and the screen says "Not saved: Photivra Nope Camera
   couldn't confirm that the photo holds only the details you chose." Files aren't written to disk,
-  with one exception PhotoKit requires: a RAW paired with a processed copy is added to Photos from a
-  file, written under a random name in the app's temporary directory, moved into Photos, and
+  with two exceptions: a JPEG, and a RAW paired with a processed copy (which PhotoKit accepts only
+  from a file). Each is added to Photos from a file, written under a random name in the app's temporary directory, moved into Photos, and
   deleted as soon as the save ends if anything is left (`docs/TESTING.md`, "RAW pairs not saved
   (PhotoKit error 3300)"). That file is protected until the device is first unlocked after it
   starts (`completeFileProtectionUntilFirstUserAuthentication`), not with complete protection:
   a file with complete protection can't be written while the device is locked, so a pair taken
   with the Lock Screen camera, or still saving after the screen locked, would be split into two
-  photos. It exists only for the moment the save takes.
+  photos, and a JPEG couldn't be saved. It exists only for the moment the save takes.
 - **Signing:** every file is signed with Content Credentials when the signature switch is on
   (off by default, issue #80), and the screen says "Saved and signed." With it off, the screen
   says "Saved. Not signed: signing is off in Settings." If signing fails, the photo is saved
@@ -265,8 +265,9 @@ for any user-facing claim comes from
   settings and presets on the device (see "Settings shared with the extensions"). The Lock Screen
   camera and the watch app have none. `security/allowed-entitlements.txt` also allows
   `com.apple.developer.locked-camera-capture`, which no target requests today.
-- **Files and logs:** Release builds write no files except the staged RAW above, which
-  Photos moves into the library (photos otherwise go from memory to Photos). They log only fixed
+- **Files and logs:** Release builds write no files of photos except the staged RAW above and a JPEG
+  on its way to Photos, protected the same way, which Photos moves into the library (photos otherwise
+  go from memory to Photos). A video's temporary file is described above. They log only fixed
   error messages (for example that the camera couldn't be configured or a pair was saved as two
   photos) and, for a failed save to Photos or a settings hand-off, the error's domain and code
   and the resource types, marked private; never photo data or metadata. Debug builds include the
@@ -320,7 +321,12 @@ so the app and its Control Center and Lock Screen controls read the same values 
 - **What is shared:** only the settings listed above, under keys that start with
   `NopeSettings.`: Booleans, the names of choices (formats, flash mode, look) and numbers (torch
   brightness). No photo, thumbnail, metadata value, location, file name, date of use, counter or
-  identifier is stored or shared.
+  identifier is stored or shared. Four markers sit beside the settings under other keys:
+  `NopeAstro.isNightModeFromAstro` (whether the astro helper turned night mode on),
+  `NopeSharedSettings.migratedFromAppDefaults` and `NopeSharedSettings.keptEarlierFormats`
+  (whether a one-time move of older settings has run), all three yes or no, and the assistant
+  tip's counter `NopeAssistant.confirmedCount`, a number that stops at six ("Siri, Shortcuts
+  and assistants").
 - **Who can read it:** the app and its own extensions signed by the same team: today the
   controls extension (`NopeControls`), which reads and writes night mode. Another app can't read
   an App Group it doesn't belong to.
@@ -818,7 +824,7 @@ turning it off always starts from these defaults.
 | Camera make and model | Off | Apps can't show which phone took it | Present (`Make`, `Model`, HEIF `HostComputer`) |
 | Lens make and model | Off | Apps can't show which lens took it | Present (`LensMake`, `LensModel`) |
 | Exact camera model for RAW editors (`UniqueCameraModel`) | Off | Some RAW editors can't choose their camera-specific color profile and use the file's own color data instead. The DNG standard requires this tag, so when it's off, the app writes a generic value rather than none | Present |
-| Lens correction instructions (DNG opcodes) | On, with a switch of its own outside the master (from 1.2); settings and presets saved by 1.1.0 read it as on until the switch is set | Editors can't automatically correct this lens's distortion and vignetting. The pixels are never corrected either way | Present (`OpcodeList3`) |
+| Lens correction instructions (DNG opcodes) | On, with a switch of its own outside the master (from 1.2); settings and presets saved by 1.1.0 read it as on until the switch is set | Editors can't use them to correct this lens's vignetting (darker corners). The pixels are never corrected either way | Present (`OpcodeList3`) |
 | Noise data (`NoiseProfile`, `NoiseReductionApplied`) | On, with a switch of its own outside the master (from 1.3; before, every DNG held it); settings and presets saved earlier read it as on until the switch is set | RAW editors can't use iOS's figures to set their noise reduction. The pixels are the same either way | Present (`NoiseProfile`); that iOS leaves both out with the switch off is a device check |
 | Exposure settings (shutter, ISO, aperture, focal length) | Off | You can't see later how the photo was taken | Present (`ExposureTime`, `ISOSpeedRatings`, `FNumber`, `FocalLength` and related EXIF tags, in RAW and HEIF) |
 | iOS version | Off | Nothing visible | Present (`Software`, XMP `CreatorTool`) |

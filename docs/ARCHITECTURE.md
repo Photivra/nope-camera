@@ -1183,15 +1183,16 @@ each is on the allowlist only where it holds nothing beyond what the switches al
 (docs/PRIVACY.md).
 
 Photos go from memory to Photos (`addResource(with:data:options:)`) and never linger on disk.
-The one exception is the alternate of a RAW pair, which PhotoKit accepts only from a file
-(`PhotoKitMapping.Resource.addsFromFile`): `ResourceStaging` writes it under a random name in
+There are two exceptions (`PhotoKitMapping.Resource.addsFromFile`): a JPEG, and the alternate
+of a RAW pair, which PhotoKit accepts only from a file. `ResourceStaging` writes each under a random name in
 the temporary directory, Photos moves it into the library (`shouldMoveFile`), and anything left
 is deleted as soon as the change ends (docs/TESTING.md, "RAW pairs not saved (PhotoKit error
 3300)"). The file is protected until the first unlock after the device starts
 (`completeFileProtectionUntilFirstUserAuthentication`, `ResourceStaging.protection`): Apple's
 complete protection makes a file unwritable and unreadable while the device is locked, which
 would split every pair the Lock Screen camera takes, or that finishes saving after the screen
-locks, into two photos.
+locks, into two photos, and keep a JPEG from being saved. If a JPEG can't be staged, nothing is
+saved and the app says so.
 
 ### Video (issue #22)
 

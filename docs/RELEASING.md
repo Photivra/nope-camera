@@ -405,7 +405,7 @@ control.
 • HEIF and JPEG copies are always saved at maximum quality, and HEIF copies are always 10-bit, so files can be larger than before.
 • New installs save RAW and a HEIF copy. If you are updating, your formats stay as they were.
 • Each file is now its own photo in Photos: with RAW and HEIF on, every shot adds two. To keep a copy and the RAW as one photo, choose HEIF or JPEG under Paired with RAW in Formats.
-• Lens Correction Instructions has its own switch and is on after this update, so RAW editors can correct the lens. You can turn it off in Details in Each Photo.
+• Lens Correction Instructions has its own switch and is on after this update, so RAW editors can correct darker corners. You can turn it off in Details in Each Photo.
 • Turning off Remove All Optional Details no longer turns details on by itself.
 • Light Meter: a new layout fits on one iPhone screen. Calibration matches the reading to a meter you trust, and Calculate can work out the ISO for another camera.
 • Open the Light Meter with Siri, Shortcuts, Control Center, the Lock Screen or the Action button. Siri and Shortcuts can also open Help and Quick Start.

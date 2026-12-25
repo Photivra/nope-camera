@@ -63,6 +63,31 @@ extension ImageIOTests {
             #expect(previewer.preview(of: wide) == nil)
         }
 
+        /// A DNG's embedded preview is never taken for the photo: on iOS, ImageIO gives the preview
+        /// whatever the size asked for, so a larger picture is decoded from the RAW, upright. The
+        /// preview is one flat red, the RAW isn't.
+        @Test(arguments: [(1, false), (3, false), (1, true)])
+        func aDNGLargerThanItsPreviewIsDecodedFromTheRAW(orientation: Int, bigEndian: Bool) throws {
+            let plain = PreviewTestDNG.make(bigEndian: bigEndian, orientation: orientation)
+            let red = try PhotoEncoder.encode(
+                try PreviewTestDNG.redImage(width: 64, height: 64), typeIdentifier: ImageIOPreviewer.jpegType, options: [:])
+            let dng = try DNGPreviewLayout.insert(jpeg: red, width: 64, height: 64, into: plain)
+            let picture = try #require(ImageIOThumbnailer.pixels(of: dng, maximumPixelSize: 200))
+            #expect(picture.width == 200 && picture.height == 200)
+            let original = try #require(ImageIOThumbnailer.pixels(of: plain, maximumPixelSize: 200))
+            let difference = zip(picture.rgba, original.rgba).reduce(0) { $0 + abs(Int($1.0) - Int($1.1)) }
+            #expect(difference / picture.rgba.count < 8, "\(difference / picture.rgba.count)")
+        }
+
+        /// Asked for more than the RAW has, the picture has the RAW's size; a TIFF that isn't a DNG
+        /// keeps what ImageIO gives.
+        @Test func aPictureIsNeverEnlarged() throws {
+            #expect(ImageIOThumbnailer.drawnImage(of: PreviewTestDNG.make(), maximumPixelSize: 4000)?.width == 256)
+            let tiff = try PhotoEncoder.encode(
+                try PreviewTestDNG.redImage(width: 40, height: 30), typeIdentifier: "public.tiff", options: [:])
+            #expect(ImageIOThumbnailer.drawnImage(of: tiff, maximumPixelSize: 80)?.width == 40)
+        }
+
         /// The Last Photo viewer's preview of a 12-megapixel photo, as the app wires it: a
         /// 3072 × 2304 JPEG with no metadata from the photo, decoded upright to sRGB pixels at its
         /// own size or smaller.
