@@ -14,9 +14,10 @@ and their tests was written without a compiler for Apple's platforms: build it, 
 - **VS1, each format.** Which items iOS writes, in the movie or its tracks, against
   `MovieMetadataField.catalog`. `MovieMetadataMappingTests` compares the names with AVFoundation's
   constants on the Mac.
-- **VS1, the headers' times.** With Date and Time Taken or Time Zone off, a file whose `mvhd`,
-  `tkhd` or `mdhd` holds a time is refused. If `AVAssetWriter` always writes one, no video can be
-  saved with the default settings, and the maintainer decides what follows (decision V34).
+- **VS1, the headers' times.** `AVAssetWriter` always writes them (Simulator, 2026-12-24), so the app
+  sets them to zero unless both switches are on (`MovieHeaderTimes`). Check on an iPhone that a
+  recording, a time-lapse and a copy with a LUT then play in Photos and in an editor, and what Photos
+  shows as their date.
 - **VS1, the names.** Dump the handler names and the encoder's name of a recording in every format,
   and of the copy `AVAssetWriter` makes, against `MovieAllowlist.handlerNames` and `compressorNames`.
   A name that isn't listed refuses the video, so a missing one must be added before 1.3.0.

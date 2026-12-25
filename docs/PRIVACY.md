@@ -974,10 +974,14 @@ Sub-second time, the exact model for RAW editors and maker notes have no counter
   with the app's own text when the file is read back.
 - **Never saved, whatever is on:** content identifiers, the camera's identifier, tracks that
   record detected faces, bodies or animals, any other timed metadata, and iXML.
-- **The headers' times.** A QuickTime movie, its tracks and their media each hold a creation time.
-  Unless Date and Time Taken and Time Zone are both on, a file with one doesn't pass. **Open:**
-  whether iOS can write a movie without them (VS1). If it can't, no video is saved with those
-  switches off until this page says otherwise; what can't be left out is documented here.
+- **The headers' times.** A QuickTime movie, its tracks and their media each hold a creation and a
+  modification time, in whole seconds, in UTC. iOS always writes them: `AVAssetWriter`,
+  `AVAssetExportSession` and `AVMutableMovie` offer no way to leave them out (measured on iOS 27.2 in
+  the Simulator, 2026-12-24; a recording straight from an iPhone's camera is checked in VS1). Unless
+  Date and Time Taken and Time Zone are both on, the app sets these fields to zero in the finished
+  file (`MovieHeaderTimes`), then reads the whole file back; a file that still holds a time isn't
+  saved. This is the one place where the app removes metadata by writing bytes, not through a system
+  API. An app that shows a creation time may then show January 1, 1904, or none.
 - **Timecode.** Each video has a timecode track with one value, its first frame's hours, minutes,
   seconds and frames. With Settings › Video › Timecode on Time of Day, that is the time the
   recording started, so it is written only while Date and Time Taken is on; otherwise the timecode

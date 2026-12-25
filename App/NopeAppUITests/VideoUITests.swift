@@ -140,7 +140,13 @@ extension NopeAppUITests {
         XCTAssertTrue(drive.appears(timeout: 5))
         drive.tap()
         XCTAssertTrue(find.waitForNonExistence(timeout: 5))
-        try app.performCompleteAccessibilityAudit { _ in false }
+        // Beside the iPad's popover the audit reports the camera's cut text with no element, as
+        // `isTextCutByAPopover` documents. Asked before the audit: a query from inside its handler can
+        // make it time out.
+        let besideAPopover = app.popovers.firstMatch.exists
+        try app.performCompleteAccessibilityAudit { issue in
+            besideAPopover && issue.auditType == .elementDetection && issue.element == nil
+        }
         // Back to Video, then to the Settings list, which has Done.
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(recordTo.appears(timeout: 5))
@@ -199,7 +205,10 @@ extension NopeAppUITests {
         let everyTag = app.descendants(matching: .any)["VideoDetails.everyTag"].firstMatch
         scrollSheet(app, to: everyTag)
         XCTAssertTrue(everyTag.isHittable)
-        try app.performCompleteAccessibilityAudit { _ in false }
+        // After the scroll the text size is checked at the largest size and measured instead
+        // (`testVideoDetailsAtTheLargestTextSize`, `testVideoDetailsTextsGrowAtEveryTextSize`;
+        // docs/TESTING.md, "The text size in What's in This Video").
+        try app.performCompleteAccessibilityAudit(for: Self.auditTypes(contrast: true, dynamicType: false)) { _ in false }
         everyTag.tap()
         XCTAssertTrue(app.navigationBars["Every Tag"].appears(timeout: 5))
         try app.performCompleteAccessibilityAudit { _ in false }

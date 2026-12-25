@@ -171,7 +171,10 @@ app's policy.
   - no private APIs;
   - no homemade cryptography;
   - remove metadata through system APIs, never by editing bytes, and fuzz any byte-level code
-    that can't be avoided;
+    that can't be avoided. One exception (the maintainer's decision of 2026-12-24): the creation
+    and modification times in a movie's own headers, which iOS always writes, are set to zero in
+    place (`MovieHeaderTimes`) unless Date and Time Taken and Time Zone are both on, and the file
+    is read back afterwards;
   - strict concurrency, and no `unsafe` code outside tested, isolated spots: every file that
     uses an `Unsafe` pointer API is listed in `security/allowed-unsafe.txt`.
 
