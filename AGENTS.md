@@ -612,6 +612,11 @@ Code is written for the next one to read it, whether a person or an agent.
   runs the smoke tests and the UI tests it can affect; the full UI suite runs once it is ready. A UI
   test that passed on the same app and tests isn't run again (docs/TESTING.md, "Draft pull requests
   and tests that already passed").
+- **Texts run the tests of their screens** (the maintainer's decision of 2026-12-25). A change that only
+  adds or edits interface texts, with the code that shows them, runs all unit tests and the UI tests
+  `scripts/affected_tests.py` traces the texts to, not the whole UI suite, also when it comes after the
+  release's full run. A text that can't be traced to its screens runs everything. The full suite on
+  `main` still has to pass before the App Store submission (docs/TESTING.md, "When only texts change").
 - **Resume a failed run; never restart it** (the maintainer's decision of 2026-12-20; faster
   testing is a project goal). When a run, in CI or on the Mac, stops on a bug in a test rather
   than in the app, fix the test, then run only the fixed tests and the tests the fix changed,

@@ -89,7 +89,7 @@ since the base (committed, uncommitted and untracked) and gives each the first r
 
 - `full`: code every screen uses (the camera screen and its layout, the design tokens, the button
   styles, the camera model's core and its intents, the settings the capture path reads, the
-  string catalogs, the simulated camera and launch hooks the UI tests run against, the app
+  simulated camera and launch hooks the UI tests run against, the app
   target's wiring, the shared test helpers, the scripts that run the UI tests, `build.yml`'s
   devices, the package and its dependencies). Every iPhone and
   iPad shard and the watch tests run, as in a full run.
@@ -100,16 +100,52 @@ since the base (committed, uncommitted and untracked) and gives each the first r
 - `none`: documents, the site, the store text, the workflows, the unit tests (which always run),
   the example app and `Tools/PackageConsumer` (their builds always run), and the scripts no UI
   test uses.
+- `texts`: a String Catalog. Its changed texts are traced to their screens ("When only texts change",
+  below).
 - A path that no rule names runs everything: the last rule is `full *`.
 
-Each path's line in the output says which rule chose it and what it runs. UI tests assert interface
-text, so a string catalog change runs everything. `python3 -I scripts/affected_tests.py check` (in `scripts/test-affected-tests.sh`, part
+Each path's line in the output says which rule chose it and what it runs. `python3 -I scripts/affected_tests.py check` (in `scripts/test-affected-tests.sh`, part
 of `repo-checks`) fails when a rule names a UI test file that doesn't exist, has an unknown kind,
 or the last rule isn't `full *`. When a new screen or test file is added, add its rule.
 
 What this doesn't replace: the full local run (`scripts/run-all-tests.sh`, or the Mac proof) on the
 final commit before the release pull request. A test the rules didn't choose runs there; a failure
 found there is fixed like any other, and the rule that missed it is corrected in the same fix.
+
+#### When only texts change
+
+By the maintainer's decision of 2026-12-25, from 1.3.0 on, a change of texts runs the tests of the
+screens that show them, not the whole UI suite. All unit tests and repository checks always run.
+
+`scripts/affected_tests.py` compares the String Catalogs with the base and traces each text that was
+added, removed or changed (a translator comment alone is no change):
+
+- Every Swift file that holds the text counts as changed, by its own rule in
+  `scripts/affected-tests-rules.txt`. A text that was removed or reworded is looked up in the code of
+  the base too.
+- Every UI test that names the old or the new text, or a part of it of at least 8 characters, runs too,
+  whether it names it itself or through a helper.
+- **What can't be traced runs everything:** a text that no Swift string holds (a permission prompt, a
+  Siri phrase, a text built from parts), one held by a file that draws nothing itself (a list of texts
+  such as `VideoText.swift`), one on a view every screen shares, one that the tests' setup names, a
+  catalog with any other change, and a run that doesn't know the base.
+
+Tracing goes as far as a change of the same Swift file does: a view drawn inside another file's screen
+runs the tests its own rule names. Measured on 2026-12-25 with 80 texts picked at random
+from each of the app's two catalogs: 134 of the 160 were traced, and the other 26 run everything. Of
+about 900 UI tests, a traced text runs a median of 36 (`Honesty.xcstrings`) or 49
+(`Localizable.xcstrings`), and at most 690.
+
+**After the full run has passed.** When the only change after a release's full run is to texts, with the
+code that shows them, and the script doesn't choose everything, run on its commit all unit tests, the
+repository checks and the chosen UI tests on iPhone and iPad
+(`scripts/run-all-tests.sh --affected <the commit of the full run>`). The full run isn't repeated before
+the merge. Record both commits and the results in this file. The run on `main` after the merge still
+covers the whole suite on the final app, and must pass before the App Store submission.
+
+GitHub doesn't apply this by itself: a push to a pull request that is ready starts the full suite when
+the app changed, because its required checks count only results of the same app. Merging before that
+run ends is the maintainer's decision. A hot release takes no change to interface text, as before.
 
 ## Quick checks (seconds, no build)
 
@@ -4130,7 +4166,8 @@ reduced by either.
 coming, and mark it ready for review on its final commit.
 
 - A push to a draft runs the smoke tests and the tests `scripts/affected_tests.py` chooses, on each
-  device. When the change can affect every screen, only the smoke tests run.
+  device. When the change can affect every screen, only the smoke tests run. A changed text counts as
+  a change to its screens ("When only texts change").
 - Marking it ready starts a run of the full suite, less what already passed. So does every later push
   to a pull request that is ready. The label `ci:full` gives a draft the full suite too.
 - A draft's checks are named `ui-tests (draft)`, `ui-tests-ipad (draft)` and `ui-tests-watch (draft)`.
