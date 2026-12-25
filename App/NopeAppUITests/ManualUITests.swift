@@ -274,13 +274,14 @@ extension NopeAppUITests {
 
     /// Scrolls Help's list until an element found by a query is hittable: down the list in drags
     /// of a third of its height, then back up, so no row is skipped (in the iPad sheet a full
-    /// swipe flings past rows); then, while the list can scroll, out of its lowest third.
+    /// swipe flings past rows); then, while the list can scroll, out of its lowest third. At most 80
+    /// drags each way: Help's A to Z has over 640 entries, and "Fast Shutter" is its 164th.
     @MainActor
     func helpElementMatching(_ app: XCUIApplication, _ element: XCUIElement, line: UInt = #line) -> XCUIElement {
         let list = app.collectionViews.firstMatch
         for direction in [CGFloat(-1), 1] {
             var drags = 0
-            while !(element.exists && element.isHittable) && drags < 40 {
+            while !(element.exists && element.isHittable) && drags < 80 {
                 let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: direction < 0 ? 0.7 : 0.35))
                 let end = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: direction < 0 ? 0.35 : 0.7))
                 start.press(forDuration: 0.05, thenDragTo: end)
