@@ -145,6 +145,7 @@ struct DesignTokensTests {
         #expect(Self.hex(NopeColor.background) == "#000000FF")
         #expect(Self.hex(NopeColor.panel) == "#000000FF")
         #expect(Self.hex(NopeColor.labelSecondaryLight) == "#66666BFF")
+        #expect(Self.hex(NopeColor.labelSecondaryDark) == "#EBEBF599")
         #expect(Self.hex(NopeColor.primaryActionFill) == "#FFFFFFFF")
         #expect(Self.hex(NopeColor.primaryActionLabel) == "#000000FF")
         #expect(Self.hex(NopeColor.primaryActionFill, scheme: .light) == "#000000FF")
@@ -192,6 +193,22 @@ struct DesignTokensTests {
         #expect(NopeMaterial.tileOverlay(isSolid: false) == Color(uiColor: .systemGray).opacity(0.3))
         #expect(NopeMaterial.tileOverlay(isSolid: true) == Color(uiColor: .systemGray).opacity(0.3))
         #expect(SecondaryText.lightGray == NopeColor.labelSecondaryLight)
+        #expect(SecondaryText.darkGray == NopeColor.labelSecondaryDark)
+    }
+
+    /// Secondary text in the dark appearance keeps 4.5:1 on black, on the rows of a page and on
+    /// those of a dark iPad popover, where `.secondary` measured 3.2:1 (`#79797B` on `#2C2C2E`).
+    @Test func darkSecondaryTextHoldsOnEveryDarkRow() {
+        var environment = EnvironmentValues()
+        environment.colorScheme = .dark
+        let text = SecondaryText.darkGray.resolve(in: environment)
+        #expect(NopeRGB(hex: 0x79797B).contrast(with: NopeRGB(hex: 0x2C2C2E)) < 4.5)
+        for hex: UInt32 in [0x000000, 0x1C1C1E, 0x2C2C2E] {
+            let ground = NopeRGB(hex: hex)
+            let color = NopeRGB(clampingRed: Double(text.red), green: Double(text.green), blue: Double(text.blue))
+            let drawn = color.mixed(toward: ground, by: 1 - Double(text.opacity))
+            #expect(drawn.contrast(with: ground) >= 4.5, "\(hex): \(drawn.contrast(with: ground))")
+        }
     }
 
     /// The colors no theme changes: warnings and Stop, Night Mode's, focus peaking, the guides on

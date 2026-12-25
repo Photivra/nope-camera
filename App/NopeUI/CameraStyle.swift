@@ -22,7 +22,7 @@ enum CameraStyle {
     /// shown as the night red in night mode.
     static var warning: CameraColor { CameraColor(NopeColor.warning) }
 
-    /// Secondary text, such as an explanation under a setting: the system's secondary style,
+    /// Secondary text, such as an explanation under a setting: the system's secondary color,
     /// and in night mode the full night red, because a dimmer red falls below 4.5:1 contrast.
     static var secondaryText: SecondaryText { SecondaryText() }
 
@@ -682,18 +682,24 @@ extension View {
     }
 }
 
-/// The style of secondary text: `.secondary` in the dark appearance, a darker gray in the light
-/// one, and white in night mode (shown as the full night red by ``NightModeStyle``). See
+/// The style of secondary text: the system's secondary label color in the dark appearance, a
+/// darker gray in the light one, and white in night mode (shown as the full night red by ``NightModeStyle``). See
 /// ``CameraStyle/secondaryText``.
 ///
 /// In the light appearance the accessibility audit reported footnote-sized explanations in the
 /// system's secondary gray as low contrast ("Contrast nearly passed") on Settings' white rows, so
-/// light uses ``lightGray``, as the design does (docs/design/settings.html).
+/// light uses ``lightGray``, as the design does (docs/design/settings.html). In the dark one the
+/// hierarchical style `.secondary` measured 3.2:1 in the iPad Settings popover (Show Processed
+/// Marker's explanation), so dark uses ``darkGray``, which is the same in every container.
 struct SecondaryText: ShapeStyle {
     /// Secondary text in the light appearance (#66666B): 5.7:1 on white, 5.1:1 on the grouped
     /// background (#F2F2F7) and 5.0:1 on the iPad Settings popover (#F0F0F0), above WCAG 2.2's
     /// 4.5:1 for body text. The earlier #6D6D72 measured 4.52:1 on that popover.
     static var lightGray: Color { NopeColor.labelSecondaryLight }
+
+    /// Secondary text in the dark appearance: the system's secondary label color, at least 5.3:1 on
+    /// black, the rows and a popover's rows.
+    static var darkGray: Color { NopeColor.labelSecondaryDark }
 
     /// The theme's secondary text, or `nil` with Standard. Read when the style is made, inside
     /// the body that makes it, so the read is tracked and a theme change draws that body again;
@@ -709,6 +715,6 @@ struct SecondaryText: ShapeStyle {
     func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
         if environment.isNightMode { return AnyShapeStyle(NopeColor.nightInk) }
         if let themed { return AnyShapeStyle(themed) }
-        return environment.colorScheme == .light ? AnyShapeStyle(Self.lightGray) : AnyShapeStyle(.secondary)
+        return AnyShapeStyle(environment.colorScheme == .light ? Self.lightGray : Self.darkGray)
     }
 }
