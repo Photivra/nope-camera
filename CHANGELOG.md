@@ -82,7 +82,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - For developers: a workflow that hands a download straight to a shell fails its rules (#407). `scripts/dump-tags.swift --redact` also hides a location held in XMP or IPTC, the site's build compares its App Store ID with the app's, and the store check holds every listing text to the Honesty wording (#408).
 - For developers: a UI test run that starts no test, a gated file missing from the coverage report and an empty compatibility manifest now fail their checks (#406). A release pull request fails while a string in `Honesty.xcstrings` still waits for the Honesty review, and `scripts/check-honesty-review.sh --list` names each one (#404).
 
-## [1.2.0] - 2026-12-24
+## [1.2.0] - 2026-12-25
 
 ### Added
 - Picture Styles, in Settings: import your own `.cube` color looks, up to 25, and choose one for the HEIF and JPEG copies in Settings, in the photo format sheet, by swiping left or right on the camera, or with Siri and Shortcuts. The app comes with none and uses none until you choose one; the RAW data is never changed. Tone Curve with Styles and Also Save Unmodified are off by default, a backup is one ZIP, presets save the style in use, and Content Credentials name it only if you turn on Picture Style Name. The Lock Screen camera applies no style (#362).
@@ -126,6 +126,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - About and Licenses says that most of the app's code and documentation was written with Claude, an AI model made by Anthropic, and that the app adds no AI image processing to photos, in the website's words (#318).
 - About: the Send Feedback note says plainly how email is used and kept, as the support page does (#326).
 - Website: Help and support are one section, led by the links to Help; the home page's tagline reads as plain text on phones; the pronunciation and a note that the app was built with Claude are among the support page's common questions.
+- Formats: a note under the file formats says why a RAW can look brighter than the HEIF and JPEG copies of the same shot: Photos and other apps add contrast to a RAW, and can correct its darker corners, when they show it. The exposure is the same, and the app never changes the RAW data. Help and the support page say it too.
 - Help and website: a new Help topic, "The viewfinder is a preview", explains that the camera screen shows the live preview iOS processes, so a saved photo can differ in contrast, color, noise and sharpness; the camera screen topic and the topic on how HEIF and JPEG copies are developed link to it, and the support page answers it among its common questions (#351).
 - Website: the header and footer of every page link to the app's App Store page.
 - Website and Help: shorter wording on how email to the project is handled and where the site is hosted.

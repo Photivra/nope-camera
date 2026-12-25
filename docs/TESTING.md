@@ -1226,7 +1226,13 @@ layouts and the viewer's RAW-only photo changed. Night Mode's layouts are shared
   none failed (runs 51712749640, 51712760648, 51712771768, 51712783552, 51712794758 and
   51712805407). The package's 2,883 unit tests and the app's 846 passed with 100% coverage.
 
-After that only UI tests and documentation changed. The pull request needs a one-time exception
+- **The notes in Formats** (why a RAW can look brighter than its HEIF and JPEG copies): the script
+  names the whole suite again, because the texts are in a shared catalog. The maintainer decided that
+  the closest tests are enough: 228 tests each on iPhone and iPad (Formats, the format sheet, the
+  other settings pages, Help, text size, themes and Night Mode), beside the unit tests. Pull request
+  #410 names the runs and their results.
+
+Apart from that only UI tests and documentation changed. The pull request needs a one-time exception
 to the `main` ruleset, made and removed by the maintainer, as for #294 and #308. No `ui-tests
 (owner Mac)` proof was made. This is an exception for this pull request only, recorded in
 AGENTS.md; the release steps in `docs/RELEASING.md` are unchanged.

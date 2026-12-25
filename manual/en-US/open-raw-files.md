@@ -3,7 +3,7 @@ id: open-raw-files
 title: Open your RAW files in other apps
 summary: Find the RAW file (DNG) in Photos, and why an editor can show it differently from the copy.
 kind: task
-keywords: dng, raw editor, lightroom, darktable, export, edit raw, color profile, lens correction, looks different
+keywords: dng, raw editor, lightroom, darktable, export, edit raw, color profile, lens correction, looks different, brighter, darker
 index: RAW, in other apps; Editing a RAW (see); RAW editors > #editors
 since: 1.0.0
 related: shoot-raw, paired-with-raw, where-photos-go, raw-preview
@@ -24,9 +24,12 @@ Photivra Nope Camera saves each photo to the Photos app. Its RAW file is a DNG.
 ## Why it can look different {#different}
 
 {ui:Photos and other apps develop a RAW their own way when they show it. The file doesn't change.}
-So the same DNG can look different in each app, and from the copy the app developed.
-With [LUT in RAW Files](topic:picture-style-in-raw) on, a RAW taken with a LUT opens with it in RAW editors
-that read Adobe settings. If not, see
+So the same DNG can look different in each app, and from its copy.
+A RAW often looks brighter than its copies: see
+[Why the RAW can look brighter](topic:neutral-copies#brighter).
+
+With [LUT in RAW Files](topic:picture-style-in-raw) on, RAW editors that read Adobe
+settings open a RAW with its LUT. If not, see
 [A RAW editor shows no LUT](topic:style-missing-in-editor).
 
 ## Help an editor read it {#editors}
