@@ -1165,7 +1165,27 @@ must pass before the app is submitted to the App Store.
   doesn't check that the app is dark, probably passed there in light only; it is no proof of the
   dark look on iOS 26.5.
 
-After that only one UI test and documentation changed. The pull request needs a one-time exception
+After that the time zone in HEIF and JPEG files, the way a JPEG is handed to Photos, two Night Mode
+layouts and the viewer's RAW-only photo changed. Night Mode's layouts are shared screens, so on
+2026-12-25 the maintainer had all UI tests run once more, before the merge:
+
+- **The full run** 51694004806 on `bd89559c` (iOS 27.2 and watchOS 27): 771 tests on iPad (34
+  skipped) and the 48 watch tests ran without a failure. Of 867 tests on iPhone (25 skipped) three
+  failed: `testTheAstroSwitchIsDisabledWhileTheFramesRun`, `testRateOrReviewRightToLeft` and
+  `testAssistantAccessPageAtTheLargestTextSize`. All three were faults of the tests or findings the
+  recordings and measurements contradict, and each test was changed (above). The first two passed
+  after the change on `d3561947` (run 51765254997).
+- **iOS 26.5** (`bd89559c`, on a Mac, Xcode 27.3): the package's unit tests (2,861 passed, 2 skipped,
+  2 known issues) and the app's (846 passed, 1 skipped), and the first iPhone UI shard (87 of 91
+  passed, 3 skipped). One UI test failed, `testFocusNotOfferedWithoutManualFocus`; it was changed
+  (above) and passed on iOS 26.5 and 27.2.
+- **The lens correction instructions** (`0fb28fcf`): the script names the whole suite, because the
+  change is in shared files. The maintainer decided that the closest tests are enough (saving,
+  bursts, brackets, the viewer, file tags and the changed texts): 227 tests each on iPhone and iPad,
+  none failed (runs 51712749640, 51712760648, 51712771768, 51712783552, 51712794758 and
+  51712805407). The package's 2,883 unit tests and the app's 846 passed with 100% coverage.
+
+After that only UI tests and documentation changed. The pull request needs a one-time exception
 to the `main` ruleset, made and removed by the maintainer, as for #294 and #308. No `ui-tests
 (owner Mac)` proof was made. This is an exception for this pull request only, recorded in
 AGENTS.md; the release steps in `docs/RELEASING.md` are unchanged.
@@ -1735,7 +1755,9 @@ other finding fails the test:
     (`settings.assistantAccess.notUsedNow`). One of six iPad results on GitHub's runners reported
     it (build 51140403445), and none of 24 audits on a Mac did; what triggers it is not known.
     `testAssistantAccessTitleGrowsAtEveryTextSize` measures the line at all nine text sizes, and
-    it is shown whole at the largest;
+    it is shown whole at the largest. Since 2026-12-25 this one check on this line is set aside on
+    iPhone too, by the maintainer's decision: build run 51694004806 reported it on the iPhone 18
+    Pro, and the measuring test passed on iPhone and iPad in the same run;
   - the Settings audits that walk every page, in night mode
     (`testNightModeSettingsScreensPassAccessibilityAudits`, and the same audit at the largest
     text size and right to left) and in the system appearance
