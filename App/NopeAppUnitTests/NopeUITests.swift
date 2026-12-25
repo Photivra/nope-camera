@@ -199,6 +199,18 @@ struct SettingsTextTests {
         #expect(FormatsSettingsView.name(of: .jpeg) == "JPEG")
     }
 
+    @Test func formatsNotesSayWhyARAWLooksBrighterOrThatThereIsNone() throws {
+        #expect(
+            try FormatsSettingsView.rawNotes(deviceSupportsBayerRAW: true).map(FactWords.english(_:)) == [
+                "A RAW can look brighter than its HEIF and JPEG copies, though the exposure is the same. Photos and other apps add contrast to a RAW, and can correct its darker corners, when they show it.",
+                "For a clean start to your edit, the app leaves the RAW data unmodified and saves the copies at maximum quality. It adds no contrast, noise reduction or sharpening to them, unless you choose a picture style.",
+            ])
+        #expect(
+            try FormatsSettingsView.rawNotes(deviceSupportsBayerRAW: false).map(FactWords.english(_:)) == [
+                "This device's cameras don't provide unprocessed RAW."
+            ])
+    }
+
     @Test(arguments: LocalizationTests.launchLocales)
     func privacyTextsAreTranslated(locale: String) {
         var resources = MetadataItem.allCases.flatMap { [PrivacySettingsView.title(of: $0), PrivacySettingsView.explanation(of: $0)] }

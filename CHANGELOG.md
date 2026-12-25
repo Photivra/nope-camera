@@ -50,6 +50,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - About and Licenses says that most of the app's code and documentation was written with Claude, an AI model made by Anthropic, and that the app adds no AI image processing to photos, in the website's words (#318).
 - About: the Send Feedback note says plainly how email is used and kept, as the support page does (#326).
 - Website: Help and support are one section, led by the links to Help; the home page's tagline reads as plain text on phones; the pronunciation and a note that the app was built with Claude are among the support page's common questions.
+- Formats: a note under the file formats says why a RAW can look brighter than the HEIF and JPEG copies of the same shot: Photos and other apps add contrast to a RAW, and can correct its darker corners, when they show it. The exposure is the same, and the app never changes the RAW data. Help and the support page say it too.
 - Help and website: a new Help topic, "The viewfinder is a preview", explains that the camera screen shows the live preview iOS processes, so a saved photo can differ in contrast, color, noise and sharpness; the camera screen topic and the topic on how HEIF and JPEG copies are developed link to it, and the support page answers it among its common questions (#351).
 - Website: the header and footer of every page link to the app's App Store page.
 - Website and Help: shorter wording on how email to the project is handled and where the site is hosted.
