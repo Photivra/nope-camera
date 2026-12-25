@@ -50,7 +50,7 @@ public enum LockScreenCopyOutcome: Equatable, Sendable {
     /// (the plan's decision 43): a partial copy is another out-of-date copy.
     ///
     /// - Parameters:
-    ///   - makeSnapshot: Makes the copy (``NopeSettings/makeSnapshot()``).
+    ///   - makeSnapshot: Makes the copy (``NopeSettings/makeLockScreenSnapshot()``).
     ///   - handOff: Sends it and reads it back.
     /// - Returns: How the hand-off ended.
     @MainActor
@@ -251,7 +251,7 @@ public final class LockScreenCopyStatus {
     ///   - settings: The settings to copy.
     ///   - handOff: Sends the copy and reads it back.
     public convenience init(settings: NopeSettings, handOff: any LockScreenCopyHandOff) {
-        self.init(handOff: handOff) { try settings.makeSnapshot() }
+        self.init(handOff: handOff) { try settings.makeLockScreenSnapshot() }
     }
 
     /// Creates the status.
@@ -384,8 +384,9 @@ extension NopeSettings {
 /// an update the Lock Screen camera keeps the copy it had until the app hands it a new one. The
 /// two forms share no key: a copy with `CodingKeys.compressed` is the compressed form, and any
 /// other is read as 1.0.0's or not at all. 1.0.0's Lock Screen camera finds no key it knows in
-/// the compressed form, so it would use its first-launch settings. What the copy holds is
-/// unchanged: the same values as ``NopeSettings/makeSnapshot()``.
+/// the compressed form, so it would use its first-launch settings. The copy holds the values of
+/// ``NopeSettings/makeLockScreenSnapshot()``: every stored setting except the ones only Video
+/// reads, which this camera doesn't have.
 public struct LockScreenSettingsCopy: Codable, Sendable, Equatable {
     /// The settings it carries.
     public let snapshot: NopeSettingsSnapshot

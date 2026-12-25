@@ -68,7 +68,7 @@ final class SimulatedHandOff: LockScreenCopyHandOff {
             return LockScreenCopyStatus(settings: settings, handOff: handOff)
         }
         return LockScreenCopyStatus(handOff: handOff) {
-            let real = try settings.makeSnapshot()
+            let real = try settings.makeLockScreenSnapshot()
             // Random bytes, so the compressed copy is over the limit too.
             let padding = (0..<NopeSettingsSnapshot.appContextLimit).map { _ in UInt8.random(in: 0...255) }
             return NopeSettingsSnapshot(values: real.values + Data(padding))
@@ -82,9 +82,9 @@ final class SimulatedHandOff: LockScreenCopyHandOff {
     /// - Parameter settings: The settings.
     /// - Returns: A check that is `true` when the copy differs from the one it last saw.
     static func settingsChangeFilter(settings: NopeSettings) -> @MainActor () -> Bool {
-        var last = try? settings.makeSnapshot()
+        var last = try? settings.makeLockScreenSnapshot()
         return {
-            let current = try? settings.makeSnapshot()
+            let current = try? settings.makeLockScreenSnapshot()
             defer { last = current }
             return current != last
         }

@@ -68,7 +68,7 @@ enum SharedSettings {
     /// - Parameter settings: The settings to copy.
     @MainActor
     static func publishToLockScreenCamera(_ settings: NopeSettings) async {
-        let outcome = await LockScreenCopyOutcome.handOver({ try settings.makeSnapshot() }, using: SystemLockScreenCopyHandOff())
+        let outcome = await LockScreenCopyOutcome.handOver({ try settings.makeLockScreenSnapshot() }, using: SystemLockScreenCopyHandOff())
         if outcome != .confirmed {
             logger.error("Settings snapshot handed to the Lock Screen camera was not confirmed")
         }
