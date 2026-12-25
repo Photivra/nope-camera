@@ -71,6 +71,14 @@ The example saves into a folder of its own, a ``PhotoLibrary`` it writes; `Photo
 `NopeCapture` saves to Photos with add-only access. The person's settings are a ``NopeSettings``
 on a ``SettingsStoring`` store and your configuration.
 
+### Keep and update your own data
+
+An app's own settings are ``AppSetting`` values, read and changed through the same ``NopeSettings``.
+Their ``AppSettingScope`` says whether presets, Factory Defaults and the Lock Screen camera's copy
+include them. When a new version stores something in another way, a ``StoredDataUpdate`` changes it
+once on each device. `docs/STORED-DATA.md` says how to manage everything the package stores, and lists
+every stored value.
+
 ### Add your interface
 
 Your interface reads the model's state and sends it intents, as <doc:BuildingAnInterface>
