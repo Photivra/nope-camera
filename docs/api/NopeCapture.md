@@ -3603,9 +3603,9 @@ device (docs/TESTING.md); its decisions are in ``PhotoKitMapping``.
   `NSPhotoLibraryAddUsageDescription`. Add-only access can't read the library.
 - Adding: one `PHPhotoLibrary.performChanges` call; each `PhotoLibraryAsset` becomes one
   `PHAssetCreationRequest`. Every file is added from memory
-  (`addResource(with:data:options:)`) except the alternate of a RAW pair, which PhotoKit
-  accepts only from a file (``PhotoKitMapping/Resource/addsFromFile``): it is written with
-  complete file protection (``ResourceStaging``), moved into the library
+  (`addResource(with:data:options:)`) except a JPEG and the alternate of a RAW pair, which are
+  added from a file (``PhotoKitMapping/Resource/addsFromFile``): each is written with file protection until the
+  first unlock (``ResourceStaging/protection``), moved into the library
   (`shouldMoveFile`), and anything left is deleted when the change ends. No location or
   creation date is set on the asset.
 - Failures: the error's domain and code (never its description or user info) are logged,
@@ -3624,7 +3624,7 @@ Asks for add-only access if it hasn't been asked yet, then adds every asset in o
 
 - Parameter assets: The assets to add.
 - Throws: `CaptureError.photosAccessDenied` without access, or `CaptureError.saveFailed`
-  if PhotoKit reports an error.
+  if PhotoKit reports an error or a JPEG can't be staged.
 
 ## `PhotoKitLibrary/init(brand:)`
 
@@ -3664,12 +3664,12 @@ struct PreparedChange
 
 The creation requests for one change, and the files staged for them.
 
-## `PhotoKitMapping/PreparedChange/init(requests:stagedFiles:unpairedBecauseStagingFailed:)`
+## `PhotoKitMapping/PreparedChange/init(requests:stagedFiles:unpairedBecauseStagingFailed:jpegStagingFailed:)`
 
 internal, declared in `Sources/NopeCapture/PhotoKitMapping.swift`
 
 ```swift
-init(requests: [[PreparedResource]], stagedFiles: [URL], unpairedBecauseStagingFailed: Bool)
+init(requests: [[PreparedResource]], stagedFiles: [URL], unpairedBecauseStagingFailed: Bool, jpegStagingFailed: Bool = false)
 ```
 
 Creates a prepared change.
@@ -3678,6 +3678,18 @@ Creates a prepared change.
   - requests: The resources of each creation request.
   - stagedFiles: Every staged file.
   - unpairedBecauseStagingFailed: Whether a pair was split because staging failed.
+  - jpegStagingFailed: Whether a JPEG couldn't be staged.
+
+## `PhotoKitMapping/PreparedChange/jpegStagingFailed`
+
+internal, declared in `Sources/NopeCapture/PhotoKitMapping.swift`
+
+```swift
+let jpegStagingFailed: Bool
+```
+
+Whether a JPEG couldn't be staged. The change must then not be made: a JPEG is added
+only from a file (``Resource/addsFromFile``).
 
 ## `PhotoKitMapping/PreparedChange/requests`
 
@@ -3802,7 +3814,10 @@ var addsFromFile: Bool { get }
 Whether the resource must be added from a file (`addResource(with:fileURL:options:)`)
 instead of from memory (`addResource(with:data:options:)`).
 
-Only the alternate of a pair is. Measured on 2026-11-15 in the iOS 27.2 Simulator,
+A JPEG is, and so is the alternate of a pair; a HEIF and a DNG on its own come from
+memory.
+
+**The alternate of a pair.** Measured on 2026-11-15 in the iOS 27.2 Simulator,
 and matching the failure on an iPhone 16 Pro Max (iOS 27.2.1): a request with a
 `.photo` and an `.alternatePhoto` fails with `PHPhotosErrorDomain` 3300
 (`PHPhotosErrorChangeNotSupported`) whenever the alternate is added from memory, for
@@ -3957,12 +3972,13 @@ internal, declared in `Sources/NopeCapture/PhotoKitMapping.swift`
 static func prepare(_ assets: [PhotoLibraryAsset], stage: (PhotoFile) throws -> URL) -> PreparedChange
 ```
 
-Prepares the creation requests for a change: every resource from memory, except each
-pair's alternate, which is staged as a file (``Resource/addsFromFile``).
+Prepares the creation requests for a change: every resource from memory, except each JPEG
+and each pair's alternate, which are staged as files (``Resource/addsFromFile``).
 
 If an alternate can't be staged (for example, while the device is locked a file with
 complete protection can't be created), its pair is saved as two assets from memory
-instead, so the photo is still saved; the files are unchanged.
+instead, so the photo is still saved; the files are unchanged. If a JPEG can't be staged,
+the change must not be made (``PreparedChange/jpegStagingFailed``).
 
 - Parameters:
   - assets: The assets to add.
@@ -4006,7 +4022,7 @@ The shape of a change, for the log: each request's resources by type identifier,
 `(file)` after a staged one.
 
 - Parameter change: The prepared change.
-- Returns: For example `public.heic+com.adobe.raw-image(file), public.jpeg`.
+- Returns: For example `public.heic+com.adobe.raw-image(file), public.jpeg(file)`.
 
 ## `PhotoKitMapping/typeIdentifier(for:)`
 
@@ -5803,8 +5819,8 @@ Conforms to: `Sendable`, `SendableMetatype`.
 struct ResourceStaging
 ```
 
-Writes the one file PhotoKit needs on disk, the alternate of a RAW pair
-(``PhotoKitMapping/Resource/addsFromFile``), and deletes it again.
+Writes the files PhotoKit needs on disk, a JPEG and the alternate of a RAW pair
+(``PhotoKitMapping/Resource/addsFromFile``), and deletes them again.
 
 Privacy (AGENTS.md, "Photos never linger"): the file is written under a random name in the
 app's staging folder (``TemporaryFiles/Folder/staging``) with ``protection``, and Photos moves
@@ -5857,8 +5873,8 @@ The file protection of a staged file: encrypted until the device is first unlock
 it starts (`NSFileProtectionCompleteUntilFirstUserAuthentication`). Complete protection
 can't be used: Apple documents that a file with it can't be written or read while the
 device is locked, so every RAW pair taken with the Lock Screen camera, or still saving
-when the screen locks, would be split into two photos. The file exists only for the
-moment the save takes.
+when the screen locks, would be split into two photos, and no JPEG could be saved. The file
+exists only for the moment the save takes.
 
 ## `ResourceStaging/remove(_:)`
 
