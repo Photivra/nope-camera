@@ -62,11 +62,13 @@ struct PhotoKitRequestShapeTests {
         [.raw], [.heif], [.jpeg], [.raw, .heif], [.raw, .jpeg], [.heif, .jpeg], [.raw, .heif, .jpeg],
     ]
 
-    /// Whether a request is one PhotoKit accepts: one `.photo` first, from memory; at most one
-    /// `.alternatePhoto`, from a file, only with a HEIF or JPEG as the photo and a DNG as the
-    /// alternate; nothing else.
+    /// Whether a request is as the app makes it: one `.photo` first, a JPEG
+    /// from a file and any other from memory; at most one `.alternatePhoto`, from a file, only with
+    /// a HEIF or JPEG as the photo and a DNG as the alternate; nothing else.
     static func isValidShape(_ request: [PhotoKitMapping.PreparedResource]) -> Bool {
-        guard let main = request.first, main.type == .photo, case .data = main.source else { return false }
+        guard let main = request.first, main.type == .photo else { return false }
+        let isFile = if case .file = main.source { true } else { false }
+        guard isFile == (main.typeIdentifier == "public.jpeg") else { return false }
         let rest = request.dropFirst()
         guard rest.count <= 1 else { return false }
         guard let alternate = rest.first else { return true }
@@ -83,45 +85,50 @@ struct PhotoKitRequestShapeTests {
             let change = PhotoKitMapping.prepare(assets, stage: stager.stage)
             let description = "\(formats), \(pairing)"
             #expect(change.requests.allSatisfy(Self.isValidShape), "\(description)")
-            #expect(!change.unpairedBecauseStagingFailed, "\(description)")
+            #expect(!change.unpairedBecauseStagingFailed && !change.jpegStagingFailed, "\(description)")
             // Every file is saved exactly once.
             let identifiers = change.requests.flatMap { $0.map(\.typeIdentifier) }
             #expect(identifiers.sorted() == formats.map(PhotoKitMapping.typeIdentifier(for:)).sorted(), "\(description)")
-            // A RAW with the chosen copy is one pair; only its DNG is staged.
+            // A RAW with the chosen copy is one pair; only its DNG and a JPEG are staged.
             let paired = formats.contains(.raw) && formats.contains { $0 == pairing.format }
             #expect(change.requests.first?.count == (paired ? 2 : 1), "\(description)")
-            #expect(change.stagedFiles.count == (paired ? 1 : 0), "\(description)")
-            #expect(stager.staged.map(\.format) == (paired ? [.raw] : []), "\(description)")
-            if paired {
-                #expect(change.requests[0][1].source == .file(change.stagedFiles[0]), "\(description)")
-            }
+            let staged = Set((paired ? [PhotoFormat.raw] : []) + formats.filter { $0 == .jpeg })
+            #expect(change.stagedFiles.count == staged.count, "\(description)")
+            #expect(stager.staged.count == staged.count && Set(stager.staged.map(\.format)) == staged, "\(description)")
+            let sources = change.requests.flatMap { $0.map(\.source) }
+            #expect(change.stagedFiles.allSatisfy { sources.contains(.file($0)) }, "\(description)")
         }
     }
 
-    /// With Paired with RAW at None, each file is one request from memory, and nothing is staged.
-    @Test func separateFilesAreOneRequestEachFromMemory() {
+    /// With Paired with RAW at None, each file is one request, and only a JPEG is staged.
+    @Test func separateFilesAreOneRequestEach() {
         for formats in Self.fileSets {
             let stager = RecordingStager()
             let change = PhotoKitMapping.prepare(
                 PhotoLibraryAsset.assets(for: formats.map(Self.file)), stage: stager.stage)
             #expect(change.requests.allSatisfy { $0.count == 1 && Self.isValidShape($0) }, "\(formats)")
             #expect(change.requests.flatMap { $0.map(\.typeIdentifier) } == formats.map(PhotoKitMapping.typeIdentifier(for:)))
-            #expect(change.stagedFiles.isEmpty && stager.staged.isEmpty, "\(formats)")
+            #expect(stager.staged.map(\.format) == formats.filter { $0 == .jpeg }, "\(formats)")
         }
     }
 
-    @Test func theAlternateIsTheOnlyResourceAddedFromAFile() {
+    @Test func theAlternateAndEveryJPEGAreAddedFromAFile() {
         let raw = Self.file(.raw)
         let heif = Self.file(.heif)
+        let jpeg = Self.file(.jpeg)
+        #expect(PhotoKitMapping.resources(for: PhotoLibraryAsset(primary: raw, alternate: jpeg)).map(\.addsFromFile) == [true, true])
+        #expect(PhotoKitMapping.resources(for: PhotoLibraryAsset(primary: jpeg)).map(\.addsFromFile) == [true])
+        #expect(PhotoKitMapping.resources(for: PhotoLibraryAsset(primary: raw)).map(\.addsFromFile) == [false])
         #expect(PhotoKitMapping.resources(for: PhotoLibraryAsset(primary: raw, alternate: heif)).map(\.addsFromFile) == [false, true])
         #expect(PhotoKitMapping.resources(for: PhotoLibraryAsset(primary: heif)).map(\.addsFromFile) == [false])
     }
 
     @Test(arguments: RAWPairing.allCases)
     func aPairWhoseAlternateCantBeStagedIsSavedAsSeparatePhotos(pairing: RAWPairing) {
-        for formats in Self.fileSets {
+        for formats in Self.fileSets where !formats.contains(.jpeg) {
             let assets = PhotoLibraryAsset.assets(for: formats.map(Self.file), pairing: pairing)
             let change = PhotoKitMapping.prepare(assets) { _ throws -> URL in throw StagingFailed() }
+            #expect(!change.jpegStagingFailed)
             let description = "\(formats), \(pairing)"
             let paired = formats.contains(.raw) && formats.contains { $0 == pairing.format }
             #expect(change.unpairedBecauseStagingFailed == paired, "\(description)")
@@ -131,6 +138,24 @@ struct PhotoKitRequestShapeTests {
             #expect(
                 change.requests.flatMap { $0.map(\.typeIdentifier) }.sorted()
                     == formats.map(PhotoKitMapping.typeIdentifier(for:)).sorted(), "\(description)")
+        }
+    }
+
+    /// A JPEG that can't be staged stops the change, and what was staged before it is still
+    /// listed, so the caller deletes it.
+    @Test(arguments: RAWPairing.allCases)
+    func aJPEGThatCantBeStagedStopsTheChange(pairing: RAWPairing) {
+        for formats in Self.fileSets where formats.contains(.jpeg) {
+            let assets = PhotoLibraryAsset.assets(for: formats.map(Self.file), pairing: pairing)
+            let change = PhotoKitMapping.prepare(assets) { file throws -> URL in
+                guard file.format != .jpeg else { throw StagingFailed() }
+                return URL(fileURLWithPath: "/staged/a.dng")
+            }
+            #expect(change.jpegStagingFailed && !change.unpairedBecauseStagingFailed, "\(formats), \(pairing)")
+            let paired = formats.contains(.raw) && formats.contains { $0 == pairing.format }
+            #expect(change.stagedFiles.count == (paired ? 1 : 0), "\(formats), \(pairing)")
+            let typeIdentifiers = change.requests.flatMap { $0.map(\.typeIdentifier) }
+            #expect(!typeIdentifiers.contains("public.jpeg"), "\(formats), \(pairing)")
         }
     }
 
@@ -165,7 +190,7 @@ struct PhotoKitRequestShapeTests {
         #expect(PhotoKitMapping.logDescription(of: wrapped) == "PHPhotosErrorDomain 3302 (underlying NSCocoaErrorDomain 4)")
         let assets = PhotoLibraryAsset.assets(for: [.raw, .heif, .jpeg].map(Self.file), pairing: .heif)
         let change = PhotoKitMapping.prepare(assets) { _ in URL(fileURLWithPath: "/staged/a.dng") }
-        #expect(PhotoKitMapping.shapeDescription(of: change) == "public.heic+com.adobe.raw-image(file), public.jpeg")
+        #expect(PhotoKitMapping.shapeDescription(of: change) == "public.heic+com.adobe.raw-image(file), public.jpeg(file)")
     }
 }
 

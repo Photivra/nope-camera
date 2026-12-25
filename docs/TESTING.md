@@ -688,7 +688,7 @@ mirrored, a burst and an Astro frame): all 7 format combinations with both pairi
 library held the DNG as `.photo` with the chosen copy as `.alternatePhoto` and the other copy
 on its own, and no file was left in the temporary directory.
 
-Since 1.2.0 every file is its own asset, from memory, unless a copy is chosen in Paired with RAW.
+Since 1.2.0 every file is its own asset, from memory (a JPEG from a file, see below), unless a copy is chosen in Paired with RAW.
 Then the pair is the other way round, so that Photos shows the copy with its picture style: the
 chosen copy is the `.photo` (from memory) and the DNG the `.alternatePhoto` (from a file).
 
@@ -709,6 +709,13 @@ The staging folder (`NopeStaging`) was empty after every save. In Photos, the gr
 for every pair, and so did the opened photo (one HEIF pair and one JPEG pair opened on each
 system), with the badge "JPEG + RAW". The DNG saved on its own showed in color, so Photos can draw
 that DNG and still shows the copy of a pair. Not checked: a device, and a DNG from a camera.
+
+### JPEGs are added from a file
+
+`PhotoKitMapping.Resource.addsFromFile` is also true for a JPEG: `ResourceStaging` writes it and
+Photos moves it into the library. If it can't be written, nothing is saved and the app says "Not
+saved". `PhotoKitRequestShapeTests` checks that every JPEG is staged in every format combination
+and pairing, and that one that can't be staged stops the change.
 
 ### Developed looks
 
@@ -7348,7 +7355,7 @@ written here was checked; the store and site text claims no more (`docs/plans/no
 ### Container scan (issue #135)
 
 Photivra Nope Camera writes temporary files in two folders of its own inside its temporary
-directory, `tmp/NopeStaging` (the second file of a RAW pair while Photos adds it) and
+directory, `tmp/NopeStaging` (a JPEG, and the second file of a RAW pair, while Photos adds it) and
 `tmp/NopeShare` (copies handed to the share sheet). The app and the Lock Screen camera empty both
 at launch, before the camera starts (`TemporaryFiles.sweep()`), and delete the files Photivra
 Nope Camera 1.0.0 staged in `tmp` itself. `LeftBehindTests` covers the folders, the sweep and a
