@@ -558,6 +558,20 @@ enum NopeColor {
         themed(Color(red: 0x66 / 255, green: 0x66 / 255, blue: 0x6B / 255), \.labelSecondary)
     }
 
+    /// Themed. The system's secondary label color (`#EBEBF5` at 60% in the dark appearance: 6.4:1
+    /// on black, 5.9:1 on a `#1C1C1E` row and 5.3:1 on the `#2C2C2E` of a dark iPad popover):
+    /// secondary text in the dark appearance (``SecondaryText``); in another theme, the theme's
+    /// secondary text. The hierarchical style `.secondary` isn't the same in a popover: iPadOS drew
+    /// it there as `#79797B`, 3.2:1. The secondary gray of the camera on watchOS, which has no
+    /// such color.
+    static var labelSecondaryDark: Color {
+        #if os(watchOS)
+        labelSecondary
+        #else
+        themed(Color(uiColor: .secondaryLabel), \.labelSecondary)
+        #endif
+    }
+
     /// Themed. The tint of system controls outside night mode: `nil` with Standard, which keeps
     /// the system's tint; the accent in another theme.
     static var tint: Color? {
@@ -851,6 +865,7 @@ enum NopeColor {
             ("launchBackground", launchBackground), ("mark", mark), ("markPeriod", markPeriod),
             ("background", background), ("panel", panel), ("primaryActionFill", primaryActionFill),
             ("primaryActionLabel", primaryActionLabel), ("labelSecondaryLight", labelSecondaryLight),
+            ("labelSecondaryDark", labelSecondaryDark),
             ("disabledLabel", disabledLabel),
             ("disabledLabelHighContrast", disabledLabelHighContrast), ("disabledFill", disabledFill),
             ("zebraLight", zebraLight), ("zebraDark", zebraDark), ("bandHighlightsClipped", bandHighlightsClipped),

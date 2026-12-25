@@ -114,6 +114,7 @@ Forms, sheets, menus and alerts use the system styles unchanged.
 | `primaryActionFill` | `Color(uiColor: .label)` | `#FFFFFF` dark, `#000000` light | F | The prominent button on the screens that follow the system's setting |
 | `primaryActionLabel` | `Color(uiColor: .systemBackground)` | `#000000` dark, `#FFFFFF` light | B | The words on that button |
 | `labelSecondaryLight` | `Color(red: 0x66 / 255, green: 0x66 / 255, blue: 0x6B / 255)` | `#66666B` | Secondary text | Secondary text in the light appearance (5.7:1 on white, 5.0:1 on the iPad Settings popover's `#F0F0F0`) |
+| `labelSecondaryDark` | `Color(uiColor: .secondaryLabel)` | `#EBEBF5` at 60% | Secondary text | Secondary text in the dark appearance (6.4:1 on black, 5.9:1 on a `#1C1C1E` row, 5.3:1 on the `#2C2C2E` rows of a dark iPad popover) |
 | `disabledLabel` | `Color(white: 0x6B / 255)` | `#6B6B6B` | Disabled | Text and symbols of a disabled control, and the fill of one that is selected (3.94:1 on black, 3.20:1 on a row, 3.46:1 on `disabledFill`) |
 | `disabledLabelHighContrast` | `Color(white: 0x87 / 255)` | `#878787` | Disabled, Increase Contrast | `disabledLabel` with Increase Contrast, outside night mode (5.85:1, 4.74:1 and 5.13:1) |
 | `disabledFill` | `Color(white: 0x14 / 255)` | `#141414` | Disabled fill | The fill of a disabled control: `controlFill` 0.40 of the way from the background |
