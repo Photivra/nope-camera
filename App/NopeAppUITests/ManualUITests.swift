@@ -554,6 +554,10 @@ extension NopeAppUITests {
     /// ``audit(_:afterScrolling:checksDynamicType:checksContrast:measuredTexts:alsoIgnoring:file:line:)``,
     /// and every row is audited whole as the page is scrolled.
     ///
+    /// ``testVideoDetailsAtTheLargestTextSize()`` uses the same rule for What's in This Video, a sheet
+    /// too (the maintainer's decision of 2026-12-25; docs/TESTING.md, "The text size in What's in This
+    /// Video").
+    ///
     /// - Parameters:
     ///   - type: The finding's audit type.
     ///   - namesElement: Whether the finding names an element.

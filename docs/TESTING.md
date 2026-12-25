@@ -5095,12 +5095,19 @@ largest size, with the sheet scrolled so that the text's end is 21 points above 
 reports the same words with no element, in each of its three rounds and in both runs
 (2026-12-24, 16:03 and 2026-12-25, 01:57). That it is the same text there is likely, not proven. The
 first of the two runs passed only because of the gap described under "Findings on an element that is
-gone". No exception covers either finding.
+gone".
+
+By the maintainer's decision of 2026-12-25 `testVideoDetailsAtTheLargestTextSize` sets aside, on iPad
+only, a Dynamic Type finding that names no element, and logs each one: the rule of "Help pages in the
+iPad sheet" below, tested by `HelpSheetAuditRuleTests`. A finding that names an element still fails, and
+so does every finding on iPhone. The text it most likely means is measured at all nine text sizes by
+`testVideoDetailsTextsGrowAtEveryTextSize`, with every line in view.
 
 By the maintainer's decision of 2026-12-25 `testVideoInLastPhotoAndItsDetails` leaves out only the
 Dynamic Type check of the sheet scrolled to Every Tag, at the default size. Every other check runs
 there, and every check runs at the sheet's top and on Every Tag. If one of the two tests above fails,
-the exception is withdrawn.
+the exception is withdrawn. The finding set aside on iPad doesn't count as such a failure (the same day's
+decision).
 
 #### Help pages in the iPad sheet
 

@@ -379,6 +379,10 @@ extension NopeAppUITests {
     ///
     /// The audit changes the text size and back, and the list then stands higher up than before, so
     /// each position is reached from the top of the sheet opened again, before every round.
+    ///
+    /// On iPad a Dynamic Type finding that names no element is set aside and logged, by the rule of the
+    /// Help pages in the iPad sheet (``isSetAsideOnAHelpSheet(_:namesElement:isPad:)``; the maintainer's
+    /// decision of 2026-12-25). Any finding on an element still fails, and so does every one on iPhone.
     @MainActor
     func testVideoDetailsAtTheLargestTextSize() throws {
         let app = launchOnVideoDetails(extraArguments: Self.largestTextSize)
@@ -442,6 +446,13 @@ extension NopeAppUITests {
             }
         }
 
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        let setAside: (XCUIAccessibilityAuditIssue) -> Bool = { issue in
+            let aside = Self.isSetAsideOnAHelpSheet(issue.auditType, namesElement: issue.element != nil, isPad: isPad)
+            if aside { NSLog("Video details: set aside %@ with no element (decision of 2026-12-25)", issue.compactDescription) }
+            return aside
+        }
+
         var target: CGFloat = 0
         var position = 0
         while true {
@@ -461,7 +472,7 @@ extension NopeAppUITests {
             shot.lifetime = .keepAlways
             add(shot)
             let atTarget = target
-            try audit(app, beforeAnotherRound: {
+            try audit(app, alsoIgnoring: setAside, beforeAnotherRound: {
                 do { try place(atTarget) } catch { XCTFail("the sheet couldn't be scrolled back: \(error)") }
             })
 
