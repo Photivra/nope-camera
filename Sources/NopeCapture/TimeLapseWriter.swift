@@ -49,7 +49,7 @@ final class TimeLapseWriter: @unchecked Sendable {
     ///   - url: Where to write it; no file may be there.
     ///   - timeLapse: What to record.
     ///   - cameraFrameRate: The frames the camera gives each second.
-    ///   - settings: The encoder's settings (``videoSettings(_:codec:timeLapse:)``).
+    ///   - settings: The encoder's settings (``videoSettings(_:codec:timeLapse:bitsPerSecond:)``).
     ///   - rotation: How far the picture is turned to be upright, in degrees clockwise.
     ///   - metadata: The items to write into the file.
     ///   - freeBytes: Reads the free space, in bytes; asked for each frame that is due.

@@ -2009,6 +2009,14 @@ NopeCore	HEIFBitDepth	: SendableMetatype
 NopeCore	HEIFBitDepth	enum HEIFBitDepth
 NopeCore	HEIFBitDepth/eight	case eight
 NopeCore	HEIFBitDepth/ten	case ten
+NopeCore	HEVCDataRate	: CaseIterable
+NopeCore	HEVCDataRate	: Equatable
+NopeCore	HEVCDataRate	: Hashable
+NopeCore	HEVCDataRate	: Sendable
+NopeCore	HEVCDataRate	: SendableMetatype
+NopeCore	HEVCDataRate	enum HEVCDataRate
+NopeCore	HEVCDataRate/high	case high
+NopeCore	HEVCDataRate/system	case system
 NopeCore	Headphones	: CaseIterable
 NopeCore	Headphones	: Equatable
 NopeCore	Headphones	: Hashable
@@ -6149,13 +6157,15 @@ NopeCore	VideoOptions	: Equatable
 NopeCore	VideoOptions	: Sendable
 NopeCore	VideoOptions	: SendableMetatype
 NopeCore	VideoOptions	struct VideoOptions
-NopeCore	VideoOptions/init(offeredFormats:preferredFormats:)	init(offeredFormats: Set<VideoFormat>, preferredFormats: [VideoFormat])
+NopeCore	VideoOptions/hevcDataRate	let hevcDataRate: HEVCDataRate
+NopeCore	VideoOptions/init(offeredFormats:preferredFormats:hevcDataRate:)	init(offeredFormats: Set<VideoFormat>, preferredFormats: [VideoFormat], hevcDataRate: HEVCDataRate)
 NopeCore	VideoOptions/offeredFormats	let offeredFormats: Set<VideoFormat>
 NopeCore	VideoOptions/preferredFormats	let preferredFormats: [VideoFormat]
 NopeCore	VideoPlan	: Equatable
 NopeCore	VideoPlan	: Sendable
 NopeCore	VideoPlan	: SendableMetatype
 NopeCore	VideoPlan	struct VideoPlan
+NopeCore	VideoPlan/bitsPerSecond	let bitsPerSecond: Int?
 NopeCore	VideoPlan/estimatedBytesPerSecond	var estimatedBytesPerSecond: Double? { get }
 NopeCore	VideoPlan/fileFrameRate	var fileFrameRate: Int { get }
 NopeCore	VideoPlan/format	var format: VideoFormat { get }

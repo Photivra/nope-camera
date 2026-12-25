@@ -52,9 +52,9 @@ struct PhotoViewerTests {
     @Test func captionHasThePositionTheLensAndTheTime() {
         let time = PhotoViewerFacts.time(Date(timeIntervalSince1970: 0))
         let photos = [Self.photo(1), Self.photo(2, lens: Self.front)]
-        #expect(PhotoViewerFacts.caption(of: photos[0], in: photos) == "1 of 2 · 1× · \(time)")
+        #expect(PhotoViewerFacts.caption(of: photos[0], in: photos) == factLine("1 of 2 · 1× · \(time)"))
         // A lens without a magnification is named; an unknown lens is left out.
-        #expect(PhotoViewerFacts.caption(of: photos[1], in: photos) == "2 of 2 · Front · \(time)")
+        #expect(PhotoViewerFacts.caption(of: photos[1], in: photos) == factLine("2 of 2 · Front · \(time)"))
         let alone = Self.photo(3, lens: nil)
         #expect(PhotoViewerFacts.caption(of: alone, in: [alone]) == time)
         #expect(PhotoViewerFacts.lensLabel(Lens(id: "tele", kind: .telephoto, bayerRAWFormat: nil, magnification: 2.5)) == "2.5×")
@@ -500,11 +500,13 @@ struct PhotoViewerTests {
     /// - Parameters:
     ///   - model: The camera model whose session the viewer shows.
     ///   - size: The window's size, in points.
+    ///   - textSize: The text size.
     /// - Returns: The probe and the window, key and visible.
-    static func hostViewer(_ model: CameraModel, in size: CGSize) async -> (ViewerFrameProbe, UIWindow) {
+    static func hostViewer(_ model: CameraModel, in size: CGSize, textSize: DynamicTypeSize = .large) async -> (ViewerFrameProbe, UIWindow) {
         let probe = ViewerFrameProbe()
         let screen = PhotoViewerScreen(model: model, openPhoto: {}, close: {})
             .environment(\.viewerFrameProbe, probe)
+            .dynamicTypeSize(textSize)
         let window = (NightModeViewfinderTests.FramedWindowMaker() as any NightModeViewfinderTests.FramedWindowMaking)
             .makeWindow(frame: CGRect(origin: .zero, size: size))
         window.rootViewController = UIHostingController(rootView: screen)

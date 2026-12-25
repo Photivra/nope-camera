@@ -54,6 +54,12 @@ extension NopeAppUITests {
         let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"] + Self.largestTextSize)
         let record = changeToVideo(app)
         XCTAssertTrue(record.isHittable, "the record button stays pinned")
+        if !isPad {
+            // On iPad it is in the column, beside the picture.
+            let line = app.buttons["videoFormatLine"]
+            XCTAssertTrue(line.appears(timeout: 5))
+            XCTAssertEqual(line.frame.midX, app.windows.firstMatch.frame.midX, accuracy: 1, "the format line isn't centered")
+        }
         try auditScrollingVideoCamera(app)
 
         record.tap()
@@ -104,9 +110,31 @@ extension NopeAppUITests {
         for (page, title, isOnIPad) in Self.videoSettingsPages where isOnIPad || !isPad {
             let app = launchOnSettingsPage(
                 "manual", page: page, title: title, extraArguments: ["-NopeSimulatedVideo"] + Self.largestTextSize)
-            try audit(app, checksContrast: !isPad)
+            try audit(app, checksContrast: !isPad, alsoIgnoring: Self.isMeasuredVideoSwitchFinding)
             app.terminate()
         }
+    }
+
+    /// The name of each measured switch row of Settings, Video and its pages, and how its explanation
+    /// starts.
+    static let measuredVideoSwitches = [
+        "Sound": "Records sound with no effects", "Headphone Monitoring": "Plays the sound being recorded",
+        "Time-lapse": "Records single frames", "Watch Haptics": "Taps on your Apple Watch",
+    ]
+
+    /// Whether an issue is the audit's Dynamic Type or "Text clipped" finding on the name or the
+    /// explanation of one of ``measuredVideoSwitches``, an exception the maintainer approved on
+    /// 2026-12-24 (docs/TESTING.md, "The switch rows in Video settings"). At the largest text size the
+    /// audit reports them, while `testVideoSwitchTextsGrowAtEveryTextSize` and
+    /// `testVideoSettingsTextsGrowAtEveryTextSize` measure that they grow at each of the nine sizes and
+    /// are as high as the whole text. Only these two types, on these texts, in the two tests of these
+    /// pages at the largest size; every other finding still fails.
+    ///
+    /// - Parameter issue: The audit's finding.
+    @MainActor
+    static func isMeasuredVideoSwitchFinding(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
+        guard [.dynamicType, .textClipped].contains(issue.auditType), let label = issue.currentElement?.label else { return false }
+        return measuredVideoSwitches.contains { name, explanation in label == name || label.hasPrefix(explanation) }
     }
 
     /// The name and the explanation of the switch on each of these pages under Settings, Video:
@@ -118,12 +146,8 @@ extension NopeAppUITests {
         // Every text and size is measured, and each failure reported, not only the first.
         continueAfterFailure = true
         let isPad = UIDevice.current.userInterfaceIdiom == .pad
-        let explanations = [
-            "Headphone Monitoring": "Plays the sound being recorded", "Time-lapse": "Records single frames",
-            "Watch Haptics": "Taps on your Apple Watch",
-        ]
         for (page, title, isOnIPad) in Self.videoSettingsPages where isOnIPad || !isPad {
-            guard let explanation = explanations[title] else { continue }
+            guard let explanation = Self.measuredVideoSwitches[title] else { continue }
             let texts: [(name: String, predicate: NSPredicate, style: UIFont.TextStyle)] = [
                 ("name", NSPredicate(format: "label == %@", title), .body),
                 ("explanation", NSPredicate(format: "label BEGINSWITH %@", explanation), .footnote),
@@ -174,7 +198,7 @@ extension NopeAppUITests {
     ///   - size: The text size's category name.
     ///   - width: The width it is drawn in, in points.
     /// - Returns: The height, and one line's, in points.
-    private static func wholeHeight(
+    static func wholeHeight(
         of text: String, style: UIFont.TextStyle, size: String, width: CGFloat
     ) -> (height: CGFloat, line: CGFloat) {
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(rawValue: size))

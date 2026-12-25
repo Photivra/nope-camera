@@ -162,7 +162,7 @@ struct VideoPillTests {
         (.appleLogProRes, "Apple Log"), (.appleLogHEVC, "Apple Log"), (.standard, "HEVC · Processed"),
     ])
     func theStatusNamesTheFormatShortly(format: VideoFormat, name: String) {
-        #expect(VideoText.shortName(of: format) == name)
+        #expect(VideoText.shortName(of: format) == factLine(name))
         for isRecording in [false, true] {
             for isOnPicture in [false, true] {
                 let view = VideoFormatStatus(format: format, isRecording: isRecording)

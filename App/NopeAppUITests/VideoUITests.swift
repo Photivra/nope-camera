@@ -21,7 +21,7 @@ extension NopeAppUITests {
         XCTAssertEqual(mode.label, "Switch to Photo")
         let line = app.buttons["videoFormatLine"]
         XCTAssertTrue(line.appears(timeout: 5))
-        XCTAssertEqual(line.label, "Apple Log · HEVC · 4K · 30 fps")
+        XCTAssertEqual(plainSpaces(line.label), "Apple Log · HEVC · 4K · 30 fps")
         XCTAssertEqual(app.buttons["videoFormatStatus"].value as? String, "Apple Log")
         try app.performCompleteAccessibilityAudit { _ in false }
 
@@ -149,12 +149,12 @@ extension NopeAppUITests {
 
         let record = app.buttons["Record"]
         XCTAssertTrue(record.appears(timeout: 5))
-        XCTAssertEqual(line.label, "Drive · Apple Log · HEVC · 4K · 30 fps")
+        XCTAssertEqual(plainSpaces(line.label), "Drive · Apple Log · HEVC · 4K · 30 fps")
         record.tap()
         let stop = app.buttons["Stop Recording"]
         XCTAssertTrue(stop.appears(timeout: 5))
         let recordingLine = app.descendants(matching: .any)["videoFormatLine"].firstMatch
-        XCTAssertTrue(recordingLine.label.hasPrefix("Recording to T7 Drive · "))
+        XCTAssertTrue(plainSpaces(recordingLine.label).hasPrefix("Recording to T7 Drive · "))
         try app.performCompleteAccessibilityAudit { _ in false }
         stop.tap()
         XCTAssertTrue(record.appears(timeout: 10))
@@ -598,6 +598,14 @@ extension NopeAppUITests {
                 let frame = text.frame
                 NSLog("Video text %@: %@ %.1f x %.1f", category, name, frame.width, frame.height)
                 XCTAssertTrue(row.frame.insetBy(dx: -1, dy: -1).contains(frame), "\(name) runs out of its row at \(category)")
+                if identifier == "settings.video.sound" {
+                    // The audit's finding on this row is set aside (`isMeasuredVideoSwitchFinding`), so
+                    // the row is measured whole: a cut line is a whole one, and rounding is less than half.
+                    let (whole, textLine) = Self.wholeHeight(
+                        of: text.label, style: name == "Sound" ? .body : .footnote, size: "UICTContentSizeCategory" + category,
+                        width: frame.width)
+                    XCTAssertGreaterThan(frame.height, whole - textLine / 2, "\(name) is cut off at \(category)")
+                }
                 areas[name, default: []].append(frame.width * frame.height)
             }
             app.terminate()
@@ -632,7 +640,7 @@ extension NopeAppUITests {
             shot.name = "Video at \(row ?? "the top")"
             shot.lifetime = .keepAlways
             add(shot)
-            try audit(app)
+            try audit(app, alsoIgnoring: Self.isMeasuredVideoSwitchFinding)
             app.terminate()
         }
     }

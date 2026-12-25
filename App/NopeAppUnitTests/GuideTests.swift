@@ -19,6 +19,39 @@ struct GuideTests {
     static let allPages = GuidePage.pages(offersPictureStyles: true)
     static let pagesWithoutStyles = GuidePage.pages(offersPictureStyles: false)
 
+    /// The picture of "Record a video": the video button's symbol stays clear of the shutter, also
+    /// at the largest text size.
+    @Test(arguments: [DynamicTypeSize.large, .xxxLarge, .accessibility5])
+    func theVideoButtonIsClearOfTheShutter(textSize: DynamicTypeSize) throws {
+        let figure = GuideFigure(page: .recordVideo, lenses: GuideLenses([Self.wide]))
+            .dynamicTypeSize(textSize)
+            .frame(width: 360)
+        let image = try #require(ImageRenderer(content: figure).cgImage)
+        let width = image.width, height = image.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        try bytes.withUnsafeMutableBytes { buffer in
+            let context = try #require(CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        /// Whether a column of the picture has anything on its black panel.
+        let isDrawn = (0..<width).map { x in
+            (0..<height).contains { y in
+                let offset = (y * width + x) * 4
+                return max(bytes[offset], bytes[offset + 1], bytes[offset + 2]) > 24
+            }
+        }
+        let first = try #require(isDrawn.firstIndex(of: true)), last = try #require(isDrawn.lastIndex(of: true))
+        var gap = 0, widest = 0
+        for x in first...last {
+            gap = isDrawn[x] ? 0 : gap + 1
+            widest = max(widest, gap)
+        }
+        #expect(CGFloat(widest) >= NopeSpace.l - 2, "\(textSize): only \(widest) points between them")
+    }
+
     @Test func ninePagesOneIdeaEachInTheOwnersOrder() {
         // Hide the Controls follows Lenses, so the two pages about the picture's gestures are
         // together (issue #174; release-1.1.md, 30.3); Q and Settings, with the link to Help, is

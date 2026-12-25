@@ -60,6 +60,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Dependencies: swift-crypto 5.4.0 (was 4.5.2) and swift-certificates 1.23.1 (was 1.21.1), the versions that fix five published advisories, with c2pa-swift-offline 1.0.1, which uses the same versions. swift-asn1 stays at 1.7.4 (#409).
 
 ### Fixed
+- Night Mode at the accessibility text sizes: what scrolls on the camera and in the Last Photo viewer no longer shows through the time and battery at the top of the screen.
+- At the accessibility text sizes, in development for 1.3.0 (#22): "Play it in Photos." is under a video's picture in the Last Photo viewer, where it covered nearly all of it.
+- Quick Start at the accessibility text sizes, in development for 1.3.0 (#22): the video button's symbol stays inside its circle, clear of the shutter.
+- Lines such as "Apple Log · HEVC · 4K · 30 fps" and "1× · 2:41 PM" break after a dot, never before it.
 - Night Mode on iPad and on an iPhone with a Home button: the Last Photo viewer fits the screen, and its time is whole. The viewer was too tall, and the upper edge of the screen cut the time.
 - Picture Styles, Presets and the tables of Viewfinder Look: a swiped row stands apart from the rows around it in the dark appearance, in every theme and in Night Mode. It had their color, so only its round end showed.
 - Accessibility: a zoomed photo in the viewer and in Compare can be moved without dragging, by the actions Move Picture Up, Down, Left and Right, for VoiceOver, Voice Control, Switch Control and keyboards; Help's large picture zooms by the accessibility zoom action as well as by a pinch or a double tap.

@@ -737,6 +737,7 @@
 4 7 NopeAppUITests/testNightStatusRightToLeft 14 17
 9 - NopeAppUITests/testSettingsOverCleanViewKeepsTheStatusBarHidden 38 -
 5 7 NopeAppUITests/testNightStatusAtTheLargestTextSize 15 20
+5 7 NopeAppUITests/testNothingScrollsThroughTheNightStatus 60e 60e
 9 7 NopeAppUITests/testStartInCleanViewOpensWithoutTheStatusBar 11 12
 8 6 NopeAppUITests/testAuditBehindIPadSettingsLeavesTheCameraInPlace 1 52
 9 1 NopeAppUITests/testTurnedIPadInCleanViewMatchesAFreshLaunch 1 25

@@ -773,6 +773,7 @@ struct CameraReadyView: View {
                 .accessibilityHidden(showsStartIndicator)
         }
         .hardScrollEdges()
+        .endsBelowNightStatus()
         // The viewfinder is drawn outside the scroll view (CameraScreen); this keeps it inside.
         .transformAnchorPreference(key: ViewfinderFrame.self, value: .bounds) { $0.clip = $1 }
     }
@@ -813,7 +814,9 @@ struct CameraReadyView: View {
                     CameraModeButton(model: model, presentation: .row)
                 }
                 if model.video.isOn {
+                    // Its lines are centered, so it is too, in this leading stack.
                     VideoFormatLine(model: model, styleName: shownStyleName)
+                        .frame(maxWidth: .infinity)
                 } else {
                     driveStrip(.rows)
                 }

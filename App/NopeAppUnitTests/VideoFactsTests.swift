@@ -57,7 +57,7 @@ struct VideoFactsTests {
     @Test func thePictureNamesItsCurveOnlyForLog() throws {
         let log = VideoFacts.picture(try Self.plan())
         #expect(log.map(\.id) == [.resolution, .frameRate, .curve])
-        #expect(log.map(\.value) == ["4K · 3840 × 2160 pixels", "30 fps", "Apple Log"])
+        #expect(log.map(\.value) == [factLine("4K · 3840 × 2160 pixels"), "30 fps", "Apple Log"])
         #expect(VideoFacts.picture(try Self.plan(.standard)).map(\.id) == [.resolution, .frameRate])
     }
 
@@ -159,15 +159,41 @@ struct VideoFactsTests {
         let plan = try Self.plan()
         let video = Self.session(1, Self.recording(plan, signature: .signed))
         let time = PhotoViewerFacts.time(Self.start)
-        #expect(PhotoViewerFacts.formatNames(of: video.photo) == "Apple Log · HEVC")
+        #expect(PhotoViewerFacts.formatNames(of: video.photo) == factLine("Apple Log · HEVC"))
         #expect(PhotoViewerFacts.label(of: 1, in: [video], isVideo: true) == "Video")
-        #expect(PhotoViewerFacts.columnFactLines(of: video, in: [video]) == ["Video · \(VideoFacts.length(12.6))", "1×", time])
+        #expect(PhotoViewerFacts.columnFactLines(of: video, in: [video]) == [factLine("Video · \(VideoFacts.length(12.6))"), "1×", time])
         let photos = [PhotoViewerTests.photo(0), video]
         #expect(PhotoViewerFacts.spokenLabel(of: video, in: photos) == "Video 2 of 2")
-        #expect(PhotoViewerFacts.caption(of: video, in: photos) == "2 of 2 · Video · \(VideoFacts.length(12.6)) · 1× · \(time)")
-        #expect(PhotoViewerFacts.factsValue(of: video).contains("Apple Log · HEVC, "))
+        #expect(PhotoViewerFacts.caption(of: video, in: photos) == factLine("2 of 2 · Video · \(VideoFacts.length(12.6)) · 1× · \(time)"))
+        #expect(PhotoViewerFacts.factsValue(of: video).contains(factLine("Apple Log · HEVC, ")))
         #expect(PhotoViewerFacts.factsValue(of: video).contains("Signed"))
         #expect(PhotoViewerFacts.factsValue(of: Self.session(1, Self.recording(plan))).contains("Not signed"))
+    }
+
+    /// Where to play a video is on the picture's lower edge, and under the whole picture at the
+    /// accessibility text sizes, where the note is taller than the picture's lower half.
+    @Test(arguments: [DynamicTypeSize.large, .accessibility1, .accessibility5])
+    func theNoteLeavesThePictureClearAtTheAccessibilityTextSizes(textSize: DynamicTypeSize) async throws {
+        // The saver has the app's limits, so the session keeps the preview.
+        let app = NopeConfiguration.app
+        let saver = PhotoSaver(
+            developer: GatedCopier(), signer: nil, reader: EmptyReader(), library: NoLibrary(), appVersion: "1.3.0", softwareName: TestBrand.softwareName,
+            shareStaging: NoStaging(), metadataPolicy: app.metadataPolicy, metadataText: app.metadataText, dngPreview: app.dngPreview, viewer: app.viewer)
+        let model = CameraModel(
+            driveOptions: DriveConfig.options, timingOptions: TimingConfig.options,
+            backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable), saver: saver)
+        model.keepInSession(
+            (SavedPhoto(video: Self.recording(try Self.plan())), PhotoViewerTests.preview), lens: PhotoViewerTests.wide, takenAt: Self.start)
+        let (probe, window) = await PhotoViewerTests.hostViewer(model, in: CGSize(width: 402, height: 874), textSize: textSize)
+        defer { window.isHidden = true }
+        let picture = try #require(probe.frames["photo"])
+        let note = try #require(probe.frames["note.video"])
+        #expect(picture.height >= NopeSize.scrollingPicture - 0.5)
+        if textSize.isAccessibilitySize {
+            #expect(note.minY >= picture.maxY - 0.5, "\(textSize): \(note) covers \(picture)")
+        } else {
+            #expect(picture.insetBy(dx: -0.5, dy: -0.5).contains(note), "\(textSize): \(note) in \(picture)")
+        }
     }
 
     /// A video is played in Photos and never shared from the app, which keeps no copy of it.
