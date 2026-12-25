@@ -64,7 +64,13 @@ CI" and "The Mac proof and the smoke tests"):
 
 1. While the release is built, each branch runs only what it can affect:
    `scripts/run-all-tests.sh --affected <integration branch>`.
-2. When everything is merged into the integration branch and its last commit is pushed, run the
+2. When everything is merged into the integration branch, install a test build of its last commit on
+   an iPhone and finish the release's on-device checks (docs/TESTING.md) before the full run starts
+   (the maintainer's decision of 2026-12-25, from 1.3.0 on). A check that fails is fixed on a
+   branch, with the tests the fix affects, merged, and done again on a new test build. The security
+   audit's checks that need the release's own archive (`docs/SECURITY_AUDIT.md`) stay after the
+   full run. A hot release follows its own steps, below.
+3. When the on-device checks have passed and the last commit is pushed, run the
    full UI suite on your Mac, with the proof, in a clean checkout of that commit:
 
    ```sh
@@ -76,7 +82,7 @@ CI" and "The Mac proof and the smoke tests"):
    Also run `scripts/run-all-tests.sh --only repo-checks`, `--only unit-tests` and `--only docs`
    (and `--site` when the site changed) on the same commit. A failure is fixed on a branch, merged,
    and the proof is made again on the new commit.
-3. Run the release's iOS 26 check on the same commit (issue #287): the unit tests and the
+4. Run the release's iOS 26 check on the same commit (issue #287): the unit tests and the
    first iPhone shard on an iOS 26 Simulator, and the watch tests on watchOS 26:
 
    ```sh
@@ -89,7 +95,7 @@ CI" and "The Mac proof and the smoke tests"):
    the release (as "The iOS 26.5 run of 1.1.0"), and file an issue in the release's milestone for
    each failure. The fallbacks this run reaches are listed in docs/TESTING.md, "The iOS 27 APIs
    and their iOS 26 fallbacks".
-4. Open the release pull request from that commit. Its CI run skips the UI shards and the watch
+5. Open the release pull request from that commit. Its CI run skips the UI shards and the watch
    tests, runs the smoke tests and everything else, and the squash merge's run on `main` reuses the
    same proof. A later push that changes only documents or workflows keeps it; a push that changes
    a UI test input (the app, its tests, the package or the scripts the tests use) needs a new
@@ -132,7 +138,7 @@ choice for one pull request, never the default.
    yours.
 5. The push to `main` runs the full UI suite on the merged commit, less the tests that already passed
    on the same app and tests (docs/TESTING.md, "Draft pull requests and tests that already passed"). Run the iOS 26 check ("The
-   release's test runs", step 3) on it too. Both must pass before the next normal release; fix a
+   release's test runs", step 4) on it too. Both must pass before the next normal release; fix a
    failure forward, in a new pull request.
 
 ## When the GitHub UI runners are failing: a proof from the owner's Mac
