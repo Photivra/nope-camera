@@ -788,9 +788,13 @@ The person's settings live in one place that every target of the app can read: t
   or write to the App Group's shared container"). The app hands it a copy of the settings through
   `OpenCameraIntent.updateAppContext(_:)` at launch and after every change, and again when the app
   returns to the foreground (`LockScreenCopyStatus`, issue #134). The copy is a `NopeSettingsSnapshot` (every
-  `NopeSettings.` key) in a `LockScreenSettingsCopy`: its values compressed with zlib, with their
-  length and a checksum, so a damaged copy is refused; a test keeps the longest copy at most half
-  of Apple's 4 KB `appContext` limit, and a copy over the limit is never sent. Every hand-off is
+  `NopeSettings.` key except the ones only Video reads, `Key.videoOnlyKeys`, because this camera
+  has no Video; `makeLockScreenSnapshot()`) in a `LockScreenSettingsCopy`: its values compressed with zlib, with their
+  length and a checksum, so a damaged copy is refused; a test keeps the longest copy at most
+  3,072 of the 4,096 bytes Apple allows for `appContext`, and a copy over Apple's limit is never
+  sent. Up to 1.2 the test allowed 2,048, but it left out moved overlays and counted the interval
+  settings too short; with both at their longest, the copy is 2,352 to 2,421 bytes (median 2,385,
+  625 readings, four lenses with photo sizes). Every hand-off is
   read back and compared (`LockScreenCopyOutcome`), one at a time, the newest deciding. When the
   read-back shows the change didn't arrive, Settings shows a notice with Try Again
   (`LockScreenCopyNotice`); a hand-off that can't be read back shows nothing. The extension shows

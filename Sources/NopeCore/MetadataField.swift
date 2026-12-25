@@ -13,8 +13,8 @@ public enum LockedMetadata: String, CaseIterable, Codable, Hashable, Sendable {
     /// The color filter pattern: which sensor pixels are red, green and blue. Without it the RAW
     /// has no color.
     case colorFilterPattern
-    /// Black and white levels, baseline exposure and the sensor's noise profile. Without them
-    /// shadows and highlights come out wrong.
+    /// Black and white levels and baseline exposure. Without them shadows and highlights come out
+    /// wrong.
     case levels
     /// Color matrices, calibration illuminants and the as-shot white balance. Without them
     /// colors are wrong.
@@ -307,9 +307,9 @@ extension MetadataField {
             "CalibrationIlluminant2", .primary, 0xC65B, [ImageIOKey(dng, "CalibrationIlluminant2")],
             .colorCalibration, rawOnly),
         locked("ActiveArea", .primary, 0xC68D, [ImageIOKey(dng, "ActiveArea")], .imageStructure, rawOnly),
-        locked(
-            "NoiseReductionApplied", .primary, 0xC6F7, [ImageIOKey(dng, "NoiseReductionApplied")], .levels, rawOnly),
-        locked("NoiseProfile", .primary, 0xC761, [ImageIOKey(dng, "NoiseProfile")], .levels, rawOnly),
+        item(
+            "NoiseReductionApplied", .primary, 0xC6F7, [ImageIOKey(dng, "NoiseReductionApplied")], .noiseData, rawOnly),
+        item("NoiseProfile", .primary, 0xC761, [ImageIOKey(dng, "NoiseProfile")], .noiseData, rawOnly),
         item("OpcodeList1", .primary, 0xC740, [ImageIOKey(dng, "OpcodeList1")], .lensCorrections, rawOnly),
         // ImageIO names these two `DNGOpcodeList2` and `DNGOpcodeList3` (the values of
         // kCGImagePropertyDNGOpcodeList2 and 3), unlike OpcodeList1.

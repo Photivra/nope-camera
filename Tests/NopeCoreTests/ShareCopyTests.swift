@@ -402,11 +402,13 @@ struct ShareWithoutDetailsSummaryTests {
         current.setRemovesAllOptionalDetails(false)
         for item in MetadataItem.allCases { current.set(item, isOn: true) }
         current.signsPhotos = true
+        current.writesRAWPreview = false
         for standard in [false, true] {
             current.writesStandardFileTags = standard
             let settings = ShareWithoutDetails.settings(from: current)
             #expect(settings.writesStandardFileTags == standard)
             #expect(!settings.signsPhotos)
+            #expect(settings.writesRAWPreview, "a copy keeps the preview the saved file has")
             #expect(MetadataItem.allCases.allSatisfy { !settings.isOn($0) })
         }
     }

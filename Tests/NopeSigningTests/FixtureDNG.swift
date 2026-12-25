@@ -18,7 +18,7 @@ enum FixtureDNG {
 
     /// A TIFF field type (TIFF 6.0, section 2, "Types").
     enum FieldType: UInt16 {
-        case byte = 1, ascii = 2, short = 3, long = 4, rational = 5, undefined = 7, signedRational = 10
+        case byte = 1, ascii = 2, short = 3, long = 4, rational = 5, undefined = 7, signedRational = 10, double = 12
 
         /// Bytes per value.
         var width: Int {
@@ -26,7 +26,7 @@ enum FixtureDNG {
             case .byte, .ascii, .undefined: 1
             case .short: 2
             case .long: 4
-            case .rational, .signedRational: 8
+            case .rational, .signedRational, .double: 8
             }
         }
     }
@@ -48,7 +48,8 @@ enum FixtureDNG {
         case (.primary, 0xC612), (.primary, 0xC613): .byte
         case (.primary, 0xC61A), (.primary, 0xC61D): .long
         case (.primary, 0xC621), (.primary, 0xC622), (.primary, 0xC62A): .signedRational
-        case (.primary, 0xC628), (.primary, 0xC630): .rational
+        case (.primary, 0xC628), (.primary, 0xC630), (.primary, 0xC6F7): .rational
+        case (.primary, 0xC761): .double  // NoiseProfile
         case (.exif, 0x9000), (.exif, 0xA301): .undefined
         case (.exif, 0x9003), (.exif, 0x9004), (.exif, 0x9010), (.exif, 0x9011), (.exif, 0x9012), (.exif, 0x9290),
             (.exif, 0x9291), (.exif, 0x9292), (.exif, 0xA433), (.exif, 0xA434):
@@ -170,6 +171,9 @@ enum FixtureDNG {
             case .rational: bytes += le32(UInt32((number * 1_000_000).rounded())) + le32(1_000_000)
             case .signedRational:
                 bytes += le32(UInt32(bitPattern: Int32((number * 1_000_000).rounded()))) + le32(1_000_000)
+            case .double:
+                let bits = number.bitPattern
+                bytes += le32(UInt32(truncatingIfNeeded: bits)) + le32(UInt32(truncatingIfNeeded: bits >> 32))
             case .ascii: break
             }
         }

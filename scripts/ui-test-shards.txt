@@ -1,3 +1,4 @@
+7 2 NopeAppUITests/testNoiseDataAndRAWPreviewCanBeTurnedOff 60e 70e
 # UI test shards for CI (docs/TESTING.md, "UI test shards"). Each line:
 # <iPhone shard 1-9> <iPad shard 1-7> Class/test <iPhone seconds> <iPad seconds>, the seconds
 # being the test's time on the GitHub macOS runner on the iPhone and on the iPad Simulator; a

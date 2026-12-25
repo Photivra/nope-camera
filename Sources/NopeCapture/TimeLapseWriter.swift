@@ -152,7 +152,9 @@ final class TimeLapseWriter: FrameWriting, @unchecked Sendable {
         }
         let duration = CMTime(value: CMTimeValue(schedule.count), timescale: CMTimeScale(playbackRate))
         input.markAsFinished()
-        writer.endSession(atSourceTime: duration)
+        // Without `endSession(atSourceTime:)`: every frame has its own duration, so the session ends
+        // with the last one anyway (`AVAssetWriter.h`), and that call ends the app when the writer
+        // fails during it.
         writer.finishWriting { [self] in
             // A file that is no longer there is no recording, although the writer completed it.
             guard writer.status == .completed, let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize else {

@@ -222,7 +222,8 @@ extension NopeAppUITests {
                 extraArguments: Self.nightModeOn + ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
             for label in labels {
                 // "Location" is also the switch's title; the header is the first match, above it.
-                let text = app.staticTexts[label].firstMatch
+                // Not a subscript: XCUITest refuses an identifier longer than 128 characters.
+                let text = app.staticTexts.matching(NSPredicate(format: "label == %@", label)).firstMatch
                 // At the largest sizes on a 375 by 667 point iPhone (SE, 3rd generation) the
                 // header is below the list's lower edge, and the list makes no element for a row
                 // it hasn't laid out: drag it into view, a short step at a time.

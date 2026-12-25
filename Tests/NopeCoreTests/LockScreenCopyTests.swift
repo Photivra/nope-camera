@@ -289,8 +289,46 @@ struct LockScreenCopyTests {
         let handOff = FakeLockScreenHandOff()
         let status = LockScreenCopyStatus(settings: settings, handOff: handOff)
         await status.settingsDidChange().value
-        #expect(handOff.sent == [try settings.makeSnapshot()])
+        #expect(handOff.sent == [try settings.makeLockScreenSnapshot()])
         #expect(status.state == .current)
+    }
+
+    /// Changes every setting only Video reads.
+    ///
+    /// - Parameter settings: The settings.
+    private static func changeVideo(_ settings: NopeSettings) {
+        var video = settings.video
+        video.recordsSound.toggle()
+        video.clipScene = "Scene"
+        settings.setVideo(video)
+        settings.setCameraMode(.video)
+        settings.setCameraModeOffer(.videoOnly)
+    }
+
+    @Test func theCopyHoldsNoSettingOnlyVideoReads() throws {
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        settings.setNightMode(true)
+        Self.changeVideo(settings)
+        let all = try FactorySettingsValuesTests.keys(of: settings.makeSnapshot())
+        let copy = try FactorySettingsValuesTests.keys(of: settings.makeLockScreenSnapshot())
+        #expect(all.isSuperset(of: NopeSettings.Key.videoOnlyKeys))
+        #expect(copy == all.subtracting(NopeSettings.Key.videoOnlyKeys), "everything else is copied")
+        #expect(copy.contains(NopeSettings.Key.isNightModeOn))
+    }
+
+    @Test func aChangeOfVideoSettingsAfterAHandOffStillComparesAsArrived() async throws {
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        settings.setNightMode(true)
+        let handOff = FakeLockScreenHandOff()
+        let status = LockScreenCopyStatus(settings: settings, handOff: handOff)
+        await status.settingsDidChange().value
+        #expect(status.state == .current)
+        Self.changeVideo(settings)
+        let copy = try #require(handOff.sent.last)
+        #expect(copy == (try settings.makeLockScreenSnapshot()), "the Lock Screen camera has the current copy")
+        await status.settingsDidChange().value
+        #expect(status.state == .current)
+        #expect(handOff.sent.last == copy)
     }
 
     // MARK: - Try Again and the foreground
@@ -612,6 +650,22 @@ struct LockScreenCopyTests {
         lockScreen.setSignsPhotos(true)
         #expect(!lockScreen.applyLockScreenCopy(NopeSettingsSnapshot(values: Data("nope".utf8))))
         #expect(!lockScreen.signsPhotos)
+    }
+
+    @Test func anOlderCopyWithVideoSettingsIsStillApplied() throws {
+        let app = NopeSettings(defaults: ScratchDefaults().defaults)
+        app.setSignsPhotos(true)
+        Self.changeVideo(app)
+        let lockScreen = NopeSettings(defaults: ScratchDefaults().defaults)
+        #expect(lockScreen.applyLockScreenCopy(try app.makeSnapshot()))
+        #expect(lockScreen.signsPhotos)
+        #expect(lockScreen.video == app.video)
+        // The next copy holds none, and the camera returns to the factory's choices.
+        #expect(lockScreen.applyLockScreenCopy(try app.makeLockScreenSnapshot()))
+        #expect(lockScreen.signsPhotos)
+        #expect(lockScreen.video == lockScreen.factoryVideo)
+        #expect(lockScreen.cameraMode == .photo)
+        #expect(lockScreen.cameraModeOffer == .photoAndVideo)
     }
 
     @Test func aReadableCopyIsApplied() throws {

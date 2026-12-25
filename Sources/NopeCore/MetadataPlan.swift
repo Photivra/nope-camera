@@ -135,6 +135,7 @@ public struct MetadataPlan: Equatable, Sendable {
     /// Whether a DNG gets a preview for file browsers, and its size (decision 211, item A15): the
     /// RAW allowlist carries it (``MetadataAllowlist/dngPreview``), so the read-back checks a
     /// preview against it, and ``PhotoSaver`` asks its writer for a preview of this size.
+    /// ``DNGPreviewOptions/none`` while the person has ``MetadataSettings/writesRAWPreview`` off.
     public let dngPreview: DNGPreviewOptions
 
     /// The app's version, such as `0.2.0`, written with the app's name when
@@ -170,8 +171,9 @@ public struct MetadataPlan: Equatable, Sendable {
     ///     (``NopeConfiguration/metadataPolicy``). Required: the package has no default policy.
     ///   - metadataText: The texts written in the app's words
     ///     (``NopeConfiguration/metadataText``). Required: the package has no default.
-    ///   - dngPreview: The DNG's preview for file browsers (``NopeConfiguration/dngPreview``).
-    ///     Required: the package has no default.
+    ///   - dngPreview: The DNG's preview for file browsers (``NopeConfiguration/dngPreview``),
+    ///     used while ``MetadataSettings/writesRAWPreview`` is on. Required: the package has no
+    ///     default.
     public init(
         settings: MetadataSettings = MetadataSettings(), appVersion: String = "", softwareName: String = "",
         policy: MetadataPolicy, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions
@@ -181,7 +183,7 @@ public struct MetadataPlan: Equatable, Sendable {
         self.softwareName = softwareName
         self.policy = policy
         self.metadataText = metadataText
-        self.dngPreview = dngPreview
+        self.dngPreview = settings.writesRAWPreview ? dngPreview : .none
     }
 
     /// The `Software` value that names the app, such as `Example Camera 0.2.0`, or `nil` when the

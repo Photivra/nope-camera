@@ -217,7 +217,7 @@ struct PhotoDetailsTests {
         }
         #expect(all.writtenItems == [.location, .dateAndTime, .exactCameraModel, .systemVersion, .makerNotes, .appNameAndVersion])
         // An empty Make doesn't count; nothing else is in the file.
-        for item in [MetadataItem.cameraMakeAndModel, .lensCorrections, .subSecondTime, .nameAndCopyright] {
+        for item in [MetadataItem.cameraMakeAndModel, .lensCorrections, .noiseData, .subSecondTime, .nameAndCopyright] {
             #expect(state(item) == .nothingToWrite, "\(item)")
         }
     }

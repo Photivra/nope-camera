@@ -30,6 +30,10 @@ public enum MetadataItem: String, CaseIterable, Codable, Hashable, Sendable {
     /// The lens correction instructions in a DNG (opcode lists). The pixels are never corrected
     /// either way.
     case lensCorrections
+    /// iOS's figures for the noise in a DNG (`NoiseProfile` and `NoiseReductionApplied`; DNG 1.7,
+    /// chapter 4), which a RAW editor can start its noise reduction from. Both tags are optional
+    /// in the DNG standard, and the pixels are the same either way.
+    case noiseData
     /// The exposure settings: shutter speed, ISO, aperture, focal length and related EXIF tags.
     case exposureSettings
     /// The phone's system version, which the system writes as the software name.
@@ -110,6 +114,21 @@ public struct MetadataSettings: Equatable, Codable, Sendable {
         set { storedWritesStandardFileTags = newValue ? nil : false }
     }
 
+    /// Whether a RAW file gets its preview. Stored as an optional so settings saved before it
+    /// existed still decode; read ``writesRAWPreview``.
+    private var storedWritesRAWPreview: Bool?
+
+    /// Whether a saved DNG gets the small preview for file browsers the app's configuration asks
+    /// for (``NopeConfiguration/dngPreview``, issue #131): on by default, and outside the master
+    /// switch, because the preview is a picture and holds no details of its own.
+    ///
+    /// Off, ``MetadataPlan/dngPreview`` is ``DNGPreviewOptions/none``: no preview is made, and a
+    /// DNG with one fails the read-back. An app that asks for no preview never gets one.
+    public var writesRAWPreview: Bool {
+        get { storedWritesRAWPreview ?? true }
+        set { storedWritesRAWPreview = newValue ? nil : false }
+    }
+
     /// Whether a styled photo names its picture style. Stored as an optional so settings saved
     /// before it existed still decode; read ``namesPictureStyle``.
     private var storedNamesPictureStyle: Bool?
@@ -148,6 +167,7 @@ public struct MetadataSettings: Equatable, Codable, Sendable {
         ownerName = ""
         copyrightNotice = ""
         storedWritesStandardFileTags = nil
+        storedWritesRAWPreview = nil
         storedNamesPictureStyle = nil
         storedChosenOutsideItems = nil
     }

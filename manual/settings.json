@@ -39,6 +39,14 @@
     "title": "Lens Correction Instructions",
     "place": "Privacy › Details in Each File"
   },
+  "settings.details.noiseData": {
+    "title": "Noise Data",
+    "place": "Privacy › Details in Each File"
+  },
+  "settings.details.rawPreview": {
+    "title": "Preview in RAW Files",
+    "place": "Privacy › Details in Each File"
+  },
   "settings.about": {
     "title": "About and Licenses",
     "place": "More"

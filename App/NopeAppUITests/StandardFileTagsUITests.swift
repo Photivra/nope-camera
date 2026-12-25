@@ -24,4 +24,31 @@ extension NopeAppUITests {
         XCTAssertEqual(tags.value as? String, "0")
         try audit(app, afterScrolling: swipes > 0, checksDynamicType: false, checksContrast: !isPad)
     }
+
+    /// Noise Data and Preview in RAW Files are on, can be turned off, stay off after the page is
+    /// left, and leave Remove All Optional Details on.
+    @MainActor
+    func testNoiseDataAndRAWPreviewCanBeTurnedOff() throws {
+        let app = launch("denied")
+        openSettingsScreen(app)
+        settingsElement(app, "settings.details").tap()
+        XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5))
+        let rows = ["settings.details.noiseData", "settings.details.rawPreview"]
+        for row in rows {
+            let toggle = settingsElement(app, row).switches.firstMatch
+            XCTAssertEqual(toggle.value as? String, "1", row)
+            toggle.tap()
+            waitUntil(timeout: .seconds(5)) { (toggle.value as? String) == "0" }
+            XCTAssertEqual(toggle.value as? String, "0", row)
+        }
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
+        let details = settingsElement(app, "settings.details")
+        XCTAssertTrue(details.label.contains("Fewest Details"), details.label)
+        details.tap()
+        for row in rows {
+            XCTAssertEqual(settingsElement(app, row).switches.firstMatch.value as? String, "0", row)
+        }
+    }
 }

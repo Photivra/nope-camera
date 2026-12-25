@@ -19,24 +19,27 @@ struct SystemMovieRewriterTests {
         FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).mov")
     }
 
-    /// One second of 48 kHz mono sound whose samples count up, so no two parts are alike, from this
-    /// time on, in seconds.
-    static func sound(at seconds: Double = 0) throws -> CMSampleBuffer {
+    /// 48 kHz mono sound, one second from zero unless told otherwise, whose samples count up, so no two
+    /// parts are alike.
+    static func sound(at seconds: Double = 0, sampleCount: Int = 48_000) throws -> CMSampleBuffer {
         let format = try CMAudioFormatDescription(
             audioStreamBasicDescription: AudioStreamBasicDescription(
                 mSampleRate: 48_000, mFormatID: kAudioFormatLinearPCM,
                 mFormatFlags: kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked, mBytesPerPacket: 2, mFramesPerPacket: 1,
                 mBytesPerFrame: 2, mChannelsPerFrame: 1, mBitsPerChannel: 16, mReserved: 0))
-        let bytes = (0..<48_000).flatMap { value in withUnsafeBytes(of: Int16(truncatingIfNeeded: value).littleEndian, Array.init) }
+        let bytes = (0..<sampleCount).flatMap { value in withUnsafeBytes(of: Int16(truncatingIfNeeded: value).littleEndian, Array.init) }
         let data = try CMBlockBuffer(length: bytes.count)
         try bytes.withUnsafeBytes { try data.replaceDataBytes(with: $0) }
         return try CMSampleBuffer(
-            dataBuffer: data, formatDescription: format, numSamples: 48_000,
+            dataBuffer: data, formatDescription: format, numSamples: sampleCount,
             presentationTimeStamp: CMTime(seconds: seconds, preferredTimescale: 48_000), packetDescriptions: [])
     }
 
-    /// Writes a one-second HEVC movie with these items, and returns its file.
-    static func movie(_ items: [MovieMetadataItem], hasSound: Bool = false) async throws -> URL {
+    /// Writes an HEVC movie with one second of picture and these items, and returns its file. Sound may
+    /// last longer than the picture, or end before it.
+    static func movie(
+        _ items: [MovieMetadataItem], hasSound: Bool = false, soundSampleCount: Int = 48_000
+    ) async throws -> URL {
         let url = newFile()
         let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
         writer.metadata = MovieMetadataMapping.items(items)
@@ -44,7 +47,7 @@ struct SystemMovieRewriterTests {
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input)
         writer.add(input)
-        let sound = hasSound ? try Self.sound() : nil
+        let sound = hasSound ? try Self.sound(sampleCount: soundSampleCount) : nil
         let soundInput = AVAssetWriterInput(mediaType: .audio, outputSettings: nil, sourceFormatHint: sound?.formatDescription)
         if sound != nil { writer.add(soundInput) }
         try #require(writer.startWriting())
@@ -65,7 +68,9 @@ struct SystemMovieRewriterTests {
             #expect(adaptor.append(try #require(buffer), withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: 30)))
         }
         input.markAsFinished()
-        writer.endSession(atSourceTime: CMTime(value: 30, timescale: 30))
+        writer.endSession(
+            atSourceTime: CMTimeMaximum(
+                CMTime(value: 30, timescale: 30), CMTime(value: hasSound ? CMTimeValue(soundSampleCount) : 0, timescale: 48_000)))
         await writer.finishWriting()
         try #require(writer.status == .completed)
         return url
@@ -190,6 +195,73 @@ struct SystemMovieRewriterTests {
         try await Self.rewriter.rewrite(source, to: copy, as: Mapping.rewrite([]))
         #expect(try await Self.samples(copy, .audio).reduce(Data(), +) == sound)
         #expect(MovieInventory(reading: try MovieFile(url: copy)).tracks.map(\.handler).sorted() == ["soun", "vide"])
+    }
+
+    /// Where a movie and one of its tracks end: the movie's length, the track's length and edits, its
+    /// number of samples, and the length of the last one.
+    struct Ends: Equatable {
+        let movie: CMTime
+        let track: CMTimeRange
+        let edits: [[CMTimeRange]]
+        let sampleCount: Int
+        let last: CMTime
+
+        /// Reads them from a movie, or returns `nil` without such a track.
+        init?(of url: URL, _ type: AVMediaType) async throws {
+            let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
+            guard let track = try await asset.loadTracks(withMediaType: type).first else { return nil }
+            movie = try await asset.load(.duration)
+            self.track = try await track.load(.timeRange)
+            edits = try await track.load(.segments).map { [$0.timeMapping.source, $0.timeMapping.target] }
+            let reader = try AVAssetReader(asset: asset)
+            let output = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
+            reader.add(output)
+            reader.startReading()
+            var (count, last) = (0, CMTime.zero)
+            while let sample = output.copyNextSampleBuffer() {
+                guard sample.numSamples > 0 else { continue }
+                count += sample.numSamples
+                last = sample.duration
+            }
+            (sampleCount, self.last) = (count, last)
+        }
+    }
+
+    /// A copy ends where the recording ends, also when the sound ends 0.4 seconds later or half a
+    /// second earlier than the picture: nothing is cut off and nothing is added. The writer is told no
+    /// end (`SystemMovieRewriter`).
+    @Test(arguments: [48_000, 67_200, 24_000])
+    func aCopyEndsWhereTheRecordingEnds(soundSampleCount: Int) async throws {
+        let source = try await Self.movie([], hasSound: true, soundSampleCount: soundSampleCount)
+        defer { try? FileManager.default.removeItem(at: source) }
+        let timecode = MovieTimecode(frameNumber: 5, frameRate: 30)
+        let picture = try #require(try await Ends(of: source, .video)), sound = try #require(try await Ends(of: source, .audio))
+        #expect(picture.movie.seconds == max(1, Double(soundSampleCount) / 48_000))
+        for rewrite in [Mapping.rewrite([]), Mapping.rewrite([], timecode: timecode)] {
+            let copy = Self.newFile()
+            defer { try? FileManager.default.removeItem(at: copy) }
+            try await Self.rewriter.rewrite(source, to: copy, as: rewrite)
+            #expect(try await Ends(of: copy, .video) == picture)
+            #expect(try await Ends(of: copy, .audio) == sound)
+            let timecodeEnd = try await Ends(of: copy, .timecode)
+            #expect(timecodeEnd?.track.duration == (rewrite.timecode == nil ? nil : picture.movie))
+        }
+    }
+
+    /// The copy of a time-lapse with chosen frames ends after the last of them.
+    @Test func aCopyOfChosenFramesEndsAfterTheLast() async throws {
+        let source = try await Self.movie([]), copy = Self.newFile()
+        defer { for file in [source, copy] { try? FileManager.default.removeItem(at: file) } }
+        let rewrite = MovieRewrite(
+            keptKeys: [], items: [], timecode: MovieTimecode(frameNumber: 5, frameRate: 25),
+            selection: MovieFrameSelection(frames: [0, 10, 20], playbackRate: 25))
+        try await Self.rewriter.rewrite(source, to: copy, as: rewrite)
+        for type in [AVMediaType.video, .timecode] {
+            let ends = try #require(try await Ends(of: copy, type))
+            #expect(ends.movie.seconds == 0.12 && ends.track.duration.seconds == 0.12)
+        }
+        let picture = try #require(try await Ends(of: copy, .video))
+        #expect(picture.sampleCount == 3 && picture.last.seconds == 0.04)
     }
 
     @Test func aFileThatIsNoMovieIsNotCopied() async throws {

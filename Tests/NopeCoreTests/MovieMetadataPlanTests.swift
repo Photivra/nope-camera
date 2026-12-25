@@ -59,7 +59,7 @@ struct MovieMetadataPlanTests {
                 "org.smpte.rdd18.camera.shutterspeed_time", "org.smpte.rdd18.camera.whitebalance",
             ]
         ), (.systemVersion, ["software"]), (.appNameAndVersion, ["software"]), (.nameAndCopyright, ["author", "copyright"]),
-        (.lensCorrections, []), (.makerNotes, []),
+        (.lensCorrections, []), (.noiseData, []), (.makerNotes, []),
     ])
     func eachSwitchKeepsItsOwnKeys(item: MetadataItem, keys: [String]) {
         let plan = Self.plan([item])

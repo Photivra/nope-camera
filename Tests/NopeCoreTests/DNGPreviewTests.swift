@@ -434,6 +434,26 @@ struct Save {
         #expect(saved.details?.timings.preview == nil)
     }
 
+    /// With the person's Preview in RAW Files off, the DNG is saved as the camera wrote it too, and
+    /// the read-back then takes no preview; the app's own options can only be turned off by it.
+    @Test func withTheSwitchOffTheDNGIsSavedAsTheCameraWroteIt() async throws {
+        let library = FakeLibrary()
+        let developer = PreviewingDeveloper()
+        let photo = Self.rawPhoto()
+        let saver = Self.saver(developer: developer, library: library)
+        var settings = Self.rawPlusHEIF
+        #expect(saver.plan(for: settings.metadata).dngPreview == TestConfiguration.dngPreview)
+        settings.metadata.writesRAWPreview = false
+        let plan = saver.plan(for: settings.metadata)
+        #expect(plan.dngPreview == .none && plan.allowlist(for: .raw, signed: false).dngPreview == .none)
+        let saved = try await saver.save(photo, settings: settings)
+        #expect(developer.log.recorded.isEmpty)
+        #expect(await library.added.first?.first?.primary.data == photo.data)
+        #expect(saved.details?.rawFile?.preview == nil)
+        settings.metadata.writesRAWPreview = true
+        #expect(Self.saver(library: library, dngPreview: .none).plan(for: settings.metadata).dngPreview == .none)
+    }
+
     /// Another app's size reaches the preview step, and the read-back checks the preview against
     /// the same size: a preview larger than it is dropped, and the DNG saved without it.
     @Test func anotherSizeReachesTheWriterAndTheReadBack() async throws {

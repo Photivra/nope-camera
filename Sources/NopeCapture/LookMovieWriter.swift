@@ -36,6 +36,8 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     private var start: CMTime?
     /// Where the last frame written ends.
     private var end = CMTime.zero
+    /// The sound that ends after the last frame written: it is heard before the camera has its picture.
+    private var waiting: [CMSampleBuffer] = []
     /// The frames taken so far, by which the free space is read about once a second.
     private var taken = 0
     /// How many frames in a row couldn't be drawn.
@@ -115,8 +117,10 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
             return .full(.storageFull)
         }
         guard picture.isReadyForMoreMediaData else { return .skipped }
+        // The picture ends where the last frame does, so each gets a length: the camera needn't give one.
+        let length = CMTime(value: 1, timescale: CMTimeScale(frameRate))
         // One pool per frame: a 4K frame is about 25 MB.
-        guard let drawn = autoreleasepool(invoking: { try? drawer.drawn(frame) }) else {
+        guard let drawn = autoreleasepool(invoking: { try? drawer.drawn(frame).lasting(length) }) else {
             failures += 1
             return failures < frameRate ? .skipped : .full(.cameraStopped)
         }
@@ -128,20 +132,32 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
         }
         // A refusal is the writer's failure, which the next frame and the end find.
         picture.append(drawn)
-        end = time + CMTime(value: 1, timescale: CMTimeScale(frameRate))
+        end = time + length
+        appendWaitingSound()
         return .written
     }
 
-    /// Writes sound, from the first frame on: the picture and the sound have the same clock, and what
-    /// was heard before the first frame has no place in the video.
+    /// Writes sound, once the picture has come as far: the two have the same clock, and what was heard
+    /// before the first frame or after the last has no place in the video.
     ///
     /// - Parameter sound: The sound.
     func append(sound: CMSampleBuffer) {
-        guard let start, let input = self.sound, writer.status == .writing, input.isReadyForMoreMediaData,
-            sound.presentationTimeStamp + sound.duration > start
-        else { return }
-        // A refusal is the writer's failure, which the next frame finds.
-        input.append(sound)
+        guard self.sound != nil, writer.status == .writing else { return }
+        waiting.append(sound)
+        appendWaitingSound()
+    }
+
+    /// Writes the sound that waited for the picture and ends with it or before, as much as the encoder
+    /// takes now.
+    private func appendWaitingSound() {
+        guard let start, let input = sound else { return }
+        while let next = waiting.first, input.isReadyForMoreMediaData {
+            let nextEnd = next.presentationTimeStamp + next.duration
+            guard nextEnd <= end else { return }
+            waiting.removeFirst()
+            // A refusal is the writer's failure, which the next frame finds.
+            if nextEnd > start { input.append(next) }
+        }
     }
 
     /// Completes the file, where the last frame ends.
@@ -157,9 +173,12 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
             return
         }
         let duration = self.end - start
+        appendWaitingSound()
         picture.markAsFinished()
         sound?.markAsFinished()
-        writer.endSession(atSourceTime: self.end)
+        // Without `endSession(atSourceTime:)`: the session ends with its last sample anyway
+        // (`AVAssetWriter.h`), no sound is written past the picture, and that call ends the app when the
+        // writer fails during it (`TimeLapseWriter.finish(end:_:)`).
         writer.finishWriting { [self] in
             // A file that is no longer there is no recording, although the writer completed it.
             guard writer.status == .completed, let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize else {

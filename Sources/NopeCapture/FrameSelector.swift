@@ -66,4 +66,14 @@ extension CMSampleBuffer {
             presentationTimeStamp: CMTime(value: CMTimeValue(number), timescale: timescale), decodeTimeStamp: .invalid)
         return try CMSampleBuffer(copying: self, withNewTiming: [timing])
     }
+
+    /// The same frame at its own time, with this length.
+    ///
+    /// - Parameter length: How long it lasts.
+    /// - Returns: A copy that shares the frame's data.
+    /// - Throws: Core Media's error when it refuses the copy.
+    func lasting(_ length: CMTime) throws -> CMSampleBuffer {
+        let timing = CMSampleTimingInfo(duration: length, presentationTimeStamp: presentationTimeStamp, decodeTimeStamp: .invalid)
+        return try CMSampleBuffer(copying: self, withNewTiming: [timing])
+    }
 }

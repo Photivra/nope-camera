@@ -154,9 +154,9 @@ struct HonestyScreen: View {
             HonestyStatement(
                 title: Text("A Preview Inside RAW Files", tableName: "Honesty", bundle: .module, comment: "Honesty heading: each RAW file holds a small preview picture for file browsers (issue #131, string 147). RAW is a file format name."),
                 text: Text(
-                    "Each RAW file holds a small preview picture, made from the same RAW data, so file browsers can show a thumbnail. The preview is processed; the RAW data is not. The preview holds no details of its own, and a signature covers it with the rest of the file.",
+                    "Each RAW file holds a small preview picture, made from the same RAW data, so file browsers can show a thumbnail, unless you turn off Preview in RAW Files under Details in Each File. The preview is processed; the RAW data is not. The preview holds no details of its own, and a signature covers it with the rest of the file.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Issue #131, string 147; claim 39 in docs/research/privacy-claims.md; docs/PRIVACY.md, \"Preview for file browsers\". RAW is a file format name. Must not claim more than the English: the preview is processed, the RAW data is not. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0."))
+                    comment: "Issue #131, string 147; claim 39 in docs/research/privacy-claims.md; docs/PRIVACY.md, \"Preview for file browsers\". RAW is a file format name. Must not claim more than the English: the preview is processed, the RAW data is not. Preview in RAW Files and Details in Each File are names in the app's Settings; use their translations. Approved by the maintainer, 2026-12-24."))
                 .accessibilityIdentifier("honesty.dngPreview")
             HonestyStatement(
                 title: Text("Location Only If You Turn It On", tableName: "Honesty", bundle: .module, comment: "Honesty heading: photos include a location only when the person turns Location on."),

@@ -42,14 +42,25 @@ struct LookMovieWriterTests {
         return .skipped
     }
 
-    /// Records this many frames at 30 a second, with two seconds of sound that starts half a second
-    /// before the first.
+    /// The microphone's sound from one time to another, in seconds, in parts of 20 milliseconds.
+    static func appendSound(from start: Double, to end: Double, to writer: LookMovieWriter) throws {
+        for part in 0..<Int(((end - start) * 50).rounded()) {
+            writer.append(sound: try Movies.sound(at: start + Double(part) / 50, sampleCount: 960))
+        }
+    }
+
+    /// Records this many frames at 30 a second. The sound starts half a second before the first, comes
+    /// before its picture as it does from the camera, and ends half a second after the last.
     static func record(_ count: Int, from start: Double, hasSound: Bool = false, to writer: LookMovieWriter) async throws {
+        if hasSound { try appendSound(from: start - 0.5, to: start, to: writer) }
         for index in 0..<count {
-            #expect(try await append(start + Double(index) / 30, to: writer) == .written)
-            if hasSound, index == 0 {
-                for part in [-0.5, 0.5] { writer.append(sound: try Movies.sound(at: start + part)) }
-            }
+            let time = start + Double(index) / 30
+            if hasSound, index.isMultiple(of: 3) { try appendSound(from: time, to: time + 0.1, to: writer) }
+            #expect(try await append(time, to: writer) == .written)
+        }
+        if hasSound {
+            let end = start + Double(count) / 30
+            try appendSound(from: end, to: end + 0.5, to: writer)
         }
     }
 
@@ -77,14 +88,13 @@ struct LookMovieWriterTests {
         Movies.expectListedNames(in: inventory)
     }
 
-    /// The sound starts and ends with the picture; what was heard before the first frame isn't in it.
+    /// The sound starts and ends with the picture; what was heard before the first frame or after the
+    /// last isn't in it.
     @Test func theSoundIsInStepWithThePicture() async throws {
         let url = Movies.newFile()
         defer { try? FileManager.default.removeItem(at: url) }
         let writer = try #require(Self.writer(url, hasSound: true))
-        writer.append(sound: try Movies.sound(at: 98.5))
         try await Self.record(30, from: 100, hasSound: true, to: writer)
-        writer.append(sound: try Movies.sound(at: 98.5))
         _ = try await Self.finish(writer).get()
         let asset = AVURLAsset(url: url)
         for type in [AVMediaType.video, .audio] {

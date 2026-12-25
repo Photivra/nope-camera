@@ -336,7 +336,7 @@ so the app and its Control Center and Lock Screen controls read the same values 
 - **The Lock Screen camera** (`NopeCaptureExtension`) can't open the App Group: Apple's
   LockedCameraCapture documentation says a capture extension "can't read from or write to the App
   Group's shared container". So the app (and the night mode control) hand it a copy of the same
-  settings through the `appContext` of the "Open nope." intent (`NopeSettingsSnapshot`, at most
+  settings, without the ones only Video uses, through the `appContext` of the "Open nope." intent (`NopeSettingsSnapshot`, at most
   4 KB, kept by the system on the device). The Lock Screen camera reads it when it opens; changes
   made there last until it closes, because the system erases the extension's own container. Its
   restrictions are unchanged: it has no location reader and no storage or battery reader, so a
@@ -793,9 +793,10 @@ every file is read back against it before it is saved.
 **Master switch: "Remove all optional details", on by default.**
 - **When on,** every switch below is off, so files carry only the locked items, plus what the
   switches outside the master add: the Content Credentials signature (off by default), Standard
-  File Tags (on) and, from 1.2, Lens Correction Instructions (on), which Photivra Nope Camera
-  keeps outside the master (`NopeConfiguration.app.itemsOutsideRemoveAll`, the maintainer's
-  decision of 2026-12-21). The Settings row then shows "Fewest Details".
+  File Tags (on), Preview in RAW Files (on; a switch from 1.3), and the details Photivra Nope
+  Camera keeps outside the master (`NopeConfiguration.app.itemsOutsideRemoveAll`): Lens Correction
+  Instructions (on, from 1.2; the maintainer's decision of 2026-12-21) and Noise Data (on, a
+  switch from 1.3; the decision of 2026-12-24). The Settings row then shows "Fewest Details".
 - **Turning on any single item** turns the master off, and the screen shows "Custom".
 - **Turning the master back on** turns every item off again.
 - **With the master off,** the user sets each item one by one.
@@ -818,11 +819,13 @@ turning it off always starts from these defaults.
 | Lens make and model | Off | Apps can't show which lens took it | Present (`LensMake`, `LensModel`) |
 | Exact camera model for RAW editors (`UniqueCameraModel`) | Off | Some RAW editors can't choose their camera-specific color profile and use the file's own color data instead. The DNG standard requires this tag, so when it's off, the app writes a generic value rather than none | Present |
 | Lens correction instructions (DNG opcodes) | On, with a switch of its own outside the master (from 1.2); settings and presets saved by 1.1.0 read it as on until the switch is set | Editors can't automatically correct this lens's distortion and vignetting. The pixels are never corrected either way | Present (`OpcodeList3`) |
+| Noise data (`NoiseProfile`, `NoiseReductionApplied`) | On, with a switch of its own outside the master (from 1.3; before, every DNG held it); settings and presets saved earlier read it as on until the switch is set | RAW editors can't use iOS's figures to set their noise reduction. The pixels are the same either way | Present (`NoiseProfile`); that iOS leaves both out with the switch off is a device check |
 | Exposure settings (shutter, ISO, aperture, focal length) | Off | You can't see later how the photo was taken | Present (`ExposureTime`, `ISOSpeedRatings`, `FNumber`, `FocalLength` and related EXIF tags, in RAW and HEIF) |
 | iOS version | Off | Nothing visible | Present (`Software`, XMP `CreatorTool`) |
 | Maker notes (Apple) | Off | Nothing visible; they hold time since restart and per-photo IDs | Present (`0x927C`) |
 | Your name and copyright | Off | Nothing; only written if you enter them | Not written by the system |
 | App name and version ("Photivra Nope Camera" and its version) | Off | Apps can't show what made the file | Written by the app |
+| Preview in RAW Files (outside the master switch) | On (switch from 1.3) | Some apps may show no thumbnail for a RAW file. The RAW data is the same either way (see "The DNG's preview for file browsers") | Written by the app |
 | Content Credentials signature (outside the master switch) | Off (issue #80) | The photo can't be checked for changes. The signature never has a timestamp (see "Content Credentials") | Written by the app |
 
 Serial numbers, unique image IDs and raw data IDs are never written, by the system or by the app,
@@ -1049,13 +1052,13 @@ file is rejected and no input crashes the reader.
 ### Exact tags by format
 
 Written by the system or by the app only when listed here. `MetadataPlanTests` asserts these sets
-for all 8,192 switch combinations in every format.
+for all 16,384 switch combinations in every format.
 
 | Group | DNG | HEIF and JPEG |
 |---|---|---|
 | Locked: image structure | IFD0 `NewSubfileType`, `ImageWidth`, `ImageLength`, `BitsPerSample`, `Compression`, `PhotometricInterpretation`, `StripOffsets`, `SamplesPerPixel`, `RowsPerStrip`, `StripByteCounts`, `PlanarConfiguration`, `TileWidth`, `TileLength`, `TileOffsets`, `TileByteCounts`, `DefaultCropOrigin`, `DefaultCropSize`, `ActiveArea`; EXIF `ExifVersion`, `PixelXDimension`, `PixelYDimension` | IFD0 `XResolution`, `YResolution`, `ResolutionUnit`, `YCbCrPositioning` (HEIF also `TileWidth`, `TileLength`); EXIF `ExifVersion`, `ComponentsConfiguration`, `FlashpixVersion`, `PixelXDimension`, `PixelYDimension` |
 | Locked: color filter pattern | `CFARepeatPatternDim`, `CFAPattern`, `CFAPlaneColor`, `CFALayout` | — |
-| Locked: levels | `BlackLevelRepeatDim`, `BlackLevel`, `WhiteLevel`, `BaselineExposure`, `NoiseProfile`, `NoiseReductionApplied` | — |
+| Locked: levels | `BlackLevelRepeatDim`, `BlackLevel`, `WhiteLevel`, `BaselineExposure` | — |
 | Locked: color calibration | `ColorMatrix1`, `ColorMatrix2`, `AsShotNeutral`, `CalibrationIlluminant1`, `CalibrationIlluminant2` | — |
 | Locked: DNG version | `DNGVersion`, `DNGBackwardVersion` | — |
 | Locked: orientation | `Orientation` | `Orientation` |
@@ -1069,13 +1072,14 @@ for all 8,192 switch combinations in every format.
 | Always in a DNG, empty when their switch is off | `DateTime`, `Make`, `Model`, `Software`: the value above when the switch is on, an empty text when it is off (see below) | — (left out when off) |
 | Lens make and model | EXIF `LensMake`, `LensModel`, `LensSpecification`; DNG `LensInfo` | EXIF `LensMake`, `LensModel`, `LensSpecification` (never ImageIO's `{ExifAux}` copies, which it would write as XMP `aux:` properties) |
 | Lens correction instructions | `OpcodeList1`, `OpcodeList2`, `OpcodeList3` | — |
+| Noise data | `NoiseProfile`, `NoiseReductionApplied` | — |
 | Exposure settings | EXIF `ExposureTime`, `FNumber`, `ExposureProgram`, `PhotographicSensitivity`, `SensitivityType`, `ShutterSpeedValue`, `ApertureValue`, `BrightnessValue`, `ExposureBiasValue`, `MaxApertureValue`, `MeteringMode`, `Flash`, `FocalLength`, `SubjectArea`, `SensingMethod`, `SceneType`, `ExposureMode`, `WhiteBalance`, `FocalLengthIn35mmFilm`, `SceneCaptureType` | same |
 | iOS version / app name and version | `Software`: "Photivra Nope Camera 0.x.y" (app), the system's version (iOS), or "Photivra Nope Camera 0.x.y (27.2.1)" (both) | same, plus HEIF XMP `xmp:CreatorTool` with the same value. A HEIF or JPEG developed from the DNG takes the system's version back out of the DNG's value, so it never nests the app's name (`MetadataPlan.systemVersion(fromSoftware:)`) |
 | Maker notes | EXIF `MakerNote` | same |
 | Your name and copyright | `Artist`, `Copyright`, only when entered | same, plus HEIF XMP `dc:creator`, `dc:rights` with the same values |
 | A LUT as develop settings (only for a photo with a LUT in use and LUT in RAW Files on, issue #362) | IFD0 `XMLPacket` (`0x02BC`, 700), only with exactly the bytes the app made for this photo | — |
 | Content Credentials (signed files only) | IFD0 tag `0xCD41` | JPEG `APP11`; HEIF top-level `uuid` box with the manifest's identifier `D8FEC3D6-1B0E-483C-9297-5828877EC481` (C2PA 2.1, appendix A); a `uuid` box of any other kind is refused |
-| Locked: the preview for file browsers (issue #131) | IFD0 `SubIFDs`, pointing to one preview directory that holds only `NewSubfileType` (1, a preview), `ImageWidth`, `ImageLength` (longest side at most 1024), `BitsPerSample` (8, 8, 8), `Compression` (7, JPEG), `PhotometricInterpretation` (6, YCbCr), `StripOffsets`, `SamplesPerPixel` (3), `RowsPerStrip`, `StripByteCounts` and `PlanarConfiguration` (1). A DNG without a preview is allowed too (see below) | — |
+| The preview for file browsers (issue #131), unless Preview in RAW Files is off | IFD0 `SubIFDs`, pointing to one preview directory that holds only `NewSubfileType` (1, a preview), `ImageWidth`, `ImageLength` (longest side at most 1024), `BitsPerSample` (8, 8, 8), `Compression` (7, JPEG), `PhotometricInterpretation` (6, YCbCr), `StripOffsets`, `SamplesPerPixel` (3), `RowsPerStrip`, `StripByteCounts` and `PlanarConfiguration` (1). A DNG without a preview is allowed too (see below) | — |
 
 **Four TIFF fields every DNG carries (issue #65).** On an iPhone 16 Pro Max with iOS 27.2.1,
 `AVCapturePhoto.fileDataRepresentation(with:)` returns no file at all for a Bayer RAW photo unless
@@ -1105,7 +1109,7 @@ item, the XMP item when an XMP property above is on, and the image's layout prop
 thumbnails (`thmb`) or auxiliary images (`auxl`, such as depth or gain maps).
 
 **The DNG's preview for file browsers (issue #131).** Every DNG the app saves holds one small
-JPEG picture when one can be made, so Finder, Files and other browsers can show a thumbnail. The app makes it from the
+JPEG picture when one can be made, unless Preview in RAW Files is off (from 1.3), so Finder, Files and other browsers can show a thumbnail. The app makes it from the
 same RAW data (`DNGPreviewWriter`, `NopeDevelop`) and adds it before the file is read back and
 signed, so a signature covers it. It is extra data: the RAW image data in IFD0 is the camera's,
 byte for byte, which the read-back checks with and without the preview. The preview holds no
@@ -1119,7 +1123,10 @@ Photivra Nope Camera's configuration (`FilesConfig.dngPreview`); the writer and
 the read-back both take them from the app, and an app that turns the preview off saves every DNG
 as the camera wrote it, where a preview then fails the read-back. A HEIF
 or JPEG with a preview, a DNG with a second embedded picture, or a preview that breaks any of these
-rules fails the read-back. The preview is optional data, not an optional detail: when it can't be
+rules fails the read-back. The preview is optional data, not an optional detail, so its switch is outside "Remove all
+optional details" (`MetadataSettings.writesRAWPreview`). With the switch off no preview is made
+and one in the file fails the read-back; a copy made with When Sharing keeps the preview its saved
+file has. When it can't be
 made, or the file with it fails the read-back, the DNG is saved as the camera wrote it, without a
 preview, and the photo is saved; when signing fails only with the preview, the DNG is saved signed
 without it.
@@ -1153,6 +1160,8 @@ Simulator has no camera and no real DNG can be made in a unit test:
   metadata, and keeps the required DNG tags);
 - the reference RAW image data matches the saved DNG's (the two flattenings give identical
   sensor data);
+- AVFoundation writes the noise tags only when they are in the replacement dictionary: with Noise
+  Data off a RAW is still saved, holds neither tag, and opens in Photos and a RAW editor;
 - AVFoundation writes the lens correction opcodes and the maker note only when they are in the
   replacement dictionary;
 - the developed HEIF (10-bit) and JPEG look right and pass the read-back;

@@ -602,7 +602,7 @@ would fail those checks with its notice. A lost write fails only the settings ch
 
 ### Metadata tests
 
-- `MetadataPlanTests` asserts the exact tags each format may carry for all 8,192 switch
+- `MetadataPlanTests` asserts the exact tags each format may carry for all 16,384 switch
   combinations, signed and unsigned, against a hand-written table (`ExpectedTags`), and the
   exact ImageIO dictionary each file is written with.
 - `MetadataReaderTests` covers the project's own tag reader: every TIFF directory in both byte
@@ -616,7 +616,7 @@ would fail those checks with its notice. A lost write fails only the settings ch
   reaches the library, and a signer that changes the RAW data is rejected.
 - The DNG preview (issue #131): `DNGPreviewTests` (`ReadBack` and `Save`) checks the reader, every
   rule of `DNGPreviewRules` (the preview's directory and the segments and tags its JPEG may hold),
-  the exact tag set for 222 switch combinations, damaged previews, and the save order (the
+  the exact tag set for 443 switch combinations, damaged previews, and the save order (the
   preview, its read-back, then the signature; a preview that fails the read-back is dropped and
   the DNG saved as the camera wrote it); `DNGPreviewWriterTests` (`NopeDevelop`) checks that the
   writer adds the preview and changes nothing else, refuses what it can't place, and survives
@@ -636,7 +636,7 @@ it needs `DateTime`, `Make`, `Model` and `Software` in the replacement metadata'
 dictionary. Leaving out any one fails; an empty text for each works; `NSNull` doesn't.
 
 **Tests.** `MetadataPropertiesTests.rawPropertiesAlwaysHoldTheFourTIFFFields` checks, for all
-8,192 switch combinations, that a DNG's dictionary has the four keys, each the system's value
+16,384 switch combinations, that a DNG's dictionary has the four keys, each the system's value
 when its switch is on and empty when it is off, and that HEIF and JPEG don't get them.
 `MetadataVerifierTests.emptyTIFFFieldsInADNGAreAcceptedInEveryEncoding` checks that the read-back
 accepts every way a TIFF writer can store an empty text (one NUL, a count of 0, several NULs)
@@ -3439,6 +3439,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Details in Each File | scrolled down | largest | left to right | Night Mode | both | all but contrast (after a scroll) | `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` |
 | Settings › Details in Each File | scrolled down | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
 | Settings › Details in Each File | scrolled to Standard File Tags | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testDetailsInEachPhotoAtTheLargestTextSize` |
+| Settings › Details in Each File | Noise Data and Preview in RAW Files turned off | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testNoiseDataAndRAWPreviewCanBeTurnedOff` |
 | Settings › Details in Each File | scrolled to Standard File Tags, turned off | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testStandardFileTagsAreOnByDefaultAndCanBeTurnedOff` |
 | Settings › Details in Each File | with its "?" and Learn More (Help controls) | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testHelpControlsPassAudits` |
 | Settings › Details in Each File | with its "?" and Learn More (Help controls) | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testHelpControlsPassAudits` |

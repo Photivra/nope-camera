@@ -587,7 +587,7 @@
       "extractionState" : "manual"
     },
     "Fewest Details" : {
-      "comment" : "Row value: the master switch is on, so no optional detail from the list is saved; the separate switches (Lens Correction Instructions, Standard File Tags) may still add theirs. Replaces \"Required Only\" (the maintainer's decision of 2026-12-21); must not say more than it. Approved by the maintainer, 2026-12-21.",
+      "comment" : "Row value: the master switch is on, so no optional detail from the list is saved; the separate switches (Lens Correction Instructions, Noise Data, Preview in RAW Files, Standard File Tags) may still add theirs. Replaces \"Required Only\" (the maintainer's decision of 2026-12-21); must not say more than it. Approved by the maintainer, 2026-12-21.",
       "extractionState" : "manual"
     },
     "File name" : {
@@ -850,6 +850,14 @@
       "comment" : "Metadata item: instructions editors can use to correct lens distortion. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
+    "Preview in RAW Files" : {
+      "comment" : "Switch on Details in Each File: whether each RAW file holds the small preview picture file browsers show. RAW is a file format name. Approved by the maintainer, 2026-12-24.",
+      "extractionState" : "manual"
+    },
+    "Noise Data" : {
+      "comment" : "Metadata item: the figures iOS writes into a RAW file about the noise in it. Approved by the maintainer, 2026-12-24.",
+      "extractionState" : "manual"
+    },
     "Lens Make and Model" : {
       "comment" : "Metadata item: which lens took the photo. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
@@ -1029,7 +1037,7 @@
       "extractionState" : "manual"
     },
     "On: each photo and video keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below." : {
-      "comment" : "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions and Standard File Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-23: it now names videos too (1.3).",
+      "comment" : "Explains the master switch. \"The separate switches below\" are Lens Correction Instructions, Noise Data, Preview in RAW Files and Standard File Tags, which are outside it. Must not claim more than the English. Approved by the maintainer, 2026-12-23: it now names videos too (1.3).",
       "extractionState" : "manual"
     },
     "Only for videos recorded since Photivra Nope Camera opened: the app can't read your photo library, and these details aren't stored." : {
@@ -2060,6 +2068,10 @@
       "comment" : "Footer in the photo details when the RAW file holds a preview for file browsers. the app makes the preview from the RAW data; the RAW data itself stays as the camera recorded it. Finder and Files are Apple app names. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
+    "The figures iOS gives for the noise in a RAW file. Off: RAW editors can't use them to set their noise reduction. The RAW's pixels are the same either way." : {
+      "comment" : "What the Noise Data item is, and what turning it off costs. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-24.",
+      "extractionState" : "manual"
+    },
     "The RAW Is Never Changed" : {
       "comment" : "Honesty heading: developing the HEIF and JPEG copies doesn't alter the RAW. RAW is a file format name. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
@@ -2920,8 +2932,12 @@
       "comment" : "Honesty heading: each RAW file holds a small preview picture for file browsers (issue #131, string 147). RAW is a file format name.",
       "extractionState" : "manual"
     },
-    "Each RAW file holds a small preview picture, made from the same RAW data, so file browsers can show a thumbnail. The preview is processed; the RAW data is not. The preview holds no details of its own, and a signature covers it with the rest of the file." : {
-      "comment" : "Issue #131, string 147; claim 39 in docs/research/privacy-claims.md; docs/PRIVACY.md, \"Preview for file browsers\". RAW is a file format name. Must not claim more than the English: the preview is processed, the RAW data is not. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
+    "A small processed picture made from the same RAW data, so file browsers can show a thumbnail. Off: some apps may show none for a RAW file. The RAW data is the same either way." : {
+      "comment" : "Explains the Preview in RAW Files switch. RAW is a file format name. Must not claim more than the English: the preview is processed, the RAW data is not. Approved by the maintainer, 2026-12-24.",
+      "extractionState" : "manual"
+    },
+    "Each RAW file holds a small preview picture, made from the same RAW data, so file browsers can show a thumbnail, unless you turn off Preview in RAW Files under Details in Each File. The preview is processed; the RAW data is not. The preview holds no details of its own, and a signature covers it with the rest of the file." : {
+      "comment" : "Issue #131, string 147; claim 39 in docs/research/privacy-claims.md; docs/PRIVACY.md, \"Preview for file browsers\". RAW is a file format name. Must not claim more than the English: the preview is processed, the RAW data is not. Preview in RAW Files and Details in Each File are names in the app's Settings; use their translations. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "Sharing from the App" : {

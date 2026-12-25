@@ -132,6 +132,7 @@ most private save settings, `SaveSettings()`, whatever the factory snapshot hold
 | Sign each photo (`signsPhotos`) | Off |
 | Owner name and copyright notice | Empty |
 | Standard file tags (`metadata.writesStandardFileTags`) | On |
+| Preview in RAW files (`metadata.writesRAWPreview`) | On, where the app's `dngPreview` asks for one |
 | RAW pairing in Photos (`save.rawPairing`) | `separate`: each file is its own photo |
 | Mirror front camera photos (`save.mirrorsFrontCamera`) | Off |
 | HEIF quality, JPEG quality | The system's default, maximum |
