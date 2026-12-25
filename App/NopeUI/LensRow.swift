@@ -248,9 +248,10 @@ struct LensButton: View {
 
 /// A device's only rear lens while it is in use (issue #302; docs/design/release-1.2.md, section
 /// 3.3, decision 172): the lens's magnification, or its name, and "No RAW" under it where the
-/// lens can't save RAW, as text in the secondary label color on the backing used over the
-/// picture, with no capsule, in the frame the lens group takes. It is information, not a control:
-/// nothing to press, no selected state, no haptic and no slide, and the busy rule doesn't apply.
+/// lens can't save RAW, as text in the secondary label color (the full night red in night mode,
+/// ``CameraColor``) on the backing used over the picture, with no capsule, in the frame the lens
+/// group takes. It is information, not a control: nothing to press, no selected state, no haptic
+/// and no slide, and the busy rule doesn't apply.
 ///
 /// VoiceOver reads it as one static text, the lens's name with its magnification and "No RAW",
 /// and the reason as its hint; Voice Control has nothing to tap. The Large Content Viewer shows
@@ -276,7 +277,7 @@ struct LensInfoLabel: View {
     /// The label.
     var body: some View {
         content
-            .foregroundStyle(NopeColor.labelSecondary)
+            .foregroundStyle(CameraColor(NopeColor.labelSecondary))
             .padding(.horizontal, NopeSpace.xs)
             .frame(minHeight: NopeSize.lensItem)
             .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.lensItemTwoLine, style: .continuous))
