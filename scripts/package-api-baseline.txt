@@ -26,7 +26,7 @@ NopeCapture	AVFoundationCaptureBackend/events	nonisolated let events: AsyncStrea
 NopeCapture	AVFoundationCaptureBackend/exposureReadings	nonisolated let exposureReadings: AsyncStream<ExposureReading>
 NopeCapture	AVFoundationCaptureBackend/findMicrophones()	func findMicrophones() async
 NopeCapture	AVFoundationCaptureBackend/frameAnalyses	nonisolated var frameAnalyses: AsyncStream<FrameAnalysis> { get }
-NopeCapture	AVFoundationCaptureBackend/init(brand:capture:)	convenience init(brand: NopeBrand, capture: CaptureOptions)
+NopeCapture	AVFoundationCaptureBackend/init(brand:capture:makeRenderer:)	convenience init(brand: NopeBrand, capture: CaptureOptions, makeRenderer: (@Sendable (CopyLook) -> MovieFrameRenderer)? = nil)
 NopeCapture	AVFoundationCaptureBackend/microphoneAccess()	func microphoneAccess() async -> MicrophoneAccess
 NopeCapture	AVFoundationCaptureBackend/previewSource	nonisolated let previewSource: (any CameraPreviewSource)?
 NopeCapture	AVFoundationCaptureBackend/requestMicrophoneAccess()	func requestMicrophoneAccess() async -> MicrophoneAccess
@@ -38,7 +38,7 @@ NopeCapture	AVFoundationCaptureBackend/setPreviewRate(_:)	func setPreviewRate(_ 
 NopeCapture	AVFoundationCaptureBackend/setStatsReadingsEnabled(_:)	func setStatsReadingsEnabled(_ enabled: Bool) async
 NopeCapture	AVFoundationCaptureBackend/setTorch(level:)	func setTorch(level: Double?) async -> TorchStatus
 NopeCapture	AVFoundationCaptureBackend/soundEvents	nonisolated var soundEvents: AsyncStream<SoundEvent> { get }
-NopeCapture	AVFoundationCaptureBackend/startRecording(metadata:to:readableWhileLocked:)	func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool) async throws(RecordingError)
+NopeCapture	AVFoundationCaptureBackend/startRecording(metadata:to:readableWhileLocked:look:)	func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool, look: RecordingLook?) async throws(RecordingError)
 NopeCapture	AVFoundationCaptureBackend/startSession(_:)	func startSession(_ request: CaptureRequest) async throws(CaptureError)
 NopeCapture	AVFoundationCaptureBackend/startVideoSession(_:)	func startVideoSession(_ request: VideoRequest) async throws(CaptureError)
 NopeCapture	AVFoundationCaptureBackend/statsReadings	nonisolated var statsReadings: AsyncStream<CameraStatsReading> { get }
@@ -130,8 +130,8 @@ NopeCapture	SystemMovieRewriter	: MovieRewriting
 NopeCapture	SystemMovieRewriter	: Sendable
 NopeCapture	SystemMovieRewriter	: SendableMetatype
 NopeCapture	SystemMovieRewriter	struct SystemMovieRewriter
-NopeCapture	SystemMovieRewriter/init(brand:makeRenderer:)	init(brand: NopeBrand, makeRenderer: (@Sendable (CopyLook) -> MovieFrameRenderer)? = nil)
-NopeCapture	SystemMovieRewriter/rewrite(_:to:as:progress:)	func rewrite(_ source: URL, to target: URL, as rewrite: MovieRewrite, progress: @escaping @Sendable (Double) -> Void) async throws(RecordingError)
+NopeCapture	SystemMovieRewriter/init(brand:)	init(brand: NopeBrand)
+NopeCapture	SystemMovieRewriter/rewrite(_:to:as:)	func rewrite(_ source: URL, to target: URL, as rewrite: MovieRewrite) async throws(RecordingError)
 NopeCapture	SystemSaveSignposter	: SaveSignposting
 NopeCapture	SystemSaveSignposter	: Sendable
 NopeCapture	SystemSaveSignposter	: SendableMetatype
@@ -3397,6 +3397,7 @@ NopeCore	MetadataItem/lensMakeAndModel	case lensMakeAndModel
 NopeCore	MetadataItem/location	case location
 NopeCore	MetadataItem/makerNotes	case makerNotes
 NopeCore	MetadataItem/nameAndCopyright	case nameAndCopyright
+NopeCore	MetadataItem/noiseData	case noiseData
 NopeCore	MetadataItem/offeredInSettings	static var offeredInSettings: [MetadataItem] { get }
 NopeCore	MetadataItem/subSecondTime	case subSecondTime
 NopeCore	MetadataItem/systemVersion	case systemVersion
@@ -3463,6 +3464,7 @@ NopeCore	MetadataSettings/removesAllOptionalDetails	var removesAllOptionalDetail
 NopeCore	MetadataSettings/set(_:isOn:outsideRemoveAll:)	mutating func set(_ item: MetadataItem, isOn: Bool, outsideRemoveAll: Set<MetadataItem> = [])
 NopeCore	MetadataSettings/setRemovesAllOptionalDetails(_:customizing:keeping:)	mutating func setRemovesAllOptionalDetails(_ isOn: Bool, customizing items: Set<MetadataItem>, keeping outside: Set<MetadataItem> = [])
 NopeCore	MetadataSettings/signsPhotos	var signsPhotos: Bool
+NopeCore	MetadataSettings/writesRAWPreview	var writesRAWPreview: Bool { get set }
 NopeCore	MetadataSettings/writesStandardFileTags	var writesStandardFileTags: Bool { get set }
 NopeCore	MetadataTextOptions	: Equatable
 NopeCore	MetadataTextOptions	: Sendable
@@ -3683,16 +3685,15 @@ NopeCore	MovieRewrite	: Equatable
 NopeCore	MovieRewrite	: Sendable
 NopeCore	MovieRewrite	: SendableMetatype
 NopeCore	MovieRewrite	struct MovieRewrite
-NopeCore	MovieRewrite/init(keptKeys:items:timecode:selection:look:)	init(keptKeys: Set<String>, items: [MovieMetadataItem], timecode: MovieTimecode?, selection: MovieFrameSelection? = nil, look: CopyLook? = nil)
+NopeCore	MovieRewrite/init(keptKeys:items:timecode:selection:)	init(keptKeys: Set<String>, items: [MovieMetadataItem], timecode: MovieTimecode?, selection: MovieFrameSelection? = nil)
 NopeCore	MovieRewrite/items	let items: [MovieMetadataItem]
 NopeCore	MovieRewrite/keptKeys	let keptKeys: Set<String>
-NopeCore	MovieRewrite/look	let look: CopyLook?
 NopeCore	MovieRewrite/selection	let selection: MovieFrameSelection?
 NopeCore	MovieRewrite/timecode	let timecode: MovieTimecode?
 NopeCore	MovieRewriting	: Sendable
 NopeCore	MovieRewriting	: SendableMetatype
 NopeCore	MovieRewriting	protocol MovieRewriting : Sendable
-NopeCore	MovieRewriting/rewrite(_:to:as:progress:)	func rewrite(_ source: URL, to target: URL, as rewrite: MovieRewrite, progress: @escaping @Sendable (Double) -> Void) async throws(RecordingError)
+NopeCore	MovieRewriting/rewrite(_:to:as:)	func rewrite(_ source: URL, to target: URL, as rewrite: MovieRewrite) async throws(RecordingError)
 NopeCore	MovieTimecode	: Equatable
 NopeCore	MovieTimecode	: Sendable
 NopeCore	MovieTimecode	: SendableMetatype
@@ -3842,6 +3843,7 @@ NopeCore	NopeSettings/itemsOutsideRemoveAll	@MainActor var itemsOutsideRemoveAll
 NopeCore	NopeSettings/keepsNightModeAfterAstro	@MainActor var keepsNightModeAfterAstro: Bool { get set }
 NopeCore	NopeSettings/keepsScreenOn	@MainActor var keepsScreenOn: Bool { get set }
 NopeCore	NopeSettings/lastPhotoOpens	@MainActor var lastPhotoOpens: LastPhotoOpens { get set }
+NopeCore	NopeSettings/makeLockScreenSnapshot()	@MainActor func makeLockScreenSnapshot() throws -> NopeSettingsSnapshot
 NopeCore	NopeSettings/makeSnapshot()	@MainActor func makeSnapshot() throws -> NopeSettingsSnapshot
 NopeCore	NopeSettings/metadata	@MainActor var metadata: MetadataSettings { get }
 NopeCore	NopeSettings/meterMatch	@MainActor var meterMatch: MeterMatch { get set }
@@ -3917,6 +3919,7 @@ NopeCore	NopeSettings/setTorchLevel(_:)	@MainActor func setTorchLevel(_ level: D
 NopeCore	NopeSettings/setVideo(_:)	@MainActor func setVideo(_ video: VideoSettings)
 NopeCore	NopeSettings/setVideoSwitch(_:isOn:)	@MainActor func setVideoSwitch(_ videoSwitch: VideoSwitch, isOn: Bool)
 NopeCore	NopeSettings/setWhenSharing(_:)	@MainActor func setWhenSharing(_ choice: WhenSharing)
+NopeCore	NopeSettings/setWritesRAWPreview(_:)	@MainActor func setWritesRAWPreview(_ isOn: Bool)
 NopeCore	NopeSettings/setWritesStandardFileTags(_:)	@MainActor func setWritesStandardFileTags(_ isOn: Bool)
 NopeCore	NopeSettings/setZebraLevel(_:)	@MainActor func setZebraLevel(_ level: ZebraLevel)
 NopeCore	NopeSettings/showsLiveActivity	@MainActor var showsLiveActivity: Bool { get set }
@@ -4944,9 +4947,12 @@ NopeCore	RecordedMovie	: SendableMetatype
 NopeCore	RecordedMovie	struct RecordedMovie
 NopeCore	RecordedMovie/byteCount	let byteCount: Int64
 NopeCore	RecordedMovie/duration	let duration: Double
-NopeCore	RecordedMovie/init(url:duration:byteCount:systemEnd:selection:)	init(url: URL, duration: Double, byteCount: Int64, systemEnd: RecordingEnd? = nil, selection: MovieFrameSelection? = nil)
+NopeCore	RecordedMovie/files	var files: [URL] { get }
+NopeCore	RecordedMovie/hasLook	let hasLook: Bool
+NopeCore	RecordedMovie/init(url:duration:byteCount:systemEnd:selection:hasLook:unmodified:)	init(url: URL, duration: Double, byteCount: Int64, systemEnd: RecordingEnd? = nil, selection: MovieFrameSelection? = nil, hasLook: Bool = false, unmodified: UnmodifiedMovie = .none)
 NopeCore	RecordedMovie/selection	let selection: MovieFrameSelection?
 NopeCore	RecordedMovie/systemEnd	let systemEnd: RecordingEnd?
+NopeCore	RecordedMovie/unmodified	let unmodified: UnmodifiedMovie
 NopeCore	RecordedMovie/url	let url: URL
 NopeCore	RecordedOrientation	: Equatable
 NopeCore	RecordedOrientation	: Sendable
@@ -5001,6 +5007,23 @@ NopeCore	RecordingError/saveFailed	case saveFailed
 NopeCore	RecordingError/savingUnavailable	case savingUnavailable
 NopeCore	RecordingError/startFailed	case startFailed
 NopeCore	RecordingError/storageFull	case storageFull
+NopeCore	RecordingLook	: Equatable
+NopeCore	RecordingLook	: Sendable
+NopeCore	RecordingLook	: SendableMetatype
+NopeCore	RecordingLook	struct RecordingLook
+NopeCore	RecordingLook/init(look:keepsUnmodified:unmodifiedFile:)	init(look: CopyLook, keepsUnmodified: Bool, unmodifiedFile: URL?)
+NopeCore	RecordingLook/keepsUnmodified	let keepsUnmodified: Bool
+NopeCore	RecordingLook/look	let look: CopyLook
+NopeCore	RecordingLook/unmodifiedFile	let unmodifiedFile: URL?
+NopeCore	RecordingLookUse	: CaseIterable
+NopeCore	RecordingLookUse	: Equatable
+NopeCore	RecordingLookUse	: Hashable
+NopeCore	RecordingLookUse	: Sendable
+NopeCore	RecordingLookUse	: SendableMetatype
+NopeCore	RecordingLookUse	enum RecordingLookUse
+NopeCore	RecordingLookUse/alone	case alone
+NopeCore	RecordingLookUse/besideUnmodified	case besideUnmodified
+NopeCore	RecordingLookUse/off	case off
 NopeCore	RecordingPlace	: Equatable
 NopeCore	RecordingPlace	: Sendable
 NopeCore	RecordingPlace	: SendableMetatype
@@ -5015,12 +5038,11 @@ NopeCore	RecordingSaveStep	: SendableMetatype
 NopeCore	RecordingSaveStep	enum RecordingSaveStep
 NopeCore	RecordingSaveStep/saving	case saving
 NopeCore	RecordingSaveStep/signing(_:)	case signing(Double)
-NopeCore	RecordingSaveStep/styling(_:)	case styling(Double)
 NopeCore	RecordingSaver	: RecordingSaving
 NopeCore	RecordingSaver	: Sendable
 NopeCore	RecordingSaver	: SendableMetatype
 NopeCore	RecordingSaver	struct RecordingSaver
-NopeCore	RecordingSaver/init(library:rewriter:signer:storage:pictures:pictureStyleOptions:)	init(library: any MovieLibrary, rewriter: (any MovieRewriting)?, signer: (any RecordingSigning)?, storage: (any ExternalStorage)? = nil, pictures: MoviePictures? = nil, pictureStyleOptions: PictureStyleRenderingOptions? = nil)
+NopeCore	RecordingSaver/init(library:rewriter:signer:storage:pictures:)	init(library: any MovieLibrary, rewriter: (any MovieRewriting)?, signer: (any RecordingSigning)?, storage: (any ExternalStorage)? = nil, pictures: MoviePictures? = nil)
 NopeCore	RecordingSaver/save(_:plan:end:settings:details:to:progress:)	func save(_ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan, to destination: RecordingDestination, progress: @escaping @Sendable (RecordingSaveStep) -> Void) async throws(RecordingError) -> SavedRecording
 NopeCore	RecordingSaving	: Sendable
 NopeCore	RecordingSaving	: SendableMetatype
@@ -5070,7 +5092,6 @@ NopeCore	RecordingStyle	enum RecordingStyle
 NopeCore	RecordingStyle/applied(name:)	case applied(name: String)
 NopeCore	RecordingStyle/failed	case failed
 NopeCore	RecordingStyle/isMissing	var isMissing: Bool { get }
-NopeCore	RecordingStyle/noRoom	case noRoom
 NopeCore	RecordingStyle/off	case off
 NopeCore	RecordingTimeLeft	enum RecordingTimeLeft
 NopeCore	RecordingTimeLeft/seconds(freeBytes:reservedBytes:recordedBytes:bytesPerSecond:isSigned:)	static func seconds(freeBytes: Int64, reservedBytes: Int64, recordedBytes: Int64, bytesPerSecond: Double, isSigned: Bool) -> Double?
@@ -5705,7 +5726,7 @@ NopeCore	SimulatedCaptureBackend/setStatsReadingsEnabled(_:)	func setStatsReadin
 NopeCore	SimulatedCaptureBackend/setTorch(level:)	func setTorch(level: Double?) async -> TorchStatus
 NopeCore	SimulatedCaptureBackend/soundEvents	let soundEvents: AsyncStream<SoundEvent>
 NopeCore	SimulatedCaptureBackend/startError	let startError: CaptureError?
-NopeCore	SimulatedCaptureBackend/startRecording(metadata:to:readableWhileLocked:)	func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool) async throws(RecordingError)
+NopeCore	SimulatedCaptureBackend/startRecording(metadata:to:readableWhileLocked:look:)	func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool, look: RecordingLook?) async throws(RecordingError)
 NopeCore	SimulatedCaptureBackend/startSession(_:)	func startSession(_ request: CaptureRequest) async throws(CaptureError)
 NopeCore	SimulatedCaptureBackend/startVideoSession(_:)	func startVideoSession(_ request: VideoRequest) async throws(CaptureError)
 NopeCore	SimulatedCaptureBackend/statsReadings	let statsReadings: AsyncStream<CameraStatsReading>
@@ -5950,6 +5971,13 @@ NopeCore	TorchStatus/off	case off
 NopeCore	TorchStatus/on(level:)	case on(level: Double)
 NopeCore	TorchStatus/pending	case pending
 NopeCore	TorchStatus/unavailable	case unavailable
+NopeCore	UnmodifiedMovie	: Equatable
+NopeCore	UnmodifiedMovie	: Sendable
+NopeCore	UnmodifiedMovie	: SendableMetatype
+NopeCore	UnmodifiedMovie	enum UnmodifiedMovie
+NopeCore	UnmodifiedMovie/failed	case failed
+NopeCore	UnmodifiedMovie/none	case none
+NopeCore	UnmodifiedMovie/recorded(_:selection:)	case recorded(URL, selection: MovieFrameSelection?)
 NopeCore	UnmodifiedRecording	: Equatable
 NopeCore	UnmodifiedRecording	: Sendable
 NopeCore	UnmodifiedRecording	: SendableMetatype
@@ -5990,7 +6018,7 @@ NopeCore	VideoCaptureBackend	: SendableMetatype
 NopeCore	VideoCaptureBackend	protocol VideoCaptureBackend : CaptureBackend
 NopeCore	VideoCaptureBackend/microphoneAccess()	func microphoneAccess() async -> MicrophoneAccess
 NopeCore	VideoCaptureBackend/requestMicrophoneAccess()	func requestMicrophoneAccess() async -> MicrophoneAccess
-NopeCore	VideoCaptureBackend/startRecording(metadata:to:readableWhileLocked:)	func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool) async throws(RecordingError)
+NopeCore	VideoCaptureBackend/startRecording(metadata:to:readableWhileLocked:look:)	func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool, look: RecordingLook?) async throws(RecordingError)
 NopeCore	VideoCaptureBackend/startVideoSession(_:)	func startVideoSession(_ request: VideoRequest) async throws(CaptureError)
 NopeCore	VideoCaptureBackend/stopRecording()	func stopRecording() async
 NopeCore	VideoCaptureBackend/videoCapabilities()	func videoCapabilities() async -> VideoCapabilities
@@ -6148,6 +6176,7 @@ NopeCore	VideoModel/noSoundReason	@MainActor var noSoundReason: NoSoundReason? {
 NopeCore	VideoModel/offer	@MainActor var offer: CameraModeOffer { get set }
 NopeCore	VideoModel/offersModeButton	@MainActor var offersModeButton: Bool { get }
 NopeCore	VideoModel/options	@MainActor var options: VideoOptions? { get set }
+NopeCore	VideoModel/pictureStyleOptions	@MainActor var pictureStyleOptions: PictureStyleRenderingOptions?
 NopeCore	VideoModel/place	@MainActor var place: RecordingPlace { get }
 NopeCore	VideoModel/plan	@MainActor var plan: VideoPlan? { get set }
 NopeCore	VideoModel/plan(for:)	@MainActor func plan(for lens: Lens) -> VideoPlan?
@@ -6188,8 +6217,9 @@ NopeCore	VideoRequest	: Sendable
 NopeCore	VideoRequest	: SendableMetatype
 NopeCore	VideoRequest	struct VideoRequest
 NopeCore	VideoRequest/correctsDistortion	let correctsDistortion: Bool
-NopeCore	VideoRequest/init(lens:plan:correctsDistortion:keepsLensCorrectionData:microphoneID:)	init(lens: Lens, plan: VideoPlan, correctsDistortion: Bool, keepsLensCorrectionData: Bool, microphoneID: String?)
+NopeCore	VideoRequest/init(lens:plan:correctsDistortion:keepsLensCorrectionData:microphoneID:lookUse:)	init(lens: Lens, plan: VideoPlan, correctsDistortion: Bool, keepsLensCorrectionData: Bool, microphoneID: String?, lookUse: RecordingLookUse = .off)
 NopeCore	VideoRequest/lens	let lens: Lens
+NopeCore	VideoRequest/lookUse	let lookUse: RecordingLookUse
 NopeCore	VideoRequest/microphoneID	let microphoneID: String?
 NopeCore	VideoRequest/plan	let plan: VideoPlan
 NopeCore	VideoResolution	: CaseIterable

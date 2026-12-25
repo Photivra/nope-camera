@@ -25,7 +25,7 @@ The decisions live here and in ``LensCatalog`` and ``CapturePolicy``, all tested
 The calls that need a camera are in ``SystemCaptureHardware``, which is excluded from the
 coverage gate and verified on a device (docs/TESTING.md).
 
-Create it with ``init(brand:capture:)`` in the app target.
+Create it with ``init(brand:capture:makeRenderer:)`` in the app target.
 
 ## `AVFoundationCaptureBackend/activeConfiguration`
 
@@ -221,12 +221,12 @@ nonisolated var frameAnalyses: AsyncStream<FrameAnalysis> { get }
 The live frame analyses from the hardware; a stream that ends at once if the hardware has
 no live view.
 
-## `AVFoundationCaptureBackend/init(brand:capture:)`
+## `AVFoundationCaptureBackend/init(brand:capture:makeRenderer:)`
 
 public, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
 
 ```swift
-convenience init(brand: NopeBrand, capture: CaptureOptions)
+convenience init(brand: NopeBrand, capture: CaptureOptions, makeRenderer: (@Sendable (CopyLook) -> MovieFrameRenderer)? = nil)
 ```
 
 Creates the backend for the device's cameras, with the system permission prompt.
@@ -236,6 +236,9 @@ Creates the backend for the device's cameras, with the system permission prompt.
     signposts and queues.
   - capture: The app's capture options, the same value as its
     `NopeConfiguration.capture` (decision 211). Required: the package has no default.
+  - makeRenderer: Makes the renderer of a look, which every frame of a video with one goes
+    through while it is recorded (`NopeDevelop`'s `MovieLookRenderer`), or `nil`, the default,
+    in an app that applies none: a recording with a look then doesn't start.
 
 ## `AVFoundationCaptureBackend/init(hardware:authorization:capture:)`
 
@@ -245,7 +248,7 @@ internal, declared in `Sources/NopeCapture/AVFoundationCaptureBackend.swift`
 init(hardware: any CaptureHardware, authorization: any CameraAuthorizing, capture: CaptureOptions)
 ```
 
-Creates a backend from its parts. The app uses ``init(brand:capture:)``; tests pass fakes.
+Creates a backend from its parts. The app uses ``init(brand:capture:makeRenderer:)``; tests pass fakes.
 
 - Parameters:
   - hardware: The camera calls.
@@ -445,12 +448,12 @@ nonisolated let soundHardware: (any SoundHardware)?
 
 The sound calls of video, or `nil` when the hardware has none.
 
-## `AVFoundationCaptureBackend/startRecording(metadata:to:readableWhileLocked:)`
+## `AVFoundationCaptureBackend/startRecording(metadata:to:readableWhileLocked:look:)`
 
 public, declared in `Sources/NopeCapture/VideoHardware.swift`
 
 ```swift
-func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool) async throws(RecordingError)
+func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool, look: RecordingLook?) async throws(RecordingError)
 ```
 
 Starts recording to a file.
@@ -460,6 +463,7 @@ Starts recording to a file.
   - file: Where to write, on an external drive the app has access to, or `nil` for a
     temporary file of the app's own.
   - readableWhileLocked: Whether that temporary file can be opened while the device is locked.
+  - look: The look to record through, frame by frame, or `nil` for none.
 - Throws: `RecordingError.notRunning` unless ``startVideoSession(_:)`` succeeded last, or
   the hardware's error.
 
@@ -554,6 +558,20 @@ func videoSessionDidStart()
 ```
 
 Records that the session now runs configured for video.
+
+## `CMSampleBuffer/lasting(_:)`
+
+internal, declared in `Sources/NopeCapture/FrameSelector.swift`
+
+```swift
+func lasting(_ length: CMTime) throws -> CMSampleBuffer
+```
+
+The same frame at its own time, with this length.
+
+- Parameter length: How long it lasts.
+- Returns: A copy that shares the frame's data.
+- Throws: Core Media's error when it refuses the copy.
 
 ## `CMSampleBuffer/timed(asFrame:rate:)`
 
@@ -2459,7 +2477,7 @@ Conforms to: `AVCaptureFileOutputRecordingDelegate`, `CVarArg`, `CustomDebugStri
 final class FileRecording
 ```
 
-One recording: receives the movie output's callbacks and reports the start and the end, each
+One file of the movie output: receives its callbacks and reports the start and the end, each
 once.
 
 `@unchecked Sendable`: its only mutable state is behind a lock.
@@ -2472,8 +2490,8 @@ internal, declared in `Sources/NopeCapture/SystemVideo.swift`
 func fileOutput(_ output: AVCaptureFileOutput, didFinishRecordingTo outputFileURL: URL, from connections: [AVCaptureConnection], error: (any Error)?)
 ```
 
-Reports the end: a complete file as `CaptureEvent.recordingFinished`, anything else as a
-failure, with the file deleted. An end before the start was reported is the start's error.
+Reports the end: a complete file as the recording, anything else as a failure, with the file
+deleted. An end before the start was reported is the start's error.
 
 ## `FileRecording/fileOutput(_:didStartRecordingTo:from:)`
 
@@ -2485,20 +2503,20 @@ func fileOutput(_ output: AVCaptureFileOutput, didStartRecordingTo fileURL: URL,
 
 Reports the start.
 
-## `FileRecording/init(started:continuation:ended:)`
+## `FileRecording/init(_:started:ended:)`
 
 internal, declared in `Sources/NopeCapture/SystemVideo.swift`
 
 ```swift
-init(started: @escaping @Sendable (RecordingError?) -> Void, continuation: AsyncStream<CaptureEvent>.Continuation, ended: @escaping @Sendable () -> Void)
+init(_ url: URL, started: @escaping @Sendable (RecordingError?) -> Void, ended: @escaping @Sendable (Result<RecordedMovie, RecordingError>) -> Void)
 ```
 
 Creates the delegate of one recording.
 
 - Parameters:
+  - url: The file.
   - started: Called once, with an error when no file was started.
-  - continuation: Where the end is sent.
-  - ended: Called when the recording has ended.
+  - ended: Called once with the end of a file that was started.
 
 ## `FlashMode/captureFlashMode`
 
@@ -2705,6 +2723,104 @@ The next chosen frame with its new time.
 - Returns: `nil` after the last sample of the movie; ``isComplete`` then says whether any is
   missing.
 - Throws: Core Media's error when a frame can't be given a new time.
+
+## `FrameStep`
+
+internal, declared in `Sources/NopeCapture/FrameWriting.swift`
+
+Conforms to: `Equatable`, `Sendable`.
+
+```swift
+enum FrameStep
+```
+
+What became of a camera's frame.
+
+## `FrameStep/full(_:)`
+
+internal, declared in `Sources/NopeCapture/FrameWriting.swift`
+
+```swift
+case full(RecordingEnd?)
+```
+
+The file can take no more: call ``FrameWriting/finish(end:_:)`` with this end.
+
+## `FrameStep/skipped`
+
+internal, declared in `Sources/NopeCapture/FrameWriting.swift`
+
+```swift
+case skipped
+```
+
+It isn't in the file: it wasn't due, it couldn't be drawn, or the encoder wasn't ready.
+
+## `FrameStep/written`
+
+internal, declared in `Sources/NopeCapture/FrameWriting.swift`
+
+```swift
+case written
+```
+
+It is in the file.
+
+## `FrameWriting`
+
+internal, declared in `Sources/NopeCapture/FrameWriting.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+protocol FrameWriting : AnyObject, Sendable
+```
+
+Writes a movie from the camera's own frames, in the movie output's place: a time-lapse
+(``TimeLapseWriter``) or a video with a look (``LookMovieWriter``). Apart from the camera, so tests
+write movies from frames they make.
+
+Everything is called from one queue. The end of ``finish(end:_:)`` arrives on AVFoundation's.
+
+## `FrameWriting/append(_:)`
+
+internal, declared in `Sources/NopeCapture/FrameWriting.swift`
+
+```swift
+func append(_ frame: CMSampleBuffer) -> FrameStep
+```
+
+Takes a frame of the camera.
+
+- Parameter frame: The frame, which isn't kept.
+- Returns: What became of it.
+
+## `FrameWriting/append(sound:)`
+
+internal, declared in `Sources/NopeCapture/FrameWriting.swift`
+
+```swift
+func append(sound: CMSampleBuffer)
+```
+
+Takes sound of the microphone. A movie without sound does nothing with it.
+
+- Parameter sound: The sound.
+
+## `FrameWriting/finish(end:_:)`
+
+internal, declared in `Sources/NopeCapture/FrameWriting.swift`
+
+```swift
+func finish(end: RecordingEnd?, _ finished: @escaping @Sendable (Result<RecordedMovie, RecordingError>) -> Void)
+```
+
+Completes the file.
+
+- Parameters:
+  - end: Why the camera ended it by itself, or `nil` when it was asked to stop.
+  - finished: Called once, with the recording, or why there is none. The caller deletes the
+    file then.
 
 ## `HardwarePhoto`
 
@@ -3440,6 +3556,205 @@ let verticalAccuracy: Double
 
 The vertical accuracy in meters; negative when the altitude is invalid.
 
+## `LookMovieWriter`
+
+internal, declared in `Sources/NopeCapture/LookMovieWriter.swift`
+
+Conforms to: `FrameWriting`, `Sendable`, `SendableMetatype`.
+
+```swift
+final class LookMovieWriter
+```
+
+Writes a video with a look while the camera records it: draws each of the camera's frames through
+the look (``MovieFrameDrawer``), encodes it in HEVC, and writes the microphone's sound beside it
+(the maintainer's decision of 2026-12-25; group VP of docs/plans/1.3.0.md).
+
+The picture is encoded once, from the camera's own frame, so the look costs no second compression.
+A frame that can't be drawn, or that comes while the encoder is busy, is left out and the one
+before it stays longer: the video keeps its length and its sound in step.
+
+As a time-lapse, the file is complete only after ``finish(end:_:)``, and no movie fragments are
+asked for (``TimeLapseWriter``).
+
+`@unchecked Sendable`: everything is used from the caller's one queue, apart from the end of
+`AVAssetWriter.finishWriting`, after which the caller uses nothing.
+
+## `LookMovieWriter/append(_:)`
+
+internal, declared in `Sources/NopeCapture/LookMovieWriter.swift`
+
+```swift
+func append(_ frame: CMSampleBuffer) -> FrameStep
+```
+
+Draws a frame of the camera and writes it.
+
+The recording ends when there is little room left, as a time-lapse does
+(``TimeLapseWriter/reservedBytes``), and when no frame could be drawn for a second: what was
+recorded until then is kept.
+
+- Parameter frame: The frame.
+- Returns: What became of it.
+
+## `LookMovieWriter/append(sound:)`
+
+internal, declared in `Sources/NopeCapture/LookMovieWriter.swift`
+
+```swift
+func append(sound: CMSampleBuffer)
+```
+
+Writes sound, once the picture has come as far: the two have the same clock, and what was heard
+before the first frame or after the last has no place in the video.
+
+- Parameter sound: The sound.
+
+## `LookMovieWriter/finish(end:_:)`
+
+internal, declared in `Sources/NopeCapture/LookMovieWriter.swift`
+
+```swift
+func finish(end: RecordingEnd?, _ finished: @escaping @Sendable (Result<RecordedMovie, RecordingError>) -> Void)
+```
+
+Completes the file, where the last frame ends.
+
+- Parameters:
+  - end: Why the camera ended it by itself, or `nil` when it was asked to stop.
+  - finished: Called once on a queue of AVFoundation's, or at once when there is no recording.
+
+## `LookMovieWriter/init(_:render:settings:soundSettings:frameRate:rotation:metadata:freeBytes:)`
+
+internal, declared in `Sources/NopeCapture/LookMovieWriter.swift`
+
+```swift
+init?(_ url: URL, render: @escaping MovieFrameRenderer, settings: [String : Any], soundSettings: [String : Any]?, frameRate: Int, rotation: Double, metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?)
+```
+
+Starts the file.
+
+- Parameters:
+  - url: Where to write it; no file may be there.
+  - render: Draws a frame through the look.
+  - settings: The picture's encoder settings
+    (``MovieFrameDrawer/videoSettings(_:bitsPerSecond:)``).
+  - soundSettings: The sound's encoder settings, or `nil` for a video without sound.
+  - frameRate: The frames the camera gives each second.
+  - rotation: How far the picture is turned to be upright, in degrees clockwise.
+  - metadata: The items to write into the file.
+  - freeBytes: Reads the free space, in bytes; asked for about once a second.
+- Returns: `nil` when AVFoundation refuses any of it.
+
+## `LookRecording`
+
+internal, declared in `Sources/NopeCapture/LookRecording.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+final class LookRecording
+```
+
+A recording with a look, made of one file or two: joins what happens to each into one start and one
+end (decision V11). Apart from the camera, so every order of events is tested.
+
+With Also Save Unmodified the movie output and the look's writer record at the same time. The
+recording has started when both have, and when one ends, for whatever reason, the other is asked to
+stop: the person never goes on filming with half of what they asked for. What is complete is kept.
+
+## `LookRecording/File`
+
+internal, declared in `Sources/NopeCapture/LookRecording.swift`
+
+Conforms to: `BitwiseCopyable`, `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum File
+```
+
+One of the files.
+
+## `LookRecording/File/look`
+
+internal, declared in `Sources/NopeCapture/LookRecording.swift`
+
+```swift
+case look
+```
+
+The one with the look.
+
+## `LookRecording/File/unmodified`
+
+internal, declared in `Sources/NopeCapture/LookRecording.swift`
+
+```swift
+case unmodified
+```
+
+The unmodified one.
+
+## `LookRecording/ended(_:_:)`
+
+internal, declared in `Sources/NopeCapture/LookRecording.swift`
+
+```swift
+func ended(_ file: File, _ result: Result<RecordedMovie, RecordingError>)
+```
+
+Records that a file has ended.
+
+- Parameters:
+  - file: The file.
+  - result: The file's recording, or why there is none. Its file is then deleted already.
+
+## `LookRecording/init(files:started:ended:stop:release:)`
+
+internal, declared in `Sources/NopeCapture/LookRecording.swift`
+
+```swift
+init(files: Set<File>, started: @escaping @Sendable (RecordingError?) -> Void, ended: @escaping @Sendable (Result<RecordedMovie, RecordingError>) -> Void, stop: @escaping @Sendable () -> Void, release: @escaping @Sendable (URL) -> Void)
+```
+
+Creates a recording that is about to start.
+
+- Parameters:
+  - files: The files it makes.
+  - started: Called once: with `nil` when every file has started, or with an error when one
+    couldn't. No file is left then, and nothing else is called.
+  - ended: Called once, after the start was reported.
+  - stop: Asks every file still recording to stop; each one's end is still to be reported here.
+  - release: Deletes a file.
+
+## `LookRecording/joined(_:)`
+
+internal, declared in `Sources/NopeCapture/LookRecording.swift`
+
+```swift
+static func joined(_ results: [File : Result<RecordedMovie, RecordingError>]) -> Result<RecordedMovie, RecordingError>
+```
+
+The recording two ended files make.
+
+- Parameter results: Each file's end.
+- Returns: The file with the look, with the unmodified one beside it; or the unmodified one alone
+  when that is all there is; or why there is neither.
+
+## `LookRecording/started(_:_:)`
+
+internal, declared in `Sources/NopeCapture/LookRecording.swift`
+
+```swift
+func started(_ file: File, _ error: RecordingError?)
+```
+
+Records that a file has started, or couldn't.
+
+- Parameters:
+  - file: The file.
+  - error: Why it couldn't, which is also its end, or `nil`.
+
 ## `LumaFormat`
 
 internal, declared in `Sources/NopeCapture/LumaSampler.swift`
@@ -4130,88 +4445,40 @@ let updateInterval: Double
 The time between two readings, in seconds: the app's (decision 211, item A19). The
 package has no default.
 
-## `MovieFrameRenderer`
+## `MovieFrameDrawer`
 
-public, declared in `Sources/NopeCapture/SystemMovieRewriter.swift`
-
-```swift
-typealias MovieFrameRenderer = @Sendable (_ frame: CVPixelBuffer, _ target: CVPixelBuffer) throws -> Void
-```
-
-Applies a look to one frame: reads the first buffer and fills the second, of the same size.
-
-Stability: stable since 1.3.
-
-`NopeDevelop`'s `MovieLookRenderer` makes one; this module draws nothing itself.
-
-## `MovieFrameStyler`
-
-internal, declared in `Sources/NopeCapture/MovieFrameStyler.swift`
+internal, declared in `Sources/NopeCapture/MovieFrameDrawer.swift`
 
 ```swift
-final class MovieFrameStyler
+final class MovieFrameDrawer
 ```
 
-Makes a movie's frames again through a look: each decoded frame is drawn into a new buffer, which
+Draws the camera's frames through a look while they are recorded: each into a new buffer, which
 the movie writer encodes (group VP of docs/plans/1.3.0.md).
 
-Not `Sendable`: one copy uses it, from one queue at a time, and reads ``error`` afterwards.
+The new buffer has 10 bits a channel, so an 8-bit frame loses nothing in the drawing and a 10-bit
+one keeps its bits. The camera's own buffer is free again as soon as it is drawn: the camera has
+only a few, and leaves frames out when they are all in use.
 
-## `MovieFrameStyler/color(of:)`
+Not `Sendable`: one recording uses it, from one queue.
 
-internal, declared in `Sources/NopeCapture/MovieFrameStyler.swift`
+## `MovieFrameDrawer/drawn(_:)`
 
-```swift
-static func color(of format: CMFormatDescription) -> [String : String]?
-```
-
-The color a picture format names.
-
-- Parameter format: The format.
-- Returns: The primaries, transfer function and matrix, or `nil` unless it names all three, as
-  the writer needs them.
-
-## `MovieFrameStyler/decodedSettings`
-
-internal, declared in `Sources/NopeCapture/MovieFrameStyler.swift`
+internal, declared in `Sources/NopeCapture/MovieFrameDrawer.swift`
 
 ```swift
-static let decodedSettings: [String : any Sendable]
+func drawn(_ sample: CMSampleBuffer) throws -> CMSampleBuffer
 ```
 
-How frames are decoded: 10 bits a channel, so an 8-bit recording loses nothing and a 10-bit
-one keeps its bits.
+Draws a frame into a new buffer.
 
-## `MovieFrameStyler/encodedSettings(_:bitRate:)`
+- Parameter sample: The camera's frame.
+- Returns: The drawn frame, at the same time.
+- Throws: Core Video's or Core Media's error, or the renderer's: there is no frame then.
 
-internal, declared in `Sources/NopeCapture/MovieFrameStyler.swift`
+## `MovieFrameDrawer/hevcMain10`
 
-```swift
-static func encodedSettings(_ format: CMFormatDescription, bitRate: Float) -> [String : Any]
-```
-
-How drawn frames are encoded: HEVC with 10 bits, at the recording's size, color and data rate.
-
-The camera chose the data rate for this picture, so the copy gets no less.
-
-- Parameters:
-  - format: The recording's picture format.
-  - bitRate: Its data rate, in bits per second; 0 when unknown, which leaves it to the encoder.
-- Returns: The writer's settings.
-
-## `MovieFrameStyler/error`
-
-internal, declared in `Sources/NopeCapture/MovieFrameStyler.swift`
-
-```swift
-var error: (any Error)? { get }
-```
-
-Why a frame couldn't be made, or `nil`.
-
-## `MovieFrameStyler/hevcMain10`
-
-internal, declared in `Sources/NopeCapture/MovieFrameStyler.swift`
+internal, declared in `Sources/NopeCapture/MovieFrameDrawer.swift`
 
 ```swift
 static let hevcMain10: String
@@ -4222,38 +4489,21 @@ The profile of 10-bit HEVC: the value of Video Toolbox's
 Toolbox (scripts/check-architecture.sh). A test compares the two.
 <https://developer.apple.com/documentation/videotoolbox/kvtprofilelevel_hevc_main10_autolevel>
 
-## `MovieFrameStyler/init(render:duration:progress:next:didFail:)`
+## `MovieFrameDrawer/init(render:)`
 
-internal, declared in `Sources/NopeCapture/MovieFrameStyler.swift`
-
-```swift
-init(render: @escaping MovieFrameRenderer, duration: Double, progress: @escaping @Sendable (Double) -> Void, next: @escaping () -> CMSampleBuffer?, didFail: @escaping () -> Void)
-```
-
-Creates a styler.
-
-- Parameters:
-  - render: Draws a frame through the look.
-  - duration: How long the recording is, in seconds; the progress is counted against it.
-  - progress: Called with the part done, from 0 to 1.
-  - next: Gives the next decoded sample, or `nil` after the last.
-  - didFail: Called once when a frame can't be made.
-
-## `MovieFrameStyler/next()`
-
-internal, declared in `Sources/NopeCapture/MovieFrameStyler.swift`
+internal, declared in `Sources/NopeCapture/MovieFrameDrawer.swift`
 
 ```swift
-func next() -> CMSampleBuffer?
+init(render: @escaping MovieFrameRenderer)
 ```
 
-The next frame, drawn, at its own time.
+Creates a drawer.
 
-- Returns: `nil` after the last frame, or when one couldn't be made: ``error`` then says why.
+- Parameter render: Draws a frame through the look.
 
-## `MovieFrameStyler/required(_:_:)`
+## `MovieFrameDrawer/required(_:_:)`
 
-internal, declared in `Sources/NopeCapture/MovieFrameStyler.swift`
+internal, declared in `Sources/NopeCapture/MovieFrameDrawer.swift`
 
 ```swift
 static func required<Made>(_ made: Made?, _ status: OSStatus) throws -> Made
@@ -4266,6 +4516,36 @@ What a system call made.
   - status: The call's result.
 - Returns: What it made.
 - Throws: The result as an error, when nothing was made.
+
+## `MovieFrameDrawer/videoSettings(_:bitsPerSecond:)`
+
+internal, declared in `Sources/NopeCapture/MovieFrameDrawer.swift`
+
+```swift
+static func videoSettings(_ recommended: [String : Any], bitsPerSecond: Int?) -> [String : Any]
+```
+
+The settings of drawn frames' encoder: those of the camera's own frames, with 10 bits and the
+data rate asked for.
+
+- Parameters:
+  - recommended: The settings for the camera's own frames in HEVC.
+  - bitsPerSecond: The data rate to ask for, or `nil` to leave it to the system.
+- Returns: The writer's settings.
+
+## `MovieFrameRenderer`
+
+public, declared in `Sources/NopeCapture/MovieFrameDrawer.swift`
+
+```swift
+typealias MovieFrameRenderer = @Sendable (_ frame: CVPixelBuffer, _ target: CVPixelBuffer) throws -> Void
+```
+
+Applies a look to one frame: reads the first buffer and fills the second, of the same size.
+
+Stability: stable since 1.3.
+
+`NopeDevelop`'s `MovieLookRenderer` makes one; this module draws nothing itself.
 
 ## `MovieMetadataMapping`
 
@@ -7783,19 +8063,21 @@ var frameAnalyses: AsyncStream<FrameAnalysis> { get }
 
 The analyses of live frames, while analysis is on.
 
-## `SystemCaptureHardware/init(brand:)`
+## `SystemCaptureHardware/init(brand:makeRenderer:)`
 
 internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
 
 ```swift
-init(brand: NopeBrand)
+init(brand: NopeBrand, makeRenderer: (@Sendable (CopyLook) -> MovieFrameRenderer)?)
 ```
 
 Creates the hardware adapter and starts observing interruptions, runtime errors and the
 thermal state.
 
-- Parameter brand: The app's brand: the subsystem of the logs and signposts, and the
-  prefix of the queues' labels.
+- Parameters:
+  - brand: The app's brand: the subsystem of the logs and signposts, and the prefix of the
+    queues' labels.
+  - makeRenderer: Makes the renderer of a look, or `nil` in an app that applies none.
 
 ## `SystemCaptureHardware/live`
 
@@ -7935,12 +8217,12 @@ var soundEvents: AsyncStream<SoundEvent> { get }
 
 The levels, and the changes of the microphone and headphones.
 
-## `SystemCaptureHardware/startRecording(metadata:to:readableWhileLocked:)`
+## `SystemCaptureHardware/startRecording(metadata:to:readableWhileLocked:look:)`
 
 internal, declared in `Sources/NopeCapture/SystemCaptureHardware.swift`
 
 ```swift
-func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool) async throws(RecordingError)
+func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool, look: RecordingLook?) async throws(RecordingError)
 ```
 
 Starts recording; returns once the output reports that it writes the file.
@@ -7949,6 +8231,7 @@ Starts recording; returns once the output reports that it writes the file.
   - metadata: The items to write into the file.
   - file: Where to write, or `nil` for a new temporary file.
   - readableWhileLocked: Whether that temporary file can be opened while the device is locked.
+  - look: The look to record through, or `nil` for none.
 
 ## `SystemCaptureHardware/statsReadings`
 
@@ -8207,6 +8490,155 @@ func requestAccess() async -> DriveAccess
 Asks for access. Side effect: iOS shows its prompt the first time only.
 
 - Returns: The access afterwards.
+
+## `SystemFrameRecorder`
+
+internal, declared in `Sources/NopeCapture/SystemFrameRecorder.swift`
+
+Conforms to: `AVCaptureVideoDataOutputSampleBufferDelegate`, `CVarArg`, `CustomDebugStringConvertible`, `CustomStringConvertible`, `Equatable`, `Hashable`, `NSObjectProtocol`, `Sendable`, `SendableMetatype`.
+
+```swift
+final class SystemFrameRecorder
+```
+
+The camera side of the recordings the app writes itself, frame by frame: a time-lapse (issue #22,
+decision V17) and a video with a look (group VP of docs/plans/1.3.0.md). A video data output hands
+each of the camera's frames to a ``FrameWriting``.
+
+`AVCaptureMovieFileOutput` writes every frame as it is, so it can make neither. The output gives the
+camera's frames in the camera's own pixel format, so nothing converts them before the encoder or
+the drawing.
+
+`@unchecked Sendable`: the output is used only on the session queue, and `recordings` only on
+`queue`, the one the frames arrive on.
+
+## `SystemFrameRecorder/append(sound:)`
+
+internal, declared in `Sources/NopeCapture/SystemFrameRecorder.swift`
+
+```swift
+func append(sound: CMSampleBuffer)
+```
+
+Hands the microphone's sound to the files in progress, in step with their frames.
+
+- Parameter sound: The sound.
+
+## `SystemFrameRecorder/captureOutput(_:didOutput:from:)`
+
+internal, declared in `Sources/NopeCapture/SystemFrameRecorder.swift`
+
+```swift
+func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection)
+```
+
+Hands a frame to every file in progress.
+
+## `SystemFrameRecorder/init(queueLabel:)`
+
+internal, declared in `Sources/NopeCapture/SystemFrameRecorder.swift`
+
+```swift
+init(queueLabel: String)
+```
+
+Creates the camera side.
+
+- Parameter queueLabel: The label of the queue the frames arrive on.
+
+## `SystemFrameRecorder/lookWriter(_:configuration:soundSettings:rotation:metadata:render:)`
+
+internal, declared in `Sources/NopeCapture/SystemFrameRecorder.swift`
+
+```swift
+func lookWriter(_ url: URL, configuration: VideoSessionConfiguration, soundSettings: [String : Any]?, rotation: Double, metadata: [MovieMetadataItem], render: @escaping MovieFrameRenderer) -> (any FrameWriting)?
+```
+
+Makes the writer of a video with a look. Call only on the session queue.
+
+- Parameters:
+  - url: Where to write it.
+  - configuration: What the camera is configured to record.
+  - soundSettings: The sound's encoder settings, or `nil` for none.
+  - rotation: How far the picture is turned to be upright, in degrees clockwise.
+  - metadata: The items to write into the file.
+  - render: Draws a frame through the look.
+- Returns: `nil` when AVFoundation refuses it.
+
+## `SystemFrameRecorder/output`
+
+internal, declared in `Sources/NopeCapture/SystemFrameRecorder.swift`
+
+```swift
+let output: AVCaptureVideoDataOutput
+```
+
+Gives the camera's frames.
+
+## `SystemFrameRecorder/prepare(isTimeLapse:)`
+
+internal, declared in `Sources/NopeCapture/SystemFrameRecorder.swift`
+
+```swift
+func prepare(isTimeLapse: Bool)
+```
+
+Makes the output give whole frames as the camera has them. Call only on the session queue, once
+the camera's format is committed.
+
+An empty dictionary asks for the camera's own pixel format
+(`AVCaptureVideoDataOutput.h`, `videoSettings`).
+
+- Parameter isTimeLapse: Whether only some frames are written: a late one is then worth nothing.
+  For a video, frames wait their turn (`alwaysDiscardsLateVideoFrames`).
+
+## `SystemFrameRecorder/start(_:writer:started:ended:)`
+
+internal, declared in `Sources/NopeCapture/SystemFrameRecorder.swift`
+
+```swift
+func start(_ url: URL, writer: (any FrameWriting)?, started: @escaping @Sendable (RecordingError?) -> Void, ended: @escaping @Sendable (Result<RecordedMovie, RecordingError>) -> Void)
+```
+
+Starts a file with the next frame.
+
+- Parameters:
+  - url: Where the writer writes it.
+  - writer: Writes the file, or `nil` when it was refused.
+  - started: Called once, when the first frame is written or with why none was.
+  - ended: Called once with the end of a file that was started.
+
+## `SystemFrameRecorder/stop(end:)`
+
+internal, declared in `Sources/NopeCapture/SystemFrameRecorder.swift`
+
+```swift
+func stop(end: RecordingEnd? = nil)
+```
+
+Ends every file in progress.
+
+- Parameter end: Why the camera ended it by itself, or `nil` when it was asked to stop.
+
+## `SystemFrameRecorder/timeLapseWriter(_:configuration:timeLapse:codec:rotation:metadata:render:)`
+
+internal, declared in `Sources/NopeCapture/SystemFrameRecorder.swift`
+
+```swift
+func timeLapseWriter(_ url: URL, configuration: VideoSessionConfiguration, timeLapse: TimeLapse, codec: AVVideoCodecType, rotation: Double, metadata: [MovieMetadataItem], render: MovieFrameRenderer?) -> (any FrameWriting)?
+```
+
+Makes the writer of a time-lapse. Call only on the session queue.
+
+- Parameters:
+  - url: Where to write it.
+  - configuration: What the camera is configured to record.
+  - timeLapse: The time-lapse.
+  - codec: AVFoundation's codec for the format.
+  - rotation: How far the picture is turned to be upright, in degrees clockwise.
+  - metadata: The items to write into the file.
+  - render: Draws a frame through a look, or `nil` for none.
+- Returns: `nil` when AVFoundation refuses it.
 
 ## `SystemLiveView`
 
@@ -8558,8 +8990,7 @@ struct SystemMovieRewriter
 
 Copies a recording into a new file with the system's movie writer: the same picture and sound
 samples, with only the metadata its plan allows, and its timecode. Nothing is decoded or encoded
-again, except the picture of a copy with a look (`MovieRewrite.look`), which is decoded, drawn
-through it and encoded in HEVC.
+again.
 
 Stability: stable since 1.3.
 
@@ -8595,20 +9026,18 @@ case refused
 
 AVFoundation refused a part of it without an error of its own.
 
-## `SystemMovieRewriter/init(brand:makeRenderer:)`
+## `SystemMovieRewriter/init(brand:)`
 
 public, declared in `Sources/NopeCapture/SystemMovieRewriter.swift`
 
 ```swift
-init(brand: NopeBrand, makeRenderer: (@Sendable (CopyLook) -> MovieFrameRenderer)? = nil)
+init(brand: NopeBrand)
 ```
 
 Creates the rewriter.
 
-- Parameters:
-  - brand: The app's brand; its `NopeBrand.logSubsystem` is the subsystem of the failure log.
-  - makeRenderer: Makes the renderer of a look, or `nil`, the default, in an app that applies
-    none: a copy with a look then fails.
+- Parameter brand: The app's brand; its `NopeBrand.logSubsystem` is the subsystem of the failure
+  log.
 
 ## `SystemMovieRewriter/recordingError(for:)`
 
@@ -8638,24 +9067,20 @@ Stops the copy when AVFoundation refused a part of it.
   - error: AVFoundation's own error, when it has one.
 - Throws: The error, or ``Failure/refused``.
 
-## `SystemMovieRewriter/rewrite(_:to:as:progress:)`
+## `SystemMovieRewriter/rewrite(_:to:as:)`
 
 public, declared in `Sources/NopeCapture/SystemMovieRewriter.swift`
 
 ```swift
-func rewrite(_ source: URL, to target: URL, as rewrite: MovieRewrite, progress: @escaping @Sendable (Double) -> Void) async throws(RecordingError)
+func rewrite(_ source: URL, to target: URL, as rewrite: MovieRewrite) async throws(RecordingError)
 ```
 
 Copies a recording into a new file.
-
-A copy with a look uses the GPU and the video encoder, which iOS stops while the app is in the
-background: it then fails, and the recording is as it was.
 
 - Parameters:
   - source: The recording, which is only read.
   - target: Where the new file is written. No file is there yet.
   - rewrite: What the new file holds.
-  - progress: Called with the part of the picture done, while a look is applied.
 - Throws: `RecordingError.storageFull` when there is no room for the copy, or
   `RecordingError.saveFailed`. The caller deletes what is left at `target` then.
 
@@ -8783,6 +9208,18 @@ func findMicrophones()
 
 Looks for every microphone and reports them. Call only on `queue`.
 
+## `SystemSound/forward(_:)`
+
+internal, declared in `Sources/NopeCapture/SystemSound.swift`
+
+```swift
+func forward(_ receive: (@Sendable (CMSampleBuffer) -> Void)?)
+```
+
+Hands every buffer of sound to a movie the app writes itself, as the microphone gave it.
+
+- Parameter receive: Takes the sound, or `nil` when there is no such movie.
+
 ## `SystemSound/init(session:queue:soundQueueLabel:logger:)`
 
 internal, declared in `Sources/NopeCapture/SystemSound.swift`
@@ -8838,103 +9275,16 @@ func sessionWasTornDown()
 
 Ends the sound after the output left the session. Call only on `queue`.
 
-## `SystemTimeLapse`
+## `SystemSound/writerSettings`
 
-internal, declared in `Sources/NopeCapture/SystemTimeLapse.swift`
-
-Conforms to: `AVCaptureVideoDataOutputSampleBufferDelegate`, `CVarArg`, `CustomDebugStringConvertible`, `CustomStringConvertible`, `Equatable`, `Hashable`, `NSObjectProtocol`, `Sendable`, `SendableMetatype`.
+internal, declared in `Sources/NopeCapture/SystemSound.swift`
 
 ```swift
-final class SystemTimeLapse
+var writerSettings: [String : Any]? { get }
 ```
 
-The camera side of a time-lapse (issue #22, decision V17): a video data output that hands each of
-the camera's frames to a ``TimeLapseWriter``, in the movie output's place.
-
-`AVCaptureMovieFileOutput` writes every frame, so it can't record one. The output gives the
-camera's frames in the camera's own pixel format, so nothing converts them before the encoder.
-
-`@unchecked Sendable`: the output is used only on the session queue, and `recording` only on
-`queue`, the one the frames arrive on.
-
-## `SystemTimeLapse/captureOutput(_:didOutput:from:)`
-
-internal, declared in `Sources/NopeCapture/SystemTimeLapse.swift`
-
-```swift
-func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection)
-```
-
-Writes a frame that is due.
-
-## `SystemTimeLapse/init(queueLabel:continuation:)`
-
-internal, declared in `Sources/NopeCapture/SystemTimeLapse.swift`
-
-```swift
-init(queueLabel: String, continuation: AsyncStream<CaptureEvent>.Continuation)
-```
-
-Creates the camera side of time-lapses.
-
-- Parameters:
-  - queueLabel: The label of the queue the frames arrive on.
-  - continuation: Where a recording's end is sent.
-
-## `SystemTimeLapse/output`
-
-internal, declared in `Sources/NopeCapture/SystemTimeLapse.swift`
-
-```swift
-let output: AVCaptureVideoDataOutput
-```
-
-Gives the camera's frames.
-
-## `SystemTimeLapse/prepare()`
-
-internal, declared in `Sources/NopeCapture/SystemTimeLapse.swift`
-
-```swift
-func prepare()
-```
-
-Makes the output give whole frames as the camera has them. Call only on the session queue, once
-the camera's format is committed.
-
-An empty dictionary asks for the camera's own pixel format
-(`AVCaptureVideoDataOutput.h`, `videoSettings`).
-
-## `SystemTimeLapse/start(_:configuration:timeLapse:codec:rotation:metadata:started:)`
-
-internal, declared in `Sources/NopeCapture/SystemTimeLapse.swift`
-
-```swift
-func start(_ url: URL, configuration: VideoSessionConfiguration, timeLapse: TimeLapse, codec: AVVideoCodecType, rotation: Double, metadata: [MovieMetadataItem], started: @escaping @Sendable (RecordingError?) -> Void)
-```
-
-Starts a time-lapse with the next frame. Call only on the session queue.
-
-- Parameters:
-  - url: Where to write it.
-  - configuration: What the camera is configured to record.
-  - timeLapse: The time-lapse.
-  - codec: AVFoundation's codec for the format.
-  - rotation: How far the picture is turned to be upright, in degrees clockwise.
-  - metadata: The items to write into the file.
-  - started: Called once, when the first frame is written or with why none was.
-
-## `SystemTimeLapse/stop(end:)`
-
-internal, declared in `Sources/NopeCapture/SystemTimeLapse.swift`
-
-```swift
-func stop(end: RecordingEnd? = nil)
-```
-
-Ends the time-lapse in progress, if any; its file arrives as an event.
-
-- Parameter end: Why the camera ended it by itself, or `nil` when it was asked to stop.
+The encoder settings for the sound of a movie the app writes itself, or `nil` when no sound
+arrives here. Read only on `queue`.
 
 ## `SystemVideo`
 
@@ -8964,9 +9314,9 @@ internal, declared in `Sources/NopeCapture/SystemVideo.swift`
 func attach(_ configuration: VideoSessionConfiguration, device: AVCaptureDevice) throws(CaptureError)
 ```
 
-Adds the movie output, or a time-lapse's own, and the microphone, and sets the camera's format. Call only on
-`queue`, inside a configuration transaction, with the camera attached and the photo
-output removed.
+Adds the movie output, the one that gives the app the frames, or both, and the microphone, and
+sets the camera's format. Call only on `queue`, inside a configuration transaction, with the
+camera attached and the photo output removed.
 
 Setting `activeFormat` makes the session use the camera's own format instead of a preset
 (`AVCaptureDevice.h`, `activeFormat`), and the color space is set by hand, so the session's
@@ -8985,9 +9335,8 @@ internal, declared in `Sources/NopeCapture/SystemVideo.swift`
 func detach()
 ```
 
-Removes the movie output, a time-lapse's own and the microphone, before the camera is configured for photos.
-A recording in progress ends and is reported. Call only on `queue`, inside a configuration
-transaction.
+Removes both outputs and the microphone, before the camera is configured for photos. A recording
+in progress ends and is reported. Call only on `queue`, inside a configuration transaction.
 
 ## `SystemVideo/formats(of:)`
 
@@ -9002,12 +9351,12 @@ A camera's video formats, as plain values.
 - Parameter device: The camera.
 - Returns: The formats, in the camera's order.
 
-## `SystemVideo/init(session:queue:rotation:continuation:soundQueueLabel:framesQueueLabel:logger:)`
+## `SystemVideo/init(session:queue:rotation:continuation:soundQueueLabel:framesQueueLabel:makeRenderer:logger:)`
 
 internal, declared in `Sources/NopeCapture/SystemVideo.swift`
 
 ```swift
-init(session: AVCaptureSession, queue: DispatchQueue, rotation: PreviewRotation, continuation: AsyncStream<CaptureEvent>.Continuation, soundQueueLabel: String, framesQueueLabel: String, logger: Logger)
+init(session: AVCaptureSession, queue: DispatchQueue, rotation: PreviewRotation, continuation: AsyncStream<CaptureEvent>.Continuation, soundQueueLabel: String, framesQueueLabel: String, makeRenderer: (@Sendable (CopyLook) -> MovieFrameRenderer)?, logger: Logger)
 ```
 
 Creates the video side for a session.
@@ -9018,7 +9367,8 @@ Creates the video side for a session.
   - rotation: The viewfinder's rotation.
   - continuation: Where the recording's end is sent.
   - soundQueueLabel: The label of the queue the sound arrives on.
-  - framesQueueLabel: The label of the queue a time-lapse's frames arrive on.
+  - framesQueueLabel: The label of the queue the frames the app writes itself arrive on.
+  - makeRenderer: Makes the renderer of a look, or `nil` in an app that applies none.
   - logger: The capture's log.
 
 ## `SystemVideo/prepareOutput(_:)`
@@ -9029,12 +9379,13 @@ internal, declared in `Sources/NopeCapture/SystemVideo.swift`
 func prepareOutput(_ configuration: VideoSessionConfiguration) throws(CaptureError)
 ```
 
-Sets the codec and the connection's switches, once the camera's format is committed. Call
+Sets the codec and the connections' switches, once the camera's format is committed. Call
 only on `queue`.
 
 - Parameter configuration: What to configure.
 - Throws: `CaptureError.configurationFailed` when the output can't write the codec from
-  this format: a recording in another codec would not be what the format line says.
+  this format, as a recording in another codec would not be what the format line says, or when
+  the camera can't give two outputs their frames at this rate.
 
 ## `SystemVideo/sessionWasTornDown()`
 
@@ -9044,8 +9395,8 @@ internal, declared in `Sources/NopeCapture/SystemVideo.swift`
 func sessionWasTornDown()
 ```
 
-Forgets the microphone after the session's teardown removed every input, and ends a
-time-lapse. Call only on `queue`.
+Forgets the microphone after the session's teardown removed every input, and ends what the app
+writes itself. Call only on `queue`.
 
 ## `SystemVideo/sound`
 
@@ -9057,20 +9408,21 @@ let sound: SystemSound
 
 The audio session, the level meter and the headphones.
 
-## `SystemVideo/start(metadata:to:readableWhileLocked:_:)`
+## `SystemVideo/start(metadata:to:readableWhileLocked:look:_:)`
 
 internal, declared in `Sources/NopeCapture/SystemVideo.swift`
 
 ```swift
-func start(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool, _ started: @escaping @Sendable (RecordingError?) -> Void)
+func start(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool, look: RecordingLook?, _ started: @escaping @Sendable (RecordingError?) -> Void)
 ```
 
 Starts a recording. Call only on `queue`.
 
 - Parameters:
-  - metadata: The items to write into the file. The output keeps them until the next start.
+  - metadata: The items to write into each file. The output keeps them until the next start.
   - file: Where to write, or `nil` for a new temporary file.
   - readableWhileLocked: Whether that temporary file can be opened while the device is locked.
+  - look: The look to record through, or `nil` for none.
   - started: Called once, with an error when no file was started.
 
 ## `SystemVideo/stop()`
@@ -9397,15 +9749,15 @@ Where a folder is. It may not exist yet: ``reserve(in:pathExtension:)`` creates 
 
 internal, declared in `Sources/NopeCapture/TimeLapseWriter.swift`
 
-Conforms to: `Sendable`, `SendableMetatype`.
+Conforms to: `FrameWriting`, `Sendable`, `SendableMetatype`.
 
 ```swift
 final class TimeLapseWriter
 ```
 
 Writes a time-lapse: takes the camera's frames that are due (`TimeLapseSchedule`) and writes
-each one as it is into a movie that plays them one after the other (decision V17). Apart from the
-camera, so tests write one from frames they make.
+each one, as it is or drawn through a look, into a movie that plays them one after the other
+(decision V17).
 
 The file is complete only after ``finish(end:_:)``: nothing of a time-lapse survives if the app
 is closed while it records. No movie fragments are asked for, because the read-back refuses a
@@ -9415,60 +9767,30 @@ launch anyway (AGENTS.md, "Photos never linger").
 `@unchecked Sendable`: everything is used from the caller's one queue, apart from the end of
 `AVAssetWriter.finishWriting`, after which the caller uses nothing.
 
-## `TimeLapseWriter/Step`
-
-internal, declared in `Sources/NopeCapture/TimeLapseWriter.swift`
-
-Conforms to: `Equatable`, `Sendable`.
-
-```swift
-enum Step
-```
-
-What became of a frame.
-
-## `TimeLapseWriter/Step/full(_:)`
-
-internal, declared in `Sources/NopeCapture/TimeLapseWriter.swift`
-
-```swift
-case full(RecordingEnd?)
-```
-
-The file can take no more: call ``finish(end:_:)`` with this end.
-
-## `TimeLapseWriter/Step/skipped`
-
-internal, declared in `Sources/NopeCapture/TimeLapseWriter.swift`
-
-```swift
-case skipped
-```
-
-It wasn't due, or the encoder wasn't ready: a later one takes its place.
-
-## `TimeLapseWriter/Step/written`
-
-internal, declared in `Sources/NopeCapture/TimeLapseWriter.swift`
-
-```swift
-case written
-```
-
-It is in the file.
-
 ## `TimeLapseWriter/append(_:)`
 
 internal, declared in `Sources/NopeCapture/TimeLapseWriter.swift`
 
 ```swift
-func append(_ frame: CMSampleBuffer) -> Step
+func append(_ frame: CMSampleBuffer) -> FrameStep
 ```
 
 Writes a frame of the camera if one is due.
 
 - Parameter frame: The frame.
 - Returns: What became of it.
+
+## `TimeLapseWriter/append(sound:)`
+
+internal, declared in `Sources/NopeCapture/TimeLapseWriter.swift`
+
+```swift
+func append(sound: CMSampleBuffer)
+```
+
+Does nothing: a time-lapse has no sound.
+
+- Parameter sound: Unused.
 
 ## `TimeLapseWriter/error(for:)`
 
@@ -9498,12 +9820,12 @@ Completes the file.
   - finished: Called once on a queue of AVFoundation's, with the recording, or why there is
     none. The caller deletes the file then.
 
-## `TimeLapseWriter/init(_:timeLapse:cameraFrameRate:settings:rotation:metadata:freeBytes:)`
+## `TimeLapseWriter/init(_:timeLapse:cameraFrameRate:settings:rotation:metadata:render:freeBytes:)`
 
 internal, declared in `Sources/NopeCapture/TimeLapseWriter.swift`
 
 ```swift
-init?(_ url: URL, timeLapse: TimeLapse, cameraFrameRate: Int, settings: [String : Any], rotation: Double, metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?)
+init?(_ url: URL, timeLapse: TimeLapse, cameraFrameRate: Int, settings: [String : Any], rotation: Double, metadata: [MovieMetadataItem], render: MovieFrameRenderer? = nil, freeBytes: @escaping () -> Int64?)
 ```
 
 Starts the file.
@@ -9515,6 +9837,7 @@ Starts the file.
   - settings: The encoder's settings (``videoSettings(_:codec:timeLapse:bitsPerSecond:)``).
   - rotation: How far the picture is turned to be upright, in degrees clockwise.
   - metadata: The items to write into the file.
+  - render: Draws a frame through a look, or `nil`, the default, for none.
   - freeBytes: Reads the free space, in bytes; asked for each frame that is due.
 - Returns: `nil` when AVFoundation refuses any of it.
 
@@ -9863,12 +10186,12 @@ Asks for the microphone. Side effect: may show the system prompt.
 
 - Returns: The access after the person answers.
 
-## `VideoHardware/startRecording(metadata:to:readableWhileLocked:)`
+## `VideoHardware/startRecording(metadata:to:readableWhileLocked:look:)`
 
 internal, declared in `Sources/NopeCapture/VideoHardware.swift`
 
 ```swift
-func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool) async throws(RecordingError)
+func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool, look: RecordingLook?) async throws(RecordingError)
 ```
 
 Starts recording to a new file; returns once the file is being written.
@@ -9880,6 +10203,7 @@ recording ends.
   - metadata: The items to write into the file.
   - file: Where to write, or `nil` for a new temporary file.
   - readableWhileLocked: Whether that temporary file can be opened while the device is locked.
+  - look: The look to record through, or `nil` for none.
 - Throws: `RecordingError.notRunning` when the session isn't configured for video, or
   `RecordingError.storageFull` or `.startFailed` when no file was started.
 
@@ -9928,6 +10252,19 @@ let bitsPerSecond: Int?
 ```
 
 The data rate to ask the encoder for, in bits per second, or `nil` to leave it to iOS.
+
+## `VideoSessionConfiguration/canRecord(_:)`
+
+internal, declared in `Sources/NopeCapture/VideoHardware.swift`
+
+```swift
+func canRecord(_ look: RecordingLook?) -> Bool
+```
+
+Whether a camera configured so can record with a look.
+
+- Parameter look: The look, or `nil` for none.
+- Returns: `true` for a time-lapse, and when the camera is ready for just those files.
 
 ## `VideoSessionConfiguration/correctsDistortion`
 
@@ -9994,6 +10331,17 @@ Works out the configuration for a request.
   - formats: The formats of the request's camera.
 - Returns: `nil` when no format of the camera can record the plan.
 
+## `VideoSessionConfiguration/lookUse`
+
+internal, declared in `Sources/NopeCapture/VideoHardware.swift`
+
+```swift
+let lookUse: RecordingLookUse
+```
+
+Which files a recording makes. Always `off` for a time-lapse, whose frames the app writes itself
+with a look or without.
+
 ## `VideoSessionConfiguration/microphoneID`
 
 internal, declared in `Sources/NopeCapture/VideoHardware.swift`
@@ -10034,6 +10382,26 @@ let timeLapse: TimeLapse?
 ```
 
 The time-lapse to record, or `nil` to record every frame.
+
+## `VideoSessionConfiguration/usesFrames`
+
+internal, declared in `Sources/NopeCapture/VideoHardware.swift`
+
+```swift
+var usesFrames: Bool { get }
+```
+
+Whether the app gets the camera's frames and writes them itself.
+
+## `VideoSessionConfiguration/usesMovieOutput`
+
+internal, declared in `Sources/NopeCapture/VideoHardware.swift`
+
+```swift
+var usesMovieOutput: Bool { get }
+```
+
+Whether the movie output records: every video but a time-lapse and one with a look alone.
 
 ## `VirtualCameraDescription`
 

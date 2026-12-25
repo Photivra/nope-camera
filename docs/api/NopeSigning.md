@@ -590,6 +590,17 @@ static let recordingMediaType: String
 The media type of a recording, a QuickTime movie: the C2PA library then keeps the manifest in
 a top-level `uuid` box, as in a HEIF (C2PA 2.2, appendix A.5).
 
+## `ContentCredentialsManifest/recordingStyleDescription`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
+
+```swift
+static let recordingStyleDescription: String
+```
+
+The same for a recording, which is no copy: the camera recorded it through the style. Approved
+by the maintainer, 2026-12-24.
+
 ## `ContentCredentialsManifest/storedPictureStyleDescription`
 
 internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`

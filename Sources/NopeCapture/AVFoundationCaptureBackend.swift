@@ -14,7 +14,7 @@ import NopeCore
 /// The calls that need a camera are in ``SystemCaptureHardware``, which is excluded from the
 /// coverage gate and verified on a device (docs/TESTING.md).
 ///
-/// Create it with ``init(brand:capture:)`` in the app target.
+/// Create it with ``init(brand:capture:makeRenderer:)`` in the app target.
 public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBackend {
     /// Interruptions, heat changes and runtime errors from the hardware, and, from hardware that
     /// reports it, the start of each photo's exposure (`CaptureEvent.exposureStarted`): the photo
@@ -68,7 +68,7 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
     /// Whether the session runs configured for video (``startVideoSession(_:)``).
     private(set) var isVideoSession = false
 
-    /// Creates a backend from its parts. The app uses ``init(brand:capture:)``; tests pass fakes.
+    /// Creates a backend from its parts. The app uses ``init(brand:capture:makeRenderer:)``; tests pass fakes.
     ///
     /// - Parameters:
     ///   - hardware: The camera calls.

@@ -6255,6 +6255,21 @@ The wait after the system reports a focus move applied, before the photo: 0.1 se
 An assumption until the device check D7 (docs/design/BRACKETING.md, section 9) measures
 whether a photo taken at once after the handler is sharp where expected.
 
+## `CameraModel/followVideoLook()`
+
+internal, declared in `Sources/NopeCore/CameraModel+Video.swift`
+
+```swift
+@MainActor func followVideoLook()
+```
+
+Restarts the camera in Video when the chosen style changes which files a recording makes: from
+none to one, or back. Changing from one style to another doesn't. ``startSession()`` calls it at
+its end, for a style chosen while the camera was starting.
+
+One change runs at a time (``videoLookChange``), so the camera isn't started twice for a style
+chosen just before the record button is pressed. During a recording the change waits for its end.
+
 ## `CameraModel/forgetNightModeFromAstroAtLaunch(settings:)`
 
 public, declared in `Sources/NopeCore/CameraModel+Astro.swift`
@@ -8834,6 +8849,16 @@ public, declared in `Sources/NopeCore/VideoReadings.swift`
 
 The size of what the camera records now, or `nil` in Photo and before the camera is ready.
 What is drawn on the video's picture is fitted to it (``FrameGuideGeometry``).
+
+## `CameraModel/videoLookChange`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var videoLookChange: Task<Void, Never>?
+```
+
+The restart for a picture style that changes which files a recording makes, or `nil`.
 
 ## `CameraModel/videoRequest(for:)`
 
@@ -31557,7 +31582,7 @@ A copy over ``NopeSettingsSnapshot/appContextLimit`` is never sent, not even in 
 (the plan's decision 43): a partial copy is another out-of-date copy.
 
 - Parameters:
-  - makeSnapshot: Makes the copy (``NopeSettings/makeSnapshot()``).
+  - makeSnapshot: Makes the copy (``NopeSettings/makeLockScreenSnapshot()``).
   - handOff: Sends it and reads it back.
 - Returns: How the hand-off ended.
 
@@ -31938,9 +31963,8 @@ struct LockScreenSettingsCopy
 
 The settings copy as the Lock Screen camera's `appContext` holds it: the snapshot's values
 compressed with zlib (Foundation, `NSData.compressed(using:)`), with their length and a
-checksum, so the full copy stays well under half of Apple's four KB (issue #134). Uncompressed,
-every setting at its longest value was about 2.5 KB once encoded, over the half the size test
-allows.
+checksum, so the full copy stays under Apple's four KB with room to spare (issue #134): at most
+3,072 bytes, which a test checks with every setting at its longest value.
 
 Stability: stable since 1.2.
 
@@ -31954,8 +31978,9 @@ It reads the uncompressed form of 1.0.0 too (a ``NopeSettingsSnapshot`` encoded 
 an update the Lock Screen camera keeps the copy it had until the app hands it a new one. The
 two forms share no key: a copy with `CodingKeys.compressed` is the compressed form, and any
 other is read as 1.0.0's or not at all. 1.0.0's Lock Screen camera finds no key it knows in
-the compressed form, so it would use its first-launch settings. What the copy holds is
-unchanged: the same values as ``NopeSettings/makeSnapshot()``.
+the compressed form, so it would use its first-launch settings. The copy holds the values of
+``NopeSettings/makeLockScreenSnapshot()``: every stored setting except the ones only Video
+reads, which this camera doesn't have.
 
 ## `LockScreenSettingsCopy/Unreadable`
 
@@ -32140,8 +32165,8 @@ public, declared in `Sources/NopeCore/MetadataField.swift`
 case levels
 ```
 
-Black and white levels, baseline exposure and the sensor's noise profile. Without them
-shadows and highlights come out wrong.
+Black and white levels and baseline exposure. Without them shadows and highlights come out
+wrong.
 
 ## `LockedMetadata/orientation`
 
@@ -37604,6 +37629,18 @@ case nameAndCopyright
 The photographer's name and copyright notice, written only when the person enters them
 (``MetadataSettings/ownerName`` and ``MetadataSettings/copyrightNotice``).
 
+## `MetadataItem/noiseData`
+
+public, declared in `Sources/NopeCore/MetadataSettings.swift`
+
+```swift
+case noiseData
+```
+
+iOS's figures for the noise in a DNG (`NoiseProfile` and `NoiseReductionApplied`; DNG 1.7,
+chapter 4), which a RAW editor can start its noise reduction from. Both tags are optional
+in the DNG standard, and the pixels are the same either way.
+
 ## `MetadataItem/offeredInSettings`
 
 public, declared in `Sources/NopeCore/MetadataSettingsPresentation.swift`
@@ -37798,6 +37835,7 @@ let dngPreview: DNGPreviewOptions
 Whether a DNG gets a preview for file browsers, and its size (decision 211, item A15): the
 RAW allowlist carries it (``MetadataAllowlist/dngPreview``), so the read-back checks a
 preview against it, and ``PhotoSaver`` asks its writer for a preview of this size.
+``DNGPreviewOptions/none`` while the person has ``MetadataSettings/writesRAWPreview`` off.
 
 ## `MetadataPlan/dublinCoreNamespace`
 
@@ -37896,8 +37934,9 @@ Creates a plan.
     (``NopeConfiguration/metadataPolicy``). Required: the package has no default policy.
   - metadataText: The texts written in the app's words
     (``NopeConfiguration/metadataText``). Required: the package has no default.
-  - dngPreview: The DNG's preview for file browsers (``NopeConfiguration/dngPreview``).
-    Required: the package has no default.
+  - dngPreview: The DNG's preview for file browsers (``NopeConfiguration/dngPreview``),
+    used while ``MetadataSettings/writesRAWPreview`` is on. Required: the package has no
+    default.
 
 ## `MetadataPlan/isWritten(_:in:)`
 
@@ -38615,6 +38654,21 @@ Whether each photo is signed with Content Credentials. Outside the master switch
 default (owner decision, issue #80): a signed photo names the app and its version as its
 maker (the manifest's claim generator, `docs/PRIVACY.md`, "Content Credentials"), so
 signing is the person's choice. A stored value is kept as saved.
+
+## `MetadataSettings/writesRAWPreview`
+
+public, declared in `Sources/NopeCore/MetadataSettings.swift`
+
+```swift
+var writesRAWPreview: Bool { get set }
+```
+
+Whether a saved DNG gets the small preview for file browsers the app's configuration asks
+for (``NopeConfiguration/dngPreview``, issue #131): on by default, and outside the master
+switch, because the preview is a picture and holds no details of its own.
+
+Off, ``MetadataPlan/dngPreview`` is ``DNGPreviewOptions/none``: no preview is made, and a
+DNG with one fails the read-back. An app that asks for no preview never gets one.
 
 ## `MetadataSettings/writesStandardFileTags`
 
@@ -41435,28 +41489,6 @@ let rewriter: (any MovieRewriting)?
 
 Makes the copy, or `nil` when the app has no way to.
 
-## `MoviePreparer/styled(_:look:plan:selection:files:progress:)`
-
-internal, declared in `Sources/NopeCore/MoviePreparer.swift`
-
-```swift
-func styled(_ url: URL, look: CopyLook, plan: MovieMetadataPlan, selection: MovieFrameSelection?, files: RecordingFiles, progress: @escaping @Sendable (Double) -> Void) async throws(RecordingError) -> Prepared
-```
-
-Makes a copy with a look, holding only what the plan allows, and checks it. The recording is
-left as it is, whatever happens.
-
-- Parameters:
-  - url: The recording.
-  - look: The look.
-  - plan: The recording's metadata plan.
-  - selection: The frames to keep, or `nil` for all.
-  - files: Where the copy goes.
-  - progress: Called with the part done, from 0 to 1.
-- Returns: The copy, with every frame and the timecode it should have.
-- Throws: ``RecordingError/storageFull`` for lack of room, or ``RecordingError/saveFailed``.
-  No copy is left then.
-
 ## `MovieReader`
 
 internal, declared in `Sources/NopeCore/MovieReader.swift`
@@ -41621,16 +41653,16 @@ struct MovieRewrite
 ```
 
 How to make a recording's file again: the same samples in a new file that holds only what the
-plan allows, or with a look, the picture made again through it.
+plan allows.
 
 Stability: stable since 1.3.
 
-## `MovieRewrite/init(_:selection:look:)`
+## `MovieRewrite/init(_:selection:)`
 
 internal, declared in `Sources/NopeCore/MoviePreparer.swift`
 
 ```swift
-init(_ plan: MovieMetadataPlan, selection: MovieFrameSelection? = nil, look: CopyLook? = nil)
+init(_ plan: MovieMetadataPlan, selection: MovieFrameSelection? = nil)
 ```
 
 Creates the instructions of a plan.
@@ -41638,14 +41670,13 @@ Creates the instructions of a plan.
 - Parameters:
   - plan: The recording's metadata plan.
   - selection: The frames to keep, or `nil` for all.
-  - look: The look to apply, or `nil` for none.
 
-## `MovieRewrite/init(keptKeys:items:timecode:selection:look:)`
+## `MovieRewrite/init(keptKeys:items:timecode:selection:)`
 
 public, declared in `Sources/NopeCore/MoviePreparer.swift`
 
 ```swift
-init(keptKeys: Set<String>, items: [MovieMetadataItem], timecode: MovieTimecode?, selection: MovieFrameSelection? = nil, look: CopyLook? = nil)
+init(keptKeys: Set<String>, items: [MovieMetadataItem], timecode: MovieTimecode?, selection: MovieFrameSelection? = nil)
 ```
 
 Creates instructions.
@@ -41655,7 +41686,6 @@ Creates instructions.
   - items: See ``items``.
   - timecode: See ``timecode``.
   - selection: See ``selection``.
-  - look: See ``look``.
 
 ## `MovieRewrite/items`
 
@@ -41677,17 +41707,6 @@ let keptKeys: Set<String>
 
 The keys of the metadata items to keep from the recording, in QuickTime's `mdta` namespace;
 every other item, and every track that is neither picture nor sound, is left out.
-
-## `MovieRewrite/look`
-
-public, declared in `Sources/NopeCore/MoviePreparer.swift`
-
-```swift
-let look: CopyLook?
-```
-
-The look to apply to every frame, or `nil` to keep the picture's samples as they are. With a
-look the picture is decoded and encoded again; the sound never is.
 
 ## `MovieRewrite/selection`
 
@@ -41721,17 +41740,16 @@ protocol MovieRewriting : Sendable
 ```
 
 Copies a recording into a new file through the system's own movie writer (AGENTS.md: "remove
-metadata through system APIs, never by editing bytes"), without encoding it again unless it gets
-a look (``MovieRewrite/look``).
+metadata through system APIs, never by editing bytes"), without encoding anything again.
 
 Stability: stable since 1.3.
 
-## `MovieRewriting/rewrite(_:to:as:progress:)`
+## `MovieRewriting/rewrite(_:to:as:)`
 
 public, declared in `Sources/NopeCore/MoviePreparer.swift`
 
 ```swift
-func rewrite(_ source: URL, to target: URL, as rewrite: MovieRewrite, progress: @escaping @Sendable (Double) -> Void) async throws(RecordingError)
+func rewrite(_ source: URL, to target: URL, as rewrite: MovieRewrite) async throws(RecordingError)
 ```
 
 Writes the new file.
@@ -41740,8 +41758,6 @@ Writes the new file.
   - source: The recording, which is left as it is.
   - target: Where the new file goes. No file is there yet; the caller deletes or moves it.
   - rewrite: What the new file holds.
-  - progress: Called with the part done, from 0 to 1, rising, at most once per percent. Only a
-    copy with a look calls it.
 - Throws: ``RecordingError/storageFull`` or ``RecordingError/saveFailed``; no new file is
   left then.
 
@@ -43616,6 +43632,21 @@ static let video: String
 
 Every video choice, as JSON-encoded ``VideoSettings``.
 
+## `NopeSettings/Key/videoOnlyKeys`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let videoOnlyKeys: Set<String>
+```
+
+Every key only Video reads, which the Lock Screen camera's copy leaves out
+(``NopeSettings/makeLockScreenSnapshot()``): that camera has no Video, and the video
+choices, which hold names a person types and device identifiers, would be the largest
+part of a copy that must stay under Apple's 4 KB
+(``NopeSettingsSnapshot/appContextLimit``). Video on the Lock Screen (issue #22, group
+VL), if it is ever built, has to take back what it needs from here. Presets keep them all.
+
 ## `NopeSettings/Key/whenSharing`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -43760,7 +43791,8 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 @MainActor var cameraMode: CameraMode { get set }
 ```
 
-Whether the camera was left in Photo or Video, where it opens next. In presets.
+Whether the camera was left in Photo or Video, where it opens next. In presets, not in
+the Lock Screen camera's copy (``makeLockScreenSnapshot()``).
 
 ## `NopeSettings/cameraModeOffer`
 
@@ -43770,7 +43802,8 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 @MainActor var cameraModeOffer: CameraModeOffer { get set }
 ```
 
-The modes the camera offers: Settings › Shooting Modes › Camera (decision V29). In presets.
+The modes the camera offers: Settings › Shooting Modes › Camera (decision V29). In presets,
+not in the Lock Screen camera's copy (``makeLockScreenSnapshot()``).
 
 ## `NopeSettings/canTurnOff(_:deviceSupportsBayerRAW:)`
 
@@ -44172,6 +44205,23 @@ store 1.0.0 wrote and Photos on any other, once; after that the stored choice is
 It is how the camera screen behaves, not how a photo is taken, so no saved preset stores
 or changes it (``Key/presetExcludedKeys``), as Shooting Modes. Factory Defaults sets
 Photos. The Lock Screen camera, which can't open Photos, opens its viewer whatever it is.
+
+## `NopeSettings/makeLockScreenSnapshot()`
+
+public, declared in `Sources/NopeCore/NopeSettingsSnapshot.swift`
+
+```swift
+@MainActor func makeLockScreenSnapshot() throws -> NopeSettingsSnapshot
+```
+
+Copies every stored setting the Lock Screen camera uses: all of ``makeSnapshot()`` except the
+keys only Video reads (``Key/videoOnlyKeys``), because that camera has no Video.
+
+The camera then has the factory settings' video choices. A copy from before 1.3.0 that holds
+video choices is still applied whole (``applyLockScreenCopy(_:)``).
+
+- Returns: The snapshot.
+- Throws: As ``makeSnapshot()``.
 
 ## `NopeSettings/makePresetSnapshot()`
 
@@ -45239,6 +45289,18 @@ Factory Defaults change it.
 
 - Parameter choice: As Saved, Without Optional Details or Ask Each Time.
 
+## `NopeSettings/setWritesRAWPreview(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setWritesRAWPreview(_ isOn: Bool)
+```
+
+Turns the RAW files' preview for file browsers on or off, and saves the change.
+
+- Parameter isOn: See ``MetadataSettings/writesRAWPreview``.
+
 ## `NopeSettings/setWritesStandardFileTags(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -45513,7 +45575,8 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 ```
 
 Every video choice (issue #22). An interface sends them to the camera with
-``VideoIntent/setSettings(_:)``. In presets and the Lock Screen camera's snapshot.
+``VideoIntent/setSettings(_:)``. In presets, not in the Lock Screen camera's copy
+(``makeLockScreenSnapshot()``).
 
 ## `NopeSettings/whenSharing`
 
@@ -45542,8 +45605,8 @@ Conforms to: `Decodable`, `Encodable`, `Equatable`, `Sendable`, `SendableMetatyp
 struct NopeSettingsSnapshot
 ```
 
-A copy of every stored ``NopeSettings`` value, for a process that can't read the shared store:
-the Lock Screen camera (issue #42).
+A copy of stored ``NopeSettings`` values: for the Lock Screen camera, which can't read the shared
+store (issue #42), for presets and for the factory settings.
 
 Stability: stable since 1.2.
 
@@ -45557,8 +45620,9 @@ their metadata and signing choices and their night mode.
 The snapshot holds settings only: Booleans, names of choices and numbers. It holds no photo,
 location or other personal data, and stays on the device.
 
-It copies every key ``SharedSettingsStore/isSettingsKey(_:)`` accepts, so a setting added later
-is included without changing this type: Shutter Sound (issue #128) among them, so the Lock
+``NopeSettings/makeSnapshot()`` copies every key ``SharedSettingsStore/isSettingsKey(_:)`` accepts,
+and ``NopeSettings/makeLockScreenSnapshot()`` every one but those only Video reads, so a setting
+added later is included without changing this type: Shutter Sound (issue #128) among them, so the Lock
 Screen camera asks for silence exactly when the app does, and with no snapshot uses the
 default, off.
 
@@ -56242,12 +56306,33 @@ let duration: Double
 
 How long it is, in seconds.
 
-## `RecordedMovie/init(url:duration:byteCount:systemEnd:selection:)`
+## `RecordedMovie/files`
 
 public, declared in `Sources/NopeCore/Recording.swift`
 
 ```swift
-init(url: URL, duration: Double, byteCount: Int64, systemEnd: RecordingEnd? = nil, selection: MovieFrameSelection? = nil)
+var files: [URL] { get }
+```
+
+Every file of the recording, which whoever takes it deletes or moves.
+
+## `RecordedMovie/hasLook`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+let hasLook: Bool
+```
+
+Whether the picture in ``url`` was recorded through the look asked for (``RecordingLook``).
+`false` when none was, or when only the unmodified file could be made.
+
+## `RecordedMovie/init(url:duration:byteCount:systemEnd:selection:hasLook:unmodified:)`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+init(url: URL, duration: Double, byteCount: Int64, systemEnd: RecordingEnd? = nil, selection: MovieFrameSelection? = nil, hasLook: Bool = false, unmodified: UnmodifiedMovie = .none)
 ```
 
 Describes a recording.
@@ -56258,6 +56343,8 @@ Describes a recording.
   - byteCount: The file's size, in bytes.
   - systemEnd: Why the camera ended it by itself, or `nil`.
   - selection: The frames the saved file is to keep, or `nil` for all.
+  - hasLook: Whether its picture was recorded through a look. Defaults to `false`.
+  - unmodified: The unmodified recording beside it. Defaults to ``UnmodifiedMovie/none``.
 
 ## `RecordedMovie/selection`
 
@@ -56279,6 +56366,16 @@ let systemEnd: RecordingEnd?
 ```
 
 Why the camera ended it by itself, or `nil` when it was asked to stop.
+
+## `RecordedMovie/unmodified`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+let unmodified: UnmodifiedMovie
+```
+
+The unmodified recording made at the same time, beside one with a look.
 
 ## `RecordedMovie/url`
 
@@ -56809,6 +56906,113 @@ static let longest: Double
 The longest length kept, in seconds: more than 31 years, far past any recording, and far
 inside what a `Duration` holds.
 
+## `RecordingLook`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct RecordingLook
+```
+
+The look a recording's picture is recorded through, frame by frame while the camera records
+(group VP of docs/plans/1.3.0.md).
+
+Stability: stable since 1.3.
+
+## `RecordingLook/init(look:keepsUnmodified:unmodifiedFile:)`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+init(look: CopyLook, keepsUnmodified: Bool, unmodifiedFile: URL?)
+```
+
+Describes how a recording gets its look.
+
+- Parameters:
+  - look: The look.
+  - keepsUnmodified: Whether the unmodified picture is recorded too.
+  - unmodifiedFile: Where it goes on a drive, or `nil`.
+
+## `RecordingLook/keepsUnmodified`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+let keepsUnmodified: Bool
+```
+
+Whether the unmodified picture is recorded too, at the same time, into a second file.
+
+## `RecordingLook/look`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+let look: CopyLook
+```
+
+The look.
+
+## `RecordingLook/unmodifiedFile`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+let unmodifiedFile: URL?
+```
+
+Where the unmodified file goes, on an external drive, or `nil` for a file of the camera's own
+on the device.
+
+## `RecordingLookUse`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum RecordingLookUse
+```
+
+Which files a camera is to be ready to record, so that it is configured for them before a
+recording starts. Which look it is comes with the start (``RecordingLook``), so changing from one
+to another doesn't restart the camera.
+
+Stability: stable since 1.3.
+
+## `RecordingLookUse/alone`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+case alone
+```
+
+The picture through a look only.
+
+## `RecordingLookUse/besideUnmodified`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+case besideUnmodified
+```
+
+Both, at the same time, into two files.
+
+## `RecordingLookUse/off`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+case off
+```
+
+The unmodified picture only.
+
 ## `RecordingPlace`
 
 public, declared in `Sources/NopeCore/ExternalDrive.swift`
@@ -56898,16 +57102,6 @@ case signing(Double)
 
 Signing it: the part done, from 0 to 1.
 
-## `RecordingSaveStep/styling(_:)`
-
-public, declared in `Sources/NopeCore/RecordingSigning.swift`
-
-```swift
-case styling(Double)
-```
-
-Applying the picture style, which makes every frame again: the part done, from 0 to 1.
-
 ## `RecordingSaver`
 
 public, declared in `Sources/NopeCore/RecordingSaver.swift`
@@ -56918,8 +57112,9 @@ Conforms to: `RecordingSaving`, `Sendable`, `SendableMetatype`.
 struct RecordingSaver
 ```
 
-Makes each recording hold only what the person's details allow, applies their picture style, signs
-it when signing is on, and adds it to Photos, or keeps it on the external drive it was recorded to.
+Makes each recording hold only what the person's details allow, signs it when signing is on, and
+adds it to Photos, or keeps it on the external drive it was recorded to. A picture style is in the
+recording already: the camera applied it while it recorded (``RecordingLook``).
 
 Stability: stable since 1.3.
 
@@ -56943,12 +57138,12 @@ model.video.saver = RecordingSaver(
     library: PhotoKitMovieLibrary(brand: .app), rewriter: SystemMovieRewriter(brand: .app), signer: signer)
 ```
 
-## `RecordingSaver/init(library:rewriter:signer:storage:pictures:pictureStyleOptions:)`
+## `RecordingSaver/init(library:rewriter:signer:storage:pictures:)`
 
 public, declared in `Sources/NopeCore/RecordingSaver.swift`
 
 ```swift
-init(library: any MovieLibrary, rewriter: (any MovieRewriting)?, signer: (any RecordingSigning)?, storage: (any ExternalStorage)? = nil, pictures: MoviePictures? = nil, pictureStyleOptions: PictureStyleRenderingOptions? = nil)
+init(library: any MovieLibrary, rewriter: (any MovieRewriting)?, signer: (any RecordingSigning)?, storage: (any ExternalStorage)? = nil, pictures: MoviePictures? = nil)
 ```
 
 Creates a saver.
@@ -56961,8 +57156,6 @@ Creates a saver.
     and says so.
   - storage: The external drives, the same as ``VideoModel/storage``, or `nil`.
   - pictures: Makes the first frame's pictures, or `nil`, the default, for none.
-  - pictureStyleOptions: How picture styles are applied, the same as the photo saver's, or
-    `nil`, the default, in an app without styles. The rewriter applies them.
 
 ## `RecordingSaver/isSignedCopy(_:of:)`
 
@@ -56988,19 +57181,19 @@ public, declared in `Sources/NopeCore/RecordingSaver.swift`
 func save(_ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan, to destination: RecordingDestination, progress: @escaping @Sendable (RecordingSaveStep) -> Void) async throws(RecordingError) -> SavedRecording
 ```
 
-Prepares a recording, applies its picture style, signs it if signing was on, adds it to Photos
-or names it on its drive, and deletes what is left of its files.
+Prepares a recording, signs it if signing was on, adds it to Photos or names it on its drive,
+and deletes what is left of its files.
 
-The style is applied to a copy, once the recording has ended (docs/plans/1.3.0.md, VS8). A
-recording is never lost for its style: when the copy can't be made, for example because the app
-left the foreground or there is no room, the recording is saved unmodified and says so.
+A recording with an unmodified one beside it is saved first, then the unmodified one, each in
+the same way. When the one with the picture style can't be saved, the unmodified one is saved in
+its place and says so: what was recorded is never lost for its style.
 
 - Parameters:
   - movie: The recording.
   - plan: What was recorded.
   - end: Why it ended.
   - settings: The person's signing and naming choices when the recording started, with its
-    picture style and whether the unmodified recording is saved too.
+    picture style.
   - details: What the file may hold: its codec is the only one it may use.
   - destination: Where to keep it.
   - progress: Called when the step changes.
@@ -57019,7 +57212,7 @@ Conforms to: `Sendable`, `SendableMetatype`.
 protocol RecordingSaving : Sendable
 ```
 
-Checks, styles, signs and saves a finished recording.
+Checks, signs and saves a finished recording.
 
 Stability: stable since 1.3.
 
@@ -57038,8 +57231,9 @@ Saves a recording, and leaves no file of the app's own behind, whether or not it
   - plan: What was recorded.
   - end: Why it ended.
   - settings: The person's signing and naming choices when the recording started, with the
-    picture style it takes (``SaveSettings/pictureStyle``, `nil` for none) and Video's own
-    Also Save Unmodified (``SaveSettings/alsoSaveUnmodified``).
+    picture style it takes (``SaveSettings/pictureStyle``, `nil` for none). Whether the file has
+    it, and whether there is an unmodified one beside it, is the recording's to say
+    (``RecordedMovie/hasLook``, ``RecordedMovie/unmodified``).
   - details: What the file may say about the recording: nothing else is saved.
   - destination: Where to keep it. A recording on a drive stays there.
   - progress: Called when the step changes; it starts as ``RecordingSaveStep/saving``.
@@ -57332,8 +57526,8 @@ public, declared in `Sources/NopeCore/Recording.swift`
 case failed
 ```
 
-It couldn't be applied: the recording was saved unmodified, and the interface says so
-(AGENTS.md, "Honesty").
+It couldn't be applied, or the file with it couldn't be saved: the unmodified recording was
+saved in its place, and the interface says so (AGENTS.md, "Honesty").
 
 ## `RecordingStyle/isMissing`
 
@@ -57344,17 +57538,6 @@ var isMissing: Bool { get }
 ```
 
 Whether a style was chosen and the recording doesn't have it, which an interface always states.
-
-## `RecordingStyle/noRoom`
-
-public, declared in `Sources/NopeCore/Recording.swift`
-
-```swift
-case noRoom
-```
-
-There was no room for the styled copy: the recording was saved unmodified, and the interface
-says so and that freeing up space helps.
 
 ## `RecordingStyle/off`
 
@@ -62131,6 +62314,10 @@ The metadata choices of a copy without optional details: exactly those of "Remov
 Optional Details", with the person's Standard File Tags choice, and no signature (a
 signature doesn't survive a change to the file; string 32).
 
+A copy of a DNG keeps the preview the saved file has, whatever
+``MetadataSettings/writesRAWPreview`` says now: it is part of the image data the copy must
+match, and holds no details of its own.
+
 - Parameter current: The person's metadata choices now.
 - Returns: The copy's choices.
 
@@ -64769,17 +64956,18 @@ public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
 let recordingError: RecordingError?
 ```
 
-The error ``startRecording(metadata:to:readableWhileLocked:)`` throws, or `nil` to succeed.
+The error ``startRecording(metadata:to:readableWhileLocked:look:)`` throws, or `nil` to succeed.
 
-## `SimulatedCaptureBackend/recordingFile`
+## `SimulatedCaptureBackend/recordingInProgress`
 
 internal, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
 
 ```swift
-let recordingFile: OSAllocatedUnfairLock<URL?>
+let recordingInProgress: OSAllocatedUnfairLock<(file: URL?, look: RecordingLook?)>
 ```
 
-The file the recording in progress was asked to write, or `nil` for one of its own.
+The file the recording in progress was asked to write, or `nil` for one of its own, and its
+look.
 
 ## `SimulatedCaptureBackend/requestLog`
 
@@ -64910,12 +65098,12 @@ let startError: CaptureError?
 
 The error ``startSession(_:)`` throws, or `nil` to succeed.
 
-## `SimulatedCaptureBackend/startRecording(metadata:to:readableWhileLocked:)`
+## `SimulatedCaptureBackend/startRecording(metadata:to:readableWhileLocked:look:)`
 
 public, declared in `Sources/NopeCore/SimulatedCaptureBackend+Video.swift`
 
 ```swift
-func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool) async throws(RecordingError)
+func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool, look: RecordingLook?) async throws(RecordingError)
 ```
 
 Succeeds, or throws ``recordingError``.
@@ -64924,6 +65112,8 @@ Succeeds, or throws ``recordingError``.
   - metadata: Unused.
   - file: Where ``stopRecording()`` writes, or `nil` for a new temporary file.
   - readableWhileLocked: Unused.
+  - look: Reported by ``stopRecording()`` as applied, with the unmodified recording beside it
+    when that was asked for.
 - Throws: ``recordingError``.
 
 ## `SimulatedCaptureBackend/startSession(_:)`
@@ -64981,8 +65171,8 @@ public, declared in `Sources/NopeCore/SimulatedCaptureBackend+Video.swift`
 func stopRecording() async
 ```
 
-Writes ``placeholderMovieData`` to the recording's file and sends it as the finished
-recording. The receiver deletes the file.
+Writes ``placeholderMovieData`` to the recording's files and sends them as the finished
+recording. The receiver deletes them.
 
 ## `SimulatedCaptureBackend/stopSession()`
 
@@ -68191,6 +68381,51 @@ The person asked for the light, but the system didn't allow it or turned it off,
 example because the device is too hot. The light is off. An interface says so until the
 person turns the light off or tries again.
 
+## `UnmodifiedMovie`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum UnmodifiedMovie
+```
+
+The unmodified recording made at the same time as one with a look (decision V11), still in the
+app's own file.
+
+Stability: stable since 1.3.
+
+## `UnmodifiedMovie/failed`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+case failed
+```
+
+It was asked for, and no playable file is left.
+
+## `UnmodifiedMovie/none`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+case none
+```
+
+None was asked for, or the recording itself is the unmodified one.
+
+## `UnmodifiedMovie/recorded(_:selection:)`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+case recorded(URL, selection: MovieFrameSelection?)
+```
+
+Recorded: its file, and the frames the saved file is to keep, or `nil` for all of them.
+
 ## `UnmodifiedRecording`
 
 public, declared in `Sources/NopeCore/Recording.swift`
@@ -68556,12 +68791,12 @@ Side effect: may show the system prompt, which uses the localized
 
 - Returns: The access afterwards.
 
-## `VideoCaptureBackend/startRecording(metadata:to:readableWhileLocked:)`
+## `VideoCaptureBackend/startRecording(metadata:to:readableWhileLocked:look:)`
 
 public, declared in `Sources/NopeCore/Recording.swift`
 
 ```swift
-func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool) async throws(RecordingError)
+func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool, look: RecordingLook?) async throws(RecordingError)
 ```
 
 Starts recording into a new file, and returns once the camera confirms it.
@@ -68576,6 +68811,8 @@ fails (``ExternalStorage/discard(_:)``).
 - Parameter readableWhileLocked: Whether the camera's own file, and a copy beside it, can still
   be opened once the device locks (``VideoSettings/finishesSavingWhileLocked``). It says
   nothing about a file on a drive.
+- Parameter look: The look the picture is recorded through, or `nil` for none. The camera must
+  be configured for it (``VideoRequest/lookUse``), except for a time-lapse.
 - Throws: ``RecordingError/startFailed``, ``RecordingError/notRunning`` or
   ``RecordingError/storageFull``; no end arrives as an event then.
 
@@ -69740,15 +69977,15 @@ it is right to within the time the confirmation takes.
   - instant: Now, on the monotonic clock.
   - date: Now, on the wall clock.
 
-## `VideoModel/discardDriveFile()`
+## `VideoModel/discardDriveFiles()`
 
 internal, declared in `Sources/NopeCore/ExternalDrive.swift`
 
 ```swift
-@MainActor func discardDriveFile()
+@MainActor func discardDriveFiles()
 ```
 
-Deletes the drive's file of a recording that left nothing to keep. A drive that is gone keeps
+Deletes the drive's files of a recording that left nothing to keep. A drive that is gone keeps
 what it has, also when it is connected again at once: it may be all there is.
 
 ## `VideoModel/driveError(_:hasStarted:)`
@@ -69767,15 +70004,16 @@ such.
   - hasStarted: Whether anything was recorded.
 - Returns: The error to show.
 
-## `VideoModel/driveFile`
+## `VideoModel/driveFiles`
 
 internal, declared in `Sources/NopeCore/VideoModel.swift`
 
 ```swift
-@MainActor var driveFile: URL?
+@MainActor var driveFiles: [URL]
 ```
 
-The drive's file being recorded to, until the saver takes it over.
+The drive's files being recorded to, until the saver takes them over: one, or two while the
+unmodified recording is made beside the one with the picture style.
 
 ## `VideoModel/drives`
 
@@ -69860,17 +70098,19 @@ public, declared in `Sources/NopeCore/VideoModel.swift`
 
 Whether the camera is in Photo or Video.
 
-## `VideoModel/newRecordingFile()`
+## `VideoModel/newRecordingFiles(_:)`
 
 internal, declared in `Sources/NopeCore/ExternalDrive.swift`
 
 ```swift
-@MainActor func newRecordingFile() async throws(RecordingError) -> URL?
+@MainActor func newRecordingFiles(_ count: Int) async throws(RecordingError) -> [URL]
 ```
 
-Chooses the file of the recording that starts, and notes where it goes.
+Chooses the files of the recording that starts, and notes where they go.
 
-- Returns: The file on the drive, or `nil` for one of the camera's own.
+- Parameter count: How many it makes: two while the unmodified recording is made beside the one
+  with the picture style.
+- Returns: The files on the drive, or none for files of the camera's own.
 - Throws: ``RecordingError/driveNotConnected``, ``RecordingError/driveAccessDenied`` or
   ``RecordingError/startFailed``.
 
@@ -69915,6 +70155,17 @@ public, declared in `Sources/NopeCore/VideoModel.swift`
 
 The app's own video choices, or `nil` in an app without Video: the mode then never leaves
 Photo. The app sets it once, before the camera starts.
+
+## `VideoModel/pictureStyleOptions`
+
+public, declared in `Sources/NopeCore/VideoModel.swift`
+
+```swift
+@MainActor var pictureStyleOptions: PictureStyleRenderingOptions?
+```
+
+How picture styles are applied to recordings, the same as the photo saver's, or `nil` in an app
+without styles: no recording then takes one. The app sets it once, before the camera starts.
 
 ## `VideoModel/place`
 
@@ -70470,12 +70721,12 @@ lens lets apps turn it off; the photo setting, shared (docs/plans/1.3.0.md, 3.5)
 ProRes RAW it says instead whether the file keeps the lens's correction data, as a DNG
 does (``MetadataItem/lensCorrections``); its pixels are never corrected (decision V14).
 
-## `VideoRequest/init(lens:plan:correctsDistortion:keepsLensCorrectionData:microphoneID:)`
+## `VideoRequest/init(lens:plan:correctsDistortion:keepsLensCorrectionData:microphoneID:lookUse:)`
 
 public, declared in `Sources/NopeCore/Recording.swift`
 
 ```swift
-init(lens: Lens, plan: VideoPlan, correctsDistortion: Bool, keepsLensCorrectionData: Bool, microphoneID: String?)
+init(lens: Lens, plan: VideoPlan, correctsDistortion: Bool, keepsLensCorrectionData: Bool, microphoneID: String?, lookUse: RecordingLookUse = .off)
 ```
 
 Creates a request.
@@ -70486,6 +70737,7 @@ Creates a request.
   - correctsDistortion: The person's Distortion Correction setting.
   - keepsLensCorrectionData: Whether their Lens Correction Instructions detail is on.
   - microphoneID: The chosen microphone, or `nil`.
+  - lookUse: Which files the next recording makes. Defaults to ``RecordingLookUse/off``.
 
 ## `VideoRequest/lens`
 
@@ -70496,6 +70748,17 @@ let lens: Lens
 ```
 
 The lens.
+
+## `VideoRequest/lookUse`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+let lookUse: RecordingLookUse
+```
+
+Which files the camera is to be ready to record. A time-lapse needs nothing prepared for a
+look, so it is always ``RecordingLookUse/off`` there.
 
 ## `VideoRequest/microphoneID`
 
