@@ -119,10 +119,6 @@ has their licenses and the version of each that this repository builds, tests an
 - **Floors.** No lower bound goes below `security/dependency-floors.txt`: the versions past the
   advisories fixed in 1.3.0 (issue #409). swift-certificates alone allows swift-crypto from
   4.0.0; the package's own requirement is what keeps swift-crypto at 5.4.0 or later.
-- **Until c2pa-swift-offline 1.0.2.** c2pa-swift-offline 1.0.1 requires exactly swift-certificates
-  1.23.1, swift-asn1 1.7.4 and swift-crypto 5.4.0. While 1.0.1 is its newest release, every app's
-  graph still resolves to exactly those versions, and another package that needs a different
-  version of one of them still conflicts.
 - **License notices.** swift-crypto compiles its own copy of BoringSSL into an app that uses
   `CryptoExtras`, as swift-certificates does. An app that resolves another swift-crypto version
   ships that version's BoringSSL, and its license notices are the app's to keep current.

@@ -39,7 +39,7 @@ let package = Package(
         // releases are allowed without a change here. swift-crypto is declared, though no target
         // here imports it, to hold its floor: swift-certificates alone allows it from 4.0.0.
         .package(
-            url: "https://github.com/Shackelford-Creative/c2pa-swift-offline.git", .upToNextMinor(from: "1.0.1")),
+            url: "https://github.com/Shackelford-Creative/c2pa-swift-offline.git", .upToNextMinor(from: "1.0.2")),
         .package(url: "https://github.com/apple/swift-certificates.git", from: "1.23.1"),
         .package(url: "https://github.com/apple/swift-asn1.git", from: "1.7.4"),
         .package(url: "https://github.com/apple/swift-crypto.git", from: "5.4.0"),

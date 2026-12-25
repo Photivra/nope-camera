@@ -93,14 +93,14 @@ shows a video without its picture).
 | Platforms | iOS and iPadOS 26, watchOS 26 | The same |
 | Products | `NopeCore`, `NopeCapture`, `NopeDevelop`, `NopeSigning`, `NopeViewfinder`, `NopeWatchLink` | The same |
 | Swift tools version | 6.2 | 6.2 |
-| C2PA library | Built in this repository from c2pa-rs 0.92.9, a binary target of the package | The package c2pa-swift-offline, 1.0.x from 1.0.1 (c2pa-rs 0.92.10) |
+| C2PA library | Built in this repository from c2pa-rs 0.92.9, a binary target of the package | The package c2pa-swift-offline, 1.0.x from 1.0.2 (c2pa-rs 0.92.10) |
 | swift-certificates | Exactly 1.21.1 | From 1.23.1, below 2.0.0 |
 | swift-asn1 | Exactly 1.7.4 | From 1.7.4, below 2.0.0 |
 | swift-crypto | Exactly 4.5.2 | From 5.4.0, below 6.0.0 |
 
 - The dependencies are version ranges from 1.3.0, so an app's other packages can share them
-  ([PACKAGE.md](PACKAGE.md), "Dependencies", which also says what holds until c2pa-swift-offline
-  1.0.2). Commit your app's `Package.resolved` to keep the versions you tested.
+  ([PACKAGE.md](PACKAGE.md), "Dependencies").
+  Commit your app's `Package.resolved` to keep the versions you tested.
 - The versions of swift-crypto and swift-certificates fix five published advisories (issue #409).
 - The environment variable `NOPE_C2PA_LIB_FROM_SOURCE` is gone with the binary target.
   c2pa-swift-offline's `docs/BUILDING.md` says how to build the library yourself.

@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Shackelford-Creative/c2pa-swift-offline.git",
       "state" : {
-        "revision" : "0a9303337fdafeed097fe6af471a0c5130218f2e",
-        "version" : "1.0.1"
+        "revision" : "4d077100149fbc6cd93aacd7dfdf636f20510fd1",
+        "version" : "1.0.2"
       }
     },
     {
