@@ -1174,8 +1174,8 @@ recorded in AGENTS.md; the release audit is unchanged for later releases.
 
 #### The merge gate of 1.2.0 (the maintainer's decisions, 2026-12-24)
 
-The 1.2.0 release pull request merges into `main` without a full UI run on its final commit. The
-maintainer decided on 2026-12-24 that the UI results of pull request #400 count, that the changes
+The 1.2.0 release pull request was to merge into `main` without a full UI run on its final commit;
+the last paragraphs here say why it has one after all. The maintainer decided on 2026-12-24 that the UI results of pull request #400 count, that the changes
 after it run the tests they can affect, and that the pull request's own UI run is canceled once
 its unit tests, docs and builds have passed. The full run on `main` after the merge stays, and it
 must pass before the app is submitted to the App Store.
@@ -1232,10 +1232,20 @@ layouts and the viewer's RAW-only photo changed. Night Mode's layouts are shared
   other settings pages, Help, text size, themes and Night Mode), beside the unit tests. Pull request
   #410 names the runs and their results.
 
-Apart from that only UI tests and documentation changed. The pull request needs a one-time exception
-to the `main` ruleset, made and removed by the maintainer, as for #294 and #308. No `ui-tests
-(owner Mac)` proof was made. This is an exception for this pull request only, recorded in
-AGENTS.md; the release steps in `docs/RELEASING.md` are unchanged.
+On 2026-12-25 the audit helper turned out to drop a finding that lasted when its element couldn't be
+looked up in a later round, so the runs above could pass with real findings. 49 pairs of test and
+device in run 51694004806 had one. Run again with the corrected helper on a Mac (Simulator, iOS
+27.2), they showed three faults, which the maintainer decided to fix in 1.2.0:
+
+- the exposure meter's scale and the lens label in Night Mode, 2.85:1, now 5.25:1;
+- the camera's Settings button on iPad while Q is open, an element with no name, now none. VoiceOver
+  on an iPad has not been tried;
+- gray text in dark iPad popovers with the Standard theme, 3.21:1, now 5.29:1.
+
+The unit tests with the coverage gate and eight related UI tests on iPhone and iPad passed on a Mac
+with these fixes. All UI tests run once more on the pull request's final commit, with the corrected
+helper, and that run decides the merge; pull request #410 names it. No `ui-tests (owner Mac)` proof
+was made. The release steps in `docs/RELEASING.md` are unchanged.
 
 #### The accessibility release pass of 1.2.0 (the maintainer's decision, 2026-12-23)
 

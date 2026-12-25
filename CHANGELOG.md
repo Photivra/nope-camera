@@ -64,9 +64,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Dependencies: swift-crypto 5.4.0 (was 4.5.2) and swift-certificates 1.23.1 (was 1.21.1), the versions that fix five published advisories, with c2pa-swift-offline 1.0.1, which uses the same versions. swift-asn1 stays at 1.7.4 (#409).
 
 ### Fixed
-- iPad in the dark appearance: gray explanations have the same gray in a popover as on a page. Show Processed Marker's measured 3.2:1 on its row, below the 4.5:1 that text needs.
-- iPad: while the Quick menu is open, the accessibility audit no longer finds an element without a name in the place of the camera's Settings button. The button looks the same and still opens Settings with a tap.
-- Night Mode: the exposure meter's scale, and the lens label on a device with one rear lens, are drawn in the full red. They were 2.85:1 on black, below the 4.5:1 that text needs.
 - Night Mode at the accessibility text sizes: what scrolls on the camera and in the Last Photo viewer no longer shows through the time and battery at the top of the screen.
 - At the accessibility text sizes, in development for 1.3.0 (#22): "Play it in Photos." is under a video's picture in the Last Photo viewer, where it covered nearly all of it.
 - Quick Start at the accessibility text sizes, in development for 1.3.0 (#22): the video button's symbol stays inside its circle, clear of the shutter.
@@ -181,6 +178,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 - JPEG files are handed to Photos as files (#58).
+- iPad: with Q open, the camera's Settings button behind it is no longer left as an unnamed element for VoiceOver and other assistive technologies. Q has its own Settings row, and a tap on the button still opens Settings. Checked in the Simulator, not with VoiceOver on an iPad.
+- iPad: gray explanations in Settings and the other popovers are lighter in the dark appearance with the Standard theme. They measured 3.2:1 against their background; they are now 5.3:1, and text needs 4.5:1.
+- Night Mode: the exposure meter's word, marks and numbers, and the lens name with "No RAW" on a device with one lens, are drawn in the full night red. They were a darker red with a contrast of 2.85:1; text needs 4.5:1.
 - The Last Photo viewer shows a photo saved only as RAW at the viewer's full size. The system returned the small preview in the RAW file, so the photo looked soft. Seen in the Simulator; not checked on an iPhone yet.
 - RAW: with Lens Correction Instructions on, the saved file now holds the camera's lens correction instructions (`OpcodeList3`), byte for byte, which editors can use to correct the lens's vignetting (darker corners). Before, the system left them out of the saved file although the switch was on. A list is saved only when it holds nothing but known corrections (`FixVignetteRadial`, `GainMap`) in a form the system can open. Not checked on an iPhone yet. For developers, `DNGLensCorrectionWriting` is new, `RAWDeveloper` conforms to it, and `CapturedPhoto` and `MetadataFileReader.Result` have `lensCorrections`, an optional parameter of their initializers (#58).
 - HEIF and JPEG: with Time Zone on, a copy developed from the RAW now carries the time zone, as the RAW does. Before, it was missing, because the system doesn't report these tags when it reads a DNG (#58).
