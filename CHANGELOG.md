@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-## [1.2.0] - 2026-12-25
+## [1.2.0] - 2026-12-26
 
 ### Added
 - Picture Styles, in Settings: import your own `.cube` color looks, up to 25, and choose one for the HEIF and JPEG copies in Settings, in the photo format sheet, by swiping left or right on the camera, or with Siri and Shortcuts. The app comes with none and uses none until you choose one; the RAW data is never changed. Tone Curve with Styles and Also Save Unmodified are off by default, a backup is one ZIP, presets save the style in use, and Content Credentials name it only if you turn on Picture Style Name. The Lock Screen camera applies no style (#362).

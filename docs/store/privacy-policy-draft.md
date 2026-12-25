@@ -1,6 +1,6 @@
 # Photivra Nope Camera privacy policy
 
-Effective date: 2026-11-23. Last updated: 2026-12-25. App version: 1.2.0.
+Effective date: 2026-11-23. Last updated: 2026-12-26. App version: 1.2.0.
 
 This policy covers the Photivra Nope Camera app for iPhone and iPad, and its Apple Watch app, published by
 Shackelford Creative, LLC. It doesn't cover photivra.com or other Photivra products, which have their own policies.
