@@ -804,7 +804,7 @@ one of them still shows only as a stalled run, ended by the job's own time limit
 
 ### The iOS 26.5 run of the 1.2.0 testing fixes (2026-12-17)
 
-The release's iOS 26 check (docs/RELEASING.md, step 3), run on pull request #330 at `2d08a396`
+The release's iOS 26 check (docs/RELEASING.md, step 4), run on pull request #330 at `2d08a396`
 (the unit tests, built from that commit) with `scripts/run-all-tests.sh --only unit-tests-ios26`,
 `--only ui-tests-ios26` and `--only ui-tests-watch-watchos26`: an iPhone 17 Pro Simulator on iOS
 26.5 and an Apple Watch Series 11 (46mm) Simulator on watchOS 26.5, built with Xcode 27.3 (27C47),
