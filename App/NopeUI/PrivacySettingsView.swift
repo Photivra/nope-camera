@@ -252,9 +252,9 @@ struct PrivacySettingsView: View {
                 SettingLabel(
                     title: Text(SettingsText.pictureStyleName),
                     explanation: Text(
-                        "Names the LUT in use in the Content Credentials when Sign Each File is on, and in the RAW file when LUT in RAW Files is on. Off, they say only that a LUT was applied. A unique name can link your photos to each other and to your device.",
+                        "Names the LUT in use in the Content Credentials when Sign Each File is on, and in the RAW file when LUT in RAW Files is on. Off, they say only that a LUT was applied. A unique name can link your photos and videos to each other and to your device.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Explains the LUT Name switch. Content Credentials is the name of the signature standard; Sign Each File is a switch in Settings. Must not claim more than the English. LUT in RAW Files is a switch in Settings. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23."))
+                        comment: "Explains the LUT Name switch. Content Credentials is the name of the signature standard; Sign Each File is a switch in Settings. Must not claim more than the English. LUT in RAW Files is a switch in Settings. Draft wording for the Honesty review: LUT for picture style, and \"and videos\", are new since the maintainer approved it on 2026-12-23."))
             }
             .settingsRow(.detailsPictureStyleName, learnMore: nil)
         }

@@ -73,8 +73,8 @@ connection.
   pick them in the app or open them in it from another app, checked, and kept in the app's own
   storage with their names and switches. The app doesn't sync or send them; like other app data,
   they are included in your device backups. A backup you export is saved where you choose.
-- **Temporary files.** Sharing a photo from the app, and exporting a backup of your LUTs,
-  use a temporary file. The app deletes it when that ends, or the next time the app opens.
+- **Temporary files.** Saving some photos, sharing a photo from the app, and exporting a backup of
+  your LUTs use a temporary file. The app deletes it when that ends, or the next time the app opens.
 - **Your viewfinder tables.** The .cube files you import in Viewfinder Look are read only when you
   pick them, checked, and kept in the app's own storage with their names. They change only what the
   camera shows; they are never written into a video. The app doesn't sync or send them; like other

@@ -918,8 +918,8 @@
       "comment" : "Voice Control name of the Manifest SHA-256 row of one file in the photo details. The placeholder is the file's format, such as RAW (DNG). SHA-256 is a standard name; keep it unchanged.",
       "extractionState" : "manual"
     },
-    "Names the LUT in use in the Content Credentials when Sign Each File is on, and in the RAW file when LUT in RAW Files is on. Off, they say only that a LUT was applied. A unique name can link your photos to each other and to your device." : {
-      "comment" : "Explains the LUT Name switch. Content Credentials is the name of the signature standard; Sign Each File is a switch in Settings. Must not claim more than the English. LUT in RAW Files is a switch in Settings. Draft wording: the maintainer approved it with \"picture style\" in place of \"LUT\" on 2026-12-23.",
+    "Names the LUT in use in the Content Credentials when Sign Each File is on, and in the RAW file when LUT in RAW Files is on. Off, they say only that a LUT was applied. A unique name can link your photos and videos to each other and to your device." : {
+      "comment" : "Explains the LUT Name switch. Content Credentials is the name of the signature standard; Sign Each File is a switch in Settings. Must not claim more than the English. LUT in RAW Files is a switch in Settings. Draft wording for the Honesty review: LUT for picture style, and \"and videos\", are new since the maintainer approved it on 2026-12-23.",
       "extractionState" : "manual"
     },
     "Names videos recorded to a drive by scene and take. The scene is only in the file's name, never inside the file." : {
@@ -2132,8 +2132,8 @@
       "comment" : "Confirmation before sharing a RAW pair as saved when its files hold where the photo was taken (issue #132, string 238). Share and Cancel follow.",
       "extractionState" : "manual"
     },
-    "Video in the format HEVC · Processed gets the LUT after the recording ends, which processes the video again. If the app can't add the LUT, the video is saved without it. Log and ProRes RAW video never get a LUT. To see Log video through one, import it in Settings › Video › Viewfinder Look: it changes only what the camera shows." : {
-      "comment" : "On the LUTs page in Settings, on a device that records Log video. HEVC · Processed is the name of a video format; use its translation. ProRes RAW is a format name. Viewfinder Look is a page in Settings › Video, with its own list of LUTs; use its translation. Log is the name of a kind of video signal. Draft wording for the Honesty review. Must not claim more than the English.",
+    "Video in the format HEVC · Processed gets the LUT after the recording ends, which processes the video again. If the app can't add the LUT, the video is saved without it. Log and ProRes RAW video never get a LUT. To preview Log video, choose a Log format in Settings › Video, then Viewfinder Look: Normal Contrast or a LUT you import there. It changes only what the camera shows." : {
+      "comment" : "On the LUTs page in Settings, on a device that records Log video. HEVC · Processed is the name of a video format; use its translation. ProRes RAW is a format name. Viewfinder Look is a page in Settings › Video, with its own list of LUTs, and Normal Contrast is a choice on it; use their translations. Log is the name of a kind of video signal. Draft wording for the Honesty review. Must not claim more than the English.",
       "extractionState" : "manual"
     },
     "Video in the format HEVC · Processed gets the LUT after the recording ends, which processes the video again. If the app can't add the LUT, the video is saved without it." : {
