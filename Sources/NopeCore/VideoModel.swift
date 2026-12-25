@@ -122,6 +122,10 @@ public final class VideoModel {
     /// What the last recording started may hold, or `nil` before the first.
     public internal(set) var details: MovieMetadataPlan?
 
+    /// How picture styles are applied to recordings, the same as the photo saver's, or `nil` in an app
+    /// without styles: no recording then takes one. The app sets it once, before the camera starts.
+    @ObservationIgnored public var pictureStyleOptions: PictureStyleRenderingOptions?
+
     /// Checks and saves each recording, or `nil` when this model can't save (previews). The app
     /// sets it once.
     @ObservationIgnored public var saver: (any RecordingSaving)?
@@ -156,8 +160,9 @@ public final class VideoModel {
     /// Where the recording in progress is to be kept.
     @ObservationIgnored var destination = RecordingDestination.photos
 
-    /// The drive's file being recorded to, until the saver takes it over.
-    @ObservationIgnored var driveFile: URL?
+    /// The drive's files being recorded to, until the saver takes them over: one, or two while the
+    /// unmodified recording is made beside the one with the picture style.
+    @ObservationIgnored var driveFiles: [URL] = []
 
     /// The seconds there was room for when the recording started, or `nil` when unknown.
     var secondsLeftAtStart: Double?
@@ -238,7 +243,7 @@ public final class VideoModel {
     ///
     /// - Parameter error: Why.
     func didFailToStart(_ error: RecordingError) {
-        discardDriveFile()
+        discardDriveFiles()
         guard state == .starting else { return }
         requestedEnd = nil
         state = .failed(driveError(error, hasStarted: false), nil)
@@ -269,7 +274,7 @@ public final class VideoModel {
     func didFinish(_ movie: RecordedMovie) {
         guard state.isActive, let plan, let details else {
             // A file nobody waits for is not kept (AGENTS.md, "Photos never linger").
-            try? FileManager.default.removeItem(at: movie.url)
+            for file in movie.files { try? FileManager.default.removeItem(at: file) }
             return
         }
         // The app's own reason comes first: a camera stopped for heat or a call also reports an end.
@@ -279,7 +284,9 @@ public final class VideoModel {
         state = .saving
         saveStep = .saving
         let settings = saveSettings, destination = destination
-        driveFile = nil
+        // One of two files that failed: the saver isn't told of it.
+        driveFiles.removeAll { movie.files.contains($0) }
+        discardDriveFiles()
         // Only the newest step matters; an interface that is behind skips the others.
         let (steps, progress) = AsyncStream.makeStream(of: RecordingSaveStep.self, bufferingPolicy: .bufferingNewest(1))
         let following = Task { for await step in steps { saveStep = step } }
@@ -287,7 +294,7 @@ public final class VideoModel {
             let result: RecordingState
             do throws(RecordingError) {
                 guard let saver else {
-                    try? FileManager.default.removeItem(at: movie.url)
+                    for file in movie.files { try? FileManager.default.removeItem(at: file) }
                     throw .savingUnavailable
                 }
                 let saved = try await saver.save(
@@ -319,6 +326,6 @@ public final class VideoModel {
         requestedEnd = nil
         sound.clearClipping()
         state = .failed(driveError(error, hasStarted: true), end)
-        discardDriveFile()
+        discardDriveFiles()
     }
 }

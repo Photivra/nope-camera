@@ -1,7 +1,7 @@
 import Foundation
 
 /// How to make a recording's file again: the same samples in a new file that holds only what the
-/// plan allows, or with a look, the picture made again through it.
+/// plan allows.
 ///
 /// Stability: stable since 1.3.
 public struct MovieRewrite: Equatable, Sendable {
@@ -15,9 +15,6 @@ public struct MovieRewrite: Equatable, Sendable {
     /// The picture's frames to keep, played one after the other at the selection's rate, or `nil`
     /// to keep all of them at their own times.
     public let selection: MovieFrameSelection?
-    /// The look to apply to every frame, or `nil` to keep the picture's samples as they are. With a
-    /// look the picture is decoded and encoded again; the sound never is.
-    public let look: CopyLook?
 
     /// Creates instructions.
     ///
@@ -26,16 +23,14 @@ public struct MovieRewrite: Equatable, Sendable {
     ///   - items: See ``items``.
     ///   - timecode: See ``timecode``.
     ///   - selection: See ``selection``.
-    ///   - look: See ``look``.
     public init(
         keptKeys: Set<String>, items: [MovieMetadataItem], timecode: MovieTimecode?,
-        selection: MovieFrameSelection? = nil, look: CopyLook? = nil
+        selection: MovieFrameSelection? = nil
     ) {
         self.keptKeys = keptKeys
         self.items = items
         self.timecode = timecode
         self.selection = selection
-        self.look = look
     }
 
     /// Creates the instructions of a plan.
@@ -43,16 +38,13 @@ public struct MovieRewrite: Equatable, Sendable {
     /// - Parameters:
     ///   - plan: The recording's metadata plan.
     ///   - selection: The frames to keep, or `nil` for all.
-    ///   - look: The look to apply, or `nil` for none.
-    init(_ plan: MovieMetadataPlan, selection: MovieFrameSelection? = nil, look: CopyLook? = nil) {
-        self.init(
-            keptKeys: plan.keptKeys, items: plan.items, timecode: plan.timecode, selection: selection, look: look)
+    init(_ plan: MovieMetadataPlan, selection: MovieFrameSelection? = nil) {
+        self.init(keptKeys: plan.keptKeys, items: plan.items, timecode: plan.timecode, selection: selection)
     }
 }
 
 /// Copies a recording into a new file through the system's own movie writer (AGENTS.md: "remove
-/// metadata through system APIs, never by editing bytes"), without encoding it again unless it gets
-/// a look (``MovieRewrite/look``).
+/// metadata through system APIs, never by editing bytes"), without encoding anything again.
 ///
 /// Stability: stable since 1.3.
 public protocol MovieRewriting: Sendable {
@@ -62,13 +54,9 @@ public protocol MovieRewriting: Sendable {
     ///   - source: The recording, which is left as it is.
     ///   - target: Where the new file goes. No file is there yet; the caller deletes or moves it.
     ///   - rewrite: What the new file holds.
-    ///   - progress: Called with the part done, from 0 to 1, rising, at most once per percent. Only a
-    ///     copy with a look calls it.
     /// - Throws: ``RecordingError/storageFull`` or ``RecordingError/saveFailed``; no new file is
     ///   left then.
-    func rewrite(
-        _ source: URL, to target: URL, as rewrite: MovieRewrite, progress: @escaping @Sendable (Double) -> Void
-    ) async throws(RecordingError)
+    func rewrite(_ source: URL, to target: URL, as rewrite: MovieRewrite) async throws(RecordingError)
 }
 
 /// Makes a finished recording hold exactly what its plan allows, or refuses it (AGENTS.md, "Fail
@@ -135,7 +123,7 @@ struct MoviePreparer: Sendable {
         let original = Self.passing(url, plan.allowlist())
         if let original, selection == nil { return original }
         if let rewriter, let copy = try? await files.newFile(beside: url) {
-            if (try? await rewriter.rewrite(url, to: copy, as: MovieRewrite(plan, selection: selection)) { _ in }) != nil,
+            if (try? await rewriter.rewrite(url, to: copy, as: MovieRewrite(plan, selection: selection))) != nil,
                 let passed = Self.passing(copy, plan.allowlist())
             {
                 files.discard(url)
@@ -148,36 +136,6 @@ struct MoviePreparer: Sendable {
         else { throw .metadataNotAllowed }
         passed.isUnevenlySpaced = selection != nil
         return passed
-    }
-
-    /// Makes a copy with a look, holding only what the plan allows, and checks it. The recording is
-    /// left as it is, whatever happens.
-    ///
-    /// - Parameters:
-    ///   - url: The recording.
-    ///   - look: The look.
-    ///   - plan: The recording's metadata plan.
-    ///   - selection: The frames to keep, or `nil` for all.
-    ///   - files: Where the copy goes.
-    ///   - progress: Called with the part done, from 0 to 1.
-    /// - Returns: The copy, with every frame and the timecode it should have.
-    /// - Throws: ``RecordingError/storageFull`` for lack of room, or ``RecordingError/saveFailed``.
-    ///   No copy is left then.
-    func styled(
-        _ url: URL, look: CopyLook, plan: MovieMetadataPlan, selection: MovieFrameSelection?, files: RecordingFiles,
-        progress: @escaping @Sendable (Double) -> Void
-    ) async throws(RecordingError) -> Prepared {
-        guard let rewriter else { throw .saveFailed }
-        let copy = try await files.newFile(beside: url)
-        do throws(RecordingError) {
-            try await rewriter.rewrite(
-                url, to: copy, as: MovieRewrite(plan, selection: selection, look: look), progress: progress)
-            guard let passed = Self.passing(copy, plan.allowlist()) else { throw .saveFailed }
-            return passed
-        } catch {
-            files.discard(copy)
-            throw error
-        }
     }
 
     /// Reads a file back. When the times in its headers are all that isn't allowed, they are set to

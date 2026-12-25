@@ -772,7 +772,7 @@ public final class CameraModel {
             }
         case .recordingFailed(let error):
             // The camera may notice a drive pulled out before the list of drives does.
-            if video.driveFile != nil { await video.readDrives() }
+            if !video.driveFiles.isEmpty { await video.readDrives() }
             video.didFail(error)
         case .failed:
             await video.requestStop(.cameraStopped)

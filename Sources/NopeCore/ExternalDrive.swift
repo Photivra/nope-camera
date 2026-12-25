@@ -229,27 +229,29 @@ extension VideoModel {
         return !drives.connected.contains { $0.id == drive.id }
     }
 
-    /// Chooses the file of the recording that starts, and notes where it goes.
+    /// Chooses the files of the recording that starts, and notes where they go.
     ///
-    /// - Returns: The file on the drive, or `nil` for one of the camera's own.
+    /// - Parameter count: How many it makes: two while the unmodified recording is made beside the one
+    ///   with the picture style.
+    /// - Returns: The files on the drive, or none for files of the camera's own.
     /// - Throws: ``RecordingError/driveNotConnected``, ``RecordingError/driveAccessDenied`` or
     ///   ``RecordingError/startFailed``.
-    func newRecordingFile() async throws(RecordingError) -> URL? {
+    func newRecordingFiles(_ count: Int) async throws(RecordingError) -> [URL] {
         recordingPlace = .device
         destination = .photos
-        driveFile = nil
-        guard drives.isSupported, settings.driveID != nil, let storage else { return nil }
+        driveFiles = []
+        guard drives.isSupported, settings.driveID != nil, let storage else { return [] }
         // The names and the drive are the person's at the start, whatever changes meanwhile.
         let settings = settings
         await readDrives()
         guard let drive = drives.place(for: settings).drive else {
             throw drives.access == .denied ? .driveAccessDenied : .driveNotConnected
         }
-        let file = try await storage.newFile(on: drive.id)
+        // Kept one by one, so a first file is discarded when there is no second.
+        for _ in 0..<count { driveFiles.append(try await storage.newFile(on: drive.id)) }
         recordingPlace = .drive(drive)
         destination = .drive(drive, clipName: settings.namesClips ? settings.nextClipName : nil)
-        driveFile = file
-        return file
+        return driveFiles
     }
 
     /// What an error means for a recording on a drive: a drive that is gone or full is said as
@@ -265,14 +267,18 @@ extension VideoModel {
         return error == .storageFull ? .driveFull : error
     }
 
-    /// Deletes the drive's file of a recording that left nothing to keep. A drive that is gone keeps
+    /// Deletes the drive's files of a recording that left nothing to keep. A drive that is gone keeps
     /// what it has, also when it is connected again at once: it may be all there is.
-    func discardDriveFile() {
-        guard let file = driveFile, let storage else { return }
-        driveFile = nil
-        guard !hasLostDrive else { return storage.leave(file) }
+    func discardDriveFiles() {
+        guard !driveFiles.isEmpty, let storage else { return }
+        let files = driveFiles
+        driveFiles = []
+        guard !hasLostDrive else {
+            for file in files { storage.leave(file) }
+            return
+        }
         // Off the main actor: deleting a large file on a slow drive takes time.
-        Task.detached { storage.discard(file) }
+        Task.detached { for file in files { storage.discard(file) } }
     }
 }
 

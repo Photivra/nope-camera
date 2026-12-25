@@ -2,8 +2,8 @@ import AVFoundation
 @_spi(NopeInternals) import NopeCore
 
 /// Writes a time-lapse: takes the camera's frames that are due (`TimeLapseSchedule`) and writes
-/// each one as it is into a movie that plays them one after the other (decision V17). Apart from the
-/// camera, so tests write one from frames they make.
+/// each one, as it is or drawn through a look, into a movie that plays them one after the other
+/// (decision V17).
 ///
 /// The file is complete only after ``finish(end:_:)``: nothing of a time-lapse survives if the app
 /// is closed while it records. No movie fragments are asked for, because the read-back refuses a
@@ -12,17 +12,7 @@ import AVFoundation
 ///
 /// `@unchecked Sendable`: everything is used from the caller's one queue, apart from the end of
 /// `AVAssetWriter.finishWriting`, after which the caller uses nothing.
-final class TimeLapseWriter: @unchecked Sendable {
-    /// What became of a frame.
-    enum Step: Equatable {
-        /// It wasn't due, or the encoder wasn't ready: a later one takes its place.
-        case skipped
-        /// It is in the file.
-        case written
-        /// The file can take no more: call ``finish(end:_:)`` with this end.
-        case full(RecordingEnd?)
-    }
-
+final class TimeLapseWriter: FrameWriting, @unchecked Sendable {
     /// The free space below which a time-lapse ends, in bytes, so there is room left to finish the
     /// file and for the device to work. A 4K ProRes 422 HQ frame is under 4 MB (Apple ProRes White
     /// Paper, "Target Data Rates").
@@ -38,6 +28,8 @@ final class TimeLapseWriter: @unchecked Sendable {
     private let playbackRate: Int
     /// Reads the free space, in bytes; `nil` when unknown.
     private let freeBytes: () -> Int64?
+    /// Draws the frames through a look, or `nil` to write them as they are.
+    private let drawer: MovieFrameDrawer?
     /// Decides which frames are due.
     private var schedule: TimeLapseSchedule
     /// The camera's time of the first frame written.
@@ -52,11 +44,12 @@ final class TimeLapseWriter: @unchecked Sendable {
     ///   - settings: The encoder's settings (``videoSettings(_:codec:timeLapse:bitsPerSecond:)``).
     ///   - rotation: How far the picture is turned to be upright, in degrees clockwise.
     ///   - metadata: The items to write into the file.
+    ///   - render: Draws a frame through a look, or `nil`, the default, for none.
     ///   - freeBytes: Reads the free space, in bytes; asked for each frame that is due.
     /// - Returns: `nil` when AVFoundation refuses any of it.
     init?(
         _ url: URL, timeLapse: TimeLapse, cameraFrameRate: Int, settings: [String: Any], rotation: Double,
-        metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?
+        metadata: [MovieMetadataItem], render: MovieFrameRenderer? = nil, freeBytes: @escaping () -> Int64?
     ) {
         guard let writer = try? AVAssetWriter(outputURL: url, fileType: .mov),
             // Asked first, because an input for settings AVFoundation refuses is an exception.
@@ -76,6 +69,7 @@ final class TimeLapseWriter: @unchecked Sendable {
         self.writer = writer
         self.input = input
         self.freeBytes = freeBytes
+        drawer = render.map(MovieFrameDrawer.init(render:))
         playbackRate = timeLapse.playbackRate
         schedule = TimeLapseSchedule(timeLapse, cameraFrameRate: cameraFrameRate)
     }
@@ -112,23 +106,32 @@ final class TimeLapseWriter: @unchecked Sendable {
     ///
     /// - Parameter frame: The frame.
     /// - Returns: What became of it.
-    func append(_ frame: CMSampleBuffer) -> Step {
+    func append(_ frame: CMSampleBuffer) -> FrameStep {
         guard writer.status == .writing, let step = try? take(frame) else { return .full(nil) }
         return step
     }
+
+    /// Does nothing: a time-lapse has no sound.
+    ///
+    /// - Parameter sound: Unused.
+    func append(sound: CMSampleBuffer) {}
 
     /// Writes a frame of the camera if one is due and the encoder is ready.
     ///
     /// - Parameter frame: The frame.
     /// - Returns: What became of it.
-    /// - Throws: An error when the frame is due and can't be written.
-    private func take(_ frame: CMSampleBuffer) throws -> Step {
+    /// - Throws: An error when the frame is due and can't be drawn or written.
+    private func take(_ frame: CMSampleBuffer) throws -> FrameStep {
         let time = frame.presentationTimeStamp
         let seconds = (time - (start ?? time)).seconds
         guard seconds.isFinite, schedule.isDue(at: seconds) else { return .skipped }
         if let free = freeBytes(), free < Self.reservedBytes { return .full(.storageFull) }
         guard input.isReadyForMoreMediaData else { return .skipped }
-        try SystemMovieRewriter.require(input.append(frame.timed(asFrame: schedule.count, rate: playbackRate)))
+        // One pool per frame: a drawn 4K frame is about 25 MB.
+        try autoreleasepool {
+            let picture = try drawer?.drawn(frame) ?? frame
+            try SystemMovieRewriter.require(input.append(picture.timed(asFrame: schedule.count, rate: playbackRate)))
+        }
         start = start ?? time
         schedule.take(at: seconds)
         return .written

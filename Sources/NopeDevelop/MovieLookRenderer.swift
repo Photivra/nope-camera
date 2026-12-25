@@ -8,7 +8,7 @@ import NopeCore
 /// Stability: stable since 1.3.
 ///
 /// ```swift
-/// let rewriter = SystemMovieRewriter(brand: .app) { look in
+/// let backend = AVFoundationCaptureBackend(brand: .app, capture: configuration.capture) { look in
 ///     let renderer = MovieLookRenderer(look: look)
 ///     return { try renderer.render($0, into: $1) }
 /// }
@@ -39,7 +39,8 @@ public final class MovieLookRenderer: @unchecked Sendable {
     ///
     /// - Parameters:
     ///   - frame: The frame. Its color is read from its attachments.
-    ///   - target: Where to draw, of the same size and with the same color attachments.
+    ///   - target: Where to draw, of the same size and with the same color attachments. It may have more
+    ///     bits a channel.
     /// - Throws: An error when the frame couldn't be drawn; `target` is then not to be used.
     public func render(_ frame: CVPixelBuffer, into target: CVPixelBuffer) throws {
         let image = CIImage(cvPixelBuffer: frame)

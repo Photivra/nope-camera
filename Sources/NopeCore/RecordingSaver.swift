@@ -62,8 +62,9 @@ struct RecordingFiles: Sendable {
     }
 }
 
-/// Makes each recording hold only what the person's details allow, applies their picture style, signs
-/// it when signing is on, and adds it to Photos, or keeps it on the external drive it was recorded to.
+/// Makes each recording hold only what the person's details allow, signs it when signing is on, and
+/// adds it to Photos, or keeps it on the external drive it was recorded to. A picture style is in the
+/// recording already: the camera applied it while it recorded (``RecordingLook``).
 ///
 /// Stability: stable since 1.3.
 ///
@@ -101,9 +102,6 @@ public struct RecordingSaver: RecordingSaving {
     /// Makes the pictures Last Photo shows, or `nil` in an app that shows none.
     private let pictures: MoviePictures?
 
-    /// How picture styles are applied, or `nil` in an app without styles.
-    private let pictureStyleOptions: PictureStyleRenderingOptions?
-
     /// Creates a saver.
     ///
     /// - Parameters:
@@ -114,34 +112,30 @@ public struct RecordingSaver: RecordingSaving {
     ///     and says so.
     ///   - storage: The external drives, the same as ``VideoModel/storage``, or `nil`.
     ///   - pictures: Makes the first frame's pictures, or `nil`, the default, for none.
-    ///   - pictureStyleOptions: How picture styles are applied, the same as the photo saver's, or
-    ///     `nil`, the default, in an app without styles. The rewriter applies them.
     public init(
         library: any MovieLibrary, rewriter: (any MovieRewriting)?, signer: (any RecordingSigning)?,
-        storage: (any ExternalStorage)? = nil, pictures: MoviePictures? = nil,
-        pictureStyleOptions: PictureStyleRenderingOptions? = nil
+        storage: (any ExternalStorage)? = nil, pictures: MoviePictures? = nil
     ) {
         self.library = library
         self.storage = storage
         self.pictures = pictures
-        self.pictureStyleOptions = pictureStyleOptions
         self.signer = signer
         preparer = MoviePreparer(rewriter: rewriter)
     }
 
-    /// Prepares a recording, applies its picture style, signs it if signing was on, adds it to Photos
-    /// or names it on its drive, and deletes what is left of its files.
+    /// Prepares a recording, signs it if signing was on, adds it to Photos or names it on its drive,
+    /// and deletes what is left of its files.
     ///
-    /// The style is applied to a copy, once the recording has ended (docs/plans/1.3.0.md, VS8). A
-    /// recording is never lost for its style: when the copy can't be made, for example because the app
-    /// left the foreground or there is no room, the recording is saved unmodified and says so.
+    /// A recording with an unmodified one beside it is saved first, then the unmodified one, each in
+    /// the same way. When the one with the picture style can't be saved, the unmodified one is saved in
+    /// its place and says so: what was recorded is never lost for its style.
     ///
     /// - Parameters:
     ///   - movie: The recording.
     ///   - plan: What was recorded.
     ///   - end: Why it ended.
     ///   - settings: The person's signing and naming choices when the recording started, with its
-    ///     picture style and whether the unmodified recording is saved too.
+    ///     picture style.
     ///   - details: What the file may hold: its codec is the only one it may use.
     ///   - destination: Where to keep it.
     ///   - progress: Called when the step changes.
@@ -159,55 +153,86 @@ public struct RecordingSaver: RecordingSaving {
             files = RecordingFiles(drive: nil)
         case .drive(let drive, _):
             guard let storage else {
-                try? FileManager.default.removeItem(at: movie.url)
+                for file in movie.files { try? FileManager.default.removeItem(at: file) }
                 throw .savingUnavailable
             }
             files = RecordingFiles(drive: (drive.id, storage))
         }
         let job = Job(
-            movie: movie, plan: plan, end: end, settings: settings, details: details, destination: destination,
+            duration: movie.duration, plan: plan, end: end, settings: settings, details: details, destination: destination,
             files: files, progress: progress)
-        // The one file a drive keeps; discarding never touches it.
-        var kept: URL?
-        defer { if kept != movie.url { files.discard(movie.url) } }
-        let (copy, style) = await styledCopy(of: job)
-        let keepsBoth = copy != nil && settings.alsoSaveUnmodified
-        let first: Stored
-        if let copy {
-            // Without Also Save Unmodified the recording goes now: the signed copy may need the room.
-            if !keepsBoth { files.discard(movie.url) }
-            first = try await store(copy, style: style, of: job)
-        } else {
-            first = try await store(prepared(job), style: .off, of: job)
-            kept = first.file
-        }
+        // The files a drive keeps; discarding never touches them.
+        var kept: Set<URL> = []
+        defer { for file in movie.files where !kept.contains(file) { files.discard(file) } }
+        var style = Self.style(of: movie, settings: settings, format: plan.format)
         var unmodified = UnmodifiedRecording.off
-        if keepsBoth {
+        let first: Stored
+        do throws(RecordingError) {
+            first = try await store(movie.url, selection: movie.selection, style: style, of: job)
+        } catch {
+            // The unmodified recording is then all there is: it is the recording.
+            guard case .recorded(let second, let selection) = movie.unmodified else { throw error }
+            style = .failed
+            first = try await store(second, selection: selection, style: style, of: job)
+            if let file = first.file { kept.insert(file) }
+            return saved(first, style: style, unmodified: unmodified, of: job)
+        }
+        if let file = first.file { kept.insert(file) }
+        switch movie.unmodified {
+        case .none: break
+        case .failed: unmodified = .failed
+        case .recorded(let second, let selection):
             do throws(RecordingError) {
-                let second = try await store(prepared(job), style: .off, of: job)
-                kept = second.file
-                unmodified = .saved(second.signature)
+                let other = try await store(second, selection: selection, style: .off, of: job)
+                if let file = other.file { kept.insert(file) }
+                unmodified = .saved(other.signature)
             } catch {
-                // The styled one is saved, so the recording is; the interface says what isn't.
+                // The one with the style is saved, so the recording is; the interface says what isn't.
                 unmodified = .failed
             }
         }
-        let selection = first.prepared.isUnevenlySpaced ? nil : movie.selection
-        return SavedRecording(
-            duration: selection?.duration ?? movie.duration, byteCount: Int64(first.byteCount), plan: plan, end: end,
+        return saved(first, style: style, unmodified: unmodified, of: job)
+    }
+
+    /// Whether a recording has the picture style it was to have.
+    ///
+    /// - Parameters:
+    ///   - movie: The recording.
+    ///   - settings: The person's choices when it started, with the style.
+    ///   - format: What was recorded.
+    /// - Returns: What became of the style.
+    private static func style(of movie: RecordedMovie, settings: SaveSettings, format: VideoFormat) -> RecordingStyle {
+        // Log and RAW video never take a style (decision V9), whatever the settings hold.
+        guard let style = settings.pictureStyle, format.takesPictureStyles else { return .off }
+        return movie.hasLook ? .applied(name: style.name) : .failed
+    }
+
+    /// Describes a saved recording.
+    ///
+    /// - Parameters:
+    ///   - first: Its file, or the first of two.
+    ///   - style: What became of its picture style.
+    ///   - unmodified: What became of the second file.
+    ///   - job: The save.
+    /// - Returns: What was saved.
+    private func saved(
+        _ first: Stored, style: RecordingStyle, unmodified: UnmodifiedRecording, of job: Job
+    ) -> SavedRecording {
+        SavedRecording(
+            duration: first.duration, byteCount: Int64(first.byteCount), plan: job.plan, end: job.end,
             signature: first.signature, isMissingTimecode: !first.prepared.hasPlannedTimecode,
             isUnevenlySpaced: first.prepared.isUnevenlySpaced, style: style, unmodified: unmodified, place: first.place,
             contents: RecordingContents(
                 preview: first.frame?.preview, thumbnail: first.frame?.thumbnail,
                 details: VideoDetails(
                     first.signature == .signed ? first.prepared.inventory.signed : first.prepared.inventory,
-                    plan: details, hasTimecode: first.prepared.hasPlannedTimecode)))
+                    plan: job.details, hasTimecode: first.prepared.hasPlannedTimecode)))
     }
 
     /// One save: what was recorded, what the person chose and where it goes.
     private struct Job {
-        /// The recording.
-        let movie: RecordedMovie
+        /// How long the recording is, in seconds.
+        let duration: Double
         /// What was recorded.
         let plan: VideoPlan
         /// Why it ended.
@@ -228,6 +253,8 @@ public struct RecordingSaver: RecordingSaving {
     private struct Stored {
         /// The file it was before it was signed.
         let prepared: MoviePreparer.Prepared
+        /// How long it plays, in seconds.
+        let duration: Double
         /// Where it was written: gone when it was moved into Photos, kept on a drive.
         let file: URL?
         /// Its size, in bytes.
@@ -240,56 +267,23 @@ public struct RecordingSaver: RecordingSaving {
         let frame: (preview: PhotoPreview?, thumbnail: PhotoThumbnail?)?
     }
 
-    /// The recording itself, holding only what its plan allows.
-    ///
-    /// - Parameter job: The save.
-    /// - Returns: The file to save.
-    /// - Throws: ``RecordingError/metadataNotAllowed``.
-    private func prepared(_ job: Job) async throws(RecordingError) -> MoviePreparer.Prepared {
-        try await preparer.prepare(
-            job.movie.url, plan: job.details, selection: job.movie.selection, files: job.files)
-    }
-
-    /// Makes the copy with the picture style, when there is one.
-    ///
-    /// - Parameter job: The save.
-    /// - Returns: The copy, or `nil` for none, and what became of the style.
-    private func styledCopy(of job: Job) async -> (copy: MoviePreparer.Prepared?, style: RecordingStyle) {
-        // Log and RAW video never take a style (decision V9), whatever the settings hold.
-        guard let style = job.settings.pictureStyle, let pictureStyleOptions, job.plan.format.takesPictureStyles
-        else { return (nil, .off) }
-        let look = CopyRendering.styled(with: style, toneCurve: false, options: pictureStyleOptions).look
-        // A style whose table can't be read changes nothing, so the recording can't be said to have it.
-        guard look.changesCopies else { return (nil, .failed) }
-        job.progress(.styling(0))
-        defer { job.progress(.saving) }
-        do throws(RecordingError) {
-            let copy = try await preparer.styled(
-                job.movie.url, look: look, plan: job.details, selection: job.movie.selection, files: job.files
-            ) { job.progress(.styling($0)) }
-            return (copy, .applied(name: style.name))
-        } catch {
-            if error == .storageFull { return (nil, .noRoom) }
-            // A drive may only fail the write; it says how much is free.
-            return (nil, await job.files.mayHaveRoom(for: Int(clamping: job.movie.byteCount)) ? .failed : .noRoom)
-        }
-    }
-
-    /// Signs one checked file if signing was on, and adds it to Photos or names it on its drive. Its
-    /// file is gone afterwards, except on a drive.
+    /// Makes one recorded file hold only what its plan allows, signs it if signing was on, and adds it
+    /// to Photos or names it on its drive. The checked file is gone afterwards, except on a drive.
     ///
     /// - Parameters:
-    ///   - prepared: The checked file.
+    ///   - recorded: The recorded file, which the caller deletes if it is still there.
+    ///   - selection: The frames to keep, or `nil` for all.
     ///   - style: What became of the picture style in this file.
     ///   - job: The save.
     /// - Returns: The saved file.
-    /// - Throws: The library's error.
+    /// - Throws: ``RecordingError/metadataNotAllowed``, or the library's error.
     private func store(
-        _ prepared: MoviePreparer.Prepared, style: RecordingStyle, of job: Job
+        _ recorded: URL, selection: MovieFrameSelection?, style: RecordingStyle, of job: Job
     ) async throws(RecordingError) -> Stored {
+        let files = job.files
+        let prepared = try await preparer.prepare(recorded, plan: job.details, selection: selection, files: files)
         // Before the file is signed and moved. A frame that can't be read is only missing.
         let frame = await pictures?.pictures(of: prepared.url)
-        let files = job.files
         var kept: URL?
         var file = prepared.url, byteCount = prepared.byteCount, signature = RecordingSignature.off
         defer { if kept != file { files.discard(file) } }
@@ -321,7 +315,8 @@ public struct RecordingSaver: RecordingSaving {
             place = .photos
         }
         return Stored(
-            prepared: prepared, file: kept, byteCount: byteCount, signature: signature, place: place, frame: frame)
+            prepared: prepared, duration: prepared.isUnevenlySpaced ? job.duration : selection?.duration ?? job.duration,
+            file: kept, byteCount: byteCount, signature: signature, place: place, frame: frame)
     }
 
     /// Chooses where the signed copy goes.

@@ -1,0 +1,189 @@
+import AVFoundation
+@_spi(NopeInternals) import NopeCore
+
+// Hardware adapter: every call here needs a camera, so this file is listed in
+// scripts/coverage-exclusions.txt and verified on a device (docs/TESTING.md, "On-device checks").
+// Decisions are made in tested files: TimeLapseSchedule (which frames of a time-lapse),
+// TimeLapseWriter and LookMovieWriter (the files and how they end), MovieFrameDrawer (the look).
+
+/// The camera side of the recordings the app writes itself, frame by frame: a time-lapse (issue #22,
+/// decision V17) and a video with a look (group VP of docs/plans/1.3.0.md). A video data output hands
+/// each of the camera's frames to a ``FrameWriting``.
+///
+/// `AVCaptureMovieFileOutput` writes every frame as it is, so it can make neither. The output gives the
+/// camera's frames in the camera's own pixel format, so nothing converts them before the encoder or
+/// the drawing.
+///
+/// `@unchecked Sendable`: the output is used only on the session queue, and `recordings` only on
+/// `queue`, the one the frames arrive on.
+final class SystemFrameRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
+    /// One file in progress.
+    private struct Recording {
+        /// The file's place.
+        let url: URL
+        /// Writes the file.
+        let writer: any FrameWriting
+        /// Reports the start, until the first frame is written; `nil` afterwards.
+        var started: (@Sendable (RecordingError?) -> Void)?
+        /// Reports the end of a file that was started.
+        let ended: @Sendable (Result<RecordedMovie, RecordingError>) -> Void
+    }
+
+    /// Gives the camera's frames.
+    let output = AVCaptureVideoDataOutput()
+
+    /// The queue the frames arrive on, apart from the session queue so writing one never delays the
+    /// camera's controls.
+    private let queue: DispatchQueue
+
+    /// The files in progress: one, or a time-lapse with a look and the unmodified one. Confined to
+    /// ``queue``.
+    private var recordings: [Recording] = []
+
+    /// Creates the camera side.
+    ///
+    /// - Parameter queueLabel: The label of the queue the frames arrive on.
+    init(queueLabel: String) {
+        queue = DispatchQueue(label: queueLabel, qos: .userInitiated)
+        super.init()
+        output.setSampleBufferDelegate(self, queue: queue)
+    }
+
+    /// Makes the output give whole frames as the camera has them. Call only on the session queue, once
+    /// the camera's format is committed.
+    ///
+    /// An empty dictionary asks for the camera's own pixel format
+    /// (`AVCaptureVideoDataOutput.h`, `videoSettings`).
+    ///
+    /// - Parameter isTimeLapse: Whether only some frames are written: a late one is then worth nothing.
+    ///   For a video, frames wait their turn (`alwaysDiscardsLateVideoFrames`).
+    func prepare(isTimeLapse: Bool) {
+        output.alwaysDiscardsLateVideoFrames = isTimeLapse
+        output.videoSettings = [:]
+        output.automaticallyConfiguresOutputBufferDimensions = false
+        output.deliversPreviewSizedOutputBuffers = false
+    }
+
+    /// Makes the writer of a time-lapse. Call only on the session queue.
+    ///
+    /// - Parameters:
+    ///   - url: Where to write it.
+    ///   - configuration: What the camera is configured to record.
+    ///   - timeLapse: The time-lapse.
+    ///   - codec: AVFoundation's codec for the format.
+    ///   - rotation: How far the picture is turned to be upright, in degrees clockwise.
+    ///   - metadata: The items to write into the file.
+    ///   - render: Draws a frame through a look, or `nil` for none.
+    /// - Returns: `nil` when AVFoundation refuses it.
+    func timeLapseWriter(
+        _ url: URL, configuration: VideoSessionConfiguration, timeLapse: TimeLapse, codec: AVVideoCodecType, rotation: Double,
+        metadata: [MovieMetadataItem], render: MovieFrameRenderer?
+    ) -> (any FrameWriting)? {
+        guard let recommended = output.recommendedVideoSettings(forVideoCodecType: codec, assetWriterOutputFileType: .mov)
+        else { return nil }
+        let settings = TimeLapseWriter.videoSettings(
+            recommended, codec: configuration.format.codec, timeLapse: timeLapse, bitsPerSecond: configuration.bitsPerSecond)
+        return TimeLapseWriter(
+            url, timeLapse: timeLapse, cameraFrameRate: configuration.frameRate,
+            settings: render == nil ? settings : MovieFrameDrawer.videoSettings(settings, bitsPerSecond: nil),
+            rotation: rotation, metadata: metadata, render: render, freeBytes: { Self.freeBytes(at: url) })
+    }
+
+    /// Makes the writer of a video with a look. Call only on the session queue.
+    ///
+    /// - Parameters:
+    ///   - url: Where to write it.
+    ///   - configuration: What the camera is configured to record.
+    ///   - soundSettings: The sound's encoder settings, or `nil` for none.
+    ///   - rotation: How far the picture is turned to be upright, in degrees clockwise.
+    ///   - metadata: The items to write into the file.
+    ///   - render: Draws a frame through the look.
+    /// - Returns: `nil` when AVFoundation refuses it.
+    func lookWriter(
+        _ url: URL, configuration: VideoSessionConfiguration, soundSettings: [String: Any]?, rotation: Double,
+        metadata: [MovieMetadataItem], render: @escaping MovieFrameRenderer
+    ) -> (any FrameWriting)? {
+        guard let recommended = output.recommendedVideoSettings(forVideoCodecType: .hevc, assetWriterOutputFileType: .mov)
+        else { return nil }
+        return LookMovieWriter(
+            url, render: render,
+            settings: MovieFrameDrawer.videoSettings(recommended, bitsPerSecond: configuration.bitsPerSecond),
+            soundSettings: soundSettings, frameRate: configuration.frameRate, rotation: rotation, metadata: metadata,
+            freeBytes: { Self.freeBytes(at: url) })
+    }
+
+    /// Starts a file with the next frame.
+    ///
+    /// - Parameters:
+    ///   - url: Where the writer writes it.
+    ///   - writer: Writes the file, or `nil` when it was refused.
+    ///   - started: Called once, when the first frame is written or with why none was.
+    ///   - ended: Called once with the end of a file that was started.
+    func start(
+        _ url: URL, writer: (any FrameWriting)?, started: @escaping @Sendable (RecordingError?) -> Void,
+        ended: @escaping @Sendable (Result<RecordedMovie, RecordingError>) -> Void
+    ) {
+        guard let writer else {
+            TemporaryFiles.app.release(url)
+            started(.startFailed)
+            return
+        }
+        queue.async { self.recordings.append(Recording(url: url, writer: writer, started: started, ended: ended)) }
+    }
+
+    /// Ends every file in progress.
+    ///
+    /// - Parameter end: Why the camera ended it by itself, or `nil` when it was asked to stop.
+    func stop(end: RecordingEnd? = nil) {
+        queue.async { for recording in self.recordings { self.finish(recording.url, end: end) } }
+    }
+
+    /// Hands the microphone's sound to the files in progress, in step with their frames.
+    ///
+    /// - Parameter sound: The sound.
+    func append(sound: CMSampleBuffer) {
+        queue.async { for recording in self.recordings { recording.writer.append(sound: sound) } }
+    }
+
+    /// Hands a frame to every file in progress.
+    func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        for (index, recording) in recordings.enumerated().reversed() {
+            switch recording.writer.append(sampleBuffer) {
+            case .skipped: break
+            case .written:
+                recordings[index].started = nil
+                recording.started?(nil)
+            case .full(let end): finish(recording.url, end: end)
+            }
+        }
+    }
+
+    /// Completes a file and reports its end once, or, when no frame was written, that it didn't start.
+    /// Call only on ``queue``.
+    ///
+    /// - Parameters:
+    ///   - url: The file.
+    ///   - end: Why the camera ended it by itself, or `nil`.
+    private func finish(_ url: URL, end: RecordingEnd?) {
+        guard let index = recordings.firstIndex(where: { $0.url == url }) else { return }
+        let recording = recordings.remove(at: index)
+        recording.writer.finish(end: end) { [url, started = recording.started, ended = recording.ended] result in
+            guard case .failure(let error) = result else { return ended(result) }
+            TemporaryFiles.app.release(url)
+            if let started {
+                started(error == .storageFull ? .storageFull : .startFailed)
+            } else {
+                ended(result)
+            }
+        }
+    }
+
+    /// The free space where a file is written.
+    ///
+    /// - Parameter url: The file.
+    /// - Returns: The bytes the system says are free, or `nil` when it can't say.
+    private static func freeBytes(at url: URL) -> Int64? {
+        let folder = url.deletingLastPathComponent()
+        return (try? folder.resourceValues(forKeys: [.volumeAvailableCapacityKey]))?.volumeAvailableCapacity.map { Int64($0) }
+    }
+}

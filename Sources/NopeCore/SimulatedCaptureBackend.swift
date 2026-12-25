@@ -100,11 +100,12 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     /// The microphone access, and what a request for it gives.
     public let microphone: MicrophoneAccess
 
-    /// The error ``startRecording(metadata:to:readableWhileLocked:)`` throws, or `nil` to succeed.
+    /// The error ``startRecording(metadata:to:readableWhileLocked:look:)`` throws, or `nil` to succeed.
     public let recordingError: RecordingError?
 
-    /// The file the recording in progress was asked to write, or `nil` for one of its own.
-    let recordingFile = OSAllocatedUnfairLock<URL?>(initialState: nil)
+    /// The file the recording in progress was asked to write, or `nil` for one of its own, and its
+    /// look.
+    let recordingInProgress = OSAllocatedUnfairLock<(file: URL?, look: RecordingLook?)>(initialState: (nil, nil))
 
     /// How far short of a focus position the simulated lens stops, on the 0 to 1 scale
     /// (``setFocus(lensPosition:)``): 0 reaches every position, so tests can also cover a lens

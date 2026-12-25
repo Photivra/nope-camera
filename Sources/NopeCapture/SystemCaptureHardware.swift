@@ -17,9 +17,12 @@ extension AVFoundationCaptureBackend {
     ///     signposts and queues.
     ///   - capture: The app's capture options, the same value as its
     ///     `NopeConfiguration.capture` (decision 211). Required: the package has no default.
-    public init(brand: NopeBrand, capture: CaptureOptions) {
+    ///   - makeRenderer: Makes the renderer of a look, which every frame of a video with one goes
+    ///     through while it is recorded (`NopeDevelop`'s `MovieLookRenderer`), or `nil`, the default,
+    ///     in an app that applies none: a recording with a look then doesn't start.
+    public init(brand: NopeBrand, capture: CaptureOptions, makeRenderer: (@Sendable (CopyLook) -> MovieFrameRenderer)? = nil) {
         self.init(
-            hardware: SystemCaptureHardware(brand: brand), authorization: SystemCameraAuthorization(), capture: capture)
+            hardware: SystemCaptureHardware(brand: brand, makeRenderer: makeRenderer), authorization: SystemCameraAuthorization(), capture: capture)
     }
 }
 
@@ -163,9 +166,11 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     /// Creates the hardware adapter and starts observing interruptions, runtime errors and the
     /// thermal state.
     ///
-    /// - Parameter brand: The app's brand: the subsystem of the logs and signposts, and the
-    ///   prefix of the queues' labels.
-    init(brand: NopeBrand) {
+    /// - Parameters:
+    ///   - brand: The app's brand: the subsystem of the logs and signposts, and the prefix of the
+    ///     queues' labels.
+    ///   - makeRenderer: Makes the renderer of a look, or `nil` in an app that applies none.
+    init(brand: NopeBrand, makeRenderer: (@Sendable (CopyLook) -> MovieFrameRenderer)?) {
         queue = DispatchQueue(label: brand.label("capture"))
         logger = Logger(subsystem: brand.logSubsystem, category: "Capture")
         signposter = OSSignposter(subsystem: brand.logSubsystem, category: .pointsOfInterest)
@@ -178,7 +183,8 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             analysisQueueLabel: brand.label("live-analysis"), frameFeed: preview.frameFeed)
         video = SystemVideo(
             session: session, queue: queue, rotation: preview.rotation, continuation: continuation,
-            soundQueueLabel: brand.label("sound"), framesQueueLabel: brand.label("time-lapse"), logger: logger)
+            soundQueueLabel: brand.label("sound"), framesQueueLabel: brand.label("frames"), makeRenderer: makeRenderer,
+            logger: logger)
         observeNotifications()
         continuation.yield(.heat(HeatLevel(ProcessInfo.processInfo.thermalState)))
     }
@@ -1333,10 +1339,15 @@ extension SystemCaptureHardware: VideoHardware {
     ///   - metadata: The items to write into the file.
     ///   - file: Where to write, or `nil` for a new temporary file.
     ///   - readableWhileLocked: Whether that temporary file can be opened while the device is locked.
-    func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool) async throws(RecordingError) {
+    ///   - look: The look to record through, or `nil` for none.
+    func startRecording(
+        metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool, look: RecordingLook?
+    ) async throws(RecordingError) {
         let error: RecordingError? = await withCheckedContinuation { continuation in
             queue.async {
-                self.video.start(metadata: metadata, to: file, readableWhileLocked: readableWhileLocked) { continuation.resume(returning: $0) }
+                self.video.start(metadata: metadata, to: file, readableWhileLocked: readableWhileLocked, look: look) {
+                    continuation.resume(returning: $0)
+                }
             }
         }
         if let error { throw error }

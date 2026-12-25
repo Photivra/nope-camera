@@ -35,5 +35,6 @@ extension CameraModel {
         let applies = savesStyleInRAW || saveSettings.formats.contains(where: \.isDevelopedFromRAW)
         let style = applies ? Self.pictureStyle(saveSettings.chosenPictureStyle, in: pictureStyles) : nil
         if saveSettings.pictureStyle != style { saveSettings.pictureStyle = style }
+        followVideoLook()
     }
 }

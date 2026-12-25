@@ -167,6 +167,22 @@ final class SystemSound: @unchecked Sendable {
         if !isRecording, isAttached { chooseMicrophone() }
     }
 
+    // MARK: - A file the app writes
+
+    /// The encoder settings for the sound of a movie the app writes itself, or `nil` when no sound
+    /// arrives here. Read only on `queue`.
+    var writerSettings: [String: Any]? {
+        guard session.outputs.contains(output) else { return nil }
+        return output.recommendedAudioSettingsForAssetWriter(writingTo: .mov)
+    }
+
+    /// Hands every buffer of sound to a movie the app writes itself, as the microphone gave it.
+    ///
+    /// - Parameter receive: Takes the sound, or `nil` when there is no such movie.
+    func forward(_ receive: (@Sendable (CMSampleBuffer) -> Void)?) {
+        soundQueue.async { self.tap.receive = receive }
+    }
+
     // MARK: - The microphone
 
     /// Asks for the chosen microphone, or leaves the choice to iOS when there is none or it isn't
@@ -329,8 +345,8 @@ final class SystemSound: @unchecked Sendable {
     }
 }
 
-/// Measures the sound on its way to the movie, and plays it to headphones. It gets a copy: nothing
-/// here changes the recording.
+/// Measures the sound on its way to the movie, plays it to headphones, and hands it to a movie the app
+/// writes itself. Nothing here changes it.
 ///
 /// `@unchecked Sendable`: every mutable property is confined to `queue`, which the audio output
 /// calls the delegate on.
@@ -343,6 +359,9 @@ private final class SoundTap: NSObject, AVCaptureAudioDataOutputSampleBufferDele
 
     /// Logs failures without values.
     private let logger: Logger
+
+    /// Takes the sound for a movie the app writes itself, or `nil`. Set only on `queue`.
+    var receive: (@Sendable (CMSampleBuffer) -> Void)?
 
     /// Collects the levels between two updates.
     private var accumulator = SoundAccumulator()
@@ -376,6 +395,7 @@ private final class SoundTap: NSObject, AVCaptureAudioDataOutputSampleBufferDele
     /// Forgets the levels and stops the playing. Call only on `queue`.
     func stop() {
         accumulator = SoundAccumulator()
+        receive = nil
         volume = nil
         stopPlaying()
     }
@@ -390,6 +410,7 @@ private final class SoundTap: NSObject, AVCaptureAudioDataOutputSampleBufferDele
     func captureOutput(
         _ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection
     ) {
+        receive?(sampleBuffer)
         measure(sampleBuffer)
         guard let volume else { return }
         if player == nil {

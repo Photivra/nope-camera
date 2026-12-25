@@ -62,8 +62,10 @@ extension CameraModel {
             case .missingDrive: nil
             }
         guard let rate = video.plan?.estimatedBytesPerSecond, let free = bytes else { return nil }
+        // The unmodified recording is as large as the one with the style: both have the same data rate.
+        let files = videoStyle != nil && video.settings.alsoSavesUnmodified ? 2.0 : 1
         return RecordingTimeLeft.seconds(
-            freeBytes: free, reservedBytes: 0, recordedBytes: 0, bytesPerSecond: rate, isSigned: saveSettings.metadata.signsPhotos)
+            freeBytes: free, reservedBytes: 0, recordedBytes: 0, bytesPerSecond: rate * files, isSigned: saveSettings.metadata.signsPhotos)
     }
 
     /// The picture style the viewfinder shows and the next photo or recording is saved with, or `nil`
@@ -77,9 +79,37 @@ extension CameraModel {
     }
 
     /// The style the next recording takes, or `nil` for none.
-    private var videoStyle: PictureStyle? {
-        guard video.plan?.format.takesPictureStyles == true else { return nil }
+    private var videoStyle: PictureStyle? { video.plan.flatMap { videoStyle(for: $0) } }
+
+    /// The style a recording of a plan takes, or `nil` for none.
+    ///
+    /// - Parameter plan: What is recorded.
+    /// - Returns: The chosen style, where the format and the app take one.
+    private func videoStyle(for plan: VideoPlan) -> PictureStyle? {
+        guard plan.format.takesPictureStyles, video.pictureStyleOptions != nil else { return nil }
         return Self.pictureStyle(saveSettings.chosenPictureStyle, in: pictureStyles)
+    }
+
+    /// The look the next recording is made through, or `nil` for none: its style, without a tone
+    /// curve, with Video's own Also Save Unmodified (decision V11). Its files aren't chosen yet.
+    private var videoLook: RecordingLook? {
+        guard let style = videoStyle, let options = video.pictureStyleOptions else { return nil }
+        return RecordingLook(
+            look: CopyRendering.styled(with: style, toneCurve: false, options: options).look,
+            keepsUnmodified: video.settings.alsoSavesUnmodified, unmodifiedFile: nil)
+    }
+
+    /// Whether the camera runs in Video, ready for other files than the next recording makes.
+    private var needsOtherVideoFiles: Bool {
+        guard video.isOn, let running = runningVideoRequest else { return false }
+        return videoRequest(for: running.lens)?.lookUse != running.lookUse
+    }
+
+    /// Restarts the camera in Video when the chosen style changes which files a recording makes: from
+    /// none to one, or back. Changing from one style to another doesn't. Does nothing while the camera
+    /// is starting; ``startBackend(for:)`` calls it again then.
+    func followVideoLook() {
+        if needsOtherVideoFiles { Task { await applyWaitingVideoChanges() } }
     }
 
     /// Handles one of Video's intents.
@@ -212,11 +242,12 @@ extension CameraModel {
     /// - Parameter lens: The lens.
     /// - Returns: The request.
     func videoRequest(for lens: Lens) -> VideoRequest? {
-        video.plan(for: lens).map {
+        video.plan(for: lens).map { plan in
             VideoRequest(
-                lens: lens, plan: $0, correctsDistortion: correctsDistortion,
+                lens: lens, plan: plan, correctsDistortion: correctsDistortion,
                 keepsLensCorrectionData: saveSettings.metadata.isOn(.lensCorrections),
-                microphoneID: video.settings.microphoneID)
+                microphoneID: video.settings.microphoneID,
+                lookUse: videoStyle(for: plan) == nil ? .off : video.settings.alsoSavesUnmodified ? .besideUnmodified : .alone)
         }
     }
 
@@ -235,6 +266,7 @@ extension CameraModel {
         guard let request = videoRequest(for: lens), let videoBackend = video.backend else { throw .configurationFailed }
         try await videoBackend.startVideoSession(request)
         runningVideoRequest = request
+        followVideoLook()
         await applySoundControls()
     }
 
@@ -259,15 +291,16 @@ extension CameraModel {
 
     /// Starts a recording, if one can start now.
     func startRecording() async {
+        // A style chosen a moment ago: the camera has to be ready for the files it makes.
+        if canStartRecording, needsOtherVideoFiles { await applyWaitingVideoChanges() }
         guard canStartRecording, let backend = video.backend, let plan = video.plan else { return }
         deviceStatus.refresh()
         video.requestedEnd = nil
-        // Video has its own Also Save Unmodified (decision V11), and its style doesn't depend on which
-        // photo formats are saved.
-        let style = videoStyle
+        // Video's style doesn't depend on which photo formats are saved.
         video.saveSettings = saveSettings
-        video.saveSettings.pictureStyle = style
-        video.saveSettings.alsoSaveUnmodified = video.settings.alsoSavesUnmodified
+        video.saveSettings.pictureStyle = videoStyle
+        // Chosen here, with the style: neither changes while the files are made.
+        let look = videoLook
         let startedAt = wallClock()
         let details = MovieMetadataPlan(
             settings: saveSettings.metadata, options: video.metadataOptions, codec: plan.format.codec, startedAt: startedAt,
@@ -282,11 +315,15 @@ extension CameraModel {
         // Before anything is waited for, so a second press doesn't start another.
         video.state = .starting
         do throws(RecordingError) {
-            let file = try await video.newRecordingFile()
+            let files = try await video.newRecordingFiles(look?.keepsUnmodified == true ? 2 : 1)
             video.secondsLeftAtStart = estimatedRecordingSeconds
-            try await backend.startRecording(metadata: details.items, to: file, readableWhileLocked: video.settings.finishesSavingWhileLocked)
+            try await backend.startRecording(
+                metadata: details.items, to: files.first, readableWhileLocked: video.settings.finishesSavingWhileLocked,
+                look: look.map {
+                    RecordingLook(look: $0.look, keepsUnmodified: $0.keepsUnmodified, unmodifiedFile: files.count > 1 ? files[1] : nil)
+                })
         } catch {
-            if video.driveFile != nil { await video.readDrives() }
+            if !video.driveFiles.isEmpty { await video.readDrives() }
             video.didFailToStart(error)
             return
         }

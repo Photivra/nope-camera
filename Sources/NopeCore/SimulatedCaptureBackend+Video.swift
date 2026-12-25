@@ -42,20 +42,38 @@ extension SimulatedCaptureBackend {
     ///   - metadata: Unused.
     ///   - file: Where ``stopRecording()`` writes, or `nil` for a new temporary file.
     ///   - readableWhileLocked: Unused.
+    ///   - look: Reported by ``stopRecording()`` as applied, with the unmodified recording beside it
+    ///     when that was asked for.
     /// - Throws: ``recordingError``.
-    public func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool) async throws(RecordingError) {
+    public func startRecording(
+        metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool, look: RecordingLook?
+    ) async throws(RecordingError) {
         if let recordingError { throw recordingError }
-        recordingFile.withLock { $0 = file }
+        recordingInProgress.withLock { $0 = (file, look) }
     }
 
-    /// Writes ``placeholderMovieData`` to the recording's file and sends it as the finished
-    /// recording. The receiver deletes the file.
+    /// Writes ``placeholderMovieData`` to the recording's files and sends them as the finished
+    /// recording. The receiver deletes them.
     public func stopRecording() async {
-        let url = recordingFile.withLock { $0 } ?? FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).mov")
-        _ = FileManager.default.createFile(atPath: url.path, contents: Self.placeholderMovieData)
+        let (file, look) = recordingInProgress.withLock { $0 }
+        let url = Self.placeholderMovie(at: file)
+        let unmodified: UnmodifiedMovie =
+            look?.keepsUnmodified == true
+            ? .recorded(Self.placeholderMovie(at: look?.unmodifiedFile), selection: nil) : .none
         emit(
             .recordingFinished(
                 RecordedMovie(
-                    url: url, duration: Self.placeholderMovieDuration, byteCount: Int64(Self.placeholderMovieData.count))))
+                    url: url, duration: Self.placeholderMovieDuration, byteCount: Int64(Self.placeholderMovieData.count),
+                    hasLook: look != nil, unmodified: unmodified)))
+    }
+
+    /// Writes one simulated recording.
+    ///
+    /// - Parameter file: Where, or `nil` for a new temporary file.
+    /// - Returns: The file.
+    private static func placeholderMovie(at file: URL?) -> URL {
+        let url = file ?? FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).mov")
+        _ = FileManager.default.createFile(atPath: url.path, contents: placeholderMovieData)
+        return url
     }
 }

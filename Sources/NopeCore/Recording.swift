@@ -138,6 +138,13 @@ public struct RecordedMovie: Equatable, Sendable {
     /// time-lapse that recorded more frames than it needs.
     public let selection: MovieFrameSelection?
 
+    /// Whether the picture in ``url`` was recorded through the look asked for (``RecordingLook``).
+    /// `false` when none was, or when only the unmodified file could be made.
+    public let hasLook: Bool
+
+    /// The unmodified recording made at the same time, beside one with a look.
+    public let unmodified: UnmodifiedMovie
+
     /// Describes a recording.
     ///
     /// - Parameters:
@@ -146,15 +153,81 @@ public struct RecordedMovie: Equatable, Sendable {
     ///   - byteCount: The file's size, in bytes.
     ///   - systemEnd: Why the camera ended it by itself, or `nil`.
     ///   - selection: The frames the saved file is to keep, or `nil` for all.
+    ///   - hasLook: Whether its picture was recorded through a look. Defaults to `false`.
+    ///   - unmodified: The unmodified recording beside it. Defaults to ``UnmodifiedMovie/none``.
     public init(
-        url: URL, duration: Double, byteCount: Int64, systemEnd: RecordingEnd? = nil, selection: MovieFrameSelection? = nil
+        url: URL, duration: Double, byteCount: Int64, systemEnd: RecordingEnd? = nil, selection: MovieFrameSelection? = nil,
+        hasLook: Bool = false, unmodified: UnmodifiedMovie = .none
     ) {
         self.url = url
         self.duration = RecordingLength.limited(duration)
         self.byteCount = byteCount
         self.systemEnd = systemEnd
         self.selection = selection
+        self.hasLook = hasLook
+        self.unmodified = unmodified
     }
+
+    /// Every file of the recording, which whoever takes it deletes or moves.
+    public var files: [URL] {
+        guard case .recorded(let second, _) = unmodified else { return [url] }
+        return [url, second]
+    }
+}
+
+/// The unmodified recording made at the same time as one with a look (decision V11), still in the
+/// app's own file.
+///
+/// Stability: stable since 1.3.
+public enum UnmodifiedMovie: Equatable, Sendable {
+    /// None was asked for, or the recording itself is the unmodified one.
+    case none
+    /// Recorded: its file, and the frames the saved file is to keep, or `nil` for all of them.
+    case recorded(URL, selection: MovieFrameSelection?)
+    /// It was asked for, and no playable file is left.
+    case failed
+}
+
+/// The look a recording's picture is recorded through, frame by frame while the camera records
+/// (group VP of docs/plans/1.3.0.md).
+///
+/// Stability: stable since 1.3.
+public struct RecordingLook: Equatable, Sendable {
+    /// The look.
+    public let look: CopyLook
+
+    /// Whether the unmodified picture is recorded too, at the same time, into a second file.
+    public let keepsUnmodified: Bool
+
+    /// Where the unmodified file goes, on an external drive, or `nil` for a file of the camera's own
+    /// on the device.
+    public let unmodifiedFile: URL?
+
+    /// Describes how a recording gets its look.
+    ///
+    /// - Parameters:
+    ///   - look: The look.
+    ///   - keepsUnmodified: Whether the unmodified picture is recorded too.
+    ///   - unmodifiedFile: Where it goes on a drive, or `nil`.
+    public init(look: CopyLook, keepsUnmodified: Bool, unmodifiedFile: URL?) {
+        self.look = look
+        self.keepsUnmodified = keepsUnmodified
+        self.unmodifiedFile = unmodifiedFile
+    }
+}
+
+/// Which files a camera is to be ready to record, so that it is configured for them before a
+/// recording starts. Which look it is comes with the start (``RecordingLook``), so changing from one
+/// to another doesn't restart the camera.
+///
+/// Stability: stable since 1.3.
+public enum RecordingLookUse: Equatable, Sendable, CaseIterable {
+    /// The unmodified picture only.
+    case off
+    /// The picture through a look only.
+    case alone
+    /// Both, at the same time, into two files.
+    case besideUnmodified
 }
 
 /// A recording that was saved.
@@ -279,18 +352,15 @@ public enum RecordingStyle: Equatable, Sendable {
     /// Applied. The name is for the screen only: it is in the file's signature only while the
     /// person's switch allows it (``MetadataSettings/namesPictureStyle``).
     case applied(name: String)
-    /// It couldn't be applied: the recording was saved unmodified, and the interface says so
-    /// (AGENTS.md, "Honesty").
+    /// It couldn't be applied, or the file with it couldn't be saved: the unmodified recording was
+    /// saved in its place, and the interface says so (AGENTS.md, "Honesty").
     case failed
-    /// There was no room for the styled copy: the recording was saved unmodified, and the interface
-    /// says so and that freeing up space helps.
-    case noRoom
 
     /// Whether a style was chosen and the recording doesn't have it, which an interface always states.
     public var isMissing: Bool {
         switch self {
         case .off, .applied: false
-        case .failed, .noRoom: true
+        case .failed: true
         }
     }
 }
@@ -367,6 +437,10 @@ public struct VideoRequest: Equatable, Sendable {
     /// The chosen microphone's identifier, or `nil` for the system's pick.
     public let microphoneID: String?
 
+    /// Which files the camera is to be ready to record. A time-lapse needs nothing prepared for a
+    /// look, so it is always ``RecordingLookUse/off`` there.
+    public let lookUse: RecordingLookUse
+
     /// Creates a request.
     ///
     /// - Parameters:
@@ -375,13 +449,16 @@ public struct VideoRequest: Equatable, Sendable {
     ///   - correctsDistortion: The person's Distortion Correction setting.
     ///   - keepsLensCorrectionData: Whether their Lens Correction Instructions detail is on.
     ///   - microphoneID: The chosen microphone, or `nil`.
+    ///   - lookUse: Which files the next recording makes. Defaults to ``RecordingLookUse/off``.
     public init(
-        lens: Lens, plan: VideoPlan, correctsDistortion: Bool, keepsLensCorrectionData: Bool, microphoneID: String?
+        lens: Lens, plan: VideoPlan, correctsDistortion: Bool, keepsLensCorrectionData: Bool, microphoneID: String?,
+        lookUse: RecordingLookUse = .off
     ) {
         self.lens = lens
         self.plan = plan
         self.correctsDistortion = plan.format == .proResRAW ? keepsLensCorrectionData : correctsDistortion
         self.microphoneID = plan.recordsSound ? microphoneID : nil
+        self.lookUse = plan.timeLapse == nil ? lookUse : .off
     }
 }
 
@@ -432,16 +509,20 @@ public protocol VideoCaptureBackend: CaptureBackend {
     /// - Parameter readableWhileLocked: Whether the camera's own file, and a copy beside it, can still
     ///   be opened once the device locks (``VideoSettings/finishesSavingWhileLocked``). It says
     ///   nothing about a file on a drive.
+    /// - Parameter look: The look the picture is recorded through, or `nil` for none. The camera must
+    ///   be configured for it (``VideoRequest/lookUse``), except for a time-lapse.
     /// - Throws: ``RecordingError/startFailed``, ``RecordingError/notRunning`` or
     ///   ``RecordingError/storageFull``; no end arrives as an event then.
-    func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool) async throws(RecordingError)
+    func startRecording(
+        metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool, look: RecordingLook?
+    ) async throws(RecordingError)
 
     /// Asks the camera to stop recording. The file arrives as an event. Does nothing when nothing
     /// records.
     func stopRecording() async
 }
 
-/// Checks, styles, signs and saves a finished recording.
+/// Checks, signs and saves a finished recording.
 ///
 /// Stability: stable since 1.3.
 public protocol RecordingSaving: Sendable {
@@ -452,8 +533,9 @@ public protocol RecordingSaving: Sendable {
     ///   - plan: What was recorded.
     ///   - end: Why it ended.
     ///   - settings: The person's signing and naming choices when the recording started, with the
-    ///     picture style it takes (``SaveSettings/pictureStyle``, `nil` for none) and Video's own
-    ///     Also Save Unmodified (``SaveSettings/alsoSaveUnmodified``).
+    ///     picture style it takes (``SaveSettings/pictureStyle``, `nil` for none). Whether the file has
+    ///     it, and whether there is an unmodified one beside it, is the recording's to say
+    ///     (``RecordedMovie/hasLook``, ``RecordedMovie/unmodified``).
     ///   - details: What the file may say about the recording: nothing else is saved.
     ///   - destination: Where to keep it. A recording on a drive stays there.
     ///   - progress: Called when the step changes; it starts as ``RecordingSaveStep/saving``.

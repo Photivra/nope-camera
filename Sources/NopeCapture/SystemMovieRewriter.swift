@@ -2,17 +2,9 @@ import AVFoundation
 import NopeCore
 import os
 
-/// Applies a look to one frame: reads the first buffer and fills the second, of the same size.
-///
-/// Stability: stable since 1.3.
-///
-/// `NopeDevelop`'s `MovieLookRenderer` makes one; this module draws nothing itself.
-public typealias MovieFrameRenderer = @Sendable (_ frame: CVPixelBuffer, _ target: CVPixelBuffer) throws -> Void
-
 /// Copies a recording into a new file with the system's movie writer: the same picture and sound
 /// samples, with only the metadata its plan allows, and its timecode. Nothing is decoded or encoded
-/// again, except the picture of a copy with a look (`MovieRewrite.look`), which is decoded, drawn
-/// through it and encoded in HEVC.
+/// again.
 ///
 /// Stability: stable since 1.3.
 ///
@@ -32,45 +24,28 @@ public struct SystemMovieRewriter: MovieRewriting {
         case refused
     }
 
-    /// Makes the renderer of a look, or `nil` in an app that applies none.
-    private let makeRenderer: (@Sendable (CopyLook) -> MovieFrameRenderer)?
-
     /// Logs why a copy failed, under the app's subsystem.
     private let logger: Logger
 
     /// Creates the rewriter.
     ///
-    /// - Parameters:
-    ///   - brand: The app's brand; its `NopeBrand.logSubsystem` is the subsystem of the failure log.
-    ///   - makeRenderer: Makes the renderer of a look, or `nil`, the default, in an app that applies
-    ///     none: a copy with a look then fails.
-    public init(brand: NopeBrand, makeRenderer: (@Sendable (CopyLook) -> MovieFrameRenderer)? = nil) {
-        self.makeRenderer = makeRenderer
+    /// - Parameter brand: The app's brand; its `NopeBrand.logSubsystem` is the subsystem of the failure
+    ///   log.
+    public init(brand: NopeBrand) {
         logger = Logger(subsystem: brand.logSubsystem, category: "Movies")
     }
 
     /// Copies a recording into a new file.
     ///
-    /// A copy with a look uses the GPU and the video encoder, which iOS stops while the app is in the
-    /// background: it then fails, and the recording is as it was.
-    ///
     /// - Parameters:
     ///   - source: The recording, which is only read.
     ///   - target: Where the new file is written. No file is there yet.
     ///   - rewrite: What the new file holds.
-    ///   - progress: Called with the part of the picture done, while a look is applied.
     /// - Throws: `RecordingError.storageFull` when there is no room for the copy, or
     ///   `RecordingError.saveFailed`. The caller deletes what is left at `target` then.
-    public func rewrite(
-        _ source: URL, to target: URL, as rewrite: MovieRewrite, progress: @escaping @Sendable (Double) -> Void
-    ) async throws(RecordingError) {
+    public func rewrite(_ source: URL, to target: URL, as rewrite: MovieRewrite) async throws(RecordingError) {
         do {
-            var renderer: MovieFrameRenderer?
-            if let look = rewrite.look {
-                guard let makeRenderer else { throw Failure.refused }
-                renderer = makeRenderer(look)
-            }
-            try await Self.copy(source, to: target, as: rewrite, renderer: renderer, progress: progress)
+            try await Self.copy(source, to: target, as: rewrite)
         } catch {
             let reason = PhotoKitMapping.logDescription(of: error)
             logger.error("Copying a video failed: \(reason, privacy: .private)")
@@ -102,13 +77,8 @@ public struct SystemMovieRewriter: MovieRewriting {
     ///   - source: The recording.
     ///   - target: Where the copy is written.
     ///   - rewrite: What it holds.
-    ///   - renderer: Draws each frame, or `nil` to pass the picture on as it is.
-    ///   - progress: Called with the part of the picture done, while frames are drawn.
     /// - Throws: AVFoundation's error, or ``Failure/refused``.
-    private static func copy(
-        _ source: URL, to target: URL, as rewrite: MovieRewrite, renderer: MovieFrameRenderer?,
-        progress: @escaping @Sendable (Double) -> Void
-    ) async throws {
+    private static func copy(_ source: URL, to target: URL, as rewrite: MovieRewrite) async throws {
         let asset = AVURLAsset(url: source, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
         let selection = rewrite.selection
         let duration =
@@ -123,24 +93,13 @@ public struct SystemMovieRewriter: MovieRewriting {
             MovieMetadataMapping.kept(try await asset.load(.metadata), for: rewrite) + MovieMetadataMapping.items(rewrite.items)
         var copies: [TrackCopy] = []
         var selectors: [FrameSelector] = []
-        var styler: MovieFrameStyler?
         for track in try await asset.load(.tracks) where [.video, .audio].contains(track.mediaType) {
             let (formats, transform, scale, metadata) = try await track.load(
                 .formatDescriptions, .preferredTransform, .naturalTimeScale, .metadata)
-            let drawing = track.mediaType == .video ? renderer : nil
             // Without output settings the samples are handed on as they are.
-            let output = AVAssetReaderTrackOutput(
-                track: track, outputSettings: drawing == nil ? nil : MovieFrameStyler.decodedSettings)
+            let output = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
             output.alwaysCopiesSampleData = false
-            let input: AVAssetWriterInput
-            if drawing != nil {
-                let format = try MovieFrameStyler.required(formats.first, kCMFormatDescriptionError_ValueNotAvailable)
-                input = AVAssetWriterInput(
-                    mediaType: .video,
-                    outputSettings: MovieFrameStyler.encodedSettings(format, bitRate: try await track.load(.estimatedDataRate)))
-            } else {
-                input = AVAssetWriterInput(mediaType: track.mediaType, outputSettings: nil, sourceFormatHint: formats.first)
-            }
+            let input = AVAssetWriterInput(mediaType: track.mediaType, outputSettings: nil, sourceFormatHint: formats.first)
             input.transform = transform
             // A sound input refuses a time scale, with an exception that ends the app.
             if track.mediaType == .video { input.mediaTimeScale = scale }
@@ -154,14 +113,6 @@ public struct SystemMovieRewriter: MovieRewriting {
                 let selector = FrameSelector(selection, source: next)
                 selectors.append(selector)
                 next = { try? selector.next() }
-            }
-            if let drawing {
-                // After the selection: a frame that is left out isn't drawn.
-                let drawn = MovieFrameStyler(
-                    render: drawing, duration: duration.seconds, progress: progress, next: next,
-                    didFail: { reader.cancelReading() })
-                styler = drawn
-                next = { drawn.next() }
             }
             copies.append(TrackCopy(to: input, next: next))
         }
@@ -189,7 +140,6 @@ public struct SystemMovieRewriter: MovieRewriting {
         }
         writer.endSession(atSourceTime: duration)
         await writer.finishWriting()
-        if let error = styler?.error { throw error }
         // A copy cut short by either side is not a copy, nor is one without a frame it should have.
         try require(selectors.allSatisfy(\.isComplete))
         try require(reader.status == .completed, else: reader.error)

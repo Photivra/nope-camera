@@ -75,10 +75,13 @@ struct SimulatedRecordingSaver: RecordingSaving {
         } else {
             try? FileManager.default.removeItem(at: movie.url)
         }
+        if case .recorded(let second, _) = movie.unmodified {
+            if let storage { storage.discard(second) } else { try? FileManager.default.removeItem(at: second) }
+        }
         return SavedRecording(
             duration: movie.duration, byteCount: movie.byteCount, plan: plan, end: end, signature: .off,
             style: settings.pictureStyle.map { .applied(name: $0.name) } ?? .off,
-            unmodified: settings.pictureStyle != nil && settings.alsoSaveUnmodified ? .saved(.off) : .off, place: place,
+            unmodified: movie.unmodified == .none ? .off : .saved(.off), place: place,
             contents: contents(of: plan, details: details))
     }
 

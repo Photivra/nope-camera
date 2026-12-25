@@ -348,6 +348,7 @@ struct NopeApp: App {
         guard !simulatesLockScreenCamera else { return model }
         model.video.options = VideoConfig.options
         model.video.metadataOptions = VideoConfig.metadata(appVersion: appVersion)
+        model.video.pictureStyleOptions = PictureStylesConfig.rendering
         #if DEBUG
         if SimulatedCameraLaunch.scenario != nil {
             model.video.storage = SimulatedVideo.storage
@@ -358,14 +359,10 @@ struct NopeApp: App {
         let storage = SystemExternalStorage(brand: .app)
         model.video.storage = storage
         model.video.saver = RecordingSaver(
-            library: PhotoKitMovieLibrary(brand: .app), rewriter: SystemMovieRewriter(brand: .app) { look in
-                let renderer = MovieLookRenderer(look: look)
-                return { try renderer.render($0, into: $1) }
-            }, signer: makeSigner(),
+            library: PhotoKitMovieLibrary(brand: .app), rewriter: SystemMovieRewriter(brand: .app), signer: makeSigner(),
             storage: storage,
             pictures: MoviePictures(
-                reader: SystemMovieFrameReader(), previewer: makePreviewer(), limits: NopeConfiguration.app.viewer),
-            pictureStyleOptions: PictureStylesConfig.rendering)
+                reader: SystemMovieFrameReader(), previewer: makePreviewer(), limits: NopeConfiguration.app.viewer))
         return model
     }
 
@@ -785,7 +782,10 @@ struct NopeApp: App {
         #if DEBUG
         if let backend = SimulatedCameraLaunch.backend() { return backend }
         #endif
-        return AVFoundationCaptureBackend(brand: .app, capture: NopeConfiguration.app.capture)
+        return AVFoundationCaptureBackend(brand: .app, capture: NopeConfiguration.app.capture) { look in
+            let renderer = MovieLookRenderer(look: look)
+            return { try renderer.render($0, into: $1) }
+        }
     }
 }
 

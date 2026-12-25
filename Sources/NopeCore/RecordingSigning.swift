@@ -45,8 +45,6 @@ public enum RecordingSigningError: Error, Equatable, Sendable, CaseIterable {
 public enum RecordingSaveStep: Equatable, Sendable {
     /// Checking the file, or adding it to Photos. How long that takes isn't known.
     case saving
-    /// Applying the picture style, which makes every frame again: the part done, from 0 to 1.
-    case styling(Double)
     /// Signing it: the part done, from 0 to 1.
     case signing(Double)
 }

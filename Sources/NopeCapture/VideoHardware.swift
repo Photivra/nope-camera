@@ -25,6 +25,25 @@ struct VideoSessionConfiguration: Equatable, Sendable {
     let soundChannels: VideoSettings.SoundChannels?
     /// The microphone to record with, or `nil` for iOS's choice. Never written into a file.
     let microphoneID: String?
+    /// Which files a recording makes. Always `off` for a time-lapse, whose frames the app writes itself
+    /// with a look or without.
+    let lookUse: RecordingLookUse
+
+    /// Whether the movie output records: every video but a time-lapse and one with a look alone.
+    var usesMovieOutput: Bool { timeLapse == nil && lookUse != .alone }
+
+    /// Whether the app gets the camera's frames and writes them itself.
+    var usesFrames: Bool { timeLapse != nil || lookUse != .off }
+
+    /// Whether a camera configured so can record with a look.
+    ///
+    /// - Parameter look: The look, or `nil` for none.
+    /// - Returns: `true` for a time-lapse, and when the camera is ready for just those files.
+    func canRecord(_ look: RecordingLook?) -> Bool {
+        if timeLapse != nil { return true }
+        guard let look else { return lookUse == .off }
+        return lookUse == (look.keepsUnmodified ? .besideUnmodified : .alone)
+    }
 
     /// Works out the configuration for a request.
     ///
@@ -44,6 +63,7 @@ struct VideoSessionConfiguration: Equatable, Sendable {
         correctsDistortion = request.correctsDistortion
         soundChannels = request.plan.recordsSound ? request.plan.soundChannels : nil
         microphoneID = request.microphoneID
+        lookUse = request.lookUse
     }
 }
 
@@ -83,9 +103,12 @@ protocol VideoHardware: Sendable {
     ///   - metadata: The items to write into the file.
     ///   - file: Where to write, or `nil` for a new temporary file.
     ///   - readableWhileLocked: Whether that temporary file can be opened while the device is locked.
+    ///   - look: The look to record through, or `nil` for none.
     /// - Throws: `RecordingError.notRunning` when the session isn't configured for video, or
     ///   `RecordingError.storageFull` or `.startFailed` when no file was started.
-    func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool) async throws(RecordingError)
+    func startRecording(
+        metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool, look: RecordingLook?
+    ) async throws(RecordingError)
 
     /// Asks the recording to end. Does nothing when none is in progress.
     func stopRecording() async
@@ -138,11 +161,14 @@ extension AVFoundationCaptureBackend: VideoCaptureBackend {
     ///   - file: Where to write, on an external drive the app has access to, or `nil` for a
     ///     temporary file of the app's own.
     ///   - readableWhileLocked: Whether that temporary file can be opened while the device is locked.
+    ///   - look: The look to record through, frame by frame, or `nil` for none.
     /// - Throws: `RecordingError.notRunning` unless ``startVideoSession(_:)`` succeeded last, or
     ///   the hardware's error.
-    public func startRecording(metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool) async throws(RecordingError) {
+    public func startRecording(
+        metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool, look: RecordingLook?
+    ) async throws(RecordingError) {
         guard isVideoSession, let videoHardware else { throw .notRunning }
-        try await videoHardware.startRecording(metadata: metadata, to: file, readableWhileLocked: readableWhileLocked)
+        try await videoHardware.startRecording(metadata: metadata, to: file, readableWhileLocked: readableWhileLocked, look: look)
     }
 
     /// Asks the recording to end; the file arrives as an event.
