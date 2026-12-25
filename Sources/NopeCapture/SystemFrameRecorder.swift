@@ -29,6 +29,14 @@ final class SystemFrameRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferD
         let ended: @Sendable (Result<RecordedMovie, RecordingError>) -> Void
     }
 
+    /// The microphone's sound on its way to ``queue``.
+    ///
+    /// `@unchecked Sendable`: nothing changes the buffer after the microphone's output gave it.
+    private struct Sound: @unchecked Sendable {
+        /// The sound.
+        let buffer: CMSampleBuffer
+    }
+
     /// Gives the camera's frames.
     let output = AVCaptureVideoDataOutput()
 
@@ -142,7 +150,8 @@ final class SystemFrameRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferD
     ///
     /// - Parameter sound: The sound.
     func append(sound: CMSampleBuffer) {
-        queue.async { for recording in self.recordings { recording.writer.append(sound: sound) } }
+        let sound = Sound(buffer: sound)
+        queue.async { for recording in self.recordings { recording.writer.append(sound: sound.buffer) } }
     }
 
     /// Hands a frame to every file in progress.
