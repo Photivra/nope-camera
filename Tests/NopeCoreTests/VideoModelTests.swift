@@ -340,6 +340,7 @@ struct VideoModelTests {
         await model.send(.video(.setSettings(settings)))
         #expect(model.appliedPictureStyle?.id == style.id)
         await model.send(.video(.startRecording))
+        #expect(await backend.videoStarts.last?.lookUse == .besideUnmodified)
         model.saveSettings.chosenPictureStyle = nil
         #expect(model.appliedPictureStyle?.id == style.id, "the recording's own")
         backend.emit(.recordingFinished(Self.movie()))
@@ -348,7 +349,6 @@ struct VideoModelTests {
         let look = try #require(await backend.recordingLooks.first ?? nil)
         #expect(look.look == CopyRendering.styled(with: style, toneCurve: false, options: PhotoSaverStyleTests.options).look)
         #expect(look.keepsUnmodified && look.unmodifiedFile == nil)
-        #expect(await backend.videoStarts.last?.lookUse == .besideUnmodified)
         #expect(model.appliedPictureStyle == nil)
         // The style was turned off while the recording ran: the camera follows once it may.
         await waitUntil { model.runningVideoRequest?.lookUse == .off }

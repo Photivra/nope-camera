@@ -11,10 +11,13 @@ import Testing
 struct LookMovieWriterTests {
     typealias Movies = SystemMovieRewriterTests
 
-    static let videoSettings = MovieFrameDrawer.videoSettings(TimeLapseWriterTests.settings, bitsPerSecond: nil)
-    static let soundSettings: [String: Any] = [
-        AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 48_000, AVNumberOfChannelsKey: 1,
-    ]
+    static var videoSettings: [String: Any] { MovieFrameDrawer.videoSettings(TimeLapseWriterTests.settings, bitsPerSecond: nil) }
+    static var soundSettings: [String: Any] {
+        [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 48_000, AVNumberOfChannelsKey: 1]
+    }
+
+    /// Leaves the frame as it is, for the tests that don't look at the picture.
+    static let drawNothing: MovieFrameRenderer = { _, _ in }
 
     /// A writer into a new file, whose look makes every frame the brightest gray.
     static func writer(
@@ -72,11 +75,13 @@ struct LookMovieWriterTests {
         let writer = try #require(Self.writer(url, rotation: 90, metadata: [author]))
         // The camera's clock doesn't start at zero.
         try await Self.record(30, from: 100, to: writer)
+        // Sound has no place in a video recorded without it: the file below holds the picture alone.
+        writer.append(sound: try Movies.sound(at: 100, sampleCount: 960))
         let movie = try await Self.finish(writer).get()
         #expect(movie.url == url && abs(movie.duration - 1) < 0.001 && movie.byteCount > 0 && movie.systemEnd == nil)
         let frames = try await Movies.frames(url)
         #expect(frames.count == 30 && frames.allSatisfy { abs($0.luma - 940) <= 8 }, "\(frames.map(\.luma))")
-        #expect(frames.enumerated().allSatisfy { abs($1.time - Double($0) / 30) < 0.001 })
+        #expect(frames.enumerated().allSatisfy { abs($1.time - Double($0) / 30) < 0.001 }, "\(frames.map(\.time))")
         #expect(try await Movies.hevcProfile(url) == 2)
         let asset = AVURLAsset(url: url)
         let track = try #require(try await asset.loadTracks(withMediaType: .video).first)
@@ -155,7 +160,7 @@ struct LookMovieWriterTests {
         #expect(writer.append(try TimeLapseWriterTests.frame(at: 1)) == .full(.storageFull))
         #expect(try await Self.finish(writer, end: .storageFull).get().systemEnd == .storageFull)
         var reads = 0
-        let rarely = try #require(Self.writer(Movies.newFile(), rate: 30, render: { _, _ in }, freeBytes: { reads += 1; return nil }))
+        let rarely = try #require(Self.writer(Movies.newFile(), rate: 30, render: Self.drawNothing, freeBytes: { reads += 1; return nil }))
         for index in 0..<31 { _ = rarely.append(try TimeLapseWriterTests.frame(at: Double(index) / 30)) }
         #expect(reads == 2)
         if case .success(let movie) = await Self.finish(rarely) { try FileManager.default.removeItem(at: movie.url) }
@@ -194,7 +199,7 @@ struct LookMovieWriterTests {
         defer { try? FileManager.default.removeItem(at: url) }
         let settings: [String: Any] = [AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoWidthKey: 3840, AVVideoHeightKey: 2160]
         let writer = try #require(
-            Self.writer(url, settings: MovieFrameDrawer.videoSettings(settings, bitsPerSecond: nil), render: { _, _ in }))
+            Self.writer(url, settings: MovieFrameDrawer.videoSettings(settings, bitsPerSecond: nil), render: Self.drawNothing))
         var written = 0, last = FrameStep.written
         while last == .written, written < 300 {
             last = writer.append(try TimeLapseWriterTests.frame(at: Double(written) / 30, width: 3840, height: 2160))

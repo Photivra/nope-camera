@@ -20,9 +20,10 @@ struct TimeLapseWriterTests {
         var pixels: CVPixelBuffer?
         CVPixelBufferCreate(nil, width, height, format, nil, &pixels)
         let buffer = try #require(pixels)
+        // Rounded, because `CMTime(seconds:preferredTimescale:)` cuts off: 100 + 11/30 would be 100.365.
+        let time = CMTime(value: CMTimeValue((seconds * 600).rounded()), timescale: 600)
         let timing = CMSampleTimingInfo(
-            duration: CMTime(value: 1, timescale: 30), presentationTimeStamp: CMTime(seconds: seconds, preferredTimescale: 600),
-            decodeTimeStamp: .invalid)
+            duration: CMTime(value: 1, timescale: 30), presentationTimeStamp: time, decodeTimeStamp: .invalid)
         return try CMSampleBuffer(
             imageBuffer: buffer, formatDescription: CMVideoFormatDescription(imageBuffer: buffer), sampleTiming: timing)
     }
@@ -100,13 +101,12 @@ struct TimeLapseWriterTests {
     @Test func aLookIsDrawnOnTheFramesThatAreDue() async throws {
         let url = Self.newFile(), drawn = Mutex(0)
         defer { try? FileManager.default.removeItem(at: url) }
+        let render: MovieFrameRenderer = { frame, target in
+            drawn.withLock { $0 += 1 }
+            try SystemMovieRewriterTests.whiten(frame, target)
+        }
         let writer = try #require(
-            Self.writer(
-                url, settings: MovieFrameDrawer.videoSettings(Self.settings, bitsPerSecond: nil),
-                render: { frame, target in
-                    drawn.withLock { $0 += 1 }
-                    try SystemMovieRewriterTests.whiten(frame, target)
-                }))
+            Self.writer(url, settings: MovieFrameDrawer.videoSettings(Self.settings, bitsPerSecond: nil), render: render))
         writer.append(sound: try SystemMovieRewriterTests.sound())
         for second in 0..<6 {
             let isDue = second.isMultiple(of: 2)
@@ -123,7 +123,8 @@ struct TimeLapseWriterTests {
     @Test func aFrameThatCannotBeDrawnEndsTheTimeLapse() throws {
         let url = Self.newFile()
         defer { try? FileManager.default.removeItem(at: url) }
-        let writer = try #require(Self.writer(url, render: { _, _ in throw SystemMovieRewriter.Failure.refused }))
+        let refuse: MovieFrameRenderer = { _, _ in throw SystemMovieRewriter.Failure.refused }
+        let writer = try #require(Self.writer(url, render: refuse))
         #expect(writer.append(try Self.frame(at: 0)) == .full(nil))
     }
 
