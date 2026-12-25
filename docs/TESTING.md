@@ -5080,9 +5080,9 @@ audit reports nothing. On that Simulator it saw 50 texts in 12 positions, one of
 the sheet.
 
 `testVideoDetailsTextsGrowAtEveryTextSize` measures the four texts, the two signing texts again
-under Content Credentials, the note under Sound, and the text under Processing, at each of the nine text sizes: each is
-larger than at the size before, and inside the window. Their width and height in points, from the default size (Large) to
-AccessibilityXXXL:
+under Content Credentials, the note under Sound, and the text under Processing, at each of the nine
+text sizes: each is larger than at the size before, and inside the window. Their width and height in
+points, from the default size (Large) to AccessibilityXXXL:
 
 | Text | L | XL | XXL | XXXL | AX M | AX L | AX XL | AX XXL | AX XXXL |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -5092,6 +5092,7 @@ AccessibilityXXXL:
 | Signing is off in Settings, in the summary | 166 × 18 | 183.7 × 20.3 | 203.7 × 23 | 219.7 × 25.3 | 258 × 30 | 173.7 × 72 | 206.7 × 86 | 240 × 100.3 | 211.7 × 174.7 |
 | Not signed, under Content Credentials | 83 × 20.3 | 92 × 23 | 99.7 × 25.3 | 108 × 27.7 | 131.3 × 33.7 | 154 × 39.7 | 186 × 48 | 217.3 × 56.3 | 244.3 × 63.3 |
 | Signing is off in Settings, under Content Credentials | 147 × 15.7 | 166 × 18 | 183.7 × 20.3 | 203.7 × 23 | 238 × 27.7 | 279 × 32.3 | 190 × 79.7 | 217.7 × 91.7 | 251.3 × 104.7 |
+| Only the kind of microphone…, under Sound (its row) | 370 × 45.7 | 370 × 50 | 370 × 54.3 | 370 × 81 | 370 × 95.7 | 370 × 108.3 | 370 × 167.7 | 370 × 235.7 | 370 × 266.7 |
 | Apple Log keeps more light and color…, under Processing (its row) | 370 × 138.3 | 370 × 173 | 370 × 185.3 | 370 × 202.7 | 370 × 301.7 | 370 × 389.7 | 370 × 558 | 370 × 758.3 | 370 × 961.3 |
 
 On the iPad Air 11-inch (M4) Simulator (iOS 27.2, 2026-12-25):
@@ -5104,6 +5105,7 @@ On the iPad Air 11-inch (M4) Simulator (iOS 27.2, 2026-12-25):
 | Signing is off in Settings, in the summary | 166 × 18 | 184 × 20.5 | 204 × 23 | 219.5 × 25.5 | 258 × 30 | 310 × 36 | 369 × 43 | 429 × 50.5 | 497.5 × 58.5 |
 | Not signed, under Content Credentials | 83 × 20.5 | 92 × 23 | 99.5 × 25.5 | 108 × 27.5 | 131.5 × 33.5 | 154 × 39.5 | 186 × 48 | 217.5 × 56.5 | 244.5 × 63.5 |
 | Signing is off in Settings, under Content Credentials | 147 × 16 | 166 × 18 | 184 × 20.5 | 204 × 23 | 238 × 27.5 | 279 × 32.5 | 339.5 × 39.5 | 389 × 45.5 | 448.5 × 53 |
+| Only the kind of microphone…, under Sound (its row) | 780 × 30 | 780 × 32 | 780 × 34.5 | 780 × 37 | 780 × 68.5 | 780 × 77.5 | 780 × 91.5 | 780 × 103.5 | 780 × 167 |
 | Apple Log keeps more light and color…, under Processing (its row) | 780 × 94.5 | 780 × 101 | 780 × 107.5 | 780 × 115.5 | 780 × 165.5 | 780 × 189.5 | 780 × 270 | 780 × 366.5 | 780 × 465.5 |
 
 The text under Processing fills its list row, whose frame has 20 points at each side of the text and 15
@@ -5129,7 +5131,8 @@ By a second decision of the same day `testVideoInLastPhotoAndItsDetails` uses th
 sheet's top, at the default size. There, on the iPad Air 11-inch (M4) Simulator (iOS 27.2, Xcode 27.3),
 three audits in a row reported "Dynamic Type font sizes are partially unsupported" with no element, and
 one of the three also on the note under Sound, "Only the kind of microphone is shown here…". Which text
-the first one means isn't known. On iPhone the test passed.
+the first one means isn't known. On iPhone the test passed. The finding comes and goes: the test's next
+iPad run, with the rule in place, didn't report it.
 
 By the maintainer's decision of 2026-12-25 `testVideoInLastPhotoAndItsDetails` leaves out only the
 Dynamic Type check of the sheet scrolled to Every Tag, at the default size. Every other check runs
