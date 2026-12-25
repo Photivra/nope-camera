@@ -111,7 +111,11 @@ extension NopeAppUITests {
             assertTapsLeaveADisabledSwitch(app, row)
             XCTAssertTrue(element(app, containing: "Astro can be turned off when the frames end.").exists)
             try auditVisibleElements(app, skipDynamicType: true)
-            app.swipeDown(velocity: .fast)
+            // Closed with Done, and waited for: after a swipe that left the sheet up, the taps
+            // on Brighten Screen and Stop below had no point to hit and the frames went on.
+            let sheet = app.navigationBars["Interval Shooting"]
+            sheet.buttons["Done"].tap()
+            XCTAssertTrue(sheet.waitForNonExistence(timeout: 5), "Interval Shooting is still open")
         }
         // The screen dims when the frames begin, and a tap on a dimmed screen only brightens it.
         // The frames begin when the 10-second start delay ends, which can be after the checks
