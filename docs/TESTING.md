@@ -5125,6 +5125,12 @@ iPad sheet" below, tested by `HelpSheetAuditRuleTests`. A finding that names an 
 so does every finding on iPhone. The text it most likely means is measured at all nine text sizes by
 `testVideoDetailsTextsGrowAtEveryTextSize`, with every line in view.
 
+By a second decision of the same day `testVideoInLastPhotoAndItsDetails` uses the same rule at the
+sheet's top, at the default size. There, on the iPad Air 11-inch (M4) Simulator (iOS 27.2, Xcode 27.3),
+three audits in a row reported "Dynamic Type font sizes are partially unsupported" with no element, and
+one of the three also on the note under Sound, "Only the kind of microphone is shown here…". Which text
+the first one means isn't known. On iPhone the test passed.
+
 By the maintainer's decision of 2026-12-25 `testVideoInLastPhotoAndItsDetails` leaves out only the
 Dynamic Type check of the sheet scrolled to Every Tag, at the default size. Every other check runs
 there, and every check runs at the sheet's top and on Every Tag. If one of the two tests above fails,

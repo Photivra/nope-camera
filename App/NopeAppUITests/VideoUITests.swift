@@ -198,7 +198,7 @@ extension NopeAppUITests {
 
         app.buttons["Video Details"].tap()
         XCTAssertTrue(app.navigationBars["What's in This Video"].appears(timeout: 10))
-        try audit(app)
+        try audit(app, alsoIgnoring: { self.isSetAsideInVideoDetails($0) })
         let everyTag = app.descendants(matching: .any)["VideoDetails.everyTag"].firstMatch
         scrollSheet(app, to: everyTag)
         XCTAssertTrue(everyTag.isHittable)
@@ -365,6 +365,21 @@ extension NopeAppUITests {
         return try texts(list.snapshot())
     }
 
+    /// Whether a finding on What's in This Video is set aside, and logged: on iPad, a Dynamic Type finding
+    /// that names no element, by the rule of the Help pages in the iPad sheet
+    /// (``isSetAsideOnAHelpSheet(_:namesElement:isPad:)``; the maintainer's decisions of 2026-12-25;
+    /// docs/TESTING.md, "The text size in What's in This Video").
+    ///
+    /// - Parameter issue: The finding.
+    /// - Returns: Whether it is set aside.
+    @MainActor
+    private func isSetAsideInVideoDetails(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        let aside = Self.isSetAsideOnAHelpSheet(issue.auditType, namesElement: issue.element != nil, isPad: isPad)
+        if aside { NSLog("Video details: set aside %@ with no element (decision of 2026-12-25)", issue.compactDescription) }
+        return aside
+    }
+
     /// What's in This Video at the largest text size, audited from its top to its end, a part of the
     /// sheet at a time. The test keeps every text the list loads, and fails unless each was in view
     /// whole in an audited position; a text taller than the sheet must have been in view part by part.
@@ -380,9 +395,8 @@ extension NopeAppUITests {
     /// The audit changes the text size and back, and the list then stands higher up than before, so
     /// each position is reached from the top of the sheet opened again, before every round.
     ///
-    /// On iPad a Dynamic Type finding that names no element is set aside and logged, by the rule of the
-    /// Help pages in the iPad sheet (``isSetAsideOnAHelpSheet(_:namesElement:isPad:)``; the maintainer's
-    /// decision of 2026-12-25). Any finding on an element still fails, and so does every one on iPhone.
+    /// On iPad a Dynamic Type finding that names no element is set aside
+    /// (``isSetAsideInVideoDetails(_:)``). Any finding on an element still fails, and so does every one on iPhone.
     @MainActor
     func testVideoDetailsAtTheLargestTextSize() throws {
         let app = launchOnVideoDetails(extraArguments: Self.largestTextSize)
@@ -446,13 +460,6 @@ extension NopeAppUITests {
             }
         }
 
-        let isPad = UIDevice.current.userInterfaceIdiom == .pad
-        let setAside: (XCUIAccessibilityAuditIssue) -> Bool = { issue in
-            let aside = Self.isSetAsideOnAHelpSheet(issue.auditType, namesElement: issue.element != nil, isPad: isPad)
-            if aside { NSLog("Video details: set aside %@ with no element (decision of 2026-12-25)", issue.compactDescription) }
-            return aside
-        }
-
         var target: CGFloat = 0
         var position = 0
         while true {
@@ -472,7 +479,7 @@ extension NopeAppUITests {
             shot.lifetime = .keepAlways
             add(shot)
             let atTarget = target
-            try audit(app, alsoIgnoring: setAside, beforeAnotherRound: {
+            try audit(app, alsoIgnoring: { self.isSetAsideInVideoDetails($0) }, beforeAnotherRound: {
                 do { try place(atTarget) } catch { XCTFail("the sheet couldn't be scrolled back: \(error)") }
             })
 
