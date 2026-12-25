@@ -101,6 +101,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 - JPEG files are handed to Photos as files (#58).
 - The Last Photo viewer shows a photo saved only as RAW at the viewer's full size. The system returned the small preview in the RAW file, so the photo looked soft. Seen in the Simulator; not checked on an iPhone yet.
+- RAW: with Lens Correction Instructions on, the saved file now holds the camera's lens correction instructions (`OpcodeList3`), byte for byte. Before, the system left them out of the saved file although the switch was on. A list is saved only when it holds nothing but known corrections (`FixVignetteRadial`, `GainMap`). Not checked on an iPhone yet (#58).
 - HEIF and JPEG: with Time Zone on, a copy developed from the RAW now carries the time zone, as the RAW does. Before, it was missing, because the system doesn't report these tags when it reads a DNG (#58).
 - Location: a reading that iOS made more than 60 seconds before it delivered it no longer tags a photo, so a photo taken right after the camera opens can't carry a place the device was at earlier. Until a new reading arrives, the photo has no location.
 - Picture Styles: a `.cube` file whose name and title hold nothing readable is imported as "Style"; it got an empty name and was gone at the next launch (#362).

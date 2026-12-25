@@ -24,6 +24,8 @@ public enum MetadataFileReader {
         /// Kept apart from ``inventory``, which stays in memory with each photo of the session:
         /// a packet can hold hundreds of kilobytes.
         public let developSettings: [Data]
+        /// For a DNG, the bytes of the one `OpcodeList3` in IFD0; otherwise `nil`.
+        public let lensCorrections: Data?
 
         /// Creates a result.
         ///
@@ -31,10 +33,14 @@ public enum MetadataFileReader {
         ///   - inventory: Everything found.
         ///   - rawImageData: The RAW image data, or `nil`.
         ///   - developSettings: The XMP packets in a DNG's IFD0. Defaults to none.
-        public init(inventory: MetadataInventory, rawImageData: Data?, developSettings: [Data] = []) {
+        ///   - lensCorrections: The `OpcodeList3` in a DNG's IFD0. Defaults to none.
+        public init(
+            inventory: MetadataInventory, rawImageData: Data?, developSettings: [Data] = [], lensCorrections: Data? = nil
+        ) {
             self.inventory = inventory
             self.rawImageData = rawImageData
             self.developSettings = developSettings
+            self.lensCorrections = lensCorrections
         }
     }
 
@@ -50,7 +56,8 @@ public enum MetadataFileReader {
         case .raw:
             let tiff = TIFFReader.read(bytes, extractImageData: true)
             return Result(
-                inventory: tiff.inventory, rawImageData: tiff.primaryImageData, developSettings: tiff.developSettings)
+                inventory: tiff.inventory, rawImageData: tiff.primaryImageData, developSettings: tiff.developSettings,
+                lensCorrections: tiff.lensCorrections)
         case .heif:
             return Result(inventory: HEIFReader.read(bytes), rawImageData: nil)
         case .jpeg:

@@ -148,6 +148,7 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
             exposureDuration: photo.exposureDuration,
             iso: photo.iso,
             rawImageData: photo.rawImageData,
+            lensCorrections: photo.lensCorrections,
             rawClipping: photo.rawClipping,
             isProcessedByChoice: request.format.isProcessedByChoice(on: request.lens),
             mayMergeFrames: CapturePolicy.mayMergeFrames(plan)
@@ -214,6 +215,7 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
                 exposureDuration: photo.exposureDuration,
                 iso: photo.iso,
                 rawImageData: photo.rawImageData,
+                lensCorrections: photo.lensCorrections,
                 rawClipping: photo.rawClipping,
                 isProcessedByChoice: request.format.isProcessedByChoice(on: request.lens),
                 mayMergeFrames: CapturePolicy.mayMergeFrames(configuration.photoSettings)
