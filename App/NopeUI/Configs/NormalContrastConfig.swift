@@ -32,21 +32,15 @@ enum NormalContrastConfig {
     /// The tables' size along each axis.
     static let size = 65
 
-    /// The table for a log format, read the first time it is asked for. It is `nil` only if the app's
-    /// own file were missing or damaged, which the unit tests show it isn't.
+    /// The name of a log format's table in `App/NopeUIResources/`, without `.previewtable`. The app
+    /// reads it with `PreviewTableFile`.
     ///
     /// - Parameter curve: The log format.
-    /// - Returns: The table.
-    static func table(for curve: VideoFormat.LogCurve) -> ColorLookupTable? {
+    /// - Returns: The file's name.
+    static func fileName(for curve: VideoFormat.LogCurve) -> String {
         switch curve {
-        case .appleLog: appleLog
-        case .appleLog2: appleLog2
+        case .appleLog: "AppleLog"
+        case .appleLog2: "AppleLog2"
         }
     }
-
-    /// The table for Apple Log.
-    private static let appleLog = PreviewTableFile.table(named: "AppleLog", size: size)
-
-    /// The table for Apple Log 2.
-    private static let appleLog2 = PreviewTableFile.table(named: "AppleLog2", size: size)
 }

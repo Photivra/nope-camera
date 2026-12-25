@@ -6,7 +6,7 @@ import NopeCore
 ///
 /// It counts the frames in the order they are stored, which is the order they play in: the writer
 /// of a time-lapse never reorders frames, and makes each frame of an automatic one independent of
-/// the others (``TimeLapseWriter/videoSettings(_:codec:timeLapse:)``), so any can be left out.
+/// the others (``TimeLapseWriter/videoSettings(_:codec:timeLapse:bitsPerSecond:)``), so any can be left out.
 ///
 /// Not `Sendable`: one copy uses it, from one queue at a time.
 final class FrameSelector {

@@ -2,14 +2,21 @@ import Foundation
 import NopeCore
 import Testing
 
+@testable import NopeUI
+
 /// Viewfinder Look's Normal Contrast tables (`App/NopeUI/Configs/NormalContrastConfig.swift`; issue
 /// #393, decision V25) and the reader of their files.
 struct NormalContrastTableTests {
     typealias Config = NormalContrastConfig
 
+    /// A log format's table, read from its file as the app reads it.
+    private func table(for curve: VideoFormat.LogCurve) -> ColorLookupTable? {
+        PreviewTableFile.table(named: Config.fileName(for: curve), size: Config.size)
+    }
+
     @Test(arguments: VideoFormat.LogCurve.allCases)
     func everyLogFormatHasATable(curve: VideoFormat.LogCurve) throws {
-        let table = try #require(Config.table(for: curve))
+        let table = try #require(self.table(for: curve))
         #expect(Config.size == 65)
         #expect(table.size == 65 && table.entries.count == 65 * 65 * 65 && table.hasDefaultDomain)
         #expect(table.entry(red: 0, green: 0, blue: 0) == .init(red: 0, green: 0, blue: 0))
@@ -37,7 +44,7 @@ struct NormalContrastTableTests {
     func theTablesAreTheACESView(
         curve: VideoFormat.LogCurve, recorded: SIMD3<Float>, expected: SIMD3<Float>, steps: Float
     ) throws {
-        let table = try #require(Config.table(for: curve))
+        let table = try #require(self.table(for: curve))
         let shown = table.color(for: .init(red: recorded.x, green: recorded.y, blue: recorded.z))
         let limit = steps / 1023
         #expect(abs(shown.red - expected.x) <= limit, "\(shown)")

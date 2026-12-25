@@ -2664,7 +2664,7 @@ the other at the selection's rate. The frames' bytes are not touched.
 
 It counts the frames in the order they are stored, which is the order they play in: the writer
 of a time-lapse never reorders frames, and makes each frame of an automatic one independent of
-the others (``TimeLapseWriter/videoSettings(_:codec:timeLapse:)``), so any can be left out.
+the others (``TimeLapseWriter/videoSettings(_:codec:timeLapse:bitsPerSecond:)``), so any can be left out.
 
 Not `Sendable`: one copy uses it, from one queue at a time.
 
@@ -3105,6 +3105,38 @@ constituents minus one, or has a factor that isn't finite and above 0.
   - virtualCameras: The system's virtual cameras.
 - Returns: The magnification by camera `uniqueID`; empty without a rear wide camera.
 
+## `LiveFrameFormat`
+
+internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+Conforms to: `BitwiseCopyable`, `Sendable`.
+
+```swift
+enum LiveFrameFormat
+```
+
+The pixel format of the live frames asked for.
+
+## `LiveFrameFormat/wanted(for:offered:)`
+
+internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
+
+```swift
+static func wanted(for signal: HistogramSignal, offered: [OSType]) -> OSType?
+```
+
+Asks for 8-bit frames, enough for a picture, and while the frames hold the Log signal for
+10-bit ones: a table that turns Log into ordinary video spreads its steps apart. Worked out for
+Apple Log through ACES 2.0's SDR view (2026-12-24, 100,000 random colors over 12 stops),
+rounding a frame to 8 bits moves a color by 2.9 steps of 10-bit video on average, and to 10
+bits by 0.7. Full range (0 to 255,
+or 0 to 1023) comes before video range, which ``LumaPlane`` converts.
+
+- Parameters:
+  - signal: What the frames hold.
+  - offered: The formats the video output offers.
+- Returns: The format, or `nil` to leave the device's own.
+
 ## `LiveVideoFrameSize`
 
 internal, declared in `Sources/NopeCapture/PreviewFrames.swift`
@@ -3408,8 +3440,8 @@ enum LumaFormat
 
 How the brightness of a live video frame is stored: the bi-planar formats the analysis can read.
 
-8-bit frames are what the video output is asked for. A camera format that offers no 8-bit frames
-(Apple Log is 10-bit) is read from its 10-bit ones.
+The video output is asked for 8-bit frames, and for 10-bit ones while the camera records Log
+(``LiveFrameFormat``).
 
 ## `LumaFormat/bytesPerSample`
 
@@ -9452,7 +9484,7 @@ Starts the file.
   - url: Where to write it; no file may be there.
   - timeLapse: What to record.
   - cameraFrameRate: The frames the camera gives each second.
-  - settings: The encoder's settings (``videoSettings(_:codec:timeLapse:)``).
+  - settings: The encoder's settings (``videoSettings(_:codec:timeLapse:bitsPerSecond:)``).
   - rotation: How far the picture is turned to be upright, in degrees clockwise.
   - metadata: The items to write into the file.
   - freeBytes: Reads the free space, in bytes; asked for each frame that is due.
@@ -9470,12 +9502,12 @@ The free space below which a time-lapse ends, in bytes, so there is room left to
 file and for the device to work. A 4K ProRes 422 HQ frame is under 4 MB (Apple ProRes White
 Paper, "Target Data Rates").
 
-## `TimeLapseWriter/videoSettings(_:codec:timeLapse:)`
+## `TimeLapseWriter/videoSettings(_:codec:timeLapse:bitsPerSecond:)`
 
 internal, declared in `Sources/NopeCapture/TimeLapseWriter.swift`
 
 ```swift
-static func videoSettings(_ recommended: [String : Any], codec: VideoFormat.Codec, timeLapse: TimeLapse) -> [String : Any]
+static func videoSettings(_ recommended: [String : Any], codec: VideoFormat.Codec, timeLapse: TimeLapse, bitsPerSecond: Int?) -> [String : Any]
 ```
 
 The settings of a time-lapse's encoder: the system's own for the camera's format, changed only
@@ -9491,6 +9523,7 @@ HEVC frame is also encoded on its own, so that some can be left out at the end
     (`AVCaptureVideoDataOutput.recommendedVideoSettings(forVideoCodecType:assetWriterOutputFileType:)`).
   - codec: The codec.
   - timeLapse: The time-lapse.
+  - bitsPerSecond: The data rate to ask for, or `nil` to leave it to the system.
 - Returns: The settings.
 
 ## `TimecodeSample`
@@ -9584,6 +9617,18 @@ The part several ranges share.
 - Parameter ranges: The ranges.
 - Returns: `nil` when they share none.
 
+## `VideoCatalog/eightBit420`
+
+internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
+
+```swift
+static let eightBit420: String
+```
+
+8-bit 4:2:0, `kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange`: the only picture of a camera
+older than iPhone 12's, and of every camera beside its 10-bit formats
+(<https://developer.apple.com/wwdc21/10047>).
+
 ## `VideoCatalog/fastestInternal4KProRes`
 
 internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
@@ -9646,7 +9691,7 @@ that with a drive the whole range is offered (`VideoPlan` takes the first that f
 internal, declared in `Sources/NopeCapture/VideoCatalog.swift`
 
 ```swift
-static func pixelFormats(for codec: VideoFormat.Codec) -> [String]
+static func pixelFormats(for format: VideoFormat) -> [String]
 ```
 
 The pixel formats a video format can be recorded from, best first.
@@ -9655,7 +9700,10 @@ The pixel formats a video format can be recorded from, best first.
 camera has Log in no 4:2:0 one. The hardware asks the output itself before recording
 (`availableVideoCodecTypes`) and refuses a format it can't write.
 
-- Parameter codec: The format's codec.
+Standard video also takes 8-bit pixels, last: a camera without 10-bit formats, or whose
+10-bit formats don't have standard colors, still records it. Log needs 10 bits.
+
+- Parameter format: The format.
 - Returns: The pixel formats.
 
 ## `VideoCatalog/rates(of:)`
@@ -9703,6 +9751,37 @@ static let tenBit422: String
 
 10-bit 4:2:2, `kCVPixelFormatType_422YpCbCr10BiPlanarVideoRange`: the picture ProRes 422
 holds.
+
+## `VideoEncoding`
+
+internal, declared in `Sources/NopeCapture/VideoEncoding.swift`
+
+Conforms to: `BitwiseCopyable`, `Sendable`.
+
+```swift
+enum VideoEncoding
+```
+
+The data rate asked of the encoder, apart from the movie output so it can be tested.
+
+## `VideoEncoding/compression(bitsPerSecond:system:)`
+
+internal, declared in `Sources/NopeCapture/VideoEncoding.swift`
+
+```swift
+static func compression(bitsPerSecond: Int?, system: [String : Any]) -> [String : Any]?
+```
+
+The compression settings that raise a recording's data rate.
+
+They hold the rate alone: the movie output fills in every setting left out
+(<https://developer.apple.com/documentation/avfoundation/avcapturemoviefileoutput/setoutputsettings(_:for:)>).
+
+- Parameters:
+  - bitsPerSecond: The rate asked for, or `nil` to leave it to iOS.
+  - system: The output settings iOS chose.
+- Returns: The settings for `AVVideoCompressionPropertiesKey`, or `nil` when iOS's own rate is
+  to be used: none is asked for, or iOS already uses as much.
 
 ## `VideoHardware`
 
@@ -9811,6 +9890,16 @@ struct VideoSessionConfiguration
 
 How to configure the session to record, as plain values: everything decided before the
 hardware is touched.
+
+## `VideoSessionConfiguration/bitsPerSecond`
+
+internal, declared in `Sources/NopeCapture/VideoHardware.swift`
+
+```swift
+let bitsPerSecond: Int?
+```
+
+The data rate to ask the encoder for, in bits per second, or `nil` to leave it to iOS.
 
 ## `VideoSessionConfiguration/correctsDistortion`
 

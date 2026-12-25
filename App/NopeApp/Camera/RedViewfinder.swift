@@ -50,7 +50,7 @@ struct RedViewfinder: ViewModifier {
     /// The table for Log video: the app's own for the log format, or the person's.
     private var previewTable: ColorLookupTable? {
         switch preview {
-        case .normalContrast(let curve): NormalContrastConfig.table(for: curve)
+        case .normalContrast(let curve): NormalContrastTables.table(for: curve)
         case .table(let table): table.table
         case nil: nil
         }
@@ -60,5 +60,35 @@ struct RedViewfinder: ViewModifier {
     /// (`NormalContrastConfig`), Rec. 709 for the person's.
     private var previewInput: ViewfinderTableInput {
         if case .normalContrast = preview { .recordedSignalToSRGB } else { .recordedSignal }
+    }
+}
+
+/// The app's own tables for Log video (`NormalContrastConfig`), each read from its file the first
+/// time it is asked for and then kept, because the viewfinder's body asks for one on every update.
+private enum NormalContrastTables {
+    /// The table for a log format. It is `nil` only if the app's own file were missing or damaged,
+    /// which the unit tests show it isn't.
+    ///
+    /// - Parameter curve: The log format.
+    /// - Returns: The table.
+    static func table(for curve: VideoFormat.LogCurve) -> ColorLookupTable? {
+        switch curve {
+        case .appleLog: appleLog
+        case .appleLog2: appleLog2
+        }
+    }
+
+    /// The table for Apple Log.
+    private static let appleLog = read(.appleLog)
+
+    /// The table for Apple Log 2.
+    private static let appleLog2 = read(.appleLog2)
+
+    /// Reads a log format's table from its file.
+    ///
+    /// - Parameter curve: The log format.
+    /// - Returns: The table.
+    private static func read(_ curve: VideoFormat.LogCurve) -> ColorLookupTable? {
+        PreviewTableFile.table(named: NormalContrastConfig.fileName(for: curve), size: NormalContrastConfig.size)
     }
 }

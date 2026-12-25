@@ -72,7 +72,7 @@ extension View {
 
     /// Draws the live picture through a color lookup table, as ``viewfinderColorTable(_:)`` does,
     /// with a choice of what the table reads (issue #393). A table that reads the recorded signal is
-    /// looked up by tetrahedral interpolation, as ``ColorLookupTable/color(for:)`` does.
+    /// looked up by tetrahedral interpolation, as `ColorLookupTable.color(for:)` does.
     ///
     /// ```swift
     /// Viewfinder(source: model.previewSource)
