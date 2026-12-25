@@ -133,6 +133,9 @@ struct HardwarePhoto: Equatable, Sendable {
     /// For RAW, the RAW image data of the system's own DNG (`MetadataFileReader.rawImageData(ofDNG:)`);
     /// `nil` for a processed photo.
     let rawImageData: Data?
+    /// For Bayer RAW, the lens correction instructions (`OpcodeList3`) of the system's own DNG, or
+    /// `nil`.
+    let lensCorrections: Data?
     /// The resolved photo size, in pixels.
     let dimensions: PhotoDimensions
     /// The exposure duration read just before the capture, in seconds.
@@ -156,13 +159,15 @@ struct HardwarePhoto: Equatable, Sendable {
     ///   - iso: The ISO before the capture.
     ///   - pixelSample: The sampled pixel buffer bytes, or `nil`.
     ///   - rawImageData: The reference RAW image data, or `nil`.
+    ///   - lensCorrections: The lens correction instructions, or `nil`.
     ///   - rawClipping: The RAW clipping, or `nil`.
     init(
         data: Data, dimensions: PhotoDimensions, exposureDuration: Double?, iso: Double?, pixelSample: [UInt8]?,
-        rawImageData: Data? = nil, rawClipping: RAWClippingResult? = nil
+        rawImageData: Data? = nil, lensCorrections: Data? = nil, rawClipping: RAWClippingResult? = nil
     ) {
         self.data = data
         self.rawImageData = rawImageData
+        self.lensCorrections = lensCorrections
         self.rawClipping = rawClipping
         self.dimensions = dimensions
         self.exposureDuration = exposureDuration

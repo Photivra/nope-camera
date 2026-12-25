@@ -68,7 +68,7 @@ actor FakeHardware: CaptureHardware {
             HardwarePhoto(
                 data: Data([UInt8(index)]), dimensions: PhotoDimensions(width: 4032, height: 3024),
                 exposureDuration: frames[min(index, frames.count - 1)].exposureDuration,
-                iso: frames[min(index, frames.count - 1)].iso, pixelSample: pixelSample, rawImageData: Data([7]))
+                iso: frames[min(index, frames.count - 1)].iso, pixelSample: pixelSample, rawImageData: Data([7]), lensCorrections: Data([8]))
         }
     }
 
@@ -127,7 +127,7 @@ actor FakeHardware: CaptureHardware {
         if let captureError { throw captureError }
         return HardwarePhoto(
             data: Data([0x49, 0x49]), dimensions: PhotoDimensions(width: 4032, height: 3024),
-            exposureDuration: 1.0 / 30.0, iso: 400, pixelSample: pixelSample, rawImageData: Data([7]))
+            exposureDuration: 1.0 / 30.0, iso: 400, pixelSample: pixelSample, rawImageData: Data([7]), lensCorrections: Data([8]))
     }
 }
 
@@ -237,6 +237,7 @@ struct AVFoundationCaptureBackendTests {
         let photo = try await backend.capturePhoto(request)
         #expect(photo.data == Data([0x49, 0x49]))
         #expect(photo.rawImageData == Data([7]))
+        #expect(photo.lensCorrections == Data([8]))
         #expect(await hardware.metadataPlans == [plan])
         #expect(photo.format == .processedFallback(.heif))
         #expect(photo.lensID == "tele")
@@ -435,6 +436,7 @@ struct ManualCaptureBackendTests {
         #expect(photos.map(\.exposureDuration) == [0.005, 0.01, 0.02])
         #expect(photos.allSatisfy { $0.lensID == "wide" && $0.format == request.format })
         #expect(photos.allSatisfy { $0.rawImageData == Data([7]) })
+        #expect(photos.allSatisfy { $0.lensCorrections == Data([8]) })
         #expect(await hardware.metadataPlans == [request.metadata])
         #expect(await hardware.bracketFrames == [Self.frames])
     }

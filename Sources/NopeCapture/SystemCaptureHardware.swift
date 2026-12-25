@@ -1555,7 +1555,7 @@ final class PhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unch
                 data: data, dimensions: PhotoDimensions(width: Int(size.width), height: Int(size.height)),
                 exposureDuration: frame.map { $0.exposureDuration.seconds } ?? exposureDuration,
                 iso: frame.map { Double($0.iso) } ?? iso, pixelSample: photo.pixelBuffer.flatMap(Self.sample),
-                rawImageData: systemDNG?.rawImageData, rawClipping: rawClipping))
+                rawImageData: systemDNG?.rawImageData, lensCorrections: systemDNG?.lensCorrections, rawClipping: rawClipping))
     }
 
     /// What the camera reported for a photo, as plain values for ``CapturePolicy``.

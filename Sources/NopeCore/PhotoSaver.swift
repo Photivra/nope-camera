@@ -277,8 +277,10 @@ public struct PhotoSaver: Sendable {
         var finished: [PhotoDetails.CheckedFile] = []
         var finishedUnmodified: [PhotoFile] = []
         for file in files + unmodified {
+            let corrected = addingLensCorrections(
+                of: photo, to: file, settings: settings.metadata, plan: plan, timings: &timings)
             let result = try await finish(
-                file, look: look, signs: settings.metadata.signsPhotos, plan: plan, rawImageData: photo.rawImageData,
+                corrected, look: look, signs: settings.metadata.signsPhotos, plan: plan, rawImageData: photo.rawImageData,
                 timings: &timings)
             if let reason = result.unsignedReason, status == .signed { status = .unsigned(reason) }
             if finished.count < files.count {
@@ -397,6 +399,32 @@ public struct PhotoSaver: Sendable {
     func dngLookSettings(for settings: SaveSettings) -> DNGLookSettings? {
         guard canStoreStyleInRAW, settings.storesPictureStyleInRAW, let dngLook else { return nil }
         return DNGLookSettings(settings: settings, options: dngLook)
+    }
+
+    /// The DNG with the camera's own lens correction instructions, when the switch is on, they are
+    /// only known corrections and the file passes the read-back with them byte for byte;
+    /// otherwise the file as it is.
+    ///
+    /// - Parameters:
+    ///   - photo: The captured photo, with the instructions of the system's own DNG.
+    ///   - file: One of its files.
+    ///   - settings: The switches.
+    ///   - plan: The metadata plan the file is checked against.
+    ///   - timings: Where the read-back's time is added.
+    /// - Returns: The file to finish and save.
+    private func addingLensCorrections(
+        of photo: CapturedPhoto, to file: PhotoFile, settings: MetadataSettings, plan: MetadataPlan,
+        timings: inout SaveTimings
+    ) -> PhotoFile {
+        guard file.format == .raw, settings.isOn(.lensCorrections), let instructions = photo.lensCorrections,
+            DNGLensCorrections.isAllowed(instructions),
+            let corrected = (developer as? any DNGLensCorrectionWriting)?.addingLensCorrections(instructions, to: file),
+            let readBack = try? check(
+                corrected, signed: false, plan: plan, developSettings: nil, rawImageData: photo.rawImageData,
+                timings: &timings),
+            readBack.file.lensCorrections == instructions
+        else { return file }
+        return corrected
     }
 
     /// Finishes one built file, with the photo's picture style in it when it is a DNG.

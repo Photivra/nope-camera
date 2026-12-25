@@ -1057,6 +1057,117 @@ The copy.
 - Returns: The copy's bytes.
 - Throws: ``Failure`` when the file can't be copied safely.
 
+## `DNGLensCorrectionLayout`
+
+internal, declared in `Sources/NopeDevelop/DNGLensCorrectionLayout.swift`
+
+Conforms to: `BitwiseCopyable`, `Sendable`.
+
+```swift
+enum DNGLensCorrectionLayout
+```
+
+Places lens correction instructions in a DNG: one `OpcodeList3` entry in IFD0, and the list directly
+after IFD0, before the image data, where ImageIO needs it to open the file.
+
+## `DNGLensCorrectionLayout/insert(instructions:into:maximumFileSize:)`
+
+internal, declared in `Sources/NopeDevelop/DNGLensCorrectionLayout.swift`
+
+```swift
+static func insert(instructions: Data, into dng: Data, maximumFileSize: Int = DNGPreviewLayout.maximumFileSize) throws(DNGPreviewLayout.Failure) -> Data
+```
+
+The DNG with the instructions.
+
+- Parameters:
+  - instructions: The list's bytes, more than 4.
+  - dng: An unsigned DNG without the tag.
+  - maximumFileSize: The largest file allowed, in bytes.
+- Returns: The new file. Its RAW image data and every other tag are the same.
+- Throws: ``DNGPreviewLayout/Failure`` when the file can't take them safely.
+
+## `DNGLensCorrectionLayout/tag`
+
+internal, declared in `Sources/NopeDevelop/DNGLensCorrectionLayout.swift`
+
+```swift
+static let tag: Int
+```
+
+The `OpcodeList3` tag (DNG 1.7, chapter 4).
+
+## `DNGLensCorrectionLayout/undefinedType`
+
+internal, declared in `Sources/NopeDevelop/DNGLensCorrectionLayout.swift`
+
+```swift
+static let undefinedType: Int
+```
+
+The UNDEFINED field type, which the tag has.
+
+## `DNGLensCorrectionWriter`
+
+internal, declared in `Sources/NopeDevelop/DNGLensCorrectionLayout.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+struct DNGLensCorrectionWriter
+```
+
+Adds lens correction instructions to a DNG, and keeps them only if the DNG still gives a picture:
+the read-back checks a file's tags, not whether ImageIO decodes it.
+
+## `DNGLensCorrectionWriter/addingLensCorrections(_:to:)`
+
+internal, declared in `Sources/NopeDevelop/DNGLensCorrectionLayout.swift`
+
+```swift
+func addingLensCorrections(_ instructions: Data, to dng: PhotoFile) -> PhotoFile?
+```
+
+The DNG with the instructions, or `nil` for a HEIF or JPEG, when they can't be added safely,
+and when the result gives no picture.
+
+- Parameters:
+  - instructions: The list's bytes.
+  - dng: The DNG.
+- Returns: The new file, or `nil`.
+
+## `DNGLensCorrectionWriter/checkedLongestSide`
+
+internal, declared in `Sources/NopeDevelop/DNGLensCorrectionLayout.swift`
+
+```swift
+static let checkedLongestSide: Int
+```
+
+The longest side of the picture the check decodes, in pixels.
+
+## `DNGLensCorrectionWriter/init(picture:)`
+
+internal, declared in `Sources/NopeDevelop/DNGLensCorrectionLayout.swift`
+
+```swift
+init(picture: @escaping @Sendable (_ dng: Data, _ longestSide: Int) -> CGImage? = DNGPreviewWriter.decodedPicture)
+```
+
+Creates a writer.
+
+- Parameter picture: Decodes a DNG; the preview step's decoding by default.
+
+## `DNGLensCorrectionWriter/picture`
+
+internal, declared in `Sources/NopeDevelop/DNGLensCorrectionLayout.swift`
+
+```swift
+let picture: @Sendable (_ dng: Data, _ longestSide: Int) -> CGImage?
+```
+
+Decodes a DNG to at most a longest side, or `nil`. Tests pass their own.
+
 ## `DNGLookLayout`
 
 internal, declared in `Sources/NopeDevelop/DNGLookLayout.swift`
@@ -1149,6 +1260,16 @@ enum Failure
 
 Why a file can't take a preview, or another entry in IFD0.
 
+## `DNGPreviewLayout/Failure/alreadyHasLensCorrections`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+case alreadyHasLensCorrections
+```
+
+IFD0 already has lens correction instructions (``DNGLensCorrectionLayout``).
+
 ## `DNGPreviewLayout/Failure/alreadyHasSettings`
 
 internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
@@ -1179,6 +1300,16 @@ case alreadySigned
 
 IFD0 already has a Content Credentials store: a preview added now would break the
 signature, which must cover it.
+
+## `DNGPreviewLayout/Failure/emptyLensCorrections`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+case emptyLensCorrections
+```
+
+The instructions are too short to be a value of their own (``DNGLensCorrectionLayout``).
 
 ## `DNGPreviewLayout/Failure/emptyPreview`
 
@@ -1401,6 +1532,29 @@ where it is, and every offset that points past the new entry moves by its size.
   - maximumFileSize: The largest file allowed.
   - block: Makes the block from where it starts in the new file.
 - Returns: The file with the entry and the block.
+- Throws: ``Failure`` if a field overflows.
+
+## `DNGPreviewLayout/Layout/inserting(tag:type:value:maximumFileSize:)`
+
+internal, declared in `Sources/NopeDevelop/DNGPreviewWriter.swift`
+
+```swift
+func inserting(tag: Int, type: Int, value: [UInt8], maximumFileSize: Int) throws(Failure) -> [UInt8]
+```
+
+Builds the new file with one more entry in IFD0, whose value follows IFD0 directly, before
+the image data. IFD0 stays where it is, and every offset that points past the new entry
+moves by the entry and the value, padded to a word boundary (TIFF 6.0, section 2).
+
+For a value ImageIO needs to decode the RAW: with an opcode list after the image data it
+gives no picture (measured with macOS 27.3 and the iOS 27.2 Simulator, 2026-12-24).
+
+- Parameters:
+  - tag: The entry's tag, which IFD0 doesn't have.
+  - type: Its field type, of one byte per value.
+  - value: Its value, longer than 4 bytes.
+  - maximumFileSize: The largest file allowed.
+- Returns: The file with the entry and the value.
 - Throws: ``Failure`` if a field overflows.
 
 ## `DNGPreviewLayout/Layout/insertionPoint(of:)`
@@ -3109,7 +3263,7 @@ The sharpening to apply, from 0 (none) to 1.
 
 public, declared in `Sources/NopeDevelop/RAWDeveloper.swift`
 
-Conforms to: `Copyable`, `DNGLookWriting`, `DNGPreviewing`, `DetailFreeCopying`, `Escapable`, `PerCopyPhotoDeveloping`, `PhotoDeveloping`, `Sendable`, `SendableMetatype`.
+Conforms to: `Copyable`, `DNGLensCorrectionWriting`, `DNGLookWriting`, `DNGPreviewing`, `DetailFreeCopying`, `Escapable`, `PerCopyPhotoDeveloping`, `PhotoDeveloping`, `Sendable`, `SendableMetatype`.
 
 ```swift
 struct RAWDeveloper
@@ -3132,6 +3286,21 @@ Each copy can be rendered with its own tone curve amount and look
 styled and an unmodified copy. The other methods render with the app's own tone curve amount
 and look (`DevelopmentOptions/toneCurveAmount` and `DevelopmentOptions/look`; decision 211,
 question 2 (a)).
+
+## `RAWDeveloper/addingLensCorrections(_:to:)`
+
+public, declared in `Sources/NopeDevelop/DNGLensCorrectionLayout.swift`
+
+```swift
+func addingLensCorrections(_ instructions: Data, to dng: PhotoFile) -> PhotoFile?
+```
+
+The DNG with the camera's lens correction instructions (`DNGLensCorrectionWriter`).
+
+- Parameters:
+  - instructions: The bytes of the camera's `OpcodeList3`.
+  - dng: The DNG as the camera wrote it.
+- Returns: The same file with the instructions added, or `nil` when they can't be added safely.
 
 ## `RAWDeveloper/addingLook(_:to:)`
 

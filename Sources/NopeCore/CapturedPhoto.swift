@@ -17,6 +17,10 @@ public struct CapturedPhoto: Equatable, Sendable {
     /// it, so a changed pixel rejects the photo.
     public let rawImageData: Data?
 
+    /// For Bayer RAW, the lens correction instructions (`OpcodeList3`) of the system's own DNG, or
+    /// `nil`.
+    public let lensCorrections: Data?
+
     /// For Bayer RAW, the clipping counted from the photo's sensor buffer at capture time, or why
     /// it wasn't measured; `nil` for the fallback or when the backend doesn't measure it.
     public let rawClipping: RAWClippingResult?
@@ -76,6 +80,7 @@ public struct CapturedPhoto: Equatable, Sendable {
     ///   - exposureDuration: The exposure duration in seconds, or `nil`.
     ///   - iso: The ISO, or `nil`.
     ///   - rawImageData: The reference RAW image data, or `nil`.
+    ///   - lensCorrections: The lens correction instructions, or `nil`.
     ///   - rawClipping: The RAW clipping, or `nil`.
     ///   - preview: The camera's own preview of the photo, or `nil`.
     ///   - isProcessedByChoice: Whether the camera processed the photo although its lens can save
@@ -86,11 +91,13 @@ public struct CapturedPhoto: Equatable, Sendable {
     ///     it; ignored for Bayer RAW.
     public init(
         data: Data, format: CaptureFormat, lensID: Lens.ID, dimensions: PhotoDimensions,
-        exposureDuration: Double?, iso: Double?, rawImageData: Data? = nil, rawClipping: RAWClippingResult? = nil,
+        exposureDuration: Double?, iso: Double?, rawImageData: Data? = nil, lensCorrections: Data? = nil,
+        rawClipping: RAWClippingResult? = nil,
         preview: PhotoThumbnail? = nil, isProcessedByChoice: Bool, mayMergeFrames: Bool
     ) {
         self.data = data
         self.rawImageData = rawImageData
+        self.lensCorrections = lensCorrections
         self.rawClipping = rawClipping
         self.format = format
         self.lensID = lensID

@@ -11754,12 +11754,12 @@ let format: CaptureFormat
 
 The format of ``data``.
 
-## `CapturedPhoto/init(data:format:lensID:dimensions:exposureDuration:iso:rawImageData:rawClipping:preview:isProcessedByChoice:mayMergeFrames:)`
+## `CapturedPhoto/init(data:format:lensID:dimensions:exposureDuration:iso:rawImageData:lensCorrections:rawClipping:preview:isProcessedByChoice:mayMergeFrames:)`
 
 public, declared in `Sources/NopeCore/CapturedPhoto.swift`
 
 ```swift
-init(data: Data, format: CaptureFormat, lensID: Lens.ID, dimensions: PhotoDimensions, exposureDuration: Double?, iso: Double?, rawImageData: Data? = nil, rawClipping: RAWClippingResult? = nil, preview: PhotoThumbnail? = nil, isProcessedByChoice: Bool, mayMergeFrames: Bool)
+init(data: Data, format: CaptureFormat, lensID: Lens.ID, dimensions: PhotoDimensions, exposureDuration: Double?, iso: Double?, rawImageData: Data? = nil, lensCorrections: Data? = nil, rawClipping: RAWClippingResult? = nil, preview: PhotoThumbnail? = nil, isProcessedByChoice: Bool, mayMergeFrames: Bool)
 ```
 
 Creates a captured photo.
@@ -11772,6 +11772,7 @@ Creates a captured photo.
   - exposureDuration: The exposure duration in seconds, or `nil`.
   - iso: The ISO, or `nil`.
   - rawImageData: The reference RAW image data, or `nil`.
+  - lensCorrections: The lens correction instructions, or `nil`.
   - rawClipping: The RAW clipping, or `nil`.
   - preview: The camera's own preview of the photo, or `nil`.
   - isProcessedByChoice: Whether the camera processed the photo although its lens can save
@@ -11805,6 +11806,17 @@ let iso: Double?
 ```
 
 The ISO the camera used, read just before the capture, or `nil` when unknown.
+
+## `CapturedPhoto/lensCorrections`
+
+public, declared in `Sources/NopeCore/CapturedPhoto.swift`
+
+```swift
+let lensCorrections: Data?
+```
+
+For Bayer RAW, the lens correction instructions (`OpcodeList3`) of the system's own DNG, or
+`nil`.
 
 ## `CapturedPhoto/lensID`
 
@@ -14998,6 +15010,95 @@ case viewfinder
 A viewfinder table, for previewing log video only (decision V33): those files and DaVinci
 Resolve's (``ShapedCubeFile``). It has no backup, so a settings file isn't one of its
 files.
+
+## `DNGLensCorrectionWriting`
+
+public, declared in `Sources/NopeCore/DNGLensCorrections.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+protocol DNGLensCorrectionWriting : Sendable
+```
+
+Puts the camera's lens correction instructions (`OpcodeList3`) into a DNG.
+
+Stability: stable since 1.2.
+
+`NopeDevelop`'s `RAWDeveloper` does it (`DNGLensCorrectionLayout`): one entry in IFD0 and the
+list directly after IFD0; the RAW image data and every other byte's meaning stay as they were.
+``PhotoSaver`` asks its developer when the developer conforms, the Lens Correction Instructions
+switch is on and the list holds only known corrections. The file is read back like any other, and
+must hold exactly the camera's list; one that fails is dropped and the DNG saved without it.
+
+## `DNGLensCorrectionWriting/addingLensCorrections(_:to:)`
+
+public, declared in `Sources/NopeCore/DNGLensCorrections.swift`
+
+```swift
+func addingLensCorrections(_ instructions: Data, to dng: PhotoFile) -> PhotoFile?
+```
+
+The DNG with the camera's lens correction instructions.
+
+- Parameters:
+  - instructions: The bytes of the camera's `OpcodeList3`.
+  - dng: The DNG as the camera wrote it.
+- Returns: The same file with the instructions added, or `nil` when they can't be added safely.
+  Never throws: missing instructions never fail a save.
+
+## `DNGLensCorrections`
+
+internal, declared in `Sources/NopeCore/DNGLensCorrections.swift`
+
+Conforms to: `BitwiseCopyable`, `Sendable`.
+
+```swift
+enum DNGLensCorrections
+```
+
+Checks the camera's `OpcodeList3` before it is saved: it may hold only known corrections of
+vignetting (darker corners), each exactly as long as its kind says, and nothing after them (DNG 1.7, chapter 7).
+
+An opcode list can also hold other data, or an opcode a future system adds. A list with anything
+else is refused whole.
+
+A `GainMap` must hold one map for one color plane, or three maps for three. DNG also allows fewer
+maps than planes, but the system then gives a black picture of the RAW, or one of leftover memory
+(measured with macOS 27.3 and the iOS 27.2 Simulator, 2026-12-24).
+
+## `DNGLensCorrections/isAllowed(_:)`
+
+internal, declared in `Sources/NopeCore/DNGLensCorrections.swift`
+
+```swift
+static func isAllowed(_ list: Data) -> Bool
+```
+
+Whether a list holds only known corrections and no other byte.
+
+- Parameter list: The bytes of an `OpcodeList3`, always big-endian.
+- Returns: `false` for an empty, damaged or too long list, and for one with any other opcode.
+
+## `DNGLensCorrections/maximumByteCount`
+
+internal, declared in `Sources/NopeCore/DNGLensCorrections.swift`
+
+```swift
+static let maximumByteCount: Int
+```
+
+The longest list allowed, in bytes: 4 MB, far more than the largest one seen from a camera.
+
+## `DNGLensCorrections/tag`
+
+internal, declared in `Sources/NopeCore/DNGLensCorrections.swift`
+
+```swift
+static let tag: UInt16
+```
+
+The `OpcodeList3` tag (DNG 1.7, chapter 4).
 
 ## `DNGLookBaseCurve`
 
@@ -36897,12 +36998,12 @@ settings (``DNGLookSettings``). Compared with the packet the app wrote, byte for
 Kept apart from ``inventory``, which stays in memory with each photo of the session:
 a packet can hold hundreds of kilobytes.
 
-## `MetadataFileReader/Result/init(inventory:rawImageData:developSettings:)`
+## `MetadataFileReader/Result/init(inventory:rawImageData:developSettings:lensCorrections:)`
 
 public, declared in `Sources/NopeCore/MetadataFileReader.swift`
 
 ```swift
-init(inventory: MetadataInventory, rawImageData: Data?, developSettings: [Data] = [])
+init(inventory: MetadataInventory, rawImageData: Data?, developSettings: [Data] = [], lensCorrections: Data? = nil)
 ```
 
 Creates a result.
@@ -36911,6 +37012,7 @@ Creates a result.
   - inventory: Everything found.
   - rawImageData: The RAW image data, or `nil`.
   - developSettings: The XMP packets in a DNG's IFD0. Defaults to none.
+  - lensCorrections: The `OpcodeList3` in a DNG's IFD0. Defaults to none.
 
 ## `MetadataFileReader/Result/inventory`
 
@@ -36921,6 +37023,16 @@ let inventory: MetadataInventory
 ```
 
 Every tag, block and property, and any problem.
+
+## `MetadataFileReader/Result/lensCorrections`
+
+public, declared in `Sources/NopeCore/MetadataFileReader.swift`
+
+```swift
+let lensCorrections: Data?
+```
+
+For a DNG, the bytes of the one `OpcodeList3` in IFD0; otherwise `nil`.
 
 ## `MetadataFileReader/Result/rawImageData`
 
@@ -66837,6 +66949,16 @@ var inventory: MetadataInventory
 
 Every tag found, and any problem.
 
+## `TIFFReader/Result/lensCorrections`
+
+internal, declared in `Sources/NopeCore/TIFFReader.swift`
+
+```swift
+var lensCorrections: Data?
+```
+
+The bytes of the one `OpcodeList3` in a DNG's IFD0 (type UNDEFINED), or `nil`.
+
 ## `TIFFReader/Result/primaryImageData`
 
 internal, declared in `Sources/NopeCore/TIFFReader.swift`
@@ -67154,6 +67276,16 @@ Reads a TIFF structure.
   - bytes: The bytes, starting at the `II` or `MM` byte order mark.
   - extractImageData: Whether to collect IFD0's image data (only for a DNG).
 - Returns: Every tag, the problems, and IFD0's image data if asked for.
+
+## `TIFFReader/undefinedType`
+
+internal, declared in `Sources/NopeCore/TIFFReader.swift`
+
+```swift
+static let undefinedType: UInt16
+```
+
+The UNDEFINED field type.
 
 ## `ThemeColorRole`
 

@@ -1052,9 +1052,10 @@ NopeCore	CapturedPhoto/data	let data: Data
 NopeCore	CapturedPhoto/dimensions	let dimensions: PhotoDimensions
 NopeCore	CapturedPhoto/exposureDuration	let exposureDuration: Double?
 NopeCore	CapturedPhoto/format	let format: CaptureFormat
-NopeCore	CapturedPhoto/init(data:format:lensID:dimensions:exposureDuration:iso:rawImageData:rawClipping:preview:isProcessedByChoice:mayMergeFrames:)	init(data: Data, format: CaptureFormat, lensID: Lens.ID, dimensions: PhotoDimensions, exposureDuration: Double?, iso: Double?, rawImageData: Data? = nil, rawClipping: RAWClippingResult? = nil, preview: PhotoThumbnail? = nil, isProcessedByChoice: Bool, mayMergeFrames: Bool)
+NopeCore	CapturedPhoto/init(data:format:lensID:dimensions:exposureDuration:iso:rawImageData:lensCorrections:rawClipping:preview:isProcessedByChoice:mayMergeFrames:)	init(data: Data, format: CaptureFormat, lensID: Lens.ID, dimensions: PhotoDimensions, exposureDuration: Double?, iso: Double?, rawImageData: Data? = nil, lensCorrections: Data? = nil, rawClipping: RAWClippingResult? = nil, preview: PhotoThumbnail? = nil, isProcessedByChoice: Bool, mayMergeFrames: Bool)
 NopeCore	CapturedPhoto/isProcessedByChoice	let isProcessedByChoice: Bool
 NopeCore	CapturedPhoto/iso	let iso: Double?
+NopeCore	CapturedPhoto/lensCorrections	let lensCorrections: Data?
 NopeCore	CapturedPhoto/lensID	let lensID: Lens.ID
 NopeCore	CapturedPhoto/mayMergeFrames	let mayMergeFrames: Bool
 NopeCore	CapturedPhoto/preview	let preview: PhotoThumbnail?
@@ -1277,6 +1278,10 @@ NopeCore	CubeFile/maximumFileSize	static let maximumFileSize: Int
 NopeCore	CubeFile/maximumLineLength	static let maximumLineLength: Int
 NopeCore	CubeFile/oneDimensional(_:)	case oneDimensional(OneDimensionalColorLookupTable)
 NopeCore	CubeFile/threeDimensional(_:)	case threeDimensional(ColorLookupTable)
+NopeCore	DNGLensCorrectionWriting	: Sendable
+NopeCore	DNGLensCorrectionWriting	: SendableMetatype
+NopeCore	DNGLensCorrectionWriting	protocol DNGLensCorrectionWriting : Sendable
+NopeCore	DNGLensCorrectionWriting/addingLensCorrections(_:to:)	func addingLensCorrections(_ instructions: Data, to dng: PhotoFile) -> PhotoFile?
 NopeCore	DNGLookBaseCurve	: Equatable
 NopeCore	DNGLookBaseCurve	: Sendable
 NopeCore	DNGLookBaseCurve	: SendableMetatype
@@ -3321,8 +3326,9 @@ NopeCore	MetadataFileReader/Result	: Sendable
 NopeCore	MetadataFileReader/Result	: SendableMetatype
 NopeCore	MetadataFileReader/Result	struct Result
 NopeCore	MetadataFileReader/Result/developSettings	let developSettings: [Data]
-NopeCore	MetadataFileReader/Result/init(inventory:rawImageData:developSettings:)	init(inventory: MetadataInventory, rawImageData: Data?, developSettings: [Data] = [])
+NopeCore	MetadataFileReader/Result/init(inventory:rawImageData:developSettings:lensCorrections:)	init(inventory: MetadataInventory, rawImageData: Data?, developSettings: [Data] = [], lensCorrections: Data? = nil)
 NopeCore	MetadataFileReader/Result/inventory	let inventory: MetadataInventory
+NopeCore	MetadataFileReader/Result/lensCorrections	let lensCorrections: Data?
 NopeCore	MetadataFileReader/Result/rawImageData	let rawImageData: Data?
 NopeCore	MetadataFileReader/rawImageData(ofDNG:)	static func rawImageData(ofDNG data: Data) -> Data?
 NopeCore	MetadataFileReader/read(_:format:)	static func read(_ data: Data, format: PhotoFormat) -> Result
@@ -6824,6 +6830,7 @@ NopeDevelop	MovieLookRenderer	final class MovieLookRenderer
 NopeDevelop	MovieLookRenderer/init(look:)	init(look: CopyLook)
 NopeDevelop	MovieLookRenderer/render(_:into:)	func render(_ frame: CVPixelBuffer, into target: CVPixelBuffer) throws
 NopeDevelop	RAWDeveloper	: Copyable
+NopeDevelop	RAWDeveloper	: DNGLensCorrectionWriting
 NopeDevelop	RAWDeveloper	: DNGLookWriting
 NopeDevelop	RAWDeveloper	: DNGPreviewing
 NopeDevelop	RAWDeveloper	: DetailFreeCopying
@@ -6833,6 +6840,7 @@ NopeDevelop	RAWDeveloper	: PhotoDeveloping
 NopeDevelop	RAWDeveloper	: Sendable
 NopeDevelop	RAWDeveloper	: SendableMetatype
 NopeDevelop	RAWDeveloper	struct RAWDeveloper
+NopeDevelop	RAWDeveloper/addingLensCorrections(_:to:)	func addingLensCorrections(_ instructions: Data, to dng: PhotoFile) -> PhotoFile?
 NopeDevelop	RAWDeveloper/addingLook(_:to:)	func addingLook(_ look: DNGLookSettings, to dng: PhotoFile) -> PhotoFile?
 NopeDevelop	RAWDeveloper/addingPreview(to:jpeg:)	func addingPreview(to dng: PhotoFile, jpeg: DNGPreviewOptions.JPEG) -> PhotoFile?
 NopeDevelop	RAWDeveloper/detailFreeCopy(of:plan:)	func detailFreeCopy(of file: PhotoFile, plan: MetadataPlan) -> PhotoFile?

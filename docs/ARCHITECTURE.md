@@ -1085,7 +1085,9 @@ takes VoiceOver focus and offers one action (Try Again or Open Settings, through
    ▼
  PhotoSaver (NopeCore)
    1. files: the DNG, plus HEIF/JPEG from RAWDeveloper (NopeDevelop), as SaveSettings.formats
-      say; a lens without RAW gives its processed fallback file; then, with a picture style in
+      say; a lens without RAW gives its processed fallback file; then, with Lens Correction
+      Instructions on, the camera's own `OpcodeList3` in the DNG (DNGLensCorrectionWriting:
+      RAWDeveloper, NopeDevelop; docs/PRIVACY.md); then, with a picture style in
       use, the style's develop settings in the DNG (DNGLookWriting: RAWDeveloper, NopeDevelop;
       issue #362); then the DNG's preview
       (DNGPreviewing: DNGPreviewWriter, NopeDevelop; issue #131), made from its own RAW data and
