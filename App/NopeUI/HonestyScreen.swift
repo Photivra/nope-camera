@@ -156,7 +156,7 @@ struct HonestyScreen: View {
                 text: Text(
                     "Each RAW file holds a small preview picture, made from the same RAW data, so file browsers can show a thumbnail, unless you turn off Preview in RAW Files under Details in Each File. The preview is processed; the RAW data is not. The preview holds no details of its own, and a signature covers it with the rest of the file.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Issue #131, string 147; claim 39 in docs/research/privacy-claims.md; docs/PRIVACY.md, \"Preview for file browsers\". RAW is a file format name. Must not claim more than the English: the preview is processed, the RAW data is not. Preview in RAW Files and Details in Each File are names in the app's Settings; use their translations. Draft wording: the maintainer approved it without the words about the switch on 2026-12-23."))
+                    comment: "Issue #131, string 147; claim 39 in docs/research/privacy-claims.md; docs/PRIVACY.md, \"Preview for file browsers\". RAW is a file format name. Must not claim more than the English: the preview is processed, the RAW data is not. Preview in RAW Files and Details in Each File are names in the app's Settings; use their translations. Approved by the maintainer, 2026-12-24."))
                 .accessibilityIdentifier("honesty.dngPreview")
             HonestyStatement(
                 title: Text("Location Only If You Turn It On", tableName: "Honesty", bundle: .module, comment: "Honesty heading: photos include a location only when the person turns Location on."),

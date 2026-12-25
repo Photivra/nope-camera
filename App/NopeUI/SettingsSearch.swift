@@ -785,7 +785,7 @@ enum SettingsText {
     /// "Standard File Tags".
     static let standardFileTags = LocalizedStringResource("Standard File Tags", table: "Honesty", bundle: bundle, comment: "Switch: files carry the fixed tags the photo file standard (Exif) asks for, such as version numbers and the color space.")
     /// "Preview in RAW Files".
-    static let rawPreview = LocalizedStringResource("Preview in RAW Files", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each File: whether each RAW file holds the small preview picture file browsers show. RAW is a file format name. Draft wording for the maintainer's review.")
+    static let rawPreview = LocalizedStringResource("Preview in RAW Files", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each File: whether each RAW file holds the small preview picture file browsers show. RAW is a file format name. Approved by the maintainer, 2026-12-24.")
     /// "Always Saved".
     static let alwaysSaved = LocalizedStringResource("Always Saved", table: "Honesty", bundle: bundle, comment: "Section header above the details every photo keeps. Honesty wording: a fluent speaker must review every translation before release.")
     /// "Sign Each File".

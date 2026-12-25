@@ -851,11 +851,11 @@
       "extractionState" : "manual"
     },
     "Preview in RAW Files" : {
-      "comment" : "Switch on Details in Each File: whether each RAW file holds the small preview picture file browsers show. RAW is a file format name. Draft wording for the maintainer's review.",
+      "comment" : "Switch on Details in Each File: whether each RAW file holds the small preview picture file browsers show. RAW is a file format name. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "Noise Data" : {
-      "comment" : "Metadata item: the figures iOS writes into a RAW file about the noise in it. Draft wording for the maintainer's review.",
+      "comment" : "Metadata item: the figures iOS writes into a RAW file about the noise in it. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "Lens Make and Model" : {
@@ -2069,7 +2069,7 @@
       "extractionState" : "manual"
     },
     "The figures iOS gives for the noise in a RAW file. Off: RAW editors can't use them to set their noise reduction. The RAW's pixels are the same either way." : {
-      "comment" : "What the Noise Data item is, and what turning it off costs. RAW is a file format name. Must not claim more than the English. Draft wording for the maintainer's review.",
+      "comment" : "What the Noise Data item is, and what turning it off costs. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "The RAW Is Never Changed" : {
@@ -2933,11 +2933,11 @@
       "extractionState" : "manual"
     },
     "A small processed picture made from the same RAW data, so file browsers can show a thumbnail. Off: some apps may show none for a RAW file. The RAW data is the same either way." : {
-      "comment" : "Explains the Preview in RAW Files switch. RAW is a file format name. Must not claim more than the English: the preview is processed, the RAW data is not. Draft wording for the maintainer's review.",
+      "comment" : "Explains the Preview in RAW Files switch. RAW is a file format name. Must not claim more than the English: the preview is processed, the RAW data is not. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "Each RAW file holds a small preview picture, made from the same RAW data, so file browsers can show a thumbnail, unless you turn off Preview in RAW Files under Details in Each File. The preview is processed; the RAW data is not. The preview holds no details of its own, and a signature covers it with the rest of the file." : {
-      "comment" : "Issue #131, string 147; claim 39 in docs/research/privacy-claims.md; docs/PRIVACY.md, \"Preview for file browsers\". RAW is a file format name. Must not claim more than the English: the preview is processed, the RAW data is not. Preview in RAW Files and Details in Each File are names in the app's Settings; use their translations. Draft wording: the maintainer approved it without the words about the switch on 2026-12-23.",
+      "comment" : "Issue #131, string 147; claim 39 in docs/research/privacy-claims.md; docs/PRIVACY.md, \"Preview for file browsers\". RAW is a file format name. Must not claim more than the English: the preview is processed, the RAW data is not. Preview in RAW Files and Details in Each File are names in the app's Settings; use their translations. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "Sharing from the App" : {
