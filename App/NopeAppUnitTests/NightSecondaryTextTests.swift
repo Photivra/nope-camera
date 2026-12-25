@@ -54,4 +54,12 @@ struct NightSecondaryTextTests {
         #expect(try brightest(label, isNight: true, width: 200) > 0.97)
         #expect(try brightest(label, isNight: false, width: 200) < 0.85, "gray outside night mode")
     }
+
+    /// The marks on the sound level meter's bars, with no sound: the bar and the peak line, white
+    /// in both modes, are then not drawn.
+    @Test func theSoundMetersMarksAreDrawnInTheFullNightRed() throws {
+        let silent = SoundMeter(levels: SoundLevels(peaks: [-200], isClipping: false))
+        #expect(try brightest(SoundMeterView(meter: silent) {}, isNight: true, width: 200) > 0.97)
+        #expect(try brightest(SoundMeterView(meter: silent) {}, isNight: false, width: 200) < 0.85, "gray outside night mode")
+    }
 }
