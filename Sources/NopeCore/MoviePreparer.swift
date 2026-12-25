@@ -180,7 +180,8 @@ struct MoviePreparer: Sendable {
         }
     }
 
-    /// Reads a file back.
+    /// Reads a file back. When the times in its headers are all that isn't allowed, they are set to
+    /// zero (``MovieHeaderTimes``) and the whole file is read again.
     ///
     /// - Parameters:
     ///   - url: The file.
@@ -191,8 +192,15 @@ struct MoviePreparer: Sendable {
         _ url: URL, _ allowlist: MovieAllowlist, hasPlannedTimecode: Bool = true
     ) -> Prepared? {
         guard let file = try? MovieFile(url: url) else { return nil }
-        let inventory = MovieInventory(reading: file)
-        guard allowlist.violations(in: inventory).isEmpty else { return nil }
+        var inventory = MovieInventory(reading: file)
+        var violations = allowlist.violations(in: inventory)
+        if !violations.isEmpty, violations == inventory.datedHeaders.map(MovieViolation.unexpectedDate) {
+            // A failed write shows in the second reading, and the file isn't saved.
+            try? MovieHeaderTimes.blank(in: url)
+            inventory = MovieInventory(reading: file)
+            violations = allowlist.violations(in: inventory)
+        }
+        guard violations.isEmpty else { return nil }
         return Prepared(url: url, inventory: inventory, byteCount: file.count, hasPlannedTimecode: hasPlannedTimecode)
     }
 }

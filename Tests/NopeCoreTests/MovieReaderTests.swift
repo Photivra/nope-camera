@@ -155,6 +155,58 @@ struct MovieReaderTests {
         #expect(list.violations(in: modified).isEmpty)
     }
 
+    /// Only the times are written over, in both header versions; nothing else changes, and a file with
+    /// a problem isn't touched.
+    @Test func onlyTheHeadersTimesAreBlanked() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        func movie(_ time: Int) -> [UInt8] {
+            B.movie(
+                B.header("mvhd", version: 1, created: time, modified: time), B.track("vide", entry: B.videoEntry(), dated: time),
+                B.metadata([("com.a", "b")]))
+        }
+        try Data(movie(3_900_000_000)).write(to: url)
+        try MovieHeaderTimes.blank(in: url)
+        #expect(try Data(contentsOf: url) == Data(movie(0)))
+        // Already blank.
+        try MovieHeaderTimes.blank(in: url)
+        #expect(try Data(contentsOf: url) == Data(movie(0)))
+
+        let damaged = movie(7) + [0, 0, 0]
+        #expect(!Self.read(damaged).problems.isEmpty)
+        try Data(damaged).write(to: url)
+        try MovieHeaderTimes.blank(in: url)
+        #expect(try Data(contentsOf: url) == Data(damaged))
+
+        #expect(throws: (any Error).self) { try MovieHeaderTimes.blank(in: url.appendingPathExtension("none")) }
+    }
+
+    /// In random files the places are inside the file, don't overlap and are the only bytes that make
+    /// the difference (AGENTS.md, "fuzz any byte-level code").
+    @Test func headerTimesOfRandomFilesAreInsideTheFile() {
+        var generator = SeededGenerator(seed: 34)
+        let source = B.movie(B.header("mvhd", version: 1, created: 5), B.track("vide", entry: B.videoEntry(), dated: 9), B.sound)
+        var found = 0
+        for _ in 0..<3000 {
+            var bytes = source
+            for _ in 0..<Int.random(in: 0...3, using: &generator) {
+                bytes[Int.random(in: 0..<bytes.count, using: &generator)] = UInt8.random(in: 0...255, using: &generator)
+            }
+            let places = MovieReader.headerTimes(in: MovieData(bytes))
+            var last = 0
+            for place in places {
+                #expect(place.lowerBound >= last && place.upperBound <= bytes.count && (place.count == 8 || place.count == 16))
+                last = place.upperBound
+                bytes.replaceSubrange(place, with: Array(repeating: 0, count: place.count))
+            }
+            guard !places.isEmpty else { continue }
+            found += 1
+            let blanked = Self.read(bytes)
+            #expect(blanked.datedHeaders.isEmpty && blanked.problems.isEmpty)
+        }
+        #expect(found > 100)
+    }
+
     /// The timed metadata, timecode and unknown tracks a camera could add.
     @Test func otherTracksAreFound() {
         let key = B.box("keyd", Array("mdta".utf8), Array("com.apple.quicktime.detected-face".utf8))

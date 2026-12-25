@@ -209,6 +209,40 @@ extension NopeAppUITests {
         try auditScrollingScreen(app)
     }
 
+    /// At the largest text size the camera and the Last Photo viewer scroll, and nothing scrolled
+    /// up shows through Night Mode's time and battery: the band looks the same as before.
+    @MainActor
+    func testNothingScrollsThroughTheNightStatus() throws {
+        let app = launch(
+            "manual", extraArguments: Self.nightModeOn + Self.simulatedClock + ["-NopeSimulatedDeviceStatus", "battery45"]
+                + Self.largestTextSize)
+        let indicator = nightStatus(app)
+        XCTAssertTrue(indicator.appears(timeout: 20))
+        let shutter = app.buttons["Take Photo"]
+        XCTAssertTrue(shutter.appears(timeout: 10))
+        settle()
+        let band = indicator.frame
+        let ink = redPixels(app, inside: band)
+        XCTAssertGreaterThan(ink, 0)
+        shutter.tap()
+        let lastPhoto = app.buttons["Last Photo"]
+        XCTAssertTrue(lastPhoto.appears(timeout: 15))
+        settle()
+        /// Scrolls by steps, so different parts of the content pass the band.
+        func scroll(_ screen: String) {
+            for step in 1...4 {
+                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.7))
+                start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -90)))
+                XCTAssertEqual(redPixels(app, inside: band), ink, "\(screen), step \(step): content shows through the time and battery")
+            }
+        }
+        scroll("camera")
+        lastPhoto.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["ViewerPhoto"].appears(timeout: 10))
+        settle()
+        scroll("viewer")
+    }
+
     /// Right to left, the time is on the right: with the battery unknown, the time is the only
     /// ink, and it is all in the band's right half.
     @MainActor

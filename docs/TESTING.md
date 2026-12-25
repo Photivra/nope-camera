@@ -3098,7 +3098,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Photo Viewer | Share… unavailable after a memory warning | default | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testShareIsUnavailableOnceTheFilesAreReleased` |
 | Photo Viewer | Share… unavailable after a memory warning | default | left to right | dark | iPhone | all | `NopeAppUITests/testShareIsUnavailableOnceTheFilesAreReleased` |
 | What's in This Video | the top | default | left to right | dark | both | all | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
-| What's in This Video | scrolled to Every Tag | default | left to right | dark | both | all | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
+| What's in This Video | scrolled to Every Tag | default | left to right | dark | both | all but Dynamic Type (default size) | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
 | What's in This Video | Every Tag | default | left to right | dark | both | all | `NopeAppUITests/testVideoInLastPhotoAndItsDetails` |
 | What's in This Video | from the top to the end, a part at a time, every text in view whole | largest | left to right | dark | iPhone | all | `NopeAppUITests/testVideoDetailsAtTheLargestTextSize` |
 | What's in This Video | from the top to the end, a part at a time, every text in view whole | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testVideoDetailsAtTheLargestTextSize` |
@@ -4932,6 +4932,38 @@ With the Frame Rate and Timecode rows in view, the first audit at the largest si
 "Dynamic Type font sizes are unsupported" with no element; the second didn't, so the test passes
 under the rule above. If either test fails, the exception is withdrawn.
 
+#### The switch rows in Video settings
+
+At the largest text size the audit reported the name and the explanation of four switch rows as
+"Dynamic Type font sizes are partially unsupported" and "Text clipped": Headphone Monitoring,
+Time-lapse and Watch Haptics on iPhone, and Headphone Monitoring and Sound on iPad (iOS 27.2, Xcode
+27.3, 2026-12-24). The pictures show each text whole. By the maintainer's decision of 2026-12-24
+these two findings, on these texts only, are set aside in `testVideoSettingsPagesAtTheLargestTextSize`
+and `testVideoSettingsAtTheLargestTextSize` (`isMeasuredVideoSwitchFinding`), and other tests measure
+the texts instead: `testVideoSwitchTextsGrowAtEveryTextSize` the first three rows and
+`testVideoSettingsTextsGrowAtEveryTextSize` the Sound row. Each text is larger at every one of the
+nine text sizes than at the size before, and at least as high as the whole text in its width, less
+half a line for rounding. Their heights in points on iPhone, from the default size (Large) to
+AccessibilityXXXL:
+
+| Text | L | XL | XXL | XXXL | AX M | AX L | AX XL | AX XXL | AX XXXL |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Headphone Monitoring | 20.3 | 23 | 25.3 | 27.7 | 67.7 | 79.7 | 96 | 112.3 | 187.3 |
+| its explanation | 69.7 | 78 | 86.3 | 119 | 143.7 | 197.3 | 279.7 | 367.7 | 520.7 |
+| Time-lapse | 20.3 | 23 | 25.3 | 27.7 | 33.7 | 39.7 | 48 | 56.3 | 63.3 |
+| its explanation | 51.7 | 58 | 86.3 | 95 | 114.7 | 131.3 | 199.7 | 275.7 | 364.7 |
+| Watch Haptics | 20.3 | 23 | 25.3 | 27.7 | 33.7 | 39.7 | 48 | 112.3 | 125.3 |
+| its explanation | 69.7 | 98 | 108.3 | 143 | 143.7 | 197.3 | 279.7 | 413.7 | 572.7 |
+
+If a measuring test fails, the exception is withdrawn.
+
+#### Record To beside the iPad's popover
+
+On iPad, `testVideoRecordsToADrive` reported "Potentially inaccessible text" with no element on the
+Record To page, as other audits beside the Settings popover do (`isTextCutByAPopover`). By the
+maintainer's decision of 2026-12-25 the test sets aside this finding, only without an element and only
+while a popover is open. Every finding on an element still fails, and so does every finding on iPhone.
+
 #### The text size in What's in This Video
 
 At the largest text size the audit reported "Dynamic Type font sizes are unsupported" in What's in
@@ -4960,6 +4992,11 @@ AccessibilityXXXL:
 | Signing is off in Settings, in the summary | 166 × 18 | 183.7 × 20.3 | 203.7 × 23 | 219.7 × 25.3 | 258 × 30 | 173.7 × 72 | 206.7 × 86 | 240 × 100.3 | 211.7 × 174.7 |
 | Not signed, under Content Credentials | 83 × 20.3 | 92 × 23 | 99.7 × 25.3 | 108 × 27.7 | 131.3 × 33.7 | 154 × 39.7 | 186 × 48 | 217.3 × 56.3 | 244.3 × 63.3 |
 | Signing is off in Settings, under Content Credentials | 147 × 15.7 | 166 × 18 | 183.7 × 20.3 | 203.7 × 23 | 238 × 27.7 | 279 × 32.3 | 190 × 79.7 | 217.7 × 91.7 | 251.3 × 104.7 |
+
+By the maintainer's decision of 2026-12-25 `testVideoInLastPhotoAndItsDetails` leaves out only the
+Dynamic Type check of the sheet scrolled to Every Tag, at the default size. Every other check runs
+there, and every check runs at the sheet's top and on Every Tag. If one of the two tests above fails,
+the exception is withdrawn.
 
 #### Help pages in the iPad sheet
 

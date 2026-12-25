@@ -119,6 +119,8 @@ struct MovieReader {
     private let source: any MovieByteSource
     /// What has been found so far.
     private var inventory = MovieInventory()
+    /// Where the headers' times that aren't zero are in the file.
+    private var headerTimes: [Range<Int>] = []
     /// The number of boxes read so far.
     private var boxCount = 0
     /// The `free` bytes checked so far.
@@ -141,6 +143,17 @@ struct MovieReader {
         var reader = MovieReader(source: source)
         reader.run()
         return reader.inventory
+    }
+
+    /// Finds the creation and modification times in the movie, track and media headers.
+    ///
+    /// - Parameter source: The file.
+    /// - Returns: The bytes of each header's two times, for each header where they aren't both zero.
+    ///   Empty when there is any problem with the file, whose boxes then can't be trusted.
+    static func headerTimes(in source: any MovieByteSource) -> [Range<Int>] {
+        var reader = MovieReader(source: source)
+        reader.run()
+        return reader.inventory.problems.isEmpty ? reader.headerTimes : []
     }
 
     /// Reads the top-level boxes and everything inside `moov`.
@@ -215,7 +228,10 @@ struct MovieReader {
         guard let version = bytes(at: box.payload.lowerBound, count: 1, in: box)?.first,
             let times = bytes(at: box.payload.lowerBound + 4, count: version == 1 ? 16 : 8, in: box)
         else { return problem("unreadable \(box.type)") }
-        if times.contains(where: { $0 != 0 }) { inventory.datedHeaders.append(path) }
+        guard times.contains(where: { $0 != 0 }) else { return }
+        inventory.datedHeaders.append(path)
+        let start = box.payload.lowerBound + 4
+        headerTimes.append(start..<start + times.count)
     }
 
     /// Reads a handler: the kind of a track's media, and the name it carries.

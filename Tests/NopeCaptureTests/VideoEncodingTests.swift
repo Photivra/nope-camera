@@ -5,7 +5,7 @@ import Testing
 
 /// The data rate asked of the encoder.
 struct VideoEncodingTests {
-    private static let system: [String: Any] = [AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 50]]
+    private static var system: [String: Any] { [AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 50]] }
 
     @Test func aHigherRateReplacesIOSsOwn() throws {
         let raised = try #require(VideoEncoding.compression(bitsPerSecond: 100, system: Self.system))

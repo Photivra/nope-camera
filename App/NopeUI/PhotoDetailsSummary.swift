@@ -90,7 +90,7 @@ struct PhotoSummaryCard: View {
     /// - Returns: The caption, or `nil` when neither is known.
     static func caption(lens: Lens?, takenAt: Date?) -> String? {
         let parts = [lens.map(PhotoDetailsText.name(of:)), takenAt.map(PhotoViewerFacts.time)].compactMap { $0 }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+        return parts.isEmpty ? nil : FactLine.joined(parts)
     }
 
     /// The pixel size and the total size of the files, such as "4032 × 3024 pixels · 26.9 MB".

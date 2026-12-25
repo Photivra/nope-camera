@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 - The App Store description, its promotional text and the site's home page describe video, in development for 1.3.0 (#22): the formats and what the camera still does to each, stabilization, sound, details, signing and the Apple Watch.
+- The times iOS writes into every movie's headers are set to zero unless Date and Time Taken and Time Zone are both on, so that a video can be saved with the default details, and without the time it was recorded (#22).
 - Video, in development for 1.3.0 (#22): a round button in the lens row changes between Photo and Video. In Video the shutter starts and stops a recording, a line says what is recorded, a clock with "REC" and a red frame show that it is recording, and Settings › Shooting Modes › Camera chooses Photo and Video, Photo Only or Video Only. While the camera offers both, the Manual Controls button reads "A" or "M". Microphone access is asked for only on the first change to Video with Sound on.
 - Quick Start has a page about recording a video where the camera offers Video, and says that the Manual Controls button can read A or M; the first time in Video a tip explains the format line, until it is closed (#22).
 - Settings › Video, in development for 1.3.0 (#22): the format, resolution, frame rate, stabilization, timecode and sound of a recording, the timecode on the screen and the red frame, each found by search. The line on the camera that says what is recorded opens the formats, and for Apple Log in ProRes shows about how much time the free space holds. Settings search says when the camera is set to Photo Only or Video Only and a setting found is for the other.
@@ -58,6 +59,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Dependencies: swift-crypto 5.4.0 (was 4.5.2) and swift-certificates 1.23.1 (was 1.21.1), the versions that fix five published advisories, with c2pa-swift-offline 1.0.1, which uses the same versions. swift-asn1 stays at 1.7.4 (#409).
 
 ### Fixed
+- Night Mode at the accessibility text sizes: what scrolls on the camera and in the Last Photo viewer no longer shows through the time and battery at the top of the screen.
+- At the accessibility text sizes, in development for 1.3.0 (#22): "Play it in Photos." is under a video's picture in the Last Photo viewer, where it covered nearly all of it.
+- Quick Start at the accessibility text sizes, in development for 1.3.0 (#22): the video button's symbol stays inside its circle, clear of the shutter.
+- Lines such as "Apple Log · HEVC · 4K · 30 fps" and "1× · 2:41 PM" break after a dot, never before it.
 - Night Mode on iPad and on an iPhone with a Home button: the Last Photo viewer fits the screen, and its time is whole. The viewer was too tall, and the upper edge of the screen cut the time.
 - Picture Styles, Presets and the tables of Viewfinder Look: a swiped row stands apart from the rows around it in the dark appearance, in every theme and in Night Mode. It had their color, so only its round end showed.
 - Accessibility: a zoomed photo in the viewer and in Compare can be moved without dragging, by the actions Move Picture Up, Down, Left and Right, for VoiceOver, Voice Control, Switch Control and keyboards; Help's large picture zooms by the accessibility zoom action as well as by a pinch or a double tap.

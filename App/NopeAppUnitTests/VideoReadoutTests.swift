@@ -26,9 +26,9 @@ struct VideoReadoutTests {
         // 1/120 s at 30 frames a second.
         #expect(values["exposure"] == "1/120 · 90° · ISO 100 · f/1.8 · Auto")
         #expect(values["lens"] == "Wide · 1.0×")
-        #expect(values["format"] == "Apple Log · ProRes · 4K · 30 fps")
+        #expect(values["format"] == factLine("Apple Log · ProRes · 4K · 30 fps"))
         #expect(values["status"] == "Ready · Nominal")
-        #expect(try Self.rows(.standard).first { $0.id == "format" }?.value == "HEVC · Processed · 4K · 30 fps")
+        #expect(try Self.rows(.standard).first { $0.id == "format" }?.value == factLine("HEVC · Processed · 4K · 30 fps"))
     }
 
     @Test func theStatusFollowsTheRecording() throws {

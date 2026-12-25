@@ -626,6 +626,8 @@ struct GuideFigure: View {
                         .font(.title3)
                 }
                 .buttonStyle(NopeIconButtonStyle())
+                // The symbol stays inside its circle, which doesn't grow, and clear of the shutter.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 ShutterButton(isEnabled: true, face: .record(isTimeLapse: false)) {}
                     .frame(width: NopeSize.shutter, height: NopeSize.shutter)
             }

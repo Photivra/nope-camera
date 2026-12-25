@@ -23678,6 +23678,61 @@ static let xmpContentType: String
 
 The XMP content type of a `mime` item.
 
+## `HEVCDataRate`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum HEVCDataRate
+```
+
+How much data HEVC video may use: more data is less compression, and a larger file.
+
+Stability: stable since 1.3.
+
+## `HEVCDataRate/bitsPerSecond(pixelCount:frameRate:)`
+
+internal, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+func bitsPerSecond(pixelCount: Int, frameRate: Int) -> Int?
+```
+
+The rate to ask the encoder for.
+
+- Parameters:
+  - pixelCount: The pixels of a frame.
+  - frameRate: The rate the file plays at, in frames per second.
+- Returns: The bits a second, or `nil` to leave it to iOS.
+
+## `HEVCDataRate/high`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+case high
+```
+
+What a dedicated camera uses at its highest quality, or what iOS chooses where that is more.
+
+The rates are the highest Sony's ILCE-7RM5 offers for 10-bit 4:2:0 HEVC at 3840 × 2160: 100
+megabits a second at 24p and 150 at 60p, and above 60p the camera's highest HEVC rate, 200
+(<https://helpguide.sony.net/ilc/2310/v1/en/contents/0412B_movie_setting.html>). Other sizes
+get as much for each pixel. **Assumption:** that an iPhone's encoder accepts and holds these
+rates; device check VS1 measures it.
+
+## `HEVCDataRate/system`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+case system
+```
+
+What iOS chooses for the camera's format.
+
 ## `HardwareButtonPhase`
 
 public (SPI, not promised), declared in `Sources/NopeCore/DriveMode.swift`
@@ -40006,6 +40061,46 @@ let playbackRate: Int
 
 The frames played each second.
 
+## `MovieHeaderTimes`
+
+internal, declared in `Sources/NopeCore/MovieHeaderTimes.swift`
+
+Conforms to: `BitwiseCopyable`, `Sendable`.
+
+```swift
+enum MovieHeaderTimes
+```
+
+Sets the times in a movie's own headers to zero.
+
+Privacy rule it enforces (AGENTS.md, "Metadata is allowlisted and verified"): a video holds the
+time it was recorded only while Date and Time Taken and Time Zone are both on. iOS writes the
+creation and modification times into the movie, track and media headers of every file made with
+`AVAssetWriter`, `AVAssetExportSession` or `AVMutableMovie`, and none of them offers a way to leave
+them out (measured on iOS 27.2 in the Simulator, 2026-12-24; docs/PRIVACY.md, "The headers' times").
+So this is the one place where the project removes metadata by writing bytes instead of through a
+system API, by the maintainer's decision.
+
+It only writes zeros over fields that ``MovieReader`` found, which have a fixed place and length
+(ISO/IEC 14496-12, 8.2.2, 8.3.2 and 8.4.2). Nothing moves and the file's size stays the same. Zero
+is the earliest time the fields can hold, midnight on January 1, 1904. The caller reads the whole
+file back afterwards and saves it only when it passes.
+
+## `MovieHeaderTimes/blank(in:)`
+
+internal, declared in `Sources/NopeCore/MovieHeaderTimes.swift`
+
+```swift
+static func blank(in url: URL) throws
+```
+
+Sets every creation and modification time in the headers of a movie to zero.
+
+Side effects: writes to the file, in place, and waits until it is on the disk.
+
+- Parameter url: The movie. One the reader has a problem with is left as it is.
+- Throws: The system's error when the file can't be read or written.
+
 ## `MovieInventory`
 
 public (SPI, not promised), declared in `Sources/NopeCore/MovieInventory.swift`
@@ -41287,6 +41382,20 @@ static let datedHeaders: Set<String>
 ```
 
 The headers that hold a creation and a modification time first.
+
+## `MovieReader/headerTimes(in:)`
+
+internal, declared in `Sources/NopeCore/MovieReader.swift`
+
+```swift
+static func headerTimes(in source: any MovieByteSource) -> [Range<Int>]
+```
+
+Finds the creation and modification times in the movie, track and media headers.
+
+- Parameter source: The file.
+- Returns: The bytes of each header's two times, for each header where they aren't both zero.
+  Empty when there is any problem with the file, whose boxes then can't be trusted.
 
 ## `MovieReader/maximumBoxes`
 
@@ -68916,7 +69025,7 @@ public, declared in `Sources/NopeCore/VideoFormat.swift`
 case hevc
 ```
 
-10-bit HEVC.
+HEVC.
 
 ## `VideoFormat/Codec/proRes422HQ`
 
@@ -69061,8 +69170,9 @@ public, declared in `Sources/NopeCore/VideoFormat.swift`
 case standard
 ```
 
-The one profile without Log or RAW: 10-bit HEVC with HDR off, which the device still
-denoises, sharpens and tone maps. An interface labels it "HEVC · Processed" (V39).
+Standard video: HEVC with HDR off, which the device still denoises, sharpens and tone maps.
+It has 10 bits a channel where the camera has such a format, else 8. An interface labels it
+"HEVC · Processed" (V39).
 
 ## `VideoFormat/takesPictureStyles`
 
@@ -69910,22 +70020,34 @@ never turned on, and a format is offered only where the camera has it.
 
 ```swift
 let options = VideoOptions(
-    offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard])
+    offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.appleLogProRes, .appleLogHEVC, .standard],
+    hevcDataRate: .high)
 ```
 
-## `VideoOptions/init(offeredFormats:preferredFormats:)`
+## `VideoOptions/hevcDataRate`
 
 public, declared in `Sources/NopeCore/VideoPlan.swift`
 
 ```swift
-init(offeredFormats: Set<VideoFormat>, preferredFormats: [VideoFormat])
+let hevcDataRate: HEVCDataRate
 ```
 
-Creates options. Both arguments are required: the package chooses none.
+How much data HEVC video may use.
+
+## `VideoOptions/init(offeredFormats:preferredFormats:hevcDataRate:)`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+init(offeredFormats: Set<VideoFormat>, preferredFormats: [VideoFormat], hevcDataRate: HEVCDataRate)
+```
+
+Creates options. Every argument is required: the package chooses none.
 
 - Parameters:
   - offeredFormats: The formats the app offers.
   - preferredFormats: The formats to start with, best first.
+  - hevcDataRate: How much data HEVC video may use.
 
 ## `VideoOptions/offeredFormats`
 
@@ -69965,6 +70087,18 @@ Stability: stable since 1.3.
 
 The camera is configured with it, the format line shows it, and the file is made with it, so
 the three always agree.
+
+## `VideoPlan/bitsPerSecond`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+let bitsPerSecond: Int?
+```
+
+The data rate the encoder is asked for, in bits per second, or `nil` to leave it to iOS: the
+app's ``VideoOptions/hevcDataRate`` for HEVC, always `nil` for ProRes, whose rate its codec
+sets.
 
 ## `VideoPlan/duration(_:frameRate:)`
 

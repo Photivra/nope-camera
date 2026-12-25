@@ -33,12 +33,12 @@ struct ExternalDriveTextTests {
     @Test func theFormatLineStartsWithTheDrive() throws {
         let plan = try #require(VideoControlsTests.plan(.standard))
         let line = { VideoText.formatLine(plan, place: $0, isRecording: $1) }
-        #expect(line(.device, true) == "HEVC · Processed · 4K · 30 fps")
-        #expect(line(.drive(Self.drive), false) == "Drive · HEVC · Processed · 4K · 30 fps")
-        #expect(line(.drive(Self.drive), true) == "Recording to T7 · HEVC · Processed · 4K · 30 fps")
+        #expect(line(.device, true) == factLine("HEVC · Processed · 4K · 30 fps"))
+        #expect(line(.drive(Self.drive), false) == factLine("Drive · HEVC · Processed · 4K · 30 fps"))
+        #expect(line(.drive(Self.drive), true) == factLine("Recording to T7 · HEVC · Processed · 4K · 30 fps"))
         let lapse = try #require(VideoControlsTests.plan(.standard, timeLapse: TimeLapse(interval: nil, playbackRate: 30)))
-        #expect(VideoText.formatLine(lapse, place: .drive(Self.drive)).hasPrefix("Drive · Time-lapse, automatic interval · "))
-        #expect(line(.missingDrive, false) == "Drive not connected · HEVC · Processed · 4K · 30 fps")
+        #expect(VideoText.formatLine(lapse, place: .drive(Self.drive)).hasPrefix(factLine("Drive · Time-lapse, automatic interval · ")))
+        #expect(line(.missingDrive, false) == factLine("Drive not connected · HEVC · Processed · 4K · 30 fps"))
     }
 
     @Test func everyDriveSymbolExists() {

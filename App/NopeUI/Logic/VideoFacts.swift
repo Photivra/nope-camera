@@ -106,7 +106,7 @@ enum VideoFacts {
     static func picture(_ plan: VideoPlan, style: RecordingStyle = .off) -> [VideoFact] {
         let pixels = PhotoDetailsText.pixels(width: plan.option.dimensions.width, height: plan.option.dimensions.height)
         var facts = [
-            VideoFact(.resolution, "\(VideoText.name(of: plan.option.resolution)) · \(pixels)"),
+            VideoFact(.resolution, FactLine.joined([VideoText.name(of: plan.option.resolution), pixels])),
             VideoFact(.frameRate, VideoText.frameRate(plan.fileFrameRate)),
         ]
         if plan.format.logCurve != nil { facts.append(VideoFact(.curve, VideoText.shortName(of: plan.format))) }
@@ -233,7 +233,7 @@ enum VideoFacts {
     ///   - time: The time it was recorded.
     /// - Returns: The lines that have something to say.
     static func viewerLines(_ recording: SavedRecording, position: String?, lens: String?, time: String) -> [String] {
-        [position, VideoText.name(of: CameraMode.video) + " · " + length(recording.duration), lens, time, place(of: recording)]
+        [position, FactLine.joined([VideoText.name(of: CameraMode.video), length(recording.duration)]), lens, time, place(of: recording)]
             .compactMap { $0 }
     }
 
