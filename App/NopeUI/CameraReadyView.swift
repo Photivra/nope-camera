@@ -2276,14 +2276,13 @@ struct SettingsButton: View {
     }
 
     /// The button, or while Q is open the same drawing as a plain view, from which a tap still opens
-    /// Settings: the accessibility audit reports a hidden `Button` as an element with no
-    /// description, and `accessibilityHidden(_:)` alone leaves it in the tree XCTest reads (iPad
-    /// Air 11-inch (M4) Simulator, iOS 27.2).
+    /// Settings. The view isn't marked `accessibilityHidden(_:)`: that mark is what leaves an element
+    /// with no description at its place, which the accessibility audit reports, for a `Button` as for
+    /// a plain view (iPad Air 11-inch (M4) Simulator, iOS 27.2). ``SettingsGear`` has nothing to read.
     var body: some View {
         if isHiddenForQuickMenu {
             SettingsGear()
-                .onTapGesture(perform: action)
-                .accessibilityHidden(true)
+                .gesture(TapGesture().onEnded { action() })
         } else {
             button
         }
@@ -2322,9 +2321,10 @@ struct SettingsGear: View {
         let appearance = NopeControlAppearance.resolve(
             isSelected: false, idleFill: .control, isDestructive: false, prominence: .standard,
             isEnabled: isDrawnEnabled, isNightMode: isNightMode, increaseContrast: contrast == .increased)
-        Image(systemName: "gearshape")
-            .font(.title3)
-            .foregroundStyle(appearance.label)
+        // The symbol is only a mask: an `Image` would be an element of its own, read "Gear Shape".
+        Rectangle()
+            .fill(appearance.label)
+            .mask { Image(systemName: "gearshape").font(.title3) }
             .frame(width: NopeSize.iconButton, height: NopeSize.iconButton)
             .modifier(NopeControlBackground(appearance: appearance, shape: RoundedRectangle(cornerRadius: NopeSize.iconButton / 2)))
             .nopeHitTarget()

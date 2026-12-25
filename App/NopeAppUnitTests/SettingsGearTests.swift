@@ -3,8 +3,8 @@ import Testing
 
 @testable import NopeUI
 
-/// The camera's Settings button while Q is open: a plain drawing, hidden from assistive
-/// technologies, that must look the same as the button it stands in for.
+/// The camera's Settings button while Q is open: a plain drawing with nothing for
+/// assistive technologies to read, that must look the same as the button it stands in for.
 @MainActor
 struct SettingsGearTests {
     /// The pixels of the Settings button.
