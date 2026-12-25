@@ -23,21 +23,18 @@ extension NopeAppUITests {
         XCTAssertTrue(line.appears(timeout: 5))
         XCTAssertEqual(plainSpaces(line.label), "Apple Log · HEVC · 4K · 30 fps")
         XCTAssertEqual(app.buttons["videoFormatStatus"].value as? String, "Apple Log")
-        try app.performCompleteAccessibilityAudit { _ in false }
+        try audit(app)
 
         // The line opens the formats in Settings; Back shows the Video page.
         line.tap()
         let format = app.descendants(matching: .any)["settings.video.format.appleLogHEVC"]
         XCTAssertTrue(format.appears(timeout: 5))
-        // The page slides in: audited once it stands still.
-        settle()
-        try app.performCompleteAccessibilityAudit { _ in false }
+        try audit(app)
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.descendants(matching: .any)["settings.video.formatLine"].appears(timeout: 5))
-        settle()
         // This page's text size is checked at the largest size instead
         // (`testVideoSettingsAtTheLargestTextSize`; docs/TESTING.md, "The Video page's text size").
-        try app.performCompleteAccessibilityAudit(for: Self.auditTypes(contrast: true, dynamicType: false)) { _ in false }
+        try audit(app, checksDynamicType: false)
         // Video's own page is above the Settings list, which has Done.
         app.navigationBars.buttons.firstMatch.tap()
         app.buttons["Done"].tap()
@@ -49,7 +46,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.descendants(matching: .any)["recordingClock"].appears(timeout: 5))
         XCTAssertFalse(mode.isEnabled, "the mode can't change while recording")
         XCTAssertFalse(app.buttons["Switch Camera"].isEnabled, "nor the lens")
-        try app.performCompleteAccessibilityAudit { _ in false }
+        try audit(app)
 
         stop.tap()
         XCTAssertTrue(record.appears(timeout: 10))
@@ -186,7 +183,7 @@ extension NopeAppUITests {
         let lastPhoto = app.buttons["Last Photo"]
         XCTAssertTrue(lastPhoto.appears(timeout: 15))
         XCTAssertTrue(record.appears(timeout: 10))
-        try app.performCompleteAccessibilityAudit { _ in false }
+        try audit(app)
         settle()
         lastPhoto.tap()
 
@@ -197,21 +194,21 @@ extension NopeAppUITests {
         let value = frame.value as? String ?? ""
         XCTAssertTrue(value.contains("Play it in Photos."), value)
         XCTAssertFalse(app.buttons["Share"].exists, "a video is never shared from the app")
-        try app.performCompleteAccessibilityAudit { _ in false }
+        try audit(app)
 
         app.buttons["Video Details"].tap()
         XCTAssertTrue(app.navigationBars["What's in This Video"].appears(timeout: 10))
-        try app.performCompleteAccessibilityAudit { _ in false }
+        try audit(app)
         let everyTag = app.descendants(matching: .any)["VideoDetails.everyTag"].firstMatch
         scrollSheet(app, to: everyTag)
         XCTAssertTrue(everyTag.isHittable)
         // After the scroll the text size is checked at the largest size and measured instead
         // (`testVideoDetailsAtTheLargestTextSize`, `testVideoDetailsTextsGrowAtEveryTextSize`;
         // docs/TESTING.md, "The text size in What's in This Video").
-        try app.performCompleteAccessibilityAudit(for: Self.auditTypes(contrast: true, dynamicType: false)) { _ in false }
+        try audit(app, checksDynamicType: false)
         everyTag.tap()
         XCTAssertTrue(app.navigationBars["Every Tag"].appears(timeout: 5))
-        try app.performCompleteAccessibilityAudit { _ in false }
+        try audit(app)
     }
 
     /// The arrow keys page from a photo to a video and back (issue #145). The viewer shows a video's

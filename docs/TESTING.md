@@ -5032,6 +5032,16 @@ Record To page, as other audits beside the Settings popover do (`isTextCutByAPop
 maintainer's decision of 2026-12-25 the test sets aside this finding, only without an element and only
 while a popover is open. Every finding on an element still fails, and so does every finding on iPhone.
 
+#### The usual audit in three Video tests
+
+`testVideoRecordsAndReturnsToPhoto`, `testVideoInLastPhotoAndItsDetails` and
+`testTheTimerAndTheLowBatteryBannerPassTheAudit` were first written with an audit that set nothing
+aside and ran once. On the Simulators most of what it reported were contrast findings that name no
+element, and two of the tests passed and failed in turn on the same app. The text that could be read
+measured a contrast of 5.8:1 or more; WCAG 2.2 AA asks for 4.5:1. By the maintainer's decision of
+2026-12-25 the three tests use `audit(_:)`, as the photo screens' tests do: its documented exceptions
+apply, and any other finding fails the test when three audits in a row report it.
+
 #### The text size in What's in This Video
 
 At the largest text size the audit reported "Dynamic Type font sizes are unsupported" in What's in

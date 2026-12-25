@@ -364,7 +364,7 @@ extension NopeAppUITests {
         let chip = app.descendants(matching: .any)["warningChip.battery"].firstMatch
         XCTAssertTrue(chip.appears(timeout: 5))
         XCTAssertFalse(meter.frame.intersects(chip.frame), "\(chip.frame) lies on the sound meter at \(meter.frame)")
-        try app.performCompleteAccessibilityAudit { _ in false }
+        try audit(app)
 
         record.tap()
         let stop = app.buttons["Stop Recording"]
@@ -372,7 +372,7 @@ extension NopeAppUITests {
         let banner = app.descendants(matching: .any)["recordingBatteryBanner"].firstMatch
         XCTAssertTrue(banner.appears(timeout: 5))
         XCTAssertFalse(meter.frame.intersects(banner.frame), "\(banner.frame) lies on the sound meter at \(meter.frame)")
-        try app.performCompleteAccessibilityAudit { _ in false }
+        try audit(app)
         stop.tap()
         XCTAssertTrue(record.appears(timeout: 10))
         XCTAssertFalse(banner.exists)
