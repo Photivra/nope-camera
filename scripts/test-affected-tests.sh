@@ -108,6 +108,7 @@ done
 
 # How a String Catalog's changed texts are traced to their screens.
 if out=$(python3 -I "$here/test_affected_tests.py" 2>&1); then ok "changed texts: scripts/test_affected_tests.py"; else bad "changed texts: scripts/test_affected_tests.py" "$out"; fi
+if out=$(python3 -I "$here/test_changed_tests.py" 2>&1); then ok "changed test sources: scripts/test_changed_tests.py"; else bad "changed test sources: scripts/test_changed_tests.py" "$out"; fi
 
 # --affected with other options is refused.
 if ! "$here/run-all-tests.sh" --affected HEAD --only docs --dry-run >/dev/null 2>&1; then ok "run-all-tests: --affected with --only is refused"; else bad "run-all-tests: --affected with --only is refused"; fi

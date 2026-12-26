@@ -12,7 +12,8 @@
 # "key <content key>" equal to the key of the checked-out commit (scripts/ui-content-key.sh). For a pull request the
 # checked-out commit is the merge with the base branch, so a proof made before the base branch
 # changed a UI test input doesn't match. A newer status with that context and another state
-# withdraws an earlier proof. The list of logins is read from GitHub at the pull request's base
+# withdraws an earlier proof. A proof whose description starts "Test fix after" kept results from before
+# a shared test helper changed, so it counts on a pull request only: on main the full suite runs. The list of logins is read from GitHub at the pull request's base
 # commit (NOPE_BASE_SHA), so a change to it counts only once it is merged; outside a pull request it
 # is the checked-out commit's own. Either way it says in the job summary which path passed, or why
 # the check failed.
@@ -57,7 +58,7 @@ statuses=$("${NOPE_GH:-gh}" api "repos/$repo/commits/$sha/statuses?per_page=100"
 # Prints "ok <login> <created at>" for a valid proof, or "no <reason>".
 verdict=$(python3 -I -c '
 import json, re, sys
-context, key, allowed_file, allowed_text = sys.argv[1:5]
+context, key, allowed_file, allowed_text, event = sys.argv[1:6]
 try:
     statuses = json.loads(sys.stdin.read())
 except ValueError:
@@ -81,10 +82,12 @@ if login.lower() not in allowed:
 match = re.search(r"key ([0-9a-f]{64})$", newest.get("description") or "")
 if not match:
     print("no the newest \"" + context + "\" status has no content key"); sys.exit()
+if event != "pull_request" and newest["description"].startswith("Test fix after "):
+    print("no it kept results from before a shared test helper changed, which count on a pull request only"); sys.exit()
 if match.group(1) != key:
     print("no its content key " + match.group(1) + " is not this commit\x27s " + key); sys.exit()
 print("ok " + login + " " + str(newest.get("created_at")))
-' "$context" "$key" "$allowed_file" "$allowed" <<<"$statuses")
+' "$context" "$key" "$allowed_file" "$allowed" "${GITHUB_EVENT_NAME:-}" <<<"$statuses")
 
 case $verdict in
   ok\ *)

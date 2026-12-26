@@ -43,10 +43,12 @@
 # test-only fix after a failed run"): the commit to prove fixes only tests after a full run of the
 # base on this Mac failed. It needs the base's record, complete with at least one failed test, and
 # scripts/test_only_fix.py decide to call the commit a test-only fix of those tests (same content
-# key without tests, every failed test in a changed file). It then runs, once and without retry,
-# the tests that script chooses (every test in each changed UI test file and each failed UI test)
+# key without tests, every failed test changed). It then runs, once and without retry,
+# the tests that script chooses (each failed UI test and every one whose own code changed)
 # on the iPhone and the iPad Simulators, and the watch tests when it says so, and posts the same
 # status with the commit's own content key, so the checks accept it as they accept a full proof.
+# When other tests that passed on the base use a shared helper the commit changed, the status says
+# "Test fix after <base>": it counts on the pull request, and not for the run on main after the merge.
 # Anything else stops it before a build, and nothing is posted: run the full proof instead.
 #
 # Environment: NOPE_PROOF_REPO (default Photivra/nope-camera), NOPE_PROOF_DIR (the worktree,
@@ -118,6 +120,8 @@ if [[ -n $after ]]; then
   with_watch=
   [[ $targeted_watch != true ]] || with_watch=" and the watch tests"
   description="Targeted after ${base:0:12}: $count UI tests$with_watch passed; key $key"
+  # A status description holds at most 140 characters.
+  ! grep -qx "kept=true" <<<"$decision" || description="Test fix after ${base:0:12}: $count UI tests$with_watch passed; key $key"
 fi
 
 echo "Commit:      $sha ($repo)"

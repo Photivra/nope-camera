@@ -17,23 +17,27 @@ base: a file that is missing, empty or not JSON lines, or a test that was cut sh
     why=<reason>
     ids=<Target/Class/test,...>   the UI tests to run on the head (targeted=true)
     watch=true|false              whether the watch UI tests run (targeted=true)
+    kept=true|false               whether tests that passed on the base use a helper that several test
+                                  files share and the head changed; they don't run (targeted=true)
 
 The head is a test-only fix of the base, and targeted, only when all of these hold; anything
 else, a failing git call included, is targeted=false, so the full suite runs:
 
 - the base's run failed (the failed tests file names at least one test);
-- every path the head changes is a test source (TEST_SOURCES);
-- the base and the head have the same content key without the test sources
-  (scripts/ui-content-key.sh --without-tests), so they build the same app;
-- every failed test is defined (`func <name>(`) in a file the head changes;
-- scripts/affected_tests.py doesn't choose the whole suite for the changed paths (a changed
-  helper that other test files use runs everything);
+- the base and the head have the same content key without the test sources (TEST_SOURCES;
+  scripts/ui-content-key.sh --without-tests), so they build the same app. A path that isn't in the key,
+  such as a document, may change too;
+- the head changes every failed test: its own function or something it uses, however far down
+  (scripts/changed_tests.py); a failed unit test is defined (`func <name>(`) in a file it changes;
+- the change is within named declarations of the test sources, so the tests it can affect are known;
 - every failed test runs again on the head: among the chosen UI tests, with the watch tests, or as
   a unit test. A failed test that none of these runs, such as one of another UI test target, needs
   the full run.
 
-The tests to run are the ones scripts/affected_tests.py chooses for the changed paths and every
-failed UI test (NopeAppUITests); the watch tests run when it chooses them or one of them failed.
+The tests to run are every failed UI test (NopeAppUITests) and every one whose own code the head
+changes, helpers only its own file uses included; the watch tests run when any of them can be affected.
+Every other result of the base is kept (the maintainer's decision of 2026-12-20), and the full run on
+main covers the tests that passed with the helper as it was: a proof with kept=true doesn't count there.
 The unit tests always run in full.
 """
 
@@ -48,6 +52,7 @@ import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import affected_tests  # noqa: E402
+import changed_tests  # noqa: E402
 
 # Where the unit tests are, which always run in full.
 UNIT_TESTS = ("Tests/*", "App/NopeAppUnitTests/*")
@@ -55,6 +60,7 @@ UNIT_TESTS = ("Tests/*", "App/NopeAppUnitTests/*")
 # same paths.
 TEST_SOURCES = (
     "Tests/*",
+    "App/NopeAppUnitTests/*",
     "App/NopeAppUITests/*",
     "App/NopeAppIntentsUITests/*",
     "App/NopeWatchUITests/*",
@@ -123,33 +129,44 @@ def qualified(root, test, paths):
     return test
 
 
-def decide(root, changed, failed, same_app):
-    """Returns (targeted, why, ids, watch) for a head that changes `changed` after a run whose
-    failed tests are `failed`; `same_app` says whether the keys without tests are equal."""
+def ui_test_files(root):
+    """The Swift files of the UI test targets."""
+    folders = [pattern.removesuffix("/*") for pattern in TEST_SOURCES if "UITests" in pattern]
+    return sorted(affected_tests.swift_files(root, folders, tests=True))
+
+
+def decide(root, before, failed, same_app):
+    """Returns (targeted, why, ids, watch, kept) for a head that changes the paths of `before`, {path:
+    its text in the base, or None}, after a run whose failed tests are `failed`; `same_app` says whether
+    the keys without tests are equal."""
+    changed = sorted(before)
     if not failed:
-        return False, "the base's run has no failed test, so it isn't a failed run", [], True
+        return False, "the base's run has no failed test, so it isn't a failed run", [], True, False
     if not changed:
-        return False, "the head changes nothing", [], True
-    others = [path for path in changed if not is_test_source(path)]
-    if others:
-        return False, f"{others[0]} is not a test source", [], True
+        return False, "the head changes nothing", [], True, False
     if not same_app:
-        return False, "the content key without tests differs from the base's", [], True
-    missing = [test for test in failed if not defined_in(root, test, changed)]
-    if missing:
-        return False, f"{missing[0]} failed but the head doesn't change its file", [], True
-    mode, watch, ids, _ = affected_tests.select(root, changed)
-    if mode == "full":
-        return False, "a changed file is used by other test files, so everything runs", [], True
-    failed = [qualified(root, test, changed) for test in failed]
-    prefix = affected_tests.TARGET + "/"
-    ids = sorted(set(ids) | {test for test in failed if test.startswith(prefix)})
-    watch = watch or any(test.startswith("NopeWatchUITests/") for test in failed)
-    unit = [path for path in changed if any(fnmatch.fnmatchcase(path, pattern) for pattern in UNIT_TESTS)]
+        others = [path for path in changed if not is_test_source(path)]
+        return False, "the content key without tests differs from the base's" + (f" (changed: {others[0]})" if others else ""), [], True, False
+    try:
+        reached, own = changed_tests.compare(root, {path: text for path, text in before.items() if is_test_source(path)})
+    except ValueError as error:
+        return False, f"{error}, so everything runs", [], True, False
+    # A run's results name a UI test Class/test, and the class is in one of the three UI test targets.
+    failed = [qualified(root, test, ui_test_files(root)) for test in failed]
+    prefixes = {affected_tests.TARGET + "/": "app", "NopeWatchUITests/": "watch"}
+    ids = {f"{affected_tests.TARGET}/{test}" for test in own["app"]}
     for test in failed:
-        if test not in ids and not test.startswith("NopeWatchUITests/") and not defined_in(root, test, unit):
-            return False, f"{test} failed and wouldn't run again", [], True
-    return True, f"a test-only fix of {len(failed)} failed test(s)", ids, watch
+        target, name = (test.split("/", 1) + [""])[:2]
+        group = prefixes.get(target + "/")
+        if group is None:
+            if not defined_in(root, test, [path for path in changed if any(fnmatch.fnmatchcase(path, each) for each in UNIT_TESTS)]):
+                return False, f"{test} failed and wouldn't run again", [], True, False
+        elif name not in reached[group]:
+            return False, f"{test} failed but the head doesn't change it or anything it uses", [], True, False
+        elif group == "app":
+            ids.add(test)
+    kept = bool({f"{affected_tests.TARGET}/{test}" for test in reached["app"]} - ids)
+    return True, f"a test-only fix of {len(failed)} failed test(s)", sorted(ids), bool(reached["watch"]), kept
 
 
 def content_key_without_tests(root, commit):
@@ -158,11 +175,15 @@ def content_key_without_tests(root, commit):
                           check=True, capture_output=True, text=True).stdout.strip()
 
 
-def changed_paths(root, base, head):
-    """The paths that differ between two commits. Raises on a git failure."""
+def changed_sources(root, base, head):
+    """{path: its text in the base, or None when it is new} of the paths that differ between two commits;
+    the text only of test sources. Raises on a git failure."""
     out = subprocess.run(["git", "-C", root, "diff", "--name-only", "-z", "--no-renames", base, head],
                          check=True, capture_output=True, text=True).stdout
-    return sorted(path for path in out.split("\0") if path)
+    paths = sorted(path for path in out.split("\0") if path)
+    was = set(affected_tests.git(root, "ls-tree", "-r", "-z", "--name-only", base).split("\0"))
+    return {path: affected_tests.git(root, "show", f"{base}:{path}") if path in was and is_test_source(path) else None
+            for path in paths}
 
 
 def main(argv):
@@ -186,16 +207,17 @@ def main(argv):
         try:
             with open(failed_file, encoding="utf-8") as handle:
                 failed = sorted({line.strip() for line in handle if line.strip()})
-            changed = changed_paths(root, base, head)
+            before = changed_sources(root, base, head)
             same_app = content_key_without_tests(root, base) == content_key_without_tests(root, head)
         except (OSError, subprocess.CalledProcessError) as error:
-            targeted, why, ids, watch = False, f"the commits couldn't be compared ({error})", [], True
+            targeted, why, ids, watch, kept = False, f"the commits couldn't be compared ({error})", [], True, False
         else:
-            targeted, why, ids, watch = decide(root, changed, failed, same_app)
+            targeted, why, ids, watch, kept = decide(root, before, failed, same_app)
         print(f"targeted={'true' if targeted else 'false'}")
         print(f"why={why}")
         print(f"ids={','.join(ids)}")
         print(f"watch={'true' if watch else 'false'}")
+        print(f"kept={'true' if kept else 'false'}")
         return 0
     print(__doc__, file=sys.stderr)
     return 2

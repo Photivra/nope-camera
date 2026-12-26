@@ -625,7 +625,9 @@ Code is written for the next one to read it, whether a person or an agent.
   so the next full run covers them. The resumed run completes the final commit's one run of the
   whole suite; it does not start another. It is not a retry either: each test runs again only
   because its code changed, and a test that passes only on a second try of unchanged code still
-  counts as a failure.
+  counts as a failure. The required checks accept such a run on a pull request that is ready for
+  review, without a change to the ruleset; the run on `main` then runs every test a changed shared
+  helper can affect (docs/TESTING.md, "Draft pull requests and tests that already passed").
 - **Hot releases** (issue #384). A small, urgent fix may ship as a hot release: a patch version that
   changes only paths `scripts/hot-release-rules.txt` allows, on a pull request to `main` with the
   label `hot-release`. Only the maintainer decides that a pull request is one; an agent never adds

@@ -27,14 +27,18 @@ affect every screen. A draft's checks have names of their own in build.yml, so t
 for the required ones.
 
 A result counts only from a build.yml run of this repository's own branches in the last MAX_DAYS
-days, with the same app key, and only for a test that no test source changed since can affect
-(scripts/affected_tests.py). A changed shared helper that other test files use makes the whole run
-unusable. For each device:
+days, with the same app key, and only for a test that no test source changed since can affect: its
+own function and everything it uses are as they were (scripts/changed_tests.py). For each device:
 
 - a test that failed in any such run, or passed only on a second try, is failed: running it again
   on unchanged code can't clear it, only a fix can;
 - a test that passed, or was skipped by its own condition, is not run again;
 - any other test runs, one that was cut short included.
+
+On a pull request that is ready for review (without the label ci:full), a pass also counts when only a
+helper that several test files share changed since, unless the test failed in that run or a later one.
+So after a failed run a fix of tests runs the fixed tests and those without a result. The run on main
+after the merge doesn't count such a pass, and so runs those tests with the changed helper.
 
 The watch UI tests run together unless every one of them has passed. When nothing is reused, nothing
 failed and the run isn't a draft, or when anything goes wrong, a result that can't be read included,
@@ -46,6 +50,7 @@ and NOPE_HEAD_SHA (a draft's), GITHUB_REPOSITORY, GH_TOKEN (actions: read), NOPE
 default gh; the tests use a stand-in), GITHUB_STEP_SUMMARY (optional).
 """
 
+import base64
 import concurrent.futures
 import datetime
 import hashlib
@@ -61,6 +66,7 @@ import zipfile
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import affected_tests  # noqa: E402
+import changed_tests  # noqa: E402
 import hot_release  # noqa: E402
 import shard_times  # noqa: E402
 import test_only_fix  # noqa: E402
@@ -200,23 +206,42 @@ def last_results(rows):
     return {place: list(results.values()) for place, results in last.items()}
 
 
-def settled(root, head, found):
-    """({(kind, Class/test): run id} of the passes, the same of the failures)."""
-    passed, failed = {}, {}
-    for run_id, tests, rows in found:
-        changed = sorted(path for path in set(tests) | set(head["tests"]) if tests.get(path) != head["tests"].get(path))
-        mode, watch, ids, _ = affected_tests.select(root, changed)
-        if mode == "full":
+def blob(root, repo, blob_id):
+    """The text of a test source of an earlier run. After a squash merge the checkout doesn't have the
+    pull request's commits, so GitHub is asked for what is missing."""
+    here = subprocess.run(["git", "-C", root, "cat-file", "blob", blob_id], check=False, capture_output=True)
+    if here.returncode == 0:
+        return here.stdout.decode()
+    return base64.b64decode(json.loads(gh(f"repos/{repo}/git/blobs/{blob_id}"))["content"]).decode()
+
+
+def settled(root, repo, head, found, older_helpers):
+    """({(kind, Class/test): run id} of the passes, the same of the failures, and of the passes made
+    before a shared helper changed, which count only with older_helpers)."""
+    passed, failed, older, fixed = {}, {}, {}, set()
+    # The newest run first, so that a pass from before a failure doesn't count for a fixed test.
+    for run_id, tests, rows in sorted(found, key=lambda each: each[0], reverse=True):
+        changed = [path for path in set(tests) | set(head["tests"]) if tests.get(path) != head["tests"].get(path)]
+        try:
+            reached, own = changed_tests.compare(
+                root, {path: blob(root, repo, tests[path]) if path in tests else None for path in changed})
+        except ValueError:
             continue
-        affected = {each.split("/", 1)[1] for each in ids}
-        for (device, test), results in last_results(rows).items():
-            if watch if device == "watch" else test in affected:
-                continue
+        for place, results in last_results(rows).items():
+            group = "watch" if place[0] == "watch" else "app"
+            same = place[1] not in reached[group]
             if any(result in FAILED for result in results):
-                failed.setdefault((device, test), run_id)
+                if same:
+                    failed.setdefault(place, run_id)
+                else:
+                    fixed.add(place)
             elif any(result in PASSED for result in results):
-                passed.setdefault((device, test), run_id)
-    return {place: run for place, run in passed.items() if place not in failed}, failed
+                if same:
+                    passed.setdefault(place, run_id)
+                elif older_helpers and place[1] not in own[group] and place not in fixed:
+                    older.setdefault(place, run_id)
+    passed = {place: run for place, run in passed.items() if place not in failed}
+    return passed, failed, {place: run for place, run in older.items() if place not in failed and place not in passed}
 
 
 def listed_tests(root):
@@ -248,31 +273,35 @@ def named(run_ids):
     return ", ".join(str(run) for run in sorted(set(run_ids)))
 
 
-def plan(root, head, found, draft_paths, draft_base=None):
+def plan(root, repo, head, found, draft_paths, draft_base=None, older_helpers=False):
     """The plan's outputs, as {name: value}."""
     tests = listed_tests(root)
     need, draft = needed(root, tests, draft_paths, draft_base)
-    passed, failed = settled(root, head, found)
+    passed, failed, older = settled(root, repo, head, found, older_helpers)
     out, include, failures, reused = {}, [], {}, 0
     for each in KINDS:
         done = {test: passed[each, test] for test in need[each] if (each, test) in passed}
         broken = {test: failed[each, test] for test in need[each] if (each, test) in failed}
-        rest = need[each] - set(done) - set(broken)
+        kept = {test: older[each, test] for test in need[each] if (each, test) in older}
+        rest = need[each] - set(done) - set(broken) - set(kept)
         if each == "watch":
             # The watch tests are short and run together: all of them, or none.
             out["plan_watch"] = "true" if rest else "false"
             if rest:
-                rest, done = set(need[each]), {}
+                rest, done, kept = set(need[each]), {}, {}
         else:
             for number, names in enumerate(hot_release.parts({test: tests[each][test] for test in rest}, PART_SECONDS), 1):
                 include.append({"device": NAMES[each], "part": number,
                                 "ids": ",".join(f"{affected_tests.TARGET}/{name}" for name in names)})
-        reused += len(done)
+        reused += len(done) + len(kept)
         failures[each] = broken
         note = [draft] if draft else []
         note.append(f"{NAMES[each]}: {len(need[each])} of {len(tests[each])} UI tests are needed; {len(rest)} run now.")
         if done:
             note.append(f"{len(done)} already passed on the same app and tests (runs {named(done.values())}).")
+        if kept:
+            note.append(f"{len(kept)} already passed on the same app, before a helper that several test files share changed "
+                        f"(runs {named(kept.values())}); they run again on main after the merge.")
         if broken:
             shown = ", ".join(sorted(broken)[:10]) + (" and more" if len(broken) > 10 else "")
             note.append(f"{len(broken)} failed on the same app and tests and need a fix, not another run: {shown} "
@@ -304,7 +333,9 @@ def main(argv, now=None):
     try:
         with open(args[1], encoding="utf-8") as handle:
             head = json.load(handle)
-        paths = base = None
+        repo, paths, base = environment("GITHUB_REPOSITORY"), None, None
+        ready = (environment("NOPE_CI_EVENT") == "pull_request" and environment("NOPE_CI_DRAFT") != "true"
+                 and environment("NOPE_CI_FULL_LABEL") != "true")
         if (environment("NOPE_CI_EVENT") == "pull_request" and environment("NOPE_CI_DRAFT") == "true"
                 and environment("NOPE_CI_FULL_LABEL") != "true"):
             diff = hot_release.git(root, "diff", "--name-only", "-z", "--no-renames",
@@ -312,13 +343,13 @@ def main(argv, now=None):
             paths = sorted(path for path in diff.split("\0") if path)
             base = hot_release.git(root, "merge-base", environment("BASE_SHA"), environment("NOPE_HEAD_SHA")).strip()
         try:
-            found = records(environment("GITHUB_REPOSITORY"), head, now or datetime.datetime.now(datetime.timezone.utc))
+            found = records(repo, head, now or datetime.datetime.now(datetime.timezone.utc))
         except (NoPlan, OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile):
             # A draft's run is small and stands in for nothing, so it runs without the earlier results.
             if paths is None:
                 raise
             found = []
-        out = plan(root, head, found, paths, base)
+        out = plan(root, repo, head, found, paths, base, ready)
         reason = "\n".join(f"- {out[f'plan_note_{each}']}" for each in KINDS)
     except NoPlan as error:
         out, reason = {"planned": "false"}, f"The full suite runs: {error}."

@@ -4137,22 +4137,24 @@ scripts/owner-mac-ui-proof.sh --after <A>     # runs the chosen tests; posts on 
   shard names a failed test and no test was cut short, and each test that failed or passed only on
   a second try (`scripts/test_only_fix.py failed`).
 - **When B qualifies** (`scripts/test_only_fix.py decide`): A's record is complete with at least
-  one failed test; every path B changes is a test source (`Tests/`, `App/NopeAppUITests/`,
-  `App/NopeAppIntentsUITests/`, `App/NopeWatchUITests/`, `scripts/ui-test-shards.txt`,
-  `scripts/audit-coverage-baseline.txt`); A and B have the same content key without those paths
-  (`scripts/ui-content-key.sh --without-tests`), so they build the same app; every failed test is
-  defined in a file B changes, and runs again on B (a failed test of a UI test target that a
-  targeted run leaves out needs the full run); and `scripts/affected_tests.py` doesn't choose the
-  whole suite (a changed helper that other test files call runs everything). Anything else stops before a build:
-  run the full proof.
-- **What runs.** Every test in each changed UI test file and each failed UI test, once, without
-  retry, on the iPhone and then the iPad Simulator, and the watch tests when a watch test file
-  changed or a watch test failed. Their accessibility audits run with them. A failure posts
-  nothing.
+  one failed test; A and B have the same content key without the test sources
+  (`scripts/ui-content-key.sh --without-tests`; `Tests/`, the four test folders of `App/`,
+  `scripts/ui-test-shards.txt` and `scripts/audit-coverage-baseline.txt` are left out), so they build
+  the same app, while documents may change too; B changes every failed test, in its own function or in
+  something it uses, and the test runs again on B (a failed test of a UI test target that a targeted
+  run leaves out needs the full run); and the change is inside named declarations. Anything else stops
+  before a build: run the full proof.
+- **What runs.** Each failed UI test and each one whose own code B changes, helpers that only its own
+  file uses included (`scripts/changed_tests.py`), once, without retry, on the iPhone and then the
+  iPad Simulator, and all watch tests when B changes one of them. Their accessibility audits run with
+  them. A failure posts nothing. Every other result of A is kept, also when B changed a helper that
+  several test files share.
 - **The proof.** On success it posts `ui-tests (owner Mac)` on B with B's own content key
   ("Targeted after <A>: <n> UI tests passed; key <key>"), so `scripts/check-owner-mac-proof.sh`,
   the probe and the squash merge's run on `main` accept it as they accept a full proof. Only the
-  script posts it, after its run passed.
+  script posts it, after its run passed. When a kept result used a shared helper that B changed, the
+  description starts "Test fix after" instead: the proof counts on the pull request, and the run on
+  `main` after the merge runs the full suite.
 - **Unit tests and coverage** are unchanged: CI's `unit-tests` runs them all on B, with the
   coverage gate.
 
@@ -4215,8 +4217,19 @@ later run finds the runs with the same key and reads their per-test results (`te
   GitHub updates its runner images about weekly, and the key doesn't hold the image's version.
 - Any change to the app, the package, the configuration or a script the tests may use gives a new
   key, so no earlier result counts.
-- When only test sources changed, the tests in the changed files run again, and the others keep their
-  result. A change to a helper that other test files call runs everything.
+- When only test sources changed, a test whose own function and everything it uses are as they were
+  keeps its result (`scripts/changed_tests.py` compares them declaration by declaration, and finds
+  uses by name; a changed comment is no change).
+- **A fix of tests runs the fixed tests** (the maintainer's decisions of 2026-12-20 and 2026-12-26). On a
+  pull request that is ready, a pass also counts when only a helper that several test files share
+  changed since, unless the test failed in that run or a later one. So after a failed run the next push
+  runs the fixed tests, the tests whose own code changed and those without a result, and the required
+  checks pass on them with the kept results; nobody changes the ruleset. The check's summary counts the
+  results from before the helper changed. **The run on `main` after the merge doesn't count them:** it
+  runs every test the changed helper can affect, and must pass before the App Store submission. A
+  draft and a pull request with the label `ci:full` don't count them either.
+- A change outside a test file's named declarations (its imports, a compiler condition, an operator, a
+  subscript, an enumeration's case) or to a file that isn't Swift runs everything.
 - **A failed test needs a fix.** A test that failed on the same app and tests fails its check, even if
   it passed in another run or attempt. The tests that have no result yet still run, so the next fix
   runs only its own tests. When the fault is the runner's, a proof from the owner's Mac still passes
@@ -4236,7 +4249,13 @@ conditions for each result.
 **Checked on real results, 2026-12-25.** With the logs of run 51140403445 (commit bdb2eccc, two
 attempts), a second run of that commit would run none of its 858 iPhone, 762 iPad and 48 watch tests.
 It would fail for the two iPad tests and the one watch test that failed. The watch test passed in the
-second attempt and still counts as failed. No run on GitHub has used a plan yet: record the first
+second attempt and still counts as failed.
+
+**Checked on 1.2.0's fix, 2026-12-26.** Run 51880106408 (commit c6944615) failed 5 iPhone and 3 iPad tests,
+all for faults of the tests. For the fix (a0405867: five UI test files, one of them a shared helper, and two
+documents) the plan runs 14 iPhone and 10 iPad tests and no watch test. The run on `main` would run 570
+iPhone and 567 iPad tests, which the shared helper can affect. This was worked out from the failed tests'
+names and the two commits, not on GitHub. No run on GitHub has used a plan yet: record the first
 one's jobs and elapsed time here.
 
 ### Hot release runs (issue #384)

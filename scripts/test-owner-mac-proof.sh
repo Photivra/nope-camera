@@ -393,7 +393,7 @@ expect_output "it says the stagger must be a number" "NOPE_PROOF_LANE_STAGGER mu
 git -C "$repo" worktree prune
 
 # --- The record of a full run and the targeted run of a test-only fix (--after, issue #329)
-cp "$here/test_only_fix.py" "$here/affected_tests.py" "$here/affected-tests-rules.txt" "$repo/scripts/"
+cp "$here/test_only_fix.py" "$here/affected_tests.py" "$here/changed_tests.py" "$here/affected-tests-rules.txt" "$repo/scripts/"
 mkdir -p "$repo/App/NopeAppUITests"
 printf 'final class T2: XCTestCase {\n    func test2() { XCTAssert(false) }\n}\n' >"$repo/App/NopeAppUITests/T2.swift"
 g add -A && g commit -qm "a UI test"
@@ -466,17 +466,38 @@ expect_output "it says it isn't a commit" "0000000 is not a commit here"
 
 echo changed-again >"$repo/App/A.swift"; g commit -qam "an app change too"
 expect fail "a commit that changes the app isn't a test-only fix" proof --dry-run --after "$base"
-expect_output "it says why" "isn't a test-only fix of $base's failed tests: App/A.swift is not a test source"
+expect_output "it says why" "isn't a test-only fix of $base's failed tests: the content key without tests differs from the base's (changed: App/A.swift)"
 # A watch test fixed: no iPhone or iPad test runs, the watch tests do.
 mkdir -p "$repo/App/NopeWatchUITests"
 printf 'final class W: XCTestCase {\n    func testWatch() { XCTAssert(false) }\n}\n' >"$repo/App/NopeWatchUITests/W.swift"
 g add -A && g commit -qm "a watch test"
 base2=$(g rev-parse HEAD)
 printf 'commit %s\nkey x\ncomplete yes\nfailed NopeWatchUITests/W/testWatch\n' "$base2" >"$NOPE_PROOF_RECORDS/$base2"
-echo "// fixed" >>"$repo/App/NopeWatchUITests/W.swift"; g commit -qam "fix the watch test"
+sed -i.orig 's/XCTAssert(false)/XCTAssert(true)/' "$repo/App/NopeWatchUITests/W.swift"; rm -f "$repo/App/NopeWatchUITests/W.swift.orig"; g commit -qam "fix the watch test"
 expect pass "a targeted run of a watch test fix" after_proof "$base2"
 expect pass "it ran only the watch tests" test "$(LC_ALL=C sort "$work/log" | tr '\n' ';')" = "build NopeApp;build NopeWatch;watch;"
 expect pass "its status says so" grep -qF "description=Targeted after ${base2:0:12}: 0 UI tests and the watch tests passed; key $(key)" "$work/posts"
+
+# A fix in a helper that a test which passed uses too: its result is kept, and counts on the pull request only.
+printf 'extension XCTestCase {\n    func helper() { XCTAssert(false) }\n}\n' >"$repo/App/NopeAppUITests/Helper.swift"
+printf 'final class T3: XCTestCase {\n    func test3() { helper() }\n    func test4() { helper() }\n}\n' >"$repo/App/NopeAppUITests/T3.swift"
+g add -A && g commit -qm "a shared helper"
+base3=$(g rev-parse HEAD)
+printf 'commit %s\nkey x\ncomplete yes\nfailed NopeAppUITests/T3/test3\n' "$base3" >"$NOPE_PROOF_RECORDS/$base3"
+sed -i.orig 's/XCTAssert(false)/XCTAssert(true)/' "$repo/App/NopeAppUITests/Helper.swift"; rm -f "$repo/App/NopeAppUITests/Helper.swift.orig"
+g commit -qam "fix the helper"
+expect pass "a targeted run of a helper's fix" after_proof "$base3"
+expect pass "it ran only the failed test" test "$(LC_ALL=C sort "$work/log" | tr '\n' ';')" = "build NopeApp;ipad only NopeAppUITests/T3/test3;iphone only NopeAppUITests/T3/test3;"
+expect pass "its status says that results were kept" grep -qF "description=Test fix after ${base3:0:12}: 1 UI tests passed; key $(key)" "$work/posts"
+kept=$(printf '{"id":3,"state":"success","context":"ui-tests (owner Mac)","description":"Test fix after %s: 1 UI tests passed; key %s","created_at":"2026-12-26T10:00:00Z","creator":{"login":"bshack"}}' "${base3:0:12}" "$(key)")
+kept_proof() { # kept_proof <event>: the check of that status
+  (cd "$repo" && printf '#!/bin/sh\ncase "$*" in *contents*) cat .github/owner-mac-proof-allowed.txt ;; *) printf "%%s" "$KEPT" ;; esac\n' >"$work/gh-kept" && chmod +x "$work/gh-kept" \
+    && KEPT="[$kept]" GITHUB_EVENT_NAME=$1 NOPE_BASE_SHA=$([[ $1 == push ]] || g rev-parse HEAD) NOPE_GH="$work/gh-kept" GITHUB_REPOSITORY=Photivra/nope-camera \
+      NOPE_HEAD_SHA=$(g rev-parse HEAD) scripts/check-owner-mac-proof.sh ui-tests failure)
+}
+expect pass "a pull request's checks accept kept results" kept_proof pull_request
+expect fail "the run on main doesn't" kept_proof push
+expect_output "it says why (kept results)" "which count on a pull request only"
 expect fail "--after without a commit" proof --after
 expect fail "--after twice" proof --after "$base" --after "$base"
 expect fail "--dry-run twice" proof --dry-run --dry-run
