@@ -1297,8 +1297,27 @@ of 22 runs of the related UI tests (all 9 on iPhone, 12 of 13 on iPad).
 `testHelpHomeShowsSearchTheGroupsAndTheAToZ` failed on iPad on a row below the Help sheet's edge. The
 audit now leaves such rows out, and the test passed with that change. This rule and the measured
 Assistant Access sentence ("The failures, by cause", above) are the maintainer's decisions of
-2026-12-25. The maintainer then turned Lens Correction Instructions off by default, with new texts.
-All UI tests run once more on the pull request's final commit, with the corrected helper, and that run decides the merge; pull request #410 names it. No `ui-tests (owner Mac)` proof
+2026-12-25. The maintainer then turned Lens
+Correction Instructions off by default, with new texts (`c6944615`).
+
+All UI tests ran on `c6944615` with the corrected helper (build run 51880106408): 1,625 passed, 59
+were skipped and 8 failed, seven tests on iPhone or iPad. None showed a fault in the app, and only
+tests and documentation changed afterward:
+
+- **The viewer's buttons with the device sideways** (`testViewerColumnLayout`, `testViewerSideways`,
+  `testViewerReleasedPreviewLayout`): the contrast was measured on a screenshot that is cut off there.
+- **"+n" in Night Mode** (`testThreePillsAndMore`): measured against the picture around its pill.
+- **Small meter text** (`testOverlaysOverAWhiteScene`, `testOverlaysInThemesOverTheirWorstScenes`):
+  accepted at 4.5:1 in 1.2.0 only ("Contrast findings set aside by measurement", below).
+- **A canceled share** (`testNothingIsLeftAfterACanceledShare`): the container scan listed the tests'
+  own settings file while iOS replaced it.
+
+An eighth test, `testSettingsPagesHaveNoClippedTextAtTheLargestSize`, passed there but failed on a Mac
+once on iPad and once on iPhone, because it measured a page that was still sliding in. Each of the
+eight tests passed after its fix, once without a retry, on a Mac (iOS 27.2 Simulators), on every
+device where it had failed. The fixes for the settings file and for "Meter" and "This lens: …" met no
+such finding in those runs. The maintainer approved the merge on 2026-12-26. The full UI suite runs
+again on `main` and must pass before the App Store submission. No `ui-tests (owner Mac)` proof
 was made. The release steps in `docs/RELEASING.md` are unchanged.
 
 #### The accessibility release pass of 1.2.0 (the maintainer's decision, 2026-12-23)
@@ -2121,7 +2140,7 @@ reports (rounded to about half a point, so each check allows 1 point):
   gap match the table. Each case is recorded in the result bundle with its measurements and a
   screenshot ("spacing …" attachments).
 - `testCameraColumnGivesTheShutterRoom` (iPad): Q and Last Photo are 16 points from the shutter
-  in a window at least 600 points tall, in portrait and landscape, right to left and in night
+  in a window at least 644 points tall, in portrait and landscape, right to left and in night
   mode; the picture is 4:3 and beside the column.
 - `CameraShellTests` checks the rule itself for each screen size of the design, with the
   safe-area insets measured on the iOS 27.2 Simulators.
@@ -2942,6 +2961,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Comparison | phone (iPad) picture only, zoomed in 2× | default | left to right | dark | both | all | `NopeAppUITests/testComparisonShotShowsBothPicturesAndTheirDetails` |
 | Comparison | RAW-only photo, split view | default | left to right | dark | both | all | `NopeAppUITests/testComparisonOfARAWOnlyPhotoPassesTheAudit` |
 | Comparison | split view | default | left to right | dark | both | all | `NopeAppUITests/testComparisonShotShowsBothPicturesAndTheirDetails` |
+| Comparison | split view, on its side | default | left to right | dark | iPhone | all | `NopeAppUITests/testCompareSidewaysPutsTheControlsBesideThePictures` |
 | Comparison | split view | default | right to left | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testCompareViewAtTheLargestTextSizeAndRightToLeft` |
 | Comparison | split view | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testCompareViewAtTheLargestTextSizeAndRightToLeft` |
 | Comparison › Details | default | default | left to right | dark | both | all | `NopeAppUITests/testComparisonShotShowsBothPicturesAndTheirDetails` |
@@ -5555,6 +5575,15 @@ it is `testOverlaysAreSolidInNightMode` on iPhone: the audit reported "-1" and "
 scale in three rounds, and both measured 5.25:1. A darker red still fails: the secondary gray under
 the night red is 2.85:1.
 
+1.2.0 also sets aside, in `testOverlaysOverAWhiteScene` and `testOverlaysInThemesOverTheirWorstScenes`,
+a finding on the small meter text at 4.5:1 or more. 1.3.0 doesn't: that text is in the text color, at
+7:1 or more ("Backgrounds over the live picture"; the maintainer's decision of 2026-12-26).
+
+The element's part is cut from the screen's screenshot, turned to the device's upright pixels
+when the device is on its side. The app's own screenshot is cut off there: until 2026-12-26 the
+viewer's "Share…" and "Open in Photos" sideways fell on plain black and weren't measured. "+n",
+whose 44-point target is larger than its pill, is measured inside the pill (`testThreePillsAndMore`).
+
 Night mode's form rows are judged at that minimum too: the night red is 5.0:1 on their
 `#1C0000` (`NopeColor.nightRowUnderMultiply`). Until 2026-11-19 they were `#2C0000` in sheets
 (4.74:1), which the iOS 26.5 audit reported as "Contrast nearly passed" (`testProcessedMarkerAtTheLargestTextSizeRightToLeftAndNightMode`,
@@ -5579,8 +5608,9 @@ The values come from two checks:
   a black scene (`-NopeSimulatedViewfinder white|black`) with manual controls on. Each test cuts
   the ISO readout tile, the meter scale, the Shutter dial and the Timer card from a screenshot,
   takes the frame's most common color as the background as drawn, and checks each of the theme's
-  text colors against it: 4.5:1 for text, 3:1 for disabled text. The tile, the scale and the dial
-  draw all their text in the text color and must keep 7:1, the scale's ticks 3:1. Q's panel is measured in a band
+  text colors against it: 4.5:1 for text, 3:1 for disabled text. The tile, the scale, the dial
+  and the card draw all their text in the text color and must keep 7:1, the scale's ticks and the
+  card's chevron 3:1. Q's panel is measured in a band
   inside its top padding and must be black. The tests run in Standard over both scenes; in
   Purple and Yellow and in Blue over white; in Hot Pink and in White over black; in Night Mode;
   with `-NopeSimulatedReduceTransparency YES`; and at the largest text size. Each audits the
@@ -5588,7 +5618,7 @@ The values come from two checks:
   as Reduce Transparency (`OverlayContrastTests.materialsTurnSolid`).
 
 Measured on the iPhone 18 Pro Simulator, iOS 27.2, 2026-12-12. The weakest text is the secondary
-text, which since 2026-12-26 only the card draws; the disabled column is the high-contrast gray
+text's color, which since 2026-12-26 these overlays use only for ticks and chevrons; the disabled column is the high-contrast gray
 used for unfilled disabled words over the picture:
 
 | Theme, scene | Background | Text | Secondary text | Disabled |
@@ -5607,6 +5637,10 @@ stricter of the two. The readout tiles, a 30% gray over the backing, measure `#4
 white with Standard (white text 9.87:1; the readouts' letters were in the tile names' gray, 6.66:1,
 until 2026-12-26). The iPad Air 11-inch (M4)
 Simulator gives the same backgrounds (UI test results of the same commit).
+
+Measured again on 2026-12-26 at 3a26fd5d (iPhone 18 Pro and iPad Air 11-inch Simulators, iOS 27.2),
+with this text in the text color: the same backgrounds, and at least 8.12:1 for the text of the card,
+the scale and the dial and 9.31:1 for the readouts', in every theme measured and on both devices.
 
 #### Continue on the first-run screen (open)
 
@@ -7895,7 +7929,14 @@ Simulator, Device Hub's Closed, Partially Open and Open buttons fold and unfold 
 `simctl` command does); `xcrun devicectl device orientation set --device <udid> <orientation>`
 turns it. After a fold, UI test queries wait about a minute for the app to idle, so a UI test
 can't fold the device; no UI test covers folding, and no CI job runs on the Duo. The Simulator
-has no camera, so these checks need a real iPhone Duo:
+has no camera, so the checks in the list below need a real iPhone Duo.
+
+Settings and the format details are popovers on iPad only (`AdaptivePresentationTests`). On the
+unfolded Duo, which has iPad's regular width, open both in the Simulator before a release, upright
+and turned: each is a sheet whose first and last rows can be reached.
+The results for 1.2.0 are in "The iPhone Duo check of 1.2.0" below.
+
+On a real iPhone Duo:
 
 - the outer display: the stacked layout in portrait, upright icons and text with the phone on
   its side, the bands over the picture's bottom, and the status bar strip not covering a control;
@@ -7946,6 +7987,66 @@ has no camera, so these checks need a real iPhone Duo:
   after unfolding.
 
 The full release audit is in AGENTS.md, "Before any release, a full security audit must pass".
+
+### The iPhone Duo check of 1.2.0
+
+Checked on 2026-12-26 in the iPhone Duo Simulator (iOS 27.2, Xcode 27.3), first on the build
+before the fixes and then on commit ae7f22dc. The app has not been run on a real iPhone Duo. The
+cameras and the pictures were simulated.
+
+Positions: closed and upright, closed and held sideways, open and upright, open and sideways,
+and folding and turning while the app runs.
+
+Screens: the first run; the camera in full auto and with Manual Controls, with every drive mode,
+warnings, live aids, clean view and the front cameras; Q; Settings with its search, Presets and
+Picture Styles; Compare; the photo viewer, its details and Share a Copy; Help; Notices and
+Trademarks; and the main sheets in Night Mode. Not every screen was seen in every position.
+Right to left was checked open and sideways, on the camera, Manual Controls, Settings and the
+first-run screen.
+
+Found and fixed:
+
+- On the open display, Settings and the format details opened as a strip at the lower edge.
+- Turning the open device sideways while the app ran hid the Auto button, and starting the app
+  sideways cut it off.
+- With the open device sideways, Night Mode's own time and battery were cut off at the top edge.
+  They are not drawn there now.
+- In Night Mode, the closed device showed the system's white clock and battery beside sheets.
+- Outside the ready camera, the Settings button touched the screen's edge while the device was
+  closed, or open and held sideways.
+- On the open display, a Settings page opened directly in Night Mode drew its large title over
+  the first section.
+- Unfolding the device with Quick Start open broke the word on its Back button over two lines.
+  No automated test covers this, because a UI test can't fold the device.
+- In Night Mode, − and + of Calibration, and of the manual controls list shown at the largest
+  text sizes, could not be seen. This was not only on the iPhone Duo.
+
+Found and left for later:
+
+- Manual Tools shows the system's white clock in Night Mode.
+- Compare shows a very small picture while the device is closed and held sideways.
+- On the closed device, the interval's "Screen dimmed" message overlaps the top edge of the
+  running card.
+- At the largest text size, the gear on the first-run screen is larger than its circle.
+
+1.3.0 fixes these four (issues #414, #415 and #416), and Compare's two names, which broke inside words
+at the largest text size. Manual Tools and Compare hide the system's clock on every device
+(`testTheCoversInNightModeShowNoStatusBar`); on an iPhone held sideways Compare's controls are
+beside the picture (`ComparisonLayoutTests`, `testCompareSidewaysPutsTheControlsBesideThePictures`);
+the message moves above the card (`BrightenScreenButtonTests`,
+`testTheDimmedMessageIsClearOfTheRunningCard`); and the symbols of the 44-point round buttons stop
+growing at XXXL, where the Large Content Viewer takes over (`SettingsGearTests`). The Controls
+button of clean view stops there too, as designed, and offers the Large Content Viewer.
+
+Not reached: right to left while closed, or while open and upright; Quick Start opened from
+Settings and Share a Copy, in Night Mode while open and upright; the Files picker.
+
+A Simulator can't show the real cameras, how the hinge feels and how fast the app follows it,
+haptics, or the Lock Screen camera. These need a real device.
+
+By the maintainer's decision of 2026-12-26 the fix of Settings and the format details is merged on
+all unit tests and the closest UI tests on iPhone and iPad; the other fixes above are tested the
+same way. The full UI suite runs on `main` after the merge.
 
 ### Two front cameras on a device (docs/plans/notes-1.1/FL.md)
 

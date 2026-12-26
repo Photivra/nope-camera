@@ -137,6 +137,7 @@ public struct CameraScreen<Viewfinder: View>: View {
                         SettingsButton { showsSettings = true }
                     }
                     .padding(.horizontal, NopeSpace.m)
+                    .padding(.top, Self.settingsButtonTopRoom(topInset: proxy.safeAreaInsets.top))
                 }
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -224,7 +225,7 @@ public struct CameraScreen<Viewfinder: View>: View {
                 settings: settings, deviceSupportsBayerRAW: model.capabilities?.supportsBayerRAW ?? true,
                 deviceHasFrontCamera: model.capabilities?.hasFrontCamera ?? true, location: model.location,
                 lenses: model.capabilities?.lenses ?? [], presets: presets, camera: model, navigation: settingsNavigation)
-                .nightModeStyle(settings.isNightModeOn)
+                .nightSheetStyle(settings.isNightModeOn)
                 // The system's light or dark setting, not the camera's dark appearance.
                 .screenAppearance(.system, isNightMode: settings.isNightModeOn)
                 // 480 × 720, or at the accessibility text sizes the window less 64 points on
@@ -357,6 +358,18 @@ public struct CameraScreen<Viewfinder: View>: View {
     /// Whether the camera is ready, so Settings opens from the camera layout.
     private var isReady: Bool {
         if case .ready = model.state { true } else { false }
+    }
+
+    /// The room to leave above the Settings button outside the ready camera, in points: what the
+    /// window's top safe area lacks of the margin the button has beside it. An upright iPhone and
+    /// an iPad have more than that under their status bar, so nothing moves there. The iPhone
+    /// Duo closed, or open and held sideways, has none: the button touched the screen's edge, and
+    /// at the largest text size its symbol was cut there.
+    ///
+    /// - Parameter topInset: The window's top safe area, in points.
+    /// - Returns: The room to add, 0 or more.
+    static func settingsButtonTopRoom(topInset: CGFloat) -> CGFloat {
+        max(0, NopeSpace.m - topInset)
     }
 
     /// Whether the Settings button sits above the content: on first run, camera access declined

@@ -31,4 +31,19 @@ struct SettingsGearTests {
         // The pixels do show the look: they change with night mode.
         #expect(try pixels(isHidden: false, isNight: !isNight, isEnabled: isEnabled) != button)
     }
+
+    /// The symbols of the 44-point icon buttons stay inside the circle at the largest text size
+    /// (issue #416): the gear was larger than its circle.
+    @Test(arguments: ["gearshape", "arrow.triangle.2.circlepath.camera", "video", "camera", "plus.magnifyingglass"])
+    func theSymbolStaysInItsCircleAtTheLargestTextSize(symbol: String) throws {
+        func size(isCapped: Bool) throws -> CGSize {
+            let image = Image(systemName: symbol).font(.title3)
+            let content = isCapped ? AnyView(image.iconButtonSymbolSize()) : AnyView(image)
+            return try #require(ImageRenderer(content: content.dynamicTypeSize(.accessibility5)).uiImage).size
+        }
+        let drawn = try size(isCapped: true)
+        #expect(max(drawn.width, drawn.height) <= NopeSize.iconButton, "\(symbol): \(drawn)")
+        let grown = try size(isCapped: false)
+        #expect(max(grown.width, grown.height) > NopeSize.iconButton, "\(symbol) needs no cap: \(grown)")
+    }
 }

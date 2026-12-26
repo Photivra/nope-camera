@@ -18,7 +18,7 @@ extension XCUIApplication {
     /// measured; any other finding, and one below its minimum, is never set aside. A disabled
     /// control has no other exemption: the audit helpers dropped every contrast finding on one
     /// until 1.1.0. The element's part is
-    /// cut from a screenshot of the app at the frame read in one snapshot
+    /// cut from a screenshot of the screen at the frame read in one snapshot
     /// (``XCUIAccessibilityAuditIssue/currentElement``): a screenshot of the element itself
     /// looks it up again and fails the test if it went in between ("Findings on an element that
     /// is gone", docs/TESTING.md).
@@ -30,13 +30,17 @@ extension XCUIApplication {
         let frame = element.frame
         guard !frame.isEmpty, windows.firstMatch.frame.contains(frame) else { return false }
         let appFrame = self.frame
-        guard let whole = screenshot().image.cgImage, appFrame.width > 0 else { return false }
-        let scale = CGFloat(whole.width) / appFrame.width
-        let cut = CGRect(
-            x: (frame.minX - appFrame.minX) * scale, y: (frame.minY - appFrame.minY) * scale, width: frame.width * scale,
-            height: frame.height * scale
-        ).integral
-        guard let image = whole.cropping(to: cut), let measured = MeasuredContrast.ratio(of: image) else { return false }
+        // The screen's screenshot, not the app's: with the iPad on its side the app's was a wide
+        // canvas with the upright picture cut off in it, and a button at the trailing edge was
+        // plain black there. The screen's keeps the device's upright pixels whole.
+        guard let whole = XCUIScreen.main.screenshot().image.cgImage, appFrame.width > 0 else { return false }
+        let cut = NopeAppUITests.screenshotCut(
+            of: frame.offsetBy(dx: -appFrame.minX, dy: -appFrame.minY), in: appFrame, screenshotWidth: CGFloat(whole.width),
+            screenshotHeight: CGFloat(whole.height), orientation: XCUIDevice.shared.orientation)
+        guard let image = whole.cropping(to: cut), let measured = MeasuredContrast.ratio(of: image) else {
+            NSLog("Contrast finding kept: \"%@\" at %@, not measured in the cut %@", element.label, "\(frame)", "\(cut)")
+            return false
+        }
         let system = "iOS \(UIDevice.current.systemVersion)"
         let minimum = MeasuredContrast.setAsideMinimum(
             isEnabled: element.isEnabled, isNightRed: MeasuredContrast.isNightRed(image))

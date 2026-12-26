@@ -17,6 +17,13 @@ extension NopeAppUITests {
     /// The format choices saved in turn: each format alone and both RAW pairs.
     static let leftoverFormatSets = [["raw"], ["heif"], ["jpeg"], ["raw", "heif"], ["raw", "jpeg"]]
 
+    /// The UI tests' own settings file while iOS replaces it: the preferences system writes the new
+    /// file beside the old one, the same name with seven letters or digits added, and then renames
+    /// it. The scan once read the folder at that moment and listed
+    /// `NopeUITestSettings.plist.oVHgOXT` (build run 51880106408, iPhone 18 Pro, iOS 27.2). The
+    /// file it becomes is counted as settings; no other file of the app matches.
+    static let testSettingsBeingWritten = #"^Library/Preferences/NopeUITestSettings\.plist\.[A-Za-z0-9]{7}$"#
+
     /// Launches the container scan and returns the files it lists; empty when it says "Nothing
     /// left behind".
     @MainActor
@@ -43,7 +50,11 @@ extension NopeAppUITests {
             XCTAssertEqual(nothingLeft.label, "Nothing left behind", file: file, line: line)
             return []
         }
-        return files.allElementsBoundByIndex.map(\.label)
+        return files.allElementsBoundByIndex.map(\.label).filter { path in
+            guard path.range(of: Self.testSettingsBeingWritten, options: .regularExpression) != nil else { return true }
+            XCTContext.runActivity(named: "The tests' settings file while iOS replaced it, not counted: \(path)") { _ in }
+            return false
+        }
     }
 
     /// Takes one photo and waits until its save has ended with the message.

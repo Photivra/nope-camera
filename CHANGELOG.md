@@ -58,6 +58,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 - The small text of the manual controls is drawn in the theme's full text color: the A and M on the readouts, the meter's word and numbers, and the lines on a control's dial. By calculation it now has a contrast of at least 7:1 over any picture in every provided theme; it was as low as 4.6:1.
+- The second line of the Timer, Burst, Bracket, Interval and Astro cards, and the small text of the focus bracket's track and dial, are in the full text color too, for the same contrast.
 - On a device with one rear lens, the camera shows no lens button and no "1×": there is nothing to choose. Before, "1×" was text while the rear lens was in use and a button while the front camera was. Switch Camera changes between the rear and the front camera; on iPad, Manual Controls follows Settings (docs/design/one-rear-lens.md).
 - "Hold it steady or use a tripod." stays away for an hour once it is closed, or until the app is restarted. Before, it came back as soon as the shutter was fast enough and then too slow again, and after a lens change or Manual Controls.
 - For developers: `TimingOptions.steadyHintQuietTime` is how long a closed steady hint stays away at least; zero, its default, keeps 1.2's behavior.
@@ -185,6 +186,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `SaveSettings.showsPictureStyleSwipeHint` and `NopeSettings.setShowsPictureStyleSwipeHint(_:)` store whether the viewfinder shows the hint about swiping between picture styles; it is on by default (#362).
 
 ### Fixed
+- iPhone Duo: with the phone unfolded, Settings and the photo format details open as a sheet, as on every iPhone. Settings had opened as iPad's popover there and showed only a strip at the screen's lower edge.
+- iPhone Duo: with the phone unfolded and held sideways, the camera's column shows all its controls. Manual Controls was cut off, or missing after turning the phone with the app open. In a camera window between 600 and 643 points tall, on iPad too, the shutter now has 8 points around it instead of 16.
+- iPhone Duo, Night Mode: the time and battery no longer show in white beside Settings and the camera's other sheets with the phone folded, a Settings page opened directly no longer has a large title over its first rows, and unfolded and sideways the app doesn't draw its own time and battery, which were half off the screen.
+- iPhone Duo: on the first screen, and when the camera is declined or missing, the Settings button keeps its margin from the top edge, folded or held sideways. In Quick Start, Back stays on one line.
+- Night Mode: the minus and plus of Calibration, of Take under Clip Names, and of the manual controls list at the largest text sizes, can be seen. They were the same red as the button behind them.
+- Night Mode: Manual Tools and Compare no longer show the system's white time and battery (#414).
+- Compare on an iPhone held sideways: the controls are beside the pictures, which use the height of the screen. They were half as tall, and very small on a folded iPhone Duo (#415). At the largest text size the names on the pictures no longer break inside a word (#416).
+- iPhone Duo: with the phone folded, the "Screen dimmed" message sits above the card of a running interval instead of over its top edge (#415).
+- At the largest text sizes, the symbols of the round Settings, Switch Camera, Video and Compare's zoom buttons stay inside their circles (#416).
 - JPEG files are handed to Photos as files (#58).
 - iPad: with Q open, the camera's Settings button behind it is no longer left as an unnamed element for VoiceOver and other assistive technologies. Q has its own Settings row, and a tap on the button still opens Settings. Checked in the Simulator, not with VoiceOver on an iPad.
 - iPad: gray explanations in Settings and the other popovers are lighter in the dark appearance with the Standard theme. They measured 3.2:1 against their background; they are now 5.3:1, and text needs 4.5:1.

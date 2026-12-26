@@ -1239,7 +1239,7 @@ struct PhotoViewerScreen: View {
             ) {
                 // The step and the summary are sheets of the size Photo Details uses (issue #132).
                 ShareFlowSheet(session: shareSession)
-                    .nightModeStyle(isNightMode)
+                    .nightSheetStyle(isNightMode)
                     .persistentSystemOverlays(isNightMode ? .hidden : .automatic)
                     .presentationBackground(NopeColor.pageStyle)
                     .presentationSizing(.page)
@@ -1301,7 +1301,7 @@ struct PhotoViewerScreen: View {
         ) {
             if let shown, let recording = shown.photo.video {
                 VideoDetailsSheet(photo: shown.photo, recording: recording, lens: shown.lens, openPhoto: openPhoto)
-                    .nightModeStyle(isNightMode)
+                    .nightSheetStyle(isNightMode)
                     .persistentSystemOverlays(isNightMode ? .hidden : .automatic)
                     .presentationBackground(NopeColor.pageStyle)
                     .presentationSizing(.page)
@@ -1314,7 +1314,7 @@ struct PhotoViewerScreen: View {
                 PhotoDetailsSheet(
                     photos: frames.map(\.photo), openPhoto: openPhoto, session: frames,
                     selection: frames.firstIndex { $0.id == shown.id } ?? 0)
-                    .nightModeStyle(isNightMode)
+                    .nightSheetStyle(isNightMode)
                     .persistentSystemOverlays(isNightMode ? .hidden : .automatic)
                     .presentationBackground(NopeColor.pageStyle)
                     .presentationSizing(.page)

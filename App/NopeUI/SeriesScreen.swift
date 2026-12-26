@@ -97,10 +97,10 @@ struct SeriesScreen: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onPreferenceChange(CameraCoveredPreference.self) { isCoveredByCamera = $0 }
-            .overlay {
+            .overlayPreferenceValue(ModeCardBounds.self) { card in
                 ZStack {
                     if let keeper, keeper.isDimmed {
-                        BrightenScreenButton { keeper.brighten() }
+                        BrightenScreenButton(card: card) { keeper.brighten() }
                             .nightModeStyle(settings.isNightModeOn)
                             .transition(.opacity)
                     }
@@ -154,19 +154,58 @@ struct SeriesScreen: ViewModifier {
 
 /// Covers the dimmed screen: a tap anywhere brightens it, and a visible Brighten Screen button in
 /// the middle says what happened and does the same, so the dimming never depends on a gesture.
+/// Where the middle would put it over the running mode card, as on the closed iPhone Duo, it sits
+/// above the card instead (issue #415).
 struct BrightenScreenButton: View {
+    /// The mode card's place, or `nil` without one.
+    let card: Anchor<CGRect>?
+
     /// Brightens the screen.
     let action: () -> Void
 
+    /// The message's size, in points.
+    @State private var messageSize = CGSize.zero
+
     /// Creates the cover.
     ///
-    /// - Parameter action: Brightens the screen.
-    init(action: @escaping () -> Void) {
+    /// - Parameters:
+    ///   - card: The mode card's place, or `nil` without one.
+    ///   - action: Brightens the screen.
+    init(card: Anchor<CGRect>?, action: @escaping () -> Void) {
+        self.card = card
         self.action = action
     }
 
-    /// The tap area and the button.
+    /// How far the message moves from the middle of the screen to stay clear of the mode card, in
+    /// points: 0 where they don't meet, otherwise up until 8 points (``NopeSpace/xs``) are between
+    /// them, but no higher than 16 points (``NopeSpace/m``) from the top.
+    ///
+    /// - Parameters:
+    ///   - message: The message's size, in points.
+    ///   - area: The screen's size inside its safe area, in points.
+    ///   - card: The card's frame in that area, or `nil` without one.
+    /// - Returns: The offset, 0 or negative.
+    static func messageOffset(message: CGSize, area: CGSize, card: CGRect?) -> CGFloat {
+        let centered = CGRect(
+            x: (area.width - message.width) / 2, y: (area.height - message.height) / 2, width: message.width,
+            height: message.height)
+        guard let card, centered.insetBy(dx: 0, dy: -NopeSpace.xs).intersects(card) else { return 0 }
+        let clear = card.minY - NopeSpace.xs - message.height
+        return min(max(clear, NopeSpace.m) - centered.minY, 0)
+    }
+
+    /// The tap area and the button, in the screen's safe area.
     var body: some View {
+        GeometryReader { proxy in
+            cover(offset: Self.messageOffset(message: messageSize, area: proxy.size, card: card.map { proxy[$0] }))
+                .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+    }
+
+    /// The tap area and the button.
+    ///
+    /// - Parameter offset: How far the message is from the middle, in points.
+    private func cover(offset: CGFloat) -> some View {
         ZStack {
             // Nearly clear, so the series' progress stays visible, but hit-testable. The button
             // below is the accessible way to do the same.
@@ -192,9 +231,11 @@ struct BrightenScreenButton: View {
                 .frame(minHeight: NopeSize.minTarget)
                 .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.large))
                 .contentShape(.rect)
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { messageSize = $0 }
             }
             .buttonStyle(.plain)
             .padding(NopeSpace.m)
+            .offset(y: offset)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Brighten Screen", bundle: .module, comment: "VoiceOver and Voice Control name of the button that covers the dimmed screen during interval shooting or with Keep Screen On; it restores the brightness."))
             .accessibilityValue(Text("Screen dimmed to save battery. Tap to brighten it.", bundle: .module, comment: "Shown over the dimmed screen, and announced to VoiceOver, when interval shooting starts, or after a while without a touch with Keep Screen On, and the app dims the screen to save battery."))

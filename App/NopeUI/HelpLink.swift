@@ -233,7 +233,7 @@ struct HelpTopicHost: ViewModifier {
             .sheet(item: $shown) { request in
                 HelpTopicReader(manual: request.manual, topic: request.topic, screen: request.screen)
                     .environment(\.closeSheet, nil)
-                    .nightModeStyle(isNightMode)
+                    .nightSheetStyle(isNightMode)
                     .persistentSystemOverlays(isNightMode ? .hidden : .automatic)
                     .presentationBackground(NopeColor.pageStyle)
             }
@@ -403,7 +403,7 @@ private struct HelpOpener<Control: View>: View {
             .sheet(isPresented: $showsTopic) {
                 HelpTopicReader(manual: manual, topic: topic, screen: screen)
                     .environment(\.closeSheet, nil)
-                    .nightModeStyle(isNightMode)
+                    .nightSheetStyle(isNightMode)
                     .persistentSystemOverlays(isNightMode ? .hidden : .automatic)
                     .presentationBackground(NopeColor.pageStyle)
             }

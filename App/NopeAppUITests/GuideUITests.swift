@@ -232,6 +232,30 @@ extension NopeAppUITests {
         XCTAssertFalse(guideCard(app).exists)
     }
 
+    /// Back and Next, which never wrap, stay inside the window and clear of each other with
+    /// every word doubled, at the default and at the largest text size.
+    @MainActor
+    func testGuideBackAndNextFitDoubledWords() throws {
+        for size in [[], ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]] {
+            let app = launch("aids", extraArguments: Self.guideCard + Self.quickDoubleLength + size)
+            let open = app.buttons["guideCard.open"]
+            XCTAssertTrue(open.appears(timeout: 20))
+            scrollUntilHittable(app, open)
+            open.tap()
+            XCTAssertTrue(app.buttons["guide.next"].appears(timeout: 10))
+            app.buttons["guide.next"].tap()
+            XCTAssertTrue(app.buttons["guide.back"].appears(timeout: 5))
+            settle()
+            keepGuideScreenshot(app, "guide-back-doubled-\(size.isEmpty ? "default" : "largest")")
+            let window = app.windows.firstMatch.frame
+            let back = app.buttons["guide.back"].frame, next = app.buttons["guide.next"].frame
+            XCTAssertTrue(window.contains(back), "Back \(back) leaves the window \(window)")
+            XCTAssertTrue(window.contains(next), "Next \(next) leaves the window \(window)")
+            XCTAssertFalse(back.intersects(next), "Back \(back) is over Next \(next)")
+            app.terminate()
+        }
+    }
+
     @MainActor
     func testGuideLinksOpenSettingsAtTheirPages() throws {
         let app = launchWithGuideCard()

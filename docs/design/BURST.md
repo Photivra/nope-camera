@@ -233,7 +233,7 @@ Unchanged: `stopReason`, `finishRun`, `maximumBurstFrames`, the Siri count (`Cam
 | `App/NopeApp/NopeApp.swift` | Type name only (`ShutterPhase`) |
 | `App/NopeApp/Intents/TakePhotoIntent.swift`, `App/Shared/SeriesActivity.swift`, `App/NopeWatch/*` | No change |
 
-Card layout (`burst-idle`, `burst-holding`, `burst-saving`, `burst-summary`): `ModeCard` as built for Interval and Astro: `NopeRadius.large`, `NopeMaterial.backing`, title `NopeFont.status`, detail `NopeFont.pill` in `NopeColor.labelSecondary`, monospaced digits. The second row is `NopeSpace.xs` below the first; marks are `NopeSpace.xxs` apart. The card never takes the warning color. In the column layout it sits above the strip at the width the other cards use. Running, it must cover no more than a sixth of the picture, as the Astro card.
+Card layout (`burst-idle`, `burst-holding`, `burst-saving`, `burst-summary`): `ModeCard` as built for Interval and Astro: `NopeRadius.large`, `NopeMaterial.backing`, title `NopeFont.status`, detail `NopeFont.pill` in `NopeColor.label`, monospaced digits. The second row is `NopeSpace.xs` below the first; marks are `NopeSpace.xxs` apart. The card never takes the warning color. In the column layout it sits above the strip at the width the other cards use. Running, it must cover no more than a sixth of the picture, as the Astro card.
 
 ### 5.4 Acceptance criteria
 

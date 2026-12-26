@@ -266,7 +266,11 @@ public struct SettingsScreen: View {
             }
             .navigationDestination(for: SettingsPage.self) { page in
                 destination(page)
-                    // Pushed pages keep the inline title (issue #285).
+                    // Pushed pages keep the inline title (issue #285). Set here for every page: when
+                    // Settings opens on a page (Assistant Access from its card), the page has no
+                    // list before it to take the inline title from, and in Night Mode on the
+                    // iPhone Duo's inner display the large title was drawn over the first rows.
+                    .navigationBarTitleDisplayMode(.inline)
                     .environment(\.isPushedPage, true)
                     .nightBarBack()
                     .toolbar { HelpToolbarItem(screen: page.rawValue, isNightMode: settings.isNightModeOn) }

@@ -515,6 +515,56 @@ extension NopeAppUITests {
         assertNoNightBarFindings(findings)
     }
 
+    /// The system's white time and battery don't show over Compare or Manual Tools in Night Mode
+    /// (issue #414). Each covers the whole camera and decides about the status bar itself. A UI
+    /// test, because the system draws the bar.
+    @MainActor
+    func testTheCoversInNightModeShowNoStatusBar() throws {
+        let app = launch("allow", extraArguments: Self.nightModeOn)
+        allowCamera(app)
+        takeComparisonShot(app)
+        _ = waitForPictures(app)
+        settle()
+        // The band above the pictures, whose highlights are light too.
+        XCTAssertEqual(lightPixelsInTheTopBandNow(height: app.navigationBars["Compare"].frame.minY), 0, "over Compare")
+        app.terminate()
+        let manual = launch("manual", extraArguments: ["-NopeSettings.showsManualControls", "YES"] + Self.nightModeOn)
+        openManualTools(manual)
+        settle()
+        XCTAssertEqual(lightPixelsInTheTopBandNow(height: 200), 0, "over Manual Tools")
+    }
+
+    /// Compare on an iPhone held sideways: the pictures are as tall as the space under the bar and
+    /// the controls are beside them (issue #415), all in the window. Below the pictures, the
+    /// controls left them half of that height. The sizes are unit-tested
+    /// (`ComparisonLayoutTests`); this checks the arrangement in the turned window.
+    @MainActor
+    func testCompareSidewaysPutsTheControlsBesideThePictures() throws {
+        guard !isPad else { throw XCTSkip("An iPad's window has room below the pictures.") }
+        let app = launch("allow")
+        allowCamera(app)
+        takeComparisonShot(app)
+        let picture = waitForPictures(app)
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let window = app.windows.firstMatch
+        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { window.frame.width > window.frame.height }, "Compare didn't rotate")
+        settle()
+        let split = app.buttons["Split"], divider = app.sliders["Divider"], zoomIn = app.buttons["Zoom In"]
+        NSLog(
+            "Compare sideways: window %@, picture %@, Split %@, divider %@, zoom in %@", String(describing: window.frame),
+            String(describing: picture.frame), String(describing: split.frame), String(describing: divider.frame),
+            String(describing: zoomIn.frame))
+        let space = window.frame.maxY - app.navigationBars["Compare"].frame.maxY
+        XCTAssertGreaterThan(picture.frame.height, space * 0.7, "the picture is small: \(picture.frame)")
+        XCTAssertTrue(window.frame.contains(picture.frame), "the picture isn't whole: \(picture.frame)")
+        for control in [split, divider, zoomIn] {
+            XCTAssertTrue(control.isHittable, "\(control)")
+            XCTAssertGreaterThanOrEqual(control.frame.minX, picture.frame.maxX, "\(control) isn't beside the picture")
+        }
+        try audit(app)
+    }
+
     /// The most common color in a small square of the screen, as red, green and blue.
     @MainActor
     private func commonColor(_ app: XCUIApplication, at point: CGPoint, side: CGFloat = 2) -> [UInt8]? {

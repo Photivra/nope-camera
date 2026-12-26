@@ -204,10 +204,20 @@ extension View {
     }
 }
 
-/// Presents content as a popover in a regular-width window (iPad) and as a sheet otherwise
-/// (iPhone), as issue #68 asks ("popovers instead of sheets" on iPad). On iPhone it is a real
-/// sheet rather than a popover adapted to one: in the adapted form the accessibility audit
-/// reported form headers and footers as not following Dynamic Type.
+extension EnvironmentValues {
+    /// Whether Settings and the format details open as popovers where the window has room: `true`
+    /// where the app runs on iPad, for which ``SystemBarsModifier`` reads it too. `false` by
+    /// default, so on iPhone they are sheets on every display. The unfolded iPhone Duo has iPad's
+    /// regular width, and there Settings' popover showed only a strip at the screen's lower edge
+    /// (iPhone Duo Simulator, iOS 27.2). The app and the Lock Screen camera set it, because this
+    /// module doesn't read the kind of device.
+    @Entry public var offersPopovers = false
+}
+
+/// Presents content as a popover in a regular-width window on iPad and as a sheet otherwise
+/// (iPhone, unfolded too), as issue #68 asks ("popovers instead of sheets" on iPad). On iPhone it
+/// is a real sheet rather than a popover adapted to one: in the adapted form the accessibility
+/// audit reported form headers and footers as not following Dynamic Type.
 ///
 /// With `prefersSheet` (night mode) it is a sheet on iPad too: the iPad popover is translucent
 /// glass whatever its presentation background, so the picture and the system's colors showed
@@ -240,6 +250,9 @@ struct AdaptivePresentation<Presented: View>: ViewModifier {
     /// The window's horizontal size class.
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
+    /// Whether popovers are offered: on iPad (``SwiftUICore/EnvironmentValues/offersPopovers``).
+    @Environment(\.offersPopovers) private var offersPopovers
+
     /// The style chosen when the content opened, or `nil` while it is closed.
     @State private var openStyle: Style?
 
@@ -262,7 +275,18 @@ struct AdaptivePresentation<Presented: View>: ViewModifier {
 
     /// The style for the current window and preference.
     private var currentStyle: Style {
-        horizontalSizeClass == .regular && !prefersSheet ? .popover : .sheet
+        Self.style(isRegularWidth: horizontalSizeClass == .regular, offersPopovers: offersPopovers, prefersSheet: prefersSheet)
+    }
+
+    /// The style for a window and a preference.
+    ///
+    /// - Parameters:
+    ///   - isRegularWidth: Whether the window's width class is regular.
+    ///   - offersPopovers: Whether popovers are offered, on iPad.
+    ///   - prefersSheet: Whether a sheet is wanted in a regular-width window too.
+    /// - Returns: A popover only where all three allow it.
+    static func style(isRegularWidth: Bool, offersPopovers: Bool, prefersSheet: Bool) -> Style {
+        isRegularWidth && offersPopovers && !prefersSheet ? .popover : .sheet
     }
 
     /// Attaches the popover and the sheet; only the chosen one is ever shown.
@@ -623,7 +647,49 @@ struct NightModeTrackTint: ViewModifier {
     }
 }
 
+/// The colors of a system stepper in night mode and in a theme.
+///
+/// SwiftUI draws − and + in the primary text style and fills the shape behind them with the
+/// secondary one, whatever the tint is. Night mode draws every text style in the full red, so the
+/// signs could not be seen there, and in a theme they were faint on the secondary text color.
+struct StepperColors: ViewModifier {
+    /// Whether night mode is on.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// Creates the modifier. It holds no state.
+    init() {}
+
+    /// The color behind − and +.
+    ///
+    /// - Parameters:
+    ///   - isNightMode: Whether night mode is on.
+    ///   - theme: The theme drawn now.
+    /// - Returns: The color, or `nil` for the system's gray.
+    static func fill(isNightMode: Bool, theme: NopeTheme) -> Color? {
+        if isNightMode { return NightStyle.trackTint }
+        return theme.isStandard ? nil : NopeColor.swatch(theme.palette.controlFill)
+    }
+
+    /// The stepper with its colors. The view's structure is the same in every mode, as
+    /// ``NightModeStyle``'s is; with Standard the styles are the ones it already has.
+    ///
+    /// - Parameter content: The stepper.
+    func body(content: Content) -> some View {
+        let fill = Self.fill(isNightMode: isNightMode, theme: NopeThemeState.drawn.theme).map { AnyShapeStyle($0) }
+        content.foregroundStyle(
+            isNightMode ? AnyShapeStyle(NopeColor.nightInk) : NopeColor.primaryStyle,
+            fill ?? AnyShapeStyle(SecondaryText()),
+            fill ?? NopeColor.tertiaryStyle)
+    }
+}
+
 extension View {
+    /// Keeps − and + of a system stepper visible in night mode and in every theme
+    /// (``StepperColors``).
+    func nopeStepperColors() -> some View {
+        modifier(StepperColors())
+    }
+
     /// Draws a switch's or slider's filled track in night mode's dark red
     /// (``NightStyle/trackTint``), so its knob or thumb stays visible on it.
     func nightModeTrackTint() -> some View {
@@ -679,6 +745,30 @@ extension View {
     /// - Parameter isOn: Whether night mode is on.
     func nightModeStyle(_ isOn: Bool) -> some View {
         modifier(NightModeStyle(isOn: isOn))
+    }
+
+    /// Draws a sheet's page in night mode's red on black while `isOn` is `true`, and hides the
+    /// system's status bar with it.
+    ///
+    /// On most iPhones the screen under a sheet decides about the status bar, so what the sheet
+    /// asks for changes nothing. On the iPhone Duo's cover display the system puts the time and
+    /// battery beside the page and asks the sheet: without this they showed there in white
+    /// (iOS 27.2 Simulator).
+    ///
+    /// - Parameter isOn: Whether night mode is on.
+    func nightSheetStyle(_ isOn: Bool) -> some View {
+        nightModeStyle(isOn).statusBarHidden(isOn)
+    }
+
+    /// Draws a page that covers the whole camera in night mode's red on black while `isOn` is
+    /// `true`, and hides what the system draws over it: the status bar, as
+    /// ``nightSheetStyle(_:)`` does, and the Home indicator and iPad's window controls. A cover
+    /// decides about them itself, so Manual Tools and Compare showed the system's white time and
+    /// battery (issue #414).
+    ///
+    /// - Parameter isOn: Whether night mode is on.
+    func nightCoverStyle(_ isOn: Bool) -> some View {
+        nightSheetStyle(isOn).persistentSystemOverlays(isOn ? .hidden : .automatic)
     }
 }
 

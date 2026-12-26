@@ -121,6 +121,7 @@ struct ClipNamesSettingRows: View {
                     Text(VideoTimecodeText.take)
                 }
             }
+            .nopeStepperColors()
             VideoTimecodeText.nextName(video)
                 .font(.footnote)
                 .foregroundStyle(CameraStyle.secondaryText)

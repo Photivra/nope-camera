@@ -161,16 +161,16 @@ extension NopeAppUITests {
         return measure
     }
 
-    /// What the manual controls' overlays must keep: 7:1 for their text, all of it in the text color,
+    /// What the manual controls' overlays and the mode cards must keep: 7:1 for their text, all of it in the text color,
     /// at which the audit's findings are set aside (``MeasuredContrast/setAsideMinimum``), and 3:1
-    /// for the meter scale's ticks, in the secondary color (WCAG 2.2, 1.4.11).
+    /// for the meter scale's ticks and the cards' chevrons, in the secondary color (WCAG 2.2, 1.4.11).
     ///
     /// - Parameter text: The theme's colors with the minimums of text.
     static func manualControlColors(_ text: [OverlayText]) -> [OverlayText] {
         text.compactMap { color in
             switch color.name {
             case "label": OverlayText(name: color.name, color: color.color, minimum: MeasuredContrast.setAsideMinimum)
-            case "labelSecondary": OverlayText(name: "\(color.name) (ticks)", color: color.color, minimum: 3)
+            case "labelSecondary": OverlayText(name: "\(color.name) (symbols)", color: color.color, minimum: 3)
             case "disabledLabelHighContrast": color
             default: nil
             }
@@ -217,7 +217,7 @@ extension NopeAppUITests {
         let card = app.descendants(matching: .any).matching(identifier: "ModeCard").firstMatch
         XCTAssertTrue(card.appears(timeout: 10), "no Timer card", file: file, line: line)
         settle()
-        return try checkOverlay(app, card, "Timer card, \(context)", text: text, file: file, line: line)
+        return try checkOverlay(app, card, "Timer card, \(context)", text: Self.manualControlColors(text), file: file, line: line)
     }
 
     /// The most common color of a band along the top of Q's panel, inside its 16-point padding
@@ -389,7 +389,7 @@ extension NopeAppUITests {
         XCTAssertTrue(card.appears(timeout: 10), "no Timer card")
         scrollUntilHittable(app, card)
         settle()
-        try checkOverlay(app, card, "Timer card, largest, white", text: Self.standardOverlayText)
+        try checkOverlay(app, card, "Timer card, largest, white", text: Self.manualControlColors(Self.standardOverlayText))
         try audit(app)
     }
 }

@@ -723,4 +723,24 @@ extension NopeAppUITests {
             app.terminate()
         }
     }
+
+    /// − and + of Take, under Clip Names, are seen in Night Mode, as Calibration's are
+    /// (`testCalibrationsSignsAreSeenInNightModeAndInATheme`). The system draws them, so only the
+    /// running app shows them; the colors chosen are unit-tested (`StepperColorsTests`).
+    @MainActor
+    func testTakesSignsAreSeenInNightMode() {
+        let app = launch(
+            "manual",
+            extraArguments: ["-NopeSimulatedVideo", "-NopeSimulatedDrive", "-NopeSettings.isNightModeOn", "YES"]
+                + Self.settingsPageArguments("settings.video", row: "settings.video.clipNames"))
+        XCTAssertTrue(app.navigationBars["Video"].appears(timeout: 20))
+        let clipNames = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Clip Names")).firstMatch
+        scrollSettings(app, to: clipNames)
+        clipNames.switches.firstMatch.tap()
+        XCTAssertEqual(clipNames.value as? String, "1")
+        let take = app.steppers.matching(NSPredicate(format: "label CONTAINS %@", "Take")).firstMatch
+        for _ in 0..<4 where !take.exists { app.swipeUp() }
+        XCTAssertTrue(take.exists, "Take shows once Clip Names is on")
+        assertStepperSignsAreSeen(app, in: take, "Take, Night Mode")
+    }
 }

@@ -116,7 +116,7 @@ struct OverlayContrastTests {
     }
 
     /// The small text of the manual controls (a readout's "A" and "M", the meter scale's word and
-    /// numbers, and the dial's range line, notes and meter) is in the text color and keeps 7:1,
+    /// numbers, the dial's range line, notes and meter) and of the mode cards is in the text color and keeps 7:1,
     /// the least at which a finding of the accessibility audit is set aside (WCAG 2.2, 1.4.6), in
     /// every provided theme: on the panel and on a tile over a white and a black scene, and on an
     /// open readout, filled with the text color. The secondary text and the tile names' color

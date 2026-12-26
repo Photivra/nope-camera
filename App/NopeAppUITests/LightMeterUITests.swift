@@ -1017,4 +1017,50 @@ extension NopeAppUITests {
         assertFitsOneScreen(app, "Calibration set")
         try pageAudit(app)
     }
+
+    /// − and + of Calibration are seen in Night Mode, also at the largest text size, and in a
+    /// theme: they were drawn in the full night red on the same red. The system draws them, so
+    /// their contrast is measured on the screen; at least 3:1, WCAG 2.2's minimum for symbols
+    /// (1.4.11). The colors chosen for every theme are unit-tested (`StepperColorsTests`).
+    @MainActor
+    func testCalibrationsSignsAreSeenInNightModeAndInATheme() {
+        let night = ["-NopeSettings.isNightModeOn", "YES"]
+        let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        for (name, arguments) in [
+            ("Night Mode", night), ("Night Mode, largest text", night + largest),
+            ("purpleAndYellow", Self.theme("purpleAndYellow")),
+        ] {
+            let app = launch("lightMeter", extraArguments: arguments)
+            openSettings(app)
+            let row = app.descendants(matching: .any)["settings.lightMeter.matchYourMeter"].firstMatch
+            assertStepperSignsAreSeen(app, in: row, name)
+            if name.hasPrefix("Night Mode") {
+                settle()
+                XCTAssertEqual(nonRedPixels(app, inside: row.frame.intersection(app.frame)), 0, "\(name): light other than red")
+            }
+            app.terminate()
+        }
+    }
+
+    /// − and + of the stepper in a row are seen, measured on the screen at 3:1 or more.
+    ///
+    /// - Parameters:
+    ///   - app: The running app, on the page with the row.
+    ///   - row: The row, scrolled to if it isn't in view.
+    ///   - name: The case, for the log and a failure's message.
+    @MainActor
+    func assertStepperSignsAreSeen(_ app: XCUIApplication, in row: XCUIElement, _ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        for sign in ["Decrement", "Increment"] {
+            let button = row.buttons.matching(NSPredicate(format: "label ENDSWITH %@", sign)).firstMatch
+            // The largest text makes the page longer than one round of swipes.
+            for _ in 0..<4 where !(button.exists && button.isHittable) { scrollUntilHittable(app, button) }
+            settle()
+            // Inside the shape only: its round ends show the row behind it, which would
+            // measure as contrast with no sign to be seen.
+            let sample = button.exists ? button.frame.insetBy(dx: button.frame.width / 4, dy: button.frame.height / 4) : .zero
+            let measured = themePixels(app, in: sample).flatMap { MeasuredContrast.ratio(ofRGBA: $0.bytes) }
+            NSLog("Measured %@: %@: %.2f:1", name, sign, measured ?? 0)
+            XCTAssertGreaterThanOrEqual(measured ?? 0, 3, "\(name): \(sign)", file: file, line: line)
+        }
+    }
 }

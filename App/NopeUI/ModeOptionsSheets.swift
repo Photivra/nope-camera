@@ -203,7 +203,7 @@ struct ModeOptionsPresentation: ViewModifier {
     /// - Parameter content: The sheet.
     func body(content: Content) -> some View {
         content
-            .nightModeStyle(isNightMode)
+            .nightSheetStyle(isNightMode)
             .presentationBackground(NopeColor.pageStyle)
             .presentationDetents(isFullHeight ? [.large] : [.medium])
             .presentationSizing(.form)

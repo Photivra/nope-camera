@@ -131,6 +131,9 @@ extension NopeAppUITests {
         file: StaticString = #filePath, line: UInt = #line
     ) throws {
         let category: UIContentSizeCategory = largest ? .accessibilityExtraExtraExtraLarge : .large
+        // The page can still be sliding in when its title is there: a text was read 104 points left
+        // of the window, and a button of the page before was counted and then gone.
+        settle()
         assertMeasuredTextsWhole(app, measuredTexts, category: category, file: file, line: line)
         if auditsTop {
             try audit(app, checksDynamicType: false, checksContrast: !isPad, measuredTexts: measuredTexts, file: file, line: line)
