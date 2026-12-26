@@ -1206,8 +1206,12 @@ device in run 51694004806 had one. Run again with the corrected helper on a Mac 
   on an iPad has not been tried;
 - gray text in dark iPad popovers with the Standard theme, 3.21:1, now 5.29:1.
 
-The unit tests with the coverage gate and eight related UI tests on iPhone and iPad passed on a Mac
-with these fixes. All UI tests run once more on the pull request's final commit, with the corrected
+With these fixes, at `f83f999f` on a Mac, the unit tests with the coverage gate passed, and so did 21
+of 22 runs of the related UI tests (all 9 on iPhone, 12 of 13 on iPad).
+`testHelpHomeShowsSearchTheGroupsAndTheAToZ` failed on iPad on a row below the Help sheet's edge. The
+audit now leaves such rows out, and the test passed with that change. This rule and the measured
+Assistant Access sentence ("The failures, by cause", above) are the maintainer's decisions of
+2026-12-25. All UI tests run once more on the pull request's final commit, with the corrected
 helper, and that run decides the merge; pull request #410 names it. No `ui-tests (owner Mac)` proof
 was made. The release steps in `docs/RELEASING.md` are unchanged.
 
