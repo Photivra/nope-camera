@@ -190,12 +190,7 @@ extension NopeAppUITests {
         XCTAssertTrue(drive.appears(timeout: 5))
         drive.tap()
         XCTAssertTrue(find.waitForNonExistence(timeout: 5))
-        // As in `testVideoRecordsToADrive`: beside the iPad's popover the audit reports the camera's cut
-        // text with no element.
-        let besideAPopover = app.popovers.firstMatch.exists
-        try app.performCompleteAccessibilityAudit { issue in
-            besideAPopover && issue.auditType == .elementDetection && issue.element == nil
-        }
+        try audit(app)
         app.navigationBars.buttons.firstMatch.tap()
         app.buttons["Done"].tap()
 
