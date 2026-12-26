@@ -8255,9 +8255,9 @@ plan). Use an iPhone with the app in Video.
 
 1. **Frame rates.** For each lens and format, whether 120 and 240 fps are listed, and at which sizes.
    Record ten seconds at each: the file's rate, that no frame is missing, and whether it has sound.
-2. **Slow motion in Photos.** Whether Photos plays a 120 or 240 fps file at normal speed, and whether
-   any documented way lets an app mark one as slow motion. Until one is found, Slow Motion Playback has
-   no row in Settings.
+2. **Slow Motion Playback.** At 120 and 240 fps, with each choice: whether the file passes its read-back
+   (the item is written as a 32-bit integer, an assumption), and how Photos and QuickTime Player play it.
+   Apple documents the item but not which apps follow it.
 3. **A time-lapse in each format** (Apple Log and Apple Log 2 in ProRes and HEVC, standard video): the
    camera starts, with the histogram on and off (a second video data output), and an editor reads the
    same color tags and bit depth as from a normal recording of that format.

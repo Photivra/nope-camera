@@ -46,6 +46,24 @@ enum VideoSettingsText {
         tableName: "Honesty", bundle: .module,
         comment: "Explains the Finish Saving While Locked switch on the Video page in Settings (issue #22). The temporary file is the app's own copy, deleted after the save. Privacy wording: must not claim more than the English. Approved by the maintainer, 2026-12-23.")
 
+    /// The line under Slow Motion Playback.
+    static let slowMotionExplanation = LocalizedStringResource(
+        "For videos above 60 fps. Tells other apps how to play them. Not every app follows it.", bundle: SettingsText.bundle,
+        comment: "Explains Slow Motion Playback on the Video page in Settings (issue #22): the file says whether it is meant to play at full speed or in slow motion.")
+
+    /// A choice of Slow Motion Playback.
+    ///
+    /// - Parameter playback: The choice.
+    /// - Returns: Its name.
+    static func name(of playback: VideoSettings.SlowMotionPlayback) -> String {
+        switch playback {
+        case .atRateRecorded:
+            String(localized: "At the Rate Recorded", bundle: .module, comment: "Choice of Slow Motion Playback on the Video page in Settings: the video is meant to play at full speed (issue #22).")
+        case .markedAsSlowMotion:
+            String(localized: "Marked as Slow Motion", bundle: .module, comment: "Choice of Slow Motion Playback on the Video page in Settings: the file says that it is meant to play in slow motion (issue #22).")
+        }
+    }
+
     /// The line under Frame Guides.
     static let frameGuidesExplanation = LocalizedStringResource(
         "Lines on the picture that show the shape of another frame.", bundle: SettingsText.bundle,
@@ -224,6 +242,15 @@ struct VideoSettingsView: View {
             toggle(id, \.finishesSavingWhileLocked, explanation: VideoSettingsText.finishSavingWhileLockedExplanation)
         case .videoTimeLapse:
             SettingsPageRow(page: .videoTimeLapse, value: TimeLapseText.value(of: settings.video))
+        case .videoSlowMotionPlayback:
+            SettingsChoiceRow(
+                title: SettingsText.videoSlowMotionPlayback,
+                selection: Binding(
+                    get: { settings.video.slowMotionPlayback },
+                    set: { playback in settings.changeVideo { $0.slowMotionPlayback = playback } }),
+                choices: [VideoSettings.SlowMotionPlayback.allCases], details: [VideoSettingsText.slowMotionExplanation],
+                menuName: { VideoSettingsText.name(of: $0) })
+            .settingsContainerRow(id)
         case .videoViewfinderLook:
             SettingsPageRow(
                 page: .videoViewfinderLook, value: ViewfinderLookText.value(of: settings.video, tables: viewfinderTables))

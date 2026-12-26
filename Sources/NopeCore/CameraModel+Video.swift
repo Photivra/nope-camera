@@ -62,8 +62,11 @@ extension CameraModel {
             case .missingDrive: nil
             }
         guard let rate = video.plan?.estimatedBytesPerSecond, let free = bytes else { return nil }
+        // Also Save Unmodified makes a second file of the same rate beside the one with the style.
+        let files: Double = videoLook?.keepsUnmodified == true ? 2 : 1
         return RecordingTimeLeft.seconds(
-            freeBytes: free, reservedBytes: 0, recordedBytes: 0, bytesPerSecond: rate, isSigned: saveSettings.metadata.signsPhotos)
+            freeBytes: free, reservedBytes: 0, recordedBytes: 0, bytesPerSecond: rate * files,
+            isSigned: saveSettings.metadata.signsPhotos)
     }
 
     /// The picture style the viewfinder shows and the next photo or recording is saved with, or `nil`
@@ -311,7 +314,8 @@ extension CameraModel {
         let startedAt = wallClock()
         let details = MovieMetadataPlan(
             settings: saveSettings.metadata, options: video.metadataOptions, codec: plan.format.codec, startedAt: startedAt,
-            timeZone: .current, location: location?.location(isOn: saveSettings.metadata.isOn(.location)))
+            timeZone: .current, location: location?.location(isOn: saveSettings.metadata.isOn(.location)),
+            playback: plan.isHighFrameRate ? video.settings.slowMotionPlayback : nil)
         video.details = details
         video.setTimecode(at: startedAt)
         let sound = video.sound.status

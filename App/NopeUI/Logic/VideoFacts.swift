@@ -72,10 +72,6 @@ struct VideoFact: Equatable, Identifiable {
 
 /// Works out the rows of What's in This Video.
 enum VideoFacts {
-    /// The frame rate from which the sheet says that the file plays at the speed it was recorded:
-    /// the slow motion rates, 120 and 240 (decision V16).
-    static let highFrameRate = 120
-
     /// The length as the clock on the thumbnail shows it: "0:12", or "1:02:03" from an hour.
     ///
     /// - Parameters:
@@ -114,13 +110,14 @@ enum VideoFacts {
         return facts
     }
 
-    /// Whether the sheet says that the file plays at the speed it was recorded. A time-lapse never
-    /// does.
+    /// Whether the sheet says that the file plays at the speed it was recorded: for a high frame rate
+    /// whose file, as it was read back, says so (Slow Motion Playback).
     ///
-    /// - Parameter plan: What was recorded.
-    /// - Returns: `true` for a high frame rate.
-    static func playsAtRecordedSpeed(_ plan: VideoPlan) -> Bool {
-        plan.timeLapse == nil && plan.frameRate >= highFrameRate
+    /// - Parameter recording: The recording.
+    /// - Returns: `false` for the usual rates, a time-lapse, and a file marked as slow motion.
+    static func playsAtRecordedSpeed(_ recording: SavedRecording) -> Bool {
+        let key = MovieMetadataField.fullFrameRatePlaybackIntent.key
+        return recording.plan.isHighFrameRate && (recording.contents?.details.entries ?? []).contains { $0.name == key && $0.value == "1" }
     }
 
     /// The sound: what the file holds, then the microphone, which the file doesn't name.

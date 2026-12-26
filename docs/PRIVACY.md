@@ -977,6 +977,7 @@ on an iPhone (device check VS1). The names are those of AVFoundation's constants
 | iOS version / app name and version | `software`, as a photo's `Software` tag | The app |
 | Your name and copyright | `author`, `copyright`, only when entered | The app |
 | Lens correction instructions | ProRes RAW only: whether the file keeps the lens's correction data (**assumption**, VS1). The picture is never corrected either way | iOS |
+| How a video above 60 frames a second is meant to play, always written | `com.apple.quicktime.full-frame-rate-playback-intent`: 1 for the rate recorded, 0 for slow motion | The app |
 | Needed to develop ProRes RAW, always kept | `com.apple.proresraw.whitebalance.bycct.colormatrices`, `com.apple.proresraw.whitebalance.bycct.whitebalancefactors` | iOS |
 
 Sub-second time, the exact model for RAW editors and maker notes have no counterpart in a video.

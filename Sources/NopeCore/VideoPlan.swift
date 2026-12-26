@@ -115,6 +115,16 @@ public struct VideoPlan: Equatable, Sendable {
     /// (decision V16), and a time-lapse's playback rate. The timecode counts at it.
     public var fileFrameRate: Int { timeLapse?.playbackRate ?? frameRate }
 
+    /// The fastest rate every player shows at the speed it was recorded, in frames per second. Apple
+    /// says only that some apps play "120fps or higher" in slow motion
+    /// (`AVMetadataKey.quickTimeMetadataKeyFullFrameRatePlaybackIntent`), so every rate above the
+    /// usual ones counts as high.
+    public static let fastestUsualFrameRate = 60
+
+    /// Whether players may slow the recording down, so that the file has to say how it is meant to be
+    /// played (``VideoSettings/slowMotionPlayback``).
+    public var isHighFrameRate: Bool { fileFrameRate > Self.fastestUsualFrameRate }
+
     /// Works out the next recording.
     ///
     /// The format is the person's where the lens has it and the storage can take it. Otherwise it
@@ -301,17 +311,34 @@ extension VideoPlan {
     /// Rates"). The same table's other sizes and rates give the same number within 1%.
     static let proRes422HQBitsPerPixel = 884_000_000 / (29.97 * 3840 * 2160)
 
-    /// About how many bytes a second the recording uses, or `nil` where no published figure says.
+    /// The bits ProRes 4444 aims to use for each pixel of a frame: 1,326 megabits a second at
+    /// 3840 × 2160 and 29.97 frames a second (the same table).
+    static let proRes4444BitsPerPixel = 1_326_000_000 / (29.97 * 3840 * 2160)
+
+    /// About how many bytes a second one file of the recording uses, or `nil` where nothing says.
     ///
-    /// An estimate for ProRes 422 HQ: the encoder aims for this rate, and a frame can use up to
-    /// about 10% more (the same paper). The sound, under 1% of it, isn't counted. ProRes RAW and
-    /// HEVC have no figure yet: spike VS1 measures them on a device.
+    /// An estimate, which device check VS1 compares with real recordings:
     ///
-    /// A time-lapse uses one frame's bytes each interval; an automatic one has no fixed rate, so
-    /// nothing is said about it.
+    /// - **ProRes 422 HQ:** the rate the encoder aims for. A frame can use up to about 10% more (the
+    ///   same paper).
+    /// - **ProRes RAW:** ProRes 4444's rate. Apple publishes no figure: ProRes RAW HQ "generally" lies
+    ///   between ProRes 422 HQ and ProRes 4444, and it follows the picture more than ProRes does
+    ///   (Apple ProRes RAW White Paper, "Data Rate"). The upper end is taken, so that the time left
+    ///   is rather too short than too long.
+    /// - **HEVC:** the rate the encoder is asked for (``bitsPerSecond``). A plan that leaves the rate
+    ///   to iOS has no estimate.
+    ///
+    /// The sound, under 1% of a ProRes file, isn't counted. A time-lapse uses one frame's bytes each
+    /// interval; an automatic one has no fixed rate, so nothing is said about it.
     public var estimatedBytesPerSecond: Double? {
-        guard format.codec == .proRes422HQ else { return nil }
-        let bytesPerFrame = Self.proRes422HQBitsPerPixel / 8 * Double(option.dimensions.pixelCount)
+        let pixels = Double(option.dimensions.pixelCount)
+        let bitsPerFrame: Double? =
+            switch format.codec {
+            case .proRes422HQ: Self.proRes422HQBitsPerPixel * pixels
+            case .proResRAW: Self.proRes4444BitsPerPixel * pixels
+            case .hevc: bitsPerSecond.map { Double($0) / Double(fileFrameRate) }
+            }
+        guard let bytesPerFrame = bitsPerFrame.map({ $0 / 8 }) else { return nil }
         guard let timeLapse else { return bytesPerFrame * Double(frameRate) }
         return timeLapse.interval.map { bytesPerFrame / $0 }
     }

@@ -22,14 +22,16 @@ struct MovieMetadataPlanTests {
     /// A plan with only these details on.
     static func plan(
         _ items: Set<MetadataItem>, options: MovieMetadataOptions = options(), codec: VideoFormat.Codec = .hevc,
-        location: PhotoLocation? = place, owner: String = "Ann", copyright: String = "© Ann", zone: TimeZone = newYork
+        location: PhotoLocation? = place, owner: String = "Ann", copyright: String = "© Ann", zone: TimeZone = newYork,
+        playback: VideoSettings.SlowMotionPlayback? = nil
     ) -> MovieMetadataPlan {
         var settings = MetadataSettings()
         for item in MetadataItem.allCases { settings.set(item, isOn: items.contains(item)) }
         settings.ownerName = owner
         settings.copyrightNotice = copyright
         return MovieMetadataPlan(
-            settings: settings, options: options, codec: codec, startedAt: date, timeZone: zone, location: location)
+            settings: settings, options: options, codec: codec, startedAt: date, timeZone: zone, location: location,
+            playback: playback)
     }
 
     static func texts(_ plan: MovieMetadataPlan) -> [String: String] {
@@ -74,6 +76,18 @@ struct MovieMetadataPlanTests {
         let keys = Self.plan([], codec: .proResRAW).keptKeys
         #expect(keys.count == 2 && keys.allSatisfy { $0.hasPrefix("com.apple.proresraw.whitebalance.bycct.") })
         #expect(Self.plan([], codec: .proRes422HQ).keptKeys.isEmpty)
+    }
+
+    /// A high frame rate recording says how it is meant to be played, whatever the switches say: Apple's
+    /// 1 is the rate recorded, 0 slow motion.
+    @Test(arguments: [(VideoSettings.SlowMotionPlayback.atRateRecorded, 1), (.markedAsSlowMotion, 0)])
+    func aHighFrameRateSaysHowItPlays(playback: VideoSettings.SlowMotionPlayback, value: Int) {
+        let key = "com.apple.quicktime.full-frame-rate-playback-intent"
+        let plan = Self.plan([], playback: playback)
+        #expect(plan.items == [MovieMetadataItem(key: key, number: value)] && plan.keptKeys == [key])
+        #expect(plan.items.map(\.text) == [String(value)])
+        #expect(plan.allowlist().textRules["mdta:\(key)"] == .exactly(String(value)))
+        #expect(Self.plan([], options: .nothing, playback: playback).items.isEmpty, "the app's policy leaves it out")
     }
 
     /// The app writes only what it knows; the device's model and the exposure stay iOS's own.

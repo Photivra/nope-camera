@@ -19,7 +19,7 @@ will be recorded.
 ## The line on the camera {#line}
 
 In Video, the line under the lens row says the format, the size and the frame rate. Tap it to choose
-another format. For Apple Log in ProRes it ends with about how much time is left.
+another format. It ends with about how much time is left.
 
 ## Format, size and frame rate {#format}
 

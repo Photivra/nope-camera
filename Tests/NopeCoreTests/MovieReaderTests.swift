@@ -56,6 +56,13 @@ enum MovieBuilder {
         return box(
             "meta", isPlain ? [] : zero4, handler("mdta"), box("keys", zero4, be(items.count, 4), names), box("ilst", values))
     }
+    /// A `meta` box with one item of this type indicator.
+    static func metadata(_ key: String, type: Int, _ value: [UInt8]) -> [UInt8] {
+        let data = box("data", be(type, 4), zero4, value)
+        return box(
+            "meta", handler("mdta"), box("keys", zero4, be(1, 4), box("mdta", Array(key.utf8))),
+            box("ilst", be(data.count + 8, 4) + be(1, 4) + data))
+    }
     /// Where the first `mdat` of ``movie(_:before:)`` holds its bytes, when it is the first box
     /// `before`.
     static let firstSample = 36
@@ -286,6 +293,18 @@ struct MovieReaderTests {
         #expect(violations([("a", "2")]) == [.unexpectedText("mdta:a")])
         #expect(violations([("a", nil)]) == [.unexpectedText("mdta:a")])
         #expect(violations([("c", "1")]) == [.unexpectedItem("mdta:c")])
+    }
+
+    /// A whole number is compared by its digits; a value of another type has no text.
+    @Test(arguments: [
+        (21, [1], "1"), (21, [0xFF], "-1"), (21, [0xFF, 0xFE], "-2"), (22, [0xFF], "255"), (65, [0x80], "-128"),
+        (66, [1, 0], "256"), (67, [0, 0, 0, 1], "1"), (67, [0, 0, 0, 0], "0"), (22, [0xFF, 0xFF, 0xFF, 0xFF], "4294967295"),
+        (67, [], nil), (21, [0, 0, 0, 0, 1], nil), (23, [0, 0, 0, 0], nil), (0, [1], nil),
+    ] as [(Int, [UInt8], String?)])
+    func aWholeNumberIsReadAsItsDigits(type: Int, value: [UInt8], text: String?) {
+        let movie = Self.read(B.movie(B.header("mvhd"), B.picture, B.metadata("a", type: type, value)))
+        #expect(movie.items.map(\.key) == ["mdta:a"] && movie.items.map(\.text) == [text])
+        #expect(movie.problems.isEmpty)
     }
 
     @Test(arguments: [0, 1, 2])

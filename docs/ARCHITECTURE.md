@@ -1238,7 +1238,10 @@ the texts the app writes, the keys of iOS's own items it keeps, and the first fr
 only its timecode is saved without it when the copy can't be made (`SavedRecording.isMissingTimecode`).
 
 **Slow motion and time-lapse.** Slow motion is only a frame rate: `VideoCatalog` offers 100, 120 and
-240 fps where the camera has them, and the file plays at the rate recorded (decision V16).
+240 fps where the camera has them, and the file holds every frame at the rate recorded (decision V16).
+Some apps slow such files down on their own, so one above `VideoPlan.fastestUsualFrameRate` says how it is
+meant to be played (Slow Motion Playback, `VideoSettings.slowMotionPlayback`), in the metadata item Apple
+documents for it (`AVMetadataKey.quickTimeMetadataKeyFullFrameRatePlaybackIntent`).
 
 A time-lapse (`VideoPlan.timeLapse`, decision V17) replaces the movie output, which writes every
 frame, with a video data output (`SystemFrameRecorder`). The camera runs at its rate nearest the playback
@@ -1303,7 +1306,9 @@ Settings › Video (`VideoSettingsView`) draws the groups and rows of `VideoSett
 (`App/NopeUI/Logic/`), whose comment says how to add a row. What each row offers comes from
 `VideoModel.choices(for:settings:)`, worked out with the plan, so the page, search and the format
 line agree. The time left on the format line is `CameraModel.recordingSecondsLeft(at:)`: an estimate
-from the free space and the format's published data rate, and nothing for a format without one.
+from the free space and `VideoPlan.estimatedBytesPerSecond`: Apple's published rate for ProRes, the
+upper end of what Apple says for ProRes RAW, and the rate the encoder is asked for in HEVC. It says
+nothing where that rate is left to iOS, and counts both files of Also Save Unmodified.
 
 **External drives (issue #251).** `VideoModel.storage` is the app's `ExternalStorage`
 (`SystemExternalStorage` in `NopeCapture`; none in the Lock Screen camera). `VideoModel.drives` holds

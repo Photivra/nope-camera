@@ -232,6 +232,10 @@
       "comment" : "Interval Shooting while its Astro switch is on, where the Start button is otherwise: the night sky helper's frames start when the shutter button is pressed. Astro is the helper's name on the camera.",
       "extractionState" : "manual"
     },
+    "At the Rate Recorded" : {
+      "comment" : "Choice of Slow Motion Playback on the Video page in Settings: the video is meant to play at full speed (issue #22).",
+      "extractionState" : "manual"
+    },
     "Auto and manual" : {
       "comment" : "Title of page 6 of the Quick Start guide: full auto and the manual controls. A heading.",
       "extractionState" : "manual"
@@ -592,6 +596,10 @@
       "comment" : "Switch on the Video page in Settings and its Voice Control name: when the device locks, a video that is still being saved can finish (issue #22).",
       "extractionState" : "manual"
     },
+    "For videos above 60 fps. Tells other apps how to play them. Not every app follows it." : {
+      "comment" : "Explains Slow Motion Playback on the Video page in Settings (issue #22): the file says whether it is meant to play at full speed or in slow motion.",
+      "extractionState" : "manual"
+    },
     "Format" : {
       "comment" : "Live readout line in Video: what is recorded, such as Apple Log · ProRes · 4K · 30 fps (issue #22).",
       "extractionState" : "manual"
@@ -846,6 +854,10 @@
     },
     "Making the Preview" : {
       "comment" : "Timing in the photo details: making the small preview picture inside the RAW file that file browsers show, and placing it in the file.",
+      "extractionState" : "manual"
+    },
+    "Marked as Slow Motion" : {
+      "comment" : "Choice of Slow Motion Playback on the Video page in Settings: the file says that it is meant to play in slow motion (issue #22).",
       "extractionState" : "manual"
     },
     "Microphone" : {
@@ -1420,6 +1432,18 @@
         }
       }
     },
+    "Search keywords: Slow Motion Playback" : {
+      "comment" : "Settings search keywords for Slow Motion Playback, separated by commas. Not shown on screen: include other spellings (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, slo-mo, slow down, speed, 120, 240, fps"
+          }
+        }
+      }
+    },
     "Search keywords: The Shutter Sound" : {
       "comment" : "Settings search keywords for the Honesty entry The Shutter Sound, separated by commas. Not shown on screen: list the words people in your language would type to find why the camera sometimes makes a sound (issue #128).",
       "extractionState" : "manual",
@@ -1703,6 +1727,10 @@
           }
         }
       }
+    },
+    "Slow Motion Playback" : {
+      "comment" : "Row on the Video page in Settings: whether a video of a high frame rate is marked to play in slow motion or at full speed (issue #22). Its choices are At the Rate Recorded and Marked as Slow Motion.",
+      "extractionState" : "manual"
     },
     "Stabilization" : {
       "comment" : "Switch on the Video page in Settings and its Voice Control name: steadies the recorded picture (issue #22).",

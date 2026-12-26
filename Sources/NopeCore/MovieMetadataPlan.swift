@@ -6,10 +6,12 @@ import Foundation
 public struct MovieMetadataItem: Hashable, Sendable {
     /// The key in QuickTime's `mdta` namespace, such as `com.apple.quicktime.creationdate`.
     public let key: String
-    /// The value.
+    /// The value: text, or a whole number's digits.
     public let text: String
+    /// The value as a whole number, for an item whose key holds a number and not text, or `nil`.
+    public let number: Int?
 
-    /// Creates an item.
+    /// Creates an item that holds text.
     ///
     /// - Parameters:
     ///   - key: See ``key``.
@@ -17,6 +19,18 @@ public struct MovieMetadataItem: Hashable, Sendable {
     public init(key: String, text: String) {
         self.key = key
         self.text = text
+        number = nil
+    }
+
+    /// Creates an item that holds a whole number.
+    ///
+    /// - Parameters:
+    ///   - key: See ``key``.
+    ///   - number: See ``number``.
+    public init(key: String, number: Int) {
+        self.key = key
+        text = String(number)
+        self.number = number
     }
 }
 
@@ -42,6 +56,9 @@ public struct MovieMetadataPlan: Equatable, Sendable {
     public let timeZone: TimeZone
     /// Where it started, or `nil` when unknown.
     public let location: PhotoLocation?
+    /// How a recording of a high frame rate is meant to be played, or `nil` for one that every player
+    /// shows at the speed it was recorded.
+    public let playback: VideoSettings.SlowMotionPlayback?
     /// The first frame's timecode, or `nil` for a recording without one. The camera model sets it
     /// once the camera says that it records.
     public internal(set) var timecode: MovieTimecode?
@@ -55,9 +72,10 @@ public struct MovieMetadataPlan: Equatable, Sendable {
     ///   - startedAt: See ``startedAt``.
     ///   - timeZone: See ``timeZone``.
     ///   - location: See ``location``. Written only while its switch is on.
+    ///   - playback: See ``playback``.
     public init(
         settings: MetadataSettings, options: MovieMetadataOptions, codec: VideoFormat.Codec, startedAt: Date,
-        timeZone: TimeZone, location: PhotoLocation?
+        timeZone: TimeZone, location: PhotoLocation?, playback: VideoSettings.SlowMotionPlayback? = nil
     ) {
         self.settings = settings
         self.options = options
@@ -65,6 +83,7 @@ public struct MovieMetadataPlan: Equatable, Sendable {
         self.startedAt = startedAt
         self.timeZone = timeZone
         self.location = location
+        self.playback = playback
     }
 
     /// The fields this recording may carry.
@@ -73,6 +92,7 @@ public struct MovieMetadataPlan: Equatable, Sendable {
             switch field.group {
             case .optional(let items): !items.isDisjoint(with: settings.enabledItems)
             case .needed(let codec): codec == self.codec
+            case .highFrameRate: playback != nil
             }
         }
     }
@@ -80,14 +100,17 @@ public struct MovieMetadataPlan: Equatable, Sendable {
     /// The items the app writes, in the policy's order.
     public var items: [MovieMetadataItem] {
         fields.compactMap { field in
-            text(of: field).map { MovieMetadataItem(key: field.key, text: $0) }
+            if field == .fullFrameRatePlaybackIntent {
+                return playback.map { MovieMetadataItem(key: field.key, number: $0 == .atRateRecorded ? 1 : 0) }
+            }
+            return text(of: field).map { MovieMetadataItem(key: field.key, text: $0) }
         }
     }
 
     /// The keys of every item the file may keep: ``items`` and iOS's own.
     public var keptKeys: Set<String> {
         // A field the app writes but has no value for (an unknown location) isn't iOS's to fill in.
-        Set(fields.filter { !MovieMetadataField.writtenByTheApp.contains($0) || text(of: $0) != nil }.map(\.key))
+        Set(fields.filter { !MovieMetadataField.writtenByTheApp.contains($0) }.map(\.key) + items.map(\.key))
     }
 
     /// The text the app writes for a field.

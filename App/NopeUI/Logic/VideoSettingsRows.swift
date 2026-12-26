@@ -49,7 +49,7 @@ enum VideoSettingsRows {
         case .whatIsRecorded: [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode]
         case .sound: [.videoSound, .videoMicrophone, .videoMonitoring]
         case .whereItIsSaved: [.videoRecordTo, .videoClipNames, .videoFinishSavingWhileLocked]
-        case .otherWays: [.videoTimeLapse]
+        case .otherWays: [.videoTimeLapse, .videoSlowMotionPlayback]
         case .onTheScreenOnly: 
             [.videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor]
         case .appleWatch: [.videoWatchHaptics]
@@ -91,6 +91,7 @@ extension SettingsSearch.Availability {
         result.offersVideo = choices != nil
         result.hasVideoFormat = choices?.plan != nil
         result.offersVideoStabilization = choices?.offersStabilization ?? false
+        result.offersSlowMotion = choices?.frameRates.contains { $0 > VideoPlan.fastestUsualFrameRate } ?? false
         result.offersVideoPictureStyles = choices?.plan?.format.takesPictureStyles ?? false
         // The tables are made for a Log signal, so there is nothing to choose for another format.
         result.offersViewfinderLook = choices?.plan?.format.logCurve != nil

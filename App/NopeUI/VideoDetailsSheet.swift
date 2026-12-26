@@ -330,7 +330,7 @@ struct VideoDetailsSections: View {
         } header: {
             Text("Video details: Picture", bundle: .module, comment: "Heading in What's in This Video: the size, the frame rate and the colors of the picture (issue #22).")
         } footer: {
-            if VideoFacts.playsAtRecordedSpeed(recording.plan) { VideoDetailsText.recordedSpeed }
+            if VideoFacts.playsAtRecordedSpeed(recording) { VideoDetailsText.recordedSpeed }
         }
     }
 

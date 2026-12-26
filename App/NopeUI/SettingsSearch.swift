@@ -166,6 +166,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoFinishSavingWhileLocked = "settings.video.finishSavingWhileLocked"
     /// The Time-lapse row, on Video, and its page.
     case videoTimeLapse = "settings.video.timeLapse"
+    /// Slow Motion Playback, on Video where the format and size have a rate above 60 fps.
+    case videoSlowMotionPlayback = "settings.video.slowMotionPlayback"
     /// The Viewfinder Look row, on Video while it records Log, and its page (issue #393).
     case videoViewfinderLook = "settings.video.viewfinderLook"
     /// The Frame Guides row, on Video.
@@ -332,7 +334,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .overlays
         case .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode,
             .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoFinishSavingWhileLocked, .videoTimeLapse,
-            .videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor,
+            .videoSlowMotionPlayback, .videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor,
             .videoWatchHaptics:
             .video
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
@@ -360,7 +362,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .privacy
         case .camera, .fastShutter, .focusOnFaces, .shootingModes, .video, .videoFormat, .videoResolution, .videoFrameRate,
             .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo,
-            .videoClipNames, .videoFinishSavingWhileLocked, .videoTimeLapse, .videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode,
+            .videoClipNames, .videoFinishSavingWhileLocked, .videoTimeLapse, .videoSlowMotionPlayback, .videoViewfinderLook, .videoFrameGuides,
+            .videoFalseColor, .videoShowTimecode,
             .videoRedFrame, .videoThemeColor, .videoWatchHaptics, .pinch, .showNoRAWOnLensButtons, .shutterSound:
             .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
@@ -831,6 +834,9 @@ enum SettingsText {
     static let videoFinishSavingWhileLocked = LocalizedStringResource("Finish Saving While Locked", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: when the device locks, a video that is still being saved can finish (issue #22).")
     /// "Time-lapse".
     static let videoTimeLapse = LocalizedStringResource("Time-lapse", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, the page's switch and their Voice Control name: records one frame every few seconds, so the video plays faster than life (issue #22).")
+
+    /// The Slow Motion Playback row's title.
+    static let videoSlowMotionPlayback = LocalizedStringResource("Slow Motion Playback", bundle: bundle, comment: "Row on the Video page in Settings: whether a video of a high frame rate is marked to play in slow motion or at full speed (issue #22). Its choices are At the Rate Recorded and Marked as Slow Motion.")
     /// "Viewfinder Look".
     static let videoViewfinderLook = LocalizedStringResource("Viewfinder Look", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, a menu in Manual Tools and its Voice Control name: how the camera shows Log video, as recorded or through a color table (issues #22 and #393, string VT86).")
     /// "Frame Guides".
@@ -986,6 +992,7 @@ enum SettingsText {
         case .videoClipNames: VideoTimecodeText.clipNames
         case .videoFinishSavingWhileLocked: videoFinishSavingWhileLocked
         case .videoTimeLapse: videoTimeLapse
+        case .videoSlowMotionPlayback: videoSlowMotionPlayback
         case .videoViewfinderLook: videoViewfinderLook
         case .videoFrameGuides: videoFrameGuides
         case .videoShowTimecode: VideoTimecodeText.showTimecode
@@ -1114,6 +1121,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Finish Saving While Locked", defaultValue: "video, lock, screen, protection, privacy, background, save", bundle: bundle, comment: "Settings search keywords for Finish Saving While Locked, separated by commas. Not shown on screen (issue #22).")
         case .videoTimeLapse:
             LocalizedStringResource("Search keywords: Time-lapse", defaultValue: "video, timelapse, time lapse, interval, speed up, fast motion", bundle: bundle, comment: "Settings search keywords for Time-lapse, separated by commas. Not shown on screen: include other spellings (issue #22).")
+        case .videoSlowMotionPlayback:
+            LocalizedStringResource("Search keywords: Slow Motion Playback", defaultValue: "video, slo-mo, slow down, speed, 120, 240, fps", bundle: bundle, comment: "Settings search keywords for Slow Motion Playback, separated by commas. Not shown on screen: include other spellings (issue #22).")
         case .videoViewfinderLook:
             LocalizedStringResource("Search keywords: Viewfinder Look", defaultValue: "video, LUT, table, .cube, DaVinci Resolve, Log, Rec. 709, contrast, flat, preview", bundle: bundle, comment: "Settings search keywords for Viewfinder Look, separated by commas. Not shown on screen (issue #393). LUT, .cube, DaVinci Resolve, Log and Rec. 709 are names.")
         case .videoFrameGuides:
@@ -1413,6 +1422,8 @@ enum SettingsSearch {
         var hasVideoFormat = false
         /// Whether the video format in use can be stabilized.
         var offersVideoStabilization = false
+        /// Whether the video format and size in use have a frame rate that players may slow down.
+        var offersSlowMotion = false
         /// Whether the video format in use takes a LUT (issue #362); Log and RAW video never do.
         var offersVideoPictureStyles = false
         /// Whether the camera records Log video, which Viewfinder Look is for (issue #393).
@@ -1450,6 +1461,7 @@ enum SettingsSearch {
         ///   - offersVideo: Whether the camera records video.
         ///   - hasVideoFormat: Whether the lens Settings shows can record now.
         ///   - offersVideoStabilization: Whether the video format in use can be stabilized.
+        ///   - offersSlowMotion: Whether the video format and size in use have a high frame rate.
         ///   - offersVideoPictureStyles: Whether the video format in use takes a LUT.
         ///   - offersViewfinderLook: Whether the camera records Log video.
         ///   - offersDrives: Whether this device can record to an external drive.
@@ -1463,7 +1475,8 @@ enum SettingsSearch {
             offersHelp: Bool = false, offersShutterSoundRow: Bool = true, offersLastPhotoOpens: Bool = true,
             offersLightMeter: Bool = true,
             offersPictureStyles: Bool = true, hasPictureStyles: Bool = true, offersVideo: Bool = false,
-            hasVideoFormat: Bool = false, offersVideoStabilization: Bool = false, offersVideoPictureStyles: Bool = false,
+            hasVideoFormat: Bool = false, offersVideoStabilization: Bool = false, offersSlowMotion: Bool = false,
+            offersVideoPictureStyles: Bool = false,
             offersViewfinderLook: Bool = false,
             offersDrives: Bool = false,
             offersWatchHaptics: Bool = false
@@ -1489,6 +1502,7 @@ enum SettingsSearch {
             self.offersVideo = offersVideo
             self.hasVideoFormat = hasVideoFormat
             self.offersVideoStabilization = offersVideoStabilization
+            self.offersSlowMotion = offersSlowMotion
             self.offersVideoPictureStyles = offersVideoPictureStyles
             self.offersViewfinderLook = offersViewfinderLook
             self.offersDrives = offersDrives
@@ -1534,6 +1548,7 @@ enum SettingsSearch {
                 offersVideo
             case .videoResolution, .videoFrameRate: hasVideoFormat
             case .videoStabilization: offersVideoStabilization
+            case .videoSlowMotionPlayback: offersSlowMotion
             case .videoAlsoSaveUnmodified: offersPictureStyles && offersVideoPictureStyles
             case .videoRecordTo, .videoClipNames: offersDrives
             case .videoViewfinderLook: offersViewfinderLook

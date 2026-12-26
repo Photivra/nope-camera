@@ -174,6 +174,7 @@ extension SettingsSearch.Availability {
         case "offersPictureStyles": offersPictureStyles
         case "hasPictureStyles": hasPictureStyles
         case "offersVideo": offersVideo
+        case "offersSlowMotion": offersSlowMotion
         case "offersDrives": offersDrives
         case "offersWatchHaptics": offersWatchHaptics
         default: true

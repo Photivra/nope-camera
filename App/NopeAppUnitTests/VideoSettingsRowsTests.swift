@@ -11,10 +11,10 @@ import Testing
 struct VideoSettingsRowsTests {
     /// The choices of a lens with one format.
     static func choices(
-        _ format: VideoFormat = .standard, storage: VideoFormatOption.StorageNeed = .any, stabilizes: Bool = true
+        _ format: VideoFormat = .standard, storage: VideoFormatOption.StorageNeed = .any, stabilizes: Bool = true, rates: [Int] = [30]
     ) -> VideoChoices {
         let option = VideoFormatOption(
-            format: format, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: [30],
+            format: format, resolution: .uhd4K, dimensions: PhotoDimensions(width: 3840, height: 2160), frameRates: rates,
             supportsStabilization: stabilizes, storageNeed: storage)
         return VideoChoices(
             settings: .neutral, options: [option], app: VideoConfig.options, hasDrive: false, microphoneIsAllowed: true)
@@ -59,6 +59,19 @@ struct VideoSettingsRowsTests {
             #expect(SettingsSearch.settings(matching: "original", availability: video).contains(.videoAlsoSaveUnmodified) == isShown)
         }
         #expect(SettingsID.videoAlsoSaveUnmodified.scrollTarget == .videoAlsoSaveUnmodified)
+    }
+
+    /// Slow Motion Playback is offered with a rate above 60 fps, whichever rate is chosen.
+    @Test func slowMotionPlaybackNeedsAHighFrameRate() {
+        for (rates, isShown) in [([30, 60], false), ([30, 120], true)] {
+            let video = SettingsSearch.Availability().withVideo(Self.choices(rates: rates), canPairAppleWatch: true)
+            #expect(VideoSettingsRows.rows(in: .otherWays, availability: video).contains(.videoSlowMotionPlayback) == isShown)
+            #expect(SettingsSearch.settings(matching: "slo-mo", availability: video).contains(.videoSlowMotionPlayback) == isShown)
+        }
+        #expect(!SettingsSearch.Availability().withVideo(nil, canPairAppleWatch: true).offers(.videoSlowMotionPlayback))
+        #expect(SettingsID.videoSlowMotionPlayback.scrollTarget == .videoSlowMotionPlayback)
+        let names = VideoSettings.SlowMotionPlayback.allCases.map(VideoSettingsText.name(of:))
+        #expect(names == ["At the Rate Recorded", "Marked as Slow Motion"])
     }
 
     /// Viewfinder Look is for Log video only (issue #393, decision V33), first in its group.

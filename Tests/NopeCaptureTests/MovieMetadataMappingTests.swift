@@ -17,6 +17,7 @@ struct MovieMetadataMappingTests {
             .quickTimeMetadataCameraShutterSpeedTime, .quickTimeMetadataCameraShutterSpeedAngle,
             .quickTimeMetadataCameraWhiteBalance, .quickTimeMetadataWhiteBalanceByCCTColorMatrices,
             .quickTimeMetadataWhiteBalanceByCCTWhiteBalanceFactors,
+            .quickTimeMetadataFullFrameRatePlaybackIntent,
         ]
         let names = Set(constants.map { $0.rawValue.replacingOccurrences(of: "mdta/", with: "") })
         #expect(Set(MovieMetadataField.catalog.map(\.key)) == names)
@@ -39,6 +40,11 @@ struct MovieMetadataMappingTests {
         let items = MovieMetadataMapping.items([MovieMetadataItem(key: "com.apple.quicktime.author", text: "Ann")])
         #expect(items.map(\.identifier) == [.quickTimeMetadataAuthor])
         #expect(try await items[0].load(.stringValue) == "Ann")
+        let intent = "com.apple.quicktime.full-frame-rate-playback-intent"
+        let numbers = MovieMetadataMapping.items([MovieMetadataItem(key: intent, number: 0)])
+        #expect(numbers.map(\.identifier) == [.quickTimeMetadataFullFrameRatePlaybackIntent])
+        #expect(try await numbers[0].load(.numberValue) == 0)
+        #expect(numbers[0].dataType == kCMMetadataBaseDataType_SInt32 as String)
     }
 
     /// Only iOS's own items whose switch is on are kept: not the app's, which are written anew, and

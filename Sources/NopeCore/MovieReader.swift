@@ -496,7 +496,7 @@ struct MovieReader {
                     problem("unreadable metadata value")
                     continue
                 }
-                if Self.integer(Array(bytes[0..<4])) == 1 { text = String(decoding: bytes[8...], as: UTF8.self) }
+                text = Self.text(of: Array(bytes[8...]), type: Self.integer(Array(bytes[0..<4]))) ?? text
             }
             if valueCount > 1 { problem("a metadata item with more than one value") }
             inventory.items.append(
@@ -505,6 +505,25 @@ struct MovieReader {
         // A name without a value is still in the file.
         for (index, key) in keys.enumerated() where !used.contains(index + 1) {
             inventory.items.append(MovieInventory.Item(place: place, key: key, text: nil))
+        }
+    }
+
+    /// A metadata value as text: UTF-8 as it is, and a whole number's digits.
+    ///
+    /// - Parameters:
+    ///   - bytes: The value.
+    ///   - type: Its type indicator (Apple's QuickTime File Format, "Well-known types"): 1 is UTF-8, 21
+    ///     and 22 are signed and unsigned big-endian integers of 1 to 4 bytes, and 65 to 67 signed ones
+    ///     of 8, 16 and 32 bits.
+    /// - Returns: The text, or `nil` for a value of another type.
+    private static func text(of bytes: [UInt8], type: Int) -> String? {
+        switch type {
+        case 1: return String(decoding: bytes, as: UTF8.self)
+        case 21, 22, 65...67:
+            guard (1...4).contains(bytes.count) else { return nil }
+            let value = integer(bytes), isNegative = type != 22 && bytes[0] >= 0x80
+            return String(isNegative ? value - 1 << (8 * bytes.count) : value)
+        default: return nil
         }
     }
 

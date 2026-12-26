@@ -132,7 +132,20 @@ struct VideoPlanTests {
         let options = [VideoFixture.option(.appleLogHEVC, rates: [24, 30, 60, 120, 240])]
         let plan = try #require(Self.plan(Self.settings { $0.frameRate = rate }, options: options))
         #expect(plan.frameRate == rate && plan.fileFrameRate == rate && plan.timeLapse == nil)
-        #expect(plan.recordsSound)
+        #expect(plan.recordsSound && plan.isHighFrameRate)
+    }
+
+    /// Only a file that plays faster than the usual rates says how it is meant to be played.
+    @Test func theUsualRatesAndTimeLapsesAreNotHigh() throws {
+        let options = [VideoFixture.option(.appleLogHEVC, rates: [24, 30, 60, 120])]
+        for rate in [24, 30, 60] {
+            #expect(!(try #require(Self.plan(Self.settings { $0.frameRate = rate }, options: options)).isHighFrameRate))
+        }
+        let lapse = Self.settings {
+            $0.isTimeLapse = true
+            $0.frameRate = 120
+        }
+        #expect(!(try #require(Self.plan(lapse, options: options)).isHighFrameRate))
     }
 
     /// The camera runs near the playback rate, whatever the frame rate setting is.
@@ -163,6 +176,18 @@ struct VideoPlanTests {
         let everyTwoSeconds = try #require(try rate(2))
         #expect(abs(everyTwoSeconds - everyFrame / 60) < 1)
         #expect(try rate(nil) == nil)
+    }
+
+    /// HEVC's rate is that of the file, so one of its frames is that rate over the playback rate.
+    @Test func aTimeLapseInHEVCUsesOneFrameEachInterval() throws {
+        let high = VideoOptions(offeredFormats: [.standard], preferredFormats: [], hevcDataRate: .high)
+        let lapse = Self.settings {
+            $0.isTimeLapse = true
+            $0.timeLapseInterval = 2
+            $0.timeLapsePlaybackRate = 25
+        }
+        let plan = try #require(Self.plan(lapse, options: [VideoFixture.option(.standard)], app: high))
+        #expect(plan.estimatedBytesPerSecond == 250_000, "a 25th of 100 megabits, every 2 seconds")
     }
 
     /// The manual controls offer the video format's ranges, no longer than a frame.

@@ -72,10 +72,18 @@ struct VideoFactsTests {
     }
 
     @Test func onlyAHighFrameRateSaysThatItPlaysAsRecorded() throws {
-        #expect(!VideoFacts.playsAtRecordedSpeed(try Self.plan(rate: 30)))
-        #expect(VideoFacts.playsAtRecordedSpeed(try Self.plan(rate: 120)))
-        #expect(VideoFacts.playsAtRecordedSpeed(try Self.plan(rate: 240)))
-        #expect(!VideoFacts.playsAtRecordedSpeed(try Self.plan(rate: 120) { $0.timeLapseInterval = 2; $0.isTimeLapse = true }))
+        func plays(_ plan: VideoPlan, marked value: String?) -> Bool {
+            let entry = VideoDetails.Entry(
+                id: 0, name: "com.apple.quicktime.full-frame-rate-playback-intent", place: .metadata, value: value, control: .alwaysSaved)
+            let contents = RecordingContents(preview: nil, thumbnail: nil, details: Self.details(entries: [entry]))
+            return VideoFacts.playsAtRecordedSpeed(Self.recording(plan, contents: contents))
+        }
+        #expect(plays(try Self.plan(rate: 120), marked: "1"))
+        #expect(plays(try Self.plan(rate: 240), marked: "1"))
+        #expect(!plays(try Self.plan(rate: 240), marked: "0"), "marked as slow motion")
+        #expect(!plays(try Self.plan(rate: 30), marked: "1"))
+        #expect(!plays(try Self.plan(rate: 120) { $0.timeLapseInterval = 2; $0.isTimeLapse = true }, marked: "1"))
+        #expect(!VideoFacts.playsAtRecordedSpeed(Self.recording(try Self.plan(rate: 120))), "not read back")
     }
 
     @Test func theSoundHasTheKindOfMicrophoneAndNeverMoreThanIsKnown() {

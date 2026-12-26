@@ -321,6 +321,23 @@ struct VideoModelTests {
         #expect(await saver.saved.map(\.details) == [details])
     }
 
+    /// A recording above 60 frames a second says how it is meant to be played; the others don't.
+    @Test func aHighFrameRateRecordingSaysHowItPlays() async throws {
+        for (rate, texts) in [(120, ["0"]), (60, [])] {
+            let backend = ScriptedVideoBackend(
+                recordable: VideoCapabilities(options: ["wide": [VideoFixture.option(.standard, rates: [60, 120])]]))
+            let (model, events) = await Self.recordingModel(backend)
+            defer { events.cancel() }
+            var settings = VideoSettings()
+            settings.frameRate = rate
+            settings.slowMotionPlayback = .markedAsSlowMotion
+            model.video.metadataOptions = MovieMetadataPlanTests.options()
+            await model.send(.video(.setSettings(settings)))
+            await model.send(.video(.startRecording))
+            #expect(await backend.recordingMetadata.map(\.text) == texts)
+        }
+    }
+
     // MARK: - The picture style
 
     /// Only a format that takes styles shows one, a recording keeps the one it started with, and

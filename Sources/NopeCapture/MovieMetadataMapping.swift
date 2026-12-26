@@ -6,17 +6,22 @@ import NopeCore
 /// Privacy rule (AGENTS.md, "Metadata is allowlisted and verified"): what a recording holds is
 /// chosen by key from `MovieMetadataPlan`; anything not named there is left out.
 enum MovieMetadataMapping {
-    /// The items AVFoundation writes into a movie for the app's own texts.
+    /// The items AVFoundation writes into a movie for the app's own values.
     ///
-    /// - Parameter items: The texts, by QuickTime metadata key.
-    /// - Returns: One UTF-8 item each, in QuickTime's `mdta` key space.
+    /// - Parameter items: The values, by QuickTime metadata key.
+    /// - Returns: One item each, UTF-8 or a 32-bit integer, in QuickTime's `mdta` key space.
     static func items(_ items: [MovieMetadataItem]) -> [AVMetadataItem] {
         items.map { item in
             let result = AVMutableMetadataItem()
             result.keySpace = .quickTimeMetadata
             result.key = item.key as NSString
-            result.dataType = kCMMetadataBaseDataType_UTF8 as String
-            result.value = item.text as NSString
+            if let number = item.number {
+                result.dataType = kCMMetadataBaseDataType_SInt32 as String
+                result.value = number as NSNumber
+            } else {
+                result.dataType = kCMMetadataBaseDataType_UTF8 as String
+                result.value = item.text as NSString
+            }
             return result
         }
     }
