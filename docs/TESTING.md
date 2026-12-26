@@ -610,6 +610,10 @@ showed a fault in one test, `burstIsSavingAfterItsLastPhotoUntilAllAreSaved`: it
 saved photos before the second photo's save had ended, and failed in 2 of 7 runs with a limit. It
 now waits for that save; it passed in all eight runs with a limit after that change.
 
+On a Mac with `xcodebuild` (2026-12-26) all 2,878 package tests passed with the setting. 80 temporary
+test cases that counted themselves showed that it reaches the tests: at most 6 ran at once with it,
+all 80 without it.
+
 ### Settings in the unit tests
 
 Unit tests keep settings in memory, never in a real `UserDefaults` store: `ScratchDefaults` gives
