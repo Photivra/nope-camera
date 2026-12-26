@@ -345,13 +345,20 @@ struct LockScreenCopyTests {
         var video = settings.video
         video.clipScene = "Scene"
         settings.setVideo(video)
-        #expect(first == (try settings.makeLockScreenSnapshot()), "the Lock Screen camera has the current copy")
+        // The values, not the bytes: a property list keeps its keys in no fixed order.
+        let values = { (snapshot: NopeSettingsSnapshot) in
+            try #require(PropertyListSerialization.propertyList(from: snapshot.values, format: nil) as? NSDictionary)
+        }
+        let sent = try values(first), unchanged = try values(settings.makeLockScreenSnapshot())
+        #expect(sent == unchanged, "the Lock Screen camera has the current copy")
         video.recordsSound.toggle()
         settings.setVideo(video)
-        #expect(first != (try settings.makeLockScreenSnapshot()))
+        let changed = try values(settings.makeLockScreenSnapshot())
+        #expect(sent != changed)
         await status.settingsDidChange().value
         #expect(status.state == .current)
-        #expect(handOff.sent.last == (try settings.makeLockScreenSnapshot()))
+        let last = try values(#require(handOff.sent.last))
+        #expect(last == changed)
     }
 
     // MARK: - Try Again and the foreground

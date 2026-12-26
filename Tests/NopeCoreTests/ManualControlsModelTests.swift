@@ -246,6 +246,27 @@ struct ManualControlsModelTests {
         #expect(variable.manual.availability(of: .shutter) == .unavailable)
     }
 
+    /// The aperture is held only while ISO and the shutter are both set and it is on Auto itself, on a
+    /// lens that can change it.
+    @Test func anAutomaticApertureIsHeldInManualExposure() async {
+        let (model, backend) = await makeModel()
+        #expect(!model.manual.holdsAutomaticAperture)
+        await send(model, .setValue(.iso, 200))
+        #expect(!model.manual.holdsAutomaticAperture, "the camera still sets it")
+        await send(model, .setValue(.shutter, 0.01))
+        #expect(model.manual.holdsAutomaticAperture)
+        let exposure = await backend.applied.last?.exposure
+        #expect(exposure == .custom(iso: .value(200), duration: .value(0.01), aperture: .current, compensation: 0))
+        await send(model, .setValue(.aperture, 2))
+        #expect(!model.manual.holdsAutomaticAperture, "the person set it")
+        await send(model, .setAuto(.aperture), .setAuto(.iso))
+        #expect(!model.manual.holdsAutomaticAperture)
+
+        let (fixed, _) = await makeModel(lenses: [Fixtures.basicLens])
+        await send(fixed, .setExposureMode(.manual))
+        #expect(!fixed.manual.holdsAutomaticAperture, "a fixed aperture isn't held")
+    }
+
     @Test func compensationIsBlockedInManualExposure() async {
         let (model, _) = await makeModel()
         await send(model, .setExposureMode(.manual))

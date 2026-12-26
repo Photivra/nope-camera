@@ -3624,6 +3624,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Details in Each File | scrolled down | default | right to left | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testSettingsInRightToLeftLayout` |
 | Settings › Details in Each File | scrolled down | largest | left to right | Night Mode | both | all but contrast (after a scroll) | `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` |
 | Settings › Details in Each File | scrolled down | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
+| Settings › Details in Each File | Copyright Line on, scrolled to its empty text field | default | left to right | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testTheCopyrightLineIsTypedAndKept` |
 | Settings › Details in Each File | scrolled to Standard File Tags | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testDetailsInEachPhotoAtTheLargestTextSize` |
 | Settings › Details in Each File | Noise Data and Preview in RAW Files turned off | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testNoiseDataAndRAWPreviewCanBeTurnedOff` |
 | Settings › Details in Each File | scrolled to Standard File Tags, turned off | default | left to right | light | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testStandardFileTagsAreOnByDefaultAndCanBeTurnedOff` |
@@ -3783,6 +3784,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Settings › Presets › Save Preset | a name already in use, a note line under the field | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetNoticesAreNoteLines` |
 | Settings › Presets › Save Preset | default | default | left to right | light | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
 | Settings › Presets › Save Preset | default | default | left to right | light | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testPresetsSaveApplyUndoRenameAndDelete` |
+| Settings › Save Photos To | a drive chosen | default | left to right | light | both | all but Dynamic Type (default size) | `NopeAppUITests/testPhotosAreSavedToADrive` |
 | Settings › Shooting Modes | no lens known (four basic modes), scrolled to Interval | default | right to left | light | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShootingModesAtTheLargestTextSizeAndRightToLeft` |
 | Settings › Shooting Modes | no lens known (four basic modes), scrolled to Interval | largest | left to right | light | both | all but contrast (after a scroll) | `NopeAppUITests/testShootingModesAtTheLargestTextSizeAndRightToLeft` |
 | Settings › Shooting Modes | scrolled to Interval | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShootingModesHidesAModeFromTheRow` |
@@ -8185,6 +8187,30 @@ the 1.3.0 plan). Use an iPhone that supports recording to drives, a fast USB-C d
 12. **What needs the drive.** Which formats the camera offers only with a drive (ProRes RAW, open
     gate, 4K at 120): `VideoCatalog` marks them from published specifications.
 
+### Photos on an external drive (issue #251, to be run)
+
+Not run yet: every line is an open question or an assumption until it is. Use the iPhone and the drives
+of "External drives" above.
+
+1. **A photo.** With RAW, HEIF and JPEG on, one photo puts three files with one name on the drive and
+   nothing in Photos. Each opens on a Mac, and `exiftool` lists only what the switches allow. With Sign
+   Each File on, each signature is valid.
+2. **The name.** The files have the app's name, not iOS's (`IMG_0001`), so iOS lets the app rename them.
+   If it refuses, note the names, and whether the files of one photo still share one.
+3. **The drive's own times.** With Date and Time Taken off, note the creation and modification times the
+   drive shows for the files, on exFAT and APFS.
+4. **Speed.** How long What's in This Photo says "Writing to the Drive" took, on the fast and the slow
+   drive, and whether a burst and a bracket keep up.
+5. **Pulled out** before a photo and while one is being written: the photo is in Photos, the camera says
+   "Saving to Photos", and what is left on the drive is noted. Connected again, the next photo is on the
+   drive and the warning is gone.
+6. **Full.** The photo is in Photos, the camera says that it didn't fit, and none of its files is left on
+   the drive. "Drive Almost Full" shows before that.
+7. **Access.** Turned off for the app in the Settings app: the camera says so, and photos go to Photos.
+8. **The Lock Screen camera** saves to Photos while a drive is chosen and connected.
+9. **Leaving the app** and locking the iPhone right after a photo: the photo is on the drive or in
+   Photos, whole.
+
 ### Live aids in Video on a device (issue #22, to be run)
 
 Not run yet: every line is an open question or an assumption until it is (spikes VS1 and VS5 of the
@@ -8264,8 +8290,8 @@ with iOS 27, on the main camera, with Manual Controls on. The rules are covered 
 6. **Aperture Priority** in Manual Tools, in Photo and in Video: the aperture stays at the stop set, the
    camera adjusts ISO and the shutter as the light changes, and the meter stays near 0. Exposure
    compensation makes the picture brighter and darker.
-7. **ISO and the shutter set, the aperture on Auto:** the app asks iOS to hold the aperture where it is.
-   Whether it moves with the light, and whether iOS would let auto exposure drive the aperture alone.
+7. **ISO and the shutter set, the aperture on Auto:** the app asks iOS to hold the aperture where it is,
+   the readout shows "H", and VoiceOver says "Held", in Photo and in Video. Whether the aperture moves with the light, and whether iOS would let auto exposure drive the aperture alone.
 
 ### Gray card white balance on a device (issue #418, to be run)
 
@@ -8357,6 +8383,29 @@ plan). Use an iPhone with the app in Video.
    camera can't take a photo beside.
 7. **The first recording.** The first press of the record button after the app opens starts at once: the
    camera's outputs are told not to start late (`isDeferredStartEnabled`).
+
+### Pro Video Storage on a device (issue #22, to be run)
+
+Not run yet: every line is an open question or an assumption until it is. Use an iPhone with iOS 27 that
+has Pro Video Storage in iOS Settings, and Apple Log in ProRes, recorded to the device.
+
+1. **The row.** Settings › Video shows Pro Video Storage only on such a device, "Not Set Up" before any
+   space is set aside. A tap opens its page in iOS Settings, and coming back shows the new size.
+2. **It is used.** What is left goes down by about a recording's size, and the time left on the camera
+   matches it. Compare the frames left out in ten minutes of 4K ProRes with and without it.
+3. **When it runs out.** Set aside a little over 10 GB and record 4K ProRes until it is used up: whether
+   the recording goes on in the ordinary storage or ends, and whether what there is is saved. Apple's
+   documentation doesn't say. The least space a recording starts in (`ReservedVideoStorage.leastBytes`)
+   rests on this.
+4. **It is filled again.** After the save, what is left goes back up. A recording started at once goes to
+   the ordinary storage and is saved.
+5. **Little free space.** With the storage nearly full it isn't filled again, and photos can still be
+   saved.
+6. **The temporary file.** It is checked, signed and moved to Photos as any recording's, also when the
+   device locks while it is saved, and nothing is left behind.
+7. **Faster formats.** Whether 4K ProRes above 30 frames a second, open gate and ProRes RAW can then be
+   recorded without a drive. The app offers them only with one (`VideoCatalog.canRecordInside`).
+8. **The Lock Screen camera.** Whether a capture extension can use it.
 
 ### Video from the Lock Screen camera on a device (issue #22, to be run)
 

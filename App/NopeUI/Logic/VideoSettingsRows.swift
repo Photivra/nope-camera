@@ -48,7 +48,7 @@ enum VideoSettingsRows {
         switch group {
         case .whatIsRecorded: [.videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode]
         case .sound: [.videoSound, .videoMicrophone, .videoMonitoring]
-        case .whereItIsSaved: [.videoRecordTo, .videoClipNames, .videoFinishSavingWhileLocked]
+        case .whereItIsSaved: [.videoRecordTo, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked]
         case .otherWays: [.videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback]
         case .onTheScreenOnly: 
             [.videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor]
@@ -85,11 +85,14 @@ extension SettingsSearch.Availability {
     ///   - canPairAppleWatch: Whether an Apple Watch can be paired with this device.
     ///   - offersDrives: Whether this device can record to an external drive
     ///     (`ExternalDrivesModel.isSupported`).
+    ///   - hasReservedStorage: Whether it has Pro Video Storage (`VideoModel.reservedStorage`). The row
+    ///     opens iOS Settings, which the Lock Screen camera doesn't do.
     ///   - runsOverLockScreen: Whether this is the Lock Screen camera (`VideoModel.runsOverLockScreen`),
     ///     where the person's tables for Log video can't be read and every save can finish.
     /// - Returns: The availability.
     func withVideo(
-        _ choices: VideoChoices?, canPairAppleWatch: Bool, offersDrives: Bool = false, runsOverLockScreen: Bool = false
+        _ choices: VideoChoices?, canPairAppleWatch: Bool, offersDrives: Bool = false, hasReservedStorage: Bool = false,
+        runsOverLockScreen: Bool = false
     ) -> Self {
         var result = self
         result.offersVideo = choices != nil
@@ -100,6 +103,7 @@ extension SettingsSearch.Availability {
         // The tables are made for a Log signal, so there is nothing to choose for another format.
         result.offersViewfinderLook = choices?.plan?.format.logCurve != nil && !runsOverLockScreen
         result.offersFinishSaving = choices != nil && !runsOverLockScreen
+        result.offersReservedStorage = choices != nil && hasReservedStorage && !runsOverLockScreen
         result.offersDrives = choices != nil && offersDrives
         result.offersWatchHaptics = choices != nil && canPairAppleWatch
         return result

@@ -1265,6 +1265,14 @@ limited to the dial's range. The box's size is the app's (`ViewfinderConfig.whit
 `MeasureWhiteBalanceIntent` (Shortcuts only, no Siri phrase) sends `ShortcutRequest.measureWhiteBalance`,
 which measures and sets in one step.
 
+**Pro Video Storage.** On an iPhone that has it, iOS keeps space free for recording at a high data rate, as
+the person set it up in iOS Settings (`AVProVideoStorage`, iOS 27). `ReservedVideoStorage` is a reading of
+it, and `isUsed(for:)` the one rule for when a ProRes recording to the device is written there: iOS isn't
+busy with it and at least 10 GB is left. `SystemVideo` asks it as a recording starts, and
+`CameraModel.recordingSecondsLeft(at:)` for the time left. After a recording's save has ended the camera
+model asks iOS to fill the space again, unless that would leave under 5 GB free for photos. Drives, HEVC and
+time-lapses never use it. `VideoIntent.openReservedStorageSettings` opens its page in iOS Settings.
+
 **A photo while recording** (decision V18). `VideoRequest.photos` asks for it; `SystemCaptureHardware`
 keeps its photo output beside the movie output when the camera can carry both (`hardwareCost`), and
 `VideoCaptureBackend.videoPhotoFormat()` says what a photo will be: Bayer RAW where the format offers it,
@@ -1359,7 +1367,13 @@ whose drive is gone stops.
   gone, `leave(_:)`, each of which ends the access.
 - **The result.** A `RecordingDestination.drive` skips Photos. `SavedRecording.place` says which drive
   and which name the file has; `FollowsVideoSettings` raises the take when it is the clip's name.
-- **Access** is asked for only by `VideoIntent.findDrives`, which the Record To page sends.
+- **Access** is asked for only by `VideoIntent.findDrives`, which the Record To and Save Photos To pages
+  send.
+- **Photos** go to a drive when `SaveSettings.photoDriveID` names one and the pipeline has drives
+  (`PhotoSaver.savingToDrives(of:)`; the Lock Screen camera's has none). `PhotoDriveWriter` writes the
+  finished files of one photo together, all or none, under one name. What the drive can't take goes to
+  Photos: `SavedPhoto.place` says where a photo is, `CameraModel.photoDriveProblem` why photos go to
+  Photos instead, and `CameraModel.storageWarningDrive` whether the storage warning is about the drive.
 
 **Sound.** `VideoModel.sound` (`SoundModel`) holds the level meter, the microphones and the
 headphones. A `VideoCaptureBackend` that also conforms to `SoundCaptureBackend` feeds it through
@@ -1617,8 +1631,8 @@ plan: `MetadataPlan.mirrorsHorizontally` (a front camera photo with mirroring on
 switch is on). `LocationTagging` holds the location rules (ask when the switch is turned on;
 updates only while the camera runs) behind the `LocationProviding` protocol; `NopeCapture`
 implements it with Core Location (`CoreLocationProvider`), and the app starts or stops it from
-`.task(id:)` as the switch and the session change. The name and copyright have no switch yet
-(`MetadataItem.isOfferedInSettings`): text entry isn't built, so they stay off.
+`.task(id:)` as the switch and the session change. Copyright Line shows a text
+field under its switch while it is on (`CopyrightLineField`); `CopyrightLine` cleans what is typed.
 
 The Honesty screen and About are static: every Honesty statement comes from
 [`research/privacy-claims.md`](research/privacy-claims.md), and About shows bundled copies of

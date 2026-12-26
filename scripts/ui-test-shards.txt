@@ -916,3 +916,5 @@
 9 4 NopeAppUITests/testTheCoversInNightModeShowNoStatusBar 40e 40e
 4 2 NopeAppUITests/testCompareSidewaysPutsTheControlsBesideThePictures 40e 5e
 6 5 NopeAppUITests/testTheDimmedMessageIsClearOfTheRunningCard 60e 60e
+7 2 NopeAppUITests/testPhotosAreSavedToADrive 90e 100e
+4 7 NopeAppUITests/testTheCopyrightLineIsTypedAndKept 90e 90e

@@ -701,7 +701,7 @@
       "extractionState" : "manual"
     },
     "Lens data kept" : {
-      "comment" : "A value on the camera's video format line for ProRes RAW: the file keeps the lens's correction data, which an editor may apply (issue #22, string VT10a). Keep it short. Awaiting the maintainer's approval.",
+      "comment" : "A value on the camera's video format line for ProRes RAW: the file keeps the lens's correction data, which an editor may apply (issue #22, string VT10a). Keep it short. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "Lets the camera correct lens distortion in processed photos and in videos, on lenses that allow it. RAW files are never corrected." : {
@@ -1053,7 +1053,55 @@
       "extractionState" : "manual"
     },
     "On %@" : {
-      "comment" : "In the Last Photo viewer, on the page of a video that was saved to an external drive: which drive it is on (issue #251, string VT75). The value is the drive's name.",
+      "comment" : "In the Last Photo viewer, on the page of a video or photo that was saved to an external drive: which drive it is on (issue #251, string VT75). The value is the drive's name.",
+      "extractionState" : "manual"
+    },
+    "Saving to Photos" : {
+      "comment" : "Warning chip on the camera: the person chose an external drive for photos, but the drive can't take them, so they are saved to the Photos app instead (issue #251). Photos is the system photo library app. A sentence says why. Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "The drive chosen for photos isn't connected. Until it is, photos are saved to Photos." : {
+      "comment" : "Under \"Saving to Photos\" on the camera, and under the chosen drive in Save Photos To: the external drive isn't connected (issue #251). Photos, at the end, is the system photo library app. Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "Photivra Nope Camera isn't allowed to use drives, so photos are saved to Photos. You can change that under Save Photos To in Settings." : {
+      "comment" : "Under \"Saving to Photos\" on the camera: the person chose an external drive, but the app has no access to drives (issue #251). Keep \"Photivra Nope Camera\" unchanged. Photos is the system photo library app; Save Photos To is the name of a page in the app's own Settings. Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "The last photo didn't fit on the drive. It is in Photos." : {
+      "comment" : "Under \"Saving to Photos\" on the camera: the external drive had no room for the photo, so it was saved to the Photos app (issue #251). Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "The last photo couldn't be saved to the drive. It is in Photos." : {
+      "comment" : "Under \"Saving to Photos\" on the camera: writing to the external drive failed, so the photo was saved to the Photos app (issue #251). Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "Photos that still fit on the drive: about %lld. One that doesn't fit is saved to Photos." : {
+      "comment" : "Explanation of the Drive Almost Full warning on the camera (issue #251). The number is an estimate of how many more photos, with the chosen formats, fit on the external drive. Photos, at the end, is the system photo library app. Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "The next photo may not fit on the drive. One that doesn't fit is saved to Photos." : {
+      "comment" : "Explanation of the Drive Almost Full warning on the camera when the estimate leaves no room for another photo on the external drive (issue #251). Photos, at the end, is the system photo library app. Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "There is no preview of this photo here. To see it in full, open it from the drive." : {
+      "comment" : "In the Last Photo viewer, on the page of a photo that was saved to an external drive and whose preview the app doesn't hold (issue #251). The drive's name is above it. Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "Photivra Nope Camera no longer holds this photo's file. Share it from the drive; When Sharing does not apply there." : {
+      "comment" : "Note line on a photo in the Last Photo viewer while Share… is dimmed, and Share…'s VoiceOver hint, when the photo was saved to an external drive (issue #251). When Sharing is the setting's name. Keep \"Photivra Nope Camera\" unchanged. Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "The app or place you send it to keeps its own copy. The photo on the drive is not changed." : {
+      "comment" : "Note in the share step and the summary, when the photo was saved to an external drive (issue #251). Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "Removes the photos Photivra Nope Camera no longer holds from Last Photo. They stay in Photos and on the drive." : {
+      "comment" : "VoiceOver hint of Clear in the Last Photo viewer when some of the photos or videos were saved to an external drive (issue #251). Keep \"Photivra Nope Camera\" unchanged. \"Photos\" is the system photo library app. Must not claim more than the English. Draft wording for the Honesty review.",
+      "extractionState" : "manual"
+    },
+    "Photos saved to a drive are only there, not in Photos. When the drive isn't connected or a photo doesn't fit, the photo is saved to Photos and the camera says so. Photos taken from the Lock Screen are always saved to Photos." : {
+      "comment" : "Explains Save Photos To in Settings (issue #251; the maintainer's decisions of 2026-12-26). \"Photos\" in \"not in Photos\" and \"saved to Photos\" is the system photo library app. Must not claim more than the English. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
     "On: each photo and video keeps only what it needs to open, plus what the separate switches below add. Off: choose each item below." : {
@@ -1129,7 +1177,7 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera isn't allowed to use drives. You can allow it in the Settings app." : {
-      "comment" : "In Settings under Record To, and under \"Nothing Recorded\" on the camera: the person hasn't allowed the app to use external drives (issue #251, string VT69). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23.",
+      "comment" : "In Settings under Record To and Save Photos To, and under \"Nothing Recorded\" on the camera: the person hasn't allowed the app to use external drives (issue #251, string VT69). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera keeps video HDR off and never merges frames itself. The camera's own noise reduction may use more than one frame, and the app can't turn that off." : {
@@ -1173,7 +1221,7 @@
       "extractionState" : "manual"
     },
     "ProRes RAW keeps the sensor's data, one frame at a time, for an editor to develop. As little processing as the camera allows. While Lens Correction Instructions is on, the file keeps the lens's correction data for your editor. The picture in it is not corrected." : {
-      "comment" : "Issue #22, strings VT11 and VT11a. Honesty statement under ProRes RAW, shown only on a device that records it. Lens Correction Instructions is a switch in Details in Each File: use its translation. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Awaiting the maintainer's approval.",
+      "comment" : "Issue #22, strings VT11 and VT11a. Honesty statement under ProRes RAW, shown only on a device that records it. Lens Correction Instructions is a switch in Details in Each File: use its translation. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "Recording Stopped" : {
@@ -1292,8 +1340,8 @@
       "comment" : "What turning off the lens model costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds, not what software can infer from it. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
-    "Off: nothing is lost. Only written if you enter them." : {
-      "comment" : "What turning off the name and copyright costs. Honesty wording: a fluent speaker must review every translation before release.",
+    "Writes the text you enter into every photo and video you save, or nothing while it's empty. Usually ©, the year and your name. It can link your files to you. Off: nothing is lost." : {
+      "comment" : "What the Copyright Line switch does, and what turning it off costs. Must not claim more than the English: the app only writes the text, and doesn't register or protect a copyright. Approved by the maintainer, 2026-12-26. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Off: nothing visible changes." : {
@@ -1711,7 +1759,7 @@
       "extractionState" : "manual"
     },
     "Shows a photo button while you record. Least Processed is RAW where the camera allows it during a recording, otherwise HEIF." : {
-      "comment" : "Explains Photo While Recording on the Video page in Settings (issue #22). Least Processed is a choice on the same row. Processing wording: must not claim more than the English. Awaiting the maintainer's approval.",
+      "comment" : "Explains Photo While Recording on the Video page in Settings (issue #22). Least Processed is a choice on the same row. Processing wording: must not claim more than the English. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "Shows a series' progress on the Lock Screen, and in the Dynamic Island on iPhones that have one, when you leave Photivra Nope Camera. Counts only; the app sends nothing." : {
@@ -2035,7 +2083,7 @@
       "extractionState" : "manual"
     },
     "The Lock Screen camera records while the device is locked, so the app can read a video's temporary file then, also with Finish Saving While Locked off. Otherwise it couldn't save the video. If you close that camera while it records, it saves what it can in the short time iOS gives, and the video may be lost." : {
-      "comment" : "Issue #22. Honesty statement under Videos From the Lock Screen. Finish Saving While Locked is the name of the app's own switch; use its translation. iOS is Apple's name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Awaiting the maintainer's approval.",
+      "comment" : "Issue #22. Honesty statement under Videos From the Lock Screen. Finish Saving While Locked is the name of the app's own switch; use its translation. iOS is Apple's name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "The Lock Screen camera still hasn't received your settings." : {
@@ -2337,7 +2385,7 @@
       "extractionState" : "manual"
     },
     "Videos From the Lock Screen" : {
-      "comment" : "Honesty heading: how a video recorded with the Lock Screen camera is kept until it is saved (issue #22). Lock Screen is the name of an iOS feature: use its name in the language. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Awaiting the maintainer's approval.",
+      "comment" : "Honesty heading: how a video recorded with the Lock Screen camera is kept until it is saved (issue #22). Lock Screen is the name of an iOS feature: use its name in the language. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "Videos on a Drive" : {
@@ -2512,8 +2560,12 @@
       "comment" : "Sentence under \"Recording Stopped\": the app left the foreground, and nothing records in the background (issue #22, string VT22). Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
-    "Your Name and Copyright" : {
-      "comment" : "Metadata item. Honesty wording: a fluent speaker must review every translation before release.",
+    "Copyright Line" : {
+      "comment" : "Metadata item: a line of text the person enters, such as © and their name, written into each file. Approved by the maintainer, 2026-12-26. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "Example: © 2026 Your Name" : {
+      "comment" : "Example shown in the empty text field under the Copyright Line switch on Details in Each File; it is never saved, and the app fills in nothing itself. Keep the © sign. Approved by the maintainer, 2026-12-26. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
     "Your photo was saved. The second photo, with the phone's processing, couldn't be taken, so there is nothing to compare. You can try again." : {

@@ -173,6 +173,45 @@ extension NopeAppUITests {
         XCTAssertEqual(scanTheContainer(), [])
     }
 
+    /// Settings › Save Photos To, wired end to end (issue #251): the page asks for access, the drive is
+    /// chosen, and the photo taken next is on it, so its viewer names the drive and has no Open in Photos.
+    /// The words and the saving are unit tested (`PhotoDriveTextTests`, `PhotoDriveTests`).
+    @MainActor
+    func testPhotosAreSavedToADrive() throws {
+        let app = launch("manual", extraArguments: ["-NopeSimulatedDrive"])
+        openSettings(app)
+        let row = app.descendants(matching: .any)["settings.savePhotosTo"].firstMatch
+        scrollUntilHittable(app, row)
+        row.tap()
+        let find = app.buttons["settings.savePhotosTo.findDrives"]
+        XCTAssertTrue(find.appears(timeout: 5))
+        find.tap()
+        let drive = app.buttons["T7 Drive"]
+        XCTAssertTrue(drive.appears(timeout: 5))
+        drive.tap()
+        XCTAssertTrue(find.waitForNonExistence(timeout: 5))
+        try audit(app)
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Done"].tap()
+
+        let shutter = app.buttons["Take Photo"]
+        XCTAssertTrue(shutter.appears(timeout: 10))
+        XCTAssertFalse(app.descendants(matching: .any)["warningChip.photoDrive"].exists)
+        shutter.tap()
+        let lastPhoto = app.buttons["Last Photo"]
+        XCTAssertTrue(lastPhoto.appears(timeout: 15))
+        settle()
+        lastPhoto.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["ViewerPhoto"].appears(timeout: 10), "a tap opens the viewer, not Photos")
+        XCTAssertFalse(app.buttons["Open in Photos"].exists)
+        let details = app.buttons["Photo Details"]
+        XCTAssertTrue(details.appears(timeout: 5))
+        XCTAssertTrue((details.value as? String ?? "").contains("On T7 Drive"), "\(String(describing: details.value))")
+        try audit(app)
+        // Nothing of the photo stays on the device outside the simulated drive (issue #135).
+        XCTAssertEqual(scanTheContainer(), [])
+    }
+
     /// A saved recording is in Last Photo: its viewer shows the first frame, says where to play the
     /// video and offers no Share, and Video Details opens What's in This Video, down to Every Tag. Each
     /// state passes the accessibility audit. The words and rows are unit tested (`VideoFactsTests`,

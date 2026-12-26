@@ -175,7 +175,7 @@ struct VideoControlsTests {
     @Test func theLineSaysThePhotosFormat() throws {
         let plan = try #require(Self.plan(.standard))
         for (format, name) in [
-            (CaptureFormat.bayerRAW, "RAW"), (.processedFallback(.heif), "HEIF"), (.processedFallback(.jpeg), "JPEG"),
+            (CaptureFormat.bayerRAW(pixelFormat: "bgg4"), "RAW"), (.processedFallback(.heif), "HEIF"), (.processedFallback(.jpeg), "JPEG"),
         ] {
             #expect(VideoText.photoFormatName(format) == name)
             #expect(VideoText.formatLine(plan, photo: format).hasSuffix(" · Photos\u{A0}\(name)"))

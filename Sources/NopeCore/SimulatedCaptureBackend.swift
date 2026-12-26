@@ -103,6 +103,9 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     /// The error ``startRecording(metadata:to:readableWhileLocked:look:)`` throws, or `nil` to succeed.
     public let recordingError: RecordingError?
 
+    /// The space kept free for ProRes, or `nil` for a device without it.
+    public let reservedStorage: ReservedVideoStorage?
+
     /// The file the recording in progress was asked to write, or `nil` for one of its own, and its
     /// look.
     let recordingInProgress = OSAllocatedUnfairLock<(file: URL?, look: RecordingLook?)>(initialState: (nil, nil))
@@ -200,6 +203,7 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     ///   - recordable: What the lenses can record. Defaults to nothing: a camera without Video.
     ///   - microphone: The microphone access before and after a request. Defaults to allowed.
     ///   - recordingError: The error starting a recording throws, or `nil` to succeed.
+    ///   - reservedStorage: The space kept free for ProRes. Defaults to `nil`, a device without it.
     ///   - requestLog: Where each request's silence is recorded. Defaults to a new log.
     ///   - capturePreference: The app's capture preference (``CaptureOptions/preference``).
     ///     Required: the package has no default (decision 209).
@@ -224,6 +228,7 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
         recordable: VideoCapabilities = .none,
         microphone: MicrophoneAccess = .allowed,
         recordingError: RecordingError? = nil,
+        reservedStorage: ReservedVideoStorage? = nil,
         requestLog: SimulatedRequestLog = SimulatedRequestLog(),
         capturePreference: CapturePreference
     ) {
@@ -233,6 +238,7 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
         self.recordable = recordable
         self.microphone = microphone
         self.recordingError = recordingError
+        self.reservedStorage = reservedStorage
         self.focusShortfall = focusShortfall
         self.measuredWhiteBalance = measuredWhiteBalance
         self.comparisonError = comparisonError

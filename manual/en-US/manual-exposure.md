@@ -11,7 +11,7 @@ tests: ManualControlsUITests/testManualDialForEachControl, ManualControlsUITests
 ---
 
 These are four of the readouts that [Manual Controls](topic:manual-controls) show. Tap one to
-open its dial. Under the slider, the dial shows the range this lens allows.
+open its dial. This lens's range is under the slider.
 
 ## The controls {#controls}
 
@@ -20,7 +20,8 @@ open its dial. Under the slider, the dial shows the range this lens allows.
 - **ISO** sets the sensor's sensitivity. Higher is brighter, with more noise.
 - **{ui:Shutter}** sets how long each photo or video frame is exposed. Longer is brighter, and shows more
   motion blur.
-- **{ui:Aperture}** sets the lens opening, on a lens that can change it.
+- **{ui:Aperture}** sets the lens opening, on a lens that can change it. With ISO and the
+  shutter both set, an aperture on Auto is held and shows **H**.
 
 ISO, the shutter and exposure compensation move in steps of {fact:manual.exposureStep}. ISO and
 the shutter end exactly at the lens's limits.

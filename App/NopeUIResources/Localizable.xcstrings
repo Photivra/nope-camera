@@ -12,6 +12,10 @@
       "comment" : "Burst card on the camera: the rate measured from the photos of this burst, in photos a second, such as 2.6. The value is a number with one decimal place, formatted by the system. It is a measurement, not a promise.",
       "extractionState" : "manual"
     },
+    "%@ of %@ left" : {
+      "comment" : "Value of Pro Video Storage on the Video page in Settings (issue #22): how much of the space set aside is still free, such as 64 GB of 100 GB left. Both values are sizes with their unit.",
+      "extractionState" : "manual"
+    },
     "%@ · after %@" : {
       "comment" : "Bracket card on the camera, second line, with a start delay: the frames' exposure offsets, such as \"−1, 0, +1 EV\", then the delay, such as \"3 seconds\", formatted by the system.",
       "extractionState" : "manual"
@@ -733,7 +737,7 @@
       }
     },
     "iOS doesn't recommend this drive for recording." : {
-      "comment" : "Under an external drive's name in the video settings: the system reports that the drive isn't suitable for recording, for example because it is too slow. It can still be chosen (issue #251).",
+      "comment" : "Under an external drive's name in Record To and Save Photos To: the system reports that the drive isn't suitable for recording, for example because it is too slow. It can still be chosen (issue #251).",
       "extractionState" : "manual"
     },
     "Last Photo Opens" : {
@@ -997,7 +1001,7 @@
       "extractionState" : "manual"
     },
     "No drive is connected." : {
-      "comment" : "Under Record To in the video settings: the app may use external drives, but none is connected (issue #251).",
+      "comment" : "Under Record To in the video settings, and under Save Photos To: the app may use external drives, but none is connected (issue #251).",
       "extractionState" : "manual"
     },
     "No LUT" : {
@@ -1176,6 +1180,22 @@
       "comment" : "VoiceOver action on the viewfinder: chooses the previous LUT, as a swipe to the right does.",
       "extractionState" : "manual"
     },
+    "Pro Video Storage" : {
+      "comment" : "Row on the Video page in Settings and its Voice Control name: the space iOS keeps free for ProRes videos (issue #22). It is Apple's name for it: use the words of iOS Settings in your language.",
+      "extractionState" : "manual"
+    },
+    "Pro Video Storage: Not Set Up" : {
+      "comment" : "Value of Pro Video Storage on the Video page in Settings: the person hasn't set any space aside in iOS Settings (issue #22).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Set Up"
+          }
+        }
+      }
+    },
     "Quick Start" : {
       "comment" : "Name of the short guide to the camera: its title, the rows in Settings and on Help's home page that open it, and the small card on the camera that offers it. Replaces \"How to Use nope.\" and the card's \"How to use nope.\".",
       "extractionState" : "manual"
@@ -1202,6 +1222,46 @@
     },
     "Record to a Drive…" : {
       "comment" : "Button under Record To in the video settings: iOS then asks whether the app may use external drives (issue #251).",
+      "extractionState" : "manual"
+    },
+    "Save Photos To" : {
+      "comment" : "Settings row, its page's title and its Voice Control name: where photos are saved, the Photos app or an external drive (issue #251).",
+      "extractionState" : "manual"
+    },
+    "Search keywords: Save Photos To" : {
+      "comment" : "Settings search keywords for Save Photos To, separated by commas. Not shown on screen: list the words people in your language would type to save photos to an external drive (issue #251). USB-C is a name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "storage, external drive, SSD, disk, USB-C, location of files"
+          }
+        }
+      }
+    },
+    "Save Photos To: Photos" : {
+      "comment" : "Choice of Save Photos To, and the row's value: photos are saved to the Photos app, the system photo library (issue #251). Use the name iOS gives Photos in the language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos"
+          }
+        }
+      }
+    },
+    "Save to a Drive…" : {
+      "comment" : "Button under Save Photos To in Settings: iOS then asks whether the app may use external drives (issue #251).",
+      "extractionState" : "manual"
+    },
+    "Drive Almost Full" : {
+      "comment" : "Warning chip on the camera: the external drive photos are saved to has room for only a few more (issue #251).",
+      "extractionState" : "manual"
+    },
+    "Writing to the Drive" : {
+      "comment" : "Timing in the photo details: writing the files to the external drive (issue #251).",
       "extractionState" : "manual"
     },
     "Record time-lapse" : {
@@ -1444,6 +1504,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "video, still, snapshot, picture, frame, RAW, HEIF"
+          }
+        }
+      }
+    },
+    "Search keywords: Pro Video Storage" : {
+      "comment" : "Settings search keywords for Pro Video Storage, separated by commas. Not shown on screen (issue #22). ProRes is a name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "video, ProRes, reserved space, free space, dropped frames, record to"
           }
         }
       }
@@ -1802,6 +1874,10 @@
     },
     "Slow Motion Playback" : {
       "comment" : "Row on the Video page in Settings: whether a video of a high frame rate is marked to play in slow motion or at full speed (issue #22). Its choices are At the Rate Recorded and Marked as Slow Motion.",
+      "extractionState" : "manual"
+    },
+    "Space iOS keeps free for ProRes. The app records ProRes videos to it while it has at least 10 GB left. Set its size in iOS Settings." : {
+      "comment" : "Explains Pro Video Storage on the Video page in Settings (issue #22), a row that opens iOS Settings. It applies to videos recorded on the device, not to an external drive. ProRes is a name.",
       "extractionState" : "manual"
     },
     "Stabilization" : {
@@ -5075,6 +5151,18 @@
         }
       }
     },
+    "Search keywords: Copyright Line" : {
+      "comment" : "Settings search keywords for the Copyright Line switch: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "name, author, artist, owner, rights, ©, metadata"
+          }
+        }
+      }
+    },
     "Search keywords: Magnify" : {
       "comment" : "Settings search keywords for the camera's Magnify control, separated by commas. Not shown on screen.",
       "localizations" : {
@@ -6152,7 +6240,7 @@
       "extractionState" : "manual"
     },
     "Held" : {
-      "comment" : "A value the app or the camera keeps: the exposure value on the Light Meter page while Hold keeps it, and the white balance of a ProRes RAW recording, which the camera measured once. Also in the live readout, and spoken by VoiceOver before the value.",
+      "comment" : "A value the app or the camera keeps: the exposure value on the Light Meter page while Hold keeps it, the white balance of a ProRes RAW recording, which the camera measured once, and the aperture while ISO and the shutter are both set. Also in the live readout, and spoken by VoiceOver before the value.",
       "extractionState" : "manual"
     },
     "Hold" : {

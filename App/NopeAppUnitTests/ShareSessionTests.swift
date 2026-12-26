@@ -63,8 +63,12 @@ struct ShareSessionTests {
         }
     }
 
-    @Test func aCopyThatFinishesAfterItsShareEndedNeverReachesTheNextShare() async throws {
-        let copier = GatedCopier()
+    /// A camera that holds one saved JPEG and makes its share copies with a copier.
+    ///
+    /// - Parameters:
+    ///   - copier: Makes the copies.
+    ///   - place: Where the photo was saved.
+    static func camera(copier: GatedCopier, place: PhotoPlace = .photos) -> CameraModel {
         let saver = PhotoSaver(
             developer: copier, signer: nil, reader: EmptyReader(), library: NoLibrary(), appVersion: "1.1.0", softwareName: TestBrand.softwareName,
             shareStaging: NoStaging(), metadataPolicy: NopeConfiguration.app.metadataPolicy, metadataText: NopeConfiguration.app.metadataText, dngPreview: NopeConfiguration.app.dngPreview, viewer: NopeConfiguration.app.viewer)
@@ -72,10 +76,30 @@ struct ShareSessionTests {
         var save = model.saveSettings
         save.whenSharing = .withoutOptionalDetails
         model.saveSettings = save
-        let saved = SavedPhoto(
+        var saved = SavedPhoto(
             formats: [.jpeg], isProcessedFallback: false, signature: .unsigned(.turnedOff), metadata: [.jpeg: MetadataInventory()])
+        saved.place = place
         model.keepInSession((saved, nil), lens: PhotoViewerTests.wide, takenAt: Date(timeIntervalSince1970: 0))
         model.holdSavedFiles([PhotoFile(format: .jpeg, data: Data([1]))])
+        return model
+    }
+
+    /// The share step's note says where the photo is, in Photos or on a drive (issue #251).
+    @Test func aShareKnowsWhereItsPhotoIs() throws {
+        for (place, isOnDrive) in [(PhotoPlace.photos, false), (.drive(PhotoDriveTextTests.drive), true)] {
+            let copier = GatedCopier()
+            let model = Self.camera(copier: copier, place: place)
+            let session = ShareSession(model: model)
+            session.begin(try #require(model.sessionPhotos.photos.last?.id))
+            #expect(session.isOnDrive == isOnDrive)
+            session.end()
+            copier.gates[0].signal()
+        }
+    }
+
+    @Test func aCopyThatFinishesAfterItsShareEndedNeverReachesTheNextShare() async throws {
+        let copier = GatedCopier()
+        let model = Self.camera(copier: copier)
         let id = try #require(model.sessionPhotos.photos.last?.id)
         #expect(model.canShare(id))
 

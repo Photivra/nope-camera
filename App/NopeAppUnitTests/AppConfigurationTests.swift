@@ -391,6 +391,7 @@ struct AppConfigurationTests {
     @Test func everyFileStartsAsItsOwnPhoto() {
         let save = FactorySettingsConfig.values.save
         #expect(save.rawPairing == .separate)
+        #expect(save.photoDriveID == nil, "photos go to Photos until the person chooses a drive")
         #expect(save.rawPairingChoices == [.separate, .heif])
     }
 

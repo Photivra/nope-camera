@@ -127,6 +127,25 @@ struct VideoSettingsRowsTests {
         }
     }
 
+    /// Pro Video Storage is for a device that has it, and not in the Lock Screen camera, which opens no
+    /// Settings.
+    @Test func proVideoStorageNeedsADeviceThatHasIt() {
+        for (choices, hasStorage, isLocked, isShown) in [
+            (Self.choices(), true, false, true), (Self.choices(), false, false, false), (Self.choices(), true, true, false),
+            (nil, true, false, false),
+        ] {
+            let video = SettingsSearch.Availability()
+                .withVideo(choices, canPairAppleWatch: false, hasReservedStorage: hasStorage, runsOverLockScreen: isLocked)
+            #expect(VideoSettingsRows.rows(in: .whereItIsSaved, availability: video).contains(.videoReservedStorage) == isShown)
+            #expect(SettingsSearch.settings(matching: "ProRes", availability: video).contains(.videoReservedStorage) == isShown)
+        }
+        #expect(SettingsID.videoReservedStorage.navigationPath == [.video])
+        #expect(SettingsID.videoReservedStorage.scrollTarget == .videoReservedStorage)
+        let value = { VideoSettingsText.value(of: ReservedVideoStorage(capacityBytes: $0, remainingBytes: $1)) }
+        #expect(value(0, 0) == "Not Set Up")
+        #expect(value(100_000_000_000, 64_000_000_000) == "64 GB of 100 GB left")
+    }
+
     /// Record To and Clip Names are only for a device that can record to a drive (issue #251).
     @Test func whereItIsSavedNeedsADevicesDrives() {
         let video = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true, offersDrives: true)

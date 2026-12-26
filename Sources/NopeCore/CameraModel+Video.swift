@@ -66,6 +66,19 @@ extension CameraModel {
 
     /// The seconds there is room for before a recording starts, or `nil` when unknown.
     private var estimatedRecordingSeconds: Double? {
+        let isSigned = saveSettings.metadata.signsPhotos
+        if case .device = video.place, let plan = video.plan, plan.timeLapse == nil, let reserved = video.reservedStorage,
+            reserved.isUsed(for: plan.format.codec), let rate = plan.estimatedBytesPerSecond
+        {
+            let seconds = { (free: Int64) in
+                RecordingTimeLeft.seconds(freeBytes: free, reservedBytes: 0, recordedBytes: 0, bytesPerSecond: rate, isSigned: false)
+            }
+            // The signed copy is written to the ordinary storage, which must hold it too.
+            guard isSigned, let free = deviceStatus.availableStorageBytes, let copy = seconds(free) else {
+                return seconds(reserved.remainingBytes)
+            }
+            return seconds(reserved.remainingBytes).map { min($0, copy) }
+        }
         let bytes: Int64? =
             switch video.place {
             case .device: deviceStatus.availableStorageBytes
@@ -77,7 +90,28 @@ extension CameraModel {
         let files: Double = videoLook?.keepsUnmodified == true ? 2 : 1
         return RecordingTimeLeft.seconds(
             freeBytes: free, reservedBytes: 0, recordedBytes: 0, bytesPerSecond: rate * files,
-            isSigned: saveSettings.metadata.signsPhotos)
+            isSigned: isSigned)
+    }
+
+    /// Reads the space the device keeps free for ProRes recordings.
+    func readReservedStorage() async {
+        video.reservedStorage = await video.backend?.reservedVideoStorage()
+    }
+
+    /// Asks the system to fill that space up again after a recording used some, unless too little free
+    /// space would be left for photos (``ReservedVideoStorage/canBeFilled(freeBytes:)``). A recording
+    /// that starts meanwhile is written to the ordinary storage.
+    func fillReservedStorage() {
+        reservedStorageFill = Task {
+            await readReservedStorage()
+            guard let reserved = video.reservedStorage else { return }
+            deviceStatus.refresh()
+            guard reserved.canBeFilled(freeBytes: deviceStatus.availableStorageBytes) else { return }
+            video.reservedStorage = ReservedVideoStorage(
+                capacityBytes: reserved.capacityBytes, remainingBytes: reserved.remainingBytes, isBusy: true)
+            await video.backend?.fillReservedVideoStorage()
+            await readReservedStorage()
+        }
     }
 
     /// Whether the camera measured the white balance once and holds it, though the person left it on
@@ -191,6 +225,10 @@ extension CameraModel {
             await takePhotoWhileRecording()
         case .findDrives:
             await findDrives()
+        case .readReservedStorage:
+            await readReservedStorage()
+        case .openReservedStorageSettings:
+            await video.backend?.openReservedVideoStorageSettings()
         case .clearClipping:
             video.sound.clearClipping()
         case .findMicrophones:
@@ -287,6 +325,8 @@ extension CameraModel {
         video.capabilities = await backend.videoCapabilities()
         // Before the first plan, so a remembered drive is there for it.
         await video.readDrives()
+        // Not waited for: neither the camera's start nor a recording depends on it.
+        Task { await readReservedStorage() }
         // The mode was chosen before the camera was read (it is remembered between launches): a
         // device that can't record stays in Photo.
         video.mode = video.isAvailable ? video.offer.mode(for: video.mode) : .photo
@@ -326,6 +366,8 @@ extension CameraModel {
         try await videoBackend.startVideoSession(request)
         runningVideoRequest = request
         video.photoFormat = await videoBackend.videoPhotoFormat()
+        // The person may have changed it in iOS Settings. Not waited for, as above.
+        Task { await readReservedStorage() }
         await applySoundControls()
     }
 

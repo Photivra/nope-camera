@@ -55,6 +55,12 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
 
     let capabilities: DeviceCapabilities
 
+    /// The space kept free for ProRes, which a fill sets back to its size.
+    private var reserved: ReservedVideoStorage?
+    private(set) var reservedFills = 0
+    private(set) var reservedSettingsOpenings = 0
+    private var whileFilling: (@Sendable () async -> Void)?
+
     /// The photo the camera gives beside a recording, unless the request asks for none.
     private let photoFormat: CaptureFormat?
     private let photoError: CaptureError?
@@ -108,6 +114,17 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
         if let recordingError { throw recordingError }
     }
     func stopRecording() async { recordingStops += 1 }
+    func setReserved(_ storage: ReservedVideoStorage?, whileFilling: (@Sendable () async -> Void)? = nil) {
+        reserved = storage
+        self.whileFilling = whileFilling
+    }
+    func reservedVideoStorage() async -> ReservedVideoStorage? { reserved }
+    func fillReservedVideoStorage() async {
+        reservedFills += 1
+        await whileFilling?()
+        reserved = reserved.map { ReservedVideoStorage(capacityBytes: $0.capacityBytes, remainingBytes: $0.capacityBytes) }
+    }
+    func openReservedVideoStorageSettings() async { reservedSettingsOpenings += 1 }
     func videoPhotoFormat() async -> CaptureFormat? { videoStarts.last?.photos == .off ? nil : photoFormat }
     func captureVideoPhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto {
         videoPhotos.append(request)

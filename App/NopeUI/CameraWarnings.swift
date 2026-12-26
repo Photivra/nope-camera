@@ -44,6 +44,7 @@ enum CameraWarnings {
     /// Every warning builder, in display order. Add a cause's builder here.
     static let builders: [@MainActor (CameraControlContext, SignatureStatus?) -> CameraWarning?] = [
         signing,
+        photoDrive,
         storage,
         battery,
         lightUnavailable,

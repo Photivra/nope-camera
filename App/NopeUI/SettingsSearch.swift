@@ -41,6 +41,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case formats = "settings.formats"
     /// Paired with RAW, on the Formats page.
     case pairedWithRAW = "settings.formats.pairedWithRAW"
+    /// The Save Photos To row and page (issue #251): Photos or an external drive.
+    case savePhotosTo = "settings.savePhotosTo"
     /// The HEIF and JPEG Copies row and page.
     case copies = "settings.copies"
     /// The Development section of HEIF and JPEG Copies (issue #353; it replaces Look).
@@ -108,6 +110,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case detailsSystemVersion = "settings.details.systemVersion"
     /// Maker Notes.
     case detailsMakerNotes = "settings.details.makerNotes"
+    /// Copyright Line.
+    case detailsCopyrightLine = "settings.details.copyrightLine"
     /// App Name and Version.
     case detailsAppNameAndVersion = "settings.details.appNameAndVersion"
     /// Standard File Tags.
@@ -163,6 +167,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// Clip Names, on Video, for recordings to a drive.
     case videoClipNames = "settings.video.clipNames"
     /// Finish Saving While Locked, on the Video page.
+    case videoReservedStorage = "settings.video.proVideoStorage"
     case videoFinishSavingWhileLocked = "settings.video.finishSavingWhileLocked"
     /// The Time-lapse row, on Video, and its page.
     case videoTimeLapse = "settings.video.timeLapse"
@@ -302,7 +307,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .exposureSettings: .detailsExposureSettings
         case .systemVersion: .detailsSystemVersion
         case .makerNotes: .detailsMakerNotes
-        case .nameAndCopyright: nil
+        case .nameAndCopyright: .detailsCopyrightLine
         case .appNameAndVersion: .detailsAppNameAndVersion
         }
     }
@@ -310,7 +315,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The page this item is on, or `nil` for the Settings list itself.
     var page: SettingsPage? {
         switch self {
-        case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .copies, .pictureStyles, .photoSize,
+        case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .savePhotosTo, .copies, .pictureStyles, .photoSize,
             .mirrorFrontCamera, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .focusOnFaces, .shootingModes, .video, .pinch, .showNoRAWOnLensButtons, .shutterSound,
             .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro,
             .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity, .lightMeter, .matchYourMeter, .howToUse, .help,
@@ -328,14 +333,15 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .pictureStyles
         case .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime, .detailsTimeZone,
             .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel, .detailsLensCorrections,
-            .detailsNoiseData, .detailsRAWPreview, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes, .detailsAppNameAndVersion,
+            .detailsNoiseData, .detailsRAWPreview, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes,
+            .detailsCopyrightLine, .detailsAppNameAndVersion,
             .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved, .detailsPictureStyleName:
             .details
         case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysHistogram,
             .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
         case .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode,
-            .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoFinishSavingWhileLocked, .videoTimeLapse,
+            .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse,
             .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor,
             .videoWatchHaptics:
             .video
@@ -351,7 +357,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The group this item belongs to, or `nil` for Presets, which has none.
     var group: SettingsID? {
         switch self {
-        case .photos, .formats, .pairedWithRAW, .copies, .copiesDevelopment, .colorSpace, .copySize,
+        case .photos, .formats, .pairedWithRAW, .savePhotosTo, .copies, .copiesDevelopment, .colorSpace, .copySize,
             .copiesRestoreDefaults, .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles,
             .toneCurveWithStyles, .alsoSaveUnmodified, .pictureStyleInRAW, .showStyleName, .showSwipeHint, .photoSize,
             .mirrorFrontCamera, .distortionCorrection:
@@ -359,12 +365,12 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .privacy, .details, .detailsRemoveAll, .detailsLocation, .detailsDateAndTime, .detailsSubSecondTime,
             .detailsTimeZone, .detailsCameraMakeAndModel, .detailsLensMakeAndModel, .detailsExactCameraModel,
             .detailsLensCorrections, .detailsNoiseData, .detailsRAWPreview, .detailsExposureSettings, .detailsSystemVersion, .detailsMakerNotes,
-            .detailsAppNameAndVersion, .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved,
+            .detailsCopyrightLine, .detailsAppNameAndVersion, .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved,
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
         case .camera, .fastShutter, .focusOnFaces, .shootingModes, .video, .videoFormat, .videoResolution, .videoFrameRate,
             .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo,
-            .videoClipNames, .videoFinishSavingWhileLocked, .videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoViewfinderLook, .videoFrameGuides,
+            .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoViewfinderLook, .videoFrameGuides,
             .videoFalseColor, .videoShowTimecode,
             .videoRedFrame, .videoThemeColor, .videoWatchHaptics, .pinch, .showNoRAWOnLensButtons, .shutterSound:
             .camera
@@ -410,6 +416,8 @@ enum SettingsPage: String, Hashable, CaseIterable {
     case presets = "settings.presets"
     /// Formats.
     case formats = "settings.formats"
+    /// Save Photos To (issue #251).
+    case savePhotosTo = "settings.savePhotosTo"
     /// HEIF and JPEG Copies.
     case copies = "settings.copies"
     /// LUTs (issue #362).
@@ -743,6 +751,8 @@ enum SettingsText {
     static let formats = LocalizedStringResource("Formats", bundle: bundle, comment: "Settings row and screen title: the file formats each photo is saved in.")
     /// "Paired with RAW".
     static let pairedWithRAW = LocalizedStringResource("Paired with RAW", bundle: bundle, comment: "Picker: which processed copy (HEIF or JPEG), if any, is saved together with the RAW as one photo. RAW is a file format name.")
+    /// "Save Photos To".
+    static let savePhotosTo = LocalizedStringResource("Save Photos To", bundle: bundle, comment: "Settings row, its page's title and its Voice Control name: where photos are saved, the Photos app or an external drive (issue #251).")
     /// "HEIF and JPEG Copies".
     static let copies = LocalizedStringResource("HEIF and JPEG Copies", bundle: bundle, comment: "Settings row and screen title: how the HEIF and JPEG copies are developed from the RAW, and their file options. HEIF, JPEG and RAW are file format names.")
     /// "Development".
@@ -832,6 +842,8 @@ enum SettingsText {
     static let videoMonitoring = LocalizedStringResource("Headphone Monitoring", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, and the switch there: hear the sound being recorded in headphones (issue #22, string VT52).")
     /// "Record To".
     static let videoRecordTo = LocalizedStringResource("Record To", bundle: bundle, comment: "Row on the Video page in Settings, its page's title and its Voice Control name: where videos are recorded to, this iPhone or an external drive (issue #251).")
+    /// "Pro Video Storage".
+    static let videoReservedStorage = LocalizedStringResource("Pro Video Storage", bundle: bundle, comment: "Row on the Video page in Settings and its Voice Control name: the space iOS keeps free for ProRes videos (issue #22). It is Apple's name for it: use the words of iOS Settings in your language.")
     /// "Finish Saving While Locked".
     static let videoFinishSavingWhileLocked = LocalizedStringResource("Finish Saving While Locked", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: when the device locks, a video that is still being saved can finish (issue #22).")
     /// "Time-lapse".
@@ -940,6 +952,7 @@ enum SettingsText {
         case .saveCurrentSettings: saveCurrentSettings
         case .formats: formats
         case .pairedWithRAW: pairedWithRAW
+        case .savePhotosTo: savePhotosTo
         case .copies: copies
         case .copiesDevelopment: development
         case .colorSpace: colorSpace
@@ -972,6 +985,7 @@ enum SettingsText {
         case .detailsExposureSettings: PrivacySettingsView.title(of: .exposureSettings)
         case .detailsSystemVersion: PrivacySettingsView.title(of: .systemVersion)
         case .detailsMakerNotes: PrivacySettingsView.title(of: .makerNotes)
+        case .detailsCopyrightLine: PrivacySettingsView.title(of: .nameAndCopyright)
         case .detailsAppNameAndVersion: PrivacySettingsView.title(of: .appNameAndVersion)
         case .detailsStandardFileTags: standardFileTags
         case .detailsNeutralFileNames: neutralFileNames
@@ -995,6 +1009,7 @@ enum SettingsText {
         case .videoMonitoring: videoMonitoring
         case .videoRecordTo: videoRecordTo
         case .videoClipNames: VideoTimecodeText.clipNames
+        case .videoReservedStorage: videoReservedStorage
         case .videoFinishSavingWhileLocked: videoFinishSavingWhileLocked
         case .videoTimeLapse: videoTimeLapse
         case .videoPhotoWhileRecording: videoPhotoWhileRecording
@@ -1057,6 +1072,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Restore Defaults", defaultValue: "reset, restore, defaults", bundle: bundle, comment: "Settings search keywords for Restore Defaults on HEIF and JPEG Copies: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .formats:
             LocalizedStringResource("Search keywords: Formats", defaultValue: "RAW, DNG, HEIF, HEIC, JPEG, file type", bundle: bundle, comment: "Settings search keywords for Formats: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. RAW, DNG, HEIF, HEIC and JPEG are file format names.")
+        case .savePhotosTo:
+            LocalizedStringResource("Search keywords: Save Photos To", defaultValue: "storage, external drive, SSD, disk, USB-C, location of files", bundle: bundle, comment: "Settings search keywords for Save Photos To, separated by commas. Not shown on screen: list the words people in your language would type to save photos to an external drive (issue #251). USB-C is a name.")
         case .copies:
             LocalizedStringResource("Search keywords: HEIF and JPEG Copies", defaultValue: "resize, look, JPG", bundle: bundle, comment: "Settings search keywords for HEIF and JPEG Copies: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .copiesDevelopment:
@@ -1077,6 +1094,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Location", defaultValue: "GPS, place, geotag, metadata", bundle: bundle, comment: "Settings search keywords for the Location switch: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. GPS is a standard name.")
         case .detailsRemoveAll:
             LocalizedStringResource("Search keywords: Remove All Optional Details", defaultValue: "metadata, EXIF, strip", bundle: bundle, comment: "Settings search keywords for Remove All Optional Details, separated by commas. Not shown on screen.")
+        case .detailsCopyrightLine:
+            LocalizedStringResource("Search keywords: Copyright Line", defaultValue: "name, author, artist, owner, rights, ©, metadata", bundle: bundle, comment: "Settings search keywords for the Copyright Line switch: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .signEachPhoto:
             LocalizedStringResource("Search keywords: Sign Each File", defaultValue: "Content Credentials, C2PA, signature", bundle: bundle, comment: "Settings search keywords for Sign Each File: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. Content Credentials and C2PA are names; keep them unchanged.")
         case .whenSharing:
@@ -1123,6 +1142,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Record To", defaultValue: "video, save, storage, external drive, SSD, disk, USB-C", bundle: bundle, comment: "Settings search keywords for Record To, separated by commas. Not shown on screen: list the words people in your language would type to record videos to an external drive (issue #251). USB-C is a name.")
         case .videoClipNames:
             LocalizedStringResource("Search keywords: Clip Names", defaultValue: "video, file name, scene, take, external drive", bundle: bundle, comment: "Settings search keywords for Clip Names, separated by commas. Not shown on screen: list the words people in your language would type to name video files (issue #22).")
+        case .videoReservedStorage:
+            LocalizedStringResource("Search keywords: Pro Video Storage", defaultValue: "video, ProRes, reserved space, free space, dropped frames, record to", bundle: bundle, comment: "Settings search keywords for Pro Video Storage, separated by commas. Not shown on screen (issue #22). ProRes is a name.")
         case .videoFinishSavingWhileLocked:
             LocalizedStringResource("Search keywords: Finish Saving While Locked", defaultValue: "video, lock, screen, protection, privacy, background, save", bundle: bundle, comment: "Settings search keywords for Finish Saving While Locked, separated by commas. Not shown on screen (issue #22).")
         case .videoTimeLapse:
@@ -1438,6 +1459,11 @@ enum SettingsSearch {
         var offersViewfinderLook = false
         /// Whether this device can record to an external drive (issue #251).
         var offersDrives = false
+        /// Whether photos can be saved to an external drive (issue #251): on the same devices, also
+        /// before the camera says what it records.
+        var offersPhotoDrives = false
+        /// Whether this device has Pro Video Storage, the space iOS keeps free for ProRes videos.
+        var offersReservedStorage = false
         /// Whether Finish Saving While Locked changes anything: not in the Lock Screen camera, which
         /// can always finish.
         var offersFinishSaving = false
@@ -1476,6 +1502,8 @@ enum SettingsSearch {
         ///   - offersVideoPictureStyles: Whether the video format in use takes a LUT.
         ///   - offersViewfinderLook: Whether the camera records Log video.
         ///   - offersDrives: Whether this device can record to an external drive.
+        ///   - offersPhotoDrives: Whether photos can be saved to an external drive.
+        ///   - offersReservedStorage: Whether this device has Pro Video Storage.
         ///   - offersFinishSaving: Whether Finish Saving While Locked changes anything.
         ///   - offersWatchHaptics: Whether the camera records video and an Apple Watch can follow it.
         init(
@@ -1491,6 +1519,8 @@ enum SettingsSearch {
             offersVideoPictureStyles: Bool = false,
             offersViewfinderLook: Bool = false,
             offersDrives: Bool = false,
+            offersPhotoDrives: Bool = false,
+            offersReservedStorage: Bool = false,
             offersFinishSaving: Bool = false,
             offersWatchHaptics: Bool = false
         ) {
@@ -1519,6 +1549,8 @@ enum SettingsSearch {
             self.offersVideoPictureStyles = offersVideoPictureStyles
             self.offersViewfinderLook = offersViewfinderLook
             self.offersDrives = offersDrives
+            self.offersPhotoDrives = offersPhotoDrives
+            self.offersReservedStorage = offersReservedStorage
             self.offersFinishSaving = offersFinishSaving
             self.offersWatchHaptics = offersWatchHaptics
         }
@@ -1543,6 +1575,7 @@ enum SettingsSearch {
             switch id {
             case .presets, .factoryDefaults, .saveCurrentSettings: hasPresets
             case .photoSize: offersPhotoSize
+            case .savePhotosTo: offersPhotoDrives
             case .mirrorFrontCamera: hasFrontCamera
             case .detailsLocation: offersLocation
             case .showProcessedMarker, .showNoRAWOnLensButtons: offersProcessedMarker
@@ -1566,6 +1599,7 @@ enum SettingsSearch {
             case .videoAlsoSaveUnmodified: offersPictureStyles && offersVideoPictureStyles
             case .videoRecordTo, .videoClipNames: offersDrives
             case .videoViewfinderLook: offersViewfinderLook
+            case .videoReservedStorage: offersReservedStorage
             case .videoFinishSavingWhileLocked: offersFinishSaving
             case .videoWatchHaptics: offersWatchHaptics
             case .pictureStyleInUse: offersPictureStyles && hasPictureStyles

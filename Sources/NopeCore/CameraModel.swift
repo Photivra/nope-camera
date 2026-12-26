@@ -141,6 +141,7 @@ public final class CameraModel {
     public var saveSettings = SaveSettings() {
         didSet {
             resolvePictureStyle()
+            if saveSettings.photoDriveID != oldValue.photoDriveID { lastPhotoDriveProblem = nil }
             // ProRes RAW keeps the lens's correction data only while its detail is on.
             let item = MetadataItem.lensCorrections
             if video.isOn, saveSettings.metadata.isOn(item) != oldValue.metadata.isOn(item) {
@@ -148,6 +149,9 @@ public final class CameraModel {
             }
         }
     }
+
+    /// Why the last photo meant for a drive went to Photos, or `nil`: ``photoDriveProblem``.
+    var lastPhotoDriveProblem: PhotoDriveProblem?
 
     /// The person's picture styles (plan group PS). The interface sets it from its
     /// ``PictureStyles`` whenever the library changes; the chosen style's table then reaches the
@@ -201,6 +205,9 @@ public final class CameraModel {
 
     /// What the camera was last started with in Video, or `nil` in Photo or when it didn't start.
     @ObservationIgnored var runningVideoRequest: VideoRequest?
+
+    /// The refill of ``VideoModel/reservedStorage`` after the last recording, or `nil` before one.
+    @ObservationIgnored var reservedStorageFill: Task<Void, Never>?
 
     /// The wait that applies video changes once the camera is free, or `nil`.
     @ObservationIgnored var videoChangeWait: Task<Void, Never>?
@@ -531,7 +538,9 @@ public final class CameraModel {
         video = VideoModel(backend: backend as? any VideoCaptureBackend)
         comparison = ComparisonModel(backend: backend as? any ComparisonCaptureBackend)
         sessionPhotos = SessionPhotos(saver: saver)
+        deviceStatus.photoDrive = { [weak self] in self?.photoDrive }
         video.didSave = { [weak self] recording in self?.keepInSession(recording) }
+        video.saveDidEnd = { [weak self] in self?.fillReservedStorage() }
     }
 
     /// The handle the app turns into the live viewfinder, or `nil` when there is no video.
@@ -1430,6 +1439,7 @@ public final class CameraModel {
         _ result: (saved: SavedPhoto, preview: PhotoPreview?), lens: Lens, takenAt: Date, previewWasSkipped: Bool = false
     ) {
         lastPressPhotos.append(result.saved)
+        notePlace(of: result.saved)
         activityCount += 1
         sessionPhotos.add(
             result.saved, lens: lens, takenAt: takenAt, preview: isInForeground ? result.preview : nil,

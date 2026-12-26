@@ -371,6 +371,16 @@ public final class ManualControlsModel {
         return used.exposureMode
     }
 
+    /// Whether the camera holds the aperture where it was, though the person left it on automatic: ISO
+    /// and the shutter are both set, on a lens that can change its aperture
+    /// (``DeviceControls/Parameter/current``). With either back on Auto, the camera sets it again.
+    public var holdsAutomaticAperture: Bool {
+        guard let lens, capabilities.supportsAperturePriority, lens.aperture?.isVariable == true,
+            case .custom(_, _, .current, _) = DeviceControls(settings: settings, lens: lens).exposure
+        else { return false }
+        return true
+    }
+
     /// Whether AE-L can be turned on: the lens supports it and ISO, shutter and aperture are Auto.
     public var canLockExposure: Bool {
         capabilities.supportsExposureLock && settings.iso == nil && settings.shutter == nil && settings.aperture == nil
