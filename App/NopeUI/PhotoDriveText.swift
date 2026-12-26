@@ -8,7 +8,7 @@ enum PhotoDriveText {
 
     /// "Saving to Photos", the chip while photos meant for a drive go to Photos.
     static var savingToPhotosTitle: String {
-        String(localized: "Saving to Photos", table: "Honesty", bundle: .module, comment: "Warning chip on the camera: the person chose an external drive for photos, but the drive can't take them, so they are saved to the Photos app instead (issue #251). Photos is the system photo library app. A sentence says why. Draft wording for the Honesty review.")
+        String(localized: "Saving to Photos", table: "Honesty", bundle: .module, comment: "Warning chip on the camera: the person chose an external drive for photos, but the drive can't take them, so they are saved to the Photos app instead (issue #251). Photos is the system photo library app. A sentence says why. Approved by the maintainer, 2026-12-26.")
     }
 
     /// Why photos meant for a drive are in Photos.
@@ -18,13 +18,13 @@ enum PhotoDriveText {
     static func sentence(for problem: PhotoDriveProblem) -> String {
         switch problem {
         case .notConnected:
-            String(localized: "The drive chosen for photos isn't connected. Until it is, photos are saved to Photos.", table: "Honesty", bundle: .module, comment: "Under \"Saving to Photos\" on the camera, and under the chosen drive in Save Photos To: the external drive isn't connected (issue #251). Photos, at the end, is the system photo library app. Draft wording for the Honesty review.")
+            String(localized: "The drive chosen for photos isn't connected. Until it is, photos are saved to Photos.", table: "Honesty", bundle: .module, comment: "Under \"Saving to Photos\" on the camera, and under the chosen drive in Save Photos To: the external drive isn't connected (issue #251). Photos, at the end, is the system photo library app. Approved by the maintainer, 2026-12-26.")
         case .accessDenied:
-            String(localized: "Photivra Nope Camera isn't allowed to use drives, so photos are saved to Photos. You can change that under Save Photos To in Settings.", table: "Honesty", bundle: .module, comment: "Under \"Saving to Photos\" on the camera: the person chose an external drive, but the app has no access to drives (issue #251). Keep \"Photivra Nope Camera\" unchanged. Photos is the system photo library app; Save Photos To is the name of a page in the app's own Settings. Draft wording for the Honesty review.")
+            String(localized: "Photivra Nope Camera isn't allowed to use drives, so photos are saved to Photos. You can change that under Save Photos To in Settings.", table: "Honesty", bundle: .module, comment: "Under \"Saving to Photos\" on the camera: the person chose an external drive, but the app has no access to drives (issue #251). Keep \"Photivra Nope Camera\" unchanged. Photos is the system photo library app; Save Photos To is the name of a page in the app's own Settings. Approved by the maintainer, 2026-12-26.")
         case .full:
-            String(localized: "The last photo didn't fit on the drive. It is in Photos.", table: "Honesty", bundle: .module, comment: "Under \"Saving to Photos\" on the camera: the external drive had no room for the photo, so it was saved to the Photos app (issue #251). Draft wording for the Honesty review.")
+            String(localized: "The last photo didn't fit on the drive. It is in Photos.", table: "Honesty", bundle: .module, comment: "Under \"Saving to Photos\" on the camera: the external drive had no room for the photo, so it was saved to the Photos app (issue #251). Approved by the maintainer, 2026-12-26.")
         case .failed:
-            String(localized: "The last photo couldn't be saved to the drive. It is in Photos.", table: "Honesty", bundle: .module, comment: "Under \"Saving to Photos\" on the camera: writing to the external drive failed, so the photo was saved to the Photos app (issue #251). Draft wording for the Honesty review.")
+            String(localized: "The last photo couldn't be saved to the drive. It is in Photos.", table: "Honesty", bundle: .module, comment: "Under \"Saving to Photos\" on the camera: writing to the external drive failed, so the photo was saved to the Photos app (issue #251). Approved by the maintainer, 2026-12-26.")
         }
     }
 
@@ -40,9 +40,9 @@ enum PhotoDriveText {
     static func almostFull(_ warning: StorageWarning) -> String {
         switch warning {
         case .low(let photosThatFit):
-            String(localized: "Photos that still fit on the drive: about \(photosThatFit). One that doesn't fit is saved to Photos.", table: "Honesty", bundle: .module, comment: "Explanation of the Drive Almost Full warning on the camera (issue #251). The number is an estimate of how many more photos, with the chosen formats, fit on the external drive. Photos, at the end, is the system photo library app. Draft wording for the Honesty review.")
+            String(localized: "Photos that still fit on the drive: about \(photosThatFit). One that doesn't fit is saved to Photos.", table: "Honesty", bundle: .module, comment: "Explanation of the Drive Almost Full warning on the camera (issue #251). The number is an estimate of how many more photos, with the chosen formats, fit on the external drive. Photos, at the end, is the system photo library app. Approved by the maintainer, 2026-12-26.")
         case .full:
-            String(localized: "The next photo may not fit on the drive. One that doesn't fit is saved to Photos.", table: "Honesty", bundle: .module, comment: "Explanation of the Drive Almost Full warning on the camera when the estimate leaves no room for another photo on the external drive (issue #251). Photos, at the end, is the system photo library app. Draft wording for the Honesty review.")
+            String(localized: "The next photo may not fit on the drive. One that doesn't fit is saved to Photos.", table: "Honesty", bundle: .module, comment: "Explanation of the Drive Almost Full warning on the camera when the estimate leaves no room for another photo on the external drive (issue #251). Photos, at the end, is the system photo library app. Approved by the maintainer, 2026-12-26.")
         }
     }
 
@@ -50,18 +50,18 @@ enum PhotoDriveText {
 
     /// Under "On T7 Shield", for a photo the app holds no preview of.
     static var noPreview: String {
-        String(localized: "There is no preview of this photo here. To see it in full, open it from the drive.", table: "Honesty", bundle: .module, comment: "In the Last Photo viewer, on the page of a photo that was saved to an external drive and whose preview the app doesn't hold (issue #251). The drive's name is above it. Draft wording for the Honesty review.")
+        String(localized: "There is no preview of this photo here. To see it in full, open it from the drive.", table: "Honesty", bundle: .module, comment: "In the Last Photo viewer, on the page of a photo that was saved to an external drive and whose preview the app doesn't hold (issue #251). The drive's name is above it. Approved by the maintainer, 2026-12-26.")
     }
 
     /// Why Share… is unavailable for a photo on a drive: `ShareText.unavailableSentence` sends the
     /// person to Photos, where it isn't.
     static var shareUnavailable: String {
-        String(localized: "Photivra Nope Camera no longer holds this photo's file. Share it from the drive; When Sharing does not apply there.", table: "Honesty", bundle: .module, comment: "Note line on a photo in the Last Photo viewer while Share… is dimmed, and Share…'s VoiceOver hint, when the photo was saved to an external drive (issue #251). When Sharing is the setting's name. Keep \"Photivra Nope Camera\" unchanged. Draft wording for the Honesty review.")
+        String(localized: "Photivra Nope Camera no longer holds this photo's file. Share it from the drive; When Sharing does not apply there.", table: "Honesty", bundle: .module, comment: "Note line on a photo in the Last Photo viewer while Share… is dimmed, and Share…'s VoiceOver hint, when the photo was saved to an external drive (issue #251). When Sharing is the setting's name. Keep \"Photivra Nope Camera\" unchanged. Approved by the maintainer, 2026-12-26.")
     }
 
     /// The note in the share step and the summary, for a photo on a drive.
     static var shareNote: Text {
-        Text("The app or place you send it to keeps its own copy. The photo on the drive is not changed.", tableName: "Honesty", bundle: .module, comment: "Note in the share step and the summary, when the photo was saved to an external drive (issue #251). Draft wording for the Honesty review.")
+        Text("The app or place you send it to keeps its own copy. The photo on the drive is not changed.", tableName: "Honesty", bundle: .module, comment: "Note in the share step and the summary, when the photo was saved to an external drive (issue #251). Approved by the maintainer, 2026-12-26.")
     }
 
     /// What Clear does when a photo or video of Last Photo is on a drive, its VoiceOver hint.
@@ -70,7 +70,7 @@ enum PhotoDriveText {
             verbatim: String(
                 localized: "Removes the photos Photivra Nope Camera no longer holds from Last Photo. They stay in Photos and on the drive.",
                 table: "Honesty", bundle: .module,
-                comment: "VoiceOver hint of Clear in the Last Photo viewer when some of the photos or videos were saved to an external drive (issue #251). Keep \"Photivra Nope Camera\" unchanged. \"Photos\" is the system photo library app. Must not claim more than the English. Draft wording for the Honesty review."))
+                comment: "VoiceOver hint of Clear in the Last Photo viewer when some of the photos or videos were saved to an external drive (issue #251). Keep \"Photivra Nope Camera\" unchanged. \"Photos\" is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-26."))
     }
 
     /// "Writing to the Drive", a timing in What's in This Photo.
@@ -100,7 +100,7 @@ enum PhotoDriveText {
 
     /// Where photos for a drive are kept, and when they go to Photos after all.
     static var explanation: Text {
-        Text("Photos saved to a drive are only there, not in Photos. When the drive isn't connected or a photo doesn't fit, the photo is saved to Photos and the camera says so. Photos taken from the Lock Screen are always saved to Photos.", tableName: "Honesty", bundle: .module, comment: "Explains Save Photos To in Settings (issue #251; the maintainer's decisions of 2026-12-26). \"Photos\" in \"not in Photos\" and \"saved to Photos\" is the system photo library app. Must not claim more than the English. Draft wording for the Honesty review.")
+        Text("Photos saved to a drive are only there, not in Photos. When the drive isn't connected or a photo doesn't fit, the photo is saved to Photos and the camera says so. Photos taken from the Lock Screen are always saved to Photos.", tableName: "Honesty", bundle: .module, comment: "Explains Save Photos To in Settings (issue #251; the maintainer's decisions of 2026-12-26). \"Photos\" in \"not in Photos\" and \"saved to Photos\" is the system photo library app. Must not claim more than the English. Approved by the maintainer, 2026-12-26.")
     }
 }
 
