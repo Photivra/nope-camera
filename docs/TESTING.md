@@ -653,6 +653,10 @@ and the last after 39.6 s and 39.7 s. All 3,416 tests of the package passed with
 were of different commits, so the times show the order of the tests, not a change in speed. On that
 Mac no test had come near its time limit before. A run on GitHub's slower Macs is still to be seen.
 
+In 1.2.0, all 2,878 package tests passed with the setting on a Mac with `xcodebuild` (2026-12-26). 80
+temporary test cases that counted themselves showed that it reaches the tests: at most 6 ran at once
+with it, all 80 without it.
+
 ### Settings in the unit tests
 
 Unit tests keep settings in memory, never in a real `UserDefaults` store: `ScratchDefaults` gives
@@ -1041,6 +1045,23 @@ The failures, by cause. Each passes on iOS 27.2.
   rounds of one run, and nothing in three others. The sheet's lower edge cuts the footer under Return
   Focus When Done. On iPhone that finding is set aside while the footer is cut; the test then scrolls
   the footer wholly into the window and runs the same check with nothing set aside. Test only.
+- **Unplaced text on a sheet** (`isTextFindingWithoutAnElement`): on the iOS 27.2 iPhone 18 Pro, on
+  GitHub and on a Mac, the audit reported "Potentially inaccessible text" with no element on the
+  Interval Shooting sheet. Measured on the Mac's Simulator on 2026-12-26, in runs where the audit's
+  picture checks worked: in 38 of 97 audits that also ran a check that changes the text size
+  (Dynamic Type or "Text clipped"), and in none of 132 without those two, on a sheet nobody touched,
+  with Astro on and off, and in 1.2.0's build 14 too. The audit doesn't say which text it means.
+  By the maintainer's decision of 2026-12-26 the finding is set aside on two sheets:
+  - The Interval Shooting sheet while Astro is on (`auditAstroSheet`): the finding is set aside and
+    logged. The same finding on an element still fails.
+  - Bracket Settings on iPhone (`auditBracketSettings`): the same rule. There the finding came in
+    rounds 1 and 2 and was gone in round 3, on GitHub and in the Mac's five rounds.
+  - What this loses: a text with no element on these sheets doesn't fail their tests. The audit didn't
+    show that it catches one: words drawn on Interval Shooting with no element were missed by the
+    check alone in 12 of 12 audits, and the full audit reported about as often without them. The
+    tests check the sheets' texts by name instead (`assertTextsAreElements`). That shows each is an
+    element, not that VoiceOver reads it: a text hidden from VoiceOver was still found by name on the
+    Simulator. Test only.
 - **Interval Shooting left open, one test** (`testTheAstroSwitchIsDisabledWhileTheFramesRun`,
   iPhone): in build run 51694004806 the swipe meant to close the sheet scrolled its list instead, so
   Stop was tapped behind the sheet and the frames went on. The test now closes the sheet with Done
@@ -1319,6 +1340,13 @@ device where it had failed. The fixes for the settings file and for "Meter" and 
 such finding in those runs. The maintainer approved the merge on 2026-12-26. The full UI suite runs
 again on `main` and must pass before the App Store submission. No `ui-tests (owner Mac)` proof
 was made. The release steps in `docs/RELEASING.md` are unchanged.
+
+After the iPhone Duo fixes the UI tests ran on `934302f7` (build run 51967427486). Three failed on
+iPhone, none because of the app: small meter text in `testControlsOverWhiteAndYellowFrames`, "Unplaced
+text on a sheet" in `testAstroHelperIsRedOnBlackAndSetsUpTheFrames` (both described in this file), and
+`testComparisonShotShowsBothPicturesAndTheirDetails`, where the test's drag took the divider to the
+slider's end. The fixes change shared test helpers, so every UI test runs again on the pull request
+before the merge.
 
 #### The accessibility release pass of 1.2.0 (the maintainer's decision, 2026-12-23)
 
@@ -5585,9 +5613,8 @@ it is `testOverlaysAreSolidInNightMode` on iPhone: the audit reported "-1" and "
 scale in three rounds, and both measured 5.25:1. A darker red still fails: the secondary gray under
 the night red is 2.85:1.
 
-1.2.0 also sets aside, in `testOverlaysOverAWhiteScene` and `testOverlaysInThemesOverTheirWorstScenes`,
-a finding on the small meter text at 4.5:1 or more. 1.3.0 doesn't: that text is in the text color, at
-7:1 or more ("Backgrounds over the live picture"; the maintainer's decision of 2026-12-26).
+1.2.0 also sets aside, in every audit of the camera, a finding on the small meter text at
+4.5:1 or more. 1.3.0 doesn't: that text is in the text color, at 7:1 or more ("Backgrounds over the live picture"; the maintainer's decision of 2026-12-26).
 
 The element's part is cut from the screen's screenshot, turned to the device's upright pixels
 when the device is on its side. The app's own screenshot is cut off there: until 2026-12-26 the
