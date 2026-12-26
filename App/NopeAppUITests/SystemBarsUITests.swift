@@ -262,6 +262,34 @@ extension NopeAppUITests {
         try audit(app)
     }
 
+    /// No status bar shows beside or above Settings in Night Mode. On the closed iPhone Duo the
+    /// system asks the sheet about the bar, and drew its white time beside the red page; other
+    /// iPhones keep the camera's choice, so there this passes without the sheet's own.
+    @MainActor
+    func testSettingsInNightModeShowsNoStatusBar() throws {
+        let app = launch("manual", extraArguments: Self.nightModeOn + Self.simulatedClock)
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
+        openSettings(app)
+        settle()
+        // Pixels, not `statusBar(isShown:)`: closed, that finds the bar of the display that is off.
+        let light = lightPixelsInTheTopBandNow(height: 200)
+        XCTAssertEqual(light, 0, "\(light) light pixels in the top 200 points with Settings in Night Mode")
+    }
+
+    /// A Settings page opened directly, as Assistant Access is from Shortcuts, has the small title
+    /// in Night Mode, and its bar ends above the first section. On the iPhone Duo's inner display
+    /// the large title was drawn over that section as well: the bar was 110 points high, not 58.
+    /// Other iPhones didn't show the fault, so there this passes without the fix too.
+    @MainActor
+    func testSettingsPageOpenedDirectlyKeepsItsTitleOffTheRows() throws {
+        let app = launch("aids", extraArguments: Self.nightModeOn + ["-NopeSimulatedSettingsPage", "settings.overlays"])
+        let bar = app.navigationBars["Viewfinder Overlays"], section = app.staticTexts["Guides"].firstMatch
+        XCTAssertTrue(bar.appears(timeout: 20))
+        XCTAssertTrue(section.appears(timeout: 5))
+        settle()
+        XCTAssertLessThanOrEqual(bar.frame.maxY, section.frame.minY + 1, "the bar \(bar.frame) is over \(section.frame)")
+    }
+
     /// The indicator stays in clean view, and with Settings open as a sheet over the camera.
     @MainActor
     func testNightStatusStaysInCleanViewAndUnderSettings() throws {

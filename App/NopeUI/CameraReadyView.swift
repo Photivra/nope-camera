@@ -435,7 +435,7 @@ struct CameraReadyView: View {
                     // The note is about the copies, so not with the RAW alone.
                     appliesPictureStyle: settings.savesDevelopedFormat && model.saveSettings.pictureStyle != nil,
                     savesStyleInRAW: model.savesStyleInRAW)
-                    .nightModeStyle(isNightMode)
+                    .nightSheetStyle(isNightMode)
                     .frame(idealWidth: 420, idealHeight: 560)
                     // Opaque: a translucent sheet or popover lets the live picture through and
                     // fails the contrast audit.
@@ -452,7 +452,7 @@ struct CameraReadyView: View {
                 photos: sessionPhotos ?? [], openPhoto: openPhotosApp.map { open in { open() } },
                 lenses: model.capabilities?.lenses ?? [], session: model.sessionPhotos.photos)
                 // Red on black in night mode, as every other sheet of the camera.
-                .nightModeStyle(isNightMode)
+                .nightSheetStyle(isNightMode)
                 .presentationBackground(NopeColor.pageStyle)
                 // Page sized on iPad: in the shorter form sheet the list's last rows sat at the
                 // sheet's lower edge, where the audit measured them against the dimmed camera.
@@ -470,7 +470,7 @@ struct CameraReadyView: View {
         // dimmed camera; it also holds Astro's settings and estimates (issue #214).
         .sheet(isPresented: $showsIntervalSettings) {
             IntervalSheet(model: model, settings: settings)
-                .nightModeStyle(isNightMode)
+                .nightSheetStyle(isNightMode)
                 .presentationBackground(NopeColor.pageStyle)
                 .presentationDetents([.large])
                 .presentationSizing(.page)
@@ -479,7 +479,7 @@ struct CameraReadyView: View {
         // measures every row against the sheet (docs/design/BRACKETING.md, section 7).
         .sheet(isPresented: $showsBracketSettings) {
             BracketSheet(model: model)
-                .nightModeStyle(isNightMode)
+                .nightSheetStyle(isNightMode)
                 .presentationBackground(NopeColor.pageStyle)
                 .presentationDetents([.large])
                 .presentationSizing(.page)
@@ -510,7 +510,7 @@ struct CameraReadyView: View {
         .sheet(isPresented: $showsPresets) {
             if let presets {
                 PresetsSheet(presets: presets, settings: settings, camera: model)
-                    .nightModeStyle(isNightMode)
+                    .nightSheetStyle(isNightMode)
                     // Presets follows the system's light or dark setting, as in Settings.
                     .screenAppearance(.system, isNightMode: isNightMode)
                     .presentationBackground(NopeColor.pageStyle)
@@ -521,7 +521,7 @@ struct CameraReadyView: View {
         // Appearance (issue #138), as the Presets sheet: a choice redraws the camera behind it.
         .sheet(isPresented: $showsAppearance) {
             AppearanceSheet(settings: settings)
-                .nightModeStyle(isNightMode)
+                .nightSheetStyle(isNightMode)
                 .screenAppearance(.system, isNightMode: isNightMode)
                 .presentationBackground(NopeColor.pageStyle)
                 .presentationDetents([.large])
@@ -531,7 +531,7 @@ struct CameraReadyView: View {
         // Appearance sheet: full height and page sized, opaque, red in night mode.
         .sheet(isPresented: $showsLightMeter) {
             LightMeterTileSheet(model: model)
-                .nightModeStyle(isNightMode)
+                .nightSheetStyle(isNightMode)
                 .presentationBackground(NopeColor.pageStyle)
                 .presentationDetents([.large])
                 .presentationSizing(.page)
@@ -788,8 +788,11 @@ struct CameraReadyView: View {
     /// nothing scrolls under it, even in a short window such as the unfolded inner display of an
     /// iPhone Duo held like a book.
     ///
-    /// Q and Last Photo are 16 points from the shutter in a column at least 600 points tall, 8 in
-    /// a shorter one (``CameraLayout/columnShutterGap(columnHeight:)``, issue #116).
+    /// Q and Last Photo are 16 points from the shutter in a column at least 644 points tall, 8 in
+    /// a shorter one (``CameraLayout/columnShutterGap(columnHeight:)``, issue #116). On the iPhone
+    /// Duo's inner display held like a book (635 points inside the safe area) the lenses and Manual
+    /// Controls then have 143.5 points and need 140, so all of them show without scrolling at the
+    /// default text size.
     private var controlColumn: some View {
         VStack(spacing: CameraLayout.columnShutterGap(columnHeight: size.height)) {
             VStack(spacing: NopeSpace.xs) {
@@ -804,7 +807,8 @@ struct CameraReadyView: View {
                         }
                     }
                     .scrollBounceBehavior(.basedOnSize)
-                    Spacer(minLength: 0)
+                    // The scroll view takes the free height itself: a spacer here would only take
+                    // 8 points more from it.
                     quickButton(size: NopeSize.quick)
                 }
             }

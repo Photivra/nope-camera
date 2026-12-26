@@ -2044,7 +2044,7 @@ reports (rounded to about half a point, so each check allows 1 point):
   gap match the table. Each case is recorded in the result bundle with its measurements and a
   screenshot ("spacing …" attachments).
 - `testCameraColumnGivesTheShutterRoom` (iPad): Q and Last Photo are 16 points from the shutter
-  in a window at least 600 points tall, in portrait and landscape, right to left and in night
+  in a window at least 644 points tall, in portrait and landscape, right to left and in night
   mode; the picture is 4:3 and beside the column.
 - `CameraShellTests` checks the rule itself for each screen size of the design, with the
   safe-area insets measured on the iOS 27.2 Simulators.

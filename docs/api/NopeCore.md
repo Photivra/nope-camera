@@ -25054,7 +25054,8 @@ func hidesStatusBar(_ bars: SystemBarsRule.Bars) -> Bool
 
 Whether the status bar is hidden now: the rule hides it, and its inset is known for the
 window or, in Night Mode, borrowed (``borrows(for:)``). Otherwise the bar shows for the one
-layout that measures it.
+layout that measures it. In a window marked vertically compact no inset is kept
+(``keptInset(borrowing:)``), so there is nothing to measure and the bar hides at once.
 
 - Parameter bars: What the screen does with the bars.
 - Returns: `true` when the status bar is hidden.

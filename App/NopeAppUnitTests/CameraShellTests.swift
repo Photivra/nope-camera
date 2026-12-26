@@ -1,5 +1,6 @@
 import Foundation
 import NopeCore
+import SwiftUI
 import Testing
 
 @testable import NopeUI
@@ -143,8 +144,93 @@ struct CameraShellTests {
 
     @Test func theColumnGivesTheShutterRoomWhenTall() {
         #expect(CameraLayout.columnShutterGap(columnHeight: 1032) == NopeSpace.m)
-        #expect(CameraLayout.columnShutterGap(columnHeight: 600) == NopeSpace.m)
-        #expect(CameraLayout.columnShutterGap(columnHeight: 599) == NopeSpace.xs)
+        #expect(CameraLayout.roomyColumnMinHeight == 644)
+        #expect(CameraLayout.columnShutterGap(columnHeight: 644) == NopeSpace.m)
+        #expect(CameraLayout.columnShutterGap(columnHeight: 643) == NopeSpace.xs)
         #expect(CameraLayout.columnShutterGap(columnHeight: 0) == NopeSpace.xs)
+    }
+
+    @Test func theColumnsUpperControlsFitOnTheDuosInnerDisplay() {
+        #expect(CameraLayout.columnUpperControlsHeight == 252)
+        // The iPhone Duo's inner display held like a book: 635 points inside the safe area
+        // (iOS 27.2 Simulator).
+        #expect(CameraLayout.columnShutterGap(columnHeight: 635) == NopeSpace.xs)
+        #expect(CameraLayout.columnUpperRoom(columnHeight: 635) == 255.5)
+        #expect(CameraLayout.columnUpperRoom(columnHeight: 635) >= CameraLayout.columnUpperControlsHeight)
+        // From there up they always fit, also where the gap grows to 16.
+        for height in stride(from: 635, through: 1400, by: 1) {
+            #expect(CameraLayout.columnUpperRoom(columnHeight: CGFloat(height)) >= CameraLayout.columnUpperControlsHeight, "column \(height)")
+        }
+        // With the 82 points an upright window's status area takes they would not.
+        #expect(CameraLayout.columnUpperRoom(columnHeight: 553) < CameraLayout.columnUpperControlsHeight)
+        #expect(CameraLayout.columnUpperRoom(columnHeight: 0) == 0)
+    }
+
+    @Test func aPhoneWindowWiderThanTallHasNoTopBar() {
+        let sideways = KeptTopInset.Size(width: 951, height: 669)
+        let upright = KeptTopInset.Size(width: 669, height: 951)
+        // The iPhone Duo's inner display: regular height either way.
+        #expect(SystemBarsModifier.hasNoTopBar(windowSize: sideways, isCompactHeight: false, isPhone: true))
+        #expect(!SystemBarsModifier.hasNoTopBar(windowSize: upright, isCompactHeight: false, isPhone: true))
+        // An iPad has its status bar above the content in both orientations.
+        #expect(!SystemBarsModifier.hasNoTopBar(windowSize: sideways, isCompactHeight: false, isPhone: false))
+        // An iPhone held sideways.
+        #expect(SystemBarsModifier.hasNoTopBar(windowSize: sideways, isCompactHeight: true, isPhone: true))
+        #expect(SystemBarsModifier.hasNoTopBar(windowSize: upright, isCompactHeight: true, isPhone: false))
+    }
+
+    @Test func theDuosUprightStatusAreaIsNotKeptAfterATurn() {
+        let night = SystemBarsRule.bars(on: .camera, isCleanView: false, isNightMode: true)
+        let plain = SystemBarsRule.bars(on: .camera, isCleanView: false, isNightMode: false)
+        // The iPhone Duo's windows and top insets (iOS 27.2 Simulator).
+        let upright = KeptTopInset.Size(width: 669, height: 951)
+        let sideways = KeptTopInset.Size(width: 951, height: 669)
+        let closed = KeptTopInset.Size(width: 466, height: 678)
+        for bars in [plain, night] {
+            let borrows = KeptTopInset.borrows(for: bars)
+            var kept = KeptTopInset()
+            func measure(_ size: KeptTopInset.Size, inset: Double) {
+                kept.update(
+                    windowSize: size, inset: inset, isStatusBarHidden: kept.hidesStatusBar(bars),
+                    isCompactHeight: SystemBarsModifier.hasNoTopBar(windowSize: size, isCompactHeight: false, isPhone: true))
+            }
+            measure(upright, inset: 82)
+            #expect(kept.keptInset(borrowing: borrows) == 82)
+            // Turned: measured once more with the upright inset, then with its own.
+            measure(sideways, inset: 82)
+            measure(sideways, inset: 0)
+            #expect(kept.keptInset(borrowing: borrows) == 0)
+            #expect(kept.extraInset(borrowing: borrows) == 0)
+            #expect(kept.hidesStatusBar(bars) == bars.hidesStatusBar)
+            // Turned back: the upright inset at once, also before the system gives it back.
+            measure(upright, inset: 0)
+            #expect(kept.keptInset(borrowing: borrows) == 82)
+            measure(upright, inset: 82)
+            #expect(kept.keptInset(borrowing: borrows) == 82)
+            #expect(kept.extraInset(borrowing: borrows) == 0)
+            // Folded while sideways, and opened again: the sideways window still keeps nothing.
+            measure(sideways, inset: 0)
+            measure(closed, inset: 0)
+            measure(sideways, inset: 0)
+            #expect(kept.keptInset(borrowing: borrows) == 0)
+        }
+    }
+
+    @Test func nightStatusNeedsABandAboveTheContent() {
+        let night = SystemBarsRule.bars(on: .camera, isCleanView: false, isNightMode: true)
+        let clean = SystemBarsRule.bars(on: .camera, isCleanView: true, isNightMode: false)
+        #expect(SystemBarsModifier.showsNightStatus(night, isStatusBarHidden: true, bandHeight: 24))
+        #expect(!SystemBarsModifier.showsNightStatus(night, isStatusBarHidden: true, bandHeight: 0))
+        #expect(!SystemBarsModifier.showsNightStatus(night, isStatusBarHidden: false, bandHeight: 24))
+        #expect(!SystemBarsModifier.showsNightStatus(clean, isStatusBarHidden: true, bandHeight: 24))
+    }
+
+    /// Outside the ready camera, the Settings button keeps its margin from the top edge where the
+    /// window has no status bar above (the iPhone Duo closed or held sideways), and stays where it
+    /// was under one (20 points is the smallest: a 4.7-inch iPhone).
+    @Test func settingsButtonKeepsItsMarginWithoutAStatusBar() {
+        #expect(CameraScreen<EmptyView>.settingsButtonTopRoom(topInset: 0) == NopeSpace.m)
+        #expect(CameraScreen<EmptyView>.settingsButtonTopRoom(topInset: 20) == 0)
+        #expect(CameraScreen<EmptyView>.settingsButtonTopRoom(topInset: 82) == 0)
     }
 }
