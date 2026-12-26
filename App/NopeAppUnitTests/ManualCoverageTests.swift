@@ -207,6 +207,7 @@ struct ManualCoverageTests {
             "offersRateOrReview", "offersHelp", "offersShutterSoundRow", "offersLastPhotoOpens",
             "offersPictureStyles", "hasPictureStyles", "offersLightMeter",
             "offersVideo", "hasVideoFormat", "offersVideoStabilization", "offersSlowMotion", "offersVideoPictureStyles", "offersViewfinderLook", "offersDrives",
+            "offersReservedStorage", "offersFinishSaving",
             "offersWatchHaptics", "offersPhotoDrives",
         ]
         // The names `SettingsSearch.Availability.has(_:)` reads are its properties: all of them.

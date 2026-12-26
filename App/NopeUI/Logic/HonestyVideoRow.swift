@@ -25,6 +25,8 @@ enum HonestyVideoRow: String, CaseIterable, Identifiable {
     case microphone
     /// The temporary file of a recording.
     case temporaryFile
+    /// A recording made with the Lock Screen camera.
+    case lockScreen
     /// A recording to an external drive.
     case drive
 
@@ -57,7 +59,7 @@ enum HonestyVideoRow: String, CaseIterable, Identifiable {
             switch row {
             case .proResRAW, .appleLog, .appleLog2, .standard: formats.contains(row)
             case .drive: offersDrives
-            case .stabilization, .noHDR, .sound, .microphone, .temporaryFile: true
+            case .stabilization, .noHDR, .sound, .microphone, .temporaryFile, .lockScreen: true
             }
         }
     }

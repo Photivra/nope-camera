@@ -533,7 +533,8 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             isoRange: Double(format.minISO)...Double(max(format.minISO, format.maxISO)),
             exposureDurationRange: format.minExposureDuration.seconds...max(
                 format.minExposureDuration.seconds, format.maxExposureDuration.seconds),
-            aperture: Self.aperture(of: device),
+            aperture: format.exposureSupport(lensAperture: Double(device.lensAperture)).aperture
+                ?? .fixed(Double(device.lensAperture)),
             maxBracketedPhotoCount: photoOutput.maxBracketedCapturePhotoCount,
             photoDimensions: format.supportedMaxPhotoDimensions.map {
                 PhotoDimensions(width: Int($0.width), height: Int($0.height))
@@ -557,31 +558,15 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     ///
     /// - Parameter device: An attached camera.
     private static func manualSupport(of device: AVCaptureDevice) -> ManualControlSupport {
-        var shutterPriority = false
-        var isoPriority = false
-        var aperturePriority = false
-        if #available(iOS 27.0, *) {
-            let format = device.activeFormat
-            shutterPriority = format.supportsExposureModeCustom(
-                lensAperture: AVCaptureDevice.autoLensAperture, duration: AVCaptureDevice.currentExposureDuration,
-                iso: AVCaptureDevice.autoISO)
-            isoPriority = format.supportsExposureModeCustom(
-                lensAperture: AVCaptureDevice.autoLensAperture, duration: AVCaptureDevice.autoExposureDuration,
-                iso: AVCaptureDevice.currentISO)
-            aperturePriority =
-                format.maxLensAperture > format.minLensAperture
-                && format.supportsExposureModeCustom(
-                    lensAperture: AVCaptureDevice.currentLensAperture, duration: AVCaptureDevice.autoExposureDuration,
-                    iso: AVCaptureDevice.autoISO)
-        }
+        let support = device.activeFormat.exposureSupport(lensAperture: Double(device.lensAperture))
         let exposureRegion = device.isExposureRectOfInterestSupported
         return ManualControlSupport(
             customExposure: device.isExposureModeSupported(.custom),
             continuousAutoExposure: device.isExposureModeSupported(.continuousAutoExposure),
             lockedExposure: device.isExposureModeSupported(.locked),
-            shutterPriority: shutterPriority,
-            isoPriority: isoPriority,
-            aperturePriority: aperturePriority,
+            shutterPriority: support.supportsShutterPriority,
+            isoPriority: support.supportsISOPriority,
+            aperturePriority: support.supportsAperturePriority,
             exposureBiasRange: Double(device.minExposureTargetBias)...Double(
                 max(device.minExposureTargetBias, device.maxExposureTargetBias)),
             continuousAutoFocus: device.isFocusModeSupported(.continuousAutoFocus),
@@ -968,22 +953,6 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     private static func longestAutoShutter(of device: AVCaptureDevice) -> Double? {
         let longest = device.activeMaxExposureDuration
         return longest.isValid && longest.seconds > 0 ? longest.seconds : nil
-    }
-
-
-    /// The camera's aperture: the iOS 27 range and recommended stops where available,
-    /// otherwise the fixed `lensAperture`.
-    ///
-    /// - Parameter device: An attached camera.
-    private static func aperture(of device: AVCaptureDevice) -> ApertureRange {
-        let lensAperture = Double(device.lensAperture)
-        if #available(iOS 27.0, *) {
-            let format = device.activeFormat
-            return OlderSystemFallbacks.aperture(
-                minimum: Double(format.minLensAperture), maximum: Double(format.maxLensAperture),
-                stops: format.recommendedLensApertureStops.map { Double($0) }, lensAperture: lensAperture)
-        }
-        return OlderSystemFallbacks.aperture(minimum: nil, maximum: nil, stops: [], lensAperture: lensAperture)
     }
 
     /// Applies a configuration: attaches the camera, commits the photo output's switches and
@@ -1390,6 +1359,25 @@ extension SystemCaptureHardware: VideoHardware {
     /// Asks the recording to end, on `queue`.
     func stopRecording() async {
         await perform { self.video.stop() }
+    }
+
+    /// Reads Pro Video Storage.
+    func reservedVideoStorage() async -> ReservedVideoStorage? {
+        SystemVideo.reservedStorage()
+    }
+
+    /// Asks iOS to fill Pro Video Storage up again. How it went is read afterwards, not here.
+    func fillReservedVideoStorage() async {
+        guard #available(iOS 27.0, *), let storage = AVProVideoStorage.shared else { return }
+        await withCheckedContinuation { continuation in
+            storage.replenishCapacity { _, _ in continuation.resume() }
+        }
+    }
+
+    /// Opens Pro Video Storage in iOS Settings.
+    func openReservedVideoStorageSettings() async {
+        guard #available(iOS 27.0, *) else { return }
+        await MainActor.run { AVProVideoStorage.shared?.openSettings() }
     }
 
     /// Applies a video configuration: attaches the camera, commits its video format, then sets the

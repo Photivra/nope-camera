@@ -99,13 +99,16 @@ struct PhotoWhileRecordingTests {
         }
     }
 
-    /// A camera that says nothing about photos takes none.
+    /// A camera that says nothing about photos takes none, and keeps no space free for videos.
     @Test func aCameraWithoutItTakesNone() async {
         let backend = PlainVideoBackend()
         #expect(await backend.videoPhotoFormat() == nil)
         await #expect(throws: CaptureError.notRunning) {
             try await backend.captureVideoPhoto(CaptureRequest(lens: CameraModelTests.wideRAW, format: Self.heif))
         }
+        await backend.fillReservedVideoStorage()
+        await backend.openReservedVideoStorageSettings()
+        #expect(await backend.reservedVideoStorage() == nil)
     }
 
     @Test func theSimulatedCameraTakesHEIF() async throws {

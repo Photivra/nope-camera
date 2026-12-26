@@ -16,7 +16,7 @@ import Foundation
 /// location or other personal data, and stays on the device.
 ///
 /// ``NopeSettings/makeSnapshot()`` copies every key ``SharedSettingsStore/isSettingsKey(_:)`` accepts,
-/// and ``NopeSettings/makeLockScreenSnapshot()`` every one but those only Video reads, so a setting
+/// and ``NopeSettings/makeLockScreenSnapshot()`` too, with less of the video settings, so a setting
 /// added later is included without changing this type: Shutter Sound (issue #128) among them, so the Lock
 /// Screen camera asks for silence exactly when the app does, and with no snapshot uses the
 /// default, off.
@@ -67,16 +67,27 @@ extension NopeSettings {
             values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0))
     }
 
-    /// Copies every stored setting the Lock Screen camera uses: all of ``makeSnapshot()`` except the
-    /// keys only Video reads (``Key/videoOnlyKeys``), because that camera has no Video.
+    /// Copies every stored setting the Lock Screen camera uses: all of ``makeSnapshot()``, with only
+    /// the video choices that camera uses and that differ from the factory settings. That keeps the
+    /// copy under Apple's limit (``NopeSettingsSnapshot/appContextLimit``), and leaves out the names a
+    /// person types for clips and the drives' identifiers: that camera saves to no drive.
     ///
-    /// The camera then has the factory settings' video choices. A copy from before 1.3.0 that holds
-    /// video choices is still applied whole (``applyLockScreenCopy(_:)``).
+    /// The camera takes the video choices the copy doesn't hold from the factory settings
+    /// (``factoryVideo``), which are the same in the app and its Lock Screen camera.
     ///
     /// - Returns: The snapshot.
     /// - Throws: As ``makeSnapshot()``.
     public func makeLockScreenSnapshot() throws -> NopeSettingsSnapshot {
-        let values = storedSettings().filter { Self.isCopied($0.key) && !Key.videoOnlyKeys.contains($0.key) }
+        var values = storedSettings().filter { Self.isCopied($0.key) }
+        if values[Key.video] != nil { values[Key.video] = try video.lockScreenCopy(factory: factoryVideo) }
+        if save.photoDriveID != nil {
+            var copied = save
+            copied.photoDriveID = nil
+            // Sorted, so that the same settings always give the same copy (`LockScreenCopyStatus`).
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = .sortedKeys
+            values[Key.save] = try encoder.encode(copied)
+        }
         return NopeSettingsSnapshot(
             values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0))
     }

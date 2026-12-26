@@ -123,12 +123,13 @@ public struct ManualCapabilities: Equatable, Sendable {
         supportsFocusPoint || supportsExposurePoint
     }
 
-    /// The exposure modes the lens supports, in the order P, S, I, M. Program is always
+    /// The exposure modes the lens supports, in the order P, A, S, I, M. Program is always
     /// offered: it is the camera's own auto exposure.
     public var exposureModes: [ExposureMode] {
         ExposureMode.allCases.filter { mode in
             switch mode {
             case .program: true
+            case .aperturePriority: supportsAperturePriority
             case .shutterPriority: supportsShutterPriority
             case .isoPriority: supportsISOPriority
             case .manual: supportsManualExposure

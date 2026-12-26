@@ -53,6 +53,17 @@ enum PhotoDriveText {
         String(localized: "There is no preview of this photo here. To see it in full, open it from the drive.", table: "Honesty", bundle: .module, comment: "In the Last Photo viewer, on the page of a photo that was saved to an external drive and whose preview the app doesn't hold (issue #251). The drive's name is above it. Draft wording for the Honesty review.")
     }
 
+    /// Why Share… is unavailable for a photo on a drive: `ShareText.unavailableSentence` sends the
+    /// person to Photos, where it isn't.
+    static var shareUnavailable: String {
+        String(localized: "Photivra Nope Camera no longer holds this photo's file. Share it from the drive; When Sharing does not apply there.", table: "Honesty", bundle: .module, comment: "Note line on a photo in the Last Photo viewer while Share… is dimmed, and Share…'s VoiceOver hint, when the photo was saved to an external drive (issue #251). When Sharing is the setting's name. Keep \"Photivra Nope Camera\" unchanged. Draft wording for the Honesty review.")
+    }
+
+    /// The note in the share step and the summary, for a photo on a drive.
+    static var shareNote: Text {
+        Text("The app or place you send it to keeps its own copy. The photo on the drive is not changed.", tableName: "Honesty", bundle: .module, comment: "Note in the share step and the summary, when the photo was saved to an external drive (issue #251). Draft wording for the Honesty review.")
+    }
+
     /// What Clear does when a photo or video of Last Photo is on a drive, its VoiceOver hint.
     static var clearHint: Text {
         Text(

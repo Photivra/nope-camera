@@ -90,6 +90,16 @@ struct PhotoDriveTextTests {
         }
     }
 
+    /// The facts end with the drive, and nothing sends the person to Photos for the photo.
+    @Test func theFactsNameTheDrive() {
+        let photo = Self.photo(.drive(Self.drive))
+        #expect(PhotoViewerFacts.columnFactLines(of: photo, in: [photo]).last == "On T7")
+        #expect(PhotoViewerFacts.factsValue(of: photo).hasSuffix("On T7"))
+        #expect(!PhotoViewerFacts.factsValue(of: Self.photo(.photos)).contains("On "))
+        #expect(PhotoDriveText.shareUnavailable.contains("Share it from the drive"))
+        #expect(PhotoDriveText.shareNote != ShareText.note)
+    }
+
     @Test func thePageWithoutAPreviewIsDrawn() {
         let fallback = PhotoViewerFallback(thumbnail: nil, drive: Self.drive)
         #expect(UIHostingController(rootView: fallback).sizeThatFits(in: CGSize(width: 393, height: 852)).height > 0)

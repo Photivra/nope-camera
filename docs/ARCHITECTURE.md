@@ -788,13 +788,14 @@ The person's settings live in one place that every target of the app can read: t
   or write to the App Group's shared container"). The app hands it a copy of the settings through
   `OpenCameraIntent.updateAppContext(_:)` at launch and after every change, and again when the app
   returns to the foreground (`LockScreenCopyStatus`, issue #134). The copy is a `NopeSettingsSnapshot` (every
-  `NopeSettings.` key except the ones only Video reads, `Key.videoOnlyKeys`, because this camera
-  has no Video; `makeLockScreenSnapshot()`) in a `LockScreenSettingsCopy`: its values compressed with zlib, with their
+  `NopeSettings.` key, and of the video settings those this camera uses that differ from the factory
+  settings; `makeLockScreenSnapshot()`) in a `LockScreenSettingsCopy`: its values compressed with zlib, with their
   length and a checksum, so a damaged copy is refused; a test keeps the longest copy at most
   3,072 of the 4,096 bytes Apple allows for `appContext`, and a copy over Apple's limit is never
   sent. Up to 1.2 the test allowed 2,048, but it left out moved overlays and counted the interval
   settings too short; with both at their longest, the copy is 2,352 to 2,421 bytes (median 2,385,
-  625 readings, four lenses with photo sizes). Every hand-off is
+  625 readings, four lenses with photo sizes), and about 2,830 with the video settings, worked out and not
+  yet measured. Every hand-off is
   read back and compared (`LockScreenCopyOutcome`), one at a time, the newest deciding. When the
   read-back shows the change didn't arrive, Settings shows a notice with Try Again
   (`LockScreenCopyNotice`); a hand-off that can't be read back shows nothing. The extension shows
@@ -1248,6 +1249,14 @@ documents for it (`AVMetadataKey.quickTimeMetadataKeyFullFrameRatePlaybackIntent
 the lens changes or Auto is chosen, and then keeps what it measured; `SystemCaptureHardware` also holds it
 when a recording starts sooner. `CameraModel.holdsAutomaticWhiteBalance` lets the interface say so.
 
+**Pro Video Storage.** On an iPhone that has it, iOS keeps space free for recording at a high data rate, as
+the person set it up in iOS Settings (`AVProVideoStorage`, iOS 27). `ReservedVideoStorage` is a reading of
+it, and `isUsed(for:)` the one rule for when a ProRes recording to the device is written there: iOS isn't
+busy with it and at least 10 GB is left. `SystemVideo` asks it as a recording starts, and
+`CameraModel.recordingSecondsLeft(at:)` for the time left. After a recording's save has ended the camera
+model asks iOS to fill the space again, unless that would leave under 5 GB free for photos. Drives, HEVC and
+time-lapses never use it. `VideoIntent.openReservedStorageSettings` opens its page in iOS Settings.
+
 **A photo while recording** (decision V18). `VideoRequest.photos` asks for it; `SystemCaptureHardware`
 keeps its photo output beside the movie output when the camera can carry both (`hardwareCost`), and
 `VideoCaptureBackend.videoPhotoFormat()` says what a photo will be: Bayer RAW where the format offers it,
@@ -1303,8 +1312,15 @@ left already counts (`RecordingTimeLeft`). `VideoModel.saveStep` says whether th
 saved or signed, and how much of the signing is done.
 
 The app passes `VideoConfig.options`, the metadata options and the saver in `NopeApp.makeModel()`, and
-`FollowsVideoSettings` sends the person's settings to the camera. The Lock Screen camera passes
-neither, so it has no Video.
+`FollowsVideoSettings` sends the person's settings to the camera.
+
+**The Lock Screen camera** (decision V8) passes the same, without drives, LUTs or the person's tables,
+and sets `VideoModel.runsOverLockScreen`: it never asks for the microphone, and a recording's temporary
+file can be read while the device is locked. Apple tells a capture extension nothing before it is
+dismissed, and its scene always counts as in the background, so `ExpiringActivityTime` holds time from
+the start of each recording to the end of its save. The recording itself ends when the system interrupts
+the session. The "Open nope. in Video" control still asks to unlock: the system starts the extension for
+any `CameraCaptureIntent` and doesn't say which control was pressed.
 
 Siri and Shortcuts (`App/NopeApp/Intents/VideoIntents.swift`) send `ShortcutRequest`s for Start
 Recording, Stop Recording and Set Camera Mode through the inbox photos use; Start Recording doesn't
@@ -1335,7 +1351,13 @@ whose drive is gone stops.
   gone, `leave(_:)`, each of which ends the access.
 - **The result.** A `RecordingDestination.drive` skips Photos. `SavedRecording.place` says which drive
   and which name the file has; `FollowsVideoSettings` raises the take when it is the clip's name.
-- **Access** is asked for only by `VideoIntent.findDrives`, which the Record To page sends.
+- **Access** is asked for only by `VideoIntent.findDrives`, which the Record To and Save Photos To pages
+  send.
+- **Photos** go to a drive when `SaveSettings.photoDriveID` names one and the pipeline has drives
+  (`PhotoSaver.savingToDrives(of:)`; the Lock Screen camera's has none). `PhotoDriveWriter` writes the
+  finished files of one photo together, all or none, under one name. What the drive can't take goes to
+  Photos: `SavedPhoto.place` says where a photo is, `CameraModel.photoDriveProblem` why photos go to
+  Photos instead, and `CameraModel.storageWarningDrive` whether the storage warning is about the drive.
 
 **Sound.** `VideoModel.sound` (`SoundModel`) holds the level meter, the microphones and the
 headphones. A `VideoCaptureBackend` that also conforms to `SoundCaptureBackend` feeds it through

@@ -1239,7 +1239,8 @@ struct CameraReadyView: View {
                 isBusy: LastPhotoSpot.showsSaving(
                     model.captureStatus, runsFrames: runsFrames, photosSaving: model.saveQueue.photoCount),
                 openViewer: { Task { await model.send(.setViewerOpen(true)) } },
-                openPhoto: openPhotosApp.map { open in { open() } },
+                // A photo or video on a drive isn't in Photos: a tap opens the viewer (issue #251).
+                openPhoto: sessionPhotos?.last?.place.drive == nil ? openPhotosApp.map { open in { open() } } : nil,
                 showDetails: { showsPhotoDetails = true },
                 isSeriesRunning: isSeriesUnderWay,
                 // The photo not saved yet, or not saved: dimmed, and never a button (issue #129).

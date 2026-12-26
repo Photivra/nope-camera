@@ -19,7 +19,8 @@ for any user-facing claim comes from
   timestamps (`C617.1`, files inside the app's container), because the C2PA library's Rust
   standard library imports `stat` and `fstat`; the only files the library can reach in the app
   are its own temporary files (issue #314). The Lock Screen camera's manifest declares `UserDefaults` with `CA92.1`,
-  system boot time and file timestamps, and no disk space, which it doesn't use; the controls
+  system boot time, file timestamps, and disk space with `E174.1` alone: a time-lapse stops before the
+  storage is full (issue #22); the controls
   extension's declares `UserDefaults` with `1C8F.1`, and the watch app's `UserDefaults` with
   `CA92.1` (`docs/SECURITY_AUDIT.md`, check 6). `scripts/check-archive.sh` fails a release
   archive whose binaries use a category their manifest doesn't declare, or the reverse.
@@ -48,6 +49,17 @@ for any user-facing claim comes from
   it again. The same holds when iOS closes the app during a recording. The camera says that the drive
   was removed and that the video wasn't checked. The drive's identifier is stored with the app's
   settings, and in a preset; neither it nor the drive's name is written into a video or a log.
+- **Photos on an external drive (1.3.0, in development; issue #251):** with Settings › Save Photos To
+  set to a drive, a photo's files are written to that drive and not to Photos. Each file is finished,
+  read back and signed in memory first, as for Photos, so nothing unchecked is written, and the drive
+  gets no temporary copy. iOS chooses the files' place and gives the app access to those files alone, as
+  for videos. When the drive isn't connected, isn't allowed or doesn't take every file of the photo, the
+  app deletes what it wrote, saves the photo to Photos and says so on the camera. **What the app can't
+  do:** when the drive is removed while a photo is being written, part of a checked file can stay on it.
+  A drive's file system can keep times of its own for each file, whatever Date and Time Taken says; what
+  each one shows isn't checked yet (docs/TESTING.md, "Photos on an external drive"). The drive's
+  identifier is stored with the app's settings, and in a preset, but not in the Lock Screen camera's
+  copy: that camera always saves to Photos.
 - **Videos (1.3.0, in development; issue #22):** a recording is written to a file in the app's own
   temporary folder, because a video doesn't fit in memory. Settings › Video › Finish Saving While
   Locked decides the file's protection. On, the default (the maintainer's decision of 2026-12-23), it
@@ -342,11 +354,18 @@ so the app and its Control Center and Lock Screen controls read the same values 
 - **The Lock Screen camera** (`NopeCaptureExtension`) can't open the App Group: Apple's
   LockedCameraCapture documentation says a capture extension "can't read from or write to the App
   Group's shared container". So the app (and the night mode control) hand it a copy of the same
-  settings, without the ones only Video uses, through the `appContext` of the "Open nope." intent (`NopeSettingsSnapshot`, at most
+  settings, with only the video settings that camera uses (no clip name and no drive), through the `appContext` of the "Open nope." intent (`NopeSettingsSnapshot`, at most
   4 KB, kept by the system on the device). The Lock Screen camera reads it when it opens; changes
   made there last until it closes, because the system erases the extension's own container. Its
   restrictions are unchanged: it has no location reader and no storage or battery reader, so a
-  photo taken there never carries a location even if the Location switch is on.
+  photo or video taken there never carries a location even if the Location switch is on.
+- **Video on the Lock Screen (issue #22):** the Lock Screen camera records video as the app does, with
+  the same allowlist, read-back and signing, and never to a drive. It never asks for the microphone:
+  without access given in the app before, the video has no sound. Its temporary file is in the
+  extension's own container and is readable while the device is locked, also with Finish Saving While
+  Locked off, because it couldn't be checked or saved otherwise. A video cut short because the system
+  ended the extension is deleted when the Lock Screen camera next opens; the system also erases the
+  container.
 
 ## Settings presets
 

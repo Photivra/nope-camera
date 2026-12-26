@@ -8,7 +8,7 @@ index: Paired with RAW = settings.formats.pairedWithRAW; Two photos for one shot
 settings: settings.formats.pairedWithRAW
 screens: settings.formats.pairedWithRAW
 since: 1.0.0
-related: shoot-raw, picture-style-copies
+related: shoot-raw, picture-style-copies, save-photos-to-a-drive
 tests: PhotoKitMappingTests, CaptureSettingsTests
 ---
 
@@ -38,6 +38,7 @@ a copy are on, on a device that can save RAW. See
 ## Good to know {#notes}
 
 - The files are the same either way.
+- On an external drive every file is separate; this setting is only for Photos.
 - Photos you already took stay as they are.
 - If the two files can't be added together, the RAW and the copy are saved as separate
   photos instead.

@@ -424,10 +424,11 @@ struct NopeSettingsSnapshotTests {
     ///
     /// Up to 1.2 the check allowed 2,048 bytes, half the limit, a margin of the app's own. The copy
     /// met it only because the check left out moved overlays and counted the interval settings with
-    /// ``placeholder``. With both at their longest, and without the settings only Video reads
-    /// (``NopeSettings/makeLockScreenSnapshot()``), 625 readings in 25 launches gave 2,352 to 2,421
+    /// ``placeholder``. With both at their longest, and before the Lock Screen camera had Video, 625 readings in 25 launches gave 2,352 to 2,421
     /// bytes, 2,385 in the middle (Simulator, 2026-12-24). The size differs between readings because
-    /// the order of the keys does; the check holds for each reading. Photo sizes are counted for four
+    /// the order of the keys does; the check holds for each reading. With the video settings that
+    /// camera uses, each at its longest, it is about 2,830 bytes (worked out on 2026-12-26 from the
+    /// settings' own bytes, compressed with zlib's level 5; not yet read on a Mac). Photo sizes are counted for four
     /// lenses, the most a supported iPhone has: three at the rear and one at the front, or two and
     /// two on iPhone Duo. The app still never sends a copy over 4,096 bytes
     /// (``NopeSettingsSnapshot/appContextLimit``).
@@ -509,6 +510,10 @@ struct NopeSettingsSnapshotTests {
         settings.setShowsProcessedMarker(false)
         settings.setAssistantAccess(true)
         settings.setAssistantAsk(Self.longest(AssistantAskLevel.self))
+        settings.setVideo(Self.longestVideo(factory: settings.factoryVideo))
+        settings.setPhotoDrive(UUID().uuidString)
+        settings.setCameraMode(Self.longest(CameraMode.self))
+        settings.setCameraModeOffer(Self.longest(CameraModeOffer.self))
         // A larger size for every lens kind, under identifiers as long as AVFoundation's
         // `uniqueID` ("com.apple.avfoundation.avcapturedevice.built-in_video:0").
         for (index, kind) in Lens.Kind.allCases.enumerated() {
@@ -521,7 +526,6 @@ struct NopeSettingsSnapshotTests {
 
         var values = try #require(
             PropertyListSerialization.propertyList(from: settings.makeLockScreenSnapshot().values, format: nil) as? [String: Any])
-        #expect(NopeSettings.Key.videoOnlyKeys.isDisjoint(with: values.keys))
         // The placeholder is longer than every value this test set that isn't JSON or a list of places.
         for (key, value) in values where !(value is Data) && key != OverlayOptions.placesKey {
             #expect(String(describing: value).count < Self.placeholder.count)
@@ -541,7 +545,7 @@ struct NopeSettingsSnapshotTests {
         for property in properties {
             let key = SharedSettingsStore.keyPrefix + property.name
             let isStored = values.keys.contains { $0 == key || $0.hasPrefix(key + ".") }
-            guard !isStored, !NopeSettings.Key.videoOnlyKeys.contains(key) else { continue }
+            guard !isStored else { continue }
             #expect(
                 Self.isShortValue(property.type),
                 "\(property.name) can be longer than the placeholder: set it to its largest value above")
@@ -554,6 +558,35 @@ struct NopeSettingsSnapshotTests {
         #expect(size <= 3072, "the full copy is \(size) bytes")
         #expect(size < (try full.encodedSize()), "compressed: smaller than the form 1.0.0 wrote")
         #expect(NopeSettingsSnapshot.appContextLimit == 4096)
+    }
+
+    /// Every video setting the Lock Screen camera's copy holds, different from the factory's and as
+    /// long as it gets.
+    private static func longestVideo(factory: VideoSettings) -> VideoSettings {
+        var video = factory
+        video.format = Self.longest(VideoFormat.self)
+        video.resolution = Self.longest(VideoResolution.self)
+        video.frameRate = 240
+        video.stabilizes.toggle()
+        video.recordsSound.toggle()
+        video.soundChannels = .mono
+        // As a USB microphone's `AVAudioSessionPortDescription.uid`, which is longer than a built-in one's.
+        video.microphoneID = "AppleUSBAudioEngine:Manufacturer Name:Microphone Model Name:0123456789ABCDEF:1"
+        video.inputGain = 0.123456789012
+        video.monitorsSound.toggle()
+        video.monitorVolume = 0.987654321098
+        video.timecode = .fromZero
+        video.showsTimecode.toggle()
+        video.slowMotionPlayback = .markedAsSlowMotion
+        video.isTimeLapse.toggle()
+        video.timeLapseInterval = 12.345678901234
+        video.timeLapsePlaybackRate = 25
+        video.photoWhileRecording = .heif
+        video.frameGuide = Self.longest(VideoSettings.FrameGuide.self)
+        video.viewfinderLook = .normalContrast
+        video.showsRedFrame.toggle()
+        video.recordsInThemeColor.toggle()
+        return video
     }
 
     @Test func unreadableSnapshotChangesNothing() {

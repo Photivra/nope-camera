@@ -225,6 +225,30 @@ struct PhotoDriveTests {
         #expect(photo.placed(in: place).place == .drive(Self.drive))
     }
 
+    /// The Lock Screen camera saves to no drive, so the small copy of the settings it gets leaves the
+    /// drive out and keeps the rest.
+    @Test func theLockScreenCopyLeavesTheDriveOut() throws {
+        let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .test)
+        settings.setFormat(.jpeg, isSelected: true)
+        let before = try settings.makeLockScreenSnapshot()
+        settings.setPhotoDrive("ssd")
+        let lockScreen = NopeSettings(store: InMemorySettingsStore(), configuration: .test)
+        #expect(lockScreen.applyLockScreenCopy(try settings.makeLockScreenSnapshot()))
+        #expect(lockScreen.save.photoDriveID == nil)
+        #expect(lockScreen.save.formats == settings.save.formats)
+        #expect(lockScreen.applyLockScreenCopy(before))
+        #expect(lockScreen.save.formats == settings.save.formats)
+        #expect(settings.save.photoDriveID == "ssd", "the app keeps its drive")
+
+        /// The save settings in a new copy.
+        func copiedSave() throws -> Data {
+            let values = try PropertyListSerialization.propertyList(from: settings.makeLockScreenSnapshot().values, format: nil)
+            return try #require((values as? [String: Any])?[NopeSettings.Key.save] as? Data)
+        }
+        let first = try copiedSave()
+        for _ in 0..<20 { #expect(try copiedSave() == first, "the same settings give the same copy") }
+    }
+
     // MARK: - The camera
 
     /// Waits until the camera has read the drives after a photo.

@@ -273,14 +273,14 @@ struct ReadoutValue: View {
     /// What stands beside the mode letter, the shutter's angle in Video ("180°"), or `nil`.
     let besideMode: String?
 
-    /// Whether the camera holds a value it measured once.
+    /// Whether the camera holds a value left on automatic.
     let isHeld: Bool
 
     /// Creates the value.
     ///
     /// - Parameters:
     ///   - isManual: Whether the control is set manually.
-    ///   - isHeld: Whether the camera holds a value it measured once. Defaults to `false`.
+    ///   - isHeld: Whether the camera holds a value left on automatic. Defaults to `false`.
     ///   - value: The whole value.
     ///   - unitAndNumber: The unit word and the number, or `nil` for a value without a unit word.
     ///   - widest: The widest text the readout can show, or `nil`.
@@ -374,22 +374,22 @@ struct ReadoutValue: View {
     }
 }
 
-/// The mode letter of a readout: "M" in its filled badge, "A" plain, or "H" plain for a value the
-/// camera measured once and holds (white balance in ProRes RAW), all in the tile's label
+/// The mode letter of a readout: "M" in its filled badge, "A" plain, or "H" plain for a value
+/// left on automatic that the camera holds (`SlotValue.isHeld(_:in:)`), all in the tile's label
 /// color, which keeps 7:1 over the live picture and on an open readout in every provided theme
 /// (docs/design/tokens.md, "Materials"). The badge tells the modes apart, never color alone.
 struct ReadoutModeLetter: View {
     /// Whether the control is set manually.
     let isManual: Bool
 
-    /// Whether the camera holds a value it measured once.
+    /// Whether the camera holds a value left on automatic.
     let isHeld: Bool
 
     /// Creates the letter.
     ///
     /// - Parameters:
     ///   - isManual: Whether the control is set manually.
-    ///   - isHeld: Whether the camera holds a value it measured once. Defaults to `false`.
+    ///   - isHeld: Whether the camera holds a value left on automatic. Defaults to `false`.
     init(isManual: Bool, isHeld: Bool = false) {
         self.isManual = isManual
         self.isHeld = isHeld

@@ -222,7 +222,9 @@ public struct SettingsScreen: View {
         )
         .withVideo(
             camera?.videoChoices(settings.video), canPairAppleWatch: watchHapticTrial != nil,
-            offersDrives: camera?.video.drives.isSupported ?? false)
+            offersDrives: camera?.video.drives.isSupported ?? false,
+            hasReservedStorage: camera?.video.reservedStorage != nil,
+            runsOverLockScreen: camera?.video.runsOverLockScreen ?? false)
     }
 
     /// The list or the search results, in the navigation stack.
@@ -510,10 +512,8 @@ public struct SettingsScreen: View {
     }
 
     /// Details in Each File, Sign Each File, When Sharing (the third row, docs/design/
-    /// release-1.1.md, 7.2) and Assistant Access: what each photo says, what Share… shares, and
-    /// what assistants may do. Release 1.1.0 adds Save Photos To and Lock Captures above
-    /// Assistant Access, which stays last in the group; each will be one row here with its own
-    /// identifier, and the group needs no other change.
+    /// release-1.1.md, 7.2) and Assistant Access, last: what each photo says, what Share… shares, and
+    /// what assistants may do.
     ///
     /// In the Lock Screen camera (no ``assistantSession``) the Assistant Access row is read
     /// only, with the note "Unlock to change.", so a person holding a locked phone can't turn

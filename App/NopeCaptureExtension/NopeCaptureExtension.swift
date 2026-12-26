@@ -15,7 +15,8 @@ import SwiftUI
 /// The system starts it from ``OpenCameraIntent`` while the device is locked. It runs the same
 /// `NopeCore` camera model and save pipeline as the app: single-frame Bayer RAW, the metadata
 /// allowlist with its fail-closed read-back, a signature with a new key per photo, and add-only
-/// saving to Photos (AGENTS.md, "Honesty"). It makes no network request.
+/// saving to Photos (AGENTS.md, "Honesty"). It records video too (issue #22, decision V8), checked and
+/// signed as the app's, never to a drive. It makes no network request.
 ///
 /// While locked, the extension sees only what Apple allows it: its own container, not the app's or
 /// the App Group's. It starts with a copy of the person's settings that the app hands it through
@@ -89,9 +90,17 @@ struct LockedCameraView: View {
     private var camera: some View {
         CameraScreen(model: model, settings: settings) { source in
             Viewfinder(source: source, background: Color(white: ViewfinderConfig.backgroundWhite))
-                // The Lock Screen camera applies no style (PS22) and has no video.
-                .modifier(RedViewfinder(style: nil, preview: nil))
+                // The Lock Screen camera applies no style (PS22), and has none of the person's tables:
+                // Log video shows as recorded or in Normal Contrast.
+                .modifier(
+                    RedViewfinder(
+                        style: nil,
+                        preview: LogPreview(settings: settings, tables: nil, isInVideo: model.video.isOn, plan: model.video.plan)))
         }
+        // The Photo or Video mode and the video settings from the copy (issue #22). Nothing is stored
+        // here, so the mode isn't either.
+        .modifier(
+            FollowsVideoSettings(model: model, settings: settings, storesMode: false, backgroundTime: ExpiringActivityTime()))
         .environment(\.cameraGravitySource, MotionGravitySource(updateInterval: ViewfinderConfig.levelUpdateInterval))
         // The scene phase SwiftUI reports here stays background while the camera is on screen
         // (measured on iOS 27.2.1), which kept the privacy cover over the running camera. The
@@ -162,6 +171,18 @@ struct LockedCameraView: View {
     private static func makeModel() -> CameraModel {
         let model = CameraModel(driveOptions: DriveConfig.options, timingOptions: TimingConfig.options, backend: AVFoundationCaptureBackend(brand: .app, capture: NopeConfiguration.app.capture), saver: makeSaver())
         model.keepsOneBurstFrameWaiting = true
+        // Video, as the app's (`NopeApp.makeModel()`), without drives.
+        model.video.runsOverLockScreen = true
+        model.video.options = VideoConfig.options
+        model.video.metadataOptions = VideoConfig.metadata(appVersion: appVersion)
+        model.video.saver = RecordingSaver(
+            library: PhotoKitMovieLibrary(brand: .app), rewriter: SystemMovieRewriter(brand: .app), signer: makeSigner(),
+            pictures: MoviePictures(
+                reader: SystemMovieFrameReader(),
+                previewer: ImageIOPreviewer(
+                    maximumPixelSize: NopeConfiguration.app.viewer.previewMaximumPixelSize,
+                    quality: NopeConfiguration.app.viewer.previewQuality),
+                limits: NopeConfiguration.app.viewer))
         return model
     }
 
@@ -169,19 +190,28 @@ struct LockedCameraView: View {
     /// PhotoKit, and a signature with a new Secure Enclave key per file. If signing fails, the
     /// photo is saved unsigned and the status says so.
     private static func makeSaver() -> PhotoSaver {
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-        return PhotoSaver(
+        PhotoSaver(
             developer: RAWDeveloper(options: NopeConfiguration.app.development),
-            signer: ContentCredentialsSigner(
-                keyProvider: platformKeyProvider(), generator: ClaimGenerator(name: NopeBrand.app.signerName, version: version),
-                certificateName: NopeBrand.app.certificateName),
+            signer: makeSigner(),
             reader: ImageIOReadBack(), library: PhotoKitLibrary(brand: .app),
-            appVersion: version, softwareName: NopeBrand.app.softwareName,
+            appVersion: appVersion, softwareName: NopeBrand.app.softwareName,
             thumbnailer: ImageIOThumbnailer(maximumPixelSize: NopeConfiguration.app.viewer.thumbnailPixelSize),
             metadataPolicy: NopeConfiguration.app.metadataPolicy, metadataText: NopeConfiguration.app.metadataText,
             dngPreview: NopeConfiguration.app.dngPreview, viewer: NopeConfiguration.app.viewer)
             // Save, Sign and Read back in Instruments' Points of Interest, beside the capture's
             // signposts (issue #254; docs/TESTING.md, "Capture timing").
             .signposted(by: SystemSaveSignposter(brand: .app))
+    }
+
+    /// The signer of photos and videos, with a new key for each file.
+    private static func makeSigner() -> ContentCredentialsSigner {
+        ContentCredentialsSigner(
+            keyProvider: platformKeyProvider(), generator: ClaimGenerator(name: NopeBrand.app.signerName, version: appVersion),
+            certificateName: NopeBrand.app.certificateName)
+    }
+
+    /// The extension's version, which is the app's.
+    private static var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
     }
 }

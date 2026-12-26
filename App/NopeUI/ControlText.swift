@@ -52,7 +52,7 @@ enum ControlText {
 
     /// "Held": the camera measured the value once and keeps it.
     static var held: String {
-        String(localized: "Held", bundle: .module, comment: "A value the app or the camera keeps: the exposure value on the Light Meter page while Hold keeps it, and the white balance of a ProRes RAW recording, which the camera measured once. Also in the live readout, and spoken by VoiceOver before the value.")
+        String(localized: "Held", bundle: .module, comment: "A value the app or the camera keeps: the exposure value on the Light Meter page while Hold keeps it, the white balance of a ProRes RAW recording, which the camera measured once, and the aperture while ISO and the shutter are both set. Also in the live readout, and spoken by VoiceOver before the value.")
     }
 
     /// The value of a control as text, such as "200", "1/500", "f/1.8", "+0.3", "5,200 K" or
@@ -166,6 +166,8 @@ enum ControlText {
         switch mode {
         case .program:
             String(localized: "Program", bundle: .module, comment: "Exposure mode P: the camera sets ISO and shutter.")
+        case .aperturePriority:
+            String(localized: "Aperture Priority", bundle: .module, comment: "Exposure mode A: the person sets the aperture, the camera sets ISO and the shutter speed. Shown only on a lens that can change its aperture.")
         case .shutterPriority:
             String(localized: "Shutter Priority", bundle: .module, comment: "Exposure mode S: the person sets the shutter speed, the camera sets ISO.")
         case .isoPriority:
@@ -175,12 +177,13 @@ enum ControlText {
         }
     }
 
-    /// The one-letter mark of an exposure mode: P, S, I or M, the marks used on camera dials.
+    /// The one-letter mark of an exposure mode: P, A, S, I or M, the marks used on camera dials.
     ///
     /// - Parameter mode: The mode.
     static func mark(_ mode: ExposureMode) -> String {
         switch mode {
         case .program: "P"
+        case .aperturePriority: "A"
         case .shutterPriority: "S"
         case .isoPriority: "I"
         case .manual: "M"

@@ -159,11 +159,6 @@ enum ShareText {
             table: "Honesty", bundle: .module,
             comment: "Note line on the photo in the Last Photo viewer while Share… is dimmed, and Share…'s VoiceOver hint (issue #132, string 106). Photos is the system photo library app; When Sharing is the setting's name. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
-
-    /// Why Share… is unavailable (string 106), as a text.
-    static var unavailable: Text {
-        Text(verbatim: unavailableSentence)
-    }
 }
 
 /// The summary of a copy without optional details: one row per optional detail in the order

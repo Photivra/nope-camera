@@ -235,24 +235,25 @@ enum PhotoViewerFacts {
         facts.append(signature(of: photo.photo) == .signed ? PhotoViewerText.signedWord : PhotoViewerText.notSignedWord)
         if let lens = photo.lens { facts.append(LensName.string(for: lens)) }
         facts.append(time(photo.takenAt))
+        if let drive = photo.photo.place.drive { facts.append(ExternalDriveText.on(drive)) }
         return facts.formatted(.list(type: .and, width: .narrow))
     }
 
     /// The facts block's lines in the column, one fact a line: the formats, the signature, the
-    /// position (with more than one photo), the lens and the time
-    /// (docs/design/release-1.1-final.md, 6.2). The formats and the signature are drawn with
-    /// their marks, so only the last three are words here.
+    /// position (with more than one photo), the lens, the time and the drive it is on, if any
+    /// (docs/design/release-1.1-final.md, 6.2; issue #251). The formats and the signature are drawn
+    /// with their marks, so only the others are words here.
     ///
     /// - Parameters:
     ///   - photo: The photo shown.
     ///   - photos: The session's photos, oldest first.
-    /// - Returns: The position, the lens and the time, each present.
+    /// - Returns: The position, the lens, the time and the drive, each present.
     static func columnFactLines(of photo: SessionPhoto, in photos: [SessionPhoto]) -> [String] {
         let position = Self.position(of: photo.id, in: photos).flatMap { positionText(number: $0.number, count: $0.count) }
         if let recording = photo.photo.video {
             return VideoFacts.viewerLines(recording, position: position, lens: lensLabel(photo.lens), time: time(photo.takenAt))
         }
-        return [position, lensLabel(photo.lens), time(photo.takenAt)].compactMap { $0 }
+        return [position, lensLabel(photo.lens), time(photo.takenAt), photo.photo.place.drive.map(ExternalDriveText.on)].compactMap { $0 }
     }
 
     /// Whether New Photo shows: a photo newer than any shown since the viewer opened has
@@ -1197,7 +1198,7 @@ struct PhotoViewerScreen: View {
         // A video isn't shared from the app, which keeps no copy of it (issue #22).
         guard model.canShare, shown?.photo.video == nil else { return nil }
         let id = shown?.id
-        return ViewerActions.Share(session: shareSession, isAvailable: id.map(model.canShare) ?? false) {
+        return ViewerActions.Share(session: shareSession, isAvailable: id.map(model.canShare) ?? false, isOnDrive: shown?.photo.place.drive != nil) {
             if let id { shareSession.begin(id) }
         }
     }
@@ -1442,7 +1443,7 @@ struct PhotoViewerScreen: View {
     /// String 106 as a note line on the backing (notices, form 6), at most 480 points wide,
     /// one element with the words as its label.
     private var shareUnavailableNote: some View {
-        NoticeLine(severity: .information, sentence: ShareText.unavailableSentence, placement: .photo)
+        NoticeLine(severity: .information, sentence: shown?.photo.place.drive == nil ? ShareText.unavailableSentence : PhotoDriveText.shareUnavailable, placement: .photo)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("viewer.share.unavailable")
             .accessibilitySortPriority(5.5)
@@ -2622,6 +2623,8 @@ struct ViewerActions: View {
         let session: ShareSession
         /// Whether the app holds the photo's files.
         let isAvailable: Bool
+        /// Whether the photo is on an external drive.
+        let isOnDrive: Bool
         /// Starts the share.
         let begin: () -> Void
 
@@ -2630,10 +2633,12 @@ struct ViewerActions: View {
         /// - Parameters:
         ///   - session: The share session.
         ///   - isAvailable: Whether the app holds the photo's files.
+        ///   - isOnDrive: Whether the photo is on an external drive.
         ///   - begin: Starts the share.
-        init(session: ShareSession, isAvailable: Bool, begin: @escaping () -> Void) {
+        init(session: ShareSession, isAvailable: Bool, isOnDrive: Bool, begin: @escaping () -> Void) {
             self.session = session
             self.isAvailable = isAvailable
+            self.isOnDrive = isOnDrive
             self.begin = begin
         }
     }
@@ -2875,7 +2880,7 @@ struct ViewerActions: View {
         VStack(spacing: NopeSize.targetGap) {
             facts()
             if let share {
-                ShareButton(session: share.session, isAvailable: share.isAvailable, begin: share.begin) {
+                ShareButton(session: share.session, isAvailable: share.isAvailable, isOnDrive: share.isOnDrive, begin: share.begin) {
                     ShareText.share
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
@@ -2892,7 +2897,7 @@ struct ViewerActions: View {
     /// Share… as a round button with its name, when it is offered.
     @ViewBuilder private var shareButton: some View {
         if let share {
-            ShareButton(session: share.session, isAvailable: share.isAvailable, begin: share.begin) { ShareText.share }
+            ShareButton(session: share.session, isAvailable: share.isAvailable, isOnDrive: share.isOnDrive, begin: share.begin) { ShareText.share }
                 .buttonStyle(ViewerActionButtonStyle(systemImage: "square.and.arrow.up"))
         }
     }

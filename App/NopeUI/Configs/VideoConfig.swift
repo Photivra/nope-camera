@@ -5,7 +5,7 @@ import NopeCore
 // rule 3): what the app says about its video rests on these values. Whatever an app passes, the
 // package never turns on video HDR, Cinematic video, Center Stage or spatial video.
 //
-// Not used on the Lock Screen: whether its camera may record waits for device check VD4.
+// The app and its Lock Screen camera pass the same values.
 
 /// Photivra Nope Camera's video options and factory settings.
 enum VideoConfig {

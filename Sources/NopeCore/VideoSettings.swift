@@ -327,6 +327,54 @@ extension VideoSettings: Codable {
         case watchHaptics
     }
 
+    /// The stored names the Lock Screen camera has no use for: it has no drive, no imported tables and
+    /// no LUT, its recordings can always be finished while the device is locked, and no Apple Watch
+    /// follows it.
+    private static let leftOutOnTheLockScreen: Set<CodingKeys> = [
+        .driveID, .namesClips, .clipScene, .clipTake, .viewfinderTable, .alsoSavesUnmodified, .finishesSavingWhileLocked,
+        .watchHaptics,
+    ]
+
+    /// What the Lock Screen camera's copy holds of the video settings, as JSON: the ones it uses that
+    /// differ from the app's factory settings, which that camera has too
+    /// (``NopeSettings/makeLockScreenSnapshot()``). The copy must stay under Apple's 4 KB. The keys are
+    /// sorted, so equal settings give equal copies.
+    ///
+    /// Privacy: names a person types and the drive's identifier never leave the app's own store.
+    ///
+    /// - Parameter factory: The app's factory settings.
+    /// - Returns: The JSON, or `nil` when nothing differs.
+    /// - Throws: An encoding error, which these values never give.
+    func lockScreenCopy(factory: VideoSettings) throws -> Data? {
+        var settings = self
+        // One of the person's tables isn't there, so Log video shows as recorded.
+        if settings.viewfinderLook == .ownTable { settings.viewfinderLook = .asRecorded }
+        let own = try Self.jsonValues(of: settings), base = try Self.jsonValues(of: factory)
+        let values = try own.filter { key, value in
+            guard let name = CodingKeys(rawValue: key), !Self.leftOutOnTheLockScreen.contains(name) else { return false }
+            return try Self.json([value]) != Self.json(base[key].map { [$0] } ?? [])
+        }
+        return values.isEmpty ? nil : try Self.json(values)
+    }
+
+    /// The settings' stored values, by stored name.
+    ///
+    /// - Parameter settings: The settings.
+    /// - Returns: The values.
+    /// - Throws: An encoding error.
+    private static func jsonValues(of settings: VideoSettings) throws -> [String: Any] {
+        try JSONSerialization.jsonObject(with: JSONEncoder().encode(settings)) as? [String: Any] ?? [:]
+    }
+
+    /// JSON with sorted keys.
+    ///
+    /// - Parameter value: The object or array.
+    /// - Returns: The JSON.
+    /// - Throws: An encoding error.
+    private static func json(_ value: Any) throws -> Data {
+        try JSONSerialization.data(withJSONObject: value, options: .sortedKeys)
+    }
+
     /// The base value's place in a decoder's user info.
     private static let baseKey = CodingUserInfoKey(rawValue: "NopeCore.VideoSettings.base")!
 

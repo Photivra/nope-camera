@@ -206,6 +206,9 @@ public final class CameraModel {
     /// What the camera was last started with in Video, or `nil` in Photo or when it didn't start.
     @ObservationIgnored var runningVideoRequest: VideoRequest?
 
+    /// The refill of ``VideoModel/reservedStorage`` after the last recording, or `nil` before one.
+    @ObservationIgnored var reservedStorageFill: Task<Void, Never>?
+
     /// The wait that applies video changes once the camera is free, or `nil`.
     @ObservationIgnored var videoChangeWait: Task<Void, Never>?
 
@@ -537,6 +540,7 @@ public final class CameraModel {
         sessionPhotos = SessionPhotos(saver: saver)
         deviceStatus.photoDrive = { [weak self] in self?.photoDrive }
         video.didSave = { [weak self] recording in self?.keepInSession(recording) }
+        video.saveDidEnd = { [weak self] in self?.fillReservedStorage() }
     }
 
     /// The handle the app turns into the live viewfinder, or `nil` when there is no video.

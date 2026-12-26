@@ -87,6 +87,10 @@
     "title": "Paired with RAW",
     "place": "Photos › Formats"
   },
+  "settings.savePhotosTo": {
+    "title": "Save Photos To",
+    "place": "Photos"
+  },
   "settings.photoSize": {
     "title": "Photo Size",
     "place": "Photos"
@@ -329,6 +333,10 @@
   },
   "settings.video.clipNames": {
     "title": "Clip Names",
+    "place": "Camera › Video"
+  },
+  "settings.video.proVideoStorage": {
+    "title": "Pro Video Storage",
     "place": "Camera › Video"
   },
   "settings.video.finishSavingWhileLocked": {

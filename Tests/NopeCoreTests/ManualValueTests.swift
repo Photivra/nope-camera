@@ -30,6 +30,9 @@ struct ManualSettingsTests {
     }
 
     @Test func exposureModeFollowsISOAndShutter() {
+        #expect(ManualSettings(aperture: 2).exposureMode == .aperturePriority)
+        #expect(ManualSettings(shutter: 0.01, aperture: 2).exposureMode == .shutterPriority)
+        #expect(ManualSettings(iso: 100, aperture: 2).exposureMode == .isoPriority)
         #expect(ManualSettings(shutter: 0.01).exposureMode == .shutterPriority)
         #expect(ManualSettings(iso: 100).exposureMode == .isoPriority)
         #expect(ManualSettings(iso: 100, shutter: 0.01).exposureMode == .manual)
@@ -43,7 +46,7 @@ struct ManualSettingsTests {
     }
 
     @Test func capabilitiesListSupportedModes() {
-        #expect(ManualFixtures.full.exposureModes == [.program, .shutterPriority, .isoPriority, .manual])
+        #expect(ManualFixtures.full.exposureModes == [.program, .aperturePriority, .shutterPriority, .isoPriority, .manual])
         #expect(ManualFixtures.basic.exposureModes == [.program, .manual])
         #expect(ManualCapabilities.none.exposureModes == [.program])
         #expect(ManualFixtures.wide.manualControls == ManualFixtures.full)
