@@ -31,6 +31,14 @@ enum ExternalDriveText {
         }
     }
 
+    /// Where something on a drive is: "On T7 Shield".
+    ///
+    /// - Parameter drive: The drive.
+    /// - Returns: The words.
+    static func on(_ drive: ExternalDrive) -> String {
+        String(localized: "On \(name(of: drive))", table: "Honesty", bundle: .module, comment: "In the Last Photo viewer, on the page of a video or photo that was saved to an external drive: which drive it is on (issue #251, string VT75). The value is the drive's name.")
+    }
+
     // MARK: - The camera
 
     /// The first value of the format line while recordings go to a drive (strings VT28 to VT30).
@@ -111,7 +119,7 @@ enum ExternalDriveText {
 
     /// That the app may not use drives (string VT69).
     static var accessDenied: String {
-        String(localized: "Photivra Nope Camera isn't allowed to use drives. You can allow it in the Settings app.", table: "Honesty", bundle: .module, comment: "In Settings under Record To, and under \"Nothing Recorded\" on the camera: the person hasn't allowed the app to use external drives (issue #251, string VT69). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23.")
+        String(localized: "Photivra Nope Camera isn't allowed to use drives. You can allow it in the Settings app.", table: "Honesty", bundle: .module, comment: "In Settings under Record To and Save Photos To, and under \"Nothing Recorded\" on the camera: the person hasn't allowed the app to use external drives (issue #251, string VT69). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23.")
     }
 
     // MARK: - Settings
@@ -123,12 +131,12 @@ enum ExternalDriveText {
 
     /// That no drive is connected.
     static var noDrive: Text {
-        Text("No drive is connected.", bundle: .module, comment: "Under Record To in the video settings: the app may use external drives, but none is connected (issue #251).")
+        Text("No drive is connected.", bundle: .module, comment: "Under Record To in the video settings, and under Save Photos To: the app may use external drives, but none is connected (issue #251).")
     }
 
     /// Under a drive the system finds unsuitable.
     static var notRecommended: Text {
-        Text("iOS doesn't recommend this drive for recording.", bundle: .module, comment: "Under an external drive's name in the video settings: the system reports that the drive isn't suitable for recording, for example because it is too slow. It can still be chosen (issue #251).")
+        Text("iOS doesn't recommend this drive for recording.", bundle: .module, comment: "Under an external drive's name in Record To and Save Photos To: the system reports that the drive isn't suitable for recording, for example because it is too slow. It can still be chosen (issue #251).")
     }
 
     /// Where a recording to a drive is kept, and what stays there when a drive is removed.
@@ -148,9 +156,6 @@ struct RecordToSettingsView: View {
 
     /// The camera, for the drives.
     let camera: CameraModel
-
-    /// Opens the app's page in the Settings app.
-    @Environment(\.openAppSettings) private var openAppSettings
 
     /// Creates the page.
     ///
@@ -195,9 +200,9 @@ struct RecordToSettingsView: View {
                 .font(.footnote)
                 .foregroundStyle(CameraStyle.secondaryText)
             }
-            if drives.access != .allowed || drives.connected.isEmpty {
-                Section { access(drives) }
-            }
+            DriveAccessSection(
+                camera: camera, button: ExternalDriveText.recordToADrive,
+                identifier: "\(SettingsID.videoRecordTo.rawValue).findDrives")
         }
         .navigationTitle(Text(SettingsText.videoRecordTo))
         .navigationBarTitleDisplayMode(.inline)
@@ -223,21 +228,59 @@ struct RecordToSettingsView: View {
                 explanation: Text(verbatim: VideoText.sentence(for: .driveNotConnected)))
         }
     }
+}
 
-    /// The button that asks for access, that it was declined with a way to change that, or that no
-    /// drive is connected.
+/// What is missing for a drive to be chosen, under the choices of Record To and Save Photos To: the
+/// button that asks for access, that access was declined with a way to change that, or that no
+/// drive is connected. Nothing once there is a drive.
+///
+/// iOS is asked for access to drives only when the person presses this button.
+struct DriveAccessSection: View {
+    /// The camera, for the drives.
+    let camera: CameraModel
+
+    /// The button's words.
+    let button: Text
+
+    /// The button's accessibility identifier.
+    let identifier: String
+
+    /// Opens the app's page in the Settings app.
+    @Environment(\.openAppSettings) private var openAppSettings
+
+    /// Creates the section.
     ///
-    /// - Parameter drives: The drives.
-    @ViewBuilder private func access(_ drives: ExternalDrivesModel) -> some View {
-        switch drives.access {
+    /// - Parameters:
+    ///   - camera: The camera.
+    ///   - button: The words of the button that asks for access.
+    ///   - identifier: The button's accessibility identifier.
+    init(camera: CameraModel, button: Text, identifier: String) {
+        self.camera = camera
+        self.button = button
+        self.identifier = identifier
+    }
+
+    /// The section, or nothing.
+    var body: some View {
+        let drives = camera.video.drives
+        if drives.access != .allowed || drives.connected.isEmpty {
+            Section { content(drives.access) }
+        }
+    }
+
+    /// What is missing.
+    ///
+    /// - Parameter access: The access.
+    @ViewBuilder private func content(_ access: DriveAccess) -> some View {
+        switch access {
         case .notDetermined:
             Button {
                 let camera = camera
                 Task { await camera.send(.video(.findDrives)) }
             } label: {
-                ExternalDriveText.recordToADrive
+                button
             }
-            .accessibilityIdentifier("\(SettingsID.videoRecordTo.rawValue).findDrives")
+            .accessibilityIdentifier(identifier)
         case .denied:
             Text(verbatim: ExternalDriveText.accessDenied)
             if let openAppSettings {

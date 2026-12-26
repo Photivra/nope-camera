@@ -253,7 +253,7 @@ that camera uses and that differ from the app's factory settings.
 
 | Key | Form | What it is | In presets |
 | --- | --- | --- | --- |
-| `NopeSettings.save` | JSON | Formats, details in each file, signing, file options, RAW pairing, the LUT in use and its options (`SaveSettings`) | Yes |
+| `NopeSettings.save` | JSON | Formats, details in each file, signing, file options, RAW pairing, the external drive for photos (its identifier; not in the Lock Screen camera's copy), the LUT in use and its options (`SaveSettings`) | Yes |
 | `NopeSettings.photoSizes` | JSON | The photo size chosen for each lens | Yes |
 | `NopeSettings.neutralFileNames` | Boolean | Neutral file names | No |
 | `NopeSettings.whenSharing` | `asSaved`, `withoutOptionalDetails`, `askEachTime` | What Share shares | No |

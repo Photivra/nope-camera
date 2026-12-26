@@ -41,6 +41,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case formats = "settings.formats"
     /// Paired with RAW, on the Formats page.
     case pairedWithRAW = "settings.formats.pairedWithRAW"
+    /// The Save Photos To row and page (issue #251): Photos or an external drive.
+    case savePhotosTo = "settings.savePhotosTo"
     /// The HEIF and JPEG Copies row and page.
     case copies = "settings.copies"
     /// The Development section of HEIF and JPEG Copies (issue #353; it replaces Look).
@@ -313,7 +315,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The page this item is on, or `nil` for the Settings list itself.
     var page: SettingsPage? {
         switch self {
-        case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .copies, .pictureStyles, .photoSize,
+        case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .savePhotosTo, .copies, .pictureStyles, .photoSize,
             .mirrorFrontCamera, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .fastShutter, .focusOnFaces, .shootingModes, .video, .pinch, .showNoRAWOnLensButtons, .shutterSound,
             .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro,
             .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity, .lightMeter, .matchYourMeter, .howToUse, .help,
@@ -355,7 +357,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The group this item belongs to, or `nil` for Presets, which has none.
     var group: SettingsID? {
         switch self {
-        case .photos, .formats, .pairedWithRAW, .copies, .copiesDevelopment, .colorSpace, .copySize,
+        case .photos, .formats, .pairedWithRAW, .savePhotosTo, .copies, .copiesDevelopment, .colorSpace, .copySize,
             .copiesRestoreDefaults, .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles,
             .toneCurveWithStyles, .alsoSaveUnmodified, .pictureStyleInRAW, .showStyleName, .showSwipeHint, .photoSize,
             .mirrorFrontCamera, .distortionCorrection:
@@ -414,6 +416,8 @@ enum SettingsPage: String, Hashable, CaseIterable {
     case presets = "settings.presets"
     /// Formats.
     case formats = "settings.formats"
+    /// Save Photos To (issue #251).
+    case savePhotosTo = "settings.savePhotosTo"
     /// HEIF and JPEG Copies.
     case copies = "settings.copies"
     /// LUTs (issue #362).
@@ -747,6 +751,8 @@ enum SettingsText {
     static let formats = LocalizedStringResource("Formats", bundle: bundle, comment: "Settings row and screen title: the file formats each photo is saved in.")
     /// "Paired with RAW".
     static let pairedWithRAW = LocalizedStringResource("Paired with RAW", bundle: bundle, comment: "Picker: which processed copy (HEIF or JPEG), if any, is saved together with the RAW as one photo. RAW is a file format name.")
+    /// "Save Photos To".
+    static let savePhotosTo = LocalizedStringResource("Save Photos To", bundle: bundle, comment: "Settings row, its page's title and its Voice Control name: where photos are saved, the Photos app or an external drive (issue #251).")
     /// "HEIF and JPEG Copies".
     static let copies = LocalizedStringResource("HEIF and JPEG Copies", bundle: bundle, comment: "Settings row and screen title: how the HEIF and JPEG copies are developed from the RAW, and their file options. HEIF, JPEG and RAW are file format names.")
     /// "Development".
@@ -946,6 +952,7 @@ enum SettingsText {
         case .saveCurrentSettings: saveCurrentSettings
         case .formats: formats
         case .pairedWithRAW: pairedWithRAW
+        case .savePhotosTo: savePhotosTo
         case .copies: copies
         case .copiesDevelopment: development
         case .colorSpace: colorSpace
@@ -1065,6 +1072,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Restore Defaults", defaultValue: "reset, restore, defaults", bundle: bundle, comment: "Settings search keywords for Restore Defaults on HEIF and JPEG Copies: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .formats:
             LocalizedStringResource("Search keywords: Formats", defaultValue: "RAW, DNG, HEIF, HEIC, JPEG, file type", bundle: bundle, comment: "Settings search keywords for Formats: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one. RAW, DNG, HEIF, HEIC and JPEG are file format names.")
+        case .savePhotosTo:
+            LocalizedStringResource("Search keywords: Save Photos To", defaultValue: "storage, external drive, SSD, disk, USB-C, location of files", bundle: bundle, comment: "Settings search keywords for Save Photos To, separated by commas. Not shown on screen: list the words people in your language would type to save photos to an external drive (issue #251). USB-C is a name.")
         case .copies:
             LocalizedStringResource("Search keywords: HEIF and JPEG Copies", defaultValue: "resize, look, JPG", bundle: bundle, comment: "Settings search keywords for HEIF and JPEG Copies: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .copiesDevelopment:
@@ -1450,6 +1459,9 @@ enum SettingsSearch {
         var offersViewfinderLook = false
         /// Whether this device can record to an external drive (issue #251).
         var offersDrives = false
+        /// Whether photos can be saved to an external drive (issue #251): on the same devices, also
+        /// before the camera says what it records.
+        var offersPhotoDrives = false
         /// Whether this device has Pro Video Storage, the space iOS keeps free for ProRes videos.
         var offersReservedStorage = false
         /// Whether Finish Saving While Locked changes anything: not in the Lock Screen camera, which
@@ -1490,6 +1502,7 @@ enum SettingsSearch {
         ///   - offersVideoPictureStyles: Whether the video format in use takes a LUT.
         ///   - offersViewfinderLook: Whether the camera records Log video.
         ///   - offersDrives: Whether this device can record to an external drive.
+        ///   - offersPhotoDrives: Whether photos can be saved to an external drive.
         ///   - offersReservedStorage: Whether this device has Pro Video Storage.
         ///   - offersFinishSaving: Whether Finish Saving While Locked changes anything.
         ///   - offersWatchHaptics: Whether the camera records video and an Apple Watch can follow it.
@@ -1506,6 +1519,7 @@ enum SettingsSearch {
             offersVideoPictureStyles: Bool = false,
             offersViewfinderLook: Bool = false,
             offersDrives: Bool = false,
+            offersPhotoDrives: Bool = false,
             offersReservedStorage: Bool = false,
             offersFinishSaving: Bool = false,
             offersWatchHaptics: Bool = false
@@ -1535,6 +1549,7 @@ enum SettingsSearch {
             self.offersVideoPictureStyles = offersVideoPictureStyles
             self.offersViewfinderLook = offersViewfinderLook
             self.offersDrives = offersDrives
+            self.offersPhotoDrives = offersPhotoDrives
             self.offersReservedStorage = offersReservedStorage
             self.offersFinishSaving = offersFinishSaving
             self.offersWatchHaptics = offersWatchHaptics
@@ -1560,6 +1575,7 @@ enum SettingsSearch {
             switch id {
             case .presets, .factoryDefaults, .saveCurrentSettings: hasPresets
             case .photoSize: offersPhotoSize
+            case .savePhotosTo: offersPhotoDrives
             case .mirrorFrontCamera: hasFrontCamera
             case .detailsLocation: offersLocation
             case .showProcessedMarker, .showNoRAWOnLensButtons: offersProcessedMarker

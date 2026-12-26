@@ -637,6 +637,17 @@ public final class NopeSettings {
         storeSave()
     }
 
+    /// Sets the external drive photos are saved to, or Photos, and saves the change
+    /// (``SaveSettings/photoDriveID``).
+    ///
+    /// Stability: stable since 1.3.
+    ///
+    /// - Parameter id: The drive (``ExternalDrive/id``), or `nil` for Photos.
+    public func setPhotoDrive(_ id: String?) {
+        save.photoDriveID = id
+        storeSave()
+    }
+
     /// Chooses the picture style for the HEIF and JPEG copies, or None, and saves the choice
     /// (plan decisions PS6 and PS7). The interface passes what ``PictureStyleLibrary/step(_:from:)``
     /// returns for a swipe, or the person's pick in the format menu or Settings.

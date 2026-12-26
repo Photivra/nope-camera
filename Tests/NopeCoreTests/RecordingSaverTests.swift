@@ -508,6 +508,10 @@ struct OneFileStorage: ExternalStorage {
         return try await base.newFile(on: driveID)
     }
     func finish(_ file: URL, named name: String) async -> String { await base.finish(file, named: name) }
+    func newFiles(on driveID: String, extensions: [String]) async throws(RecordingError) -> [URL] {
+        try await base.newFiles(on: driveID, extensions: extensions)
+    }
+    func finish(_ files: [URL], named name: String) async -> [String] { await base.finish(files, named: name) }
     func discard(_ file: URL) { base.discard(file) }
     func leave(_ file: URL) { base.leave(file) }
 }

@@ -40,7 +40,7 @@ enum SettingsRootRows {
         Group(header: nil, rows: [.presets]),
         Group(
             header: .photos,
-            rows: [.formats, .copies, .pictureStyles, .photoSize, .mirrorFrontCamera, .distortionCorrection]),
+            rows: [.formats, .savePhotosTo, .copies, .pictureStyles, .photoSize, .mirrorFrontCamera, .distortionCorrection]),
         // The Assistant Access row is shown everywhere: a page where it can be opened, read only
         // in the Lock Screen camera (`SettingsScreen`).
         Group(header: .privacy, rows: [.details, .signEachPhoto, .whenSharing, .assistantAccess]),

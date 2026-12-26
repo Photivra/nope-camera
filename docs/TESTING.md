@@ -8186,6 +8186,30 @@ the 1.3.0 plan). Use an iPhone that supports recording to drives, a fast USB-C d
 12. **What needs the drive.** Which formats the camera offers only with a drive (ProRes RAW, open
     gate, 4K at 120): `VideoCatalog` marks them from published specifications.
 
+### Photos on an external drive (issue #251, to be run)
+
+Not run yet: every line is an open question or an assumption until it is. Use the iPhone and the drives
+of "External drives" above.
+
+1. **A photo.** With RAW, HEIF and JPEG on, one photo puts three files with one name on the drive and
+   nothing in Photos. Each opens on a Mac, and `exiftool` lists only what the switches allow. With Sign
+   Each File on, each signature is valid.
+2. **The name.** The files have the app's name, not iOS's (`IMG_0001`), so iOS lets the app rename them.
+   If it refuses, note the names, and whether the files of one photo still share one.
+3. **The drive's own times.** With Date and Time Taken off, note the creation and modification times the
+   drive shows for the files, on exFAT and APFS.
+4. **Speed.** How long What's in This Photo says "Writing to the Drive" took, on the fast and the slow
+   drive, and whether a burst and a bracket keep up.
+5. **Pulled out** before a photo and while one is being written: the photo is in Photos, the camera says
+   "Saving to Photos", and what is left on the drive is noted. Connected again, the next photo is on the
+   drive and the warning is gone.
+6. **Full.** The photo is in Photos, the camera says that it didn't fit, and none of its files is left on
+   the drive. "Drive Almost Full" shows before that.
+7. **Access.** Turned off for the app in the Settings app: the camera says so, and photos go to Photos.
+8. **The Lock Screen camera** saves to Photos while a drive is chosen and connected.
+9. **Leaving the app** and locking the iPhone right after a photo: the photo is on the drive or in
+   Photos, whole.
+
 ### Live aids in Video on a device (issue #22, to be run)
 
 Not run yet: every line is an open question or an assumption until it is (spikes VS1 and VS5 of the

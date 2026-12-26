@@ -515,6 +515,7 @@ struct NopeSettingsSnapshotTests {
         settings.setAssistantAccess(true)
         settings.setAssistantAsk(Self.longest(AssistantAskLevel.self))
         settings.setVideo(Self.longestVideo(factory: settings.factoryVideo))
+        settings.setPhotoDrive(UUID().uuidString)
         settings.setCameraMode(Self.longest(CameraMode.self))
         settings.setCameraModeOffer(Self.longest(CameraModeOffer.self))
         // A larger size for every lens kind, under identifiers as long as AVFoundation's

@@ -14,8 +14,8 @@ struct SettingsRootRowsTests {
             offersPinch: true, offersAssistantAccessPage: true, offersRateOrReview: true, offersHelp: true,
             offersShutterSoundRow: true, offersLastPhotoOpens: true, offersLightMeter: true, offersPictureStyles: true,
             offersVideo: true, hasVideoFormat: true, offersVideoStabilization: true, offersSlowMotion: true, offersVideoPictureStyles: true,
-            offersViewfinderLook: true, offersDrives: true, offersReservedStorage: true, offersFinishSaving: true,
-            offersWatchHaptics: true)
+            offersViewfinderLook: true, offersDrives: true, offersPhotoDrives: true, offersReservedStorage: true,
+            offersFinishSaving: true, offersWatchHaptics: true)
     }
 
     /// The availability with no row offered that can be left out.
@@ -52,7 +52,7 @@ struct SettingsRootRowsTests {
         #expect(groups.map(\.header) == [nil, .photos, .privacy, .camera, .screen, .lightMeter, .more])
         #expect(Self.rows(Self.everything) == [
             .presets,
-            .formats, .copies, .pictureStyles, .photoSize, .mirrorFrontCamera, .distortionCorrection,
+            .formats, .savePhotosTo, .copies, .pictureStyles, .photoSize, .mirrorFrontCamera, .distortionCorrection,
             .details, .signEachPhoto, .whenSharing, .assistantAccess,
             .fastShutter, .focusOnFaces, .shootingModes, .video, .pinch, .showNoRAWOnLensButtons, .shutterSound,
             .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode,
@@ -103,6 +103,7 @@ struct SettingsRootRowsTests {
             (\.offersLastPhotoOpens, [.lastPhotoOpens]),
             (\.offersPictureStyles, [.pictureStyles]),
             (\.offersLightMeter, [.matchYourMeter]),
+            (\.offersPhotoDrives, [.savePhotosTo]),
             (\.offersVideo, [.video]),
             (\.offersProcessedMarker, [.showNoRAWOnLensButtons, .showProcessedMarker]),
             (\.offersAstro, [.keepNightModeAfterAstro]),
