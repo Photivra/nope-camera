@@ -12,8 +12,9 @@ import Foundation
 /// own settings with ``NopeSettings/apply(_:)``, so it saves photos in the person's formats, with
 /// their metadata and signing choices and their night mode.
 ///
-/// The snapshot holds settings only: Booleans, names of choices and numbers. It holds no photo,
-/// location or other personal data, and stays on the device.
+/// The snapshot holds settings only: Booleans, names of choices, numbers and the copyright line the
+/// person typed (``CopyrightLine``), which the Lock Screen camera writes too. It holds no photo or
+/// location, and stays on the device.
 ///
 /// ``NopeSettings/makeSnapshot()`` copies every key ``SharedSettingsStore/isSettingsKey(_:)`` accepts,
 /// and ``NopeSettings/makeLockScreenSnapshot()`` too, with less of the video settings, so a setting
@@ -70,7 +71,7 @@ extension NopeSettings {
     /// Copies every stored setting the Lock Screen camera uses: all of ``makeSnapshot()``, with only
     /// the video choices that camera uses and that differ from the factory settings. That keeps the
     /// copy under Apple's limit (``NopeSettingsSnapshot/appContextLimit``), and leaves out the names a
-    /// person types for clips and the drive's identifier.
+    /// person types for clips and the drives' identifiers: that camera saves to no drive.
     ///
     /// The camera takes the video choices the copy doesn't hold from the factory settings
     /// (``factoryVideo``), which are the same in the app and its Lock Screen camera.
@@ -80,6 +81,14 @@ extension NopeSettings {
     public func makeLockScreenSnapshot() throws -> NopeSettingsSnapshot {
         var values = storedSettings().filter { Self.isCopied($0.key) }
         if values[Key.video] != nil { values[Key.video] = try video.lockScreenCopy(factory: factoryVideo) }
+        if save.photoDriveID != nil {
+            var copied = save
+            copied.photoDriveID = nil
+            // Sorted, so that the same settings always give the same copy (`LockScreenCopyStatus`).
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = .sortedKeys
+            values[Key.save] = try encoder.encode(copied)
+        }
         return NopeSettingsSnapshot(
             values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0))
     }
@@ -87,7 +96,8 @@ extension NopeSettings {
     /// Copies every stored setting a preset holds: all of ``makeSnapshot()`` except the keys no
     /// preset stores (``Key/presetExcludedKeys``), such as Assistant Access
     /// (`docs/design/assistant-access.md`, 3.5), Shutter Sound (docs/plans/1.1.0.md, decision 5)
-    /// and Shooting Modes (docs/design/release-1.1.md, section 27).
+    /// and Shooting Modes (docs/design/release-1.1.md, section 27), and without the copyright line
+    /// (``setCopyrightNotice(_:)``).
     ///
     /// - Returns: The snapshot.
     /// - Throws: As ``makeSnapshot()``.
@@ -102,6 +112,13 @@ extension NopeSettings {
         // Likewise the video choices, the mode and the modes offered, from 1.3.0: a preset from
         // before holds none and leaves them as they are.
         if values[Key.video] == nil { values[Key.video] = try JSONEncoder().encode(video) }
+        // Privacy: the copyright line is the person's own text, kept in one place, so that removing
+        // it leaves no copy in a preset.
+        if values[Key.save] != nil, !save.metadata.copyrightNotice.isEmpty {
+            var save = save
+            save.metadata.copyrightNotice = ""
+            values[Key.save] = try JSONEncoder().encode(save)
+        }
         return NopeSettingsSnapshot(
             values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0))
     }

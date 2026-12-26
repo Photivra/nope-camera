@@ -1351,7 +1351,13 @@ whose drive is gone stops.
   gone, `leave(_:)`, each of which ends the access.
 - **The result.** A `RecordingDestination.drive` skips Photos. `SavedRecording.place` says which drive
   and which name the file has; `FollowsVideoSettings` raises the take when it is the clip's name.
-- **Access** is asked for only by `VideoIntent.findDrives`, which the Record To page sends.
+- **Access** is asked for only by `VideoIntent.findDrives`, which the Record To and Save Photos To pages
+  send.
+- **Photos** go to a drive when `SaveSettings.photoDriveID` names one and the pipeline has drives
+  (`PhotoSaver.savingToDrives(of:)`; the Lock Screen camera's has none). `PhotoDriveWriter` writes the
+  finished files of one photo together, all or none, under one name. What the drive can't take goes to
+  Photos: `SavedPhoto.place` says where a photo is, `CameraModel.photoDriveProblem` why photos go to
+  Photos instead, and `CameraModel.storageWarningDrive` whether the storage warning is about the drive.
 
 **Sound.** `VideoModel.sound` (`SoundModel`) holds the level meter, the microphones and the
 headphones. A `VideoCaptureBackend` that also conforms to `SoundCaptureBackend` feeds it through
@@ -1609,8 +1615,8 @@ plan: `MetadataPlan.mirrorsHorizontally` (a front camera photo with mirroring on
 switch is on). `LocationTagging` holds the location rules (ask when the switch is turned on;
 updates only while the camera runs) behind the `LocationProviding` protocol; `NopeCapture`
 implements it with Core Location (`CoreLocationProvider`), and the app starts or stops it from
-`.task(id:)` as the switch and the session change. The name and copyright have no switch yet
-(`MetadataItem.isOfferedInSettings`): text entry isn't built, so they stay off.
+`.task(id:)` as the switch and the session change. Copyright Line shows a text
+field under its switch while it is on (`CopyrightLineField`); `CopyrightLine` cleans what is typed.
 
 The Honesty screen and About are static: every Honesty statement comes from
 [`research/privacy-claims.md`](research/privacy-claims.md), and About shows bundled copies of

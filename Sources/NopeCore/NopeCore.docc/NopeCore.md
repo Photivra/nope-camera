@@ -100,6 +100,8 @@ Related documentation in the repository:
 
 - ``PhotoSaver``
 - ``SavedPhoto``
+- ``PhotoPlace``
+- ``PhotoDriveProblem``
 - ``SignatureStatus``
 - ``PhotoFile``
 - ``PhotoDeveloping``

@@ -69,7 +69,7 @@ enum VideoSettingsText {
     static let photoWhileRecordingExplanation = LocalizedStringResource(
         "Shows a photo button while you record. Least Processed is RAW where the camera allows it during a recording, otherwise HEIF.",
         table: "Honesty", bundle: SettingsText.bundle,
-        comment: "Explains Photo While Recording on the Video page in Settings (issue #22). Least Processed is a choice on the same row. Processing wording: must not claim more than the English. Awaiting the maintainer's approval.")
+        comment: "Explains Photo While Recording on the Video page in Settings (issue #22). Least Processed is a choice on the same row. Processing wording: must not claim more than the English. Approved by the maintainer, 2026-12-26.")
 
     /// Why Photo While Recording changes nothing now, or `nil` when it does.
     ///

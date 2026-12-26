@@ -555,6 +555,21 @@ public final class NopeSettings {
         storeSave()
     }
 
+    /// Changes the copyright line written while ``MetadataItem/nameAndCopyright`` is on, and saves
+    /// the change. The switch doesn't change.
+    ///
+    /// The line is about the person, not about how a photo is taken, so no saved preset stores or
+    /// changes it; Factory Defaults applied in the app removes it.
+    ///
+    /// - Parameter line: The line as typed, stored as ``CopyrightLine/cleaned(_:)`` gives it. Empty
+    ///   means that nothing is written.
+    public func setCopyrightNotice(_ line: String) {
+        let line = CopyrightLine.cleaned(line)
+        guard line != save.metadata.copyrightNotice else { return }
+        save.metadata.copyrightNotice = line
+        storeSave()
+    }
+
     /// Turns signing on or off, and saves the change.
     ///
     /// - Parameter isOn: Whether each photo is signed.
@@ -619,6 +634,17 @@ public final class NopeSettings {
     /// - Parameter isOn: Whether they are mirrored.
     public func setMirrorsFrontCamera(_ isOn: Bool) {
         save.mirrorsFrontCamera = isOn
+        storeSave()
+    }
+
+    /// Sets the external drive photos are saved to, or Photos, and saves the change
+    /// (``SaveSettings/photoDriveID``).
+    ///
+    /// Stability: stable since 1.3.
+    ///
+    /// - Parameter id: The drive (``ExternalDrive/id``), or `nil` for Photos.
+    public func setPhotoDrive(_ id: String?) {
+        save.photoDriveID = id
         storeSave()
     }
 

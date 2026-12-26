@@ -154,7 +154,8 @@ app's policy.
   checked and signed there, moved into Photos when that ends, and deleted at once on failure and at
   the next launch. The app chooses whether that file can be read while the device is locked: until
   first unlock, so that a save can finish, or complete unless open. The package's own value is the
-  stricter one. A recording to an external drive is written, checked and signed only on that drive
+  stricter one. A photo for an external drive is checked and signed in memory, then written to the
+  drive. A recording to an external drive is written, checked and signed only on that drive
   and stays there.
   The files of the newest photos may stay in memory, never on disk, so that they can be shared;
   they are released when the app leaves the foreground. A copy being shared is a temporary file
@@ -244,8 +245,8 @@ test, and the Honesty wording is then reviewed. Another app built on the package
     color tables of its own are the two that preview Log video on the viewfinder (Normal Contrast; issue #393, the
     maintainer's decision of 2026-12-24), listed with their checksums in
     `security/allowed-preview-tables.txt`;
-  - recording to an external drive the person picked (issue #251) is not file import: the app writes
-    to the one file iOS gives it there, and lists or reads nothing else on the drive;
+  - recording or saving photos to an external drive the person picked (issue #251) is not file import:
+    the app writes to the files iOS gives it there, and lists or reads nothing else on the drive;
   - a `mailto:` link to the project's own address may open the mail app, only when the person
     taps it (About, Send Feedback); the app sends nothing itself;
   - no background modes;

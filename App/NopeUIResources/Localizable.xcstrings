@@ -717,7 +717,7 @@
       }
     },
     "iOS doesn't recommend this drive for recording." : {
-      "comment" : "Under an external drive's name in the video settings: the system reports that the drive isn't suitable for recording, for example because it is too slow. It can still be chosen (issue #251).",
+      "comment" : "Under an external drive's name in Record To and Save Photos To: the system reports that the drive isn't suitable for recording, for example because it is too slow. It can still be chosen (issue #251).",
       "extractionState" : "manual"
     },
     "Last Photo Opens" : {
@@ -969,7 +969,7 @@
       "extractionState" : "manual"
     },
     "No drive is connected." : {
-      "comment" : "Under Record To in the video settings: the app may use external drives, but none is connected (issue #251).",
+      "comment" : "Under Record To in the video settings, and under Save Photos To: the app may use external drives, but none is connected (issue #251).",
       "extractionState" : "manual"
     },
     "No LUT" : {
@@ -1190,6 +1190,46 @@
     },
     "Record to a Drive…" : {
       "comment" : "Button under Record To in the video settings: iOS then asks whether the app may use external drives (issue #251).",
+      "extractionState" : "manual"
+    },
+    "Save Photos To" : {
+      "comment" : "Settings row, its page's title and its Voice Control name: where photos are saved, the Photos app or an external drive (issue #251).",
+      "extractionState" : "manual"
+    },
+    "Search keywords: Save Photos To" : {
+      "comment" : "Settings search keywords for Save Photos To, separated by commas. Not shown on screen: list the words people in your language would type to save photos to an external drive (issue #251). USB-C is a name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "storage, external drive, SSD, disk, USB-C, location of files"
+          }
+        }
+      }
+    },
+    "Save Photos To: Photos" : {
+      "comment" : "Choice of Save Photos To, and the row's value: photos are saved to the Photos app, the system photo library (issue #251). Use the name iOS gives Photos in the language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos"
+          }
+        }
+      }
+    },
+    "Save to a Drive…" : {
+      "comment" : "Button under Save Photos To in Settings: iOS then asks whether the app may use external drives (issue #251).",
+      "extractionState" : "manual"
+    },
+    "Drive Almost Full" : {
+      "comment" : "Warning chip on the camera: the external drive photos are saved to has room for only a few more (issue #251).",
+      "extractionState" : "manual"
+    },
+    "Writing to the Drive" : {
+      "comment" : "Timing in the photo details: writing the files to the external drive (issue #251).",
       "extractionState" : "manual"
     },
     "Record time-lapse" : {
@@ -5047,6 +5087,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "GPS, place, geotag, metadata"
+          }
+        }
+      }
+    },
+    "Search keywords: Copyright Line" : {
+      "comment" : "Settings search keywords for the Copyright Line switch: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "name, author, artist, owner, rights, ©, metadata"
           }
         }
       }

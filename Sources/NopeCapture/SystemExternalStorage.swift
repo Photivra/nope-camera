@@ -11,8 +11,8 @@ import os
 ///
 /// Stability: stable since 1.3.
 ///
-/// iOS chooses where a new file goes, in the drive's `DCIM` folder, and gives the app access to that
-/// file alone (`AVExternalStorageDevice.nextAvailableURLs(withPathExtensions:)`): the app can't
+/// iOS chooses where a new file goes, or the files of one photo, in the drive's `DCIM` folder, and
+/// gives the app access to those alone (`AVExternalStorageDevice.nextAvailableURLs(withPathExtensions:)`): the app can't
 /// list or read anything else on the drive.
 ///
 /// **Assumptions** (docs/TESTING.md, "External drives"): that iOS allows the file to be renamed in
@@ -89,17 +89,32 @@ public final class SystemExternalStorage: ExternalStorage {
     /// - Throws: `RecordingError.driveNotConnected` when the drive is gone or access was taken
     ///   back, or `RecordingError.startFailed` when iOS gives no file.
     public func newFile(on driveID: String) async throws(RecordingError) -> URL {
+        try await newFiles(on: driveID, extensions: ["mov"])[0]
+    }
+
+    /// Asks iOS for the next files with one name on a drive and starts the access to each.
+    ///
+    /// - Parameters:
+    ///   - driveID: The drive.
+    ///   - extensions: Each file's extension.
+    /// - Returns: Where to write, in the order of `extensions`.
+    /// - Throws: `RecordingError.driveNotConnected` when the drive is gone or access was taken
+    ///   back, or `RecordingError.startFailed` when iOS doesn't give every file.
+    public func newFiles(on driveID: String, extensions: [String]) async throws(RecordingError) -> [URL] {
         guard await access() == .allowed, let device = Self.devices().first(where: { $0.id == driveID })?.device else {
             throw .driveNotConnected
         }
-        guard let file = try? device.nextAvailableURLs(withPathExtensions: ["mov"]).first,
-            file.startAccessingSecurityScopedResource()
-        else {
+        // "each element has a different path extension", in the order asked for
+        // (https://developer.apple.com/documentation/avfoundation/avexternalstoragedevice/nextavailableurls(withpathextensions:)).
+        let files = (try? device.nextAvailableURLs(withPathExtensions: extensions)) ?? []
+        let opened = files.filter { $0.startAccessingSecurityScopedResource() }
+        open.withLock { $0.formUnion(opened) }
+        guard !extensions.isEmpty, opened.map({ $0.pathExtension.lowercased() }) == extensions else {
+            for file in opened { leave(file) }
             logger.error("Drives: iOS gave no file to write")
             throw .startFailed
         }
-        open.withLock { _ = $0.insert(file) }
-        return file
+        return opened
     }
 
     /// Renames the finished file and ends the access to it.
@@ -111,6 +126,17 @@ public final class SystemExternalStorage: ExternalStorage {
     public func finish(_ file: URL, named name: String) async -> String {
         defer { leave(file) }
         return DriveFileName.rename(file, to: name)
+    }
+
+    /// Renames a photo's finished files and ends the access to them.
+    ///
+    /// - Parameters:
+    ///   - files: The files.
+    ///   - name: The name wanted, without an extension.
+    /// - Returns: The names the files have.
+    public func finish(_ files: [URL], named name: String) async -> [String] {
+        defer { for file in files { leave(file) } }
+        return DriveFileName.rename(files, to: name)
     }
 
     /// Deletes a file the app made and ends the access to it.

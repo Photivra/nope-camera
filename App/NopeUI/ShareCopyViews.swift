@@ -17,6 +17,10 @@ final class ShareSession {
     /// The share under way, or `nil`.
     private(set) var share: ShareCopy?
 
+    /// Whether the photo of the last share begun is on an external drive, not in Photos: the note then
+    /// says so (issue #251).
+    @ObservationIgnored private(set) var isOnDrive = false
+
     /// Effects held until the step or summary sheet has gone (``sheetDidDismiss()``).
     @ObservationIgnored private var held: [ShareCopy.Effect] = []
 
@@ -56,6 +60,7 @@ final class ShareSession {
         end()
         generation += 1
         guard let started = model.beginShare(of: id) else { return }
+        isOnDrive = model.sessionPhotos.photos.first { $0.id == id }?.photo.place.drive != nil
         share = started.share
         run(started.effects)
     }
@@ -138,6 +143,9 @@ struct ShareButton<Content: View>: View {
     /// Whether the photo shown can be shared now.
     let isAvailable: Bool
 
+    /// Whether the photo shown is on an external drive, for the hint.
+    let isOnDrive: Bool
+
     /// Starts the share.
     let begin: () -> Void
 
@@ -149,11 +157,13 @@ struct ShareButton<Content: View>: View {
     /// - Parameters:
     ///   - session: The share session.
     ///   - isAvailable: Whether the photo shown can be shared now.
+    ///   - isOnDrive: Whether the photo shown is on an external drive.
     ///   - begin: Starts the share.
     ///   - label: The button's look.
-    init(session: ShareSession, isAvailable: Bool, begin: @escaping () -> Void, label: @escaping () -> Content) {
+    init(session: ShareSession, isAvailable: Bool, isOnDrive: Bool, begin: @escaping () -> Void, label: @escaping () -> Content) {
         self.session = session
         self.isAvailable = isAvailable
+        self.isOnDrive = isOnDrive
         self.begin = begin
         self.label = label
     }
@@ -162,7 +172,7 @@ struct ShareButton<Content: View>: View {
     var body: some View {
         Button(action: begin, label: label)
             .disabled(!isAvailable)
-            .accessibilityHint(isAvailable ? Text(verbatim: "") : ShareText.unavailable)
+            .accessibilityHint(Text(verbatim: isAvailable ? "" : isOnDrive ? PhotoDriveText.shareUnavailable : ShareText.unavailableSentence))
             .accessibilityIdentifier("viewer.share")
             .background {
                 ShareSheetAnchor(urls: session.sheetURLs) { session.send(.sheetClosed) }
@@ -217,6 +227,11 @@ struct ShareFlowSheet: View {
     /// - Parameter session: The share session.
     init(session: ShareSession) {
         self.session = session
+    }
+
+    /// The note under the choices and on the summary: where the photo that isn't changed is.
+    private var note: Text {
+        session.isOnDrive ? PhotoDriveText.shareNote : ShareText.note
     }
 
     /// Whether VoiceOver focus is on the summary's title, once the rows appear.
@@ -284,7 +299,7 @@ struct ShareFlowSheet: View {
             }
         } footer: {
             VStack(alignment: .leading, spacing: 0) {
-                ShareText.note
+                note
                     .accessibilityIdentifier("share.note")
                 // Help's topic, under the note (docs/design/manual-1.1.md, 20.4).
                 LearnMoreLink(screen: .shareStep)
@@ -342,7 +357,7 @@ struct ShareFlowSheet: View {
                 .accessibilityIdentifier("share.summary.title")
         } footer: {
             VStack(alignment: .leading, spacing: 0) {
-                ShareText.note
+                note
                 // Help's topic, under the note (docs/design/manual-1.1.md, 20.4).
                 LearnMoreLink(screen: .shareSummary)
             }

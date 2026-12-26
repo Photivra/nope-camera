@@ -216,8 +216,7 @@ enum VideoFacts {
     /// - Parameter recording: The recording.
     /// - Returns: The words.
     static func place(of recording: SavedRecording) -> String? {
-        guard let drive = recording.place.drive else { return nil }
-        return String(localized: "On \(ExternalDriveText.name(of: drive))", table: "Honesty", bundle: .module, comment: "In the Last Photo viewer, on the page of a video that was saved to an external drive: which drive it is on (issue #251, string VT75). The value is the drive's name.")
+        recording.place.drive.map(ExternalDriveText.on)
     }
 
     /// The facts block's lines under the format and the signature: the position among the session's

@@ -87,6 +87,10 @@
     "title": "Paired with RAW",
     "place": "Photos › Formats"
   },
+  "settings.savePhotosTo": {
+    "title": "Save Photos To",
+    "place": "Photos"
+  },
   "settings.photoSize": {
     "title": "Photo Size",
     "place": "Photos"
@@ -185,6 +189,10 @@
   },
   "settings.details.makerNotes": {
     "title": "Maker Notes",
+    "place": "Privacy › Details in Each File"
+  },
+  "settings.details.copyrightLine": {
+    "title": "Copyright Line",
     "place": "Privacy › Details in Each File"
   },
   "settings.details.appNameAndVersion": {
