@@ -1687,12 +1687,12 @@ final class NopeAppUITests: XCTestCase {
     @MainActor
     func auditVisibleElements(
         _ app: XCUIApplication, skipDynamicType: Bool = false,
-        alsoIgnoring: @escaping (XCUIAccessibilityAuditIssue) -> Bool = { _ in false }
+        alsoIgnoring: ((XCUIAccessibilityAuditIssue) -> Bool)? = nil
     ) throws {
         let window = app.windows.firstMatch.frame
         try app.performCompleteAccessibilityAudit { issue in
             if skipDynamicType, issue.auditType == .dynamicType { return true }
-            if Self.isOpenIPadFinding(issue) || alsoIgnoring(issue) { return true }
+            if Self.isOpenIPadFinding(issue) || alsoIgnoring?(issue) == true { return true }
             // A contrast issue with no element comes from the row cut off at the bottom edge, which
             // the audit can't attach to an element; every whole element is still checked.
             guard issue.element != nil else { return issue.auditType == .contrast }
