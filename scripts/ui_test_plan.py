@@ -40,13 +40,21 @@ helper that several test files share changed since, unless the test failed in th
 So after a failed run a fix of tests runs the fixed tests and those without a result. The run on main
 after the merge doesn't count such a pass, and so runs those tests with the changed helper.
 
+After a finished full run of the same pull request, on GitHub or as a proof from the owner's Mac, a change of the app needs fewer tests on a pull request
+that is ready (without the label ci:full; docs/TESTING.md, "A fix of the app after the full run"): the
+smoke tests, the tests scripts/affected_tests.py chooses for everything that changed since, and every
+test that didn't pass in that run or whose own code changed. A shared Swift file of the app or the
+package leads to no test of its own, so the smoke tests stand for it. Any other shared path, a text that
+can't be traced or a run that can't be read needs every UI test. The run on main after the merge always
+needs every UI test.
+
 The watch UI tests run together unless every one of them has passed. When nothing is reused, nothing
 failed and the run isn't a draft, or when anything goes wrong, a result that can't be read included,
 it prints planned=false and the full suite runs in its shards. A draft whose earlier results can't be
 read runs all of its chosen tests.
 
-Environment of `plan`: NOPE_CI_EVENT, NOPE_CI_DRAFT and NOPE_CI_FULL_LABEL ("true" or not), BASE_SHA
-and NOPE_HEAD_SHA (a draft's), GITHUB_REPOSITORY, GH_TOKEN (actions: read), NOPE_GH (the gh command,
+Environment of `plan`: NOPE_CI_EVENT, NOPE_CI_DRAFT and NOPE_CI_FULL_LABEL ("true" or not), BASE_SHA,
+NOPE_HEAD_SHA and NOPE_CI_HEAD_REF (a pull request's), GITHUB_REPOSITORY, GH_TOKEN (actions: read), NOPE_GH (the gh command,
 default gh; the tests use a stand-in), GITHUB_STEP_SUMMARY (optional).
 """
 
@@ -60,6 +68,8 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
+import urllib.parse
 import zipfile
 
 # No __pycache__ beside the scripts: the Mac proof refuses a tree with untracked files.
@@ -83,6 +93,14 @@ MAX_RUNS = 20
 # About as long as a shard; the job's time limit leaves room for the setup and for one second run after an
 # infrastructure failure.
 PART_SECONDS = 6000
+# The number that stands for a proof from the owner's Mac among the runs, and how many of a pull request's
+# earlier commits are asked for one, as in scripts/mac-proof-probe.sh.
+MAC = 0
+MAX_PROOFS = 30
+# The shared source files whose change after a full run is left to the smoke tests, and those among them
+# that change how the UI tests drive the app, which need every test.
+SHARED_SOURCES = re.compile(r"(?:App|Sources)/.+\.swift")
+TEST_SUPPORT = re.compile(r"App/NopeApp/DebugTools/|Sources/NopeCore/Simulated")
 FAILED = ("failed", "flaky")
 PASSED = ("passed", "skipped")
 KINDS = ("iphone", "ipad", "watch")
@@ -112,13 +130,12 @@ def workflow_parts(text):
     return "\n".join(kept)
 
 
-def inputs(root):
-    """What the checked-out commit's UI tests build from and run with."""
-    with open(os.path.join(root, WORKFLOW), encoding="utf-8") as handle:
-        workflow = workflow_parts(handle.read())
-    app = test_only_fix.content_key_without_tests(root, "HEAD") + "\n" + workflow
+def inputs(root, commit="HEAD"):
+    """What the commit's UI tests build from and run with."""
+    workflow = workflow_parts(hot_release.git(root, "show", f"{commit}:{WORKFLOW}"))
+    app = test_only_fix.content_key_without_tests(root, commit) + "\n" + workflow
     tests = {}
-    for entry in hot_release.git(root, "ls-tree", "-r", "-z", "--full-tree", "HEAD").split("\0"):
+    for entry in hot_release.git(root, "ls-tree", "-r", "-z", "--full-tree", commit).split("\0"):
         if entry:
             meta, path = entry.split("\t", 1)
             if test_only_fix.is_test_source(path):
@@ -268,15 +285,93 @@ def needed(root, tests, draft_paths, draft_base):
     return need, "A draft: only the smoke tests and the tests its changes can affect."
 
 
+def tests_at(root, commit):
+    """{(kind, Class/test)} of the UI tests listed at the commit."""
+    with tempfile.TemporaryDirectory() as folder:
+        for path in (hot_release.SHARDS, watch_ui_test_shards.LIST):
+            place = os.path.join(folder, path)
+            os.makedirs(os.path.dirname(place), exist_ok=True)
+            with open(place, "w", encoding="utf-8") as handle:
+                handle.write(hot_release.git(root, "show", f"{commit}:{path}"))
+        return {(each, test) for each, tests in listed_tests(folder).items() for test in tests}
+
+
+def full_run(root, repo, head, branch, base, commit, now):
+    """(commit, runs) of the pull request's newest earlier commit whose full suite finished, or None: with
+    every run of its app together, each of its UI tests passed, failed or was skipped by its own condition.
+    Without one on GitHub, the newest commit with a proof from the owner's Mac, whose tests all passed."""
+    earlier = [sha for sha in hot_release.git(root, "rev-list", f"{base}..{commit}").split() if sha != commit]
+    listed = json.loads(gh(f"repos/{repo}/actions/workflows/{os.path.basename(WORKFLOW)}/runs"
+                           f"?branch={urllib.parse.quote(branch, safe='')}&event=pull_request&per_page=100"))["workflow_runs"]
+    seen = {head["app"]}
+    for sha in dict.fromkeys(run["head_sha"] for run in sorted(listed, key=lambda each: each["id"], reverse=True)):
+        if sha not in earlier:
+            continue
+        was = inputs(root, sha)
+        if was["app"] in seen:
+            continue
+        seen.add(was["app"])
+        found = records(repo, was, now)
+        ended = {place for _, _, rows in found for place, results in last_results(rows).items()
+                 if any(result in FAILED + PASSED for result in results)}
+        if found and tests_at(root, sha) <= ended:
+            return sha, found
+    for sha in earlier[:MAX_PROOFS]:
+        if mac_proof(root, sha):
+            rows = [{"mode": "once", "device": NAMES[each], "test": test, "job": "", "run_attempt": 1, "result": "passed"}
+                    for each, test in tests_at(root, sha)]
+            return sha, [(MAC, inputs(root, sha)["tests"], rows)]
+    return None
+
+
+def mac_proof(root, sha):
+    """Whether the commit has a valid proof from the owner's Mac of its own UI test inputs."""
+    environment = {**os.environ, "NOPE_HEAD_SHA": sha, "NOPE_KEY_COMMIT": sha, "NOPE_BASE_SHA": os.environ["BASE_SHA"],
+                   "GITHUB_STEP_SUMMARY": os.devnull}
+    return subprocess.run(["scripts/check-owner-mac-proof.sh", "ui-tests", "skipped"], cwd=root, env=environment,
+                          check=False, capture_output=True).returncode == 0
+
+
+def since_full_run(root, repo, head, found, earlier):
+    """({kind: tests}, a sentence for the notes) that a change of the app needs after the full run
+    `earlier`, or None when it needs every UI test."""
+    sha, runs = earlier
+    changed = [path for path in hot_release.git(root, "diff", "--name-only", "-z", "--no-renames", sha, "HEAD").split("\0")
+               if path and not test_only_fix.is_test_source(path)]
+    if hot_release.VERSION_FILE in changed:
+        # A new version or build number changes no screen but the one that shows it.
+        was, now = (hot_release.VERSION_LINE.sub(r"\1", hot_release.git(root, "show", f"{commit}:{hot_release.VERSION_FILE}"))
+                    for commit in (sha, "HEAD"))
+        if was == now:
+            changed.remove(hot_release.VERSION_FILE)
+    shared, watch, ids, _ = affected_tests.trace(root, changed, sha)
+    if any(not SHARED_SOURCES.fullmatch(path) or TEST_SUPPORT.match(path) for path in shared):
+        return None
+    chosen = hot_release.smoke_tests(root) | {each.split("/", 1)[1] for each in ids}
+    passed, _, older = settled(root, repo, head, runs, True)
+    # A test that failed on this app needs its fix checked, also when nothing leads to it.
+    broken = {place for _, _, rows in found for place, results in last_results(rows).items()
+              if any(result in FAILED for result in results)}
+    need = {each: {test for test in tests if test in chosen or (each, test) in broken
+                   or (each, test) not in passed and (each, test) not in older}
+            for each, tests in listed_tests(root).items()}
+    if watch or shared:
+        need["watch"] = set(listed_tests(root)["watch"])
+    where = "on the owner's Mac" if runs[0][0] == MAC else f"runs {named(run for run, _, _ in runs)}"
+    return need, (f"A change after the full run on {sha[:8]} ({where}): the smoke tests, the tests "
+                  "the change can affect and those that hadn't passed there. The full suite runs on main after the merge.")
+
+
 def named(run_ids):
     """The runs, for a note."""
     return ", ".join(str(run) for run in sorted(set(run_ids)))
 
 
-def plan(root, repo, head, found, draft_paths, draft_base=None, older_helpers=False):
-    """The plan's outputs, as {name: value}."""
+def plan(root, repo, head, found, draft_paths, draft_base=None, older_helpers=False, reduced=None):
+    """The plan's outputs, as {name: value}. `reduced` is what since_full_run returned."""
     tests = listed_tests(root)
     need, draft = needed(root, tests, draft_paths, draft_base)
+    need, since = reduced or (need, "")
     passed, failed, older = settled(root, repo, head, found, older_helpers)
     out, include, failures, reused = {}, [], {}, 0
     for each in KINDS:
@@ -295,7 +390,7 @@ def plan(root, repo, head, found, draft_paths, draft_base=None, older_helpers=Fa
                                 "ids": ",".join(f"{affected_tests.TARGET}/{name}" for name in names)})
         reused += len(done) + len(kept)
         failures[each] = broken
-        note = [draft] if draft else []
+        note = [each for each in (draft, since) if each]
         note.append(f"{NAMES[each]}: {len(need[each])} of {len(tests[each])} UI tests are needed; {len(rest)} run now.")
         if done:
             note.append(f"{len(done)} already passed on the same app and tests (runs {named(done.values())}).")
@@ -310,7 +405,7 @@ def plan(root, repo, head, found, draft_paths, draft_base=None, older_helpers=Fa
             note.append("The full suite runs when the pull request is ready for review.")
         out[f"plan_failed_{each}"] = str(len(broken)) if broken else ""
         out[f"plan_note_{each}"] = " ".join(note)
-    if not (draft or reused or any(failures.values())):
+    if not (draft or since or reused or any(failures.values())):
         raise NoPlan("no earlier run has a result for this app and these tests")
     return {"planned": "true", "plan_run": "true" if include else "false",
             "plan_matrix": json.dumps({"include": include}), **out}
@@ -330,6 +425,7 @@ def main(argv, now=None):
         print(__doc__, file=sys.stderr)
         return 2
     environment = os.environ.get
+    now = now or datetime.datetime.now(datetime.timezone.utc)
     try:
         with open(args[1], encoding="utf-8") as handle:
             head = json.load(handle)
@@ -343,13 +439,21 @@ def main(argv, now=None):
             paths = sorted(path for path in diff.split("\0") if path)
             base = hot_release.git(root, "merge-base", environment("BASE_SHA"), environment("NOPE_HEAD_SHA")).strip()
         try:
-            found = records(repo, head, now or datetime.datetime.now(datetime.timezone.utc))
+            found = records(repo, head, now)
         except (NoPlan, OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile):
             # A draft's run is small and stands in for nothing, so it runs without the earlier results.
             if paths is None:
                 raise
             found = []
-        out = plan(root, repo, head, found, paths, base, ready)
+        reduced = None
+        if ready:
+            try:
+                fork = hot_release.git(root, "merge-base", environment("BASE_SHA"), environment("NOPE_HEAD_SHA")).strip()
+                earlier = full_run(root, repo, head, environment("NOPE_CI_HEAD_REF"), fork, environment("NOPE_HEAD_SHA"), now)
+                reduced = earlier and since_full_run(root, repo, head, found, earlier)
+            except Exception:  # Without an earlier full run that can be read, every UI test is needed.
+                reduced = None
+        out = plan(root, repo, head, found, paths, base, ready, reduced)
         reason = "\n".join(f"- {out[f'plan_note_{each}']}" for each in KINDS)
     except NoPlan as error:
         out, reason = {"planned": "false"}, f"The full suite runs: {error}."

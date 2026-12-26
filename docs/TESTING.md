@@ -4267,7 +4267,8 @@ coming, and mark it ready for review on its final commit.
   device. When the change can affect every screen, only the smoke tests run. A changed text counts as
   a change to its screens ("When only texts change").
 - Marking it ready starts a run of the full suite, less what already passed. So does every later push
-  to a pull request that is ready. The label `ci:full` gives a draft the full suite too.
+  to a pull request that is ready, until a full run has finished ("A fix of the app after the full
+  run", below). The label `ci:full` gives a draft the full suite too.
 - A draft's checks are named `ui-tests (draft)`, `ui-tests-ipad (draft)` and `ui-tests-watch (draft)`.
   The ruleset's `ui-tests`, `ui-tests-ipad` and `ui-tests-watch` aren't reported until the pull
   request is ready, so a reduced run can't let it merge.
@@ -4303,12 +4304,45 @@ later run finds the runs with the same key and reads their per-test results (`te
 - The watch tests run together, unless every one has passed.
 - When nothing can be reused, or an earlier result can't be read, the full suite runs in its shards.
 
+#### A fix of the app after the full run
+
+Once a pull request's full UI run has finished, a later change of the app runs the tests closest to it
+instead of the whole suite again, and the required checks pass on them (the maintainer's decision of
+2026-12-26; before, 1.2.0's last fixes needed the ruleset changed by hand). It holds for any change
+between that run and the pull request's head, a changed text and a new build number included.
+
+- **What counts as a full run:** the newest earlier commit of the pull request on which every UI test
+  passed, failed or was skipped by its own condition, with all GitHub runs of the same app together.
+  Without one, a commit with a valid proof from the owner's Mac. A full run on the Mac that failed leaves
+  no proof, so it doesn't count until a fix of its tests has one.
+- **What runs:** the smoke tests, the tests `scripts/affected_tests.py` chooses for everything that
+  changed since, every test that failed in the full run, and every test that is new or whose own code
+  changed. The watch tests all run when the watch app or a shared file changed. The unit tests and all
+  other jobs run as always.
+- **A shared Swift file** of the app or the package, such as the camera screen, leads to no test of its
+  own: the smoke tests stand for it. This is the rule's weak spot: a fault that such a change causes on
+  a screen no chosen test opens is found only on `main`.
+- **What still runs everything:** a change to the project file, a dependency, the configuration (but
+  for the version and build number), `build.yml`, the scripts that run the tests or the simulated
+  camera; a text that can't be traced; the label `ci:full`; and an earlier run that can't be read.
+- **The run on `main` after the merge** needs every UI test, less those that passed on the same app. It
+  must pass before the App Store submission: `python3 -I scripts/main_passed.py <commit>` says so, or
+  says why not (docs/RELEASING.md, "Before submitting"). Nothing stops a submission by itself, because
+  it is made by hand in App Store Connect.
+
+**Worked out, not measured.** For 1.2.0, the changes between its full run (c6944615) and 934302f7 would
+have run 326 of 874 iPhone tests, 291 of 778 iPad tests and all 48 watch tests, 42% of the listed test
+time, with the tests that failed in that run on top. No such run has happened on GitHub yet: record the
+first one's jobs and elapsed time here.
+
+#### What both rules cover
+
 This covers the push to `main` after a squash merge, a change of workflows or documents, a fix that
 changes only tests, and a run that was canceled part way. The three UI checks' summaries say how many
 tests ran, how many had passed and in which runs. A valid proof from the owner's Mac and a hot release
 come first; neither uses a plan.
 
-`scripts/test_ui_test_plan.py` (in `repo-checks`) covers both rules, and evaluates `build.yml`'s
+`scripts/test_ui_test_plan.py` (in `repo-checks`) covers all of these rules, and evaluates `build.yml`'s
 conditions for each result.
 
 **Checked on real results, 2026-12-25.** With the logs of run 51140403445 (commit bdb2eccc, two

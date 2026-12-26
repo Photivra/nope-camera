@@ -19,7 +19,8 @@
 # the check failed.
 #
 # Environment: GITHUB_REPOSITORY (owner/name), NOPE_HEAD_SHA, NOPE_BASE_SHA and GITHUB_EVENT_NAME (as
-# above; on a pull request the base is required), GH_TOKEN for gh (statuses: read, contents: read),
+# above; on a pull request the base is required), NOPE_KEY_COMMIT (the commit whose key the proof must have,
+# default the checked-out one; scripts/ui_test_plan.py asks whether an earlier commit had a proof), GH_TOKEN for gh (statuses: read, contents: read),
 # GITHUB_STEP_SUMMARY (optional), NOPE_GH (the gh command, default gh; the tests use a stand-in).
 # Run it in the repository's top directory.
 set -euo pipefail
@@ -50,7 +51,7 @@ if [[ -n $base || ${GITHUB_EVENT_NAME:-} == pull_request* ]]; then
 else
   allowed=$(cat "$allowed_file" 2>/dev/null) || fail "$allowed_file is missing."
 fi
-key=$("$scripts/ui-content-key.sh" HEAD) || fail "the content key couldn't be computed."
+key=$("$scripts/ui-content-key.sh" "${NOPE_KEY_COMMIT:-HEAD}") || fail "the content key couldn't be computed."
 
 statuses=$("${NOPE_GH:-gh}" api "repos/$repo/commits/$sha/statuses?per_page=100") \
   || fail "the commit statuses of $sha couldn't be read."
