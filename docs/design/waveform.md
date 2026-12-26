@@ -153,9 +153,11 @@ Three stored settings are added: `NopeSettings.overlays.showsWaveform`, `NopeSet
 ## 10. Choices that are the maintainer's
 
 1. **Red, green and blue graphs and a vectorscope.** Decided by the maintainer on 2026-12-26: both are in 1.3.0. The design's own choices within that: RGB is a style of the waveform, not a third overlay; the vectorscope has no skin tone line; the traces aren't colored.
-2. **Wording.** The sentences under the Waveform and Vectorscope switches and the Help topic claim what is measured, so they wait for the maintainer's approval (section 11).
+2. **Wording.** The sentences under the Waveform and Vectorscope switches were approved by the maintainer on 2026-12-26 (section 11).
 
-## 11. Wording awaiting approval
+## 11. Wording
+
+The maintainer approved the sentences under the Waveform and Vectorscope switches on 2026-12-26. Their second sentences still rest on the device check of the Log signal.
 
 | Where | Text |
 | --- | --- |

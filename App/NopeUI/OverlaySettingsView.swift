@@ -223,7 +223,7 @@ struct LiveAidToggles: View {
         Toggle(isOn: Binding(get: { options.showsWaveform }, set: { settings.setShowsWaveform($0) })) {
             SettingLabel(
                 title: Text(ScopeText.waveform),
-                explanation: Text("Shows the brightness of the processed live preview across the picture, from left to right, not of the RAW. For Apple Log video, it shows the Log signal as recorded.", tableName: "Honesty", bundle: .module, comment: "Explains the Waveform switch (issue #417). RAW is a file format name; Apple Log is Apple's name, and Log is the usual term in film making: keep them. Must not claim more than the English. The second sentence stays only if a check on a device confirms it (docs/TESTING.md, Live aids in Video on a device, 3). Awaiting the maintainer's approval."))
+                explanation: Text("Shows the brightness of the processed live preview across the picture, from left to right, not of the RAW. For Apple Log video, it shows the Log signal as recorded.", tableName: "Honesty", bundle: .module, comment: "Explains the Waveform switch (issue #417). RAW is a file format name; Apple Log is Apple's name, and Log is the usual term in film making: keep them. Must not claim more than the English. The second sentence stays only if a check on a device confirms it (docs/TESTING.md, Live aids in Video on a device, 3). Approved by the maintainer, 2026-12-26."))
         }
         .settingsRow(.overlaysWaveform)
         if options.showsWaveform {
@@ -240,7 +240,7 @@ struct LiveAidToggles: View {
         Toggle(isOn: Binding(get: { options.showsVectorscope }, set: { settings.setShowsVectorscope($0) })) {
             SettingLabel(
                 title: Text(ScopeText.vectorscope),
-                explanation: Text("Shows which colors the processed live preview holds and how strong they are, not those of the RAW. For Apple Log video, it shows the Log signal's colors, which are weak by design.", tableName: "Honesty", bundle: .module, comment: "Explains the Vectorscope switch (issue #417). RAW is a file format name; Apple Log is Apple's name, and Log is the usual term in film making: keep them. Must not claim more than the English. The second sentence stays only if a check on a device confirms it (docs/TESTING.md, Live aids in Video on a device, 3). Awaiting the maintainer's approval."))
+                explanation: Text("Shows which colors the processed live preview holds and how strong they are, not those of the RAW. For Apple Log video, it shows the Log signal's colors, which are weak by design.", tableName: "Honesty", bundle: .module, comment: "Explains the Vectorscope switch (issue #417). RAW is a file format name; Apple Log is Apple's name, and Log is the usual term in film making: keep them. Must not claim more than the English. The second sentence stays only if a check on a device confirms it (docs/TESTING.md, Live aids in Video on a device, 3). Approved by the maintainer, 2026-12-26."))
         }
         .settingsRow(.overlaysVectorscope)
     }
