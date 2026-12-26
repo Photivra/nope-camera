@@ -617,6 +617,12 @@ Code is written for the next one to read it, whether a person or an agent.
   `scripts/affected_tests.py` traces the texts to, not the whole UI suite, also when it comes after the
   release's full run. A text that can't be traced to its screens runs everything. The full suite on
   `main` still has to pass before the App Store submission (docs/TESTING.md, "When only texts change").
+- **A fix of the app after the full run runs its closest tests** (the maintainer's decision of
+  2026-12-26). On a pull request whose full UI run has finished, on GitHub or as the Mac proof, a later
+  change of the app runs all unit tests, the smoke tests, the UI tests it can affect and those that
+  hadn't passed, and the required checks accept that without a change to the ruleset. The full run on
+  `main` after the merge must pass before the App Store submission; `scripts/main_passed.py` checks it
+  (docs/TESTING.md, "A fix of the app after the full run").
 - **Resume a failed run; never restart it** (the maintainer's decision of 2026-12-20; faster
   testing is a project goal). When a run, in CI or on the Mac, stops on a bug in a test rather
   than in the app, fix the test, then run only the fixed tests and the tests the fix changed,

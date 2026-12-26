@@ -92,7 +92,8 @@ class Case(unittest.TestCase):
             "App/NopeWatchUITests/WatchUITests.swift": suite("WatchUITests", "testOne", "testTwo"),
         }.items():
             self.write(path, text)
-        shutil.copy(os.path.join(HERE, "ui-content-key.sh"), os.path.join(self.root, "scripts"))
+        for script in ("ui-content-key.sh", "check-owner-mac-proof.sh"):
+            shutil.copy(os.path.join(HERE, script), os.path.join(self.root, "scripts"))
         self.git("init", "-q")
         self.base = self.commit()
         # The stand-in for gh: it prints the file named after the call, and fails without one.
@@ -100,9 +101,9 @@ class Case(unittest.TestCase):
         os.makedirs(self.api)
         self.gh = os.path.join(self.work, "gh")
         with open(self.gh, "w", encoding="utf-8") as handle:
-            handle.write('#!/bin/sh\nname=$(printf %s "$2" | tr "/?&=" "____")\nexec cat "$FAKE_API/$name"\n')
+            handle.write('#!/bin/sh\n[ "$2" != -H ] || shift 2\nname=$(printf %s "$2" | tr "/?&=" "____")\nexec cat "$FAKE_API/$name"\n')
         os.chmod(self.gh, 0o755)
-        self.runs, self.next_id, self.read = [], 100, {}
+        self.runs, self.on_branch, self.next_id, self.read = [], [], 100, {}
 
     def write(self, path, text):
         full = os.path.join(self.root, path)
@@ -160,6 +161,7 @@ class Case(unittest.TestCase):
     def run_with(self, *results, inputs=None, path=".github/workflows/build.yml", event="push", **artifact):
         """Records a run of the checked-out commit; each of `results` is one results artifact's rows."""
         run = len(self.runs) + 1
+        self.on_branch.append({"id": run, "head_sha": self.git("rev-parse", "HEAD")})
         found = inputs if inputs is not None else [json.dumps(self.inputs())]
         key = self.inputs()["app"][:16]
         members = {f"{number}.json": text for number, text in enumerate(found)}
@@ -173,11 +175,13 @@ class Case(unittest.TestCase):
 
     def plan(self, draft=False, event="pull_request", full="false", serve=True, base=None):
         """The outputs and the summary of a plan for the checked-out commit."""
-        key = self.inputs()["app"][:16]
-        listed = [artifact for each, artifact in self.runs if each == key]
         if serve:
-            self.serve(f"repos/{REPO}/actions/artifacts?name=ui-tests-inputs-{key}&per_page=100&page=1",
-                       {"total_count": len(listed), "artifacts": listed})
+            for key in {self.inputs()["app"][:16], *(each for each, _ in self.runs)}:
+                listed = [artifact for each, artifact in self.runs if each == key]
+                self.serve(f"repos/{REPO}/actions/artifacts?name=ui-tests-inputs-{key}&per_page=100&page=1",
+                           {"total_count": len(listed), "artifacts": listed})
+            self.serve(f"repos/{REPO}/actions/workflows/build.yml/runs?branch=release%2F1&event=pull_request&per_page=100",
+                       {"workflow_runs": self.on_branch})
         head = os.path.join(self.work, "inputs.json")
         with open(head, "w", encoding="utf-8") as handle:
             json.dump(self.inputs(), handle)
@@ -185,7 +189,7 @@ class Case(unittest.TestCase):
         with open(summary, "w", encoding="utf-8"):
             pass
         environment = {"NOPE_CI_EVENT": event, "NOPE_CI_DRAFT": "true" if draft else "false", "NOPE_CI_FULL_LABEL": full,
-                       "BASE_SHA": base or self.base, "NOPE_HEAD_SHA": self.git("rev-parse", "HEAD"),
+                       "BASE_SHA": base or self.base, "NOPE_HEAD_SHA": self.git("rev-parse", "HEAD"), "NOPE_CI_HEAD_REF": "release/1",
                        "GITHUB_REPOSITORY": REPO, "NOPE_GH": self.gh, "FAKE_API": self.api, "GITHUB_STEP_SUMMARY": summary}
         printed = io.StringIO()
         with unittest.mock.patch.dict(os.environ, environment), contextlib.redirect_stdout(printed):
@@ -495,6 +499,170 @@ class Draft(Case):
 
     def test_a_draft_whose_changes_cannot_be_read_is_the_full_suite(self):
         self.assertFull(self.plan(draft=True, base="0" * 40), "couldn't be read (CalledProcessError)")
+
+
+class AfterAFullRun(Case):
+    """A change of the app after a finished full run of the same pull request."""
+
+    SMOKE = {"SmokeUITests/testLaunch"}
+    DEVICES = ("iPhone 18 Pro", "iPad Air 11-inch (M4)")
+
+    def setUp(self):
+        super().setUp()
+        self.write("Config/Base.xcconfig", "MARKETING_VERSION = 1.3.0\nCURRENT_PROJECT_VERSION = 1\nOTHER = a\n")
+        self.write("App/NopeApp/DebugTools/Tool.swift", "one\n")
+        self.base = self.commit()
+        self.commit(**{"App/NopeUI/Early.swift": "one\n"})
+
+    def assertRan(self, out, iphone, ipad=None, watch="false"):
+        found = self.ran(out)
+        self.assertEqual({name: found.get(name, set()) for name in self.DEVICES},
+                         dict(zip(self.DEVICES, (iphone, iphone if ipad is None else ipad))))
+        self.assertEqual(out["plan_watch"], watch)
+
+    def test_a_fix_of_one_screen_runs_the_smoke_tests_and_its_own(self):
+        self.run_with(self.rows())
+        sha = self.git("rev-parse", "HEAD")
+        self.change("App/NopeUI/LevelView.swift", "docs/a.md")
+        out = self.plan()
+        self.assertRan(out, IPHONE - {"OtherUITests/testOther"}, IPAD - {"OtherUITests/testOther"})
+        self.assertIn(f"A change after the full run on {sha[:8]} (runs 1): the smoke tests, the tests the change can affect and those "
+                      "that hadn't passed there. The full suite runs on main after the merge.", out["plan_note_iphone"])
+        self.assertIn("iPhone 18 Pro: 3 of 4 UI tests are needed; 3 run now.", out["plan_note_iphone"])
+
+    def test_main_and_the_label_need_every_test(self):
+        self.run_with(self.rows())
+        self.change("App/NopeUI/LevelView.swift")
+        for choice in ({"event": "push"}, {"full": "true"}):
+            self.assertFull(self.plan(**choice), "no earlier run has a result")
+
+    def test_main_after_the_merge_runs_what_the_reduced_run_left_out(self):
+        self.run_with(self.rows())
+        self.change("App/NopeUI/LevelView.swift")
+        ran = IPHONE - {"OtherUITests/testOther"}
+        self.run_with(self.rows(iphone=ran, ipad=ran & IPAD, watch=set()))
+        self.assertEqual(self.plan()["plan_run"], "false")
+        self.assertRan(self.plan(event="push"), {"OtherUITests/testOther"}, watch="true")
+
+    def test_a_shared_source_file_is_left_to_the_smoke_and_the_watch_tests(self):
+        self.run_with(self.rows())
+        self.change("App/NopeUI/Camera.swift")
+        self.assertRan(self.plan(), self.SMOKE, watch="true")
+
+    def test_a_watch_change_runs_the_watch_tests(self):
+        self.run_with(self.rows())
+        self.change("App/NopeWatch/Row.swift")
+        self.assertRan(self.plan(), self.SMOKE, watch="true")
+
+    def test_a_new_build_number_runs_the_smoke_tests_and_another_setting_everything(self):
+        self.run_with(self.rows())
+        path = "Config/Base.xcconfig"
+        self.commit(**{path: "MARKETING_VERSION = 1.3.0\nCURRENT_PROJECT_VERSION = 2\nOTHER = a\n"})
+        self.assertRan(self.plan(), self.SMOKE)
+        self.commit(**{path: "MARKETING_VERSION = 1.3.0\nCURRENT_PROJECT_VERSION = 2\nOTHER = b\n"})
+        self.assertFull(self.plan(), "no earlier run has a result")
+
+    def test_what_the_tests_run_on_and_other_shared_paths_need_everything(self):
+        self.run_with(self.rows())
+        start = self.git("rev-parse", "HEAD")
+        for path in ("App/NopeApp/DebugTools/Tool.swift", "Package.swift", "App/Info.plist"):
+            self.git("checkout", "-q", start)
+            self.change(path)
+            self.assertFull(self.plan(), "no earlier run has a result")
+
+    def test_a_changed_text_runs_the_tests_of_its_screen_and_an_untraced_one_everything(self):
+        rules, texts = "texts *.xcstrings\n" + RULES, "App/NopeUIResources/Localizable.xcstrings"
+        view = 'struct LevelView: View { var body: some View { Text("Hold it level") } }\n'
+        self.commit(**{texts: json.dumps({"strings": {}}), "App/NopeUI/LevelView.swift": view, "scripts/affected-tests-rules.txt": rules})
+        self.run_with(self.rows())
+        self.commit(**{texts: json.dumps({"strings": {"Hold it level": {}}})})
+        self.assertRan(self.plan(), IPHONE - {"OtherUITests/testOther"}, IPAD - {"OtherUITests/testOther"})
+        self.commit(**{texts: json.dumps({"strings": {"Nobody shows this": {}}})})
+        self.assertFull(self.plan(), "no earlier run has a result")
+
+    def test_a_test_that_failed_in_the_full_run_runs_again_with_the_fix(self):
+        other = {"OtherUITests/testOther"}
+        self.run_with(self.rows(iphone=IPHONE - other, ipad=IPAD - other) + self.rows("failed", other, other, set()))
+        self.change("App/NopeUI/Camera.swift")
+        self.assertRan(self.plan(), self.SMOKE | other, watch="true")
+
+    def test_a_changed_test_runs_and_a_changed_helper_does_not_add_its_users(self):
+        self.write("App/NopeAppUITests/LevelUITests.swift",
+                   suite("LevelUITests", "testLevel", "testOnPhone").replace("testLevel() {}", "testLevel() { shared() }"))
+        self.commit()
+        self.run_with(self.rows())
+        self.write("App/NopeAppUITests/Support.swift", "func shared() { tap() }\n")
+        self.write("App/NopeAppUITests/OtherUITests.swift",
+                   suite("OtherUITests", "testOther").replace("testOther() {}", "testOther() { tap() }"))
+        self.change("App/NopeUI/Camera.swift")
+        self.assertRan(self.plan(), self.SMOKE | {"OtherUITests/testOther"}, watch="true")
+
+    def test_a_new_test_runs(self):
+        self.run_with(self.rows())
+        self.write("App/NopeAppUITests/NewUITests.swift", suite("NewUITests", "testNew"))
+        self.write("scripts/ui-test-shards.txt", SHARDS + "1 1 NewUITests/testNew 10 10\n")
+        self.change("App/NopeUI/Camera.swift")
+        self.assertRan(self.plan(), self.SMOKE | {"NewUITests/testNew"}, watch="true")
+
+    def test_a_failure_since_the_full_run_fails_the_check_until_it_is_fixed(self):
+        self.write("App/NopeAppUITests/OtherUITests.swift",
+                   suite("OtherUITests", "testOther").replace("testOther() {}", "testOther() { shared() }"))
+        self.commit()
+        self.run_with(self.rows())
+        self.change("App/NopeUI/Camera.swift")
+        other = {"OtherUITests/testOther"}
+        self.run_with(self.rows(iphone=self.SMOKE, ipad=self.SMOKE) + self.rows("failed", other, set(), set()))
+        out = self.plan()
+        self.assertEqual((out["plan_failed_iphone"], out["plan_run"]), ("1", "false"))
+        # Only the helper is fixed: the test passed with the old one before the app changed, and still runs.
+        self.commit(**{"App/NopeAppUITests/Support.swift": "func shared() { tap() }\n"})
+        self.assertRan(self.plan(), other, set())
+
+    def test_a_run_that_did_not_finish_or_is_not_of_this_branch_is_no_full_run(self):
+        other = {"OtherUITests/testOther"}
+        self.run_with(self.rows(ipad=IPAD - other) + self.rows("incomplete", set(), other, set()))
+        start = self.git("rev-parse", "HEAD")
+        self.change("App/NopeUI/LevelView.swift")
+        self.assertFull(self.plan(), "no earlier run has a result")
+        # A second run of the same app gives the missing result.
+        head = self.git("rev-parse", "HEAD")
+        self.git("checkout", "-q", start)
+        self.run_with(self.rows(iphone=set(), ipad=other, watch=set()))
+        self.git("checkout", "-q", head)
+        self.assertIn("(runs 1, 2)", self.plan()["plan_note_iphone"])
+        self.on_branch = [{**run, "head_sha": "1" * 40} for run in self.on_branch]
+        self.assertFull(self.plan(), "no earlier run has a result")
+
+    def test_a_proof_from_the_owners_mac_is_a_full_run(self):
+        sha = self.git("rev-parse", "HEAD")
+        key = subprocess.run(["scripts/ui-content-key.sh", sha], cwd=self.root, check=True, capture_output=True, text=True).stdout.strip()
+        self.serve(f"repos/{REPO}/contents/.github/owner-mac-proof-allowed.txt?ref={self.base}", b"maintainer\n")
+        status = {"context": "ui-tests (owner Mac)", "state": "success", "creator": {"login": "maintainer"},
+                  "description": f"All passed, key {key}", "created_at": "2026-12-25T00:00:00Z", "id": 1}
+        self.serve(f"repos/{REPO}/commits/{sha}/statuses?per_page=100", [status])
+        self.change("App/NopeUI/Camera.swift")
+        self.change("App/NopeUI/LevelView.swift")
+        out = self.plan()
+        self.assertRan(out, IPHONE - {"OtherUITests/testOther"}, IPAD - {"OtherUITests/testOther"}, watch="true")
+        self.assertIn(f"the full run on {sha[:8]} (on the owner's Mac)", out["plan_note_ipad"])
+        self.serve(f"repos/{REPO}/commits/{sha}/statuses?per_page=100", [{**status, "state": "failure"}])
+        self.assertFull(self.plan(), "no earlier run has a result")
+
+    def test_the_newest_full_run_counts_and_a_smaller_run_after_it_does_not(self):
+        self.run_with(self.rows())
+        self.change("App/NopeUI/Camera.swift")
+        self.run_with(self.rows())
+        sha = self.git("rev-parse", "HEAD")
+        self.change("App/NopeUI/Camera.swift")
+        self.run_with(self.rows(iphone=self.SMOKE, ipad=self.SMOKE))
+        self.change("App/NopeUI/Camera.swift")
+        self.assertIn(f"the full run on {sha[:8]} (runs 2)", self.plan()["plan_note_iphone"])
+
+    def test_without_a_list_of_the_branchs_runs_everything_runs(self):
+        self.run_with(self.rows())
+        self.change("App/NopeUI/LevelView.swift")
+        with unittest.mock.patch.object(ui_test_plan, "full_run", side_effect=ui_test_plan.NoPlan("no answer")):
+            self.assertFull(self.plan(), "no earlier run has a result")
 
 
 class Workflow(unittest.TestCase):

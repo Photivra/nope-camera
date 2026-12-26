@@ -361,13 +361,25 @@ def text_paths(sources, path):
 def select(root, paths, base=None):
     """Returns (mode, watch, ids, reasons) for the changed paths. `base` is the commit the paths
     changed since, or None when it isn't known; then a changed String Catalog runs everything."""
+    shared, watch, ids, reasons = trace(root, paths, base)
+    if shared:
+        return "full", True, [], reasons
+    if not ids and not watch:
+        return "none", False, [], reasons
+    return "some", watch, ids, reasons
+
+
+def trace(root, paths, base=None):
+    """Returns (shared, watch, ids, reasons) for the changed paths: `shared` lists those that run
+    everything, and `ids` the tests the others lead to. A shared source file that a changed text led to
+    is listed itself; a text that can't be traced lists its catalog."""
     reasons = []
     try:
         rules = read_rules(root)
         tests_by_file = ui_tests(root)
     except (OSError, ValueError) as error:
-        return "full", True, [], [f"* : {error}"]
-    files, naming, watch, full = set(), set(), False, False
+        return ["*"], True, [], [f"* : {error}"]
+    files, naming, watch, shared = set(), set(), False, []
     sources = TextSources(root, base)
     # Each changed path, and after a catalog the files its changed texts lead to, with the text.
     left = [(path, None) for path in paths]
@@ -376,12 +388,12 @@ def select(root, paths, base=None):
         shown = f"{path} (for the text {text})" if text else path
         rule = next((r for r in rules if fnmatch.fnmatchcase(path, r[1])), None)
         if rule is None:
-            full = True
+            shared.append(path)
             reasons.append(f"{shown}: no rule names it, so everything runs")
             continue
         kind, pattern, targets = rule
         if kind == "full":
-            full = True
+            shared.append(path)
             reasons.append(f"{shown}: shared ({pattern}), so everything runs")
         elif kind == "none":
             reasons.append(f"{shown}: no UI tests ({pattern})")
@@ -389,7 +401,7 @@ def select(root, paths, base=None):
             try:
                 found, tests, on_watch = text_paths(sources, path)
             except ValueError as error:
-                full = True
+                shared.append(path)
                 reasons.append(f"{path}: {error}, so everything runs")
                 continue
             left = sorted(found.items()) + left
@@ -406,26 +418,21 @@ def select(root, paths, base=None):
                     if path.startswith(f"App/{TARGET}/"):
                         helpers = shared_helpers(root, os.path.basename(path))
                         if helpers:
-                            full = True
+                            shared.append(path)
                             reasons.append(f"{shown}: other UI test files use its {', '.join(helpers[:3])}"
                                            f"{' and more' if len(helpers) > 3 else ''}, so everything runs")
                             break
                         chosen.add(os.path.basename(path))
                 else:
                     chosen |= {name for name in tests_by_file if fnmatch.fnmatchcase(name, target)}
-            if full and not chosen and "@self" in targets:
+            if shared and not chosen and "@self" in targets:
                 continue
             files |= chosen
             listed = ", ".join(sorted(chosen)) or "none"
             reasons.append(f"{shown}: {pattern} -> {listed}{' and the watch tests' if '@watch' in targets else ''}")
-    if full:
-        return "full", True, [], reasons
     listed = {t for name in files for t in tests_by_file.get(name, [])}
     listed |= naming & {t for tests in tests_by_file.values() for t in tests}
-    ids = sorted(f"{TARGET}/{t}" for t in listed)
-    if not ids and not watch:
-        return "none", False, [], reasons
-    return "some", watch, ids, reasons
+    return shared, watch, sorted(f"{TARGET}/{t}" for t in listed), reasons
 
 
 def check(root):

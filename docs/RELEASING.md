@@ -97,9 +97,25 @@ CI" and "The Mac proof and the smoke tests"):
    and their iOS 26 fallbacks".
 5. Open the release pull request from that commit. Its CI run skips the UI shards and the watch
    tests, runs the smoke tests and everything else, and the squash merge's run on `main` reuses the
-   same proof. A later push that changes only documents or workflows keeps it; a push that changes
-   a UI test input (the app, its tests, the package or the scripts the tests use) needs a new
-   proof.
+   same proof. A later push that changes only documents or workflows keeps it. After a push that
+   changes the app or its tests, GitHub runs the closest tests (docs/TESTING.md, "A fix of the app
+   after the full run"), and `main`'s run after the merge runs every UI test.
+
+## Before submitting
+
+A release can merge on fewer UI tests than the whole suite, so the run on `main` after the merge has to
+pass before the version is submitted for review, whatever the way it is uploaded:
+
+```sh
+git fetch origin main
+python3 -I scripts/main_passed.py v1.3.0    # the release's tag or commit
+```
+
+It names the run that passed, or says "Don't submit this version" and why. A failure is fixed in a new
+pull request, with a new build.
+
+A hot release is the exception: it may be submitted before that run ends, and the run must pass before
+the next normal release ("A hot release", below).
 
 ## A hot release
 
