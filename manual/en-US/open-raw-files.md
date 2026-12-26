@@ -16,15 +16,15 @@ Photivra Nope Camera saves each photo to the Photos app. Its RAW file is a DNG.
 
 1. Tap **{ui:Open Photos}** beside the shutter, or **{ui:Open in Photos}** in the last photo's
    viewer.
-2. Find the photo. The DNG is a photo of its own, and so is each HEIF or JPEG copy.
+2. Find the photo. The DNG and each copy are photos of their own.
 3. If you chose HEIF or JPEG in [Paired with RAW](topic:paired-with-raw), one photo holds the DNG
-   together with that copy, and Photos shows the copy.
+   with that copy, and Photos shows the copy.
 
 
 ## Why it can look different {#different}
 
 {ui:Photos and other apps develop a RAW their own way when they show it. The file doesn't change.}
-So the same DNG can look different in each app, and from the copy the app developed.
+So the same DNG can look different in each app, and from the copy.
 A RAW often looks brighter than its copies: see
 [Why the RAW can look brighter](topic:neutral-copies#brighter).
 
@@ -38,5 +38,5 @@ Two switches on [Details in Each Photo](settings:settings.details) help RAW edit
 
 - [Exact Model for RAW Editors](settings:settings.details.exactCameraModel).
   {ui:Off: some RAW editors can't choose their color profile for this camera and use the file's own color data instead. The DNG standard requires this item, so Photivra Nope Camera writes a generic value instead.}
-- [Lens Correction Instructions](settings:settings.details.lensCorrections), on until you turn it off.
-  {ui:Off: editors can't use them to correct this lens's vignetting (darker corners). The RAW's pixels are never corrected either way.}
+- [Lens Correction Instructions](settings:settings.details.lensCorrections), off by default.
+  {ui:Hold values for this camera's lens, which might help link your RAW files. Off: editors can't use them to correct vignetting (darker corners). The RAW's pixels are never corrected either way.}

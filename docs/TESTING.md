@@ -1211,7 +1211,8 @@ of 22 runs of the related UI tests (all 9 on iPhone, 12 of 13 on iPad).
 `testHelpHomeShowsSearchTheGroupsAndTheAToZ` failed on iPad on a row below the Help sheet's edge. The
 audit now leaves such rows out, and the test passed with that change. This rule and the measured
 Assistant Access sentence ("The failures, by cause", above) are the maintainer's decisions of
-2026-12-25. All UI tests run once more on the pull request's final commit, with the corrected
+2026-12-25. The maintainer then turned Lens
+Correction Instructions off by default, with new texts. All UI tests run once more on the pull request's final commit, with the corrected
 helper, and that run decides the merge; pull request #410 names it. No `ui-tests (owner Mac)` proof
 was made. The release steps in `docs/RELEASING.md` are unchanged.
 
@@ -6789,15 +6790,21 @@ the style still chosen. Export the originals from Photos.
 
 ### The camera's lens correction instructions on a device (issue #58)
 
-Not done yet. The unit tests cover the check, the place in the file and the read-back. On an iPhone,
+Done in part, on 2026-12-25 with 1.2.0 (13) on an iPhone, iOS 27: six signed RAW photos from three
+cameras, exported through Photos. Each held a list, `FixVignetteRadial` in two cameras and `GainMap` in
+the third, and each signature was valid and failed after a change of one bit. A photo with the switch
+off, `dng_validate` and the second photo of one camera are left. After this check the switch was turned
+off by default ("Lens correction instructions" in docs/PRIVACY.md). The lists' values may be those of one
+device, so never record them here or in an issue.
+
+The unit tests cover the check, the place in the file and the read-back. On an iPhone,
 take two RAW photos with each camera with Lens Correction Instructions on, and one with it off, and
 export the originals.
 
 1. `exiftool -a -G1 -u` lists `OpcodeList3` for the photos taken with the switch on, and not for the
    one with it off. What's in This Photo says Stored, not applied, and Not stored.
 2. The list holds only `FixVignetteRadial` and `GainMap`. If a camera's photos have none, its list may
-   be a form the check refuses. Record the sizes and values, and compare the
-   two photos of each camera.
+   be a form the check refuses. Compare the two photos of each camera.
 3. `dng_validate` reports no error, and Photos and a RAW editor open every file.
 4. A signed RAW is valid in `c2patool`.
 

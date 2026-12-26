@@ -38,7 +38,7 @@ because a photo can't be opened or shown correctly without them.
 - {ui:Maker Notes}
 - {ui:App Name and Version}
 
-{ui:Lens Correction Instructions} has its own switch below the list, on until you turn it off.
+{ui:Lens Correction Instructions} has its own switch below the list, off until you turn it on.
 Remove All Optional Details doesn't change it. See [Open RAW files](topic:open-raw-files#editors).
 
 ## Always saved {#always}
