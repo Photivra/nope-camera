@@ -7373,7 +7373,19 @@ Simulator, Device Hub's Closed, Partially Open and Open buttons fold and unfold 
 `simctl` command does); `xcrun devicectl device orientation set --device <udid> <orientation>`
 turns it. After a fold, UI test queries wait about a minute for the app to idle, so a UI test
 can't fold the device; no UI test covers folding, and no CI job runs on the Duo. The Simulator
-has no camera, so these checks need a real iPhone Duo:
+has no camera, so the checks in the list below need a real iPhone Duo.
+
+Settings and the format details are popovers on iPad only (`AdaptivePresentationTests`). On the
+unfolded Duo, which has iPad's regular width, open both in the Simulator before a release, upright
+and turned: each is a sheet whose first and last rows can be reached.
+Checked for 1.2.0 on 2026-12-26 on the Duo Simulator (iOS 27.2), in both orientations: before the
+fix both were a strip at the lower edge (the system reported the popover as 580 × 18 points), with
+the fix both are sheets with every row in reach, and Settings kept its page through folding and
+unfolding. By the maintainer's decision of 2026-12-26 this fix is merged on all unit tests and the
+closest UI tests on iPhone and iPad (Settings and the format details); the full UI suite runs on
+`main` after the merge.
+
+On a real iPhone Duo:
 
 - the outer display: the stacked layout in portrait, upright icons and text with the phone on
   its side, the bands over the picture's bottom, and the status bar strip not covering a control;

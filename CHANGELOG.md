@@ -100,6 +100,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `SaveSettings.showsPictureStyleSwipeHint` and `NopeSettings.setShowsPictureStyleSwipeHint(_:)` store whether the viewfinder shows the hint about swiping between picture styles; it is on by default (#362).
 
 ### Fixed
+- iPhone Duo: with the phone unfolded, Settings and the photo format details open as a sheet, as on every iPhone. Settings had opened as iPad's popover there and showed only a strip at the screen's lower edge.
 - JPEG files are handed to Photos as files (#58).
 - iPad: with Q open, the camera's Settings button behind it is no longer left as an unnamed element for VoiceOver and other assistive technologies. Q has its own Settings row, and a tap on the button still opens Settings. Checked in the Simulator, not with VoiceOver on an iPad.
 - iPad: gray explanations in Settings and the other popovers are lighter in the dark appearance with the Standard theme. They measured 3.2:1 against their background; they are now 5.3:1, and text needs 4.5:1.
