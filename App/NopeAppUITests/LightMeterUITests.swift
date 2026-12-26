@@ -1054,13 +1054,37 @@ extension NopeAppUITests {
             let button = row.buttons.matching(NSPredicate(format: "label ENDSWITH %@", sign)).firstMatch
             // The largest text makes the page longer than one round of swipes.
             for _ in 0..<4 where !(button.exists && button.isHittable) { scrollUntilHittable(app, button) }
+            scrollWhole(app, button)
             settle()
+            let visible = visiblePage(app)
+            XCTAssertTrue(button.exists && visible.contains(button.frame), "\(name): \(sign) isn't whole in \(visible): \(button.frame)", file: file, line: line)
             // Inside the shape only: its round ends show the row behind it, which would
             // measure as contrast with no sign to be seen.
             let sample = button.exists ? button.frame.insetBy(dx: button.frame.width / 4, dy: button.frame.height / 4) : .zero
             let measured = themePixels(app, in: sample).flatMap { MeasuredContrast.ratio(ofRGBA: $0.bytes) }
             NSLog("Measured %@: %@: %.2f:1", name, sign, measured ?? 0)
             XCTAssertGreaterThanOrEqual(measured ?? 0, 3, "\(name): \(sign)", file: file, line: line)
+        }
+    }
+
+    /// Where the page can be seen: the iPad's popover, whose edges cut its rows, else the window.
+    @MainActor
+    private func visiblePage(_ app: XCUIApplication) -> CGRect {
+        let popover = app.popovers.firstMatch
+        return popover.exists ? popover.frame.intersection(app.frame) : app.frame
+    }
+
+    /// Scrolls up in short, slow drags until an element is whole on the page. An element is hittable
+    /// as soon as a part of it shows, and a measurement of its middle then reads what is behind the
+    /// popover: 1.20:1 for Calibration's minus on the iPad Air 11-inch (iOS 27.2).
+    @MainActor
+    private func scrollWhole(_ app: XCUIApplication, _ element: XCUIElement) {
+        for _ in 0..<4 where element.exists && element.frame.maxY > visiblePage(app).maxY {
+            let page = visiblePage(app)
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: page.midX, dy: page.midY))
+            start.press(
+                forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -120)),
+                withVelocity: .slow, thenHoldForDuration: 0.3)
         }
     }
 }
