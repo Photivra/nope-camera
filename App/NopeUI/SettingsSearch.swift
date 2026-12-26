@@ -166,8 +166,9 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoRecordTo = "settings.video.recordTo"
     /// Clip Names, on Video, for recordings to a drive.
     case videoClipNames = "settings.video.clipNames"
-    /// Finish Saving While Locked, on the Video page.
+    /// Pro Video Storage, on the Video page where the device has it.
     case videoReservedStorage = "settings.video.proVideoStorage"
+    /// Finish Saving While Locked, on the Video page.
     case videoFinishSavingWhileLocked = "settings.video.finishSavingWhileLocked"
     /// The Time-lapse row, on Video, and its page.
     case videoTimeLapse = "settings.video.timeLapse"

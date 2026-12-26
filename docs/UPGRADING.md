@@ -63,9 +63,12 @@ name.
 | `AVFoundationCaptureBackend.init(brand:capture:)` | `init(brand:capture:makeRenderer:)`; `makeRenderer` is `nil` by default |
 | `FalseColorMap.init(frame:)` | `init(frame:signal:)`; `signal` is `.preview` by default |
 | `FrameAnalysis.init(frame:needs:)` | `init(frame:needs:signal:)`; `signal` is `.preview` by default |
+| `FrameAnalysis.init(histogram:focusPeaking:zebras:falseColor:)` | `init(histogram:focusPeaking:zebras:falseColor:waveform:rgbParade:vectorscope:)`; the three new parameters are `nil` by default |
+| `LumaFrame.init(width:height:luma:edges:)` | `init(width:height:luma:edges:chroma:)`; `chroma` is `nil` by default, a frame without color |
+| `WhiteBalance.init(temperature:tint:)` | `init(temperature:tint:isMeasured:)`; `isMeasured` is `false` by default |
 | `PhoneUpdate.init(status:result:unsignedReason:)` | `init(status:result:unsignedReason:recordingSeconds:haptic:)`; both new parameters are `nil` by default |
 | `SeriesScreenKeeper.update(isSeriesRunning:isInForeground:keepScreenOn:)` | `update(isSeriesRunning:isRecording:isInForeground:keepScreenOn:)`; `isRecording` is `false` by default |
-| `SimulatedCaptureBackend.init(…requestLog:capturePreference:)` | Three new parameters before `requestLog`: `recordable` (`.none`), `microphone` (`.allowed`), `recordingError` (`nil`) |
+| `SimulatedCaptureBackend.init(…requestLog:capturePreference:)` | Five new parameters: `measuredWhiteBalance` before `deliversPreview` (an invented value, `placeholderMeasuredWhiteBalance`), and `recordable` (`.none`), `microphone` (`.allowed`), `recordingError` (`nil`) and `reservedStorage` (`nil`) before `requestLog` |
 | `TimingOptions.init(…liveActivityEndedDuration:)` | `init(…liveActivityEndedDuration:steadyHintQuietTime:)`; `steadyHintQuietTime` is zero by default, and a closed steady hint then returns as in 1.2 |
 | `PictureStyles.init(store:capacity:)` | Now a `convenience` initializer. The class is `final`, so no call changes. |
 

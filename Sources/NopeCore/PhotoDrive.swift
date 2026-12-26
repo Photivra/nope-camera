@@ -53,6 +53,13 @@ struct PhotoDriveWriter {
     /// The drives.
     let storage: any ExternalStorage
 
+    /// Creates a writer.
+    ///
+    /// - Parameter storage: The drives.
+    init(storage: any ExternalStorage) {
+        self.storage = storage
+    }
+
     /// Writes the files, and gives them their name once every one is complete on the drive.
     ///
     /// Privacy: the files go from memory to the drive and nowhere else; what was written of a photo

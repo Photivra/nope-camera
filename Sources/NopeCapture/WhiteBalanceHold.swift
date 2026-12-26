@@ -36,6 +36,9 @@ struct WhiteBalanceHold: Equatable, Sendable {
     /// The last measurement's number, so one that was replaced ends nothing.
     private var measurement = 0
 
+    /// Creates a hold for a camera whose format needs none, until ``cameraChanged(isNeeded:)``.
+    init() {}
+
     /// Starts over for a newly configured camera.
     ///
     /// - Parameter isNeeded: Whether its format needs fixed gains.

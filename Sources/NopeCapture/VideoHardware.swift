@@ -80,6 +80,18 @@ struct VideoPhotoOffer: Equatable, Sendable {
     let bayerPixelFormats: Set<UInt32>
     /// Whether it gives HEIF (`AVCapturePhotoOutput.availablePhotoCodecTypes`).
     let hasHEIF: Bool
+
+    /// Creates an offer.
+    ///
+    /// - Parameters:
+    ///   - rawPixelFormats: The RAW pixel format codes, best first.
+    ///   - bayerPixelFormats: The codes that are Bayer RAW.
+    ///   - hasHEIF: Whether the output gives HEIF.
+    init(rawPixelFormats: [UInt32], bayerPixelFormats: Set<UInt32>, hasHEIF: Bool) {
+        self.rawPixelFormats = rawPixelFormats
+        self.bayerPixelFormats = bayerPixelFormats
+        self.hasHEIF = hasHEIF
+    }
 }
 
 /// The camera calls of video, apart from ``CaptureHardware`` so a fake without video needs
