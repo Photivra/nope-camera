@@ -382,9 +382,12 @@ public final class ManualControlsModel {
         return true
     }
 
-    /// Whether AE-L can be turned on: the lens supports it and ISO, shutter and aperture are Auto.
+    /// Whether AE-L can be turned on: the lens supports it and ISO, shutter and aperture are Auto
+    /// (``exposureMode`` is Program). An aperture set on another lens doesn't count on a lens that
+    /// can't change its aperture, where the camera doesn't use it (``DeviceControls``) and no
+    /// control could put it back on Auto.
     public var canLockExposure: Bool {
-        capabilities.supportsExposureLock && settings.iso == nil && settings.shutter == nil && settings.aperture == nil
+        capabilities.supportsExposureLock && exposureMode == .program
     }
 
     /// Whether AF-L can be turned on: the lens supports it and focus is Auto.
@@ -557,6 +560,9 @@ public final class ManualControlsModel {
             if capabilities.meteringModes.contains(mode) { next.metering = mode }
         case .setExposureLock(let locked):
             if !locked || canLockExposure { next.exposureLocked = locked }
+            // The lock is for an exposure the camera sets whole. An aperture left from another lens
+            // would otherwise take the exposure over, with the lock still on, back on that lens.
+            if next.exposureLocked { next.aperture = nil }
         case .setFocusLock(let locked):
             if !locked || canLockFocus { next.focusLocked = locked }
         case .allAuto:

@@ -448,6 +448,24 @@ struct ManualControlsModelTests {
         #expect(model.manual.exposureMode == .program)
     }
 
+    /// An aperture set on a lens that can change it stays in the settings on a lens with a fixed
+    /// one, where nothing uses it: the exposure can still be locked there.
+    @Test func anApertureSetOnAnotherLensDoesNotKeepTheExposureFromBeingLocked() async {
+        let (model, backend) = await makeModel(lenses: [Fixtures.wide, Fixtures.basicLens])
+        await send(model, .setValue(.aperture, 2.8))
+        #expect(!model.manual.canLockExposure, "the aperture is set on this lens")
+        await model.send(.selectLens(Fixtures.basicLens.id))
+        #expect(model.manual.settings.aperture == 2.8)
+        #expect(model.manual.canLockExposure)
+        await send(model, .setExposureLock(true))
+        #expect(model.manual.settings.exposureLocked)
+        #expect(await backend.applied.last?.exposure == .locked)
+        // The lock puts the unused aperture back on Auto, so it stays a lock on the first lens too.
+        #expect(model.manual.settings.aperture == nil)
+        await model.send(.selectLens(Fixtures.wide.id))
+        #expect(model.manual.settings.exposureLocked && model.manual.exposureMode == .program)
+    }
+
     @Test func meteringAndLocks() async {
         let (model, backend) = await makeModel()
         await send(model, .setMetering(.wholeFrame), .setExposureLock(true), .setFocusLock(true))

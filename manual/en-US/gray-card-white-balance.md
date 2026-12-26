@@ -20,7 +20,7 @@ It works in Photo and in Video, with [Manual Controls](topic:manual-controls) on
    the picture.
 2. Hold the card in the same light as your subject, so that it fills the box.
 3. Tap **{ui:Set}**. The picture changes only now. **{ui:Cancel}** leaves the white balance as
-   it was.
+   it was, and so does closing the dial.
 
 The dial then shows the temperature and tint the camera measured, with **{ui:Measured}** under
 the sliders. Moving a slider adjusts the value from there, and **{ui:Auto}** gives the white

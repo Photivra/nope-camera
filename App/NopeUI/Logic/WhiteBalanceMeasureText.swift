@@ -38,6 +38,18 @@ enum WhiteBalanceMeasureText {
         String(localized: "Couldn't measure the white balance. Try again.", bundle: .module, comment: "Shown in the White Balance dial, and spoken by VoiceOver, when a gray card measurement gave no usable value (issue #418). The white balance has not changed.")
     }
 
+    /// Whether a measurement that is being aimed ends because the dial that holds its buttons is
+    /// no longer open: Set and Cancel are in the White Balance dial, so the box never stays on the
+    /// picture without them. A result's line stays; only aiming ends.
+    ///
+    /// - Parameters:
+    ///   - measurement: Where the measurement stands.
+    ///   - openControl: The control whose dial is open now, or `nil` for none.
+    /// - Returns: `true` when the measurement is to be cancelled.
+    static func endsAiming(_ measurement: WhiteBalanceMeasurement, openControl: ManualControl?) -> Bool {
+        measurement == .aiming && openControl != .whiteBalance
+    }
+
     /// The line under the dial's sliders.
     ///
     /// - Parameters:
