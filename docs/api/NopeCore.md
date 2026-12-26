@@ -2278,10 +2278,11 @@ public, declared in `Sources/NopeCore/AutoControls.swift`
 case dismissSteadyHint
 ```
 
-Hide "Hold it steady or use a tripod." (``CameraModel/showsSteadyHint``) until the shutter
-is fast enough again (issue #258, decision 170 (a) of docs/plans/1.2.0.md): it returns the
-next time the shutter is too slow to hold. It doesn't change the person's Show Steady Hint
-setting. Ignored while the hint isn't wanted, so it never hides a later one in advance.
+Hide "Hold it steady or use a tripod." (``CameraModel/showsSteadyHint``) for at least the
+app's ``TimingOptions/steadyHintQuietTime``, and until the shutter is fast enough again
+(issue #258): after both, it returns the next time the shutter becomes too slow to hold. It
+doesn't change the person's Show Steady Hint setting. Ignored while the hint isn't wanted,
+so it never hides a later one in advance.
 
 ## `AutoControlIntent/focusAndExpose(at:)`
 
@@ -8638,7 +8639,8 @@ Astro's long exposures are meant for a tripod, and its own guidance already says
 tripod.", so the hint would only repeat it (the Astro screens in docs/design draw no hint).
 The setting hides only this hint; when a shutter is slow is decided as before. Interfaces
 show the hint from this property. Closing it (``AutoControlIntent/dismissSteadyHint``)
-hides it until the shutter is fast enough again (issue #258).
+hides it for at least ``TimingOptions/steadyHintQuietTime``, and until the shutter is fast
+enough again (issue #258).
 
 ## `CameraModel/shutter(_:from:press:)`
 
@@ -34401,8 +34403,8 @@ internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
 @MainActor func dismissSteadyHint()
 ```
 
-Hides the steady hint until the shutter is fast enough again (issue #258, decision 170
-(a)). Only while the hint is wanted: closing it can't hide a hint that hasn't come yet.
+Hides the steady hint until ``endSteadyHintClosingIfDue()`` ends the closing (issue #258).
+Only while the hint is wanted: closing it can't hide a hint that hasn't come yet.
 
 ## `ManualControlsModel/driveOptions`
 
@@ -34427,6 +34429,18 @@ Clears a spot placed on the Light Meter's picture, and leaves a point tapped on 
 camera's picture as it is. The caller applies the controls.
 
 - Returns: Whether there was one.
+
+## `ManualControlsModel/endSteadyHintClosingIfDue()`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
+
+```swift
+@MainActor func endSteadyHintClosingIfDue()
+```
+
+Ends a closing of the steady hint once ``steadyHintQuietTime`` has passed, but only while
+the hint isn't wanted: a closed hint never comes back while the same slow shutter lasts,
+only the next time the shutter becomes too slow. Asked at each reading; nothing waits.
 
 ## `ManualControlsModel/exposureModes`
 
@@ -34977,7 +34991,8 @@ Starts the fast shutter rule and the steady hint again from the lens's fastest l
 forgetting the last reading: after a lens change, and when manual controls turn on or off
 (Astro too), the readings taken before belong to another exposure. Without this, a limit
 lifted before Manual stayed lifted after it, and the hint stayed until enough new
-readings brought the limit back past the half-stop ``AutoShutter/returnMargin``.
+readings brought the limit back past the half-stop ``AutoShutter/returnMargin``. A closing
+of the hint lasts through it for ``steadyHintQuietTime``.
 
 ## `ManualControlsModel/runningInterval`
 
@@ -35172,20 +35187,40 @@ internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
 
 Turns the camera's readings on, once.
 
+## `ManualControlsModel/steadyHintClosedAt`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var steadyHintClosedAt: ContinuousClock.Instant? { get set }
+```
+
+When the person closed "Hold it steady or use a tripod."
+(``AutoControlIntent/dismissSteadyHint``), on the monotonic clock, or `nil` while no closing
+holds (``endSteadyHintClosingIfDue()``). Kept in memory only.
+
 ## `ManualControlsModel/steadyHintDismissed`
 
 internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
 
 ```swift
-@MainActor var steadyHintDismissed: Bool { get set }
+@MainActor var steadyHintDismissed: Bool { get }
 ```
 
-Whether the person closed "Hold it steady or use a tripod." while it was wanted
-(``AutoControlIntent/dismissSteadyHint``). Cleared once ``showsSteadyHint`` turns `false`,
-that is, once the shutter is fast enough again or the readings start over (issue #258,
-decision 170 (a)), so the hint returns the next time the shutter is too slow to hold.
+Whether the person closed the steady hint and the closing still holds (issue #258).
 ``CameraModel/showsSteadyHint`` reads it; ``showsSteadyHint`` itself still says what the
 camera finds.
+
+## `ManualControlsModel/steadyHintQuietTime`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var steadyHintQuietTime: Duration { get set }
+```
+
+The shortest time a closing holds: the app's ``TimingOptions/steadyHintQuietTime``, which
+``CameraModel`` sets. Zero in a model made without one.
 
 ## `ManualControlsModel/stepExposureCompensation(by:)`
 
@@ -68267,13 +68302,14 @@ struct TimingOptions
 
 The app's timings and warning thresholds (decision 211, item A18): when the idle camera pauses,
 when the viewfinder's rate is lowered, when the storage and battery warnings show, the charge
-at which a series stops, how dim the screen goes during a series, and the Live Activity's
-times.
+at which a series stops, how dim the screen goes during a series, the Live Activity's times, and
+how long a closed steady hint stays away.
 
 Stability: stable since 1.2.
 
 There is no default (decision 209): an app passes its options to ``NopeConfiguration``, to
-``CameraModel``, to ``SeriesScreenKeeper`` and to ``LiveActivityCoordinator``.
+``CameraModel``, to ``SeriesScreenKeeper`` and to ``LiveActivityCoordinator``. Only
+``steadyHintQuietTime``, added in 1.3, has a default, so that calls written for 1.2 compile.
 
 What stays fixed whatever an app passes (AGENTS.md, "Battery"): the camera session stops in
 the background, on interruptions and after the idle pause; a series runs the viewfinder at its
@@ -68375,15 +68411,15 @@ static let idlePauseRange: ClosedRange<Duration>
 The idle pause's bounds: 10 seconds to 1 hour. The upper bound keeps the camera from
 running unused for long (AGENTS.md, "Battery").
 
-## `TimingOptions/init(idlePause:previewIdleDelay:constrainedPreviewIdleDelay:lowStoragePhotoCount:lowBatteryLevel:seriesStopBatteryLevel:dimmedBrightness:liveActivityStaleMarginSeconds:liveActivitySavingStaleSeconds:liveActivityUnattendedStaleSeconds:liveActivityMinimumUpdateInterval:liveActivityEndedDuration:)`
+## `TimingOptions/init(idlePause:previewIdleDelay:constrainedPreviewIdleDelay:lowStoragePhotoCount:lowBatteryLevel:seriesStopBatteryLevel:dimmedBrightness:liveActivityStaleMarginSeconds:liveActivitySavingStaleSeconds:liveActivityUnattendedStaleSeconds:liveActivityMinimumUpdateInterval:liveActivityEndedDuration:steadyHintQuietTime:)`
 
 public, declared in `Sources/NopeCore/TimingOptions.swift`
 
 ```swift
-init(idlePause: Duration, previewIdleDelay: Duration, constrainedPreviewIdleDelay: Duration, lowStoragePhotoCount: Int, lowBatteryLevel: Double, seriesStopBatteryLevel: Double, dimmedBrightness: Double, liveActivityStaleMarginSeconds: Double, liveActivitySavingStaleSeconds: Double, liveActivityUnattendedStaleSeconds: Double, liveActivityMinimumUpdateInterval: Double, liveActivityEndedDuration: Double)
+init(idlePause: Duration, previewIdleDelay: Duration, constrainedPreviewIdleDelay: Duration, lowStoragePhotoCount: Int, lowBatteryLevel: Double, seriesStopBatteryLevel: Double, dimmedBrightness: Double, liveActivityStaleMarginSeconds: Double, liveActivitySavingStaleSeconds: Double, liveActivityUnattendedStaleSeconds: Double, liveActivityMinimumUpdateInterval: Double, liveActivityEndedDuration: Double, steadyHintQuietTime: Duration = .zero)
 ```
 
-Creates options. Every argument is required: the package chooses none.
+Creates options. Every argument but the last is required: the package chooses none.
 
 - Parameters:
   - idlePause: The time without activity before the camera pauses, within
@@ -68409,6 +68445,8 @@ Creates options. Every argument is required: the package chooses none.
     ``liveActivityShortTimeRange``.
   - liveActivityEndedDuration: How long an ended activity stays, within
     ``liveActivityEndedDurationRange``.
+  - steadyHintQuietTime: The shortest time a closed steady hint stays away, within
+    ``steadyHintQuietTimeRange``. Zero by default, as in 1.2.
 
 ## `TimingOptions/liveActivityEndedDuration`
 
@@ -68571,6 +68609,30 @@ let seriesStopBatteryLevel: Double
 
 At or below this charge, from 0 to 1, unplugged, an astro run, a focus bracket, and an
 interval series with its low-battery stop on, stop before the next frame.
+
+## `TimingOptions/steadyHintQuietTime`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+let steadyHintQuietTime: Duration
+```
+
+The shortest time "Hold it steady or use a tripod." stays away once the person closed it
+(``AutoControlIntent/dismissSteadyHint``), whatever the shutter, the lens or the mode does
+meanwhile. After it, the hint returns the next time the shutter becomes too slow to hold.
+Zero: it returns as soon as that happens. It is measured on the monotonic clock and never
+stored, so it ends with the app's process.
+
+## `TimingOptions/steadyHintQuietTimeRange`
+
+public, declared in `Sources/NopeCore/TimingOptions.swift`
+
+```swift
+static let steadyHintQuietTimeRange: ClosedRange<Duration>
+```
+
+The bounds of the time a closed steady hint stays away: 0 to 1 day.
 
 ## `ToneCurve`
 

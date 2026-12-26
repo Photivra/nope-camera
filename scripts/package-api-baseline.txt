@@ -5958,7 +5958,7 @@ NopeCore	TimingOptions/dimmedBrightness	let dimmedBrightness: Double
 NopeCore	TimingOptions/dimmedBrightnessRange	static let dimmedBrightnessRange: ClosedRange<Double>
 NopeCore	TimingOptions/idlePause	let idlePause: Duration
 NopeCore	TimingOptions/idlePauseRange	static let idlePauseRange: ClosedRange<Duration>
-NopeCore	TimingOptions/init(idlePause:previewIdleDelay:constrainedPreviewIdleDelay:lowStoragePhotoCount:lowBatteryLevel:seriesStopBatteryLevel:dimmedBrightness:liveActivityStaleMarginSeconds:liveActivitySavingStaleSeconds:liveActivityUnattendedStaleSeconds:liveActivityMinimumUpdateInterval:liveActivityEndedDuration:)	init(idlePause: Duration, previewIdleDelay: Duration, constrainedPreviewIdleDelay: Duration, lowStoragePhotoCount: Int, lowBatteryLevel: Double, seriesStopBatteryLevel: Double, dimmedBrightness: Double, liveActivityStaleMarginSeconds: Double, liveActivitySavingStaleSeconds: Double, liveActivityUnattendedStaleSeconds: Double, liveActivityMinimumUpdateInterval: Double, liveActivityEndedDuration: Double)
+NopeCore	TimingOptions/init(idlePause:previewIdleDelay:constrainedPreviewIdleDelay:lowStoragePhotoCount:lowBatteryLevel:seriesStopBatteryLevel:dimmedBrightness:liveActivityStaleMarginSeconds:liveActivitySavingStaleSeconds:liveActivityUnattendedStaleSeconds:liveActivityMinimumUpdateInterval:liveActivityEndedDuration:steadyHintQuietTime:)	init(idlePause: Duration, previewIdleDelay: Duration, constrainedPreviewIdleDelay: Duration, lowStoragePhotoCount: Int, lowBatteryLevel: Double, seriesStopBatteryLevel: Double, dimmedBrightness: Double, liveActivityStaleMarginSeconds: Double, liveActivitySavingStaleSeconds: Double, liveActivityUnattendedStaleSeconds: Double, liveActivityMinimumUpdateInterval: Double, liveActivityEndedDuration: Double, steadyHintQuietTime: Duration = .zero)
 NopeCore	TimingOptions/liveActivityEndedDuration	let liveActivityEndedDuration: Double
 NopeCore	TimingOptions/liveActivityEndedDurationRange	static let liveActivityEndedDurationRange: ClosedRange<Double>
 NopeCore	TimingOptions/liveActivityMinimumUpdateInterval	let liveActivityMinimumUpdateInterval: Double
@@ -5974,6 +5974,8 @@ NopeCore	TimingOptions/lowStoragePhotoCountRange	static let lowStoragePhotoCount
 NopeCore	TimingOptions/previewIdleDelay	let previewIdleDelay: Duration
 NopeCore	TimingOptions/previewIdleDelayRange	static let previewIdleDelayRange: ClosedRange<Duration>
 NopeCore	TimingOptions/seriesStopBatteryLevel	let seriesStopBatteryLevel: Double
+NopeCore	TimingOptions/steadyHintQuietTime	let steadyHintQuietTime: Duration
+NopeCore	TimingOptions/steadyHintQuietTimeRange	static let steadyHintQuietTimeRange: ClosedRange<Duration>
 NopeCore	ToneCurve	: Equatable
 NopeCore	ToneCurve	: Sendable
 NopeCore	ToneCurve	: SendableMetatype

@@ -57,6 +57,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Package: `MetadataItem.noiseData` and `MetadataSettings.writesRAWPreview` with `NopeSettings.setWritesRAWPreview(_:)`. An app built on the package now saves `NoiseProfile` and `NoiseReductionApplied` only while it turns the new detail on; before, every DNG held them.
 
 ### Changed
+- "Hold it steady or use a tripod." stays away for an hour once it is closed, or until the app is restarted. Before, it came back as soon as the shutter was fast enough and then too slow again, and after a lens change or Manual Controls.
+- For developers: `TimingOptions.steadyHintQuietTime` is how long a closed steady hint stays away at least; zero, its default, keeps 1.2's behavior.
 - Details in Each File, in Settings: Date and Time Taken, Sub-Second Time and Time Zone are together under a new heading, Date and Time, with Neutral File Names after them. Before, Neutral File Names was between them, in one long list. What each switch does is unchanged.
 - For developers: the package requires its dependencies by version ranges instead of exact versions, so an app's other packages can share them. The app, the example app and the tests still build with the pinned versions, and `scripts/check-package-adoption.sh` checks both (`docs/PACKAGE.md`, "Dependencies"; #206).
 - CI: a draft pull request runs the smoke tests and the UI tests its change can affect, and the full UI suite runs once it is ready for review. A UI test that passed on the same app and tests isn't run again, also on `main` after a merge; one that failed on them needs a fix. This replaces the test-only fix run on GitHub (issue #329).

@@ -2,7 +2,7 @@ import NopeCore
 
 // Photivra Nope Camera's timings and warning thresholds (decision 211, item A18; decision 212). The
 // package has no default: the app passes these to `CameraModel`, `SeriesScreenKeeper` and, through
-// the model, `LiveActivityCoordinator`. Each value is 1.1.0's, so the app behaves as before;
+// the model, `LiveActivityCoordinator`. Each value but the steady hint's is 1.1.0's;
 // AppConfigurationTests pins them. Several are stated to the person (the Honesty screen's "After 3
 // minutes without a touch", the warnings' and Interval Shooting's battery levels, the manual's
 // facts), so a change here needs that wording reviewed.
@@ -13,7 +13,7 @@ import NopeCore
 
 /// Photivra Nope Camera's timings and thresholds.
 enum TimingConfig {
-    /// The values, as in 1.1.0:
+    /// The values, as in 1.1.0 but for the last:
     ///
     /// - The idle pause: 3 minutes without activity (design 37.2; plan, decision table of 4.5).
     ///   Provisional: device check 28 measures the idle power and may give a reason for another
@@ -39,10 +39,12 @@ enum TimingConfig {
     ///   count-only updates at most every 30 seconds while the app is in the foreground (an
     ///   assumption to be checked on a device); an ended activity stays 2 minutes, "a short time
     ///   after saving finishes".
+    /// - A closed steady hint stays away for at least 1 hour: the maintainer found it came back too
+    ///   often (2026-12-26). The hour is a choice, not a measured value.
     static let options = TimingOptions(
         idlePause: .seconds(180), previewIdleDelay: .seconds(10), constrainedPreviewIdleDelay: .seconds(3),
         lowStoragePhotoCount: 25, lowBatteryLevel: 0.03, seriesStopBatteryLevel: 0.1, dimmedBrightness: 0.1,
         liveActivityStaleMarginSeconds: 30, liveActivitySavingStaleSeconds: 60,
         liveActivityUnattendedStaleSeconds: 600, liveActivityMinimumUpdateInterval: 30,
-        liveActivityEndedDuration: 120)
+        liveActivityEndedDuration: 120, steadyHintQuietTime: .seconds(3600))
 }

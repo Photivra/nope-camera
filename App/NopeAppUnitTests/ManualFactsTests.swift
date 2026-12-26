@@ -157,6 +157,9 @@ struct ManualFactsTests {
         "signing.default": .compare { FactWords.onOff(MetadataSettings().signsPhotos) },
         "assistantAccess.default": .compare { FactWords.onOff(FactWords.newSettings().assistantAccess) },
         "assistantAsk.default": .compare { String(localized: AssistantAccessText.name(of: FactWords.newSettings().assistantAsk)) },
+        "steadyHint.quietTime": .compare {
+            try FactWords.count(FactWords.wholeHours(Double(FactWords.wholeSeconds(TimingConfig.options.steadyHintQuietTime))), "hour")
+        },
         "warnings.lowStoragePhotos": .compare { String(TimingConfig.options.lowStoragePhotoCount) },
         "warnings.lowBattery": .compare { FactWords.percent(TimingConfig.options.lowBatteryLevel) },
         "warnings.recordingBattery": .compare { FactWords.percent(TimingConfig.options.seriesStopBatteryLevel) },

@@ -412,7 +412,8 @@ struct AppConfigurationTests {
 
     // MARK: - Timings and thresholds (decision 211, item A18)
 
-    /// Every timing and threshold is 1.1.0's, and the app passes them as its configuration.
+    /// Every timing and threshold is 1.1.0's, but for the steady hint's quiet time of an hour, and
+    /// the app passes them as its configuration.
     @Test func theTimingsAre110s() {
         let timing = TimingConfig.options
         #expect(NopeConfiguration.app.timing == timing)
@@ -428,6 +429,7 @@ struct AppConfigurationTests {
         #expect(timing.liveActivityUnattendedStaleSeconds == 600)
         #expect(timing.liveActivityMinimumUpdateInterval == 30)
         #expect(timing.liveActivityEndedDuration == 120)
+        #expect(timing.steadyHintQuietTime == .seconds(3600))
     }
 
     /// The interface's call sites read the model's timings: the idle pause the camera screen runs

@@ -183,10 +183,19 @@ extension ManualControlsModel {
         suggestsCloseUpLens = false
     }
 
-    /// Hides the steady hint until the shutter is fast enough again (issue #258, decision 170
-    /// (a)). Only while the hint is wanted: closing it can't hide a hint that hasn't come yet.
+    /// Hides the steady hint until ``endSteadyHintClosingIfDue()`` ends the closing (issue #258).
+    /// Only while the hint is wanted: closing it can't hide a hint that hasn't come yet.
     func dismissSteadyHint() {
-        steadyHintDismissed = showsSteadyHint
+        guard showsSteadyHint else { return }
+        steadyHintClosedAt = now()
+    }
+
+    /// Ends a closing of the steady hint once ``steadyHintQuietTime`` has passed, but only while
+    /// the hint isn't wanted: a closed hint never comes back while the same slow shutter lasts,
+    /// only the next time the shutter becomes too slow. Asked at each reading; nothing waits.
+    func endSteadyHintClosingIfDue() {
+        guard !showsSteadyHint, let steadyHintClosedAt, now() - steadyHintClosedAt >= steadyHintQuietTime else { return }
+        self.steadyHintClosedAt = nil
     }
 
     // MARK: - Camera events
@@ -255,10 +264,11 @@ extension ManualControlsModel {
     /// forgetting the last reading: after a lens change, and when manual controls turn on or off
     /// (Astro too), the readings taken before belong to another exposure. Without this, a limit
     /// lifted before Manual stayed lifted after it, and the hint stayed until enough new
-    /// readings brought the limit back past the half-stop ``AutoShutter/returnMargin``.
+    /// readings brought the limit back past the half-stop ``AutoShutter/returnMargin``. A closing
+    /// of the hint lasts through it for ``steadyHintQuietTime``.
     func resetReadingAids() {
         showsSteadyHint = false
-        steadyHintDismissed = false
+        endSteadyHintClosingIfDue()
         lastReading = nil
         longestAutoShutter = lens.flatMap { AutoShutter.limits(for: $0, fastShutter: fastShutter).first }
     }
@@ -295,16 +305,17 @@ extension ManualControlsModel {
     ///   the two it keeps its state. While the limit holds, the shutter is never slower than the
     ///   handheld rule, so the hint can't show.
     func updateSteadyHint() {
+        // Before, for a quiet time that passed since the last reading; after, for a hint that is
+        // no longer wanted.
+        endSteadyHintClosingIfDue()
+        defer { endSteadyHintClosingIfDue() }
         guard !isEnabled, let lens, let reading = lastReading, longestAutoShutter == nil,
             let limit = AutoShutter.steadyLimit(for: lens)
         else {
             showsSteadyHint = false
-            steadyHintDismissed = false
             return
         }
         showsSteadyHint = AutoShutter.showsSteadyHint(shutter: reading.exposureDuration, limit: limit, isShown: showsSteadyHint)
-        // A closing lasts until the shutter is fast enough again (decision 170 (a)).
-        if !showsSteadyHint { steadyHintDismissed = false }
     }
 
     /// Sends the settings and aids to the camera. If it refuses, nothing is kept from the

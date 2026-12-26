@@ -195,13 +195,19 @@ public final class ManualControlsModel {
     /// Whether the person dismissed the close-up suggestion on this lens.
     var closeUpDismissed = false
 
-    /// Whether the person closed "Hold it steady or use a tripod." while it was wanted
-    /// (``AutoControlIntent/dismissSteadyHint``). Cleared once ``showsSteadyHint`` turns `false`,
-    /// that is, once the shutter is fast enough again or the readings start over (issue #258,
-    /// decision 170 (a)), so the hint returns the next time the shutter is too slow to hold.
+    /// When the person closed "Hold it steady or use a tripod."
+    /// (``AutoControlIntent/dismissSteadyHint``), on the monotonic clock, or `nil` while no closing
+    /// holds (``endSteadyHintClosingIfDue()``). Kept in memory only.
+    var steadyHintClosedAt: ContinuousClock.Instant?
+
+    /// The shortest time a closing holds: the app's ``TimingOptions/steadyHintQuietTime``, which
+    /// ``CameraModel`` sets. Zero in a model made without one.
+    var steadyHintQuietTime = Duration.zero
+
+    /// Whether the person closed the steady hint and the closing still holds (issue #258).
     /// ``CameraModel/showsSteadyHint`` reads it; ``showsSteadyHint`` itself still says what the
     /// camera finds.
-    var steadyHintDismissed = false
+    var steadyHintDismissed: Bool { steadyHintClosedAt != nil }
 
     /// Whether the readings were turned on.
     var readingsStarted = false

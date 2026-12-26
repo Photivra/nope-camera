@@ -207,6 +207,10 @@
     "text": "Every Action",
     "compare": "The name (AssistantAccessText.name(of:)) of a new NopeSettings()'s assistantAsk, AssistantAskLevel.everyAction"
   },
+  "steadyHint.quietTime": {
+    "text": "1 hour",
+    "compare": "TimingConfig.options.steadyHintQuietTime in whole hours (App/NopeUI/Configs/TimingConfig.swift)"
+  },
   "warnings.lowStoragePhotos": {
     "text": "25",
     "compare": "TimingConfig.options.lowStoragePhotoCount (App/NopeUI/Configs/TimingConfig.swift)"
