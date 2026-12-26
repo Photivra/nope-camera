@@ -2,11 +2,11 @@
   "locale": "en-US",
   "source": "docs/design/marketing-1.1.md, section 5.2, as shipped in 1.1.0",
   "images": [
-    {"id": "camera", "caption": "Unprocessed RAW. One frame.", "second": "Never many frames stacked into one.", "wordmark": true, "sets": ["iphone", "ipad"]},
+    {"id": "camera", "caption": "Unprocessed RAW. One frame.", "second": "Never many frames stacked into one.", "wordmark": true, "sets": ["iphone", "ipad", "duo"]},
     {"id": "no-raw-lens", "caption": "No RAW on this lens? It says so.", "sets": ["iphone"]},
-    {"id": "honesty", "caption": "No network. No analytics.", "second": "Check it in App Privacy Report.", "sets": ["iphone", "ipad"]},
-    {"id": "details-in-each-photo", "caption": "You choose what each file keeps.", "second": "Optional details are removed by default.", "sets": ["iphone", "ipad"]},
-    {"id": "signed-photo", "caption": "Cryptographically signed, if you choose.", "second": "Shows if the file has changed since it was saved.", "sets": ["iphone", "ipad"]},
-    {"id": "manual-controls", "caption": "Manual when you want it.", "second": "Focus, shutter, ISO, white balance.", "sets": ["iphone", "ipad"]}
+    {"id": "honesty", "caption": "No network. No analytics.", "second": "Check it in App Privacy Report.", "sets": ["iphone", "ipad", "duo"]},
+    {"id": "details-in-each-photo", "caption": "You choose what each file keeps.", "second": "Optional details are removed by default.", "sets": ["iphone", "ipad", "duo"]},
+    {"id": "signed-photo", "caption": "Cryptographically signed, if you choose.", "second": "Shows if the file has changed since it was saved.", "sets": ["iphone", "ipad", "duo"]},
+    {"id": "manual-controls", "caption": "Manual when you want it.", "second": "Focus, shutter, ISO, white balance.", "sets": ["iphone", "ipad", "duo"]}
   ]
 }

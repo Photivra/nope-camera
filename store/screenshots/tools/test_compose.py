@@ -94,12 +94,12 @@ class ComposeTests(unittest.TestCase):
             self.assertEqual(image.size, layout["size"], name)
             self.assertEqual(image.mode, "RGB")
 
-    def test_the_duo_sets_are_the_ipad_layout_scaled_with_the_iphone_pictures(self):
+    def test_the_duo_sets_are_the_ipad_layout_scaled(self):
         ipad = compose.SETS["ipad-13"]
         for name in ("duo-outer", "duo-inner"):
             duo = compose.SETS[name]
             ratio = duo["size"][0] / ipad["size"][0]
-            self.assertEqual(duo["family"], "iphone", name)
+            self.assertEqual(duo["family"], "duo", name)
             self.assertEqual(duo["band"], ipad["band"], name)
             for key in ("top", "gap", "first_gap", "bottom", "wordmark_top", "wordmark_after"):
                 self.assertEqual(duo[key], round(ipad[key] * ratio), f"{name} {key}")
@@ -142,6 +142,18 @@ class ComposeSetTests(unittest.TestCase):
             written, _ = quiet(compose.compose_set, self.captions, "ipad-13", raw, out, FONTS, WORDMARK)
             self.assertEqual([p.relative_to(out).as_posix() for p in written],
                              ["01-camera.png", "02-honesty.png", "alternates/02-honesty-summary.png"])
+
+    def test_the_duo_inner_display_is_numbered_on_from_the_outer(self):
+        captions = {"images": [dict(e, sets=["duo"]) if e["id"] != "no-raw-lens" else e for e in self.captions["images"]]}
+        with tempfile.TemporaryDirectory() as folder:
+            raw, out = pathlib.Path(folder, "raw"), pathlib.Path(folder, "out")
+            raw.mkdir()
+            for name in ("camera", "no-raw-lens", "honesty"):
+                capture().save(raw / f"{name}.png")
+            for name in ("duo-outer", "duo-inner"):
+                quiet(compose.compose_set, captions, name, raw, out, FONTS, WORDMARK)
+            self.assertEqual(sorted(p.name for p in out.iterdir()),
+                             ["01-camera.png", "02-honesty.png", "03-camera.png", "04-honesty.png"])
 
     def test_an_image_without_a_capture_is_skipped(self):
         with tempfile.TemporaryDirectory() as folder:
