@@ -1263,7 +1263,7 @@ tests and documentation changed afterward:
   `testViewerReleasedPreviewLayout`): the contrast was measured on a screenshot that is cut off there.
 - **"+n" in Night Mode** (`testThreePillsAndMore`): measured against the picture around its pill.
 - **Small meter text** (`testOverlaysOverAWhiteScene`, `testOverlaysInThemesOverTheirWorstScenes`):
-  accepted at 4.5:1 ("Contrast findings set aside by measurement", below).
+  accepted at 4.5:1 in 1.2.0 only ("Contrast findings set aside by measurement", below).
 - **A canceled share** (`testNothingIsLeftAfterACanceledShare`): the container scan listed the tests'
   own settings file while iOS replaced it.
 
@@ -5479,12 +5479,9 @@ it is `testOverlaysAreSolidInNightMode` on iPhone: the audit reported "-1" and "
 scale in three rounds, and both measured 5.25:1. A darker red still fails: the secondary gray under
 the night red is 2.85:1.
 
-Two tests over a plain white or black scene, `testOverlaysOverAWhiteScene` and
-`testOverlaysInThemesOverTheirWorstScenes`, set aside a finding on the readout's "A" and "M" and
-on the meter scale's numbers at **4.5:1 or more**, and the second also on the "Meter" label and the
-"This lens: …" line (the maintainer's decisions of 2026-12-26). It is the minimum those tests
-already check for these colors. The audit reports them in some runs only; the lowest measured is
-4.90:1, "A" and "M" in Hot Pink (see also the table under "Backgrounds over the live picture").
+1.2.0 also sets aside, in `testOverlaysOverAWhiteScene` and `testOverlaysInThemesOverTheirWorstScenes`,
+a finding on the small meter text at 4.5:1 or more. 1.3.0 doesn't: that text is in the text color, at
+7:1 or more ("Backgrounds over the live picture"; the maintainer's decision of 2026-12-26).
 
 The element's part is cut from the screen's screenshot, turned to the device's upright pixels
 when the device is on its side. The app's own screenshot is cut off there: until 2026-12-26 the
