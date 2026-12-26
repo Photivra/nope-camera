@@ -1755,6 +1755,8 @@ struct ModeCardButtonStyle: ButtonStyle {
 
 /// A mode card's background: the backing in a `NopeRadius.large` rectangle, with an outline in
 /// night mode (the night outline, as the design draws it) and with Increase Contrast.
+///
+/// It also reports the card's place (``ModeCardBounds``).
 struct ModeCardBackground: ViewModifier {
     /// Whether night mode is on.
     @Environment(\.isNightMode) private var isNightMode
@@ -1783,6 +1785,26 @@ struct ModeCardBackground: ViewModifier {
                     shape.strokeBorder(outline, lineWidth: NopeSize.outline)
                 }
             }
+            .anchorPreference(key: ModeCardBounds.self, value: .bounds) { $0 }
+    }
+}
+
+/// Where the camera's mode card is, or `nil` without one, so the message on the dimmed screen
+/// stays clear of it (``BrightenScreenButton``, issue #415).
+struct ModeCardBounds: PreferenceKey {
+    /// No card.
+    static var defaultValue: Anchor<CGRect>? { nil }
+
+    /// Creates the key. It holds no state.
+    init() {}
+
+    /// The first card.
+    ///
+    /// - Parameters:
+    ///   - value: The card found so far.
+    ///   - nextValue: The next view's card.
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = value ?? nextValue()
     }
 }
 

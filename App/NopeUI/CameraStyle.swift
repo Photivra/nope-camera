@@ -759,6 +759,17 @@ extension View {
     func nightSheetStyle(_ isOn: Bool) -> some View {
         nightModeStyle(isOn).statusBarHidden(isOn)
     }
+
+    /// Draws a page that covers the whole camera in night mode's red on black while `isOn` is
+    /// `true`, and hides what the system draws over it: the status bar, as
+    /// ``nightSheetStyle(_:)`` does, and the Home indicator and iPad's window controls. A cover
+    /// decides about them itself, so Manual Tools and Compare showed the system's white time and
+    /// battery (issue #414).
+    ///
+    /// - Parameter isOn: Whether night mode is on.
+    func nightCoverStyle(_ isOn: Bool) -> some View {
+        nightSheetStyle(isOn).persistentSystemOverlays(isOn ? .hidden : .automatic)
+    }
 }
 
 /// The style of secondary text: the system's secondary label color in the dark appearance, a

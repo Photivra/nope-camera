@@ -476,7 +476,7 @@ struct CameraReadyView: View {
         .background { cleanViewSwipeArea }
         .fullScreenCover(isPresented: $showsManualTools) {
             ManualToolsSheet(model: model, settings: settings)
-                .nightModeStyle(isNightMode)
+                .nightCoverStyle(isNightMode)
         }
         .comparisonCover(model, isNightMode: isNightMode)
         .photoViewerCover(model, isNightMode: isNightMode) { isLastPhotoFocused = true }
@@ -2318,6 +2318,7 @@ struct SettingsButton: View {
             }
             .labelStyle(.iconOnly)
             .font(.title3)
+            .iconButtonSymbolSize()
         }
         .buttonStyle(NopeIconButtonStyle())
         .accessibilityLabel(Text("Settings", bundle: .module, comment: "Title of the settings screen, and the camera button that opens it."))
@@ -2347,7 +2348,7 @@ struct SettingsGear: View {
         // The symbol is only a mask: an `Image` would be an element of its own, read "Gear Shape".
         Rectangle()
             .fill(appearance.label)
-            .mask { Image(systemName: "gearshape").font(.title3) }
+            .mask { Image(systemName: "gearshape").font(.title3).iconButtonSymbolSize() }
             .frame(width: NopeSize.iconButton, height: NopeSize.iconButton)
             .modifier(NopeControlBackground(appearance: appearance, shape: RoundedRectangle(cornerRadius: NopeSize.iconButton / 2)))
             .nopeHitTarget()

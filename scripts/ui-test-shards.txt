@@ -913,3 +913,6 @@
 6 5 NopeAppUITests/testGuideBackAndNextFitDoubledWords 32e 32e
 9 4 NopeAppUITests/testSettingsInNightModeShowsNoStatusBar 19e 19e
 5 6 NopeAppUITests/testSettingsPageOpenedDirectlyKeepsItsTitleOffTheRows 14e 14e
+9 4 NopeAppUITests/testTheCoversInNightModeShowNoStatusBar 40e 40e
+4 2 NopeAppUITests/testCompareSidewaysPutsTheControlsBesideThePictures 40e 5e
+6 5 NopeAppUITests/testTheDimmedMessageIsClearOfTheRunningCard 60e 60e

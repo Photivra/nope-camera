@@ -2961,6 +2961,7 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Comparison | phone (iPad) picture only, zoomed in 2× | default | left to right | dark | both | all | `NopeAppUITests/testComparisonShotShowsBothPicturesAndTheirDetails` |
 | Comparison | RAW-only photo, split view | default | left to right | dark | both | all | `NopeAppUITests/testComparisonOfARAWOnlyPhotoPassesTheAudit` |
 | Comparison | split view | default | left to right | dark | both | all | `NopeAppUITests/testComparisonShotShowsBothPicturesAndTheirDetails` |
+| Comparison | split view, on its side | default | left to right | dark | iPhone | all | `NopeAppUITests/testCompareSidewaysPutsTheControlsBesideThePictures` |
 | Comparison | split view | default | right to left | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testCompareViewAtTheLargestTextSizeAndRightToLeft` |
 | Comparison | split view | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testCompareViewAtTheLargestTextSizeAndRightToLeft` |
 | Comparison › Details | default | default | left to right | dark | both | all | `NopeAppUITests/testComparisonShotShowsBothPicturesAndTheirDetails` |
@@ -7996,6 +7997,15 @@ Found and left for later:
 - On the closed device, the interval's "Screen dimmed" message overlaps the top edge of the
   running card.
 - At the largest text size, the gear on the first-run screen is larger than its circle.
+
+1.3.0 fixes these four (issues #414, #415 and #416), and Compare's two names, which broke inside words
+at the largest text size. Manual Tools and Compare hide the system's clock on every device
+(`testTheCoversInNightModeShowNoStatusBar`); on an iPhone held sideways Compare's controls are
+beside the picture (`ComparisonLayoutTests`, `testCompareSidewaysPutsTheControlsBesideThePictures`);
+the message moves above the card (`BrightenScreenButtonTests`,
+`testTheDimmedMessageIsClearOfTheRunningCard`); and the symbols of the 44-point round buttons stop
+growing at XXXL, where the Large Content Viewer takes over (`SettingsGearTests`). The Controls
+button of clean view stops there too, as designed, and offers the Large Content Viewer.
 
 Not reached: right to left while closed, or while open and upright; Quick Start opened from
 Settings and Share a Copy, in Night Mode while open and upright; the Files picker.

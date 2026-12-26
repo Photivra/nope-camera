@@ -70,6 +70,7 @@ struct CameraModeButton: View {
                 Label { name } icon: { Image(systemName: image) }
                     .labelStyle(.iconOnly)
                     .font(.title3)
+                    .iconButtonSymbolSize()
             }
             .buttonStyle(NopeIconButtonStyle())
             .accessibilityShowsLargeContentViewer {

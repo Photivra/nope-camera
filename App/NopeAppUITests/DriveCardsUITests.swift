@@ -294,6 +294,31 @@ extension NopeAppUITests {
         tapIfStillThere(cancel)
     }
 
+    /// The message on the dimmed screen doesn't cover the running card (issue #415), at the default
+    /// text size and at the largest before the accessibility sizes, where both are taller. Where it
+    /// goes is unit-tested (`BrightenScreenButtonTests`); this checks that it knows the card.
+    @MainActor
+    func testTheDimmedMessageIsClearOfTheRunningCard() throws {
+        for arguments in [[], ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]] {
+            let app = launch("noRAW", extraArguments: arguments)
+            let intervalWord = driveCardsWord(app, "Interval")
+            XCTAssertTrue(intervalWord.appears(timeout: 20))
+            intervalWord.tap()
+            XCTAssertTrue(app.buttons["Interval Settings"].appears(timeout: 5))
+            app.buttons["Take Photo"].tap()
+            let message = app.buttons["Brighten Screen"]
+            XCTAssertTrue(message.appears(timeout: 20), "the screen didn't dim")
+            settle()
+            let card = modeCard(app).frame
+            // The element has 16 points of padding around the message.
+            let drawn = message.frame.insetBy(dx: 16, dy: 16)
+            NSLog("Dimmed message %@, card %@", String(describing: drawn), String(describing: card))
+            XCTAssertFalse(card.isEmpty)
+            XCTAssertFalse(drawn.intersects(card), "the message \(drawn) covers the card \(card)")
+            app.terminate()
+        }
+    }
+
     /// Right to left: the card's text leads from the right and Stop trails on the left.
     @MainActor
     func testDriveCardsRightToLeft() throws {

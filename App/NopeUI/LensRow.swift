@@ -474,6 +474,7 @@ struct CameraFlipButton: View {
             }
             .labelStyle(.iconOnly)
             .font(.title3)
+            .iconButtonSymbolSize()
         }
         .buttonStyle(NopeIconButtonStyle(isSelected: isFrontInUse))
         .accessibilityAddTraits(isFrontInUse ? .isSelected : [])

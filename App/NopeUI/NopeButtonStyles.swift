@@ -467,6 +467,16 @@ struct NopeIconButtonStyle: ButtonStyle {
     }
 }
 
+extension View {
+    /// Keeps the title 3 symbol of a ``NopeIconButtonStyle`` button inside its circle: the circle
+    /// can't grow with the text size, so the symbol grows up to XXXL, and the Large Content Viewer
+    /// shows the button at the larger sizes. Without it the gear was larger than its 44-point
+    /// circle at the largest text size (issue #416).
+    func iconButtonSymbolSize() -> some View {
+        dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+}
+
 /// A capsule button with a symbol and words (docs/design/tokens.md, "Capsule", "Toggle" and
 /// "Destructive").
 ///
