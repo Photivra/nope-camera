@@ -136,7 +136,7 @@ struct SystemBarsModifier: ViewModifier {
     ///   - bars: What the screen does with the bars.
     ///   - isStatusBarHidden: Whether the status bar is hidden now.
     ///   - bandHeight: The height of the band above the content, in points
-    ///     (``KeptTopInset/keptInset(borrowing:)``).
+    ///     (`KeptTopInset.keptInset(borrowing:)`).
     /// - Returns: `true` when they are drawn.
     static func showsNightStatus(_ bars: SystemBarsRule.Bars, isStatusBarHidden: Bool, bandHeight: Double) -> Bool {
         bars.showsNightStatus && isStatusBarHidden && bandHeight > 0
