@@ -209,6 +209,36 @@ struct VideoPlanTests {
         #expect(try #require(Self.plan()).lens(unknown).exposureDurationRange == nil)
     }
 
+    /// A plan at 4K whose format has these apertures and priority modes.
+    private static func plan(support: FormatExposureSupport?) throws -> VideoPlan {
+        try #require(
+            plan(options: [
+                VideoFormatOption(
+                    format: .standard, resolution: .uhd4K, dimensions: VideoFixture.uhd, frameRates: [30],
+                    exposureSupport: support)
+            ]))
+    }
+
+    /// The apertures and priority modes are the video format's; everything else stays the lens's.
+    @Test func theLensTakesTheVideoFormatsAperturesAndPriorityModes() throws {
+        let lens = ManualFixtures.wide
+        let video = ApertureRange(minimumFNumber: 1.5, maximumFNumber: 2.8, recommendedStops: [1.5, 2.8])
+        let taken = try Self.plan(
+            support: FormatExposureSupport(
+                aperture: video, supportsShutterPriority: false, supportsISOPriority: true, supportsAperturePriority: false)
+        ).lens(lens)
+        #expect(taken.aperture == video)
+        #expect(!taken.manualControls.supportsShutterPriority && !taken.manualControls.supportsAperturePriority)
+        #expect(taken.manualControls.supportsISOPriority)
+        let all = FormatExposureSupport(
+            aperture: nil, supportsShutterPriority: true, supportsISOPriority: true, supportsAperturePriority: true)
+        let same = try Self.plan(support: all).lens(lens)
+        #expect(same.aperture == lens.aperture, "an unknown aperture keeps the lens's")
+        #expect(same.manualControls == lens.manualControls)
+        let unknown = try Self.plan(support: nil).lens(lens)
+        #expect(unknown.aperture == lens.aperture && unknown.manualControls == lens.manualControls)
+    }
+
     @Test func theTimeLeftKeepsRoomForTheSignedCopy() {
         func seconds(_ free: Int64, recorded: Int64 = 0, rate: Double = 100, signed: Bool = false) -> Double? {
             RecordingTimeLeft.seconds(

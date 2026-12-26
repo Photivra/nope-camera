@@ -310,19 +310,33 @@ public final class ManualControlsModel {
     }
 
     /// The value a control has now: the person's value when it is Manual, otherwise the
-    /// camera's reading. In the control's unit (see ``ManualControlIntent/setValue(_:_:)``).
+    /// camera's reading. An ISO, shutter or aperture outside the lens's range, set on another lens or
+    /// in the other mode, reads as the nearest the lens takes, which is what the camera uses
+    /// (``DeviceControls``). In the control's unit (see ``ManualControlIntent/setValue(_:_:)``).
     ///
     /// - Parameter control: A control.
     /// - Returns: The value, or `nil` before the first reading.
     public func value(of control: ManualControl) -> Double? {
         switch control {
         case .exposureCompensation: settings.exposureCompensation
-        case .iso: settings.iso ?? reading?.iso
-        case .shutter: settings.shutter ?? reading?.exposureDuration
-        case .aperture: settings.aperture ?? reading?.aperture ?? lens?.aperture?.minimumFNumber
+        case .iso: Self.limited(settings.iso, to: lens?.isoRange) ?? reading?.iso
+        case .shutter: Self.limited(settings.shutter, to: lens?.exposureDurationRange) ?? reading?.exposureDuration
+        case .aperture:
+            Self.limited(settings.aperture, to: lens?.aperture.map { $0.minimumFNumber...$0.maximumFNumber })
+                ?? reading?.aperture ?? lens?.aperture?.minimumFNumber
         case .focus: settings.focus ?? reading?.lensPosition
         case .whiteBalance: settings.whiteBalance?.temperature ?? reading?.whiteBalance?.temperature
         }
+    }
+
+    /// A person's value inside a lens's range.
+    ///
+    /// - Parameters:
+    ///   - value: The value, or `nil` for Auto.
+    ///   - range: The lens's range, or `nil` when unknown.
+    /// - Returns: The value moved inside the range, unchanged without one, or `nil` for Auto.
+    private static func limited(_ value: Double?, to range: ClosedRange<Double>?) -> Double? {
+        value.map { value in range.map { value.limited(to: $0) } ?? value }
     }
 
     /// The white balance tint in use: the person's when white balance is Manual, otherwise the
@@ -331,9 +345,17 @@ public final class ManualControlsModel {
         settings.whiteBalance?.tint ?? reading?.whiteBalance?.tint ?? 0
     }
 
-    /// The exposure modes the selected lens offers, in the order P, S, I, M.
+    /// The exposure modes the selected lens offers, in the order P, A, S, I, M.
     public var exposureModes: [ExposureMode] {
         capabilities.exposureModes
+    }
+
+    /// The exposure mode in use on the selected lens. An aperture set on another lens has no effect on
+    /// one that can't change its aperture, so it doesn't count there.
+    public var exposureMode: ExposureMode {
+        var used = settings
+        if !capabilities.supportsAperturePriority { used.aperture = nil }
+        return used.exposureMode
     }
 
     /// Whether AE-L can be turned on: the lens supports it and ISO, shutter and aperture are Auto.
@@ -637,7 +659,8 @@ public final class ManualControlsModel {
         }
     }
 
-    /// Switches to an exposure mode the lens supports.
+    /// Switches to an exposure mode the lens supports. A priority mode and Program put on Auto what the
+    /// mode leaves to the camera, the aperture too; Manual keeps the aperture as it is.
     ///
     /// - Parameters:
     ///   - mode: The mode.
@@ -647,12 +670,19 @@ public final class ManualControlsModel {
         case .program:
             next.iso = nil
             next.shutter = nil
+            next.aperture = nil
+        case .aperturePriority:
+            next.aperture = next.aperture ?? snapped(.aperture)
+            next.iso = nil
+            next.shutter = nil
         case .shutterPriority:
             next.shutter = next.shutter ?? snapped(.shutter)
             next.iso = nil
+            next.aperture = nil
         case .isoPriority:
             next.iso = next.iso ?? snapped(.iso)
             next.shutter = nil
+            next.aperture = nil
         case .manual:
             next.iso = next.iso ?? snapped(.iso)
             next.shutter = next.shutter ?? snapped(.shutter)
@@ -660,10 +690,10 @@ public final class ManualControlsModel {
         if mode != .program { next.exposureLocked = false }
     }
 
-    /// The scale value nearest to what ISO or the shutter is now, so a newly fixed value is a
+    /// The scale value nearest to what ISO, the shutter or the aperture is now, so a newly fixed value is a
     /// marked one.
     ///
-    /// - Parameter control: ``ManualControl/iso`` or ``ManualControl/shutter``.
+    /// - Parameter control: ``ManualControl/iso``, ``ManualControl/shutter`` or ``ManualControl/aperture``.
     /// - Returns: The value, or `nil` when the lens has no range for it.
     private func snapped(_ control: ManualControl) -> Double? {
         guard let scale = scale(for: control), let current = startingValue(of: control) else {

@@ -166,6 +166,8 @@ enum ControlText {
         switch mode {
         case .program:
             String(localized: "Program", bundle: .module, comment: "Exposure mode P: the camera sets ISO and shutter.")
+        case .aperturePriority:
+            String(localized: "Aperture Priority", bundle: .module, comment: "Exposure mode A: the person sets the aperture, the camera sets ISO and the shutter speed. Shown only on a lens that can change its aperture.")
         case .shutterPriority:
             String(localized: "Shutter Priority", bundle: .module, comment: "Exposure mode S: the person sets the shutter speed, the camera sets ISO.")
         case .isoPriority:
@@ -175,12 +177,13 @@ enum ControlText {
         }
     }
 
-    /// The one-letter mark of an exposure mode: P, S, I or M, the marks used on camera dials.
+    /// The one-letter mark of an exposure mode: P, A, S, I or M, the marks used on camera dials.
     ///
     /// - Parameter mode: The mode.
     static func mark(_ mode: ExposureMode) -> String {
         switch mode {
         case .program: "P"
+        case .aperturePriority: "A"
         case .shutterPriority: "S"
         case .isoPriority: "I"
         case .manual: "M"

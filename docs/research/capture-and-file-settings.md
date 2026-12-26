@@ -54,7 +54,7 @@ control appears only where the lens's active format reports it (`ManualCapabilit
 | Setting (API) | The app | Why |
 |---|---|---|
 | ISO and shutter speed (`setExposureModeCustom(duration:iso:)`, `activeFormat.minISO…maxISO`, `minExposureDuration…maxExposureDuration`) | Offered | Manual controls, clamped to the active format's ranges per lens (`ControlScale`, `ManualControlSupport`). |
-| Exposure modes P, S, I, M (iOS 27 priority modes) | Offered | Where the format reports them. |
+| Exposure modes P, A, S, I, M (iOS 27 priority modes) | Offered | Where the format reports them. |
 | Exposure compensation (`exposureTargetBias`, `minExposureTargetBias…max`) | Offered | ±3 EV in thirds within the lens's range. |
 | Metering (`exposureRectOfInterest`, center, spot, whole frame) | Offered | Spot and whole frame need iOS 26. |
 | Focus and exposure point (`focusPointOfInterest`, `exposurePointOfInterest`) | Offered | Tap to focus and expose, with a lock (issues #35, #41, #51, #56). |

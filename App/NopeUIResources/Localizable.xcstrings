@@ -3566,6 +3566,10 @@
       "comment" : "Name of the lens aperture (f-number) control.",
       "extractionState" : "manual"
     },
+    "Aperture Priority" : {
+      "comment" : "Exposure mode A: the person sets the aperture, the camera sets ISO and the shutter speed. Shown only on a lens that can change its aperture.",
+      "extractionState" : "manual"
+    },
     "Applies every setting in the preset." : {
       "comment" : "VoiceOver hint of a settings preset in the list.",
       "extractionState" : "manual"
@@ -3922,7 +3926,7 @@
       "extractionState" : "manual"
     },
     "Exposure Mode" : {
-      "comment" : "Name of the picker for the exposure mode: P, S, I or M.\nRow in the photo details: the EXIF exposure mode, such as Auto or Manual.",
+      "comment" : "Name of the picker for the exposure mode: P, A, S, I or M.\nRow in the photo details: the EXIF exposure mode, such as Auto or Manual.",
       "extractionState" : "manual"
     },
     "Exposure Time in All" : {
