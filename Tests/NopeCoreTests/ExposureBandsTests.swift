@@ -233,7 +233,8 @@ struct ExposureBandsTests {
     /// exposure aids: where they are measured, stored and shown on screen.
     static let filesThatNameTheAids: Set<String> = [
         "ExposureBands.swift", "FrameAnalysis.swift", "OverlayOptions.swift", "LiveViewModel.swift",
-        "SimulatedCaptureBackend+LiveView.swift", "SystemLiveView.swift", "LumaSampler.swift",
+        "SimulatedCaptureBackend+LiveView.swift", "SystemLiveView.swift", "LumaSampler.swift", "Waveform.swift",
+        "ColorScopes.swift", "OverlayPlacement.swift",
     ]
 
     @Test func noCaptureMetadataOrSigningCodeReadsTheAids() throws {
@@ -241,7 +242,10 @@ struct ExposureBandsTests {
         // taken with it off. The aids are on-screen only: no file that builds a capture request,
         // a metadata plan, a developed copy or a signature names them, so the capture path
         // can't depend on them, and the metadata tests' exact tag sets hold for either setting.
-        let pattern = #"showsZebras|zebraLevel|showsFalseColor|ZebraMap|FalseColorMap|ExposureBand|ZebraLevel|\.zebras\b|\.falseColor\b"#
+        // The waveform, the RGB waveform and the vectorscope (issue #417) are held to the same rule.
+        let pattern =
+            #"showsZebras|zebraLevel|showsFalseColor|ZebraMap|FalseColorMap|ExposureBand|ZebraLevel|\.zebras\b|\.falseColor\b"#
+            + #"|showsWaveform|waveformStyle|showsVectorscope|\bWaveform|Vectorscope|RGBParade|ChromaSamples|\.rgbParade\b|\.vectorscope\b"#
         for folder in ["Sources/NopeCore", "Sources/NopeCapture", "Sources/NopeDevelop", "Sources/NopeSigning"] {
             let url = Self.repositoryRoot.appending(path: folder)
             let files = FileManager.default.enumerator(at: url, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []

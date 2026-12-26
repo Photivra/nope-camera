@@ -71,7 +71,9 @@ extension NopeSettings {
     /// Copies every stored setting the Lock Screen camera uses: all of ``makeSnapshot()``, with only
     /// the video choices that camera uses and that differ from the factory settings. That keeps the
     /// copy under Apple's limit (``NopeSettingsSnapshot/appContextLimit``), and leaves out the names a
-    /// person types for clips and the drives' identifiers: that camera saves to no drive.
+    /// person types for clips and the drives' identifiers: that camera saves to no drive. It also
+    /// leaves out where the waveform and the vectorscope were moved to
+    /// (``MovableOverlay/leftOutOfTheLockScreenCopy``): on that camera they stand in the app's places.
     ///
     /// The camera takes the video choices the copy doesn't hold from the factory settings
     /// (``factoryVideo``), which are the same in the app and its Lock Screen camera.
@@ -88,6 +90,12 @@ extension NopeSettings {
             let encoder = JSONEncoder()
             encoder.outputFormatting = .sortedKeys
             values[Key.save] = try encoder.encode(copied)
+        }
+        // The waveform's and the vectorscope's places stay out, to keep the copy under its limit
+        // (``MovableOverlay/leftOutOfTheLockScreenCopy``); their switches and the style are copied.
+        if let places = values[OverlayOptions.placesKey] as? String {
+            values[OverlayOptions.placesKey] =
+                OverlayPlaces(storedValue: places).leavingOut(MovableOverlay.leftOutOfTheLockScreenCopy).storedValue
         }
         return NopeSettingsSnapshot(
             values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0))

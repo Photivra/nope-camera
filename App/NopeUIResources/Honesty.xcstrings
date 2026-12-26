@@ -1060,6 +1060,14 @@
       "comment" : "Warning chip on the camera: the person chose an external drive for photos, but the drive can't take them, so they are saved to the Photos app instead (issue #251). Photos is the system photo library app. A sentence says why. Draft wording for the Honesty review.",
       "extractionState" : "manual"
     },
+    "Shows the brightness of the processed live preview across the picture, from left to right, not of the RAW. For Apple Log video, it shows the Log signal as recorded." : {
+      "comment" : "Explains the Waveform switch (issue #417). RAW is a file format name; Apple Log is Apple's name, and Log is the usual term in film making: keep them. Must not claim more than the English. The second sentence stays only if a check on a device confirms it (docs/TESTING.md, Live aids in Video on a device, 3). Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
+    "Shows which colors the processed live preview holds and how strong they are, not those of the RAW. For Apple Log video, it shows the Log signal's colors, which are weak by design." : {
+      "comment" : "Explains the Vectorscope switch (issue #417). RAW is a file format name; Apple Log is Apple's name, and Log is the usual term in film making: keep them. Must not claim more than the English. The second sentence stays only if a check on a device confirms it (docs/TESTING.md, Live aids in Video on a device, 3). Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
     "The drive chosen for photos isn't connected. Until it is, photos are saved to Photos." : {
       "comment" : "Under \"Saving to Photos\" on the camera, and under the chosen drive in Save Photos To: the external drive isn't connected (issue #251). Photos, at the end, is the system photo library app. Draft wording for the Honesty review.",
       "extractionState" : "manual"

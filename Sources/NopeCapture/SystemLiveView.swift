@@ -463,22 +463,26 @@ final class FrameAnalysisDelegate: NSObject, AVCaptureVideoDataOutputSampleBuffe
             return state
         }
         guard let due, let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
-        guard let frame = Self.sample(pixelBuffer) else { return }
+        guard let frame = Self.sample(pixelBuffer, withColor: due.needs.needsColor) else { return }
         let quarterTurns = Int(((rotation.previewAngle ?? 0) / 90).rounded())
         continuation.yield(
             FrameAnalysis(
                 frame: frame.oriented(quarterTurns: quarterTurns, mirrored: due.mirrored), needs: due.needs, signal: due.signal))
     }
 
-    /// Samples the brightness plane of a frame.
+    /// Samples the brightness plane of a frame, and its color plane while the RGB waveform or the
+    /// vectorscope is shown (issue #417).
     ///
     /// Privacy rule: the pixels are read in place for this one analysis; nothing is copied
     /// whole, stored or logged.
     ///
-    /// - Parameter pixelBuffer: The frame.
+    /// - Parameters:
+    ///   - pixelBuffer: The frame.
+    ///   - withColor: Whether to sample the frame's color too.
     /// - Returns: The sampled grid, or `nil` for a frame whose brightness can't be read
-    ///   (``LumaFormat``).
-    private static func sample(_ pixelBuffer: CVPixelBuffer) -> LumaFrame? {
+    ///   (``LumaFormat``). It holds no color for a frame without a color plane or one that names
+    ///   no standard for its values (``YCbCrMatrix``).
+    private static func sample(_ pixelBuffer: CVPixelBuffer, withColor: Bool) -> LumaFrame? {
         guard let format = LumaFormat(pixelFormat: CVPixelBufferGetPixelFormatType(pixelBuffer)) else { return nil }
         CVPixelBufferLockBaseAddress(pixelBuffer, .readOnly)
         defer { CVPixelBufferUnlockBaseAddress(pixelBuffer, .readOnly) }
@@ -491,6 +495,27 @@ final class FrameAnalysisDelegate: NSObject, AVCaptureVideoDataOutputSampleBuffe
             // LumaSampler reads only offsets inside the plane (tested), so each read is in bounds.
             base.load(fromByteOffset: offset, as: UInt8.self)
         }
-        return LumaSampler.sample(plane)
+        return LumaSampler.sample(plane, chroma: withColor ? chromaPlane(of: pixelBuffer, format: format) : nil)
+    }
+
+    /// The color plane of a frame whose base address is locked.
+    ///
+    /// - Parameters:
+    ///   - pixelBuffer: The frame, locked for reading.
+    ///   - format: How the frame stores its values.
+    /// - Returns: `nil` for a frame without a second plane, or one that names no standard the
+    ///   scopes know.
+    private static func chromaPlane(of pixelBuffer: CVPixelBuffer, format: LumaFormat) -> ChromaPlane? {
+        guard CVPixelBufferGetPlaneCount(pixelBuffer) > 1, let base = CVPixelBufferGetBaseAddressOfPlane(pixelBuffer, 1),
+            let matrix = YCbCrMatrix(attachment: CVBufferCopyAttachment(pixelBuffer, kCVImageBufferYCbCrMatrixKey, nil) as? String)
+        else { return nil }
+        return ChromaPlane(
+            width: CVPixelBufferGetWidthOfPlane(pixelBuffer, 1), height: CVPixelBufferGetHeightOfPlane(pixelBuffer, 1),
+            bytesPerRow: CVPixelBufferGetBytesPerRowOfPlane(pixelBuffer, 1), isVideoRange: format.isVideoRange,
+            bytesPerSample: format.bytesPerSample, matrix: matrix
+        ) { offset in
+            // LumaSampler reads only offsets inside the plane (tested), so each read is in bounds.
+            base.load(fromByteOffset: offset, as: UInt8.self)
+        }
     }
 }

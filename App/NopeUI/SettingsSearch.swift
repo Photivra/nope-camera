@@ -217,6 +217,12 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case overlaysFocusPeaking = "settings.overlays.focusPeaking"
     /// Histogram, on Viewfinder Overlays.
     case overlaysHistogram = "settings.overlays.histogram"
+    /// Waveform, on Viewfinder Overlays (issue #417).
+    case overlaysWaveform = "settings.overlays.waveform"
+    /// Waveform Style, on Viewfinder Overlays (shown while the waveform is on).
+    case overlaysWaveformStyle = "settings.overlays.waveformStyle"
+    /// Vectorscope, on Viewfinder Overlays (issue #417).
+    case overlaysVectorscope = "settings.overlays.vectorscope"
     /// Live Camera Readout, on Viewfinder Overlays.
     case overlaysLiveReadout = "settings.overlays.liveReadout"
     /// Zebras, on Viewfinder Overlays (issue #207; design 12.4).
@@ -338,7 +344,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsStandardFileTags, .detailsNeutralFileNames, .detailsAlwaysSaved, .detailsPictureStyleName:
             .details
         case .overlaysGrid, .overlaysGridStyle, .overlaysLevel, .overlaysFocusPeaking, .overlaysHistogram,
-            .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
+            .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope, .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
         case .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode,
             .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse,
@@ -375,7 +381,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .videoRedFrame, .videoThemeColor, .videoWatchHaptics, .pinch, .showNoRAWOnLensButtons, .shutterSound:
             .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
-            .overlaysFocusPeaking, .overlaysHistogram, .overlaysLiveReadout, .overlaysZebras,
+            .overlaysFocusPeaking, .overlaysHistogram, .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope,
+            .overlaysLiveReadout, .overlaysZebras,
             .overlaysZebraLevel, .overlaysFalseColor,
             .showProcessedMarker, .showSteadyHint, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn,
             .dimAfter, .liveActivity:
@@ -1031,6 +1038,9 @@ enum SettingsText {
         case .overlaysLevel: level
         case .overlaysFocusPeaking: focusPeaking
         case .overlaysHistogram: histogram
+        case .overlaysWaveform: ScopeText.waveform
+        case .overlaysWaveformStyle: ScopeText.waveformStyle
+        case .overlaysVectorscope: ScopeText.vectorscope
         case .overlaysLiveReadout: liveReadout
         case .overlaysZebras: FalseColorText.zebrasTitle
         case .overlaysZebraLevel: FalseColorText.zebraLevelTitle
@@ -1193,6 +1203,12 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Report a Problem on GitHub", defaultValue: "bug, issue, problem, report, GitHub", bundle: bundle, comment: "Settings search keywords for the Report a Problem on GitHub row on the About screen, separated by commas. Not shown on screen. GitHub is a product name; keep it unchanged.")
         case .showSteadyHint:
             LocalizedStringResource("Search keywords: Show Steady Hint", defaultValue: "tripod, steady, shake, blur, hint", bundle: bundle, comment: "Settings search keywords for Show Steady Hint, separated by commas. Not shown on screen: list the words people in your language would type to find the camera's hint to hold still or use a tripod (issue #178).")
+        case .overlaysWaveform:
+            LocalizedStringResource("Search keywords: Waveform", defaultValue: "scope, video scope, exposure, brightness, luma, levels, clipping, graph", bundle: bundle, comment: "Settings search keywords for Waveform on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the graph of brightness levels across the picture (issue #417).")
+        case .overlaysWaveformStyle:
+            LocalizedStringResource("Search keywords: Waveform Style", defaultValue: "RGB, parade, red, green, blue, colour, color, brightness, luma, scope", bundle: bundle, comment: "Settings search keywords for Waveform Style on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the choice between one brightness graph and three graphs for red, green and blue (issue #417). Keep both spellings of colour where your language has them.")
+        case .overlaysVectorscope:
+            LocalizedStringResource("Search keywords: Vectorscope", defaultValue: "scope, video scope, colour, color, hue, saturation, chroma, white balance, cast, graph", bundle: bundle, comment: "Settings search keywords for Vectorscope on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the round graph of the picture's colors (issue #417). Keep both spellings of colour where your language has them.")
         case .overlaysZebras:
             LocalizedStringResource("Search keywords: Zebras", defaultValue: "stripes, zebra stripes, clipping, highlights, overexposed, blown, exposure", bundle: bundle, comment: "Settings search keywords for Zebras on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the stripes over the brightest parts of the preview (issue #207).")
         case .overlaysZebraLevel:

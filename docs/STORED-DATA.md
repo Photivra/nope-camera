@@ -290,11 +290,14 @@ that camera uses and that differ from the app's factory settings.
 | `NopeSettings.overlays.showsLevel` | Boolean | Level | Yes |
 | `NopeSettings.overlays.showsFocusPeaking` | Boolean | Focus peaking | Yes |
 | `NopeSettings.overlays.showsHistogram` | Boolean | Histogram | Yes |
+| `NopeSettings.overlays.showsWaveform` | Boolean | Waveform | Yes |
+| `NopeSettings.overlays.waveformStyle` | `luma`, `rgb` | Waveform style: brightness, or red, green and blue | Yes |
+| `NopeSettings.overlays.showsVectorscope` | Boolean | Vectorscope | Yes |
 | `NopeSettings.overlays.showsLiveReadout` | Boolean | Live readout | Yes |
 | `NopeSettings.overlays.showsZebras` | Boolean | Zebras | Yes |
 | `NopeSettings.overlays.zebraLevel` | `clipping`, `percent95`, `percent90`, `percent80`, `percent70` | Zebra level | Yes |
 | `NopeSettings.overlays.showsFalseColor` | Boolean | False color | Yes |
-| `NopeSettings.overlays.places` | Text (`OverlayPlaces`) | Where the person moved overlays | Yes |
+| `NopeSettings.overlays.places` | Text (`OverlayPlaces`) | Where the person moved overlays. The Lock Screen camera's copy leaves out the waveform's and the vectorscope's places, to stay under its size limit; there they stand where the app puts them, in the aids column, where no other overlay stands | Yes |
 | `NopeSettings.assistantAccess` | Boolean | Assistant access | No |
 | `NopeSettings.assistantAsk` | `everyAction`, `beforePhoto`, `never` | When an assistant asks first | No |
 | `NopeSettings.video` | JSON | Every video choice (`VideoSettings`) | Yes |

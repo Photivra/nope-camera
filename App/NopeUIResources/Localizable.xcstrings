@@ -372,6 +372,10 @@
       "comment" : "Choice of the bracket's Order: the brightest frame first, then darker ones.",
       "extractionState" : "manual"
     },
+    "Brightness" : {
+      "comment" : "Waveform Style choice: one graph of the picture's brightness (issue #417).",
+      "extractionState" : "manual"
+    },
     "Built from Commit" : {
       "comment" : "Row on the About screen under Version: the source commit, in the project's Git repository, that this build was made from. Its value is a short code of letters and digits.",
       "extractionState" : "manual"
@@ -780,6 +784,10 @@
       "comment" : "Choice of Photo While Recording on the Video page in Settings: the least processed photo the camera gives during a recording (issue #22).",
       "extractionState" : "manual"
     },
+    "Left: %lld to %lld percent. Middle: %lld to %lld percent. Right: %lld to %lld percent." : {
+      "comment" : "VoiceOver value of the live waveform: the lowest and highest brightness level, in percent of the range from black to white, in the left, middle and right third of the picture. Left and Right are the picture's own sides in every language direction (issue #417).",
+      "extractionState" : "manual"
+    },
     "Less than 1 min left" : {
       "comment" : "Last value on the camera's video format line when the free space holds under a minute of video (issue #22). Keep it short.",
       "extractionState" : "manual"
@@ -794,6 +802,10 @@
     },
     "Lines on the picture that show the shape of another frame." : {
       "comment" : "Explains Frame Guides on the Video page in Settings: thin lines, with the picture darker outside them (issue #22). Nothing is cropped.",
+      "extractionState" : "manual"
+    },
+    "Little color." : {
+      "comment" : "VoiceOver value of the live vectorscope, first sentence: less than a twentieth of the picture has any color to speak of (issue #417).",
       "extractionState" : "manual"
     },
     "Live readout: Recording" : {
@@ -990,6 +1002,30 @@
     },
     "Mono" : {
       "comment" : "Choice of Channels in Settings › Video: sound with one channel.",
+      "extractionState" : "manual"
+    },
+    "Mostly blue." : {
+      "comment" : "VoiceOver value of the live vectorscope, first sentence: most of the colored part of the picture is nearest to blue (issue #417).",
+      "extractionState" : "manual"
+    },
+    "Mostly cyan." : {
+      "comment" : "VoiceOver value of the live vectorscope, first sentence: most of the colored part of the picture is nearest to cyan (issue #417).",
+      "extractionState" : "manual"
+    },
+    "Mostly green." : {
+      "comment" : "VoiceOver value of the live vectorscope, first sentence: most of the colored part of the picture is nearest to green (issue #417).",
+      "extractionState" : "manual"
+    },
+    "Mostly magenta." : {
+      "comment" : "VoiceOver value of the live vectorscope, first sentence: most of the colored part of the picture is nearest to magenta (issue #417).",
+      "extractionState" : "manual"
+    },
+    "Mostly red." : {
+      "comment" : "VoiceOver value of the live vectorscope, first sentence: most of the colored part of the picture is nearest to red (issue #417).",
+      "extractionState" : "manual"
+    },
+    "Mostly yellow." : {
+      "comment" : "VoiceOver value of the live vectorscope, first sentence: most of the colored part of the picture is nearest to yellow (issue #417).",
       "extractionState" : "manual"
     },
     "Next LUT" : {
@@ -1224,6 +1260,14 @@
       "comment" : "Button under Record To in the video settings: iOS then asks whether the app may use external drives (issue #251).",
       "extractionState" : "manual"
     },
+    "Red: %lld to %lld percent. Green: %lld to %lld percent. Blue: %lld to %lld percent." : {
+      "comment" : "VoiceOver value of the live waveform in the RGB style: the lowest and highest level of red, green and blue, in percent of the range, over the whole picture (issue #417).",
+      "extractionState" : "manual"
+    },
+    "RGB" : {
+      "comment" : "Waveform Style choice: three graphs, one each for red, green and blue (issue #417). RGB is the usual abbreviation.",
+      "extractionState" : "manual"
+    },
     "Save Photos To" : {
       "comment" : "Settings row, its page's title and its Voice Control name: where photos are saved, the Photos app or an external drive (issue #251).",
       "extractionState" : "manual"
@@ -1258,6 +1302,58 @@
     },
     "Drive Almost Full" : {
       "comment" : "Warning chip on the camera: the external drive photos are saved to has room for only a few more (issue #251).",
+      "extractionState" : "manual"
+    },
+    "Search keywords: Vectorscope" : {
+      "comment" : "Settings search keywords for Vectorscope on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the round graph of the picture's colors (issue #417). Keep both spellings of colour where your language has them.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scope, video scope, colour, color, hue, saturation, chroma, white balance, cast, graph"
+          }
+        }
+      }
+    },
+    "Search keywords: Waveform" : {
+      "comment" : "Settings search keywords for Waveform on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the graph of brightness levels across the picture (issue #417).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scope, video scope, exposure, brightness, luma, levels, clipping, graph"
+          }
+        }
+      }
+    },
+    "Search keywords: Waveform Style" : {
+      "comment" : "Settings search keywords for Waveform Style on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the choice between one brightness graph and three graphs for red, green and blue (issue #417). Keep both spellings of colour where your language has them.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RGB, parade, red, green, blue, colour, color, brightness, luma, scope"
+          }
+        }
+      }
+    },
+    "Strongest color: %lld percent." : {
+      "comment" : "VoiceOver value of the live vectorscope, second sentence: how strong the strongest color in the picture is, in percent of the graph's edge (issue #417).",
+      "extractionState" : "manual"
+    },
+    "Vectorscope" : {
+      "comment" : "Name of the live vectorscope over the picture, a round graph of the picture's colors and how strong they are, and of its switch (issue #417). Vectorscope is the usual term in film making.",
+      "extractionState" : "manual"
+    },
+    "Waveform" : {
+      "comment" : "Name of the live waveform over the picture, a graph of the brightness levels in each part of the picture from left to right, and of its switch (issue #417). Waveform is the usual term in film making.",
+      "extractionState" : "manual"
+    },
+    "Waveform Style" : {
+      "comment" : "Name of the choice under the Waveform switch: one brightness graph, or three graphs for red, green and blue (issue #417).",
       "extractionState" : "manual"
     },
     "Writing to the Drive" : {

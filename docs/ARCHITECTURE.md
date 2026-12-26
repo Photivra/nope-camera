@@ -999,6 +999,15 @@ legend and the readout take a touch, to be moved (below); every other touch reac
   (`CameraStatsReading`), built from the camera readings' own key-value observations (at most
   four a second) while the readout is shown; no second set of observations and no video. Hidden
   in clean view (`OverlayOptions.showsLiveReadout(inCleanView:)`).
+- **Waveform and vectorscope** (issue #417; `docs/design/waveform.md`): `Waveform` counts the
+  same cells into 64 levels for each column of the grid; `LiveAnalysisNeeds.waveform` asks for it.
+  With the RGB style (`OverlayOptions.waveformStyle`) or the vectorscope on, and only then
+  (`LiveAnalysisNeeds.needsColor`), `LumaSampler` also reads each cell's two color values from the
+  frame's color plane and the frame's color standard (`ChromaSamples`, `YCbCrMatrix`); `RGBParade`
+  and `Vectorscope` are made from them. A frame with no color plane or no named standard gives
+  neither: the standard is never guessed. `WaveformView` and `VectorscopeView` draw them
+  (`ScopeMarks` works out the marks) in the aids column, and both can be moved. Reading the color
+  plane is not compiled or tried on a device yet.
 - **Moving the histogram, legend and readout** (issue #259; `docs/design/release-1.2.md`,
   section 13, decision 171 (b)): each can be dragged, or moved with the
   Move actions, and stays where it is dropped. Where it may stay is decided in `NopeCore` by

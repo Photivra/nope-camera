@@ -10,12 +10,12 @@ related: histogram-and-readout, zebras-and-false-color, presets
 tests: MovableOverlayFramesTests, OverlayPlacementTests, OverlayUITests
 ---
 
-The histogram, the false-color legend and the live camera readout can each go anywhere on the
-picture. Each stays where you put it.
+The histogram, the waveform, the vectorscope, the false-color legend and the live camera
+readout can each go anywhere on the picture. Each stays where you put it.
 
 ## Drag one {#drag}
 
-1. Drag the histogram, the legend or the readout. There is no need to hold it first.
+1. Drag one of them. There is no need to hold it first.
 2. Let go where you want it.
 
 It stays inside the picture and never covers a control or another overlay. Let go over

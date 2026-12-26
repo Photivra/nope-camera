@@ -56,6 +56,18 @@ nothing more.
 The energy limit for the device check: with zebras or false color on, the camera screen uses no
 more than 10% more energy than with the histogram and focus peaking on together.
 
+## Waveform and vectorscope (issue #417)
+
+The waveform in its Brightness style counts the cells the histogram already reads: no new
+frames and no new sampling (`Waveform`). The RGB style and the vectorscope also read each
+cell's two color values from the frame's color plane, at the same rate, and only while one of
+them shows (`LiveAnalysisNeeds.needsColor`, `LumaSampler`). That is two more bytes for each of
+about 19,200 cells per update.
+
+Not measured yet. The device check: the camera screen with the waveform on, with the RGB style,
+and with the vectorscope, each against the histogram alone, and dropped frames while recording
+with either color graph on (`docs/design/waveform.md`, section 9).
+
 ### CPU time per update, measured on a Mac (estimate, not the device check)
 
 Measured 2026-12-09 on a Mac with an Apple M5 Pro, Swift 6, `-O`, the code of

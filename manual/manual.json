@@ -47,6 +47,7 @@
         "focus-peaking",
         "grid-and-level",
         "histogram-and-readout",
+        "waveform-and-vectorscope",
         "zebras-and-false-color",
         "viewfinder-overlays",
         "move-overlays",
