@@ -185,9 +185,12 @@ class ComposeSetTests(unittest.TestCase):
 
     def test_the_committed_captions_cover_every_composed_store_picture(self):
         captions = json.loads((ROOT / "store/screenshots/captions/en-US.json").read_text(encoding="utf-8"))
-        for group, family in (("IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE", "iphone"), ("IPAD_13_PROFILE", "ipad")):
-            expected = [f"{n:02d}-{e['id']}.png" for n, e in
-                        enumerate((e for e in captions["images"] if family in e["sets"]), start=1)]
+        # The iPhone Duo's group holds its set twice: the outer display's pictures, then the inner's.
+        for group, family, displays in (
+            ("IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE", "iphone", 1), ("IPAD_13_PROFILE", "ipad", 1), ("IPHONE_DUO_PROFILE", "duo", 2),
+        ):
+            ids = [e["id"] for e in captions["images"] if family in e["sets"]] * displays
+            expected = [f"{n:02d}-{image_id}.png" for n, image_id in enumerate(ids, start=1)]
             committed = sorted(p.name for p in (ROOT / "store/screenshots/en-US" / group).glob("*.png"))
             self.assertEqual(committed, expected, group)
 
