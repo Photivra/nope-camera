@@ -127,6 +127,18 @@
     "title": "Histogram",
     "place": "Screen › Viewfinder Overlays"
   },
+  "settings.overlays.waveform": {
+    "title": "Waveform",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays.waveformStyle": {
+    "title": "Waveform Style",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays.vectorscope": {
+    "title": "Vectorscope",
+    "place": "Screen › Viewfinder Overlays"
+  },
   "settings.overlays.liveReadout": {
     "title": "Live Camera Readout",
     "place": "Screen › Viewfinder Overlays"

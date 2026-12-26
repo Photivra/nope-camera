@@ -114,6 +114,9 @@ enum TestConfiguration {
         overlays.showsLevel = false
         overlays.showsFocusPeaking = false
         overlays.showsHistogram = false
+        overlays.showsWaveform = false
+        overlays.waveformStyle = .brightness
+        overlays.showsVectorscope = false
         overlays.showsLiveReadout = false
         overlays.showsZebras = false
         overlays.zebraLevel = .clipping
