@@ -311,7 +311,8 @@ extension CameraModel {
         video.capabilities = await backend.videoCapabilities()
         // Before the first plan, so a remembered drive is there for it.
         await video.readDrives()
-        await readReservedStorage()
+        // Not waited for: neither the camera's start nor a recording depends on it.
+        Task { await readReservedStorage() }
         // The mode was chosen before the camera was read (it is remembered between launches): a
         // device that can't record stays in Photo.
         video.mode = video.isAvailable ? video.offer.mode(for: video.mode) : .photo
@@ -351,7 +352,8 @@ extension CameraModel {
         try await videoBackend.startVideoSession(request)
         runningVideoRequest = request
         video.photoFormat = await videoBackend.videoPhotoFormat()
-        await readReservedStorage()
+        // The person may have changed it in iOS Settings. Not waited for, as above.
+        Task { await readReservedStorage() }
         await applySoundControls()
     }
 
