@@ -113,6 +113,7 @@
       "subtitle": "Details in each photo, location, signatures",
       "topics": [
         "details-in-each-photo",
+        "copyright-line",
         "location",
         "remove-all-details",
         "standard-file-tags",

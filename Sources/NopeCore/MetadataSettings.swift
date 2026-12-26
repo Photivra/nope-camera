@@ -92,7 +92,8 @@ public struct MetadataSettings: Equatable, Codable, Sendable {
     public var ownerName: String
 
     /// The copyright notice written when ``MetadataItem/nameAndCopyright`` is on. Empty means
-    /// nothing is written.
+    /// nothing is written. ``NopeSettings/setCopyrightNotice(_:)`` stores what a person types,
+    /// cleaned; an app that sets the text itself cleans it with ``CopyrightLine/cleaned(_:)``.
     public var copyrightNotice: String
 
     /// Whether files carry the standard file tags. Stored as an optional so settings saved before

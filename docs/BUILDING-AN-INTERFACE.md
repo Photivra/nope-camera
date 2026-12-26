@@ -40,7 +40,7 @@ Settings work the same way. `NopeSettings` holds the formats, the metadata switc
 them only through its methods (`setFormat(_:isSelected:)`, `setMetadataItem(_:isIncluded:)`,
 `setRemovesAllOptionalDetails(_:)`, `setSignsPhotos(_:)` and the others), which apply the
 rules and save the change. Show a metadata switch only where `MetadataItem.isOfferedInSettings`
-is true, and every `LockedMetadataItem` as locked, with its reason. Privacy and Honesty wording
+is true, with a text field for `nameAndCopyright` (`setCopyrightNotice(_:)`), and every `LockedMetadataItem` as locked, with its reason. Privacy and Honesty wording
 must not claim more than `docs/research/privacy-claims.md` supports.
 
 ## Steps
