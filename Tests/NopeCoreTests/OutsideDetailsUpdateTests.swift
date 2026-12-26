@@ -4,16 +4,15 @@ import Testing
 @testable import NopeCore
 
 /// Save settings stored before a detail got its own switch outside Remove All Optional Details
-/// take the factory value for that switch (the maintainer's decision of 2026-12-21: Lens
-/// Correction Instructions is on for everyone who updates from 1.1.0), and a switch the person
-/// has set is kept.
+/// take the factory value for that switch (the maintainer's decision of 2026-12-21, for
+/// Lens Correction Instructions in an update from 1.1.0), and a switch the person has set is kept.
 @MainActor
 struct OutsideDetailsUpdateTests {
     /// The details outside the master switch in these tests.
     static let outside: Set<MetadataItem> = [.lensCorrections]
 
-    /// A configuration whose factory settings turn Lens Correction Instructions on, outside the
-    /// master switch, as Photivra Nope Camera's do.
+    /// A configuration with Lens Correction Instructions outside the master switch, as in Photivra
+    /// Nope Camera, and on unless told otherwise, so an update visibly changes it.
     ///
     /// - Parameter factoryIsOn: Whether the factory settings turn the detail on.
     static func configuration(factoryIsOn: Bool = true) -> NopeConfiguration {
