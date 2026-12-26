@@ -285,7 +285,7 @@ enum VideoText {
 
     /// "Lens data kept", on the format line of ProRes RAW (string VT10a).
     static var lensDataKept: String {
-        String(localized: "Lens data kept", table: "Honesty", bundle: .module, comment: "A value on the camera's video format line for ProRes RAW: the file keeps the lens's correction data, which an editor may apply (issue #22, string VT10a). Keep it short. Awaiting the maintainer's approval.")
+        String(localized: "Lens data kept", table: "Honesty", bundle: .module, comment: "A value on the camera's video format line for ProRes RAW: the file keeps the lens's correction data, which an editor may apply (issue #22, string VT10a). Keep it short. Approved by the maintainer, 2026-12-26.")
     }
 
     /// The time left on the format line, such as "3 hr, 10 min left", in whole minutes. Its spaces

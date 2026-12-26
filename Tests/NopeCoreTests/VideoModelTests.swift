@@ -21,9 +21,10 @@ struct VideoModelTests {
     /// A model running in Video, with its events applied until the test ends.
     static func recordingModel(
         _ backend: ScriptedVideoBackend, saver: (any RecordingSaving)? = FakeRecordingSaver(),
-        photoSaver: PhotoSaver? = nil
+        photoSaver: PhotoSaver? = nil, prepare: (CameraModel) -> Void = { _ in }
     ) async -> (CameraModel, Task<Void, Never>) {
         let model = model(backend, saver: saver, photoSaver: photoSaver)
+        prepare(model)
         await model.send(.start)
         await model.send(.video(.setMode(.video)))
         let events = Task { await model.observeEvents() }
@@ -685,6 +686,19 @@ struct VideoModelTests {
         #expect(model.video.microphoneAccess == .notDetermined && !model.video.recordsSound)
         await model.send(.video(.startRecording))
         #expect(model.video.state == .failed(.startFailed, nil))
+    }
+
+    /// The Lock Screen camera (`VideoModel.runsOverLockScreen`) never asks for the microphone, and its
+    /// temporary file can always be read while the device is locked.
+    @Test func theLockScreenCameraAsksNothingAndCanAlwaysFinish() async {
+        let backend = ScriptedVideoBackend(microphone: .notDetermined)
+        let (model, events) = await Self.recordingModel(backend) { $0.video.runsOverLockScreen = true }
+        defer { events.cancel() }
+        #expect(await backend.microphoneRequests == 0)
+        #expect(model.video.microphoneAccess == .denied && model.video.noSoundReason == .microphoneDenied)
+        #expect(!model.video.settings.finishesSavingWhileLocked)
+        await model.send(.video(.startRecording))
+        #expect(await backend.recordingsReadableWhileLocked == [true])
     }
 
     // MARK: - Around it

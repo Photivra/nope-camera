@@ -19,7 +19,8 @@ for any user-facing claim comes from
   timestamps (`C617.1`, files inside the app's container), because the C2PA library's Rust
   standard library imports `stat` and `fstat`; the only files the library can reach in the app
   are its own temporary files (issue #314). The Lock Screen camera's manifest declares `UserDefaults` with `CA92.1`,
-  system boot time and file timestamps, and no disk space, which it doesn't use; the controls
+  system boot time, file timestamps, and disk space with `E174.1` alone: a time-lapse stops before the
+  storage is full (issue #22); the controls
   extension's declares `UserDefaults` with `1C8F.1`, and the watch app's `UserDefaults` with
   `CA92.1` (`docs/SECURITY_AUDIT.md`, check 6). `scripts/check-archive.sh` fails a release
   archive whose binaries use a category their manifest doesn't declare, or the reverse.
@@ -344,11 +345,19 @@ so the app and its Control Center and Lock Screen controls read the same values 
 - **The Lock Screen camera** (`NopeCaptureExtension`) can't open the App Group: Apple's
   LockedCameraCapture documentation says a capture extension "can't read from or write to the App
   Group's shared container". So the app (and the night mode control) hand it a copy of the same
-  settings (with the copyright line, which that camera writes too), without the ones only Video uses, through the `appContext` of the "Open nope." intent (`NopeSettingsSnapshot`, at most
+  settings, with the copyright line, which that camera writes too, and only the video settings that
+  camera uses (no clip name and no drive), through the `appContext` of the "Open nope." intent (`NopeSettingsSnapshot`, at most
   4 KB, kept by the system on the device). The Lock Screen camera reads it when it opens; changes
   made there last until it closes, because the system erases the extension's own container. Its
   restrictions are unchanged: it has no location reader and no storage or battery reader, so a
-  photo taken there never carries a location even if the Location switch is on.
+  photo or video taken there never carries a location even if the Location switch is on.
+- **Video on the Lock Screen (issue #22):** the Lock Screen camera records video as the app does, with
+  the same allowlist, read-back and signing, and never to a drive. It never asks for the microphone:
+  without access given in the app before, the video has no sound. Its temporary file is in the
+  extension's own container and is readable while the device is locked, also with Finish Saving While
+  Locked off, because it couldn't be checked or saved otherwise. A video cut short because the system
+  ended the extension is deleted when the Lock Screen camera next opens; the system also erases the
+  container.
 
 ## Settings presets
 

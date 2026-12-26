@@ -157,11 +157,13 @@ public struct ManualSettings: Equatable, Sendable {
         self == .automatic
     }
 
-    /// The exposure mode these settings amount to: P, S, I or M, from which of ISO and shutter
-    /// are set.
+    /// The exposure mode these settings amount to, from which of ISO, shutter and aperture are set. An
+    /// aperture set together with ISO or the shutter doesn't change the mode's name: the camera then
+    /// sets only the one that is left. ``ManualControlsModel/exposureMode`` is the mode on the lens in
+    /// use.
     public var exposureMode: ExposureMode {
         switch (iso != nil, shutter != nil) {
-        case (false, false): .program
+        case (false, false): aperture == nil ? .program : .aperturePriority
         case (false, true): .shutterPriority
         case (true, false): .isoPriority
         case (true, true): .manual

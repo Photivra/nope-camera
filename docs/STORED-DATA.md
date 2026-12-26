@@ -248,7 +248,8 @@ code differ.
 
 ### Settings
 
-Every setting here is in the Lock Screen camera's copy, except the last three, which only video uses.
+Every setting here is in the Lock Screen camera's copy. Of `NopeSettings.video` it holds only the values
+that camera uses and that differ from the app's factory settings.
 
 | Key | Form | What it is | In presets |
 | --- | --- | --- | --- |

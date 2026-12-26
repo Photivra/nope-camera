@@ -1341,12 +1341,12 @@ and are covered by the release's iOS 26 run (docs/RELEASING.md) and the device c
 | `CameraDisplay.display(forHingeStatus:)` | `DeviceHinge.Status` (27.1) | not called | `CameraDisplayTests` (skips before 27.1) |
 | `CameraDisplayFollower.body(content:)` | `onHingeChange` (27.1) | the screen as it is, one display | the iOS 26 UI run: every camera screen |
 | `SystemCaptureHardware.physicalDeviceTypes` | the iPhone Duo front camera types (27.1) | the other physical types | `MappingTests` (`discoveryTypes(includesDuoTypes: false)`) |
-| `SystemCaptureHardware.manualSupport(of:)` | `supportsExposureModeCustom(lensAperture:duration:iso:)` (27.0) | no shutter, ISO or aperture priority; manual exposure stays | `OlderSystemFallbacksTests.onIOS26ManualExposureStaysAndThePriorityModesAreUnavailable` |
+| `AVCaptureDevice.Format.exposureSupport(lensAperture:)`, the priority modes (photo and video formats) | `supportsExposureModeCustom(lensAperture:duration:iso:)` (27.0) | no shutter, ISO or aperture priority; manual exposure stays | `OlderSystemFallbacksTests.onIOS26ManualExposureStaysAndThePriorityModesAreUnavailable` |
 | `SystemCaptureHardware` custom exposure | `setExposureModeCustom(lensAperture:duration:iso:)` (27.0) | `setExposureModeCustom(duration:iso:)` with a fixed ISO and duration, nothing otherwise | `OlderSystemFallbacksTests.aCustomExposureNeedsAFixedISOAndDuration` |
 | `SystemCaptureHardware.iso(_:format:)` | `AVCaptureDevice.autoISO` (27.0) | the current ISO | `OlderSystemFallbacksTests.autoBecomesTheCurrentValueAndTheOthersStay` |
 | `SystemCaptureHardware.duration(_:format:)` | `AVCaptureDevice.autoExposureDuration` (27.0) | the current duration | `OlderSystemFallbacksTests.autoBecomesTheCurrentValueAndTheOthersStay` |
 | `SystemCaptureHardware.aperture(_:format:)` | `autoLensAperture`, `currentLensAperture`, the format's aperture range (27.0) | not called: only the iOS 27 custom exposure uses it | none needed |
-| `SystemCaptureHardware.aperture(of:)` | `minLensAperture`, `maxLensAperture`, `recommendedLensApertureStops` (27.0) | the fixed `lensAperture` | `OlderSystemFallbacksTests.withoutTheIOS27RangeTheApertureIsTheLenssFixedValue` |
+| `AVCaptureDevice.Format.exposureSupport(lensAperture:)`, the aperture (photo and video formats) | `minLensAperture`, `maxLensAperture`, `recommendedLensApertureStops` (27.0) | the fixed `lensAperture` | `OlderSystemFallbacksTests.withoutTheIOS27RangeTheApertureIsTheLenssFixedValue` |
 
 The Simulator has no camera, so the capture rows run on iOS 26 only through the unit tests and
 the simulated camera; a device on iOS 26 is the only place the AVFoundation calls themselves run.
@@ -8242,6 +8242,31 @@ Not run yet: every line is an open question or an assumption until it is (spikes
 3. **Heat and battery** over ten minutes of 4K at 60 fps, against iOS's own rate.
 4. **The size in Help,** about 750 MB a minute in 4K at 30 fps, against a real file.
 
+### Aperture in photos and video on a device (issue #22, to be run)
+
+Not run yet: every line is an open question or an assumption until it is. Run it on an iPhone 18 Pro
+with iOS 27, on the main camera, with Manual Controls on. The rules are covered by
+`VideoPlanTests`, `VideoReadingsTests` and `VideoCatalogTests`.
+
+1. **What each format reports.** For the photo format and every video format, size and frame rate:
+   `minLensAperture`, `maxLensAperture`, `recommendedLensApertureStops`, and which of the shutter, ISO
+   and aperture priority modes `supportsExposureModeCustom(lensAperture:duration:iso:)` allows. Note any
+   video format that differs from the photo format, and any without a priority mode.
+2. **Photos.** Each stop, with ISO and the shutter on Auto and then set: the picture's depth of field
+   changes, the meter stays near 0 on Auto, and the DNG's `FNumber` (with Exposure Settings on) is the
+   stop set.
+3. **Video.** Each stop in HEVC, each Apple Log format and ProRes RAW, before and during a recording:
+   the change shows in the file, no frame is missing, and the recording goes on.
+4. **From photos to video and back.** The stop set in one mode is the one in use in the other, or the
+   nearest the format allows, and the dial says the value in use.
+5. **The other lenses** say the aperture is fixed, in both modes, and Exposure Mode in Manual Tools has
+   no Aperture Priority there.
+6. **Aperture Priority** in Manual Tools, in Photo and in Video: the aperture stays at the stop set, the
+   camera adjusts ISO and the shutter as the light changes, and the meter stays near 0. Exposure
+   compensation makes the picture brighter and darker.
+7. **ISO and the shutter set, the aperture on Auto:** the app asks iOS to hold the aperture where it is,
+   the readout shows "H", and VoiceOver says "Held", in Photo and in Video. Whether the aperture moves with the light, and whether iOS would let auto exposure drive the aperture alone.
+
 ### Videos in Last Photo on a device (issue #22, to be run)
 
 Not run yet: every line is an open question or an assumption until it is.
@@ -8297,6 +8322,52 @@ plan). Use an iPhone with the app in Video.
    camera can't take a photo beside.
 7. **The first recording.** The first press of the record button after the app opens starts at once: the
    camera's outputs are told not to start late (`isDeferredStartEnabled`).
+
+### Pro Video Storage on a device (issue #22, to be run)
+
+Not run yet: every line is an open question or an assumption until it is. Use an iPhone with iOS 27 that
+has Pro Video Storage in iOS Settings, and Apple Log in ProRes, recorded to the device.
+
+1. **The row.** Settings › Video shows Pro Video Storage only on such a device, "Not Set Up" before any
+   space is set aside. A tap opens its page in iOS Settings, and coming back shows the new size.
+2. **It is used.** What is left goes down by about a recording's size, and the time left on the camera
+   matches it. Compare the frames left out in ten minutes of 4K ProRes with and without it.
+3. **When it runs out.** Set aside a little over 10 GB and record 4K ProRes until it is used up: whether
+   the recording goes on in the ordinary storage or ends, and whether what there is is saved. Apple's
+   documentation doesn't say. The least space a recording starts in (`ReservedVideoStorage.leastBytes`)
+   rests on this.
+4. **It is filled again.** After the save, what is left goes back up. A recording started at once goes to
+   the ordinary storage and is saved.
+5. **Little free space.** With the storage nearly full it isn't filled again, and photos can still be
+   saved.
+6. **The temporary file.** It is checked, signed and moved to Photos as any recording's, also when the
+   device locks while it is saved, and nothing is left behind.
+7. **Faster formats.** Whether 4K ProRes above 30 frames a second, open gate and ProRes RAW can then be
+   recorded without a drive. The app offers them only with one (`VideoCatalog.canRecordInside`).
+8. **The Lock Screen camera.** Whether a capture extension can use it.
+
+### Video from the Lock Screen camera on a device (issue #22, to be run)
+
+Not run yet: every line is an open question or an assumption until it is (spike VD4 of the 1.3.0
+plan). Apple's documentation says that a capture extension can record video and add it to Photos while
+the device is locked; it says nothing on the microphone, on time to finish, or on limits. Use an iPhone
+with the Open nope. control on the Lock Screen, locked.
+
+1. **It records.** Change to Video, record 10 seconds in each format, and stop: the video is in Photos,
+   passes the tag check with every switch off and on, and is signed with Sign Each File on.
+2. **Sound.** With the microphone allowed in the app: the video has sound and the meter moves. On a
+   device where it was never asked: no prompt appears, and the camera says that there is no sound.
+3. **Closing it.** While it records, and again while it says "Saving video…": press the side button, and
+   swipe up. Whether the video is in Photos, and how long a video can be saved in the time iOS gives.
+   Then the container scan finds no file.
+4. **The settings.** The camera opens in the mode the app was left in, with the app's format, size, rate
+   and Stabilization. Video Only and Photo Only apply. Change the mode there: the app keeps its own.
+5. **Memory.** A 4K recording of five minutes in each format, signed: the system doesn't end the
+   extension.
+6. **A photo while recording** works as in the app.
+7. **What is left out:** no Record To, no LUT, no imported table and no Finish Saving While Locked in its
+   Settings, and Normal Contrast shows Log video when it was chosen in the app.
+8. **Opening the app** from the Lock Screen camera during a recording ends it, and it is saved.
 
 ### A LUT in a video on a device (issue #362, to be run)
 

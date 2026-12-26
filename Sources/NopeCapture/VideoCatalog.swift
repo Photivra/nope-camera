@@ -28,6 +28,9 @@ struct CameraVideoFormat: Equatable, Sendable {
     let isoRange: ClosedRange<Double>
     /// The exposure times, in seconds.
     let exposureDurationRange: ClosedRange<Double>
+    /// The apertures and priority modes (`minLensAperture`, `maxLensAperture`,
+    /// `supportsExposureModeCustom(lensAperture:duration:iso:)`).
+    let exposureSupport: FormatExposureSupport
 
     /// Creates a format's values.
     ///
@@ -43,11 +46,12 @@ struct CameraVideoFormat: Equatable, Sendable {
     ///   - fieldOfViewDegrees: See ``fieldOfViewDegrees``.
     ///   - isoRange: See ``isoRange``.
     ///   - exposureDurationRange: See ``exposureDurationRange``.
+    ///   - exposureSupport: See ``exposureSupport``.
     init(
         index: Int, dimensions: PhotoDimensions, pixelFormat: String, frameRateRanges: [ClosedRange<Double>],
         logCurves: Set<VideoFormat.LogCurve>, supportsStandardRange: Bool, supportsStabilization: Bool,
         isBinned: Bool, fieldOfViewDegrees: Double, isoRange: ClosedRange<Double>,
-        exposureDurationRange: ClosedRange<Double>
+        exposureDurationRange: ClosedRange<Double>, exposureSupport: FormatExposureSupport
     ) {
         self.index = index
         self.dimensions = dimensions
@@ -60,6 +64,7 @@ struct CameraVideoFormat: Equatable, Sendable {
         self.fieldOfViewDegrees = fieldOfViewDegrees
         self.isoRange = isoRange
         self.exposureDurationRange = exposureDurationRange
+        self.exposureSupport = exposureSupport
     }
 }
 
@@ -170,7 +175,8 @@ enum VideoCatalog {
             VideoFormatOption(
                 format: format, resolution: resolution, dimensions: first.dimensions, frameRates: rates,
                 supportsStabilization: sized.allSatisfy(\.supportsStabilization), storageNeed: need,
-                isoRange: common(sized.map(\.isoRange)), exposureDurationRange: common(sized.map(\.exposureDurationRange)))
+                isoRange: common(sized.map(\.isoRange)), exposureDurationRange: common(sized.map(\.exposureDurationRange)),
+                exposureSupport: common(sized.map(\.exposureSupport)))
         }
         let inside = rates.filter { canRecordInside(format, at: resolution, rate: $0) }
         var options: [VideoFormatOption] = []
@@ -206,6 +212,33 @@ enum VideoCatalog {
             return nil
         }
         return lower...upper
+    }
+
+    /// What several formats all support.
+    ///
+    /// - Parameter supports: What each supports.
+    /// - Returns: The apertures and the priority modes they share.
+    static func common(_ supports: [FormatExposureSupport]) -> FormatExposureSupport {
+        FormatExposureSupport(
+            aperture: common(supports.compactMap(\.aperture)),
+            supportsShutterPriority: supports.allSatisfy(\.supportsShutterPriority),
+            supportsISOPriority: supports.allSatisfy(\.supportsISOPriority),
+            supportsAperturePriority: supports.allSatisfy(\.supportsAperturePriority))
+    }
+
+    /// The part several apertures share, with the stops every one of them recommends, or its two ends
+    /// when they recommend none in common.
+    ///
+    /// - Parameter apertures: The apertures.
+    /// - Returns: `nil` when they share none.
+    static func common(_ apertures: [ApertureRange]) -> ApertureRange? {
+        guard let range = common(apertures.map { $0.minimumFNumber...$0.maximumFNumber }) else { return nil }
+        let stops = apertures[0].recommendedStops.filter { stop in
+            range.contains(stop) && apertures.allSatisfy { $0.recommendedStops.contains(stop) }
+        }
+        let ends = range.lowerBound < range.upperBound ? [range.lowerBound, range.upperBound] : [range.lowerBound]
+        return ApertureRange(
+            minimumFNumber: range.lowerBound, maximumFNumber: range.upperBound, recommendedStops: stops.isEmpty ? ends : stops)
     }
 
     /// The camera format to record a plan with: the pixel format that fits the codec best, then

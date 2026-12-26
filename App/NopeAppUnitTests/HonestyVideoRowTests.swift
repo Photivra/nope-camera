@@ -19,7 +19,7 @@ struct HonestyVideoRowTests {
     }
 
     /// The entries every device that records shows, in order.
-    static let always: [HonestyVideoRow] = [.stabilization, .noHDR, .sound, .microphone, .temporaryFile]
+    static let always: [HonestyVideoRow] = [.stabilization, .noHDR, .sound, .microphone, .temporaryFile, .lockScreen]
 
     @Test func aDeviceThatCantRecordHasNoEntries() {
         #expect(HonestyVideoRow.rows(capabilities: .none, offersDrives: true).isEmpty)
@@ -73,6 +73,16 @@ struct HonestyVideoRowTests {
 
     @Test func theApprovedWordsAreInTheCatalog() throws {
         for text in Self.approved {
+            #expect(try HonestyLimitsCatalogTests.texts(text).contains(text))
+        }
+    }
+
+    /// The words on the Lock Screen camera, which wait for the maintainer's approval.
+    @Test func theWordsOnTheLockScreenCameraAreInTheCatalog() throws {
+        for text in [
+            "Videos From the Lock Screen",
+            "The Lock Screen camera records while the device is locked, so the app can read a video's temporary file then, also with Finish Saving While Locked off. Otherwise it couldn't save the video. If you close that camera while it records, it saves what it can in the short time iOS gives, and the video may be lost.",
+        ] {
             #expect(try HonestyLimitsCatalogTests.texts(text).contains(text))
         }
     }

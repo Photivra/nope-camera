@@ -542,6 +542,19 @@ public protocol VideoCaptureBackend: CaptureBackend {
     /// - Throws: ``CaptureError/notRunning`` when the camera isn't ready for that format, or why the
     ///   photo wasn't taken.
     func captureVideoPhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto
+
+    /// Reads the space the device keeps free for recordings.
+    ///
+    /// - Returns: The reading, or `nil` on a device that has no such space.
+    func reservedVideoStorage() async -> ReservedVideoStorage?
+
+    /// Asks the system to fill that space up again to what the person set up, and returns when it has
+    /// ended, whether or not it could.
+    func fillReservedVideoStorage() async
+
+    /// Opens the page of the system's settings where the person sets that space up. Side effect: leaves
+    /// the app. Send it only for the person's own tap.
+    func openReservedVideoStorageSettings() async
 }
 
 extension VideoCaptureBackend {
@@ -550,6 +563,15 @@ extension VideoCaptureBackend {
 
     /// Takes none.
     public func captureVideoPhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto { throw .notRunning }
+
+    /// None: a camera without such space needs nothing more.
+    public func reservedVideoStorage() async -> ReservedVideoStorage? { nil }
+
+    /// Does nothing.
+    public func fillReservedVideoStorage() async {}
+
+    /// Does nothing.
+    public func openReservedVideoStorageSettings() async {}
 }
 
 /// Checks, signs and saves a finished recording.

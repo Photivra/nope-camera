@@ -335,6 +335,10 @@
     "title": "Clip Names",
     "place": "Camera › Video"
   },
+  "settings.video.proVideoStorage": {
+    "title": "Pro Video Storage",
+    "place": "Camera › Video"
+  },
   "settings.video.finishSavingWhileLocked": {
     "title": "Finish Saving While Locked",
     "place": "Camera › Video"

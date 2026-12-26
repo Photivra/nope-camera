@@ -21,7 +21,8 @@ struct WhiteBalanceHoldTests {
         #expect(hold.step(for: .automatic) == .measure(1) && hold.isMeasuring)
         #expect(hold.step(for: .automatic) == .keep)
         #expect(hold.ends(1) && !hold.isMeasuring)
-        #expect(!hold.ends(1), "once")
+        let ended = hold.ends(1)
+        #expect(!ended, "once")
         #expect(hold.step(for: .automatic) == .keep)
     }
 
@@ -30,10 +31,13 @@ struct WhiteBalanceHoldTests {
         hold.cameraChanged(isNeeded: true)
         #expect(hold.step(for: .automatic) == .measure(1))
         #expect(hold.step(for: .fixed(Self.daylight)) == .set(Self.daylight))
-        #expect(!hold.ends(1), "the person's value stays")
+        var ended = hold.ends(1)
+        #expect(!ended, "the person's value stays")
         #expect(hold.step(for: .automatic) == .measure(2))
-        #expect(!hold.ends(1), "replaced")
-        #expect(hold.ends(), "a recording starts")
+        ended = hold.ends(1)
+        #expect(!ended, "replaced")
+        ended = hold.ends()
+        #expect(ended, "a recording starts")
     }
 
     @Test func anotherCameraStartsOver() {

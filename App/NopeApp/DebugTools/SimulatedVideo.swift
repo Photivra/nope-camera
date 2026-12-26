@@ -34,6 +34,12 @@ enum SimulatedVideo {
             root: driveFolder)
         : nil
 
+    /// The space kept free for ProRes, with the simulated drive: a device that records to one can have
+    /// both. `nil` without ``driveArgument``.
+    static let reservedStorage: ReservedVideoStorage? =
+        ProcessInfo.processInfo.arguments.contains(driveArgument)
+        ? ReservedVideoStorage(capacityBytes: 100_000_000_000, remainingBytes: 64_000_000_000) : nil
+
     /// What the lenses can record: Apple Log in HEVC and standard video at 4K on the rear lenses,
     /// standard video alone on a front one.
     ///

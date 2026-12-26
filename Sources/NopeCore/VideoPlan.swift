@@ -201,7 +201,7 @@ public struct VideoPlan: Equatable, Sendable {
     }
 
     /// The lens as the camera sees it while it records with this plan: the same lens, with the
-    /// video format's ISO and exposure times, so the manual controls offer what the camera takes.
+    /// video format's ISO, exposure times, apertures and priority modes, so the manual controls offer what the camera takes.
     ///
     /// An exposure can't be longer than a frame lasts, so the longest is cut to the frame's
     /// duration (an assumption until device check VS1 measures the real range).
@@ -211,7 +211,8 @@ public struct VideoPlan: Equatable, Sendable {
     func lens(_ lens: Lens) -> Lens {
         lens.withExposureRanges(
             iso: option.isoRange ?? lens.isoRange,
-            duration: Self.duration(option.exposureDurationRange ?? lens.exposureDurationRange, frameRate: frameRate))
+            duration: Self.duration(option.exposureDurationRange ?? lens.exposureDurationRange, frameRate: frameRate),
+            support: option.exposureSupport)
     }
 
     /// An exposure range cut to one frame's duration.
@@ -227,20 +228,42 @@ public struct VideoPlan: Equatable, Sendable {
 }
 
 extension Lens {
-    /// A copy of the lens with other exposure ranges.
+    /// A copy of the lens with other exposure limits.
     ///
     /// - Parameters:
     ///   - iso: The ISO values, or `nil` when unknown.
     ///   - duration: The exposure times in seconds, or `nil` when unknown.
+    ///   - support: The apertures and priority modes, or `nil` to keep the lens's.
     /// - Returns: The copy.
-    func withExposureRanges(iso: ClosedRange<Double>?, duration: ClosedRange<Double>?) -> Lens {
+    func withExposureRanges(
+        iso: ClosedRange<Double>?, duration: ClosedRange<Double>?, support: FormatExposureSupport?
+    ) -> Lens {
         Lens(
             id: id, kind: kind, bayerRAWFormat: bayerRAWFormat, processedFallback: processedFallback,
-            magnification: magnification, isoRange: iso, exposureDurationRange: duration, aperture: aperture,
+            magnification: magnification, isoRange: iso, exposureDurationRange: duration,
+            aperture: support?.aperture ?? aperture,
             maxBracketedPhotoCount: maxBracketedPhotoCount, photoDimensions: photoDimensions,
-            manualControls: manualControls, equivalentFocalLength: equivalentFocalLength, flashModes: flashModes,
+            manualControls: support.map(manualControls.withPriorities(of:)) ?? manualControls,
+            equivalentFocalLength: equivalentFocalLength, flashModes: flashModes,
             hasTorch: hasTorch, distortionCorrection: distortionCorrection, minimumFocusDistance: minimumFocusDistance,
             reportsStabilization: reportsStabilization, display: display)
+    }
+}
+
+extension ManualCapabilities {
+    /// A copy with a format's priority modes.
+    ///
+    /// - Parameter support: What the format supports.
+    /// - Returns: The copy.
+    func withPriorities(of support: FormatExposureSupport) -> ManualCapabilities {
+        ManualCapabilities(
+            supportsManualExposure: supportsManualExposure, supportsShutterPriority: support.supportsShutterPriority,
+            supportsISOPriority: support.supportsISOPriority, supportsAperturePriority: support.supportsAperturePriority,
+            exposureCompensationRange: exposureCompensationRange, supportsExposureLock: supportsExposureLock,
+            supportsAutoFocus: supportsAutoFocus, supportsFocusLock: supportsFocusLock,
+            supportsManualFocus: supportsManualFocus, supportsManualWhiteBalance: supportsManualWhiteBalance,
+            meteringModes: meteringModes, supportsFocusPoint: supportsFocusPoint,
+            supportsExposurePoint: supportsExposurePoint, supportsNearFocusLimit: supportsNearFocusLimit)
     }
 }
 

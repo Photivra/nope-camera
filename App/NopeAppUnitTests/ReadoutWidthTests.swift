@@ -104,6 +104,13 @@ struct ReadoutWidthTests {
         #expect(SlotValue.widestText(for: .shutter, in: [longOnly]) == ControlText.shutter(29.5))
     }
 
+    /// Each exposure mode has its own name and mark.
+    @Test func eachExposureModeHasANameAndAMark() {
+        #expect(Set(ExposureMode.allCases.map(ControlText.name(_:) as (ExposureMode) -> String)).count == ExposureMode.allCases.count)
+        #expect(ExposureMode.allCases.map(ControlText.mark) == ["P", "A", "S", "I", "M"])
+        #expect(ControlText.name(ExposureMode.aperturePriority) == "Aperture Priority")
+    }
+
     @Test func aVariableApertureCountsAReadingWithTwoDecimals() {
         let candidates = SlotValue.lensCandidates(for: .aperture, on: Self.wide)
         #expect(candidates.contains(4.88))

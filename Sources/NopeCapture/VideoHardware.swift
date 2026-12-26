@@ -135,6 +135,17 @@ protocol VideoHardware: Sendable {
 
     /// Asks the recording to end. Does nothing when none is in progress.
     func stopRecording() async
+
+    /// Reads Pro Video Storage (`AVProVideoStorage`).
+    ///
+    /// - Returns: The reading, or `nil` where the device or its iOS doesn't have it.
+    func reservedVideoStorage() async -> ReservedVideoStorage?
+
+    /// Asks iOS to fill Pro Video Storage up again, and returns when that has ended.
+    func fillReservedVideoStorage() async
+
+    /// Opens Pro Video Storage in iOS Settings.
+    func openReservedVideoStorageSettings() async
 }
 
 extension AVFoundationCaptureBackend: VideoCaptureBackend {
@@ -221,5 +232,22 @@ extension AVFoundationCaptureBackend: VideoCaptureBackend {
     /// Asks the recording to end; the file arrives as an event.
     public func stopRecording() async {
         await videoHardware?.stopRecording()
+    }
+
+    /// Reads the space the person set aside for ProRes in iOS Settings.
+    ///
+    /// - Returns: `nil` where there is none to set aside.
+    public func reservedVideoStorage() async -> ReservedVideoStorage? {
+        await videoHardware?.reservedVideoStorage()
+    }
+
+    /// Asks iOS to fill that space up again.
+    public func fillReservedVideoStorage() async {
+        await videoHardware?.fillReservedVideoStorage()
+    }
+
+    /// Opens its page in iOS Settings.
+    public func openReservedVideoStorageSettings() async {
+        await videoHardware?.openReservedVideoStorageSettings()
     }
 }
