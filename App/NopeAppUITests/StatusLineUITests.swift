@@ -361,6 +361,27 @@ extension NopeAppUITests {
         try audit(app)
     }
 
+    /// Whether an issue is a contrast finding on "+n" that the pill's own pixels contradict, at the
+    /// minimum of every measured finding (``MeasuredContrast/setAsideMinimum(isEnabled:isNightRed:)``).
+    ///
+    /// The element is the 44-point target, larger than the 28-point pill drawn in it
+    /// (`NopeSize.pill`), so its frame takes in the picture around the pill. In night mode the
+    /// picture's gray (31, 31, 31) was the frame's most common color: the red "+1" measured
+    /// 4.12:1 against it, not against its pill (20, 0, 0), where it is 5.10:1. Only the part
+    /// inside the pill is measured here.
+    @MainActor
+    private func isContrastFindingMeasuredInItsPill(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
+        guard issue.auditType == .contrast, let element = issue.currentElement, element.label.hasPrefix("+") else { return false }
+        // 10 points off each side of a 44-point target leaves 24, less than the pill's 28.
+        let inside = element.frame.insetBy(dx: 10, dy: 10)
+        guard !inside.isEmpty, let pixels = themePixels(app, in: inside), let measured = MeasuredContrast.ratio(ofRGBA: pixels.bytes)
+        else { return false }
+        let minimum = MeasuredContrast.setAsideMinimum(
+            isEnabled: element.isEnabled, isNightRed: MeasuredContrast.isNightRed(ofRGBA: pixels.bytes))
+        NSLog("Contrast finding on \"%@\" measured inside its pill: %.2f:1, minimum %.1f:1", element.label, measured, minimum)
+        return measured >= minimum
+    }
+
     /// At most three pills, fewer when they don't fit on one line, then "+n" for the rest, whose
     /// menu reaches every action; audited in night mode and right to left too.
     @MainActor
@@ -373,7 +394,7 @@ extension NopeAppUITests {
             // The first pill always shows; the fourth, Compare, is always in "+n".
             XCTAssertTrue(app.buttons["Fast Shutter"].exists)
             XCTAssertFalse(app.buttons["Compare"].exists)
-            try audit(app)
+            try audit(app, alsoIgnoring: { self.isContrastFindingMeasuredInItsPill($0, in: app) })
             more.tap()
             let off = app.buttons["Turn Off Compare"]
             XCTAssertTrue(off.appears(timeout: 5))
