@@ -212,14 +212,14 @@ extension NopeAppUITests {
         row.switches.firstMatch.tap()
         XCTAssertTrue(field.appears(timeout: 5))
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
-        field.tap()
+        // The audit scrolled the list, which drops a field that is out of view.
+        settingsElement(app, "settings.details.copyrightLine.text").tap()
         field.typeText("Ada Lovelace\n")
         waitUntil(timeout: .seconds(5)) { (field.value as? String) == "Ada Lovelace" }
         app.navigationBars.buttons["BackButton"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         settingsElement(app, "settings.details").tap()
-        settingsElement(app, "settings.details.copyrightLine")
-        XCTAssertEqual(field.value as? String, "Ada Lovelace")
+        XCTAssertEqual(settingsElement(app, "settings.details.copyrightLine.text").value as? String, "Ada Lovelace")
     }
 
     @MainActor

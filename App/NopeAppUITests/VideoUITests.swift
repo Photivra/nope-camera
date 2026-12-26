@@ -5,6 +5,18 @@ import XCTest
 /// to end, and each state passes the accessibility audit. The rules behind it are unit tested
 /// (`VideoModelTests`, `VideoControlsTests`).
 extension NopeAppUITests {
+    /// Checks that the line under Video names a format and ends with the time left. The time itself
+    /// depends on the free space, so only its last word is checked.
+    ///
+    /// - Parameters:
+    ///   - line: The line.
+    ///   - format: What it starts with, with ordinary spaces.
+    @MainActor
+    private func assertFormatLine(_ line: XCUIElement, _ format: String, file: StaticString = #filePath, lineNumber: UInt = #line) {
+        let label = plainSpaces(line.label)
+        XCTAssertTrue(label.hasPrefix(format + " · ") && label.hasSuffix(" left"), label, file: file, line: lineNumber)
+    }
+
     /// The Photo and Video button changes the camera to Video, where the format line replaces the
     /// drive strip and the shutter records; while recording the button and the other lenses are
     /// disabled and the clock shows, and Take Photo in Last Photo's place saves a photo while the
@@ -22,7 +34,7 @@ extension NopeAppUITests {
         XCTAssertEqual(mode.label, "Switch to Photo")
         let line = app.buttons["videoFormatLine"]
         XCTAssertTrue(line.appears(timeout: 5))
-        XCTAssertEqual(plainSpaces(line.label), "Apple Log · HEVC · 4K · 30 fps")
+        assertFormatLine(line, "Apple Log · HEVC · 4K · 30 fps")
         XCTAssertEqual(app.buttons["videoFormatStatus"].value as? String, "Apple Log")
         try audit(app)
 
@@ -160,7 +172,7 @@ extension NopeAppUITests {
 
         let record = app.buttons["Record"]
         XCTAssertTrue(record.appears(timeout: 5))
-        XCTAssertEqual(plainSpaces(line.label), "Drive · Apple Log · HEVC · 4K · 30 fps")
+        assertFormatLine(line, "Drive · Apple Log · HEVC · 4K · 30 fps")
         record.tap()
         let stop = app.buttons["Stop Recording"]
         XCTAssertTrue(stop.appears(timeout: 5))
