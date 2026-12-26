@@ -8295,7 +8295,10 @@ only while it decodes to a settings snapshot with settings keys only, in its com
 left behind. On a device the container is under `/private/var`, and the scan drops `/private`
 from the container's path and from every file's before it makes a file's path relative, since a
 file the app can't read keeps it. SwiftUI's `restorationBehavior(.disabled)`, which would stop the scene record, is
-unavailable on iOS (iOS 27.2 SDK; macOS and visionOS only). `-NopeSimulatedLeftover` leaves a file in each folder after the sweep, as a
+unavailable on iOS (iOS 27.2 SDK; macOS and visionOS only). The simulated drive of the UI tests
+(`-NopeSimulatedDrive`) is a folder, `tmp/NopeSimulatedDrive`, which every launch of a Debug build
+empties before the scan, since a real drive is outside the container; until 2026-12-26 its recordings
+stayed in `tmp` and failed the scan of a later test. `-NopeSimulatedLeftover` leaves a file in each folder after the sweep, as a
 save or share the app was closed during would.
 
 `LeftoversUITests` runs the scan after a save in each format (RAW, HEIF, JPEG and both RAW

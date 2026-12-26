@@ -161,6 +161,8 @@ extension NopeAppUITests {
         try app.performCompleteAccessibilityAudit { _ in false }
         stop.tap()
         XCTAssertTrue(record.appears(timeout: 10))
+        // The recording is on the drive, and nothing of it stays on the device (issue #135).
+        XCTAssertEqual(scanTheContainer(), [])
     }
 
     /// A saved recording is in Last Photo: its viewer shows the first frame, says where to play the
