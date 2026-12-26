@@ -5606,6 +5606,10 @@ white with Standard (white text 9.87:1; the readouts' letters were in the tile n
 until 2026-12-26). The iPad Air 11-inch (M4)
 Simulator gives the same backgrounds (UI test results of the same commit).
 
+Measured again on 2026-12-26 at 3a26fd5d (iPhone 18 Pro and iPad Air 11-inch Simulators, iOS 27.2),
+with this text in the text color: the same backgrounds, and at least 8.12:1 for the text of the card,
+the scale and the dial and 9.31:1 for the readouts', in every theme measured and on both devices.
+
 #### Continue on the first-run screen (open)
 
 In build 44149517211 two tests at the largest text size failed the same way, once each:
