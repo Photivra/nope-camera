@@ -122,8 +122,8 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     /// camera that gives no usable value.
     public let measuredWhiteBalance: MeasuredWhiteBalance?
 
-    /// The measurement a simulated camera reports unless told otherwise: 4300 K with a tint of
-    /// 12. Invented values, of no real light.
+    /// The measurement a simulated camera reports unless told otherwise: 4300 K with a tint of 12.
+    /// Invented values, of no real light.
     public static let placeholderMeasuredWhiteBalance = MeasuredWhiteBalance(temperature: 4300, tint: 12)
 
     /// A ``SimulatedPreviewSource``: there is no video.
