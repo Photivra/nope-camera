@@ -423,15 +423,20 @@ struct ControlReadout: View {
     /// Whether the control is set manually.
     private var isManual: Bool { manual.settings.isManual(control) }
 
+    /// Whether the camera holds a value it measured once.
+    private var isHeld: Bool { SlotValue.isHeld(control, in: model) }
+
     /// The button.
     var body: some View {
         Button(action: toggle) {
-            ReadoutLabel(isManual: isManual, value: visibleValue, unitAndNumber: unitAndNumber, widest: widest, besideMode: shortAngle)
+            ReadoutLabel(
+                isManual: isManual, isHeld: isHeld, value: visibleValue, unitAndNumber: unitAndNumber, widest: widest,
+                besideMode: shortAngle)
         }
         .buttonStyle(NopeTileStyle(isOn: isOpen, minHeight: NopeSize.readout, alignment: .center))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: ControlText.name(control)))
-        .accessibilityValue(Text(verbatim: SlotValue.spoken(for: control, in: manual, angle: SlotValue.angle(for: control, in: model))))
+        .accessibilityValue(Text(verbatim: SlotValue.spoken(for: control, in: manual, angle: SlotValue.angle(for: control, in: model), isHeld: isHeld)))
         .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
         .accessibilityAdjustableAction { direction in
             let steps = direction == .increment ? 1 : -1
@@ -458,7 +463,8 @@ struct ControlReadout: View {
         .modifier(
             ReportsNarrowestWidth(
                 value: ReadoutValue(
-                    isManual: isManual, value: visibleValue, unitAndNumber: unitAndNumber, widest: widest, besideMode: shortAngle)))
+                    isManual: isManual, isHeld: isHeld, value: visibleValue, unitAndNumber: unitAndNumber, widest: widest,
+                    besideMode: shortAngle)))
     }
 
     /// The shutter's angle beside the mode letter in Video, such as "180°", or `nil`.
@@ -505,6 +511,9 @@ struct ReadoutLabel: View {
     /// Whether the control is set manually.
     let isManual: Bool
 
+    /// Whether the camera holds a value it measured once.
+    let isHeld: Bool
+
     /// The value, such as "ISO 400" or "1/60".
     let value: String
 
@@ -523,15 +532,17 @@ struct ReadoutLabel: View {
     ///
     /// - Parameters:
     ///   - isManual: Whether the control is set manually.
+    ///   - isHeld: Whether the camera holds a value it measured once. Defaults to `false`.
     ///   - value: The value.
     ///   - unitAndNumber: The unit word and the number, or `nil` for a value without a unit word.
     ///   - widest: The widest text the tile can show, or `nil`.
     ///   - besideMode: What stands beside the mode letter, or `nil`.
     init(
-        isManual: Bool, value: String, unitAndNumber: (unit: String, number: String)? = nil, widest: ReadoutText? = nil,
-        besideMode: String? = nil
+        isManual: Bool, isHeld: Bool = false, value: String, unitAndNumber: (unit: String, number: String)? = nil,
+        widest: ReadoutText? = nil, besideMode: String? = nil
     ) {
         self.isManual = isManual
+        self.isHeld = isHeld
         self.value = value
         self.unitAndNumber = unitAndNumber
         self.widest = widest
@@ -542,7 +553,8 @@ struct ReadoutLabel: View {
     /// text keeps 8 points from the tile's sides where the row has room and never less than 4,
     /// and is scaled to 85% at most or has its unit moved up rather than being cut.
     var body: some View {
-        ReadoutValue(isManual: isManual, value: value, unitAndNumber: unitAndNumber, widest: widest, besideMode: besideMode)
+        ReadoutValue(
+            isManual: isManual, isHeld: isHeld, value: value, unitAndNumber: unitAndNumber, widest: widest, besideMode: besideMode)
             // The tile style pads its content by 8 points on each side; the layout keeps the
             // text's own inset from the tile's sides (8, and never less than 4) instead, so the
             // style's padding is taken back here.
@@ -607,6 +619,16 @@ enum SlotValue {
         control == .shutter ? model.shutterAngle : nil
     }
 
+    /// Whether the camera measured a control once and holds it: the white balance of ProRes RAW
+    /// (`CameraModel.holdsAutomaticWhiteBalance`).
+    ///
+    /// - Parameters:
+    ///   - control: The control.
+    ///   - model: The camera model.
+    static func isHeld(_ control: ManualControl, in model: CameraModel) -> Bool {
+        control == .whiteBalance && model.holdsAutomaticWhiteBalance
+    }
+
     /// A value with the shutter's angle after it, as a list in the person's language, such as
     /// "1/50, 172.8°".
     ///
@@ -625,7 +647,11 @@ enum SlotValue {
     ///   - control: The control.
     ///   - manual: The manual controls model.
     ///   - angle: The shutter's angle (``angle(for:in:)``), or `nil`.
-    static func spoken(for control: ManualControl, in manual: ManualControlsModel, angle: Double? = nil) -> String {
+    ///   - isHeld: Whether the camera holds a value it measured once: "Held, 5,200 K". Defaults to
+    ///     `false`.
+    static func spoken(
+        for control: ManualControl, in manual: ManualControlsModel, angle: Double? = nil, isHeld: Bool = false
+    ) -> String {
         switch manual.availability(of: control) {
         case .unavailable:
             return String(localized: "Not available", bundle: .module, comment: "VoiceOver value of a control this lens can't set.")
@@ -633,11 +659,11 @@ enum SlotValue {
             let text = ControlText.value(value, of: control)
             return String(localized: "Fixed, \(text)", bundle: .module, comment: "VoiceOver value of a control the lens can't change, such as a fixed aperture. The value is for example f/1.78.")
         case .adjustable, .blockedByManualExposure:
-            let mode = ControlText.mode(isManual: manual.settings.isManual(control))
+            let mode = isHeld ? ControlText.held : ControlText.mode(isManual: manual.settings.isManual(control))
             let text = withAngle(text(for: control, in: manual), angle: angle)
             return String(
                 localized: "Spoken control value", defaultValue: "\(mode), \(text)", bundle: .module,
-                comment: "VoiceOver value of a manual control: Auto or Manual, then the value, for example Manual, 200.")
+                comment: "VoiceOver value of a manual control: Auto, Manual or Held, then the value, for example Manual, 200.")
         }
     }
 

@@ -30,6 +30,7 @@ struct HonestyVideoRowTests {
         #expect(
             HonestyVideoRow.rows(capabilities: Self.capabilities([.appleLogProRes, .appleLogHEVC]), offersDrives: false)
                 == [.appleLog] + Self.always)
+        #expect(HonestyVideoRow.rows(capabilities: Self.capabilities([.proResRAW]), offersDrives: false) == [.proResRAW] + Self.always)
         #expect(
             HonestyVideoRow.rows(capabilities: Self.capabilities(VideoFormat.allCases), offersDrives: true)
                 == HonestyVideoRow.allCases)
@@ -41,13 +42,13 @@ struct HonestyVideoRowTests {
         #expect(HonestyVideoRow.rows(capabilities: capabilities, offersDrives: true).last == .drive)
     }
 
-    @Test func eachFormatHasItsEntryAndProResRAWHasNone() {
+    @Test func eachFormatHasItsEntry() {
         #expect(HonestyVideoRow(.appleLogProRes) == .appleLog)
         #expect(HonestyVideoRow(.appleLogHEVC) == .appleLog)
         #expect(HonestyVideoRow(.appleLog2ProRes) == .appleLog2)
         #expect(HonestyVideoRow(.appleLog2HEVC) == .appleLog2)
         #expect(HonestyVideoRow(.standard) == .standard)
-        #expect(HonestyVideoRow(.proResRAW) == nil)
+        #expect(HonestyVideoRow(.proResRAW) == .proResRAW)
     }
 
     /// The approved words, as the maintainer approved them on 2026-12-23: a change needs a new
@@ -74,6 +75,14 @@ struct HonestyVideoRowTests {
         for text in Self.approved {
             #expect(try HonestyLimitsCatalogTests.texts(text).contains(text))
         }
+    }
+
+    /// The words of ProRes RAW, which wait for the maintainer's approval. They never say that the
+    /// file is untouched without saying "As little processing as the camera allows".
+    @Test func theWordsOfProResRAWAreInTheCatalog() throws {
+        let text =
+            "ProRes RAW keeps the sensor's data, one frame at a time, for an editor to develop. As little processing as the camera allows. While Lens Correction Instructions is on, the file keeps the lens's correction data for your editor. The picture in it is not corrected."
+        #expect(try HonestyLimitsCatalogTests.texts(text).contains(text))
     }
 
     @Test func everyEntryHasWordsOfItsOwn() {

@@ -472,7 +472,7 @@ enum LiveReadoutText {
         if let timecode = recording.timecode {
             rows.append(Row(id: "timecode", name: String(localized: VideoTimecodeText.timecode), value: timecode.text))
         }
-        rows += cameraRows(reading, frameRate: recording.plan.frameRate)
+        rows += cameraRows(reading, frameRate: recording.plan.frameRate, holdsWhiteBalance: recording.plan.holdsWhiteBalance)
         rows.append(lensRow(reading, lens: lens, formatName: nil))
         rows.append(Row(
             id: "format", name: string("Format", "Live readout line in Video: what is recorded, such as Apple Log · ProRes · 4K · 30 fps (issue #22)."),
@@ -486,8 +486,12 @@ enum LiveReadoutText {
     /// - Parameters:
     ///   - reading: The hardware's values.
     ///   - frameRate: The recording's frame rate, or `nil` in Photo.
-    private static func cameraRows(_ reading: CameraStatsReading, frameRate: Int?) -> [Row] {
-        [exposureRow(reading, frameRate: frameRate), biasRow(reading), focusRow(reading), whiteBalanceRow(reading), gainsRow(reading)]
+    ///   - holdsWhiteBalance: Whether the recording needs one white balance. Defaults to `false`.
+    private static func cameraRows(_ reading: CameraStatsReading, frameRate: Int?, holdsWhiteBalance: Bool = false) -> [Row] {
+        [
+            exposureRow(reading, frameRate: frameRate), biasRow(reading), focusRow(reading),
+            whiteBalanceRow(reading, isHeld: holdsWhiteBalance), gainsRow(reading),
+        ]
     }
 
     /// The lens, the zoom factor and, in Photo, the format.
@@ -570,14 +574,16 @@ enum LiveReadoutText {
 
     /// The white balance temperature and tint and its mode, such as "5,200 K / +3 · Auto".
     ///
-    /// - Parameter reading: The hardware's values.
-    static func whiteBalanceRow(_ reading: CameraStatsReading) -> Row {
+    /// - Parameters:
+    ///   - reading: The hardware's values.
+    ///   - isHeld: Whether a locked white balance is one the recording holds. Defaults to `false`.
+    static func whiteBalanceRow(_ reading: CameraStatsReading, isHeld: Bool = false) -> Row {
         let temperatureAndTint = reading.whiteBalance.map {
             ControlText.value($0.temperature, of: .whiteBalance) + " / " + signed($0.tint, fractionLength: 0)
         } ?? notAvailable
         return Row(
-            id: "whiteBalance", name: string("White Balance / Tint", "Live readout line: the white balance temperature in kelvin and the tint, then how white balance is controlled now (Auto or Locked)."),
-            value: joined([temperatureAndTint, reading.whiteBalanceMode == .auto ? auto : locked]))
+            id: "whiteBalance", name: string("White Balance / Tint", "Live readout line: the white balance temperature in kelvin and the tint, then how white balance is controlled now (Auto, Locked or Held)."),
+            value: joined([temperatureAndTint, reading.whiteBalanceMode == .auto ? auto : isHeld ? ControlText.held : locked]))
     }
 
     /// The white balance gains, such as "R 1.92 G 1.00 B 1.71".

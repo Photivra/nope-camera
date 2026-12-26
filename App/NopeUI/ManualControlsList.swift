@@ -80,7 +80,7 @@ struct ControlRow: View {
                 }
                 .nopeStepperColors()
                 .accessibilityLabel(Text(verbatim: ControlText.name(control)))
-                .accessibilityValue(Text(verbatim: SlotValue.spoken(for: control, in: manual, angle: SlotValue.angle(for: control, in: model))))
+                .accessibilityValue(Text(verbatim: SlotValue.spoken(for: control, in: manual, angle: SlotValue.angle(for: control, in: model), isHeld: SlotValue.isHeld(control, in: model))))
             } else {
                 Text(verbatim: SlotValue.spoken(for: control, in: manual))
                     .foregroundStyle(CameraStyle.secondaryText)

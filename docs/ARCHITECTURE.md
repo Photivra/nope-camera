@@ -1243,6 +1243,11 @@ Some apps slow such files down on their own, so one above `VideoPlan.fastestUsua
 meant to be played (Slow Motion Playback, `VideoSettings.slowMotionPlayback`), in the metadata item Apple
 documents for it (`AVMetadataKey.quickTimeMetadataKeyFullFrameRatePlaybackIntent`).
 
+**ProRes RAW.** The format needs one white balance for the whole recording (`VideoPlan.holdsWhiteBalance`).
+`WhiteBalanceHold` decides when: on automatic the camera follows the light for a second after Video opens,
+the lens changes or Auto is chosen, and then keeps what it measured; `SystemCaptureHardware` also holds it
+when a recording starts sooner. `CameraModel.holdsAutomaticWhiteBalance` lets the interface say so.
+
 A time-lapse (`VideoPlan.timeLapse`, decision V17) replaces the movie output, which writes every
 frame, with a video data output (`SystemFrameRecorder`). The camera runs at its rate nearest the playback
 rate, `TimeLapseSchedule` says which frames are due, and `TimeLapseWriter` gives each to an

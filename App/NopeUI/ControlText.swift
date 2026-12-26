@@ -50,6 +50,11 @@ enum ControlText {
             : String(localized: "Auto", bundle: .module, comment: "A control set automatically by the camera.")
     }
 
+    /// "Held": the camera measured the value once and keeps it.
+    static var held: String {
+        String(localized: "Held", bundle: .module, comment: "A value the app or the camera keeps: the exposure value on the Light Meter page while Hold keeps it, and the white balance of a ProRes RAW recording, which the camera measured once. Also in the live readout, and spoken by VoiceOver before the value.")
+    }
+
     /// The value of a control as text, such as "200", "1/500", "f/1.8", "+0.3", "5,200 K" or
     /// "Near".
     ///

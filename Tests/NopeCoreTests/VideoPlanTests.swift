@@ -222,6 +222,12 @@ struct VideoPlanTests {
         #expect(seconds(11_000, rate: .nan) == nil)
     }
 
+    /// Apple holds the white balance of a ProRes RAW recording: only that format needs it.
+    @Test func onlyProResRAWHoldsItsWhiteBalance() throws {
+        #expect(try #require(Self.plan(Self.settings { $0.format = .proResRAW }, hasDrive: true)).holdsWhiteBalance)
+        #expect(try !#require(Self.plan()).holdsWhiteBalance)
+    }
+
     @MainActor @Test func aRequestKeepsRAWsCorrectionAndDropsAnUnusedMicrophone() throws {
         let lens = CameraModelTests.wideRAW
         let raw = try #require(Self.plan(Self.settings { $0.format = .proResRAW }, hasDrive: true, microphone: false))

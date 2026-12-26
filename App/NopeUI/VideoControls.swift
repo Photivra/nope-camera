@@ -212,7 +212,8 @@ struct VideoFormatLine: View {
             }
             Text(
                 verbatim: VideoText.formatLine(
-                    plan, place: model.video.place, isRecording: isRecording, style: styleName,
+                    plan, place: model.video.place, isRecording: isRecording,
+                    keepsLensData: model.keepsLensCorrectionDataInVideo, style: styleName,
                     guide: model.video.settings.frameGuide, secondsLeft: model.recordingSecondsLeft(at: .now)))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)

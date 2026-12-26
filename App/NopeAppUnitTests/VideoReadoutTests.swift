@@ -118,6 +118,18 @@ struct VideoReadoutTests {
         return model
     }
 
+    /// ProRes RAW's white balance was measured once: "Held", not "Auto" or "Locked".
+    @Test func aHeldWhiteBalanceSaysSo() async {
+        let model = await manualModel()
+        #expect(!SlotValue.isHeld(.whiteBalance, in: model), "Apple Log follows the light")
+        let spoken = SlotValue.spoken(for: .whiteBalance, in: model.manual, isHeld: true)
+        #expect(spoken.contains(ControlText.held))
+        #expect(!SlotValue.spoken(for: .whiteBalance, in: model.manual).contains(ControlText.held))
+        for isHeld in [false, true] {
+            #expect(ImageRenderer(content: ReadoutModeLetter(isManual: false, isHeld: isHeld)).uiImage != nil)
+        }
+    }
+
     @Test func aReadoutsAngleHasAtMostThreeDigits() {
         #expect(ControlText.shortAngle(172.8) == "173°")
         #expect(ControlText.shortAngle(180) == "180°")

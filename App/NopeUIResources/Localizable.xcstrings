@@ -5254,7 +5254,7 @@
       }
     },
     "Spoken control value" : {
-      "comment" : "VoiceOver value of a manual control: Auto or Manual, then the value, for example Manual, 200.",
+      "comment" : "VoiceOver value of a manual control: Auto, Manual or Held, then the value, for example Manual, 200.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -5640,7 +5640,7 @@
       "extractionState" : "manual"
     },
     "White Balance / Tint" : {
-      "comment" : "Live readout line: the white balance temperature in kelvin and the tint, then how white balance is controlled now (Auto or Locked).",
+      "comment" : "Live readout line: the white balance temperature in kelvin and the tint, then how white balance is controlled now (Auto, Locked or Held).",
       "extractionState" : "manual"
     },
     "Whole Frame" : {
@@ -6036,7 +6036,7 @@
       "extractionState" : "manual"
     },
     "Held" : {
-      "comment" : "Light Meter page: beside the exposure value while Hold keeps it.",
+      "comment" : "A value the app or the camera keeps: the exposure value on the Light Meter page while Hold keeps it, and the white balance of a ProRes RAW recording, which the camera measured once. Also in the live readout, and spoken by VoiceOver before the value.",
       "extractionState" : "manual"
     },
     "Hold" : {

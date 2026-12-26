@@ -149,6 +149,9 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     /// processed photo; `nil` with no camera attached. Queue-confined.
     private var sessionSwitches: ProcessingSwitches?
 
+    /// Whether automatic white balance is measured once and held, for ProRes RAW. Queue-confined.
+    private var whiteBalanceHold = WhiteBalanceHold()
+
     /// The viewfinder rate the model asked for (``setPreviewRate(_:)``). Queue-confined.
     private var requestedPreviewRate: PreviewRate = .full
 
@@ -843,12 +846,19 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
     ///   - whiteBalance: The white balance.
     ///   - device: The camera.
     private func applyWhiteBalance(_ whiteBalance: DeviceControls.WhiteBalanceControl, to device: AVCaptureDevice) {
-        switch whiteBalance {
-        case .automatic:
+        let step = whiteBalanceHold.step(for: whiteBalance)
+        switch step {
+        case .keep:
+            break
+        case .follow, .measure:
             if device.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) {
                 device.whiteBalanceMode = .continuousAutoWhiteBalance
             }
-        case .fixed(let balance):
+            guard case .measure(let number) = step else { return }
+            queue.asyncAfter(deadline: .now() + WhiteBalanceHold.measuringSeconds) { [weak self] in
+                self?.holdMeasuredWhiteBalance(number)
+            }
+        case .set(let balance):
             guard device.isLockingWhiteBalanceWithCustomDeviceGainsSupported else { return }
             let gains = device.deviceWhiteBalanceGains(
                 for: AVCaptureDevice.WhiteBalanceTemperatureAndTintValues(
@@ -861,6 +871,27 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
                     redGain: Float(limited.red), greenGain: Float(limited.green), blueGain: Float(limited.blue)),
                 completionHandler: nil)
         }
+    }
+
+    /// Keeps the white balance the camera found, once it was measured (``WhiteBalanceHold``). Call only on
+    /// `queue`.
+    ///
+    /// `AVCaptureDevice.currentWhiteBalanceGains` is the one value every camera that can lock its white
+    /// balance takes (`AVCaptureDevice.h`, `setWhiteBalanceModeLockedWithDeviceWhiteBalanceGains`).
+    ///
+    /// - Parameter number: The measurement that ends, or `nil` for the one under way.
+    private func holdMeasuredWhiteBalance(_ number: Int? = nil) {
+        guard whiteBalanceHold.ends(number), let device = currentInput?.device, device.isWhiteBalanceModeSupported(.locked) else {
+            return
+        }
+        do {
+            try device.lockForConfiguration()
+        } catch {
+            logger.error("Capture: the white balance could not be held")
+            return
+        }
+        defer { device.unlockForConfiguration() }
+        device.setWhiteBalanceModeLocked(with: AVCaptureDevice.currentWhiteBalanceGains, completionHandler: nil)
     }
 
     /// Observes the attached camera while readings are on, and stops observing otherwise. Call
@@ -1004,6 +1035,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
             logger.error("Capture: the camera could not be locked for configuration")
             throw .configurationFailed
         }
+        whiteBalanceHold.cameraChanged(isNeeded: false)
         // Bayer RAW requires a zoom factor of 1.0 (AVCapturePhotoOutput.h, "Bayer RAW rules").
         device.videoZoomFactor = CGFloat(switches.videoZoomFactor)
         if device.isGeometricDistortionCorrectionSupported {
@@ -1345,6 +1377,7 @@ extension SystemCaptureHardware: VideoHardware {
     ) async throws(RecordingError) {
         let error: RecordingError? = await withCheckedContinuation { continuation in
             queue.async {
+                self.holdMeasuredWhiteBalance()
                 self.video.start(metadata: metadata, to: file, readableWhileLocked: readableWhileLocked, look: look) {
                     continuation.resume(returning: $0)
                 }
@@ -1395,6 +1428,10 @@ extension SystemCaptureHardware: VideoHardware {
             logger.error("Capture: the session did not start")
             throw .configurationFailed
         }
+        whiteBalanceHold.cameraChanged(isNeeded: configuration.format.codec == .proResRAW)
+        guard whiteBalanceHold.isNeeded, (try? device.lockForConfiguration()) != nil else { return }
+        defer { device.unlockForConfiguration() }
+        applyWhiteBalance(.automatic, to: device)
     }
 }
 

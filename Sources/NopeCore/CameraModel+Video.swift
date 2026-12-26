@@ -69,6 +69,21 @@ extension CameraModel {
             isSigned: saveSettings.metadata.signsPhotos)
     }
 
+    /// Whether the camera measured the white balance once and holds it, though the person left it on
+    /// automatic: in Video, with a format that needs it (``VideoPlan/holdsWhiteBalance``). Choosing
+    /// automatic again measures the scene again.
+    public var holdsAutomaticWhiteBalance: Bool {
+        video.isOn && video.plan?.holdsWhiteBalance == true && manual.settings.whiteBalance == nil
+    }
+
+    /// Whether the next recording's file keeps the lens's correction data for an editor: ProRes RAW,
+    /// with ``MetadataItem/lensCorrections`` on, on a lens whose correction an app controls. The
+    /// viewfinder then shows the corrected picture, and the file's isn't corrected (decision V14).
+    public var keepsLensCorrectionDataInVideo: Bool {
+        video.isOn && video.plan?.format == .proResRAW && saveSettings.metadata.isOn(.lensCorrections)
+            && selectedLens?.distortionCorrection.isSwitchable == true
+    }
+
     /// The picture style the viewfinder shows and the next photo or recording is saved with, or `nil`
     /// for none. While a recording is in progress it is the recording's own, whatever is chosen since.
     ///

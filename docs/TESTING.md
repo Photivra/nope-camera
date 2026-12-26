@@ -8204,15 +8204,21 @@ Not run yet: every line is an open question or an assumption until it is (spikes
 4. **Clipping in Log.** Point the camera at a clipped light. The thresholds are 3 and 252 of 255, and
    a Log curve may clip below full code: if the graph stops short of them, "Highlights clipped" never
    shows, and the thresholds or the words must change for Log.
-5. **ProRes RAW.** Whether the live frames have a brightness plane. If they don't, the histogram shows
+5. **ProRes RAW's white balance.** Apple asks for a locked white balance while ProRes RAW is recorded
+   (`WhiteBalanceHold`). The camera follows the light for one second and then holds it: note whether
+   one second is enough after opening Video, after a lens switch and in dim light, that the readout
+   shows "H", that Auto measures again, and that a recording started within the second is accepted.
+   With Lens Correction Instructions on, list the file's tags: the name of the item that holds the
+   lens data must be in `MovieAllowlist`, or the video is refused.
+6. **ProRes RAW's live frames.** Whether the live frames have a brightness plane. If they don't, the histogram shows
    nothing. The caption is "Preview" until this is known (decision V19).
-6. **The readout** shows the angle for the shutter in use, and its timecode matches the file's at the
+7. **The readout** shows the angle for the shutter in use, and its timecode matches the file's at the
    start and at the end.
-7. **Focus and exposure** change in the recording no faster with the histogram on than off.
-8. **The aids lie on the picture.** With a 16:9 format, held upright and on its side, on iPhone and
+8. **Focus and exposure** change in the recording no faster with the histogram on than off.
+9. **The aids lie on the picture.** With a 16:9 format, held upright and on its side, on iPhone and
    iPad: the grid's outer edges, false color, zebras and focus peaking end where the video's picture
    does, and mark the things they cover.
-9. **Frame guides.** Each guide, held upright and on its side, on iPhone and iPad: its shape is right
+10. **Frame guides.** Each guide, held upright and on its side, on iPhone and iPad: its shape is right
    in the finished video, and turning the device while recording doesn't change which part of the
    video it marks. The shade is dark enough to see and light enough to see through.
 10. **False color in Log.** A gray card exposed as the camera meters is "Middle gray" in Apple Log and

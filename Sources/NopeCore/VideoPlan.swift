@@ -111,6 +111,10 @@ public struct VideoPlan: Equatable, Sendable {
     /// The format.
     public var format: VideoFormat { option.format }
 
+    /// Whether the camera records with one white balance held for the whole recording: ProRes RAW, which
+    /// leaves the white balance to the editor.
+    public var holdsWhiteBalance: Bool { format == .proResRAW }
+
     /// The rate the file plays at, in frames per second: the rate recorded, also for slow motion
     /// (decision V16), and a time-lapse's playback rate. The timecode counts at it.
     public var fileFrameRate: Int { timeLapse?.playbackRate ?? frameRate }

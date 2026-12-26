@@ -489,6 +489,23 @@ struct VideoModelTests {
         #expect(model.videoChangeWait == nil)
     }
 
+    /// What the camera screen says of ProRes RAW: automatic white balance is held, unless the person
+    /// set it, and the lens data is named while the file keeps it.
+    @Test func whatTheScreenSaysOfRAWVideo() async {
+        let backend = ScriptedVideoBackend(recordable: VideoCapabilities(options: ["wide": [VideoFixture.option(.proResRAW)]]))
+        let (model, events) = await Self.recordingModel(backend)
+        defer { events.cancel() }
+        #expect(model.holdsAutomaticWhiteBalance)
+        #expect(!model.keepsLensCorrectionDataInVideo, "the detail is off")
+        model.saveSettings.metadata.set(.lensCorrections, isOn: true)
+        #expect(model.keepsLensCorrectionDataInVideo == (model.selectedLens?.distortionCorrection.isSwitchable == true))
+        await model.send(.manual(.setEnabled(true)))
+        await model.send(.manual(.step(.whiteBalance, by: 0)))
+        #expect(model.holdsAutomaticWhiteBalance == (model.manual.settings.whiteBalance == nil))
+        await model.send(.video(.setMode(.photo)))
+        #expect(!model.holdsAutomaticWhiteBalance && !model.keepsLensCorrectionDataInVideo)
+    }
+
     /// The shutter, however it is pressed, starts and stops the recording in Video.
     @Test func theShutterRecordsInVideo() async {
         let backend = ScriptedVideoBackend()

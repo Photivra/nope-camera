@@ -15,6 +15,7 @@ enum HonestyVideoText {
     /// - Returns: The heading.
     static func title(of row: HonestyVideoRow) -> Text {
         switch row {
+        case .proResRAW: Text(verbatim: VideoText.name(of: .proResRAW))
         case .appleLog: Text(verbatim: VideoText.shortName(of: .appleLogProRes))
         case .appleLog2: Text(verbatim: VideoText.shortName(of: .appleLog2ProRes))
         case .standard: Text(verbatim: VideoText.name(of: .standard))
@@ -39,6 +40,11 @@ enum HonestyVideoText {
     /// - Returns: The statement.
     static func text(of row: HonestyVideoRow) -> Text {
         switch row {
+        case .proResRAW:
+            Text(
+                "ProRes RAW keeps the sensor's data, one frame at a time, for an editor to develop. As little processing as the camera allows. While Lens Correction Instructions is on, the file keeps the lens's correction data for your editor. The picture in it is not corrected.",
+                tableName: "Honesty", bundle: .module,
+                comment: "Issue #22, strings VT11 and VT11a. Honesty statement under ProRes RAW, shown only on a device that records it. Lens Correction Instructions is a switch in Details in Each File: use its translation. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Awaiting the maintainer's approval.")
         case .appleLog:
             Text(
                 "Apple Log keeps more light and color than standard video, for editing later. The camera still reduces noise and develops each frame before the app receives it, and the app can't turn that off.",

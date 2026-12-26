@@ -243,17 +243,23 @@ enum VideoText {
     ///   - plan: What the camera is configured to record.
     ///   - place: Where the recording goes.
     ///   - isRecording: Whether it is being recorded.
+    ///   - keepsLensData: Whether the file keeps the lens's correction data.
     ///   - style: The name of the LUT the recording gets, or `nil` to show none.
     ///   - guide: The frame guide drawn on the picture.
     ///   - secondsLeft: About how long a recording can go on, or `nil` to leave it out.
     /// - Returns: The line.
     static func formatLine(
         _ plan: VideoPlan, place: RecordingPlace = .device, isRecording: Bool = false,
-        style: String? = nil, guide: VideoSettings.FrameGuide = .off, secondsLeft: Double? = nil
+        keepsLensData: Bool = false, style: String? = nil, guide: VideoSettings.FrameGuide = .off, secondsLeft: Double? = nil
     ) -> String {
         let before = [ExternalDriveText.indicator(for: place, isRecording: isRecording)].compactMap { $0 }
-        let after = [style, FrameGuideText.lineValue(guide), secondsLeft.map { timeLeft($0) }].compactMap { $0 }
+        let after = [keepsLensData ? lensDataKept : nil, style, FrameGuideText.lineValue(guide), secondsLeft.map { timeLeft($0) }].compactMap { $0 }
         return FactLine.joined(before + formatValues(plan) + after)
+    }
+
+    /// "Lens data kept", on the format line of ProRes RAW (string VT10a).
+    static var lensDataKept: String {
+        String(localized: "Lens data kept", table: "Honesty", bundle: .module, comment: "A value on the camera's video format line for ProRes RAW: the file keeps the lens's correction data, which an editor may apply (issue #22, string VT10a). Keep it short. Awaiting the maintainer's approval.")
     }
 
     /// The time left on the format line, such as "3 hr, 10 min left", in whole minutes. Its spaces

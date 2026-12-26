@@ -366,20 +366,16 @@ struct VideoDetailsSections: View {
     /// What was done to the picture, and by whom: the words of the Honesty screen.
     @ViewBuilder private var processing: some View {
         let plan = recording.plan
-        let row = HonestyVideoRow(plan.format)
-        // A format the app has no words for yet gets no empty group.
-        if row != nil || plan.stabilizes || plan.timeLapse != nil || recording.style != .off {
-            Section {
-                row.map(HonestyVideoText.text(of:))
-                if plan.stabilizes { VideoDetailsText.stabilized }
-                if plan.timeLapse != nil { VideoDetailsText.timeLapse }
-                if case .applied = recording.style { VideoDetailsText.styled }
-                if let reason = VideoText.notStyled(recording.style) { Text(verbatim: reason) }
-                if case .saved = recording.unmodified { VideoDetailsText.unmodifiedSaved }
-                if recording.unmodified == .failed { Text(verbatim: VideoText.unmodifiedNotSaved) }
-            } header: {
-                Text("Processing", bundle: .module, comment: "Heading in the photo details: what processing each file went through.")
-            }
+        Section {
+            HonestyVideoText.text(of: HonestyVideoRow(plan.format))
+            if plan.stabilizes { VideoDetailsText.stabilized }
+            if plan.timeLapse != nil { VideoDetailsText.timeLapse }
+            if case .applied = recording.style { VideoDetailsText.styled }
+            if let reason = VideoText.notStyled(recording.style) { Text(verbatim: reason) }
+            if case .saved = recording.unmodified { VideoDetailsText.unmodifiedSaved }
+            if recording.unmodified == .failed { Text(verbatim: VideoText.unmodifiedNotSaved) }
+        } header: {
+            Text("Processing", bundle: .module, comment: "Heading in the photo details: what processing each file went through.")
         }
     }
 

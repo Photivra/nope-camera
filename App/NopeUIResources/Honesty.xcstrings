@@ -700,6 +700,10 @@
       "comment" : "Explanation of Input Gain in Settings › Video › Microphone. Honesty wording: it must say that the file changes. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
     },
+    "Lens data kept" : {
+      "comment" : "A value on the camera's video format line for ProRes RAW: the file keeps the lens's correction data, which an editor may apply (issue #22, string VT10a). Keep it short. Awaiting the maintainer's approval.",
+      "extractionState" : "manual"
+    },
     "Lets the camera correct lens distortion in processed photos and in videos, on lenses that allow it. RAW files are never corrected." : {
       "comment" : "Explains the Distortion Correction switch: when on, the camera straightens the bending of lines that the lens causes, in processed photos (HEIF or JPEG from a lens without RAW) and in videos, where the lens lets apps turn it off. RAW (DNG) files are never corrected. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. The 1.3 text without the sentence 1.2 took out: the maintainer approved the two on 2026-12-23 and 2026-12-24.",
       "extractionState" : "manual"
@@ -1166,6 +1170,10 @@
     },
     "ProRes RAW" : {
       "comment" : "Video format on the camera's format line (issue #22). ProRes RAW is Apple's name; don't translate it. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual"
+    },
+    "ProRes RAW keeps the sensor's data, one frame at a time, for an editor to develop. As little processing as the camera allows. While Lens Correction Instructions is on, the file keeps the lens's correction data for your editor. The picture in it is not corrected." : {
+      "comment" : "Issue #22, strings VT11 and VT11a. Honesty statement under ProRes RAW, shown only on a device that records it. Lens Correction Instructions is a switch in Details in Each File: use its translation. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Awaiting the maintainer's approval.",
       "extractionState" : "manual"
     },
     "Recording Stopped" : {

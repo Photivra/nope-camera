@@ -164,6 +164,13 @@ struct VideoControlsTests {
         #expect(VideoText.name(of: .hd1080) == "1080p")
     }
 
+    /// Said right after the format: the viewfinder shows the corrected picture, the file isn't.
+    @Test func theLineSaysThatLensDataIsKept() throws {
+        let plan = try #require(Self.plan(.proResRAW))
+        #expect(VideoText.formatLine(plan, keepsLensData: true).contains(VideoText.lensDataKept))
+        #expect(!VideoText.formatLine(plan).contains(VideoText.lensDataKept))
+    }
+
     @Test func theLineEndsWithTheTimeLeft() throws {
         let english = Locale(identifier: "en_US")
         #expect(VideoText.timeLeft(2400, locale: english) == "40\u{A0}min\u{A0}left")
