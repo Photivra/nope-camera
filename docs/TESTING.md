@@ -571,6 +571,45 @@ assumption. The job now boots the Simulator in a step of its own before the buil
 own limits, and stops its background tasks (`scripts/prepare-simulator.sh`), so it has the build's
 minutes to settle. The watchdog's 5 minutes are unchanged.
 
+### Six tests at once
+
+In build run 51960068108 the `unit-tests` job failed because 14 tests of `DriveTests` and
+`CaptureQueueTests` passed their one-minute limit. Run on its own on Linux, each of the two suites
+passes in 11 seconds or less. Swift Testing starts every test of a target together unless told
+otherwise, so about 2,400 tests of `NopeCoreTests` shared the main actor and the runner's 3 CPUs. No test finished in the first 14 seconds, and tests
+that need milliseconds reported 15 to 58 seconds, most of it waiting for each other.
+
+`TEST_RUNNER_SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=6` now lets at most six run at
+once (`xcodebuild` hands a variable that starts with `TEST_RUNNER_` to the tests without that
+prefix). Swift Testing 6.4 takes a test's turn before it starts the test's time limit
+(`Runner.swift` and `Serializer.swift`), so waiting for a turn no longer counts against the limit.
+Every test still runs, and the limits are unchanged. `build.yml`, `scripts/run-all-tests.sh` and
+`scripts/run-unit-tests-oldest-os.sh` set it for the package's tests, and
+`scripts/test-run-all-tests.sh` checks all three. The variable is named experimental: if a later
+Swift Testing drops it, it would be ignored and the tests would start together again.
+
+Measured on Linux with Swift Testing 6.4, in a copy of `NopeCore` and its tests with stand-ins for
+the few Apple-only calls and without `LiveActivityTests`, which waits for a system notification
+Linux doesn't have. This is not a measurement on a Mac or with `xcodebuild`:
+
+| CPUs | At once | Whole run | Longest single case | Cases over 10 s |
+|---|---|---|---|---|
+| 3 | no limit | 57.8 s | 35.7 s | 246 |
+| 3 | 1 | 112.3 s | 3.2 s | 0 |
+| 3 | 3 | 51.6 s | 4.5 s | 0 |
+| 3 | 6 | 48.4 s | 7.7 s | 0 |
+| 3 | 12 | 48.6 s | 6.5 s | 0 |
+| 3 | 24 | 57.3 s | 8.0 s | 0 |
+| 1 | no limit | 117.0 s | 86.2 s | 298 |
+| 1 | 6 | 112.0 s | 5.1 s | 0 |
+| 1 | 12 | 124.8 s | 5.9 s | 0 |
+
+The cases are the single runs of tests with arguments, the only ones timed one by one there. The
+same 12 tests failed with and without the limit, because of the stand-ins. The faster turns also
+showed a fault in one test, `burstIsSavingAfterItsLastPhotoUntilAllAreSaved`: it read the number of
+saved photos before the second photo's save had ended, and failed in 2 of 7 runs with a limit. It
+now waits for that save; it passed in all eight runs with a limit after that change.
+
 ### Settings in the unit tests
 
 Unit tests keep settings in memory, never in a real `UserDefaults` store: `ScratchDefaults` gives

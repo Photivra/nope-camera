@@ -297,6 +297,9 @@ jobs:
         env:
           # The file compatibility tests also write their fixtures here (docs/TESTING.md).
           TEST_RUNNER_NOPE_COMPAT_FIXTURES: ${{ github.workspace }}/compat-fixtures
+          # At most 6 tests at once: Swift Testing otherwise starts all of them together, and
+          # they wait on each other past their time limits (docs/TESTING.md, "Six tests at once").
+          TEST_RUNNER_SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH: "6"
         run: >
           scripts/run-with-watchdog.sh 300 xcodebuild test
           -scheme NopeKit-Package

@@ -282,7 +282,9 @@ step_unit_tests() {
   rm -rf "$out/unit-tests.xcresult" "$out/unit-tests-app.xcresult" "$out/compat-fixtures"
   part "unit-tests: coverage gate tests" - scripts/test-check-coverage.sh || return 1
   part "unit-tests: tag dumper test" - scripts/test-dump-tags.sh || return 1
+  # At most 6 tests at once, as in build.yml (docs/TESTING.md, "Six tests at once").
   part "unit-tests: NopeKit" "$out/unit-tests.xcresult" env TEST_RUNNER_NOPE_COMPAT_FIXTURES="$out/compat-fixtures" \
+    TEST_RUNNER_SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=6 \
     xcodebuild test -scheme NopeKit-Package -destination "$destination" -derivedDataPath "$derived" \
     -resultBundlePath "$out/unit-tests.xcresult" -enableCodeCoverage YES CODE_SIGNING_ALLOWED=NO \
     'OTHER_SWIFT_FLAGS=$(inherited) -Xllvm -instrprof-atomic-counter-update-all' || return 1
