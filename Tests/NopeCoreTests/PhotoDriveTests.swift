@@ -259,8 +259,6 @@ struct PhotoDriveTests {
     @Test func theCameraSaysWhyPhotosDontGoToTheDrive() async throws {
         await Self.withStorage(SimulatedExternalStorage(drives: [Self.drive])) { storage in
             let model = await Self.camera(storage)
-            #expect(model.photoDriveProblem == nil && model.photoDrive == nil, "the drives aren't read yet")
-            await model.drivesDidChange()
             #expect(model.photoDrive == Self.drive && model.photoDriveProblem == nil)
             storage.connect([])
             await model.drivesDidChange()
@@ -295,10 +293,10 @@ struct PhotoDriveTests {
     @Test func theDrivesAreKnownFromTheStartWithoutVideo() async {
         await Self.withStorage(SimulatedExternalStorage(drives: [])) { storage in
             let model = CameraModel(
-                driveOptions: .test, timingOptions: .test,
-                backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
+                driveOptions: .test, timingOptions: .test, backend: ScriptedBackend(capabilities: CameraModelTests.oneLens))
             model.video.storage = storage
-            model.saveSettings.photoDriveID = "ssd"
+            model.saveSettings = Self.settings()
+            #expect(model.photoDriveProblem == nil, "no drive is missing before they are read")
             await model.send(.start)
             #expect(model.video.options == nil)
             #expect(model.photoDriveProblem == .notConnected)
@@ -334,8 +332,9 @@ struct PhotoDriveTests {
             let status = FakeStatusReader(bytes: bytes * 3)
             let model = await Self.camera(storage, status: status)
             model.deviceStatus.refresh()
+            model.saveSettings.photoDriveID = nil
             #expect(model.storageWarningDrive == nil && model.storageWarning == .low(photosThatFit: 3), "the device")
-            await model.drivesDidChange()
+            model.saveSettings.photoDriveID = "ssd"
             #expect(model.storageWarningDrive == small(2) && model.storageWarning == .low(photosThatFit: 2))
             #expect(model.deviceStatus.photosThatFit(bytesPerPhoto: bytes) == 5, "the drive, then the device")
             #expect(model.deviceStatus.fits(bytes: bytes * 3) && !model.deviceStatus.fits(bytes: bytes * 4))

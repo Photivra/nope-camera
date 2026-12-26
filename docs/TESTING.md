@@ -2843,6 +2843,8 @@ first run and the camera access screens follow it); the device `iPhone`, `iPad`,
 | Camera | manual controls, Ultra Wide, fixed Aperture dial open | default | left to right | dark | both | all | `NopeAppUITests/testManualFixedApertureDial` |
 | Camera | manual controls, White Balance dial open | default | left to right | Night Mode | both | all | `NopeAppUITests/testManualControlsNightMode` |
 | Camera | manual controls, White Balance dial open | default | left to right | dark | both | all | `NopeAppUITests/testManualDialForEachControl` |
+| Camera | manual controls, White Balance dial, gray card box shown | default | left to right | dark | both | all | `NopeAppUITests/testWhiteBalanceIsMeasuredFromAGrayCard` |
+| Camera | manual controls, White Balance dial, measured from a gray card | default | left to right | dark | both | all | `NopeAppUITests/testWhiteBalanceIsMeasuredFromAGrayCard` |
 | Camera | manual-capable camera, manual controls off | default | right to left | dark | both | all | `NopeAppUITests/testCameraShellRightToLeft` |
 | Camera | metadata check failed, nothing saved | default | left to right | dark | both | all | `NopeAppUITests/testMetadataRejectionSavesNothingAndSaysSo` |
 | Camera | metadata check failed, nothing saved | largest | left to right | dark | both | all | `NopeAppUITests/testSaveStatesAtTheLargestTextSize` |
@@ -8308,8 +8310,7 @@ with iOS 27, on the main camera, with Manual Controls on. The rules are covered 
 ### Gray card white balance on a device (issue #418, to be run)
 
 Not run yet: every line is an open question or an assumption until it is. Nothing of this feature has
-run on a device, and its camera and interface code has not been compiled for iOS. Run it on an iPhone
-with iOS 27, with Manual Controls on, with a gray card and a reference such as a color chart. The rules
+run on a device. Run it on an iPhone with iOS 27, with Manual Controls on, with a gray card and a reference such as a color chart. The rules
 are covered by `WhiteBalanceMeasurementTests`, `ManualControlSupportTests`,
 `AVFoundationCaptureBackendTests` and `WhiteBalanceMeasureTests`.
 

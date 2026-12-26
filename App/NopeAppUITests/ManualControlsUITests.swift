@@ -144,6 +144,39 @@ extension NopeAppUITests {
             }, file: file, line: line)
     }
 
+    /// Measure shows what to do with a gray card; Cancel leaves the white balance on Auto, and Set
+    /// holds the simulated measurement, 4,300 K with a tint of 12, and says so (issue #418). A UI
+    /// test, because the dial's buttons and their audit need the running app; the rules and words
+    /// are unit-tested (`WhiteBalanceMeasurementTests`, `WhiteBalanceMeasureTests`).
+    @MainActor
+    func testWhiteBalanceIsMeasuredFromAGrayCard() throws {
+        let app = launch("manual", extraArguments: Self.manualControlsOn)
+        let whiteBalance = readout(app, "White Balance")
+        XCTAssertTrue(whiteBalance.appears(timeout: 20))
+        whiteBalance.tap()
+        let measure = app.buttons["whiteBalanceMeasure"]
+        XCTAssertTrue(measure.appears(timeout: 5))
+        XCTAssertEqual(measure.label, "Measure White Balance")
+        measure.tap()
+        let cancel = app.buttons["whiteBalanceMeasureCancel"], set = app.buttons["whiteBalanceMeasureSet"]
+        XCTAssertTrue(set.appears(timeout: 5))
+        XCTAssertTrue(element(app, containing: "Fill the box with a gray card").exists)
+        keepScreenshot("manual-white-balance-measure")
+        try audit(app)
+        cancel.tap()
+        XCTAssertTrue(manualWaitForDisappearance(set), "Cancel didn't close the measurement")
+        XCTAssertTrue((whiteBalance.value as? String)?.hasPrefix("Auto") ?? false)
+
+        measure.tap()
+        XCTAssertTrue(set.appears(timeout: 5))
+        set.tap()
+        XCTAssertTrue(manualWaitForDisappearance(set), "Set didn't end the measurement")
+        XCTAssertEqual(app.staticTexts["whiteBalanceMeasureLine"].label, "Measured")
+        XCTAssertEqual(whiteBalance.value as? String, "Measured, 4,300 K")
+        keepScreenshot("manual-white-balance-measured")
+        try audit(app)
+    }
+
     /// A lens with a fixed aperture says so in words instead of a slider.
     @MainActor
     func testManualFixedApertureDial() throws {

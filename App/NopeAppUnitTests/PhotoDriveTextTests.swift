@@ -23,7 +23,10 @@ struct PhotoDriveTextTests {
     ) async -> CameraControlContext {
         let model = CameraModel(
             driveOptions: DriveConfig.options, timingOptions: TimingConfig.options,
-            backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable),
+            backend: SimulatedCaptureBackend(
+                permission: .authorized,
+                capabilities: DeviceCapabilities(lenses: [Lens(id: "wide", kind: .wide, bayerRAWFormat: "bgg4")]),
+                capturePreference: .bayerRAWWhereAvailable),
             deviceStatusReader: RoomyDevice())
         model.video.storage = SimulatedExternalStorage(drives: drives, access: access)
         let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .app)
