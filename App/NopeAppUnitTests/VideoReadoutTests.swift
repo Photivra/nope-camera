@@ -130,6 +130,21 @@ struct VideoReadoutTests {
         }
     }
 
+    /// With ISO and the shutter both set, an aperture on automatic says "Held", in Video and in Photo;
+    /// no other control does.
+    @Test func aHeldApertureSaysSo() async {
+        let model = await manualModel()
+        #expect(!SlotValue.isHeld(.aperture, in: model), "ISO is on Auto")
+        await model.send(.manual(.setValue(.iso, 400)))
+        for mode in [CameraMode.video, .photo] {
+            await model.send(.video(.setMode(mode)))
+            #expect(ManualControl.allCases.filter { SlotValue.isHeld($0, in: model) } == [.aperture])
+            #expect(SlotValue.spoken(for: .aperture, in: model.manual, isHeld: true).contains(ControlText.held))
+        }
+        await model.send(.manual(.setValue(.aperture, 2.8)))
+        #expect(!SlotValue.isHeld(.aperture, in: model), "the person set it")
+    }
+
     @Test func aReadoutsAngleHasAtMostThreeDigits() {
         #expect(ControlText.shortAngle(172.8) == "173°")
         #expect(ControlText.shortAngle(180) == "180°")

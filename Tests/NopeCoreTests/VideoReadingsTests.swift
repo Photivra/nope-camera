@@ -157,6 +157,21 @@ struct VideoReadingsTests {
         #expect(model.manual.exposureMode == .aperturePriority)
     }
 
+    @Test func theApertureIsHeldInVideoToo() async {
+        let model = await apertureModel(ManualFixtures.wide.aperture ?? .fixed(1.5))
+        await model.send(.manual(.setValue(.iso, 200)))
+        await model.send(.manual(.setValue(.shutter, 0.01)))
+        #expect(model.manual.holdsAutomaticAperture)
+        await model.send(.video(.setMode(.video)))
+        #expect(model.manual.holdsAutomaticAperture)
+
+        let fixed = await apertureModel(.fixed(1.5), priority: false)
+        await fixed.send(.manual(.setValue(.iso, 200)))
+        await fixed.send(.manual(.setValue(.shutter, 0.01)))
+        await fixed.send(.video(.setMode(.video)))
+        #expect(!fixed.manual.holdsAutomaticAperture, "the format's aperture is fixed")
+    }
+
     @Test func aVideoFormatWithAFixedApertureSaysSo() async {
         let model = await apertureModel(.fixed(1.5), priority: false)
         #expect(model.manual.availability(of: .aperture) == .adjustable)
