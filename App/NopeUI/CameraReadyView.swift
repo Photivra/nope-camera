@@ -616,6 +616,13 @@ struct CameraReadyView: View {
             openControl = nil
             showsExposureDial = false
         }
+        // The gray card box goes with the White Balance dial, which holds its Set and Cancel (issue
+        // #418): without them the box would stay on the picture with nothing to end it.
+        .onChange(of: openControl) { _, control in
+            if WhiteBalanceMeasureText.endsAiming(model.manual.whiteBalanceMeasurement, openControl: control) {
+                Task { await model.send(.manual(.cancelWhiteBalanceMeasurement)) }
+            }
+        }
         // VoiceOver focus goes back to Q when the quick menu closes (BUILD-SPEC.md, 3.6).
         .onChange(of: showsQuickMenu) { _, isOpen in
             if !isOpen, showsControls { isQuickButtonFocused = true }

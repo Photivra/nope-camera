@@ -42,6 +42,17 @@ struct WhiteBalanceMeasureTests {
 
     // MARK: - The line under the sliders
 
+    /// The box's Set and Cancel are in the White Balance dial, so aiming ends when that dial closes
+    /// or another opens; a result's line is left alone.
+    @Test func aimingEndsWhenTheWhiteBalanceDialCloses() {
+        #expect(WhiteBalanceMeasureText.endsAiming(.aiming, openControl: nil))
+        #expect(WhiteBalanceMeasureText.endsAiming(.aiming, openControl: .iso))
+        #expect(!WhiteBalanceMeasureText.endsAiming(.aiming, openControl: .whiteBalance))
+        for measurement in [WhiteBalanceMeasurement.none, .held, .heldAtCameraLimit, .failed] {
+            #expect(!WhiteBalanceMeasureText.endsAiming(measurement, openControl: nil))
+        }
+    }
+
     @Test func theLineSaysWhereTheMeasurementStands() {
         typealias Words = WhiteBalanceMeasureText
         #expect(Words.line(for: .none, isMeasured: false) == nil)
