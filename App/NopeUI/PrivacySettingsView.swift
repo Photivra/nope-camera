@@ -215,7 +215,7 @@ struct PrivacySettingsView: View {
             }
             neutralFileNamesToggle
         } header: {
-            Text("Date and Time", tableName: "Honesty", bundle: .module, comment: "Section header on Details in Each File, above Date and Time Taken, Sub-Second Time, Time Zone and Neutral File Names. Honesty wording, draft: waits for the maintainer's review; a fluent speaker must review every translation before release.")
+            Text("Date and Time", tableName: "Honesty", bundle: .module, comment: "Section header on Details in Each File, above Date and Time Taken, Sub-Second Time, Time Zone and Neutral File Names. Approved by the maintainer, 2026-12-25. Honesty wording: a fluent speaker must review every translation before release.")
         }
     }
 
