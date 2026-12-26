@@ -1578,6 +1578,12 @@ other finding fails the test:
   are partially unsupported" on the Choose Details header "In Each Photo", whose frame (695.5
   to 779 points down) ran 27 points past the popover's lower edge (752); the build before it
   passed with the same code in Settings. It wasn't reproduced locally;
+- on Help's pages on iPad, the same for a row that the sheet's lower edge cuts or hides
+  (`NopeAppUITests.isPastTheSheetsLowerEdge`, tested in `HelpSheetAuditRuleTests`): the list keeps
+  the row in the accessibility tree while the sheet doesn't draw it. On 2026-12-25
+  `testHelpHomeShowsSearchTheGroupsAndTheAToZ` failed on the iPad Air 11-inch (M4) Simulator with
+  "Contrast failed" on a line 922.5 points down, 1.02:1, below the sheet's edge at about 919. A row
+  wholly in the sheet still fails, and iPhone is unchanged;
 - in `OverlayUITests`, a finding on text that was below the fold before the audit: the audit
   scrolls such text into view itself and measures it while the scroll view moves (on iPad at the
   largest text size it reported a manual control row 1,324 points down as low contrast at the
