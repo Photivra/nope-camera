@@ -945,6 +945,11 @@ The failures, by cause. Each passes on iOS 27.2.
   2026-12-23). `testRateOrReviewRightToLeft` measures it too: in build run 51694004806 the
   audit reported it there in all three rounds, and the recording shows it whole on one line before
   the first (the maintainer's decision of 2026-12-24).
+  On 2026-12-25 the iOS 27.2 audit (iPhone 18 Pro Simulator, default size) reported "Text clipped" on
+  the Assistant Access page's sentence "While access is on, assistants can see the names of your presets…"
+  in all three rounds of one run. A picture of the page with the sentence at the same place shows all
+  five lines. On iPhone on iOS 27, at the default size, the test now measures that sentence instead
+  (`measuredDefaultTexts(onPad:)`). Test only.
 - **Bracket Settings' footer, one test** (`testFocusNotOfferedWithoutManualFocus`): on the iPhone 17
   Pro (iOS 26.5) the audit reported "Potentially inaccessible text" with no element in three of three
   rounds of one run, and nothing in three others. The sheet's lower edge cuts the footer under Return
