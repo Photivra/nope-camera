@@ -74,6 +74,8 @@ check "build.yml's unit-tests-run job runs the store page tool's tests" \
   "$(awk '/^  unit-tests-run:$/ { on = 1; next } /^  [A-Za-z0-9_-]+:$/ { on = 0 } on' "$root/.github/workflows/build.yml" | grep -c 'run: swift test --package-path Tools/StorePage$')" 1
 check "the unit tests run with build.yml's coverage flag" \
   "$("$runner" --dry-run --only unit-tests | grep -c -- '-enableCodeCoverage YES')" 2
+check "the package's tests run at most 6 at once, here, in build.yml and on the oldest iOS" \
+  "$("$runner" --dry-run --only unit-tests | grep -c -- 'TEST_RUNNER_SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=6 xcodebuild test -scheme NopeKit-Package ')$(awk '/^      - name: Build and test NopeKit$/ { on = 1; next } /^      - name: / { on = 0 } on' "$root/.github/workflows/build.yml" | grep -c '^          TEST_RUNNER_SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH: "6"$')$(grep -c '^    TEST_RUNNER_SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=6 \\$' "$root/scripts/run-unit-tests-oldest-os.sh")" 111
 check "the unit tests step runs the app's unit tests" \
   "$("$runner" --dry-run --only unit-tests | grep -c -- '-project App/NopeCamera.xcodeproj -scheme NopeUI')" 1
 check "build.yml's unit-tests-run job runs the app's unit tests" \

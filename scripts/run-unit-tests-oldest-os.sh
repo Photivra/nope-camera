@@ -103,7 +103,9 @@ run() {
   set +e
   if [[ $package_passed == no ]]; then
     rm -rf "$result"
-    xcodebuild test -scheme NopeKit-Package -destination "id=$udid" -derivedDataPath "$derived" \
+    # At most 6 tests at once, as in build.yml (docs/TESTING.md, "Six tests at once").
+    TEST_RUNNER_SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=6 \
+      xcodebuild test -scheme NopeKit-Package -destination "id=$udid" -derivedDataPath "$derived" \
       -resultBundlePath "$result" CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$log"
     status=${PIPESTATUS[0]}
     if (( status != 0 )); then set -e; return; fi
