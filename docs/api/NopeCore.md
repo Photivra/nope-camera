@@ -878,6 +878,16 @@ case liveActivityStop
 
 The Live Activity's Stop button.
 
+## `AssistantAction/measureWhiteBalance`
+
+public, declared in `Sources/NopeCore/AssistantAccess.swift`
+
+```swift
+case measureWhiteBalance
+```
+
+Measure White Balance (issue #418).
+
 ## `AssistantAction/nightModeControl`
 
 public, declared in `Sources/NopeCore/AssistantAccess.swift`
@@ -5771,6 +5781,19 @@ public, declared in `Sources/NopeCore/CameraModel+FocusBracket.swift`
 Whether the selected lens can take a focus bracket: its focus can be locked at a lens
 position, and the camera has manual controls.
 
+## `CameraModel/canMeasureWhiteBalance`
+
+public, declared in `Sources/NopeCore/CameraModel+Video.swift`
+
+```swift
+@MainActor var canMeasureWhiteBalance: Bool { get }
+```
+
+Whether the white balance can be measured from a neutral surface now
+(``ManualControlIntent/beginWhiteBalanceMeasurement``): where the manual controls allow it
+(``ManualControlsModel/canMeasureWhiteBalance``), and not during a recording that needs one
+white balance from start to end. An interface offers Measure, and Set, only while it is `true`.
+
 ## `CameraModel/canPressShutter`
 
 public, declared in `Sources/NopeCore/CameraModel+Drive.swift`
@@ -5844,6 +5867,19 @@ their own photo's result, so no other photo joins it.
 
 An interface enables the shutter while it is `true` (``canPressShutter``). At the limit
 the shutter looks and reads as it does during a save in 1.0.0 (design release-1.1.md, 3.4).
+
+## `CameraModel/canTakePhotoWhileRecording`
+
+public, declared in `Sources/NopeCore/CameraModel+Video.swift`
+
+```swift
+@MainActor var canTakePhotoWhileRecording: Bool { get }
+```
+
+Whether a photo can be taken now, during the recording: the camera gives one beside it
+(``VideoModel/photoFormat``), and the photos before it leave room (``SaveQueue``). An interface
+shows its button while a recording is in progress and ``VideoModel/photoFormat`` isn't `nil`, and
+enables it while this is `true`.
 
 ## `CameraModel/canUseAstro`
 
@@ -6395,6 +6431,18 @@ in Log, whose bands are worked out from the log curve
 (docs/design/release-1.3.md, section 4a), and in ProRes RAW, whose live frames
 aren't the RAW values.
 
+## `CameraModel/fillReservedStorage()`
+
+internal, declared in `Sources/NopeCore/CameraModel+Video.swift`
+
+```swift
+@MainActor func fillReservedStorage()
+```
+
+Asks the system to fill that space up again after a recording used some, unless too little free
+space would be left for photos (``ReservedVideoStorage/canBeFilled(freeBytes:)``). A recording
+that starts meanwhile is written to the ordinary storage.
+
 ## `CameraModel/findDrives()`
 
 internal, declared in `Sources/NopeCore/ExternalDrive.swift`
@@ -6668,6 +6716,18 @@ Nothing is held while the system says memory is low (``SaveQueue/isMemoryLow``):
 keeps fewer frames waiting then, and holding files would take the memory back.
 
 - Parameter files: The frame's files exactly as they were added to Photos.
+
+## `CameraModel/holdsAutomaticWhiteBalance`
+
+public, declared in `Sources/NopeCore/CameraModel+Video.swift`
+
+```swift
+@MainActor var holdsAutomaticWhiteBalance: Bool { get }
+```
+
+Whether the camera measured the white balance once and holds it, though the person left it on
+automatic: in Video, with a format that needs it (``VideoPlan/holdsWhiteBalance``). Choosing
+automatic again measures the scene again.
 
 ## `CameraModel/holdsBackLevelTap`
 
@@ -7133,6 +7193,18 @@ What Keep Screen On asks of the idle pause, as the interface last said
 (``CameraIntent/setKeepScreenOnHold(_:)``, issue #260): while it holds the camera live
 the idle pause waits, and once it releases it the camera pauses with the dimmed screen.
 
+## `CameraModel/keepsLensCorrectionDataInVideo`
+
+public, declared in `Sources/NopeCore/CameraModel+Video.swift`
+
+```swift
+@MainActor var keepsLensCorrectionDataInVideo: Bool { get }
+```
+
+Whether the next recording's file keeps the lens's correction data for an editor: ProRes RAW,
+with ``MetadataItem/lensCorrections`` on, on a lens whose correction an app controls. The
+viewfinder then shows the corrected picture, and the file's isn't corrected (decision V14).
+
 ## `CameraModel/keepsOneBurstFrameWaiting`
 
 public, declared in `Sources/NopeCore/CameraModel.swift`
@@ -7183,6 +7255,16 @@ internal, declared in `Sources/NopeCore/CameraModel.swift`
 When the person last did something or a photo was saved (``activityCount``), on the
 monotonic clock, as ``runIdleRules(pauseAfter:)`` last saw it: the viewfinder rate counts
 its idle time from it (``PreviewRateRule``).
+
+## `CameraModel/lastPhotoDriveProblem`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var lastPhotoDriveProblem: PhotoDriveProblem? { get set }
+```
+
+Why the last photo meant for a drive went to Photos, or `nil`: ``photoDriveProblem``.
 
 ## `CameraModel/lastPressPhotos`
 
@@ -7425,6 +7507,19 @@ internal, declared in `Sources/NopeCore/CameraModel+IdlePause.swift`
 When a rule next changes on its own: the idle pause's deadline while the camera runs and
 nothing blocks it, or the moment the viewfinder rate may be lowered, whichever is first;
 `nil` for neither.
+
+## `CameraModel/notePlace(of:)`
+
+internal, declared in `Sources/NopeCore/PhotoDrive.swift`
+
+```swift
+@MainActor func notePlace(of photo: SavedPhoto)
+```
+
+Notes where a photo was saved, and reads the drive's free space again after one that was
+meant for it.
+
+- Parameter photo: The saved photo.
 
 ## `CameraModel/now`
 
@@ -7715,6 +7810,38 @@ Performs one request.
   - presets: The person's settings presets, or `nil`.
 - Returns: How it ended.
 
+## `CameraModel/photoDrive`
+
+public, declared in `Sources/NopeCore/PhotoDrive.swift`
+
+```swift
+@MainActor var photoDrive: ExternalDrive? { get }
+```
+
+The connected drive the next photo is saved to, or `nil` when photos go to Photos: none is
+chosen, this device or app saves to none, or the chosen one isn't connected.
+
+Stability: stable since 1.3.
+
+## `CameraModel/photoDriveProblem`
+
+public, declared in `Sources/NopeCore/PhotoDrive.swift`
+
+```swift
+@MainActor var photoDriveProblem: PhotoDriveProblem? { get }
+```
+
+Why photos meant for the chosen drive are saved to Photos, or `nil` while there is nothing to
+say. An interface says it for as long as it holds, since the person expects the photos on the
+drive.
+
+It is known before a photo is taken when the drive is missing or not allowed. After a photo
+the drive had no room for or couldn't take, it stays until
+one is saved there, the drives change or another place is chosen. In Video only such a photo,
+taken while recording, gives a value: the recording's own place is ``VideoModel/place``.
+
+Stability: stable since 1.3.
+
 ## `CameraModel/photoRefusalInVideo`
 
 internal, declared in `Sources/NopeCore/CameraModel+VideoShortcuts.swift`
@@ -7933,6 +8060,27 @@ public, declared in `Sources/NopeCore/CameraModel.swift`
 
 The handle the app turns into the live viewfinder, or `nil` when there is no video.
 
+## `CameraModel/readReservedStorage()`
+
+internal, declared in `Sources/NopeCore/CameraModel+Video.swift`
+
+```swift
+@MainActor func readReservedStorage() async
+```
+
+Reads the space the device keeps free for ProRes recordings.
+
+## `CameraModel/recordingHoldsWhiteBalance`
+
+internal, declared in `Sources/NopeCore/CameraModel+Video.swift`
+
+```swift
+@MainActor var recordingHoldsWhiteBalance: Bool { get }
+```
+
+Whether a recording is in progress in a format that needs one white balance from start to end
+(``VideoPlan/holdsWhiteBalance``): ProRes RAW.
+
 ## `CameraModel/recordingSecondsLeft(at:)`
 
 public, declared in `Sources/NopeCore/CameraModel+Video.swift`
@@ -7960,6 +8108,16 @@ public, declared in `Sources/NopeCore/CameraModel+Drive.swift`
 
 The camera's Timer, Burst and Interval choices, which the app stores whenever they change
 (``NopeSettings/storeRememberedDrive(_:changedFrom:)``, issues #265 and #274).
+
+## `CameraModel/reservedStorageFill`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var reservedStorageFill: Task<Void, Never>?
+```
+
+The refill of ``VideoModel/reservedStorage`` after the last recording, or `nil` before one.
 
 ## `CameraModel/resolvePictureStyle()`
 
@@ -8861,7 +9019,22 @@ public, declared in `Sources/NopeCore/CameraModel+Drive.swift`
 ```
 
 The storage warning for the next photo with the selected lens and formats, or `nil`
-(issue #44). The photo's size is estimated with ``PhotoSizeEstimate``.
+(issue #44). The photo's size is estimated with ``PhotoSizeEstimate``. It is about the drive
+``storageWarningDrive`` when there is one, and about the device otherwise.
+
+## `CameraModel/storageWarningDrive`
+
+public, declared in `Sources/NopeCore/CameraModel+Drive.swift`
+
+```swift
+@MainActor var storageWarningDrive: ExternalDrive? { get }
+```
+
+The drive ``storageWarning`` is about, or `nil` for the device: the one photos are saved to,
+while nothing keeps them from it (``photoDriveProblem``). There ``StorageWarning/full`` means
+that the next photo may not fit and then goes to Photos: the estimate is an upper one.
+
+Stability: stable since 1.3.
 
 ## `CameraModel/takeBurst(frames:start:isPrepared:)`
 
@@ -8990,6 +9163,21 @@ The series' options (issue #213, ``IntervalSettings``) apply here:
   ``IntervalPhotoOutcome/canceled`` when the start delay was cancelled; otherwise
   ``IntervalPhotoOutcome/failed``: the camera stopped for good, or the photo failed for
   another reason (the camera says why). A stopped series is cancelled and ignores it.
+
+## `CameraModel/takePhotoWhileRecording()`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor func takePhotoWhileRecording() async
+```
+
+Takes one photo during a recording and saves it as any other photo: the same details, signing,
+copies and place in Last Photo (decision V18). Nothing is done to the camera for it, so a photo
+that comes back blank is reported and not taken again: that would restart the camera and end the
+recording. No flash fires.
+
+Side effects: may show the add-only Photos prompt; adds the photo to Photos.
 
 ## `CameraModel/timingOptions`
 
@@ -11709,6 +11897,21 @@ let format: CaptureFormat
 
 The format to capture.
 
+## `CaptureRequest/init(_:format:)`
+
+internal, declared in `Sources/NopeCore/CaptureRequest.swift`
+
+```swift
+init(_ request: CaptureRequest, format: CaptureFormat)
+```
+
+The same request in another format: a photo during a recording, whose format the camera
+reports (``VideoCaptureBackend/videoPhotoFormat()``).
+
+- Parameters:
+  - request: The request.
+  - format: The format to capture. A Bayer RAW format must be one the lens supports.
+
 ## `CaptureRequest/init(lens:format:metadata:)`
 
 public, declared in `Sources/NopeCore/CaptureRequest.swift`
@@ -12191,6 +12394,112 @@ internal, declared in `Sources/NopeCore/ShortcutInbox.swift`
 Waits until a value the condition reads changes, or ``expire()``.
 
 - Parameter condition: The condition whose observable reads are tracked.
+
+## `ChromaSamples`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct ChromaSamples
+```
+
+The color of each cell of a live frame's grid (``LumaFrame``), as the frame stores it: two
+color differences beside the brightness.
+
+Stability: stable since 1.3.
+
+Privacy rule: as the grid's brightness, the samples stay in memory for one analysis and are
+never stored, logged or written to a photo or video.
+
+## `ChromaSamples/cb`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+let cb: [UInt8]
+```
+
+The blue difference (Cb) of each cell, full range, 0 to 255 with ``neutral`` for none, row
+by row from the top.
+
+## `ChromaSamples/cr`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+let cr: [UInt8]
+```
+
+The red difference (Cr) of each cell, full range, 0 to 255 with ``neutral`` for none, row
+by row from the top.
+
+## `ChromaSamples/init(cb:cr:matrix:)`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+init(cb: [UInt8], cr: [UInt8], matrix: YCbCrMatrix)
+```
+
+Creates samples.
+
+- Parameters:
+  - cb: The blue difference of each cell; as many values as the grid has cells.
+  - cr: The red difference of each cell; as many values as the grid has cells.
+  - matrix: The standard the frame's values follow.
+
+## `ChromaSamples/matrix`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+let matrix: YCbCrMatrix
+```
+
+The standard the frame's values follow.
+
+## `ChromaSamples/neutral`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+static let neutral: UInt8
+```
+
+The value that means no color difference: the middle of the range.
+
+## `ChromaSamples/reordered(_:)`
+
+internal, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+func reordered(_ indices: [Int]) -> ChromaSamples
+```
+
+The samples in another order, as a turned or mirrored grid needs them.
+
+- Parameter indices: For each new cell, the index of the old cell it comes from.
+- Returns: The reordered samples.
+
+## `ChromaSamples/rgb(luma:cb:cr:matrix:)`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+static func rgb(luma: UInt8, cb: UInt8, cr: UInt8, matrix: YCbCrMatrix) -> (red: UInt8, green: UInt8, blue: UInt8)
+```
+
+The red, green and blue of one cell, each 0 to 255, as the frame encodes them (not linear
+light): the inverse of the standard's equations, full range.
+
+- Parameters:
+  - luma: The cell's brightness, 0 to 255.
+  - cb: The cell's blue difference, 0 to 255.
+  - cr: The cell's red difference, 0 to 255.
+  - matrix: The standard the values follow.
+- Returns: Red, green and blue, each kept within 0 to 255.
 
 ## `ClipName`
 
@@ -14330,6 +14639,74 @@ var toneCurveAmount: Double { get set }
 The decoder's global tone curve, from 0 (none: a linear response) to 1 (the full curve,
 the decoder's default). It is `CIRAWFilter`'s `boostAmount`. A value outside 0 to 1 is
 read as the nearer end; not a number is read as 0.
+
+## `CopyrightLine`
+
+public, declared in `Sources/NopeCore/CopyrightLine.swift`
+
+```swift
+enum CopyrightLine
+```
+
+Makes the copyright line a person types safe to store and to write into their files.
+
+Stability: stable since 1.3.
+
+The text is the person's: nothing is added, and its wording and format aren't checked (the
+maintainer's decision of 2026-12-26). Only what a tag can't hold, or a file wouldn't give back
+unchanged, is taken out, because the read-back refuses a file whose line differs from the
+stored one (AGENTS.md, "Fail closed"):
+- control characters. The Exif `Copyright` tag ends at a NUL and uses one to separate two
+  notices (Exif 2.32, 4.6.4), and XML, which holds the line in a HEIF, allows none of the others
+  but tabs and line breaks (XML 1.0, 2.2);
+- line breaks and tabs, which become a space: XML may change them (XML 1.0, 2.11 and 3.3.3);
+- U+FFFE and U+FFFF, which XML doesn't allow, and U+FEFF, which a reader may take for a byte
+  order mark;
+- spaces at either end, which readers of a tag may drop.
+
+```swift
+CopyrightLine.cleaned("  © 2026\nAda ")  // "© 2026 Ada"
+```
+
+## `CopyrightLine/cleaned(_:)`
+
+public, declared in `Sources/NopeCore/CopyrightLine.swift`
+
+```swift
+static func cleaned(_ typed: String) -> String
+```
+
+Makes a line safe to store.
+
+- Parameter typed: The line as typed.
+- Returns: The line to store, at most ``maximumByteCount`` bytes; empty when nothing is left.
+
+## `CopyrightLine/limited(_:)`
+
+public, declared in `Sources/NopeCore/CopyrightLine.swift`
+
+```swift
+static func limited(_ typed: String) -> String
+```
+
+What a text field shows while the person types: the text cut at a whole character once it is
+longer than a line may be, so nothing typed is lost later without being seen. Spaces stay,
+because the next word may follow.
+
+- Parameter typed: The field's text.
+- Returns: The text, at most ``maximumByteCount`` bytes.
+
+## `CopyrightLine/maximumByteCount`
+
+public, declared in `Sources/NopeCore/CopyrightLine.swift`
+
+```swift
+static let maximumByteCount: Int
+```
+
+The longest line, in UTF-8 bytes. The line is stored with the settings, and the copy of them
+the Lock Screen camera gets has little room (``NopeSettingsSnapshot/appContextLimit``). Plain
+English letters take one byte each, "©" two.
 
 ## `CopyrightNotice`
 
@@ -17424,8 +17801,9 @@ public, declared in `Sources/NopeCore/DeviceStatus.swift`
 @MainActor func fits(bytes: Int64) -> Bool
 ```
 
-Whether a photo of this size fits. `true` when the free storage is unknown, so an unknown
-value never blocks a burst.
+Whether a photo of this size fits, on the drive photos are saved to or on the device, where a
+photo goes that the drive has no room for. `true` when the free storage is unknown, so an
+unknown value never blocks a burst.
 
 - Parameter bytes: The photo's estimated size.
 
@@ -17456,6 +17834,29 @@ unknown, so an unknown value never stops an astro run.
 
 - Parameter level: The charge, from 0 to 1.
 
+## `DeviceStatus/photoDrive`
+
+internal, declared in `Sources/NopeCore/DeviceStatus.swift`
+
+```swift
+@MainActor var photoDrive: @MainActor () -> ExternalDrive?
+```
+
+The connected drive photos are saved to, or `nil` for Photos. ``CameraModel`` sets it once.
+
+## `DeviceStatus/photosThatFit(bytesPerPhoto:)`
+
+internal, declared in `Sources/NopeCore/DeviceStatus.swift`
+
+```swift
+@MainActor func photosThatFit(bytesPerPhoto: Int64) -> Int?
+```
+
+How many photos of this size fit: on the drive photos are saved to and then on the device,
+or `nil` when the free storage of one of them is unknown.
+
+- Parameter bytesPerPhoto: The estimated size of one photo.
+
 ## `DeviceStatus/refresh()`
 
 public, declared in `Sources/NopeCore/DeviceStatus.swift`
@@ -17478,6 +17879,20 @@ The storage warning for photos of this size, or `nil` when enough fit or the fre
 is unknown.
 
 - Parameter bytesPerPhoto: The estimated size of one photo, more than 0.
+
+## `DeviceStatus/storageWarning(bytesPerPhoto:freeBytes:)`
+
+internal, declared in `Sources/NopeCore/DeviceStatus.swift`
+
+```swift
+@MainActor func storageWarning(bytesPerPhoto: Int64, freeBytes: Int64?) -> StorageWarning?
+```
+
+The storage warning for photos of this size and some free space, the device's or a drive's.
+
+- Parameters:
+  - bytesPerPhoto: The estimated size of one photo, more than 0.
+  - freeBytes: The free space, or `nil` when unknown.
 
 ## `DeviceStatus/timing`
 
@@ -17810,7 +18225,7 @@ public (SPI, not promised), declared in `Sources/NopeCore/SimulatedExternalStora
 enum DriveFileName
 ```
 
-Gives a finished file on a drive its name.
+Gives finished files on a drive their name.
 
 ## `DriveFileName/isOneVisibleName(_:)`
 
@@ -17841,6 +18256,23 @@ Renames a file in its folder, with a number added while another file has the nam
   - name: The name wanted, without an extension.
 - Returns: The name the file has afterwards: its old one when it can't be renamed, or when
   the name wanted isn't the name of one file in that folder.
+
+## `DriveFileName/rename(_:to:)`
+
+public (SPI, not promised), declared in `Sources/NopeCore/SimulatedExternalStorage.swift`
+
+```swift
+static func rename(_ files: [URL], to name: String) -> [String]
+```
+
+Renames files that belong together in their folder, to one name with each file's own
+extension in lowercase, and with a number added while another file has the name.
+
+- Parameters:
+  - files: The files, all in one folder and with different extensions.
+  - name: The name wanted, without an extension.
+- Returns: The names the files have afterwards, in the same order: all of their old ones when
+  one can't be renamed, or when the name wanted isn't the name of one file in that folder.
 
 ## `DriveIntent`
 
@@ -19215,12 +19647,23 @@ Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `RawRepresentable`, `Senda
 enum ExposureMode
 ```
 
-The four exposure modes, named by which of ISO and shutter the person sets.
+The exposure modes, named by which of ISO, shutter and aperture the person sets.
 
 Stability: stable since 1.2.
 
 The mode is derived from ``ManualSettings``: it is not a separate setting, so the grid and
 the mode picker can never disagree.
+
+## `ExposureMode/aperturePriority`
+
+public, declared in `Sources/NopeCore/ManualControl.swift`
+
+```swift
+case aperturePriority
+```
+
+Aperture priority (A): the person sets the aperture, the camera sets ISO and shutter. Only on
+a lens that can change its aperture. Stability: stable since 1.3.
 
 ## `ExposureMode/isoPriority`
 
@@ -19250,7 +19693,7 @@ public, declared in `Sources/NopeCore/ManualControl.swift`
 case program
 ```
 
-Program (P): the camera sets ISO and shutter.
+Program (P): the camera sets ISO and shutter, and the aperture where the lens can change it.
 
 ## `ExposureMode/shutterPriority`
 
@@ -19518,9 +19961,22 @@ Conforms to: `Equatable`, `Identifiable`, `Sendable`, `SendableMetatype`.
 struct ExternalDrive
 ```
 
-An external drive that is connected to the device and can take recordings (issue #251).
+An external drive that is connected to the device and can take recordings and photos (issue
+#251).
 
 Stability: stable since 1.3.
+
+## `ExternalDrive/fits(bytes:)`
+
+internal, declared in `Sources/NopeCore/PhotoDrive.swift`
+
+```swift
+func fits(bytes: Int64) -> Bool
+```
+
+Whether files of this size fit. `true` when the free space is unknown: the write then tells.
+
+- Parameter bytes: The files' size.
 
 ## `ExternalDrive/freeBytes`
 
@@ -19628,6 +20084,17 @@ public, declared in `Sources/NopeCore/ExternalDrive.swift`
 
 The connected drives, as last read.
 
+## `ExternalDrivesModel/haveBeenRead`
+
+internal, declared in `Sources/NopeCore/ExternalDrive.swift`
+
+```swift
+@MainActor var haveBeenRead: Bool { get set }
+```
+
+Whether the drives were read since the app started: before that, no drive counts as missing
+for photos (``CameraModel/photoDriveProblem``).
+
 ## `ExternalDrivesModel/init()`
 
 internal, declared in `Sources/NopeCore/ExternalDrive.swift`
@@ -19682,8 +20149,9 @@ Stability: stable since 1.3.
 `NopeCapture`'s `SystemExternalStorage` implements it. An app without one, and a device that
 can't record to a drive, offer none.
 
-Every file from ``newFile(on:)`` ends with one of ``finish(_:named:)``, which keeps it,
-``discard(_:)``, which deletes it, and ``leave(_:)``, for one on a drive that is gone.
+Every file from ``newFile(on:)`` and ``newFiles(on:extensions:)`` ends with one of the two
+`finish` functions, which keep it, ``discard(_:)``, which deletes it, and ``leave(_:)``, for one on
+a drive that is gone.
 
 ## `ExternalStorage/access()`
 
@@ -19721,7 +20189,7 @@ func discard(_ file: URL)
 Deletes a file if it is there, and ends the app's access. Does nothing for a file that was
 finished or discarded before.
 
-- Parameter file: The file, from ``newFile(on:)``.
+- Parameter file: The file, from ``newFile(on:)`` or ``newFiles(on:extensions:)``.
 
 ## `ExternalStorage/drives()`
 
@@ -19751,6 +20219,23 @@ Keeps a finished file, renames it where the system allows that, and ends the app
 - Returns: The name the file has now, with its extension: the system's own when it refused
   the one wanted.
 
+## `ExternalStorage/finish(_:named:)`
+
+public, declared in `Sources/NopeCore/ExternalDrive.swift`
+
+```swift
+func finish(_ files: [URL], named name: String) async -> [String]
+```
+
+Keeps the finished files of one photo, gives them one new name where the system allows that,
+and ends the app's access.
+
+- Parameters:
+  - files: The files, from ``newFiles(on:extensions:)``.
+  - name: The name wanted, without an extension. A number is added while a file has it.
+- Returns: The names the files have now, with their extensions: the system's own when it
+  refused the one wanted.
+
 ## `ExternalStorage/isSupported`
 
 public, declared in `Sources/NopeCore/ExternalDrive.swift`
@@ -19771,7 +20256,7 @@ func leave(_ file: URL)
 
 Ends the app's access to a file and touches nothing on the drive.
 
-- Parameter file: The file, from ``newFile(on:)``.
+- Parameter file: The file, from ``newFile(on:)`` or ``newFiles(on:extensions:)``.
 
 ## `ExternalStorage/newFile(on:)`
 
@@ -19786,6 +20271,24 @@ itself isn't made.
 
 - Parameter driveID: The drive (``ExternalDrive/id``).
 - Returns: Where to write.
+- Throws: ``RecordingError/driveNotConnected``, or ``RecordingError/startFailed`` when the
+  drive refuses.
+
+## `ExternalStorage/newFiles(on:extensions:)`
+
+public, declared in `Sources/NopeCore/ExternalDrive.swift`
+
+```swift
+func newFiles(on driveID: String, extensions: [String]) async throws(RecordingError) -> [URL]
+```
+
+Chooses the places of one photo's files on a drive, which share one name, and starts the
+app's access to them. The files themselves aren't made.
+
+- Parameters:
+  - driveID: The drive (``ExternalDrive/id``).
+  - extensions: Each file's extension, all different, such as `dng` and `heic`.
+- Returns: Where to write, in the order of `extensions`.
 - Throws: ``RecordingError/driveNotConnected``, or ``RecordingError/startFailed`` when the
   drive refuses.
 
@@ -22071,6 +22574,81 @@ case none
 The app is already on screen, or the intent already runs in the foreground: the camera
 screen takes the request as it is.
 
+## `FormatExposureSupport`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct FormatExposureSupport
+```
+
+The apertures a camera takes in one format, and which exposure values it can keep setting itself
+while the person sets the others.
+
+Stability: stable since 1.3.
+
+iOS answers both for each format, not for the lens (`AVCaptureDevice.Format.minLensAperture`,
+`maxLensAperture` and `supportsExposureModeCustom(lensAperture:duration:iso:)`), so a video format
+can differ from the photo format (``Lens/aperture``, ``Lens/manualControls``).
+
+## `FormatExposureSupport/aperture`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+let aperture: ApertureRange?
+```
+
+The apertures, or `nil` when unknown.
+
+## `FormatExposureSupport/init(aperture:supportsShutterPriority:supportsISOPriority:supportsAperturePriority:)`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+init(aperture: ApertureRange?, supportsShutterPriority: Bool, supportsISOPriority: Bool, supportsAperturePriority: Bool)
+```
+
+Creates a description.
+
+- Parameters:
+  - aperture: The apertures, or `nil` when unknown.
+  - supportsShutterPriority: Whether shutter priority is supported.
+  - supportsISOPriority: Whether ISO priority is supported.
+  - supportsAperturePriority: Whether aperture priority is supported.
+
+## `FormatExposureSupport/supportsAperturePriority`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+let supportsAperturePriority: Bool
+```
+
+Whether the aperture can be set while the camera keeps setting ISO and the shutter.
+
+## `FormatExposureSupport/supportsISOPriority`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+let supportsISOPriority: Bool
+```
+
+Whether ISO can be set while the camera keeps setting the shutter.
+
+## `FormatExposureSupport/supportsShutterPriority`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+let supportsShutterPriority: Bool
+```
+
+Whether the shutter can be set while the camera keeps setting ISO.
+
 ## `FrameAnalysis`
 
 public, declared in `Sources/NopeCore/FrameAnalysis.swift`
@@ -22124,19 +22702,20 @@ init(frame: LumaFrame, needs: LiveAnalysisNeeds, signal: HistogramSignal = .prev
 ```
 
 Analyzes a frame for what is needed. Every part reads the same frame, so the zebras at
-Clipping and the clipped bands agree with the histogram by construction (design 12.1).
+Clipping, the clipped bands and the waveform's top and bottom levels agree with the
+histogram by construction (design 12.1; docs/design/waveform.md, section 2).
 
 - Parameters:
   - frame: The frame, as the viewfinder shows it.
   - needs: What to measure.
   - signal: What the frame holds, which false color's bands follow.
 
-## `FrameAnalysis/init(histogram:focusPeaking:zebras:falseColor:)`
+## `FrameAnalysis/init(histogram:focusPeaking:zebras:falseColor:waveform:rgbParade:vectorscope:)`
 
 public, declared in `Sources/NopeCore/FrameAnalysis.swift`
 
 ```swift
-init(histogram: Histogram?, focusPeaking: FocusPeakingMap?, zebras: ZebraMap? = nil, falseColor: FalseColorMap? = nil)
+init(histogram: Histogram?, focusPeaking: FocusPeakingMap?, zebras: ZebraMap? = nil, falseColor: FalseColorMap? = nil, waveform: Waveform? = nil, rgbParade: RGBParade? = nil, vectorscope: Vectorscope? = nil)
 ```
 
 Creates an analysis.
@@ -22146,6 +22725,9 @@ Creates an analysis.
   - focusPeaking: The focus peaking map, or `nil`.
   - zebras: The zebra cells, or `nil`.
   - falseColor: The false-color map, or `nil`.
+  - waveform: The waveform, or `nil`.
+  - rgbParade: The RGB waveform, or `nil`.
+  - vectorscope: The vectorscope, or `nil`.
 
 ## `FrameAnalysis/keeping(_:)`
 
@@ -22158,6 +22740,36 @@ func keeping(_ needs: LiveAnalysisNeeds) -> FrameAnalysis?
 The analysis without the parts that are no longer needed, or `nil` if nothing is left.
 
 - Parameter needs: What is needed now.
+
+## `FrameAnalysis/rgbParade`
+
+public, declared in `Sources/NopeCore/FrameAnalysis.swift`
+
+```swift
+let rgbParade: RGBParade?
+```
+
+The RGB waveform, or `nil` when it wasn't asked for or the frame's color wasn't sampled.
+
+## `FrameAnalysis/vectorscope`
+
+public, declared in `Sources/NopeCore/FrameAnalysis.swift`
+
+```swift
+let vectorscope: Vectorscope?
+```
+
+The vectorscope, or `nil` when it wasn't asked for or the frame's color wasn't sampled.
+
+## `FrameAnalysis/waveform`
+
+public, declared in `Sources/NopeCore/FrameAnalysis.swift`
+
+```swift
+let waveform: Waveform?
+```
+
+The waveform, or `nil` when it wasn't asked for.
 
 ## `FrameAnalysis/zebras`
 
@@ -28090,19 +28702,20 @@ var supportsBayerRAW: Bool { get }
 
 Whether this lens delivers single-frame Bayer RAW.
 
-## `Lens/withExposureRanges(iso:duration:)`
+## `Lens/withExposureRanges(iso:duration:support:)`
 
 internal, declared in `Sources/NopeCore/VideoPlan.swift`
 
 ```swift
-func withExposureRanges(iso: ClosedRange<Double>?, duration: ClosedRange<Double>?) -> Lens
+func withExposureRanges(iso: ClosedRange<Double>?, duration: ClosedRange<Double>?, support: FormatExposureSupport?) -> Lens
 ```
 
-A copy of the lens with other exposure ranges.
+A copy of the lens with other exposure limits.
 
 - Parameters:
   - iso: The ISO values, or `nil` when unknown.
   - duration: The exposure times in seconds, or `nil` when unknown.
+  - support: The apertures and priority modes, or `nil` to keep the lens's.
 - Returns: The copy.
 
 ## `LensChangeBlocker`
@@ -31044,6 +31657,17 @@ What the live analysis is asked for. Nothing is analyzed while it is empty.
 
 Stability: stable since 1.2.
 
+## `LiveAnalysisNeeds/colorScopes`
+
+public, declared in `Sources/NopeCore/FrameAnalysis.swift`
+
+```swift
+static let colorScopes: LiveAnalysisNeeds
+```
+
+The needs that read each cell's color as well as its brightness. A backend samples the
+color only while one of them is asked for (AGENTS.md, "Battery").
+
 ## `LiveAnalysisNeeds/falseColor`
 
 public, declared in `Sources/NopeCore/FrameAnalysis.swift`
@@ -31094,8 +31718,8 @@ public, declared in `Sources/NopeCore/FrameAnalysis.swift`
 static func needed(for options: OverlayOptions, isCleanView: Bool) -> LiveAnalysisNeeds
 ```
 
-What the camera screen needs now: the histogram while it is on, outside clean
-view, and focus peaking whenever it is on. Zebras and false color follow focus peaking's rule (design 12.5);
+What the camera screen needs now: the histogram, the waveform in its style and the vectorscope
+while they are on, outside clean view, and focus peaking whenever it is on. Zebras and false color follow focus peaking's rule (design 12.5);
 while both are on, false color is drawn and zebras are not, so only false color is
 measured.
 
@@ -31103,6 +31727,16 @@ measured.
   - options: The overlay options.
   - isCleanView: Whether clean view is on.
 - Returns: The needs; empty when no overlay that needs video is shown.
+
+## `LiveAnalysisNeeds/needsColor`
+
+public, declared in `Sources/NopeCore/FrameAnalysis.swift`
+
+```swift
+var needsColor: Bool { get }
+```
+
+Whether any of these needs reads each cell's color (``colorScopes``).
 
 ## `LiveAnalysisNeeds/rawValue`
 
@@ -31113,6 +31747,36 @@ let rawValue: Int
 ```
 
 The value's bits.
+
+## `LiveAnalysisNeeds/rgbParade`
+
+public, declared in `Sources/NopeCore/FrameAnalysis.swift`
+
+```swift
+static let rgbParade: LiveAnalysisNeeds
+```
+
+The RGB waveform (issue #417): the red, green and blue levels in each column of the picture.
+
+## `LiveAnalysisNeeds/vectorscope`
+
+public, declared in `Sources/NopeCore/FrameAnalysis.swift`
+
+```swift
+static let vectorscope: LiveAnalysisNeeds
+```
+
+The vectorscope (issue #417): how much of the picture has each color.
+
+## `LiveAnalysisNeeds/waveform`
+
+public, declared in `Sources/NopeCore/FrameAnalysis.swift`
+
+```swift
+static let waveform: LiveAnalysisNeeds
+```
+
+The waveform (issue #417): the brightness levels in each column of the picture.
 
 ## `LiveAnalysisNeeds/zebras`
 
@@ -32236,8 +32900,8 @@ an update the Lock Screen camera keeps the copy it had until the app hands it a 
 two forms share no key: a copy with `CodingKeys.compressed` is the compressed form, and any
 other is read as 1.0.0's or not at all. 1.0.0's Lock Screen camera finds no key it knows in
 the compressed form, so it would use its first-launch settings. The copy holds the values of
-``NopeSettings/makeLockScreenSnapshot()``: every stored setting except the ones only Video
-reads, which this camera doesn't have.
+``NopeSettings/makeLockScreenSnapshot()``: every stored setting, with only the video settings
+this camera uses.
 
 ## `LockScreenSettingsCopy/Unreadable`
 
@@ -32605,9 +33269,20 @@ A small grid sampled from one live preview frame: its brightness and its local s
 Stability: stable since 1.2.
 
 The capture adapter samples it from a reduced, preview-sized video frame at a low rate,
-only while the histogram, focus peaking, zebras or false color is shown (AGENTS.md, "Battery"). Privacy rule: the
+only while the histogram, the waveform, focus peaking, zebras or false color is shown (AGENTS.md, "Battery"). Privacy rule: the
 grid stays in memory for one analysis and is never stored, logged or written to a photo
 (issues #47 and #51).
+
+## `LumaFrame/chroma`
+
+public, declared in `Sources/NopeCore/FrameAnalysis.swift`
+
+```swift
+let chroma: ChromaSamples?
+```
+
+The color of each cell, or `nil` when it wasn't sampled: only the RGB waveform and the
+vectorscope need it (issue #417), so it is read only while one of them is shown.
 
 ## `LumaFrame/edges`
 
@@ -32630,12 +33305,12 @@ let height: Int
 
 The number of rows.
 
-## `LumaFrame/init(width:height:luma:edges:)`
+## `LumaFrame/init(width:height:luma:edges:chroma:)`
 
 public, declared in `Sources/NopeCore/FrameAnalysis.swift`
 
 ```swift
-init(width: Int, height: Int, luma: [UInt8], edges: [UInt8])
+init(width: Int, height: Int, luma: [UInt8], edges: [UInt8], chroma: ChromaSamples? = nil)
 ```
 
 Creates a frame.
@@ -32645,6 +33320,7 @@ Creates a frame.
   - height: The number of rows.
   - luma: The brightness of each cell; `width` × `height` values.
   - edges: The sharpness of each cell; `width` × `height` values.
+  - chroma: The color of each cell, or `nil` when it wasn't sampled. Defaults to `nil`.
 
 ## `LumaFrame/luma`
 
@@ -33539,7 +34215,7 @@ public, declared in `Sources/NopeCore/ManualCapabilities.swift`
 var exposureModes: [ExposureMode] { get }
 ```
 
-The exposure modes the lens supports, in the order P, S, I, M. Program is always
+The exposure modes the lens supports, in the order P, A, S, I, M. Program is always
 offered: it is the camera's own auto exposure.
 
 ## `ManualCapabilities/init(supportsManualExposure:supportsShutterPriority:supportsISOPriority:supportsAperturePriority:exposureCompensationRange:supportsExposureLock:supportsAutoFocus:supportsFocusLock:supportsManualFocus:supportsManualWhiteBalance:meteringModes:supportsFocusPoint:supportsExposurePoint:supportsNearFocusLimit:)`
@@ -33742,6 +34418,19 @@ var supportsTapToFocus: Bool { get }
 Whether tapping the viewfinder can do anything on this lens: aim autofocus or auto
 exposure at the tapped point.
 
+## `ManualCapabilities/withPriorities(of:)`
+
+internal, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+func withPriorities(of support: FormatExposureSupport) -> ManualCapabilities
+```
+
+A copy with a format's priority modes.
+
+- Parameter support: What the format supports.
+- Returns: The copy.
+
 ## `ManualCaptureBackend`
 
 public, declared in `Sources/NopeCore/ManualCaptureBackend.swift`
@@ -33807,6 +34496,20 @@ var exposureReadings: AsyncStream<ExposureReading> { get }
 What the camera is using now, sent while readings are on
 (``setExposureReadingsEnabled(_:)``), at a reduced rate. ``ManualControlsModel/observeReadings()``
 is its only consumer. The stream ends when the backend is released.
+
+## `ManualCaptureBackend/measureWhiteBalance()`
+
+public, declared in `Sources/NopeCore/ManualCaptureBackend.swift`
+
+```swift
+func measureWhiteBalance() async throws(CaptureError) -> MeasuredWhiteBalance
+```
+
+A backend that can't measure a white balance: every request fails with
+``CaptureError/configurationFailed``, so the white balance stays as it is.
+
+- Returns: Never returns.
+- Throws: ``CaptureError/configurationFailed``, always.
 
 ## `ManualCaptureBackend/setExposureReadingsEnabled(_:)`
 
@@ -33943,6 +34646,41 @@ case allAuto
 ```
 
 Return every control to automatic in one step ("Set All Controls to Auto", the first row of Manual Tools).
+
+## `ManualControlIntent/beginWhiteBalanceMeasurement`
+
+public, declared in `Sources/NopeCore/ManualCaptureBackend.swift`
+
+```swift
+case beginWhiteBalanceMeasurement
+```
+
+Start measuring the white balance from a neutral surface, for example a gray card: the
+interface outlines the middle of the picture (``WhiteBalanceMeasurement/aiming``). Nothing
+changes on the camera. Ignored where ``ManualControlsModel/canMeasureWhiteBalance`` is
+`false`.
+
+## `ManualControlIntent/cancelWhiteBalanceMeasurement`
+
+public, declared in `Sources/NopeCore/ManualCaptureBackend.swift`
+
+```swift
+case cancelWhiteBalanceMeasurement
+```
+
+Stop measuring without a change, or dismiss the last measurement's result
+(``WhiteBalanceMeasurement/none``).
+
+## `ManualControlIntent/measuresWhiteBalance`
+
+internal, declared in `Sources/NopeCore/ManualCaptureBackend.swift`
+
+```swift
+var measuresWhiteBalance: Bool { get }
+```
+
+Whether the intent starts or takes a white balance measurement. ``CameraModel`` refuses
+both during a recording that needs one white balance from start to end.
 
 ## `ManualControlIntent/setAuto(_:)`
 
@@ -34093,6 +34831,19 @@ case stopInterval
 ```
 
 Stop a running interval series.
+
+## `ManualControlIntent/takeWhiteBalanceMeasurement`
+
+public, declared in `Sources/NopeCore/ManualCaptureBackend.swift`
+
+```swift
+case takeWhiteBalanceMeasurement
+```
+
+Measure now and hold the result: the camera's value for a neutral surface in the middle
+of the picture becomes the white balance, switching it to Manual
+(``WhiteBalance/isMeasured``). Works with or without
+``beginWhiteBalanceMeasurement`` before it, so a Shortcuts action can send it alone.
 
 ## `ManualControlsModel`
 
@@ -34330,6 +35081,18 @@ public, declared in `Sources/NopeCore/ManualControlsModel.swift`
 
 Whether AF-L can be turned on: the lens supports it and focus is Auto.
 
+## `ManualControlsModel/canMeasureWhiteBalance`
+
+public, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var canMeasureWhiteBalance: Bool { get }
+```
+
+Whether the white balance can be measured from a neutral surface now: manual controls are
+on, the lens can hold a set white balance, and no focus bracket holds the camera's
+controls. An interface offers Measure only then.
+
 ## `ManualControlsModel/canMoveMeteringSpot`
 
 public, declared in `Sources/NopeCore/LightMeter.swift`
@@ -34443,6 +35206,17 @@ Ends a closing of the steady hint once ``steadyHintQuietTime`` has passed, but o
 the hint isn't wanted: a closed hint never comes back while the same slow shutter lasts,
 only the next time the shutter becomes too slow. Asked at each reading; nothing waits.
 
+## `ManualControlsModel/exposureMode`
+
+public, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var exposureMode: ExposureMode { get }
+```
+
+The exposure mode in use on the selected lens. An aperture set on another lens has no effect on
+one that can't change its aperture, so it doesn't count there.
+
 ## `ManualControlsModel/exposureModes`
 
 public, declared in `Sources/NopeCore/ManualControlsModel.swift`
@@ -34451,7 +35225,7 @@ public, declared in `Sources/NopeCore/ManualControlsModel.swift`
 @MainActor var exposureModes: [ExposureMode] { get }
 ```
 
-The exposure modes the selected lens offers, in the order P, S, I, M.
+The exposure modes the selected lens offers, in the order P, A, S, I, M.
 
 ## `ManualControlsModel/fallbackFocus`
 
@@ -34566,6 +35340,18 @@ planned around the camera's reading), so they always apply.
   - intent: The intent.
   - capture: Takes one photo of an interval series the way the shutter does, waiting
     while the series is paused, and says what came of it.
+
+## `ManualControlsModel/holdsAutomaticAperture`
+
+public, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var holdsAutomaticAperture: Bool { get }
+```
+
+Whether the camera holds the aperture where it was, though the person left it on automatic: ISO
+and the shutter are both set, on a lens that can change its aperture
+(``DeviceControls/Parameter/current``). With either back on Auto, the camera sets it again.
 
 ## `ManualControlsModel/holdsControls`
 
@@ -35235,6 +36021,17 @@ Moves exposure compensation a number of steps along its scale.
 
 - Parameter steps: How many steps, negative for darker.
 
+## `ManualControlsModel/stopAimingWhiteBalance()`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor func stopAimingWhiteBalance()
+```
+
+Ends ``WhiteBalanceMeasurement/aiming`` without a measurement; a result stays. ``CameraModel``
+calls it when a recording starts that needs one white balance from start to end.
+
 ## `ManualControlsModel/subjectAreaDidChange()`
 
 internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
@@ -35308,10 +36105,25 @@ public, declared in `Sources/NopeCore/ManualControlsModel.swift`
 ```
 
 The value a control has now: the person's value when it is Manual, otherwise the
-camera's reading. In the control's unit (see ``ManualControlIntent/setValue(_:_:)``).
+camera's reading. An ISO, shutter or aperture outside the lens's range, set on another lens or
+in the other mode, reads as the nearest the lens takes, which is what the camera uses
+(``DeviceControls``). In the control's unit (see ``ManualControlIntent/setValue(_:_:)``).
 
 - Parameter control: A control.
 - Returns: The value, or `nil` before the first reading.
+
+## `ManualControlsModel/whiteBalanceMeasurement`
+
+public, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var whiteBalanceMeasurement: WhiteBalanceMeasurement { get set }
+```
+
+Where a white balance measurement from a neutral surface stands
+(``ManualControlIntent/beginWhiteBalanceMeasurement``). ``WhiteBalanceMeasurement/none`` at
+first. It goes back to none when the white balance is changed in any other way, when
+manual controls are turned off and when the lens changes.
 
 ## `ManualSearch`
 
@@ -35742,8 +36554,10 @@ public, declared in `Sources/NopeCore/ManualSettings.swift`
 var exposureMode: ExposureMode { get }
 ```
 
-The exposure mode these settings amount to: P, S, I or M, from which of ISO and shutter
-are set.
+The exposure mode these settings amount to, from which of ISO, shutter and aperture are set. An
+aperture set together with ISO or the shutter doesn't change the mode's name: the camera then
+sets only the one that is left. ``ManualControlsModel/exposureMode`` is the mode on the lens in
+use.
 
 ## `ManualSettings/focus`
 
@@ -35942,6 +36756,69 @@ let rawValue: String
 ```
 
 The identifier, lowercase words with hyphens.
+
+## `MeasuredWhiteBalance`
+
+public, declared in `Sources/NopeCore/WhiteBalance.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct MeasuredWhiteBalance
+```
+
+What the camera measured for a neutral surface in the middle of the picture
+(``ManualCaptureBackend/measureWhiteBalance()``).
+
+Stability: stable since 1.3.
+
+## `MeasuredWhiteBalance/init(temperature:tint:isAtCameraLimit:)`
+
+public, declared in `Sources/NopeCore/WhiteBalance.swift`
+
+```swift
+init(temperature: Double, tint: Double, isAtCameraLimit: Bool = false)
+```
+
+Creates a measurement.
+
+- Parameters:
+  - temperature: The color temperature, in kelvin.
+  - tint: The tint: negative toward green, positive toward magenta.
+  - isAtCameraLimit: Whether the camera's limit was reached. Defaults to `false`.
+
+## `MeasuredWhiteBalance/isAtCameraLimit`
+
+public, declared in `Sources/NopeCore/WhiteBalance.swift`
+
+```swift
+let isAtCameraLimit: Bool
+```
+
+Whether the camera's own limit was reached: the measurement asked for more correction than
+the camera can make, and ``whiteBalance`` is the nearest it accepts. An interface says so.
+
+## `MeasuredWhiteBalance/isUsable`
+
+internal, declared in `Sources/NopeCore/WhiteBalance.swift`
+
+```swift
+var isUsable: Bool { get }
+```
+
+Whether the values can be used: both are finite numbers and the temperature is above zero.
+A camera that can't measure may report anything else.
+
+## `MeasuredWhiteBalance/whiteBalance`
+
+public, declared in `Sources/NopeCore/WhiteBalance.swift`
+
+```swift
+let whiteBalance: WhiteBalance
+```
+
+The white balance that makes the surface neutral, marked as measured
+(``WhiteBalance/isMeasured``).
 
 ## `MetadataAllowlist`
 
@@ -37857,12 +38734,13 @@ public, declared in `Sources/NopeCore/MetadataSettingsPresentation.swift`
 var isOfferedInSettings: Bool { get }
 ```
 
-Whether settings offer a switch for the item yet.
+Whether settings offer a switch for the item: every item, since 1.3.
 
-The name and copyright need text entry, which isn't built, so that switch isn't shown
-and the item stays off. Location is offered: turning it on goes through
-``LocationTagging/turnOn(in:)``, which asks for location access first. Interfaces show a
-switch only where this is `true`.
+Two need more than a switch. Turning Location on goes through
+``LocationTagging/turnOn(in:)``, which asks for location access first. The name and
+copyright are written only when there is text: an interface shows a field for it, and stores
+it with ``NopeSettings/setCopyrightNotice(_:)``. An item added later may start as `false`,
+so interfaces show a switch only where this is `true`.
 
 ## `MetadataItem/lensCorrections`
 
@@ -38813,7 +39691,8 @@ var copyrightNotice: String
 ```
 
 The copyright notice written when ``MetadataItem/nameAndCopyright`` is on. Empty means
-nothing is written.
+nothing is written. ``NopeSettings/setCopyrightNotice(_:)`` stores what a person types,
+cleaned; an app that sets the text itself cleans it with ``CopyrightLine/cleaned(_:)``.
 
 ## `MetadataSettings/enabledItems`
 
@@ -40029,6 +40908,21 @@ case histogram
 
 The live histogram.
 
+## `MovableOverlay/leftOutOfTheLockScreenCopy`
+
+internal, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+static let leftOutOfTheLockScreenCopy: Set<MovableOverlay>
+```
+
+The overlays whose places the Lock Screen camera's copy of the settings leaves out
+(``NopeSettings/makeLockScreenSnapshot()``): the waveform and the vectorscope, added in
+1.3.0, whose places at their longest don't fit under the copy's size limit beside every
+other setting (128 bytes of the 3,072 allowed, worked out from the full copy of
+`SharedSettingsTests`). On the Lock Screen camera they stand where the app puts them: in
+the column of live aids, under the histogram, where no other overlay stands.
+
 ## `MovableOverlay/liveReadout`
 
 public, declared in `Sources/NopeCore/OverlayPlacement.swift`
@@ -40038,6 +40932,26 @@ case liveReadout
 ```
 
 The live camera readout.
+
+## `MovableOverlay/vectorscope`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case vectorscope
+```
+
+The live vectorscope (issue #417).
+
+## `MovableOverlay/waveform`
+
+public, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+case waveform
+```
+
+The live waveform (issue #417).
 
 ## `MovieAllowlist`
 
@@ -40954,6 +41868,17 @@ enum Group
 
 What controls a field.
 
+## `MovieMetadataField/Group/highFrameRate`
+
+public, declared in `Sources/NopeCore/MovieMetadataPolicy.swift`
+
+```swift
+case highFrameRate
+```
+
+Always written in a recording of a high frame rate (``VideoPlan/isHighFrameRate``), whose
+player has to be told whether to slow it down.
+
 ## `MovieMetadataField/Group/needed(_:)`
 
 public, declared in `Sources/NopeCore/MovieMetadataPolicy.swift`
@@ -41020,6 +41945,17 @@ static let creationDate: MovieMetadataField
 ```
 
 When the recording started.
+
+## `MovieMetadataField/fullFrameRatePlaybackIntent`
+
+public, declared in `Sources/NopeCore/MovieMetadataPolicy.swift`
+
+```swift
+static let fullFrameRatePlaybackIntent: MovieMetadataField
+```
+
+Whether a high frame rate recording is meant to play at the rate recorded (1) or in slow motion
+(0) (Apple, `AVMetadataKey.quickTimeMetadataKeyFullFrameRatePlaybackIntent`).
 
 ## `MovieMetadataField/group`
 
@@ -41141,6 +42077,20 @@ A metadata item the app writes into a recording.
 
 Stability: stable since 1.3.
 
+## `MovieMetadataItem/init(key:number:)`
+
+public, declared in `Sources/NopeCore/MovieMetadataPlan.swift`
+
+```swift
+init(key: String, number: Int)
+```
+
+Creates an item that holds a whole number.
+
+- Parameters:
+  - key: See ``key``.
+  - number: See ``number``.
+
 ## `MovieMetadataItem/init(key:text:)`
 
 public, declared in `Sources/NopeCore/MovieMetadataPlan.swift`
@@ -41149,7 +42099,7 @@ public, declared in `Sources/NopeCore/MovieMetadataPlan.swift`
 init(key: String, text: String)
 ```
 
-Creates an item.
+Creates an item that holds text.
 
 - Parameters:
   - key: See ``key``.
@@ -41165,6 +42115,16 @@ let key: String
 
 The key in QuickTime's `mdta` namespace, such as `com.apple.quicktime.creationdate`.
 
+## `MovieMetadataItem/number`
+
+public, declared in `Sources/NopeCore/MovieMetadataPlan.swift`
+
+```swift
+let number: Int?
+```
+
+The value as a whole number, for an item whose key holds a number and not text, or `nil`.
+
 ## `MovieMetadataItem/text`
 
 public, declared in `Sources/NopeCore/MovieMetadataPlan.swift`
@@ -41173,7 +42133,7 @@ public, declared in `Sources/NopeCore/MovieMetadataPlan.swift`
 let text: String
 ```
 
-The value.
+The value: text, or a whole number's digits.
 
 ## `MovieMetadataOptions`
 
@@ -41408,12 +42368,12 @@ var fields: [MovieMetadataField] { get }
 
 The fields this recording may carry.
 
-## `MovieMetadataPlan/init(settings:options:codec:startedAt:timeZone:location:)`
+## `MovieMetadataPlan/init(settings:options:codec:startedAt:timeZone:location:playback:)`
 
 public, declared in `Sources/NopeCore/MovieMetadataPlan.swift`
 
 ```swift
-init(settings: MetadataSettings, options: MovieMetadataOptions, codec: VideoFormat.Codec, startedAt: Date, timeZone: TimeZone, location: PhotoLocation?)
+init(settings: MetadataSettings, options: MovieMetadataOptions, codec: VideoFormat.Codec, startedAt: Date, timeZone: TimeZone, location: PhotoLocation?, playback: VideoSettings.SlowMotionPlayback? = nil)
 ```
 
 Creates a plan without a timecode.
@@ -41425,6 +42385,7 @@ Creates a plan without a timecode.
   - startedAt: See ``startedAt``.
   - timeZone: See ``timeZone``.
   - location: See ``location``. Written only while its switch is on.
+  - playback: See ``playback``.
 
 ## `MovieMetadataPlan/iso6709(_:)`
 
@@ -41481,6 +42442,17 @@ let options: MovieMetadataOptions
 ```
 
 The app's choices.
+
+## `MovieMetadataPlan/playback`
+
+public, declared in `Sources/NopeCore/MovieMetadataPlan.swift`
+
+```swift
+let playback: VideoSettings.SlowMotionPlayback?
+```
+
+How a recording of a high frame rate is meant to be played, or `nil` for one that every player
+shows at the speed it was recorded.
 
 ## `MovieMetadataPlan/settings`
 
@@ -43922,21 +44894,6 @@ static let video: String
 
 Every video choice, as JSON-encoded ``VideoSettings``.
 
-## `NopeSettings/Key/videoOnlyKeys`
-
-internal, declared in `Sources/NopeCore/NopeSettings.swift`
-
-```swift
-static let videoOnlyKeys: Set<String>
-```
-
-Every key only Video reads, which the Lock Screen camera's copy leaves out
-(``NopeSettings/makeLockScreenSnapshot()``): that camera has no Video, and the video
-choices, which hold names a person types and device identifiers, would be the largest
-part of a copy that must stay under Apple's 4 KB
-(``NopeSettingsSnapshot/appContextLimit``). Video on the Lock Screen (issue #22, group
-VL), if it is ever built, has to take back what it needs from here. Presets keep them all.
-
 ## `NopeSettings/Key/whenSharing`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -44092,8 +45049,8 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 @MainActor var cameraMode: CameraMode { get set }
 ```
 
-Whether the camera was left in Photo or Video, where it opens next. In presets, not in
-the Lock Screen camera's copy (``makeLockScreenSnapshot()``).
+Whether the camera was left in Photo or Video, where it opens next, the Lock Screen camera
+too. In presets.
 
 ## `NopeSettings/cameraModeOffer`
 
@@ -44103,8 +45060,8 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 @MainActor var cameraModeOffer: CameraModeOffer { get set }
 ```
 
-The modes the camera offers: Settings › Shooting Modes › Camera (decision V29). In presets,
-not in the Lock Screen camera's copy (``makeLockScreenSnapshot()``).
+The modes the camera offers, the Lock Screen camera too: Settings › Shooting Modes › Camera
+(decision V29). In presets.
 
 ## `NopeSettings/canTurnOff(_:deviceSupportsBayerRAW:)`
 
@@ -44515,11 +45472,15 @@ public, declared in `Sources/NopeCore/NopeSettingsSnapshot.swift`
 @MainActor func makeLockScreenSnapshot() throws -> NopeSettingsSnapshot
 ```
 
-Copies every stored setting the Lock Screen camera uses: all of ``makeSnapshot()`` except the
-keys only Video reads (``Key/videoOnlyKeys``), because that camera has no Video.
+Copies every stored setting the Lock Screen camera uses: all of ``makeSnapshot()``, with only
+the video choices that camera uses and that differ from the factory settings. That keeps the
+copy under Apple's limit (``NopeSettingsSnapshot/appContextLimit``), and leaves out the names a
+person types for clips and the drives' identifiers: that camera saves to no drive. It also
+leaves out where the waveform and the vectorscope were moved to
+(``MovableOverlay/leftOutOfTheLockScreenCopy``): on that camera they stand in the app's places.
 
-The camera then has the factory settings' video choices. A copy from before 1.3.0 that holds
-video choices is still applied whole (``applyLockScreenCopy(_:)``).
+The camera takes the video choices the copy doesn't hold from the factory settings
+(``factoryVideo``), which are the same in the app and its Lock Screen camera.
 
 - Returns: The snapshot.
 - Throws: As ``makeSnapshot()``.
@@ -44535,7 +45496,8 @@ internal, declared in `Sources/NopeCore/NopeSettingsSnapshot.swift`
 Copies every stored setting a preset holds: all of ``makeSnapshot()`` except the keys no
 preset stores (``Key/presetExcludedKeys``), such as Assistant Access
 (`docs/design/assistant-access.md`, 3.5), Shutter Sound (docs/plans/1.1.0.md, decision 5)
-and Shooting Modes (docs/design/release-1.1.md, section 27).
+and Shooting Modes (docs/design/release-1.1.md, section 27), and without the copyright line
+(``setCopyrightNotice(_:)``).
 
 - Returns: The snapshot.
 - Throws: As ``makeSnapshot()``.
@@ -44919,6 +45881,23 @@ returns for a swipe, or the person's pick in the format menu or Settings.
 
 - Parameter id: The style's identifier, or `nil` for None.
 
+## `NopeSettings/setCopyrightNotice(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setCopyrightNotice(_ line: String)
+```
+
+Changes the copyright line written while ``MetadataItem/nameAndCopyright`` is on, and saves
+the change. The switch doesn't change.
+
+The line is about the person, not about how a photo is taken, so no saved preset stores or
+changes it; Factory Defaults applied in the app removes it.
+
+- Parameter line: The line as typed, stored as ``CopyrightLine/cleaned(_:)`` gives it. Empty
+  means that nothing is written.
+
 ## `NopeSettings/setCorrectsDistortion(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -45221,6 +46200,21 @@ Replaces the viewfinder overlay options, and saves the change.
 
 - Parameter options: The new options.
 
+## `NopeSettings/setPhotoDrive(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setPhotoDrive(_ id: String?)
+```
+
+Sets the external drive photos are saved to, or Photos, and saves the change
+(``SaveSettings/photoDriveID``).
+
+Stability: stable since 1.3.
+
+- Parameter id: The drive (``ExternalDrive/id``), or `nil` for Photos.
+
 ## `NopeSettings/setPhotoSize(_:for:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -45463,6 +46457,30 @@ Shows or hides the steady hint on the camera, and saves the change.
 - Parameter isOn: Whether the camera shows "Hold it steady or use a tripod." when the
   shutter is slow for hand-holding.
 
+## `NopeSettings/setShowsVectorscope(_:)`
+
+public, declared in `Sources/NopeCore/OverlayOptions.swift`
+
+```swift
+@MainActor func setShowsVectorscope(_ isOn: Bool)
+```
+
+Shows or hides the vectorscope, and saves the change.
+
+- Parameter isOn: Whether the vectorscope is shown.
+
+## `NopeSettings/setShowsWaveform(_:)`
+
+public, declared in `Sources/NopeCore/OverlayOptions.swift`
+
+```swift
+@MainActor func setShowsWaveform(_ isOn: Bool)
+```
+
+Shows or hides the waveform, and saves the change.
+
+- Parameter isOn: Whether the waveform is shown.
+
 ## `NopeSettings/setShowsZebras(_:)`
 
 public, declared in `Sources/NopeCore/OverlayOptions.swift`
@@ -45604,6 +46622,18 @@ Turns a video setting on or off, and saves the change.
 - Parameters:
   - videoSwitch: The setting.
   - isOn: Whether it is on.
+
+## `NopeSettings/setWaveformStyle(_:)`
+
+public, declared in `Sources/NopeCore/OverlayOptions.swift`
+
+```swift
+@MainActor func setWaveformStyle(_ style: WaveformStyle)
+```
+
+Chooses what the waveform shows, and saves the change.
+
+- Parameter style: Brightness, or red, green and blue.
 
 ## `NopeSettings/setWhenSharing(_:)`
 
@@ -45918,7 +46948,7 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 ```
 
 Every video choice (issue #22). An interface sends them to the camera with
-``VideoIntent/setSettings(_:)``. In presets, not in the Lock Screen camera's copy
+``VideoIntent/setSettings(_:)``. In presets; the Lock Screen camera's copy has the ones it uses
 (``makeLockScreenSnapshot()``).
 
 ## `NopeSettings/whenSharing`
@@ -45960,11 +46990,12 @@ writes a snapshot there whenever the settings change; the Lock Screen camera app
 own settings with ``NopeSettings/apply(_:)``, so it saves photos in the person's formats, with
 their metadata and signing choices and their night mode.
 
-The snapshot holds settings only: Booleans, names of choices and numbers. It holds no photo,
-location or other personal data, and stays on the device.
+The snapshot holds settings only: Booleans, names of choices, numbers and the copyright line the
+person typed (``CopyrightLine``), which the Lock Screen camera writes too. It holds no photo or
+location, and stays on the device.
 
 ``NopeSettings/makeSnapshot()`` copies every key ``SharedSettingsStore/isSettingsKey(_:)`` accepts,
-and ``NopeSettings/makeLockScreenSnapshot()`` every one but those only Video reads, so a setting
+and ``NopeSettings/makeLockScreenSnapshot()`` too, with less of the video settings, so a setting
 added later is included without changing this type: Shutter Sound (issue #128) among them, so the Lock
 Screen camera asks for silence exactly when the app does, and with no snapshot uses the
 default, off.
@@ -46576,8 +47607,8 @@ struct OverlayOptions
 ```
 
 The viewfinder overlays the person turned on: guides (grid, level) and live aids (focus
-peaking, histogram, live camera readout, zebras and false color). Every overlay is off by
-default (issues #40, #47, #51, #52 and #207).
+peaking, histogram, waveform, vectorscope, live camera readout, zebras and false color). Every overlay is
+off by default (issues #40, #47, #51, #52, #207 and #417).
 
 Stability: stable since 1.2.
 
@@ -46677,6 +47708,26 @@ static let showsLiveReadout: String
 
 Whether the live camera readout is shown, a Boolean.
 
+## `OverlayOptions/Key/showsVectorscope`
+
+internal, declared in `Sources/NopeCore/OverlayOptions.swift`
+
+```swift
+static let showsVectorscope: String
+```
+
+Whether the vectorscope is shown, a Boolean.
+
+## `OverlayOptions/Key/showsWaveform`
+
+internal, declared in `Sources/NopeCore/OverlayOptions.swift`
+
+```swift
+static let showsWaveform: String
+```
+
+Whether the waveform is shown, a Boolean.
+
 ## `OverlayOptions/Key/showsZebras`
 
 internal, declared in `Sources/NopeCore/OverlayOptions.swift`
@@ -46686,6 +47737,16 @@ static let showsZebras: String
 ```
 
 Whether zebras are drawn, a Boolean.
+
+## `OverlayOptions/Key/waveformStyle`
+
+internal, declared in `Sources/NopeCore/OverlayOptions.swift`
+
+```swift
+static let waveformStyle: String
+```
+
+What the waveform shows, a ``WaveformStyle`` raw value.
 
 ## `OverlayOptions/Key/zebraLevel`
 
@@ -46751,7 +47812,7 @@ public, declared in `Sources/NopeCore/OverlayOptions.swift`
 var places: OverlayPlaces
 ```
 
-Where the person moved the histogram, the false-color legend and the live camera readout,
+Where the person moved the histogram, the waveform, the vectorscope, the false-color legend and the live camera readout,
 per layout (issue #259). Empty by default: each is where the app puts it. Stored, in
 presets and in the Lock Screen camera's snapshot; Reset All Settings empties it.
 
@@ -46841,6 +47902,28 @@ in clean view, which hides it with the other controls (issue #52).
 - Parameter isCleanView: Whether clean view is on.
 - Returns: `true` if the readout is shown.
 
+## `OverlayOptions/showsVectorscope`
+
+public, declared in `Sources/NopeCore/OverlayOptions.swift`
+
+```swift
+var showsVectorscope: Bool
+```
+
+Whether the live vectorscope is shown (issue #417): how much of the picture has each color.
+Off by default.
+
+## `OverlayOptions/showsWaveform`
+
+public, declared in `Sources/NopeCore/OverlayOptions.swift`
+
+```swift
+var showsWaveform: Bool
+```
+
+Whether the live waveform is shown (issue #417): the brightness levels in each part of the
+picture, from left to right. Off by default.
+
 ## `OverlayOptions/showsZebras`
 
 public, declared in `Sources/NopeCore/OverlayOptions.swift`
@@ -46863,6 +47946,17 @@ func store(in store: any SettingsStoring)
 Writes the options to a store.
 
 - Parameter store: The store to write.
+
+## `OverlayOptions/waveformStyle`
+
+public, declared in `Sources/NopeCore/OverlayOptions.swift`
+
+```swift
+var waveformStyle: WaveformStyle
+```
+
+What the waveform shows while ``showsWaveform`` is on: brightness by default, or red, green
+and blue side by side.
 
 ## `OverlayOptions/zebraLevel`
 
@@ -47104,6 +48198,19 @@ var isEmpty: Bool { get }
 ```
 
 Whether no overlay was moved in any layout.
+
+## `OverlayPlaces/leavingOut(_:)`
+
+internal, declared in `Sources/NopeCore/OverlayPlacement.swift`
+
+```swift
+func leavingOut(_ overlays: Set<MovableOverlay>) -> OverlayPlaces
+```
+
+The places without those of some overlays, which go back to where the app puts them.
+
+- Parameter overlays: The overlays to leave out.
+- Returns: The other overlays' places.
 
 ## `OverlayPlaces/storedValue`
 
@@ -51084,6 +52191,142 @@ let width: Int
 
 The width, in pixels.
 
+## `PhotoDriveProblem`
+
+public, declared in `Sources/NopeCore/PhotoDrive.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Error`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum PhotoDriveProblem
+```
+
+Why photos meant for a drive are saved to Photos.
+
+Stability: stable since 1.3.
+
+## `PhotoDriveProblem/accessDenied`
+
+public, declared in `Sources/NopeCore/PhotoDrive.swift`
+
+```swift
+case accessDenied
+```
+
+The app may not write to drives.
+
+## `PhotoDriveProblem/failed`
+
+public, declared in `Sources/NopeCore/PhotoDrive.swift`
+
+```swift
+case failed
+```
+
+The drive refused the files, or writing them failed.
+
+## `PhotoDriveProblem/full`
+
+public, declared in `Sources/NopeCore/PhotoDrive.swift`
+
+```swift
+case full
+```
+
+The photo doesn't fit on the drive.
+
+## `PhotoDriveProblem/init(writing:)`
+
+internal, declared in `Sources/NopeCore/PhotoDrive.swift`
+
+```swift
+init(writing error: any Error)
+```
+
+What a failed write means.
+
+- Parameter error: The file system's error.
+
+## `PhotoDriveProblem/notConnected`
+
+public, declared in `Sources/NopeCore/PhotoDrive.swift`
+
+```swift
+case notConnected
+```
+
+The drive isn't connected.
+
+## `PhotoDriveWriter`
+
+internal, declared in `Sources/NopeCore/PhotoDrive.swift`
+
+Conforms to: `Sendable`.
+
+```swift
+struct PhotoDriveWriter
+```
+
+Writes one photo's finished files to an external drive: all of them, or none.
+
+## `PhotoDriveWriter/init(storage:)`
+
+internal, declared in `Sources/NopeCore/PhotoDrive.swift`
+
+```swift
+init(storage: any ExternalStorage)
+```
+
+Creates a writer.
+
+- Parameter storage: The drives.
+
+## `PhotoDriveWriter/save(_:named:on:)`
+
+internal, declared in `Sources/NopeCore/PhotoDrive.swift`
+
+```swift
+func save(_ groups: [[PhotoFile]], named name: String, on driveID: String) async throws(PhotoDriveProblem) -> ExternalDrive
+```
+
+Writes the files, and gives them their name once every one is complete on the drive.
+
+Privacy: the files go from memory to the drive and nowhere else; what was written of a photo
+that fails is deleted. Access is never asked for here: only the person's tap in Settings does
+(``CameraModel/findDrives()``).
+
+- Parameters:
+  - groups: The files that share a name; those of a later group get a number added.
+  - name: The name, without an extension.
+  - driveID: The drive.
+- Returns: The drive.
+- Throws: Why the drive can't take the photo.
+
+## `PhotoDriveWriter/storage`
+
+internal, declared in `Sources/NopeCore/PhotoDrive.swift`
+
+```swift
+let storage: any ExternalStorage
+```
+
+The drives.
+
+## `PhotoDriveWriter/write(_:to:)`
+
+internal, declared in `Sources/NopeCore/PhotoDrive.swift`
+
+```swift
+static func write(_ data: Data, to place: URL) throws
+```
+
+Writes a new file and waits until the drive has it, so that a photo is never called saved
+while its bytes are only in the device's cache (`FileHandle.synchronize()`).
+
+- Parameters:
+  - data: The file's bytes.
+  - place: Where to write. A file that is there already is an error, never replaced.
+
 ## `PhotoFile`
 
 public, declared in `Sources/NopeCore/PhotoFile.swift`
@@ -51606,6 +52849,60 @@ never writes it, but EXIF 3.0 makes it mandatory in a GPS directory, so the writ
 it: ImageIO on the iOS 27.2 Simulator didn't for HEIF or JPEG; whether AVFoundation does
 for a DNG is a device check (docs/PRIVACY.md, "Location").
 
+## `PhotoPlace`
+
+public, declared in `Sources/NopeCore/PhotoDrive.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum PhotoPlace
+```
+
+Where a photo was saved.
+
+Stability: stable since 1.3.
+
+## `PhotoPlace/drive`
+
+public, declared in `Sources/NopeCore/PhotoDrive.swift`
+
+```swift
+var drive: ExternalDrive? { get }
+```
+
+The drive, or `nil`.
+
+## `PhotoPlace/drive(_:)`
+
+public, declared in `Sources/NopeCore/PhotoDrive.swift`
+
+```swift
+case drive(ExternalDrive)
+```
+
+An external drive, and only there (the maintainer's decision of 2026-12-26).
+
+## `PhotoPlace/photos`
+
+public, declared in `Sources/NopeCore/PhotoDrive.swift`
+
+```swift
+case photos
+```
+
+Photos, as the person chose.
+
+## `PhotoPlace/photosInstead(_:)`
+
+public, declared in `Sources/NopeCore/PhotoDrive.swift`
+
+```swift
+case photosInstead(PhotoDriveProblem)
+```
+
+Photos, because the drive the person chose couldn't take the photo. An interface says so.
+
 ## `PhotoPreview`
 
 public, declared in `Sources/NopeCore/PhotoPreview.swift`
@@ -51762,7 +53059,7 @@ struct PhotoSaver
 ```
 
 Turns a captured photo into saved files: develops the selected formats, signs them, reads
-each one back against its allowlist, and adds only clean files to Photos.
+each one back against its allowlist, and saves only clean files, to Photos or an external drive.
 
 Stability: stable since 1.2.
 
@@ -51788,6 +53085,9 @@ The order is fixed, and each step is a protocol so the whole pipeline is tested 
    asset unless the person pairs a copy with the RAW (``SaveSettings/rawPairing``,
    ``PhotoLibraryAsset/assets(for:pairing:name:)``), named by the files' read-back
    (``ExportFileName``, issue #133).
+   With a drive chosen (``SaveSettings/photoDriveID``) and a pipeline that has drives
+   (``savingToDrives(of:)``), the files are written to the drive instead, and to Photos only
+   when the drive can't take them (``PhotoPlace/photosInstead(_:)``).
 5. Make the last-photo thumbnail (``PhotoThumbnailing``), the compressed screen-size preview
    for ``SessionPhotos`` (``PhotoPreviewing``), and the "What's in this photo" details (``PhotoDetails``) from the
    saved files, in memory.
@@ -52096,6 +53396,23 @@ Side effects: may show the add-only Photos prompt; adds the photo to Photos.
 - Returns: What was saved, and its preview (`nil` without a previewer or when the file
   can't be decoded).
 - Throws: The same errors as ``save(_:settings:captureDuration:distortionCorrection:)``.
+
+## `PhotoSaver/savingToDrives(of:)`
+
+public, declared in `Sources/NopeCore/PhotoSaver.swift`
+
+```swift
+func savingToDrives(of storage: (any ExternalStorage)?) -> PhotoSaver
+```
+
+The same pipeline, which saves a photo to the drive chosen in its settings
+(``SaveSettings/photoDriveID``). Without this it saves to Photos whatever the settings say.
+
+Stability: stable since 1.3.
+
+- Parameter storage: The device's external drives, the same as ``VideoModel/storage``, or
+  `nil` for none. It is never asked for access.
+- Returns: The pipeline with the drives.
 
 ## `PhotoSaver/shareStaging`
 
@@ -56566,6 +57883,98 @@ Whether the session asks for zero shutter lag (`AVCapturePhotoOutput.isZeroShutt
 applied only where the output reports it supported and turned off for a camera whose photo
 was refused by the single-frame check.
 
+## `RGBParade`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct RGBParade
+```
+
+The RGB waveform of the live preview (issue #417), often called an RGB parade: a ``Waveform``
+each for red, green and blue, shown side by side. Equal traces mean a neutral picture; a
+trace that sits higher than the others shows a color cast, and where in the picture it is.
+
+Stability: stable since 1.3.
+
+The values are the frame's own encoding of red, green and blue, worked out from its brightness
+and color differences by the standard the frame names (``ChromaSamples/rgb(luma:cb:cr:matrix:)``).
+As for the histogram, that is the processed preview, or the Log signal while the camera records
+Log (``HistogramSignal``), never the RAW.
+
+Privacy rule (AGENTS.md, "No network, no analytics"): on screen only; never stored, logged or
+written to a photo or video.
+
+## `RGBParade/blue`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+let blue: Waveform
+```
+
+The waveform of blue.
+
+## `RGBParade/channels`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+var channels: [Waveform] { get }
+```
+
+The three waveforms in the order they are shown: red, green, blue.
+
+## `RGBParade/green`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+let green: Waveform
+```
+
+The waveform of green.
+
+## `RGBParade/init(frame:)`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+init?(frame: LumaFrame)
+```
+
+Measures the RGB waveform of a frame.
+
+- Parameter frame: The frame, turned and mirrored as the viewfinder shows it.
+- Returns: `nil` when the frame's color wasn't sampled.
+
+## `RGBParade/init(red:green:blue:)`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+init(red: Waveform, green: Waveform, blue: Waveform)
+```
+
+Creates an RGB waveform.
+
+- Parameters:
+  - red: The waveform of red.
+  - green: The waveform of green.
+  - blue: The waveform of blue.
+
+## `RGBParade/red`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+let red: Waveform
+```
+
+The waveform of red.
+
 ## `RateLimiter`
 
 public (SPI, not promised), declared in `Sources/NopeCore/FrameAnalysis.swift`
@@ -58003,6 +59412,132 @@ var timerDelay: SelfTimerDelay
 
 The self-timer's delay.
 
+## `ReservedVideoStorage`
+
+public, declared in `Sources/NopeCore/ReservedVideoStorage.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct ReservedVideoStorage
+```
+
+Space on the device that iOS keeps free for recording at a high data rate, as the person set it up
+in iOS Settings. Apple calls it Pro Video Storage (`AVProVideoStorage`, iOS 27).
+
+Stability: stable since 1.3.
+
+A ProRes recording to the device is written there while ``isUsed(for:)`` says so, so other use of
+the storage doesn't slow it down. The app never changes how much is kept free, and only asks iOS to
+fill it up again after a recording used some.
+
+## `ReservedVideoStorage/canBeFilled(freeBytes:)`
+
+internal, declared in `Sources/NopeCore/ReservedVideoStorage.swift`
+
+```swift
+func canBeFilled(freeBytes: Int64?) -> Bool
+```
+
+Whether iOS is to be asked to fill the space up again.
+
+- Parameter freeBytes: The device's free space, in bytes, or `nil` when unknown.
+- Returns: `true` when some was used, iOS isn't busy with it, and filling it leaves enough
+  free space for photos.
+
+## `ReservedVideoStorage/capacityBytes`
+
+public, declared in `Sources/NopeCore/ReservedVideoStorage.swift`
+
+```swift
+let capacityBytes: Int64
+```
+
+The space the person set up, in bytes; 0 for none.
+
+## `ReservedVideoStorage/init(capacityBytes:remainingBytes:isBusy:)`
+
+public, declared in `Sources/NopeCore/ReservedVideoStorage.swift`
+
+```swift
+init(capacityBytes: Int64, remainingBytes: Int64, isBusy: Bool = false)
+```
+
+Creates a reading.
+
+- Parameters:
+  - capacityBytes: The space the person set up, in bytes. A negative number, which is how iOS
+    reports that it couldn't read it, counts as none.
+  - remainingBytes: What is left, in bytes; a negative number counts as nothing.
+  - isBusy: Whether iOS is changing or using it.
+
+## `ReservedVideoStorage/isBusy`
+
+public, declared in `Sources/NopeCore/ReservedVideoStorage.swift`
+
+```swift
+let isBusy: Bool
+```
+
+Whether iOS is changing or using it now. No recording can start in it then.
+
+## `ReservedVideoStorage/isSetUp`
+
+public, declared in `Sources/NopeCore/ReservedVideoStorage.swift`
+
+```swift
+var isSetUp: Bool { get }
+```
+
+Whether the person has set any space aside.
+
+## `ReservedVideoStorage/isUsed(for:)`
+
+public, declared in `Sources/NopeCore/ReservedVideoStorage.swift`
+
+```swift
+func isUsed(for codec: VideoFormat.Codec) -> Bool
+```
+
+Whether a recording to the device is written to this space.
+
+- Parameter codec: The recording's codec. HEVC's data rate doesn't need it.
+- Returns: `false` for HEVC, while iOS is busy with the space, and while too little is left.
+
+## `ReservedVideoStorage/leastBytes`
+
+internal, declared in `Sources/NopeCore/ReservedVideoStorage.swift`
+
+```swift
+static let leastBytes: Int64
+```
+
+The least space a recording is started in, in bytes. **Assumption** until the device check
+"Pro Video Storage" (docs/TESTING.md): Apple doesn't say what happens to a recording when the
+space runs out, so nearly empty space isn't used. About a minute and a half of ProRes 422 HQ in
+4K at 30 frames a second.
+
+## `ReservedVideoStorage/remainingBytes`
+
+public, declared in `Sources/NopeCore/ReservedVideoStorage.swift`
+
+```swift
+let remainingBytes: Int64
+```
+
+What is left of it, in bytes. A recording uses it up until it is filled again.
+
+## `ReservedVideoStorage/spareBytes`
+
+internal, declared in `Sources/NopeCore/ReservedVideoStorage.swift`
+
+```swift
+static let spareBytes: Int64
+```
+
+The free space that must remain for photos and everything else after the reserved space is
+filled up again, in bytes: the project's own choice.
+
 ## `SaveBufferPolicy`
 
 public (SPI, not promised), declared in `Sources/NopeCore/SaveQueue.swift`
@@ -58778,6 +60313,23 @@ var offersRAWPairingChoice: Bool { get }
 Whether there is a choice of ``rawPairing``: RAW and at least one of HEIF and JPEG are
 selected.
 
+## `SaveSettings/photoDriveID`
+
+public, declared in `Sources/NopeCore/SaveSettings.swift`
+
+```swift
+var photoDriveID: String? { get set }
+```
+
+The external drive photos are saved to (``ExternalDrive/id``), or `nil` for Photos, the
+default. A photo on a drive is only on the drive (the maintainer's decision of 2026-12-26);
+one that can't be saved there goes to Photos instead (``PhotoPlace``).
+
+A pipeline without drives (``PhotoSaver/savingToDrives(of:)``), such as the Lock Screen
+camera's, ignores it and saves to Photos. ``rawPairing`` means nothing on a drive.
+
+Stability: stable since 1.3.
+
 ## `SaveSettings/pictureStyle`
 
 public, declared in `Sources/NopeCore/SaveSettings.swift`
@@ -59173,7 +60725,7 @@ Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
 struct SavedPhoto
 ```
 
-A photo that passed the read-back and was added to Photos.
+A photo that passed the read-back and was saved to Photos or an external drive (``place``).
 
 Stability: stable since 1.2.
 
@@ -59261,6 +60813,17 @@ let metadata: [PhotoFormat : MetadataInventory]
 
 Every tag, block and property of each saved file, for the "What's in your last photo"
 screen (issue #1). Kept in memory only, because add-only access can't read Photos.
+
+## `SavedPhoto/place`
+
+public, declared in `Sources/NopeCore/SavedPhoto.swift`
+
+```swift
+var place: PhotoPlace
+```
+
+Where the photo or video was saved. Photos unless ``PhotoSaver`` or the recording says
+otherwise.
 
 ## `SavedPhoto/placed(in:)`
 
@@ -59627,6 +61190,160 @@ case system
 ```
 
 The system's scene phase, as reported: the app.
+
+## `ScopeHue`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum ScopeHue
+```
+
+One of the six colors a vectorscope marks: the three primaries and the three made of two of
+them.
+
+Stability: stable since 1.3.
+
+## `ScopeHue/blue`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+case blue
+```
+
+Blue.
+
+## `ScopeHue/cyan`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+case cyan
+```
+
+Cyan: green and blue.
+
+## `ScopeHue/green`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+case green
+```
+
+Green.
+
+## `ScopeHue/magenta`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+case magenta
+```
+
+Magenta: red and blue.
+
+## `ScopeHue/parts`
+
+internal, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+var parts: (red: Bool, green: Bool, blue: Bool) { get }
+```
+
+Whether the color holds red, green and blue.
+
+## `ScopeHue/red`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+case red
+```
+
+Red.
+
+## `ScopeHue/yellow`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+case yellow
+```
+
+Yellow: red and green.
+
+## `ScopePoint`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct ScopePoint
+```
+
+A place on a vectorscope: the two color differences, each −0.5 to 0.5 with 0 for no color.
+
+Stability: stable since 1.3.
+
+## `ScopePoint/angle`
+
+internal, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+var angle: Double { get }
+```
+
+The point's direction, in radians, counterclockwise from the positive blue difference.
+
+## `ScopePoint/cb`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+let cb: Double
+```
+
+The blue difference (Cb), −0.5 to 0.5: an interface draws it across, positive to the right.
+
+## `ScopePoint/cr`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+let cr: Double
+```
+
+The red difference (Cr), −0.5 to 0.5: an interface draws it upward, positive at the top.
+
+## `ScopePoint/init(cb:cr:)`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+init(cb: Double, cr: Double)
+```
+
+Creates a point.
+
+- Parameters:
+  - cb: The blue difference, −0.5 to 0.5.
+  - cr: The red difference, −0.5 to 0.5.
+
+## `ScopePoint/saturation`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+var saturation: Int { get }
+```
+
+The point's distance from no color as a percentage of ``Vectorscope/fullSaturation``, at
+most 100.
 
 ## `ScreenControlling`
 
@@ -60995,7 +62712,9 @@ changes which controls exist; Factory Defaults shows every mode again
 (docs/design/release-1.1.md, section 27). Last Photo Opens is never stored either, as it is
 how the camera screen behaves; Factory Defaults sets Photos, the default of a new install
 (docs/design/release-1.1-final.md, 35.1). Calibration is never stored either, as it is
-about the device and the person's meter; Factory Defaults turns it off (issue #391). A
+about the device and the person's meter; Factory Defaults turns it off (issue #391). The
+copyright line (``NopeSettings/setCopyrightNotice(_:)``) is never stored either: a preset
+only turns its switch on or off, and Factory Defaults applied in the app removes the line. A
 preset saved by 1.0.0 may hold a burst count,
 which 1.1.0 removed (issue #180): the preset applies, and the limit is ignored.
 
@@ -63956,6 +65675,40 @@ case videoUnavailable
 
 This device can't record video. Say so.
 
+## `ShortcutOutcome/whiteBalanceMeasured(isAtCameraLimit:)`
+
+public, declared in `Sources/NopeCore/ShortcutRequest.swift`
+
+```swift
+case whiteBalanceMeasured(isAtCameraLimit: Bool)
+```
+
+The white balance was measured from the middle of the picture and set (issue #418). Say
+so, and when `isAtCameraLimit` that the camera can't fully correct this light and set the
+closest value.
+
+## `ShortcutOutcome/whiteBalanceMeasurementUnavailable`
+
+public, declared in `Sources/NopeCore/ShortcutRequest.swift`
+
+```swift
+case whiteBalanceMeasurementUnavailable
+```
+
+No measurement is offered now (``CameraModel/canMeasureWhiteBalance``): Manual Controls
+are off, the lens can't set its white balance, or a recording holds the white balance it
+started with. Say so; nothing changed.
+
+## `ShortcutOutcome/whiteBalanceNotMeasured`
+
+public, declared in `Sources/NopeCore/ShortcutRequest.swift`
+
+```swift
+case whiteBalanceNotMeasured
+```
+
+The measurement gave no usable value, or the camera refused it. Say so; nothing changed.
+
 ## `ShortcutRequest`
 
 public, declared in `Sources/NopeCore/ShortcutRequest.swift`
@@ -63998,6 +65751,18 @@ Whether the request doesn't wait for the camera or a photo: turning the light of
 a series or a recording, and setting Sound. A ``ShortcutInbox`` hands it to the camera screen
 even while another request is being performed, so stopping never waits behind a
 countdown or a slow camera start.
+
+## `ShortcutRequest/measureWhiteBalance`
+
+public, declared in `Sources/NopeCore/ShortcutRequest.swift`
+
+```swift
+case measureWhiteBalance
+```
+
+Measure the white balance from a gray card in the middle of the picture and set it, as
+Measure and then Set in the White Balance dial do (issue #418). The request shows no box:
+the person holds the card before running it.
 
 ## `ShortcutRequest/outcomeWithoutCameraScreen`
 
@@ -64830,6 +66595,20 @@ let captureSeconds: Double
 How long ``capturePhoto(_:)`` takes, in seconds: zero, or a camera slow enough for a tap
 on the shutter in burst mode to end before a second photo (docs/design/BURST.md, 5.2).
 
+## `SimulatedCaptureBackend/captureVideoPhoto(_:)`
+
+public, declared in `Sources/NopeCore/SimulatedCaptureBackend+Video.swift`
+
+```swift
+func captureVideoPhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto
+```
+
+Returns a placeholder photo as ``capturePhoto(_:)`` does.
+
+- Parameter request: The lens and format of the photo.
+- Returns: The photo.
+- Throws: ``CaptureError/notRunning`` when no photo can be taken, or ``captureError``.
+
 ## `SimulatedCaptureBackend/comparisonError`
 
 public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
@@ -64940,6 +66719,16 @@ or `nil` for none: a camera that fails part-way through a burst, as a second RAW
 on an iPad Air 5 (issue 29b of the 1.1 device findings). The requests before and after it
 succeed, so a photo taken after the failure shows. Requests are counted by ``requestLog``.
 
+## `SimulatedCaptureBackend/fillReservedVideoStorage()`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+func fillReservedVideoStorage() async
+```
+
+Does nothing.
+
 ## `SimulatedCaptureBackend/findMicrophones()`
 
 public, declared in `Sources/NopeCore/SimulatedCaptureBackend+Sound.swift`
@@ -64984,12 +66773,12 @@ let frameAnalyses: AsyncStream<FrameAnalysis>
 
 The live analyses: ``placeholderAnalysis(for:)`` each time analysis is asked for.
 
-## `SimulatedCaptureBackend/init(permission:permissionAfterRequest:capabilities:startError:captureError:eventsAfterStart:reading:readingCount:readingSequence:readingInterval:torchAvailable:comparisonError:captureSeconds:failingCapture:focusShortfall:deliversPreview:recordable:microphone:recordingError:requestLog:capturePreference:)`
+## `SimulatedCaptureBackend/init(permission:permissionAfterRequest:capabilities:startError:captureError:eventsAfterStart:reading:readingCount:readingSequence:readingInterval:torchAvailable:comparisonError:captureSeconds:failingCapture:focusShortfall:measuredWhiteBalance:deliversPreview:recordable:microphone:recordingError:reservedStorage:requestLog:capturePreference:)`
 
 public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
 
 ```swift
-init(permission: CameraPermission, permissionAfterRequest: CameraPermission? = nil, capabilities: DeviceCapabilities = .none, startError: CaptureError? = nil, captureError: CaptureError? = nil, eventsAfterStart: [CaptureEvent] = [], reading: ExposureReading = placeholderReading, readingCount: Int = 1, readingSequence: [ExposureReading] = [], readingInterval: Double = 0, torchAvailable: Bool = true, comparisonError: CaptureError? = nil, captureSeconds: Double = 0, failingCapture: Int? = nil, focusShortfall: Double = 0, deliversPreview: Bool = true, recordable: VideoCapabilities = .none, microphone: MicrophoneAccess = .allowed, recordingError: RecordingError? = nil, requestLog: SimulatedRequestLog = SimulatedRequestLog(), capturePreference: CapturePreference)
+init(permission: CameraPermission, permissionAfterRequest: CameraPermission? = nil, capabilities: DeviceCapabilities = .none, startError: CaptureError? = nil, captureError: CaptureError? = nil, eventsAfterStart: [CaptureEvent] = [], reading: ExposureReading = placeholderReading, readingCount: Int = 1, readingSequence: [ExposureReading] = [], readingInterval: Double = 0, torchAvailable: Bool = true, comparisonError: CaptureError? = nil, captureSeconds: Double = 0, failingCapture: Int? = nil, focusShortfall: Double = 0, measuredWhiteBalance: MeasuredWhiteBalance? = placeholderMeasuredWhiteBalance, deliversPreview: Bool = true, recordable: VideoCapabilities = .none, microphone: MicrophoneAccess = .allowed, recordingError: RecordingError? = nil, reservedStorage: ReservedVideoStorage? = nil, requestLog: SimulatedRequestLog = SimulatedRequestLog(), capturePreference: CapturePreference)
 ```
 
 Creates a simulated backend.
@@ -65016,13 +66805,41 @@ Creates a simulated backend.
     default, for none.
   - focusShortfall: How far short of each focus position the simulated lens stops, from 0;
     0 by default.
+  - measuredWhiteBalance: What a white balance measurement reports, or `nil` for none.
+    Defaults to ``placeholderMeasuredWhiteBalance``.
   - deliversPreview: Whether each photo comes with a preview. Defaults to `true`.
   - recordable: What the lenses can record. Defaults to nothing: a camera without Video.
   - microphone: The microphone access before and after a request. Defaults to allowed.
   - recordingError: The error starting a recording throws, or `nil` to succeed.
+  - reservedStorage: The space kept free for ProRes. Defaults to `nil`, a device without it.
   - requestLog: Where each request's silence is recorded. Defaults to a new log.
   - capturePreference: The app's capture preference (``CaptureOptions/preference``).
     Required: the package has no default (decision 209).
+
+## `SimulatedCaptureBackend/measureWhiteBalance()`
+
+public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
+
+```swift
+func measureWhiteBalance() async throws(CaptureError) -> MeasuredWhiteBalance
+```
+
+Reports ``measuredWhiteBalance``. There is no scene to measure.
+
+- Returns: The simulated measurement.
+- Throws: ``captureError``, or ``CaptureError/configurationFailed`` when there is no
+  measurement to report.
+
+## `SimulatedCaptureBackend/measuredWhiteBalance`
+
+public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
+
+```swift
+let measuredWhiteBalance: MeasuredWhiteBalance?
+```
+
+What a white balance measurement reports (``measureWhiteBalance()``), or `nil` for a
+camera that gives no usable value.
 
 ## `SimulatedCaptureBackend/microphone`
 
@@ -65043,6 +66860,16 @@ func microphoneAccess() async -> MicrophoneAccess
 ```
 
 Returns ``microphone``.
+
+## `SimulatedCaptureBackend/openReservedVideoStorageSettings()`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+func openReservedVideoStorageSettings() async
+```
+
+Does nothing.
 
 ## `SimulatedCaptureBackend/permission`
 
@@ -65087,6 +66914,17 @@ static let placeholderClipping: RAWClippingResult
 
 The RAW clipping of every simulated RAW photo: 12 million photosites, 0.4% clipped
 highlights and 0.1% clipped shadows, in the proportions of an RGGB pattern.
+
+## `SimulatedCaptureBackend/placeholderColorStep`
+
+internal, declared in `Sources/NopeCore/SimulatedCaptureBackend+LiveView.swift`
+
+```swift
+static let placeholderColorStep: Int
+```
+
+How much the simulated frame's color differences change from one cell to the next: 4 of
+255, one step of the vectorscope, which keeps every value of the 30 × 40 frame in range.
 
 ## `SimulatedCaptureBackend/placeholderComparisonData`
 
@@ -65134,7 +66972,9 @@ frame, so the histogram flags clipped highlights and focus peaking marks the edg
 columns step through every false-color band (issue #207): the first column is clipped
 black, the next two deep shadows, three around middle gray, four bright, one near clipping
 and the last four clipped white, so the zebras at each level and every band can be told
-apart in UI tests.
+apart in UI tests. Its color (issue #417) goes from yellow at the left edge to blue at the
+right and from green at the top to red at the bottom, by BT.709, so the RGB waveform's three
+graphs differ and the vectorscope has a trace.
 
 ## `SimulatedCaptureBackend/placeholderFrameSize`
 
@@ -65146,6 +66986,17 @@ static let placeholderFrameSize: (width: Int, height: Int)
 
 The size of the simulated preview grid: 30 × 40 cells, a 4:3 frame held upright, as the
 viewfinder shows it.
+
+## `SimulatedCaptureBackend/placeholderMeasuredWhiteBalance`
+
+public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
+
+```swift
+static let placeholderMeasuredWhiteBalance: MeasuredWhiteBalance
+```
+
+The measurement a simulated camera reports unless told otherwise: 4300 K with a tint of
+12. Invented values, of no real light.
 
 ## `SimulatedCaptureBackend/placeholderMovieData`
 
@@ -65360,6 +67211,26 @@ func requestPermission() async -> CameraPermission
 
 Returns ``permissionAfterRequest`` without showing a prompt.
 
+## `SimulatedCaptureBackend/reservedStorage`
+
+public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
+
+```swift
+let reservedStorage: ReservedVideoStorage?
+```
+
+The space kept free for ProRes, or `nil` for a device without it.
+
+## `SimulatedCaptureBackend/reservedVideoStorage()`
+
+public, declared in `Sources/NopeCore/SimulatedCaptureBackend+Video.swift`
+
+```swift
+func reservedVideoStorage() async -> ReservedVideoStorage?
+```
+
+Returns ``reservedStorage``.
+
 ## `SimulatedCaptureBackend/setExposureReadingsEnabled(_:)`
 
 public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
@@ -65563,6 +67434,27 @@ func videoCapabilities() async -> VideoCapabilities
 
 Returns ``recordable``.
 
+## `SimulatedCaptureBackend/videoPhotoFormat()`
+
+public, declared in `Sources/NopeCore/SimulatedCaptureBackend+Video.swift`
+
+```swift
+func videoPhotoFormat() async -> CaptureFormat?
+```
+
+The format of a photo of the last request: HEIF, as a camera that gives no RAW beside a
+recording, or `nil` when the request asks for none.
+
+## `SimulatedCaptureBackend/videoPhotos`
+
+internal, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
+
+```swift
+let videoPhotos: OSAllocatedUnfairLock<CaptureFormat?>
+```
+
+The format of a photo during a recording, from the last video request.
+
 ## `SimulatedExternalStorage`
 
 public, declared in `Sources/NopeCore/SimulatedExternalStorage.swift`
@@ -65656,6 +67548,21 @@ Renames the file, unless this storage refuses.
   - name: The name wanted.
 - Returns: The file's name.
 
+## `SimulatedExternalStorage/finish(_:named:)`
+
+public, declared in `Sources/NopeCore/SimulatedExternalStorage.swift`
+
+```swift
+func finish(_ files: [URL], named name: String) async -> [String]
+```
+
+Renames a photo's files, unless this storage refuses.
+
+- Parameters:
+  - files: The files.
+  - name: The name wanted.
+- Returns: The files' names.
+
 ## `SimulatedExternalStorage/init(drives:isSupported:access:answer:allowsRenaming:root:)`
 
 public, declared in `Sources/NopeCore/SimulatedExternalStorage.swift`
@@ -65717,6 +67624,22 @@ func newFile(on driveID: String) async throws(RecordingError) -> URL
 Chooses `IMG_0001.MOV` and so on in the drive's folder, which it makes.
 
 - Parameter driveID: The drive.
+- Returns: Where to write.
+- Throws: ``RecordingError/driveNotConnected``.
+
+## `SimulatedExternalStorage/newFiles(on:extensions:)`
+
+public, declared in `Sources/NopeCore/SimulatedExternalStorage.swift`
+
+```swift
+func newFiles(on driveID: String, extensions: [String]) async throws(RecordingError) -> [URL]
+```
+
+Chooses `IMG_0001.DNG`, `IMG_0001.HEIC` and so on in the drive's folder, which it makes.
+
+- Parameters:
+  - driveID: The drive.
+  - extensions: Each file's extension.
 - Returns: Where to write.
 - Throws: ``RecordingError/driveNotConnected``.
 
@@ -69142,6 +71065,269 @@ func stringArray(forKey key: String) -> [String]?
 - Parameter key: The key.
 - Returns: The array, or `nil`.
 
+## `Vectorscope`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct Vectorscope
+```
+
+The vectorscope of the live preview (issue #417): how many of the picture's cells have each
+color, whatever their brightness and wherever they are. A neutral picture sits at the center;
+the further out, the more saturated, and the direction is the hue.
+
+Stability: stable since 1.3.
+
+It counts the frame's own color differences (``ChromaSamples``), so it needs no conversion.
+Where the six marked colors lie depends on the standard the frame names (``target(for:matrix:)``).
+As for the histogram, it measures the processed preview, or the Log signal while the camera
+records Log (``HistogramSignal``), never the RAW; a Log signal is less saturated than the
+scene, so its trace stays nearer the center.
+
+Privacy rule (AGENTS.md, "No network, no analytics"): on screen only; never stored, logged or
+written to a photo or video.
+
+## `Vectorscope/binCount`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+static let binCount: Int
+```
+
+The number of steps along each color difference: 64, four of the 256 values to a step, as
+the histogram and the waveform have.
+
+## `Vectorscope/cellCount`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+let cellCount: Int
+```
+
+The number of cells counted.
+
+## `Vectorscope/coloredShare`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+static let coloredShare: Double
+```
+
+The share of the picture that must have color before ``summary`` names a hue: 5%. A tool
+setting, so a small colored object doesn't name the whole picture.
+
+## `Vectorscope/count(cb:cr:)`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+func count(cb: Int, cr: Int) -> Int
+```
+
+The number of cells at a color.
+
+- Parameters:
+  - cb: The step of blue difference, 0 to ``binCount`` − 1.
+  - cr: The step of red difference, 0 to ``binCount`` − 1.
+- Returns: The number of cells.
+
+## `Vectorscope/counts`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+let counts: [UInt16]
+```
+
+The number of cells at each color: ``binCount`` rows of red difference from its lowest
+value, each ``binCount`` steps of blue difference from its lowest value.
+
+## `Vectorscope/fullSaturation`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+static let fullSaturation: Double
+```
+
+The distance from no color that counts as full saturation, and that an interface draws as
+the scope's circle: 0.5, the largest value a single color difference can take.
+
+## `Vectorscope/init(cellCount:counts:matrix:)`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+init(cellCount: Int, counts: [UInt16], matrix: YCbCrMatrix)
+```
+
+Creates a vectorscope.
+
+- Parameters:
+  - cellCount: The number of cells counted.
+  - counts: The number of cells at each color; ``binCount`` × ``binCount`` values, rows of
+    red difference, each of steps of blue difference.
+  - matrix: The standard the frame's values follow.
+
+## `Vectorscope/init(frame:)`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+init?(frame: LumaFrame)
+```
+
+Measures the vectorscope of a frame.
+
+- Parameter frame: The frame.
+- Returns: `nil` when the frame's color wasn't sampled.
+
+## `Vectorscope/matrix`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+let matrix: YCbCrMatrix
+```
+
+The standard the frame's values follow.
+
+## `Vectorscope/nearestHue(to:matrix:)`
+
+internal, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+static func nearestHue(to point: ScopePoint, matrix: YCbCrMatrix) -> ScopeHue
+```
+
+The marked color whose direction is nearest to a point's.
+
+- Parameters:
+  - point: The point.
+  - matrix: The standard the point's values follow.
+- Returns: The nearest marked color.
+
+## `Vectorscope/neutralSaturation`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+static let neutralSaturation: Int
+```
+
+The saturation, in percent, below which a cell counts as having no color. A tool setting:
+small enough for a pale wall to count as colored, large enough that sensor noise on a gray
+card doesn't.
+
+## `Vectorscope/point(cb:cr:)`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+static func point(cb: Int, cr: Int) -> ScopePoint
+```
+
+The place of the middle of a step.
+
+- Parameters:
+  - cb: The step of blue difference, 0 to ``binCount`` − 1.
+  - cr: The step of red difference, 0 to ``binCount`` − 1.
+- Returns: The point.
+
+## `Vectorscope/summary`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+var summary: VectorscopeSummary { get }
+```
+
+The vectorscope in words: the marked color most colored cells are nearest to, and the
+highest saturation found.
+
+## `Vectorscope/target(for:matrix:)`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+static func target(for hue: ScopeHue, matrix: YCbCrMatrix) -> ScopePoint
+```
+
+Where a marked color lies at ``targetStrength``, by a standard's equations: brightness is
+the weighted sum of red, green and blue, the blue difference is (blue − brightness) /
+(2 (1 − blue's weight)), and the red difference likewise.
+
+- Parameters:
+  - hue: The color.
+  - matrix: The standard.
+- Returns: The point an interface marks.
+
+## `Vectorscope/targetStrength`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+static let targetStrength: Double
+```
+
+The strength of the six marked colors: 75% of full, the strength of the color bars video
+scopes are marked for (SMPTE EG 1, 75% bars), so that ordinary scenes fall inside the marks.
+
+## `VectorscopeSummary`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct VectorscopeSummary
+```
+
+What a vectorscope shows, in words: its text equivalent, which VoiceOver reads (issue #417).
+
+Stability: stable since 1.3.
+
+## `VectorscopeSummary/highestSaturation`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+let highestSaturation: Int
+```
+
+The highest saturation found, as a percentage, 0 to 100 (``ScopePoint/saturation``).
+
+## `VectorscopeSummary/init(strongestHue:highestSaturation:)`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+init(strongestHue: ScopeHue?, highestSaturation: Int)
+```
+
+Creates a summary.
+
+- Parameters:
+  - strongestHue: The marked color most colored cells are nearest to, or `nil`.
+  - highestSaturation: The highest saturation found, in percent, 0 to 100.
+
+## `VectorscopeSummary/strongestHue`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+let strongestHue: ScopeHue?
+```
+
+The marked color most of the picture's colored cells are nearest to, or `nil` when too little
+of the picture has color (``Vectorscope/coloredShare``).
+
 ## `VideoCapabilities`
 
 public, declared in `Sources/NopeCore/VideoFormat.swift`
@@ -69246,6 +71432,26 @@ A recording's end always arrives as ``CaptureEvent/recordingFinished(_:)`` or
 ``CaptureEvent/recordingFailed(_:)``, whether it was asked for or not, because a camera also
 ends one by itself (a full disk, a call).
 
+## `VideoCaptureBackend/captureVideoPhoto(_:)`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+func captureVideoPhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto
+```
+
+Takes none.
+
+## `VideoCaptureBackend/fillReservedVideoStorage()`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+func fillReservedVideoStorage() async
+```
+
+Does nothing.
+
 ## `VideoCaptureBackend/microphoneAccess()`
 
 public, declared in `Sources/NopeCore/Recording.swift`
@@ -69257,6 +71463,16 @@ func microphoneAccess() async -> MicrophoneAccess
 The microphone access now, without asking.
 
 - Returns: The access.
+
+## `VideoCaptureBackend/openReservedVideoStorageSettings()`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+func openReservedVideoStorageSettings() async
+```
+
+Does nothing.
 
 ## `VideoCaptureBackend/requestMicrophoneAccess()`
 
@@ -69272,6 +71488,16 @@ Side effect: may show the system prompt, which uses the localized
 `NSMicrophoneUsageDescription`.
 
 - Returns: The access afterwards.
+
+## `VideoCaptureBackend/reservedVideoStorage()`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+func reservedVideoStorage() async -> ReservedVideoStorage?
+```
+
+None: a camera without such space needs nothing more.
 
 ## `VideoCaptureBackend/startRecording(metadata:to:readableWhileLocked:look:)`
 
@@ -69333,6 +71559,16 @@ func videoCapabilities() async -> VideoCapabilities
 Reads what each lens can record. Call it only after camera access is allowed.
 
 - Returns: The options, or ``VideoCapabilities/none``.
+
+## `VideoCaptureBackend/videoPhotoFormat()`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+func videoPhotoFormat() async -> CaptureFormat?
+```
+
+None: a camera that takes no photo while it records needs nothing more.
 
 ## `VideoChoices`
 
@@ -70105,6 +72341,17 @@ let exposureDurationRange: ClosedRange<Double>?
 
 The exposure times the camera takes in this format, in seconds, or `nil` when unknown.
 
+## `VideoFormatOption/exposureSupport`
+
+public, declared in `Sources/NopeCore/VideoFormat.swift`
+
+```swift
+let exposureSupport: FormatExposureSupport?
+```
+
+The apertures and priority modes the camera takes in this format, or `nil` when unknown: the
+manual controls then offer the photo format's.
+
 ## `VideoFormatOption/format`
 
 public, declared in `Sources/NopeCore/VideoFormat.swift`
@@ -70125,12 +72372,12 @@ let frameRates: [Int]
 
 The frame rates offered, in frames per second, rising.
 
-## `VideoFormatOption/init(format:resolution:dimensions:frameRates:supportsStabilization:storageNeed:isoRange:exposureDurationRange:)`
+## `VideoFormatOption/init(format:resolution:dimensions:frameRates:supportsStabilization:storageNeed:isoRange:exposureDurationRange:exposureSupport:)`
 
 public, declared in `Sources/NopeCore/VideoFormat.swift`
 
 ```swift
-init(format: VideoFormat, resolution: VideoResolution, dimensions: PhotoDimensions, frameRates: [Int], supportsStabilization: Bool = false, storageNeed: StorageNeed = .any, isoRange: ClosedRange<Double>? = nil, exposureDurationRange: ClosedRange<Double>? = nil)
+init(format: VideoFormat, resolution: VideoResolution, dimensions: PhotoDimensions, frameRates: [Int], supportsStabilization: Bool = false, storageNeed: StorageNeed = .any, isoRange: ClosedRange<Double>? = nil, exposureDurationRange: ClosedRange<Double>? = nil, exposureSupport: FormatExposureSupport? = nil)
 ```
 
 Creates an option.
@@ -70144,6 +72391,7 @@ Creates an option.
   - storageNeed: Where the recording must be written. Defaults to anywhere.
   - isoRange: The ISO values, or `nil` when unknown.
   - exposureDurationRange: The exposure times in seconds, or `nil` when unknown.
+  - exposureSupport: The apertures and priority modes, or `nil` when unknown.
 
 ## `VideoFormatOption/isoRange`
 
@@ -70244,6 +72492,28 @@ Look for every microphone, Bluetooth ones included, for ``SoundModel/status``. S
 the list of microphones opens. Ignored while recording and while the camera runs without
 sound.
 
+## `VideoIntent/openReservedStorageSettings`
+
+public, declared in `Sources/NopeCore/VideoModel.swift`
+
+```swift
+case openReservedStorageSettings
+```
+
+Open the system's settings for ``VideoModel/reservedStorage``, which leaves the app. Send it
+only for the person's own tap.
+
+## `VideoIntent/readReservedStorage`
+
+public, declared in `Sources/NopeCore/VideoModel.swift`
+
+```swift
+case readReservedStorage
+```
+
+Read ``VideoModel/reservedStorage`` again. Send it when a page that shows it opens, and when the
+person comes back from the system's settings.
+
 ## `VideoIntent/setMode(_:)`
 
 public, declared in `Sources/NopeCore/VideoModel.swift`
@@ -70309,6 +72579,17 @@ case stopRecording
 ```
 
 Stop recording. Ignored while nothing records.
+
+## `VideoIntent/takePhoto`
+
+public, declared in `Sources/NopeCore/VideoModel.swift`
+
+```swift
+case takePhoto
+```
+
+Take one photo during the recording, which goes on. Ignored unless
+``CameraModel/canTakePhotoWhileRecording``.
 
 ## `VideoModel`
 
@@ -70638,6 +72919,18 @@ public, declared in `Sources/NopeCore/VideoModel.swift`
 The app's own video choices, or `nil` in an app without Video: the mode then never leaves
 Photo. The app sets it once, before the camera starts.
 
+## `VideoModel/photoFormat`
+
+public, declared in `Sources/NopeCore/VideoModel.swift`
+
+```swift
+@MainActor var photoFormat: CaptureFormat? { get set }
+```
+
+The format of a photo taken while the camera records (decision V18), or `nil` when it takes
+none: the person turned it off, the camera records Apple Log 2 or takes no photo beside this
+recording, or it doesn't run in Video.
+
 ## `VideoModel/pictureStyleOptions`
 
 public, declared in `Sources/NopeCore/VideoModel.swift`
@@ -70748,6 +73041,35 @@ internal, declared in `Sources/NopeCore/VideoModel.swift`
 
 Why the app asked for the recording's end, or `nil` while it hasn't.
 
+## `VideoModel/reservedStorage`
+
+public, declared in `Sources/NopeCore/VideoModel.swift`
+
+```swift
+@MainActor var reservedStorage: ReservedVideoStorage? { get set }
+```
+
+The space the device keeps free for ProRes recordings, as last read, or `nil` on a device
+without it. It is read when the camera starts in Video, after each recording, and for
+``VideoIntent/readReservedStorage``.
+
+## `VideoModel/runsOverLockScreen`
+
+public, declared in `Sources/NopeCore/VideoModel.swift`
+
+```swift
+@MainActor var runsOverLockScreen: Bool
+```
+
+Whether this is the camera of a capture extension, which runs over the Lock Screen
+(LockedCameraCapture). The app sets it once, before the camera starts; `false` elsewhere.
+
+Such a camera never asks for the microphone, because the alert is for a person who opened the
+app: without access given there before, it records no sound and says that access is off. And a
+recording's temporary file can always be read while the device is locked, whatever
+``VideoSettings/finishesSavingWhileLocked`` says: the device is locked the whole time, and the
+recording couldn't be checked or saved otherwise.
+
 ## `VideoModel/save`
 
 internal, declared in `Sources/NopeCore/VideoModel.swift`
@@ -70757,6 +73079,16 @@ internal, declared in `Sources/NopeCore/VideoModel.swift`
 ```
 
 The save in progress, which the camera's next event doesn't wait for.
+
+## `VideoModel/saveDidEnd`
+
+internal, declared in `Sources/NopeCore/VideoModel.swift`
+
+```swift
+@MainActor var saveDidEnd: @MainActor () -> Void
+```
+
+Called once each recording's save has ended, saved or not, after ``state`` says so.
 
 ## `VideoModel/saveSettings`
 
@@ -70953,6 +73285,17 @@ Stability: stable since 1.3.
 The camera is configured with it, the format line shows it, and the file is made with it, so
 the three always agree.
 
+## `VideoPlan/allowsPhotos`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+var allowsPhotos: Bool { get }
+```
+
+Whether a photo can be taken while this is recorded. Not in Apple Log 2: the photo output is
+inactive while a camera records it (Apple, `AVCaptureColorSpace.appleLog2`).
+
 ## `VideoPlan/bitsPerSecond`
 
 public, declared in `Sources/NopeCore/VideoPlan.swift`
@@ -70988,14 +73331,34 @@ public, declared in `Sources/NopeCore/VideoPlan.swift`
 var estimatedBytesPerSecond: Double? { get }
 ```
 
-About how many bytes a second the recording uses, or `nil` where no published figure says.
+About how many bytes a second one file of the recording uses, or `nil` where nothing says.
 
-An estimate for ProRes 422 HQ: the encoder aims for this rate, and a frame can use up to
-about 10% more (the same paper). The sound, under 1% of it, isn't counted. ProRes RAW and
-HEVC have no figure yet: spike VS1 measures them on a device.
+An estimate, which device check VS1 compares with real recordings:
 
-A time-lapse uses one frame's bytes each interval; an automatic one has no fixed rate, so
-nothing is said about it.
+- **ProRes 422 HQ:** the rate the encoder aims for. A frame can use up to about 10% more (the
+  same paper).
+- **ProRes RAW:** ProRes 4444's rate. Apple publishes no figure: ProRes RAW HQ "generally" lies
+  between ProRes 422 HQ and ProRes 4444, and it follows the picture more than ProRes does
+  (Apple ProRes RAW White Paper, "Data Rate"). The upper end is taken, so that the time left
+  is rather too short than too long.
+- **HEVC:** the rate the encoder is asked for (``bitsPerSecond``). A plan that leaves the rate
+  to iOS has no estimate.
+
+The sound, under 1% of a ProRes file, isn't counted. A time-lapse uses one frame's bytes each
+interval; an automatic one has no fixed rate, so nothing is said about it.
+
+## `VideoPlan/fastestUsualFrameRate`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+static let fastestUsualFrameRate: Int
+```
+
+The fastest rate every player shows at the speed it was recorded, in frames per second. Apple
+says only that some apps play "120fps or higher" in slow motion
+(`AVMetadataKey.quickTimeMetadataKeyFullFrameRatePlaybackIntent`), so every rate above the
+usual ones counts as high.
 
 ## `VideoPlan/fileFrameRate`
 
@@ -71045,6 +73408,17 @@ let frameRate: Int
 The camera's frame rate, in frames per second: one of the option's. In a time-lapse it is
 the nearest to the playback rate, and only some of its frames are recorded.
 
+## `VideoPlan/holdsWhiteBalance`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+var holdsWhiteBalance: Bool { get }
+```
+
+Whether the camera records with one white balance held for the whole recording: ProRes RAW, which
+leaves the white balance to the editor.
+
 ## `VideoPlan/init(settings:options:app:hasDrive:microphoneIsAllowed:)`
 
 public, declared in `Sources/NopeCore/VideoPlan.swift`
@@ -71070,6 +73444,17 @@ nearest, the lower of two as near. A time-lapse asks for its playback rate inste
   - microphoneIsAllowed: Whether the app may use the microphone.
 - Returns: `nil` when the lens can record nothing the app offers on this storage.
 
+## `VideoPlan/isHighFrameRate`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+var isHighFrameRate: Bool { get }
+```
+
+Whether players may slow the recording down, so that the file has to say how it is meant to be
+played (``VideoSettings/slowMotionPlayback``).
+
 ## `VideoPlan/lens(_:)`
 
 internal, declared in `Sources/NopeCore/VideoPlan.swift`
@@ -71079,7 +73464,7 @@ func lens(_ lens: Lens) -> Lens
 ```
 
 The lens as the camera sees it while it records with this plan: the same lens, with the
-video format's ISO and exposure times, so the manual controls offer what the camera takes.
+video format's ISO, exposure times, apertures and priority modes, so the manual controls offer what the camera takes.
 
 An exposure can't be longer than a frame lasts, so the longest is cut to the frame's
 duration (an assumption until device check VS1 measures the real range).
@@ -71123,6 +73508,17 @@ static let proRes422HQBitsPerPixel: Double
 The bits ProRes 422 HQ aims to use for each pixel of a frame: 884 megabits a second at
 3840 × 2160 and 29.97 frames a second (Apple ProRes White Paper, April 2022, "Target Data
 Rates"). The same table's other sizes and rates give the same number within 1%.
+
+## `VideoPlan/proRes4444BitsPerPixel`
+
+internal, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+static let proRes4444BitsPerPixel: Double
+```
+
+The bits ProRes 4444 aims to use for each pixel of a frame: 1,326 megabits a second at
+3840 × 2160 and 29.97 frames a second (the same table).
 
 ## `VideoPlan/recordsSound`
 
@@ -71203,12 +73599,12 @@ lens lets apps turn it off; the photo setting, shared (docs/plans/1.3.0.md, 3.5)
 ProRes RAW it says instead whether the file keeps the lens's correction data, as a DNG
 does (``MetadataItem/lensCorrections``); its pixels are never corrected (decision V14).
 
-## `VideoRequest/init(lens:plan:correctsDistortion:keepsLensCorrectionData:microphoneID:lookUse:)`
+## `VideoRequest/init(lens:plan:correctsDistortion:keepsLensCorrectionData:microphoneID:lookUse:photos:)`
 
 public, declared in `Sources/NopeCore/Recording.swift`
 
 ```swift
-init(lens: Lens, plan: VideoPlan, correctsDistortion: Bool, keepsLensCorrectionData: Bool, microphoneID: String?, lookUse: RecordingLookUse = .off)
+init(lens: Lens, plan: VideoPlan, correctsDistortion: Bool, keepsLensCorrectionData: Bool, microphoneID: String?, lookUse: RecordingLookUse = .off, photos: VideoSettings.PhotoWhileRecording = .off)
 ```
 
 Creates a request.
@@ -71220,6 +73616,7 @@ Creates a request.
   - keepsLensCorrectionData: Whether their Lens Correction Instructions detail is on.
   - microphoneID: The chosen microphone, or `nil`.
   - lookUse: Which files the next recording makes. Defaults to ``RecordingLookUse/off``.
+  - photos: What a photo taken during a recording is to be. Defaults to none.
 
 ## `VideoRequest/lens`
 
@@ -71251,6 +73648,18 @@ let microphoneID: String?
 ```
 
 The chosen microphone's identifier, or `nil` for the system's pick.
+
+## `VideoRequest/photos`
+
+public, declared in `Sources/NopeCore/Recording.swift`
+
+```swift
+let photos: VideoSettings.PhotoWhileRecording
+```
+
+What a photo taken during a recording is to be, so that the camera is ready for one (decision
+V18). Always ``VideoSettings/PhotoWhileRecording/off`` for a plan that allows none
+(``VideoPlan/allowsPhotos``).
 
 ## `VideoRequest/plan`
 
@@ -72125,6 +74534,25 @@ var isTimeLapse: Bool
 ```
 
 Whether a recording is a time-lapse.
+
+## `VideoSettings/lockScreenCopy(factory:)`
+
+internal, declared in `Sources/NopeCore/VideoSettings.swift`
+
+```swift
+func lockScreenCopy(factory: VideoSettings) throws -> Data?
+```
+
+What the Lock Screen camera's copy holds of the video settings, as JSON: the ones it uses that
+differ from the app's factory settings, which that camera has too
+(``NopeSettings/makeLockScreenSnapshot()``). The copy must stay under Apple's 4 KB. The keys are
+sorted, so equal settings give equal copies.
+
+Privacy: names a person types and the drive's identifier never leave the app's own store.
+
+- Parameter factory: The app's factory settings.
+- Returns: The JSON, or `nil` when nothing differs.
+- Throws: An encoding error, which these values never give.
 
 ## `VideoSettings/maximumSceneLength`
 
@@ -75541,7 +77969,8 @@ A bracket that saved some of its photos and then failed is
 are in Photos (docs/design/release-1.1-final.md, section 29).
 
 The watch asks only for a photo, so the outcomes of other requests (a lens, the light, an
-interval series, a bracket, the focus range, a photo size, a preset) can't happen; they would be
+interval series, a bracket, the focus range, a white balance
+measurement, a photo size, a preset) can't happen; they would be
 reported as not saved. Nor can ``ShortcutOutcome/timerStarted(seconds:)``: the watch's
 delays are the self-timer's, at most ``PhotoShortcut/longestDelayAnsweredAfterPhoto``.
 
@@ -76309,6 +78738,271 @@ let seconds: Double
 
 How long it is, in seconds.
 
+## `Waveform`
+
+public, declared in `Sources/NopeCore/Waveform.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct Waveform
+```
+
+The brightness waveform of the live preview (issue #417): for each column of the picture as
+shown, from its left edge to its right edge, how many of the column's cells are at each
+brightness level.
+
+Stability: stable since 1.3.
+
+A histogram says how much of the picture is at each level; the waveform also keeps where,
+from left to right. It counts the same grid as the histogram, with the histogram's number of
+levels, so the two agree by construction: the top level holds exactly the cells the histogram
+counts as clipped highlights (``Histogram/highlightThreshold``), the bottom level those it
+counts as clipped shadows (``Histogram/shadowThreshold``), and ``clipping`` equals the
+histogram's.
+
+Like the histogram it is measured on the preview, which the device has already processed, not
+on the RAW, or on the Log signal while the camera records Log (``HistogramSignal``).
+Interfaces say so next to it.
+
+Privacy rule (AGENTS.md, "No network, no analytics"): the waveform is on screen only. It is
+kept in memory until the next one replaces it, and is never stored, logged or written to a
+photo or video.
+
+## `Waveform/clipping`
+
+public, declared in `Sources/NopeCore/Waveform.swift`
+
+```swift
+var clipping: ClippingState { get }
+```
+
+Which ends are clipped, by the histogram's rule: more than ``Histogram/clippedShare`` of
+the picture at the top level or at the bottom level.
+
+## `Waveform/columnCount`
+
+public, declared in `Sources/NopeCore/Waveform.swift`
+
+```swift
+let columnCount: Int
+```
+
+The number of columns, from the picture's left edge to its right edge as shown.
+
+## `Waveform/count(column:level:)`
+
+public, declared in `Sources/NopeCore/Waveform.swift`
+
+```swift
+func count(column: Int, level: Int) -> Int
+```
+
+The number of cells of a column at a level.
+
+- Parameters:
+  - column: The column, 0 (the picture's left edge) to ``columnCount`` − 1.
+  - level: The level, 0 (black) to ``levelCount`` − 1 (white).
+- Returns: The number of cells, 0 to ``rowCount``.
+
+## `Waveform/counts`
+
+public, declared in `Sources/NopeCore/Waveform.swift`
+
+```swift
+let counts: [UInt16]
+```
+
+The number of cells at each level, column by column from the left, and within a column
+level by level from black to white; ``columnCount`` × ``levelCount`` values.
+
+## `Waveform/fewestColumnsForThirds`
+
+internal, declared in `Sources/NopeCore/Waveform.swift`
+
+```swift
+static let fewestColumnsForThirds: Int
+```
+
+The fewest columns ``thirds`` describes: one for each third.
+
+## `Waveform/init(columnCount:rowCount:counts:)`
+
+public, declared in `Sources/NopeCore/Waveform.swift`
+
+```swift
+init(columnCount: Int, rowCount: Int, counts: [UInt16])
+```
+
+Creates a waveform.
+
+- Parameters:
+  - columnCount: The number of columns.
+  - rowCount: The number of cells measured in each column.
+  - counts: The number of cells at each level, column by column and within a column from
+    black to white; `columnCount` × ``levelCount`` values.
+
+## `Waveform/init(frame:)`
+
+public, declared in `Sources/NopeCore/Waveform.swift`
+
+```swift
+init(frame: LumaFrame)
+```
+
+Measures the waveform of a frame.
+
+- Parameter frame: The frame, turned and mirrored as the viewfinder shows it
+  (``LumaFrame/oriented(quarterTurns:mirrored:)``).
+
+## `Waveform/init(values:width:height:)`
+
+internal, declared in `Sources/NopeCore/Waveform.swift`
+
+```swift
+init(values: [UInt8], width: Int, height: Int)
+```
+
+Measures the waveform of a grid of values: brightness, or one of red, green and blue
+(``RGBParade``).
+
+- Parameters:
+  - values: The value of each cell, 0 to 255, row by row from the top; `width` × `height`
+    values.
+  - width: The number of columns.
+  - height: The number of rows.
+
+## `Waveform/levelCount`
+
+public, declared in `Sources/NopeCore/Waveform.swift`
+
+```swift
+static let levelCount: Int
+```
+
+The number of brightness levels: the histogram's bin count, so each level holds the same
+brightness values as one histogram bin. With about 120 cells in a column, more levels
+spread the cells too thinly to read (docs/design/waveform.md, section 3).
+
+## `Waveform/percent(ofLevel:)`
+
+public, declared in `Sources/NopeCore/Waveform.swift`
+
+```swift
+static func percent(ofLevel level: Int) -> Int
+```
+
+A level as a percentage of the signal's range: 0 for the bottom level, 100 for the top.
+
+- Parameter level: The level, 0 to ``levelCount`` − 1.
+- Returns: The percentage, rounded to a whole number.
+
+## `Waveform/rowCount`
+
+public, declared in `Sources/NopeCore/Waveform.swift`
+
+```swift
+let rowCount: Int
+```
+
+The number of cells measured in each column.
+
+## `Waveform/thirds`
+
+public, declared in `Sources/NopeCore/Waveform.swift`
+
+```swift
+var thirds: [WaveformSpan] { get }
+```
+
+The lowest and highest level in the left, middle and right third of the picture, in that
+order: the waveform's text equivalent, which VoiceOver reads.
+
+Empty for a waveform with fewer than three columns or with no cells.
+
+## `WaveformSpan`
+
+public, declared in `Sources/NopeCore/Waveform.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct WaveformSpan
+```
+
+The lowest and highest brightness level in one part of the live preview, for the waveform's
+text equivalent (issue #417; docs/design/waveform.md, section 7).
+
+Stability: stable since 1.3.
+
+## `WaveformSpan/highest`
+
+public, declared in `Sources/NopeCore/Waveform.swift`
+
+```swift
+let highest: Int
+```
+
+The highest level found, as a percentage of the signal's range, 0 to 100.
+
+## `WaveformSpan/init(lowest:highest:)`
+
+public, declared in `Sources/NopeCore/Waveform.swift`
+
+```swift
+init(lowest: Int, highest: Int)
+```
+
+Creates a span.
+
+- Parameters:
+  - lowest: The lowest level, in percent, 0 to 100.
+  - highest: The highest level, in percent, 0 to 100.
+
+## `WaveformSpan/lowest`
+
+public, declared in `Sources/NopeCore/Waveform.swift`
+
+```swift
+let lowest: Int
+```
+
+The lowest level found, as a percentage of the signal's range, 0 (black) to 100 (white).
+
+## `WaveformStyle`
+
+public, declared in `Sources/NopeCore/OverlayOptions.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `RawRepresentable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum WaveformStyle
+```
+
+What the waveform shows (issue #417; docs/design/waveform.md).
+
+Stability: stable since 1.3.
+
+## `WaveformStyle/brightness`
+
+public, declared in `Sources/NopeCore/OverlayOptions.swift`
+
+```swift
+case brightness
+```
+
+One graph of brightness: the default.
+
+## `WaveformStyle/rgb`
+
+public, declared in `Sources/NopeCore/OverlayOptions.swift`
+
+```swift
+case rgb
+```
+
+Three graphs side by side: red, green and blue.
+
 ## `WhenSharing`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -76373,12 +79067,24 @@ AVFoundation converts to and from the camera's gains
 
 Stability: stable since 1.2.
 
-## `WhiteBalance/init(temperature:tint:)`
+## `WhiteBalance/forCamera`
 
 public, declared in `Sources/NopeCore/WhiteBalance.swift`
 
 ```swift
-init(temperature: Double, tint: Double = 0)
+var forCamera: WhiteBalance { get }
+```
+
+The white balance the camera is asked for: a measured one as it was measured, any other
+inside the dial's ranges (``limited``). The camera's own gain limit applies to both, where
+the gains are set.
+
+## `WhiteBalance/init(temperature:tint:isMeasured:)`
+
+public, declared in `Sources/NopeCore/WhiteBalance.swift`
+
+```swift
+init(temperature: Double, tint: Double = 0, isMeasured: Bool = false)
 ```
 
 Creates a white balance.
@@ -76386,6 +79092,24 @@ Creates a white balance.
 - Parameters:
   - temperature: The color temperature, in kelvin.
   - tint: The tint. Defaults to 0, no tint.
+  - isMeasured: Whether the camera measured it from a neutral surface. Defaults to `false`.
+
+## `WhiteBalance/isMeasured`
+
+public, declared in `Sources/NopeCore/WhiteBalance.swift`
+
+```swift
+let isMeasured: Bool
+```
+
+Whether the camera measured this white balance from a neutral surface
+(``ManualControlIntent/takeWhiteBalanceMeasurement``), rather than the person dialing it
+in. A measured value is used as measured (``forCamera``): ``temperatureRange`` and
+``tintRange`` are the dial's ranges, and a gray card in candlelight measures below the
+dial's lowest temperature. Changing the temperature or the tint, or choosing a preset,
+makes it an ordinary one again.
+
+Stability: stable since 1.3.
 
 ## `WhiteBalance/limited`
 
@@ -76395,7 +79119,8 @@ public, declared in `Sources/NopeCore/WhiteBalance.swift`
 var limited: WhiteBalance { get }
 ```
 
-The same white balance with both values inside ``temperatureRange`` and ``tintRange``.
+The same white balance with both values inside ``temperatureRange`` and ``tintRange``, as
+one the person dialed in: it is no longer a measured one.
 
 ## `WhiteBalance/temperature`
 
@@ -76498,6 +79223,78 @@ let red: Double
 ```
 
 The red gain, 1 or more.
+
+## `WhiteBalanceMeasurement`
+
+public, declared in `Sources/NopeCore/WhiteBalance.swift`
+
+Conforms to: `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum WhiteBalanceMeasurement
+```
+
+Where a white balance measurement stands (``ManualControlsModel/whiteBalanceMeasurement``).
+
+Stability: stable since 1.3.
+
+The camera reports gains for a neutral surface in the middle of the picture, for example a
+gray card (`AVCaptureDevice.grayWorldDeviceWhiteBalanceGains`). It gives no sign of whether
+the surface was neutral, so no state here says that it was: an interface must not claim it.
+
+## `WhiteBalanceMeasurement/aiming`
+
+public, declared in `Sources/NopeCore/WhiteBalance.swift`
+
+```swift
+case aiming
+```
+
+The person is placing the surface: an interface outlines the middle of the picture and
+offers Set and Cancel. The camera's white balance is unchanged.
+
+## `WhiteBalanceMeasurement/failed`
+
+public, declared in `Sources/NopeCore/WhiteBalance.swift`
+
+```swift
+case failed
+```
+
+The last measurement gave no usable value, or the camera refused it. The white balance is
+what it was before.
+
+## `WhiteBalanceMeasurement/held`
+
+public, declared in `Sources/NopeCore/WhiteBalance.swift`
+
+```swift
+case held
+```
+
+The last measurement was taken and the camera holds it. The value is
+``ManualSettings/whiteBalance``.
+
+## `WhiteBalanceMeasurement/heldAtCameraLimit`
+
+public, declared in `Sources/NopeCore/WhiteBalance.swift`
+
+```swift
+case heldAtCameraLimit
+```
+
+As ``held``, but the camera's limit was reached, so the nearest white balance it accepts
+is held (``MeasuredWhiteBalance/isAtCameraLimit``).
+
+## `WhiteBalanceMeasurement/none`
+
+public, declared in `Sources/NopeCore/WhiteBalance.swift`
+
+```swift
+case none
+```
+
+Nothing is being measured, and there is no result to show.
 
 ## `WhiteBalanceModeReading`
 
@@ -76758,6 +79555,83 @@ Reads an XMP packet.
 
 - Parameter bytes: The packet, as UTF-8 XML.
 - Returns: Every top-level property, or a problem if the packet can't be parsed.
+
+## `YCbCrMatrix`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+Conforms to: `CaseIterable`, `Equatable`, `Hashable`, `RawRepresentable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum YCbCrMatrix
+```
+
+How a video frame's brightness and color differences are made from red, green and blue: the
+standard the frame names (`kCVImageBufferYCbCrMatrixKey`).
+
+Stability: stable since 1.3.
+
+Each standard gives the weights of red and blue in brightness; green's is the rest.
+
+## `YCbCrMatrix/blueWeight`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+var blueWeight: Double { get }
+```
+
+The weight of blue in brightness.
+
+## `YCbCrMatrix/bt2020`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+case bt2020
+```
+
+ITU-R BT.2020 (Recommendation BT.2020-2, table 4): 0.2627 and 0.0593.
+
+## `YCbCrMatrix/bt601`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+case bt601
+```
+
+ITU-R BT.601 (Recommendation BT.601-7, section 2.5.1): 0.299 and 0.114.
+
+## `YCbCrMatrix/bt709`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+case bt709
+```
+
+ITU-R BT.709 (Recommendation BT.709-6, section 3.2): 0.2126 and 0.0722.
+
+## `YCbCrMatrix/greenWeight`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+var greenWeight: Double { get }
+```
+
+The weight of green in brightness: what red and blue leave.
+
+## `YCbCrMatrix/redWeight`
+
+public, declared in `Sources/NopeCore/ColorScopes.swift`
+
+```swift
+var redWeight: Double { get }
+```
+
+The weight of red in brightness.
 
 ## `ZebraLevel`
 
