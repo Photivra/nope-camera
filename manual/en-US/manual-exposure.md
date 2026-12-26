@@ -18,7 +18,7 @@ open its dial. Under the slider, the dial shows the range this lens allows.
 - **{ui:Exposure Compensation}** makes the camera's own exposure brighter or darker, within
   {fact:manual.compensationLimit} either way.
 - **ISO** sets the sensor's sensitivity. Higher is brighter, with more noise.
-- **{ui:Shutter}** sets how long each photo is exposed. Longer is brighter, and shows more
+- **{ui:Shutter}** sets how long each photo or video frame is exposed. Longer is brighter, and shows more
   motion blur.
 - **{ui:Aperture}** sets the lens opening, on a lens that can change it.
 
@@ -36,4 +36,6 @@ the shutter end exactly at the lens's limits.
   **{ui:This lens has a fixed aperture.}**
 - A readout this lens can't set shows **{ui:n/a}**, and its dial says
   **{ui:Not available on this lens.}**
+- All four work in [Video](topic:photo-and-video) too, also while you record. A video format can
+  allow a narrower range than photos do; the dial shows the range in use.
 - To lock the camera's exposure instead, see [Manual Tools](topic:manual-tools).

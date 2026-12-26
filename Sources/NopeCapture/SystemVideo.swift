@@ -121,7 +121,8 @@ final class SystemVideo: @unchecked Sendable {
                 isBinned: format.isVideoBinned, fieldOfViewDegrees: Double(format.videoFieldOfView),
                 isoRange: Double(format.minISO)...Double(max(format.minISO, format.maxISO)),
                 exposureDurationRange: format.minExposureDuration.seconds...max(
-                    format.minExposureDuration.seconds, format.maxExposureDuration.seconds))
+                    format.minExposureDuration.seconds, format.maxExposureDuration.seconds),
+                exposureSupport: format.exposureSupport(lensAperture: Double(device.lensAperture)))
         }
     }
 
@@ -578,5 +579,34 @@ final class FileRecording: NSObject, AVCaptureFileOutputRecordingDelegate, @unch
                 ended(.failure(failure))
             }
         }
+    }
+}
+
+extension AVCaptureDevice.Format {
+    /// The apertures and priority modes the camera takes in this format, for photos or video. Before
+    /// iOS 27 the aperture is fixed and there is no priority mode (``OlderSystemFallbacks``).
+    ///
+    /// - Parameter lensAperture: The camera's own `lensAperture`, used where the format reports no range.
+    /// - Returns: What the format supports.
+    func exposureSupport(lensAperture: Double) -> FormatExposureSupport {
+        guard #available(iOS 27.0, *) else {
+            return FormatExposureSupport(
+                aperture: OlderSystemFallbacks.aperture(minimum: nil, maximum: nil, stops: [], lensAperture: lensAperture),
+                supportsShutterPriority: false, supportsISOPriority: false, supportsAperturePriority: false)
+        }
+        return FormatExposureSupport(
+            aperture: OlderSystemFallbacks.aperture(
+                minimum: Double(minLensAperture), maximum: Double(maxLensAperture),
+                stops: recommendedLensApertureStops.map { Double($0) }, lensAperture: lensAperture),
+            supportsShutterPriority: supportsExposureModeCustom(
+                lensAperture: AVCaptureDevice.autoLensAperture, duration: AVCaptureDevice.currentExposureDuration,
+                iso: AVCaptureDevice.autoISO),
+            supportsISOPriority: supportsExposureModeCustom(
+                lensAperture: AVCaptureDevice.autoLensAperture, duration: AVCaptureDevice.autoExposureDuration,
+                iso: AVCaptureDevice.currentISO),
+            supportsAperturePriority: maxLensAperture > minLensAperture
+                && supportsExposureModeCustom(
+                    lensAperture: AVCaptureDevice.currentLensAperture, duration: AVCaptureDevice.autoExposureDuration,
+                    iso: AVCaptureDevice.autoISO))
     }
 }

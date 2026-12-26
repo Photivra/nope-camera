@@ -1341,12 +1341,12 @@ and are covered by the release's iOS 26 run (docs/RELEASING.md) and the device c
 | `CameraDisplay.display(forHingeStatus:)` | `DeviceHinge.Status` (27.1) | not called | `CameraDisplayTests` (skips before 27.1) |
 | `CameraDisplayFollower.body(content:)` | `onHingeChange` (27.1) | the screen as it is, one display | the iOS 26 UI run: every camera screen |
 | `SystemCaptureHardware.physicalDeviceTypes` | the iPhone Duo front camera types (27.1) | the other physical types | `MappingTests` (`discoveryTypes(includesDuoTypes: false)`) |
-| `SystemCaptureHardware.manualSupport(of:)` | `supportsExposureModeCustom(lensAperture:duration:iso:)` (27.0) | no shutter, ISO or aperture priority; manual exposure stays | `OlderSystemFallbacksTests.onIOS26ManualExposureStaysAndThePriorityModesAreUnavailable` |
+| `AVCaptureDevice.Format.exposureSupport(lensAperture:)`, the priority modes (photo and video formats) | `supportsExposureModeCustom(lensAperture:duration:iso:)` (27.0) | no shutter, ISO or aperture priority; manual exposure stays | `OlderSystemFallbacksTests.onIOS26ManualExposureStaysAndThePriorityModesAreUnavailable` |
 | `SystemCaptureHardware` custom exposure | `setExposureModeCustom(lensAperture:duration:iso:)` (27.0) | `setExposureModeCustom(duration:iso:)` with a fixed ISO and duration, nothing otherwise | `OlderSystemFallbacksTests.aCustomExposureNeedsAFixedISOAndDuration` |
 | `SystemCaptureHardware.iso(_:format:)` | `AVCaptureDevice.autoISO` (27.0) | the current ISO | `OlderSystemFallbacksTests.autoBecomesTheCurrentValueAndTheOthersStay` |
 | `SystemCaptureHardware.duration(_:format:)` | `AVCaptureDevice.autoExposureDuration` (27.0) | the current duration | `OlderSystemFallbacksTests.autoBecomesTheCurrentValueAndTheOthersStay` |
 | `SystemCaptureHardware.aperture(_:format:)` | `autoLensAperture`, `currentLensAperture`, the format's aperture range (27.0) | not called: only the iOS 27 custom exposure uses it | none needed |
-| `SystemCaptureHardware.aperture(of:)` | `minLensAperture`, `maxLensAperture`, `recommendedLensApertureStops` (27.0) | the fixed `lensAperture` | `OlderSystemFallbacksTests.withoutTheIOS27RangeTheApertureIsTheLenssFixedValue` |
+| `AVCaptureDevice.Format.exposureSupport(lensAperture:)`, the aperture (photo and video formats) | `minLensAperture`, `maxLensAperture`, `recommendedLensApertureStops` (27.0) | the fixed `lensAperture` | `OlderSystemFallbacksTests.withoutTheIOS27RangeTheApertureIsTheLenssFixedValue` |
 
 The Simulator has no camera, so the capture rows run on iOS 26 only through the unit tests and
 the simulated camera; a device on iOS 26 is the only place the AVFoundation calls themselves run.
@@ -8241,6 +8241,31 @@ Not run yet: every line is an open question or an assumption until it is (spikes
    recording of a detailed scene against 100, 150 and 200 Mbit/s in 4K. No frame may be missing.
 3. **Heat and battery** over ten minutes of 4K at 60 fps, against iOS's own rate.
 4. **The size in Help,** about 750 MB a minute in 4K at 30 fps, against a real file.
+
+### Aperture in photos and video on a device (issue #22, to be run)
+
+Not run yet: every line is an open question or an assumption until it is. Run it on an iPhone 18 Pro
+with iOS 27, on the main camera, with Manual Controls on. The rules are covered by
+`VideoPlanTests`, `VideoReadingsTests` and `VideoCatalogTests`.
+
+1. **What each format reports.** For the photo format and every video format, size and frame rate:
+   `minLensAperture`, `maxLensAperture`, `recommendedLensApertureStops`, and which of the shutter, ISO
+   and aperture priority modes `supportsExposureModeCustom(lensAperture:duration:iso:)` allows. Note any
+   video format that differs from the photo format, and any without a priority mode.
+2. **Photos.** Each stop, with ISO and the shutter on Auto and then set: the picture's depth of field
+   changes, the meter stays near 0 on Auto, and the DNG's `FNumber` (with Exposure Settings on) is the
+   stop set.
+3. **Video.** Each stop in HEVC, each Apple Log format and ProRes RAW, before and during a recording:
+   the change shows in the file, no frame is missing, and the recording goes on.
+4. **From photos to video and back.** The stop set in one mode is the one in use in the other, or the
+   nearest the format allows, and the dial says the value in use.
+5. **The other lenses** say the aperture is fixed, in both modes, and Exposure Mode in Manual Tools has
+   no Aperture Priority there.
+6. **Aperture Priority** in Manual Tools, in Photo and in Video: the aperture stays at the stop set, the
+   camera adjusts ISO and the shutter as the light changes, and the meter stays near 0. Exposure
+   compensation makes the picture brighter and darker.
+7. **ISO and the shutter set, the aperture on Auto:** the app asks iOS to hold the aperture where it is.
+   Whether it moves with the light, and whether iOS would let auto exposure drive the aperture alone.
 
 ### Videos in Last Photo on a device (issue #22, to be run)
 

@@ -49,15 +49,18 @@ public enum ControlAvailability: Equatable, Sendable {
     }
 }
 
-/// The four exposure modes, named by which of ISO and shutter the person sets.
+/// The exposure modes, named by which of ISO, shutter and aperture the person sets.
 ///
 /// Stability: stable since 1.2.
 ///
 /// The mode is derived from ``ManualSettings``: it is not a separate setting, so the grid and
 /// the mode picker can never disagree.
 public enum ExposureMode: String, Equatable, Hashable, Sendable, CaseIterable {
-    /// Program (P): the camera sets ISO and shutter.
+    /// Program (P): the camera sets ISO and shutter, and the aperture where the lens can change it.
     case program
+    /// Aperture priority (A): the person sets the aperture, the camera sets ISO and shutter. Only on
+    /// a lens that can change its aperture. Stability: stable since 1.3.
+    case aperturePriority
     /// Shutter priority (S): the person sets the shutter, the camera sets ISO.
     case shutterPriority
     /// ISO priority (I): the person sets ISO, the camera sets the shutter.

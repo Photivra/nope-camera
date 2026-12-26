@@ -9,12 +9,23 @@ func videoFormat(
     _ index: Int = 0, width: Int = 3840, height: Int = 2160, pixels: String = VideoCatalog.tenBit422,
     rates: [ClosedRange<Double>] = [1...60], curves: Set<VideoFormat.LogCurve> = [.appleLog], standard: Bool = true,
     stabilization: Bool = true, binned: Bool = false, view: Double = 70, iso: ClosedRange<Double> = 50...3000,
-    exposure: ClosedRange<Double> = 0.0001...1
+    exposure: ClosedRange<Double> = 0.0001...1, support: FormatExposureSupport = exposureSupport()
 ) -> CameraVideoFormat {
     CameraVideoFormat(
         index: index, dimensions: PhotoDimensions(width: width, height: height), pixelFormat: pixels,
         frameRateRanges: rates, logCurves: curves, supportsStandardRange: standard, supportsStabilization: stabilization,
-        isBinned: binned, fieldOfViewDegrees: view, isoRange: iso, exposureDurationRange: exposure)
+        isBinned: binned, fieldOfViewDegrees: view, isoRange: iso, exposureDurationRange: exposure,
+        exposureSupport: support)
+}
+
+/// What a format of a camera with a variable aperture supports: every priority mode, unless told
+/// otherwise.
+func exposureSupport(
+    _ aperture: ApertureRange? = ApertureRange(minimumFNumber: 1.5, maximumFNumber: 4, recommendedStops: [1.5, 2, 2.8, 4]),
+    shutter: Bool = true, iso: Bool = true, priority: Bool = true
+) -> FormatExposureSupport {
+    FormatExposureSupport(
+        aperture: aperture, supportsShutterPriority: shutter, supportsISOPriority: iso, supportsAperturePriority: priority)
 }
 
 /// The plan for settings on one camera.
@@ -121,9 +132,37 @@ struct VideoCatalogTests {
         #expect(!options[0].supportsStabilization)
     }
 
+    /// The aperture and the priority modes come from the format, as ISO and the exposure times do.
+    @Test func anOptionHasItsFormatsAperturesAndPriorityModes() {
+        let support = exposureSupport(.fixed(1.5), iso: false, priority: false)
+        let options = VideoCatalog.options(from: [videoFormat(support: support)])
+        #expect(!options.isEmpty && options.allSatisfy { $0.exposureSupport == support })
+    }
+
+    @Test func formatsShareTheAperturesAndPriorityModesAllHave() {
+        let narrow = exposureSupport(
+            ApertureRange(minimumFNumber: 1.8, maximumFNumber: 4, recommendedStops: [1.8, 2.8, 4]), shutter: false)
+        let shared = VideoCatalog.common([exposureSupport(), narrow])
+        #expect(shared.aperture == ApertureRange(minimumFNumber: 1.8, maximumFNumber: 4, recommendedStops: [2.8, 4]))
+        #expect(!shared.supportsShutterPriority && shared.supportsISOPriority && shared.supportsAperturePriority)
+        let without = VideoCatalog.common([exposureSupport(iso: false), exposureSupport(priority: false)])
+        #expect(without.supportsShutterPriority && !without.supportsISOPriority && !without.supportsAperturePriority)
+    }
+
+    @Test func aperturesWithoutASharedStopOfferTheirEnds() {
+        let wide = ApertureRange(minimumFNumber: 1.5, maximumFNumber: 3, recommendedStops: [1.5, 2.5])
+        let narrow = ApertureRange(minimumFNumber: 2, maximumFNumber: 4, recommendedStops: [2, 4])
+        #expect(
+            VideoCatalog.common([wide, narrow])
+                == ApertureRange(minimumFNumber: 2, maximumFNumber: 3, recommendedStops: [2, 3]))
+        #expect(VideoCatalog.common([wide, .fixed(2)]) == .fixed(2))
+        #expect(VideoCatalog.common([.fixed(1.5), .fixed(2)]) == nil)
+        #expect(VideoCatalog.common([exposureSupport(nil)]).aperture == nil)
+    }
+
     @Test func rangesWithNothingInCommonGiveNone() {
         #expect(VideoCatalog.common([1...2, 3...4]) == nil)
-        #expect(VideoCatalog.common([]) == nil)
+        #expect(VideoCatalog.common([ClosedRange<Double>]()) == nil)
         #expect(VideoCatalog.common([1...3, 2...4]) == 2...3)
     }
 
