@@ -445,6 +445,10 @@ struct NopeSettingsSnapshotTests {
         for format in PhotoFormat.allCases { settings.setFormat(format, isSelected: true) }
         settings.setRemovesAllOptionalDetails(false)
         for item in MetadataItem.allCases { settings.setMetadataItem(item, isIncluded: true) }
+        // A full copyright line that zlib can't shorten much: 90 different characters, then some again.
+        settings.setCopyrightNotice(
+            String((0..<CopyrightLine.maximumByteCount).map { Character(UnicodeScalar(UInt8(33 + $0 * 37 % 90))) }))
+        #expect(settings.metadata.copyrightNotice.utf8.count == CopyrightLine.maximumByteCount)
         settings.setSignsPhotos(true)
         settings.setWritesStandardFileTags(false)
         settings.setWritesRAWPreview(false)

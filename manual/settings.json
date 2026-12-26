@@ -191,6 +191,10 @@
     "title": "Maker Notes",
     "place": "Privacy › Details in Each File"
   },
+  "settings.details.copyrightLine": {
+    "title": "Copyright Line",
+    "place": "Privacy › Details in Each File"
+  },
   "settings.details.appNameAndVersion": {
     "title": "App Name and Version",
     "place": "Privacy › Details in Each File"

@@ -555,6 +555,21 @@ public final class NopeSettings {
         storeSave()
     }
 
+    /// Changes the copyright line written while ``MetadataItem/nameAndCopyright`` is on, and saves
+    /// the change. The switch doesn't change.
+    ///
+    /// The line is about the person, not about how a photo is taken, so no saved preset stores or
+    /// changes it; Factory Defaults applied in the app removes it.
+    ///
+    /// - Parameter line: The line as typed, stored as ``CopyrightLine/cleaned(_:)`` gives it. Empty
+    ///   means that nothing is written.
+    public func setCopyrightNotice(_ line: String) {
+        let line = CopyrightLine.cleaned(line)
+        guard line != save.metadata.copyrightNotice else { return }
+        save.metadata.copyrightNotice = line
+        storeSave()
+    }
+
     /// Turns signing on or off, and saves the change.
     ///
     /// - Parameter isOn: Whether each photo is signed.

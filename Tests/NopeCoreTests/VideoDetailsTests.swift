@@ -39,7 +39,7 @@ struct VideoDetailsTests {
         #expect(
             details.items.map(\.item) == [
                 .location, .dateAndTime, .timeZone, .cameraMakeAndModel, .lensMakeAndModel, .exposureSettings,
-                .systemVersion, .appNameAndVersion,
+                .systemVersion, .nameAndCopyright, .appNameAndVersion,
             ])
         #expect(details.items.allSatisfy { $0.state == .removed && $0.value == nil })
         #expect(!details.entries.contains { $0.place == .metadata || $0.place == .contentCredentials })

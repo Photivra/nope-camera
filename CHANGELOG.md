@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Settings › Details in Each File › Copyright Line, off by default: one line of your own text, usually ©, the year and your name, written into every photo and video you save. The app fills in nothing itself, and writes no copyright while the text is empty. It holds up to 150 bytes, no preset stores it, and Factory Defaults removes it.
 - The App Store description, its promotional text and the site's home page describe video, in development for 1.3.0 (#22): the formats and what the camera still does to each, stabilization, sound, details, signing and the Apple Watch.
 - The times iOS writes into every movie's headers are set to zero unless Date and Time Taken and Time Zone are both on, so that a video can be saved with the default details, and without the time it was recorded (#22).
 - Video, in development for 1.3.0 (#22): a round button in the lens row changes between Photo and Video. In Video the shutter starts and stops a recording, a line says what is recorded, a clock with "REC" and a red frame show that it is recording, and Settings › Shooting Modes › Camera chooses Photo and Video, Photo Only or Video Only. While the camera offers both, the Manual Controls button reads "A" or "M". Microphone access is asked for only on the first change to Video with Sound on.
