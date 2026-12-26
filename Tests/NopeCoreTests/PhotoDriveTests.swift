@@ -291,6 +291,20 @@ struct PhotoDriveTests {
         }
     }
 
+    /// An app that offers no video still knows its drives as soon as the camera starts.
+    @Test func theDrivesAreKnownFromTheStartWithoutVideo() async {
+        await Self.withStorage(SimulatedExternalStorage(drives: [])) { storage in
+            let model = CameraModel(
+                driveOptions: .test, timingOptions: .test,
+                backend: SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable))
+            model.video.storage = storage
+            model.saveSettings.photoDriveID = "ssd"
+            await model.send(.start)
+            #expect(model.video.options == nil)
+            #expect(model.photoDriveProblem == .notConnected)
+        }
+    }
+
     @Test func accessIsWhatIsMissingWithoutIt() async {
         await Self.withStorage(SimulatedExternalStorage(drives: [Self.drive], access: .denied)) { storage in
             let model = await Self.camera(storage)

@@ -44,6 +44,7 @@ Radii named for one use, outside the table (`NopeRadius.additional`): `lensItemT
 | `quick` | 52 | The Q button |
 | `thumbnail` | 52 | Last Photo; Close in the Last Photo viewer |
 | `viewerFallback` | 160 | Largest side of the thumbnail in the viewer when the preview is released |
+| `photoWhileRecording` | 48 | The photo button while a video is recorded |
 | `iconButton` | 44 | Round symbol buttons |
 | `capsule` | 36 | Capsule buttons (`capsuleLarge` 44 in the Q foot) |
 | `lensItem` | 36 high, 40 wide at least | One lens inside the 44 pt lens group |

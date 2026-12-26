@@ -307,10 +307,11 @@ extension CameraModel {
 
     /// Reads what the camera can record, once the camera may be used.
     func discoverVideo() async {
+        // Also in an app without video, whose photos may go to a drive; and before the first plan, so a
+        // remembered drive is there for it.
+        await video.readDrives()
         guard video.options != nil, let backend = video.backend else { return }
         video.capabilities = await backend.videoCapabilities()
-        // Before the first plan, so a remembered drive is there for it.
-        await video.readDrives()
         // Not waited for: neither the camera's start nor a recording depends on it.
         Task { await readReservedStorage() }
         // The mode was chosen before the camera was read (it is remembered between launches): a

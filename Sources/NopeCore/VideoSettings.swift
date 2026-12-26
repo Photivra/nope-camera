@@ -352,18 +352,19 @@ extension VideoSettings: Codable {
         let own = try Self.jsonValues(of: settings), base = try Self.jsonValues(of: factory)
         let values = try own.filter { key, value in
             guard let name = CodingKeys(rawValue: key), !Self.leftOutOnTheLockScreen.contains(name) else { return false }
-            return try Self.json([value]) != Self.json(base[key].map { [$0] } ?? [])
+            return try Self.json([value]) != Self.json(base.filter { $0.key == key }.map(\.value))
         }
         return values.isEmpty ? nil : try Self.json(values)
     }
 
-    /// The settings' stored values, by stored name.
+    /// The settings' stored values, by stored name. ``encode(to:)`` writes named values, so the JSON is
+    /// always an object.
     ///
     /// - Parameter settings: The settings.
     /// - Returns: The values.
     /// - Throws: An encoding error.
     private static func jsonValues(of settings: VideoSettings) throws -> [String: Any] {
-        try JSONSerialization.jsonObject(with: JSONEncoder().encode(settings)) as? [String: Any] ?? [:]
+        try JSONSerialization.jsonObject(with: JSONEncoder().encode(settings)) as! [String: Any]
     }
 
     /// JSON with sorted keys.

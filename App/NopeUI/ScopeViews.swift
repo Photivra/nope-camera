@@ -339,7 +339,7 @@ enum ScopeText {
     /// - Parameter thirds: The left, middle and right third's spans.
     /// - Returns: The sentence, or `nil` unless there are three.
     static func levels(ofThirds thirds: [WaveformSpan]) -> String? {
-        guard thirds.count == Waveform.fewestColumnsForThirds else { return nil }
+        guard thirds.count == 3 else { return nil }
         return String(
             localized: "Left: \(thirds[0].lowest) to \(thirds[0].highest) percent. Middle: \(thirds[1].lowest) to \(thirds[1].highest) percent. Right: \(thirds[2].lowest) to \(thirds[2].highest) percent.",
             bundle: .module,

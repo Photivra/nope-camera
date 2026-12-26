@@ -336,7 +336,8 @@ public final class ManualControlsModel {
     ///   - range: The lens's range, or `nil` when unknown.
     /// - Returns: The value moved inside the range, unchanged without one, or `nil` for Auto.
     private static func limited(_ value: Double?, to range: ClosedRange<Double>?) -> Double? {
-        value.map { value in range.map { value.limited(to: $0) } ?? value }
+        guard let value, let range else { return value }
+        return value.limited(to: range)
     }
 
     /// The white balance tint in use: the person's when white balance is Manual, otherwise the

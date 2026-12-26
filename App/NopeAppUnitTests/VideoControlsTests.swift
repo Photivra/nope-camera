@@ -178,7 +178,7 @@ struct VideoControlsTests {
             (CaptureFormat.bayerRAW(pixelFormat: "bgg4"), "RAW"), (.processedFallback(.heif), "HEIF"), (.processedFallback(.jpeg), "JPEG"),
         ] {
             #expect(VideoText.photoFormatName(format) == name)
-            #expect(VideoText.formatLine(plan, photo: format).hasSuffix(" · Photos\u{A0}\(name)"))
+            #expect(VideoText.formatLine(plan, photo: format).hasSuffix(factLine(" · Photos\u{A0}\(name)")))
         }
         #expect(!VideoText.formatLine(plan).contains("Photos"))
     }
