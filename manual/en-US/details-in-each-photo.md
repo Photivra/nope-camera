@@ -39,8 +39,8 @@ because the file can't be opened or shown correctly without them.
 - {ui:App Name and Version}
 
 Remove All Optional Details doesn't change the switches below the list, such as
-[Lens Correction Instructions](topic:open-raw-files#editors), {ui:Noise Data} and
-[Preview in RAW Files](topic:raw-preview).
+[Lens Correction Instructions](topic:open-raw-files#editors) (off by default),
+{ui:Noise Data} and [Preview in RAW Files](topic:raw-preview).
 
 ## Always saved {#always}
 

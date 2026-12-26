@@ -96,7 +96,7 @@ struct FormatsSettingsView: View {
         }
         return [
             Text(
-                "A RAW can look brighter than its HEIF and JPEG copies, though the exposure is the same. Photos and other apps add contrast to a RAW, and can correct its darker corners, when they show it.",
+                "A RAW can look brighter than its HEIF and JPEG copies, though the exposure is the same. Photos and other apps add contrast to a RAW when they show it.",
                 tableName: "Honesty", bundle: .module,
                 comment: "Explains, under the file formats, why the RAW and the copies of one shot can differ in brightness. RAW, HEIF and JPEG are file format names; Photos is the system photo library app. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release."),
             Text(

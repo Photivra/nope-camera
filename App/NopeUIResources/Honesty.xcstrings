@@ -161,7 +161,7 @@
       "comment" : "Explanation of the Retake Interrupted Photos switch in Interval Shooting (issue #213). Must not claim more than the English.",
       "extractionState" : "manual"
     },
-    "A RAW can look brighter than its HEIF and JPEG copies, though the exposure is the same. Photos and other apps add contrast to a RAW, and can correct its darker corners, when they show it." : {
+    "A RAW can look brighter than its HEIF and JPEG copies, though the exposure is the same. Photos and other apps add contrast to a RAW when they show it." : {
       "comment" : "Explains, under the file formats, why the RAW and the copies of one shot can differ in brightness. RAW, HEIF and JPEG are file format names; Photos is the system photo library app. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
@@ -670,6 +670,10 @@
     },
     "Hold the time since the device restarted and IDs for each photo, which can link your photos. Off: nothing visible changes." : {
       "comment" : "What maker notes contain, and what turning them off costs. Honesty wording: a fluent speaker must review every translation before release.",
+      "extractionState" : "manual"
+    },
+    "Hold values for this camera's lens, which might help link your RAW files. Off: editors can't use them to correct vignetting (darker corners). The RAW's pixels are never corrected either way." : {
+      "comment" : "Why lens correction instructions are off by default, and what turning them off costs. Must not claim more than the English: it is not known whether the values identify a device. Honesty wording: a fluent speaker must review every translation before release. Scoped to the RAW: on a lens without RAW the device may correct its processed file. \"Them\" is the Lens Correction Instructions. Approved by the maintainer, 2026-12-25.",
       "extractionState" : "manual"
     },
     "Honesty" : {
@@ -1274,10 +1278,6 @@
     },
     "Off: the file doesn't name the lens." : {
       "comment" : "What turning off the lens model costs. Honesty wording: a fluent speaker must review every translation before release. Says what the file holds, not what software can infer from it. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
-      "extractionState" : "manual"
-    },
-    "Off: editors can't use them to correct this lens's vignetting (darker corners). The RAW's pixels are never corrected either way." : {
-      "comment" : "What turning off lens correction instructions costs. Honesty wording: a fluent speaker must review every translation before release. Scoped to the RAW: on a lens without RAW the device may correct its processed file. \"Them\" is the Lens Correction Instructions. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
     "Off: nothing is lost. Only written if you enter them." : {

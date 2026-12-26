@@ -38765,8 +38765,8 @@ The details outside the master switch whose switch has a chosen setting: one the
 factory settings or the person set through ``set(_:isOn:outsideRemoveAll:)``, or one
 ``adoptFactoryChoices(of:outside:)`` took over. Settings saved before a detail moved
 outside the master switch don't list it, which is how an update tells "never chosen" from
-"turned off" (the maintainer's decision of 2026-12-21: Lens Correction Instructions is on
-for everyone who updates from 1.1.0).
+"turned off" (the maintainer's decision of 2026-12-21: everyone who updates from 1.1.0 gets
+the app's factory value of Lens Correction Instructions).
 
 ## `MetadataSettings/copyrightNotice`
 
