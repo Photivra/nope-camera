@@ -1,7 +1,7 @@
 ---
 id: manual-focus-wb
 title: Manual focus and white balance
-summary: Set focus on the lens's own near-to-far scale, and set white balance by temperature, tint or a preset.
+summary: Set focus on the lens's own near-to-far scale, and set white balance by temperature, tint, a preset or a gray card.
 kind: reference
 keywords: manual focus, mf, focus distance, white balance, wb, kelvin, color temperature, tint, tungsten, daylight
 index: Focus, manual; White Balance; WB (see); Kelvin (see); Tint > #wb; White balance presets > #wb
@@ -31,6 +31,8 @@ The **{ui:White Balance}** dial sets the color temperature in kelvin, in steps o
 - **{ui:Tint}** moves the color between green and magenta.
 - **{ui:Presets}** sets a temperature and tint for a kind of light: **{ui:Tungsten}**,
   **{ui:Fluorescent}**, **{ui:Daylight}**, **{ui:Cloudy}** or **{ui:Shade}**.
+- **{ui:Measure}** sets it from a gray card: see
+  [Measure white balance from a gray card](topic:gray-card-white-balance).
 
 **ProRes RAW** needs one white balance for the whole video. On automatic, the camera measures it
 once and holds it, and the readout shows **H**. To measure again, choose **{ui:Auto}**.

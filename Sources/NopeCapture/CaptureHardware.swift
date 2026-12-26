@@ -89,6 +89,16 @@ protocol CaptureHardware: Sendable {
     ///   `CaptureError.configurationFailed` if its focus can't be locked at a position.
     func setFocus(lensPosition: Double) async throws(CaptureError) -> Double
 
+    /// Reads, once, the attached camera's gains for a neutral white point
+    /// (`AVCaptureDevice.grayWorldDeviceWhiteBalanceGains`) as a temperature and a tint. Nothing is
+    /// set on the camera.
+    ///
+    /// - Returns: The measurement, and whether the camera's gain limit was reached.
+    /// - Throws: `CaptureError.notRunning` if no camera is attached, or
+    ///   `CaptureError.configurationFailed` if its white balance can't be locked at set gains or
+    ///   the gains aren't numbers above zero.
+    func measureWhiteBalance() async throws(CaptureError) -> MeasuredWhiteBalance
+
     /// Starts or stops observing the attached camera's exposure, focus and white balance.
     ///
     /// - Parameter enabled: Whether to send readings.
@@ -123,6 +133,14 @@ protocol CaptureHardware: Sendable {
 extension CaptureHardware {
     /// No virtual cameras: lens names then come from the fields of view.
     func discoverVirtualCameras() async -> [VirtualCameraDescription] { [] }
+
+    /// A hardware that can't measure a white balance: every request fails.
+    ///
+    /// - Returns: Never returns.
+    /// - Throws: `CaptureError.configurationFailed`, always.
+    func measureWhiteBalance() async throws(CaptureError) -> MeasuredWhiteBalance {
+        throw .configurationFailed
+    }
 }
 
 /// One photo as the hardware returned it.

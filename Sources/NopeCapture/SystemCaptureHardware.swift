@@ -313,6 +313,34 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         return try result.get()
     }
 
+    /// Reads `grayWorldDeviceWhiteBalanceGains` once, on `queue`, and converts it with the camera's
+    /// own `temperatureAndTintValues(for:)`.
+    ///
+    /// Apple documents the gains as those for a neutral white point, assuming a neutral subject, for
+    /// example a gray card, that fills the center 50% of the frame, and names
+    /// `setWhiteBalanceModeLocked(with:completionHandler:)` to apply them; they can be read in any
+    /// white balance mode (developer.apple.com/documentation/avfoundation/avcapturedevice/
+    /// grayworlddevicewhitebalancegains). The gains are read once and that reading is the one
+    /// converted, because the camera's values change between two reads. Guarded by
+    /// `isLockingWhiteBalanceWithCustomDeviceGainsSupported`, as setting the result is.
+    func measureWhiteBalance() async throws(CaptureError) -> MeasuredWhiteBalance {
+        let result: Result<MeasuredWhiteBalance, CaptureError> = await perform {
+            guard let device = self.currentInput?.device else { return .failure(.notRunning) }
+            guard device.isLockingWhiteBalanceWithCustomDeviceGainsSupported else { return .failure(.configurationFailed) }
+            let neutral = device.grayWorldDeviceWhiteBalanceGains
+            let gains = WhiteBalanceGains(
+                red: Double(neutral.redGain), green: Double(neutral.greenGain), blue: Double(neutral.blueGain))
+            let measured = gains.measurement(maximum: Double(device.maxWhiteBalanceGain)) { accepted in
+                let values = device.temperatureAndTintValues(
+                    for: AVCaptureDevice.WhiteBalanceGains(
+                        redGain: Float(accepted.red), greenGain: Float(accepted.green), blueGain: Float(accepted.blue)))
+                return WhiteBalance(temperature: Double(values.temperature), tint: Double(values.tint))
+            }
+            return measured.map { .success($0) } ?? .failure(.configurationFailed)
+        }
+        return try result.get()
+    }
+
     /// Starts or stops the readings, on `queue`.
     func setReadingsEnabled(_ enabled: Bool) async {
         await perform {

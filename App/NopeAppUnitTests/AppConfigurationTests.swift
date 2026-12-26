@@ -467,6 +467,8 @@ struct AppConfigurationTests {
     @Test func theViewfinderAndTheLevelAre110s() {
         #expect(ViewfinderConfig.backgroundWhite == 0.12)
         #expect(ViewfinderConfig.levelUpdateInterval == 1.0 / 20.0)
+        // The gray card box covers half of the picture's area (issue #418).
+        #expect(ViewfinderConfig.whiteBalanceBoxSide == 0.71)
     }
 
     // MARK: - Lists and limits (decision 211, item A17)

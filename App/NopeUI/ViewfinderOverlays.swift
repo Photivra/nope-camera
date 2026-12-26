@@ -6,13 +6,18 @@ extension EnvironmentValues {
     /// sets it to a Core Motion source; `NopeUI` doesn't import Core Motion.
     @Entry public var cameraGravitySource: (any GravitySource)?
 
+    /// The side of the gray card box as a part of each side of the picture, 0 to 1, or `nil` to
+    /// draw no box (issue #418). The app target sets it from its configuration
+    /// (`ViewfinderConfig.whiteBalanceBoxSide`); `NopeUI` holds no value of its own.
+    @Entry public var whiteBalanceBoxSide: Double?
+
     /// Whether a sheet, popover or full-screen cover is over the camera (Settings, Formats,
     /// What's in This Photo, Compare, Presets and the others), so the level's tap is held back.
     /// The camera screen sets it; `false` by default.
     @Entry var cameraIsCovered = false
 }
 
-/// The guides drawn over the viewfinder, the grid, the level and a video's frame guide, and the live analysis that
+/// The guides drawn over the viewfinder, the grid, the level, a video's frame guide and the gray card box, and the live analysis that
 /// the aids show. The histogram, the live camera readout, the zebra line (``LiveAidsPanel``) and
 /// the false-color legend (``FalseColorLegend``) are laid out with everything else over the
 /// picture by ``PictureOverlay``, so they never lie on another part (docs/design/BUILD-SPEC.md,
@@ -37,6 +42,9 @@ struct ViewfinderOverlays: View {
 
     /// Where the level's readings come from, or `nil` without motion sensors.
     @Environment(\.cameraGravitySource) private var gravitySource
+
+    /// The gray card box's side, or `nil` for no box.
+    @Environment(\.whiteBalanceBoxSide) private var whiteBalanceBoxSide
 
     /// Whether a sheet is over the camera, which holds the level's tap back.
     @Environment(\.cameraIsCovered) private var isCovered
@@ -100,6 +108,14 @@ struct ViewfinderOverlays: View {
                 GridOverlay(style: options.gridStyle)
                     .modifier(VideoPictureArea(dimensions: model.videoDimensions))
                     .allowsHitTesting(false)
+            }
+            if model.manual.whiteBalanceMeasurement == .aiming, let whiteBalanceBoxSide {
+                // The box to fill with a gray card (issue #418). The White Balance dial says what to
+                // do with it, so the box itself is a shape only.
+                FrameGuideOverlay(place: WhiteBalanceMeasureText.box(side: whiteBalanceBoxSide))
+                    .modifier(VideoPictureArea(dimensions: model.videoDimensions))
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
             }
             if options.showsLevel, let gravitySource {
                 LevelOverlay(state: level.state, holdsBackTap: holdsBackLevelTap)

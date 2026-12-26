@@ -221,6 +221,18 @@ public actor AVFoundationCaptureBackend: ManualCaptureBackend, LightCaptureBacke
         return try await hardware.setFocus(lensPosition: lensPosition)
     }
 
+    /// Reads the camera's white balance for a neutral surface in the middle of the picture, once.
+    /// Nothing is set on the camera.
+    ///
+    /// - Returns: The measurement, and whether the camera's limit was reached.
+    /// - Throws: `CaptureError.notRunning` if the camera isn't running, or
+    ///   `CaptureError.configurationFailed` if the lens can't hold a set white balance or gave no
+    ///   usable value.
+    public func measureWhiteBalance() async throws(CaptureError) -> MeasuredWhiteBalance {
+        guard isConfigured else { throw .notRunning }
+        return try await hardware.measureWhiteBalance()
+    }
+
     /// Turns the camera's readings on or off.
     ///
     /// - Parameter enabled: Whether to send readings.

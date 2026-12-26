@@ -215,6 +215,27 @@ struct WhiteBalanceGains: Equatable, Sendable {
         guard self == limited(toMaximum: maximum) else { return nil }
         return convert(self)
     }
+
+    /// These gains as a measurement of a neutral surface, when they are the camera's gains for a
+    /// neutral white point (`AVCaptureDevice.grayWorldDeviceWhiteBalanceGains`).
+    ///
+    /// Apple documents those gains as between 1 and the camera's maximum. Gains outside that range
+    /// are moved inside it before they are converted, because the conversion raises an exception
+    /// for any others (`AVCaptureDevice.h`), and the measurement then says that the camera's limit
+    /// was reached. Gains that aren't positive numbers are no measurement.
+    ///
+    /// - Parameters:
+    ///   - maximum: The camera's `maxWhiteBalanceGain`.
+    ///   - convert: Converts gains the camera accepts to a temperature and a tint. Not called for
+    ///     any others.
+    /// - Returns: The measurement, or `nil` when a gain isn't a number above zero.
+    func measurement(maximum: Double, convert: (WhiteBalanceGains) -> WhiteBalance) -> MeasuredWhiteBalance? {
+        guard [red, green, blue].allSatisfy({ $0.isFinite && $0 > 0 }) else { return nil }
+        let accepted = limited(toMaximum: maximum)
+        let converted = convert(accepted)
+        return MeasuredWhiteBalance(
+            temperature: converted.temperature, tint: converted.tint, isAtCameraLimit: accepted != self)
+    }
 }
 
 /// Lets through at most one reading per interval, so the camera's readings reach the interface

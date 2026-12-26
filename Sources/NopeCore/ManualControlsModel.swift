@@ -76,6 +76,12 @@ public final class ManualControlsModel {
     /// nothing else on the camera screen starts reading it.
     public private(set) var reading: ExposureReading?
 
+    /// Where a white balance measurement from a neutral surface stands
+    /// (``ManualControlIntent/beginWhiteBalanceMeasurement``). ``WhiteBalanceMeasurement/none`` at
+    /// first. It goes back to none when the white balance is changed in any other way, when
+    /// manual controls are turned off and when the lens changes.
+    public private(set) var whiteBalanceMeasurement = WhiteBalanceMeasurement.none
+
     /// The exposure bracket for the next press of the shutter, or `nil` when bracketing is off.
     /// It works in full auto and with manual controls on (docs/design/BRACKETING.md, decision
     /// 2). An interface shows it as the drive strip's Bracket word.
@@ -345,6 +351,13 @@ public final class ManualControlsModel {
         settings.whiteBalance?.tint ?? reading?.whiteBalance?.tint ?? 0
     }
 
+    /// Whether the white balance can be measured from a neutral surface now: manual controls are
+    /// on, the lens can hold a set white balance, and no focus bracket holds the camera's
+    /// controls. An interface offers Measure only then.
+    public var canMeasureWhiteBalance: Bool {
+        isEnabled && !holdsControls && backend != nil && availability(of: .whiteBalance).isAdjustable
+    }
+
     /// The exposure modes the selected lens offers, in the order P, A, S, I, M.
     public var exposureModes: [ExposureMode] {
         capabilities.exposureModes
@@ -383,6 +396,8 @@ public final class ManualControlsModel {
         guard lens != self.lens else { return }
         if self.lens != nil { reading = nil }
         self.lens = lens
+        // A measurement belongs to the lens it was aimed with; its result line goes with it.
+        whiteBalanceMeasurement = .none
         resetAidsForNewLens()
         if let bracket, !driveOptions.exposureBracketFrameCounts(for: lens).contains(bracket.frameCount) {
             self.bracket = nil
@@ -510,6 +525,15 @@ public final class ManualControlsModel {
             }
         case .setWhiteBalancePreset(let preset):
             if availability(of: .whiteBalance).isAdjustable { next.whiteBalance = preset.whiteBalance }
+        case .beginWhiteBalanceMeasurement:
+            if canMeasureWhiteBalance { whiteBalanceMeasurement = .aiming }
+            return
+        case .takeWhiteBalanceMeasurement:
+            await takeWhiteBalanceMeasurement()
+            return
+        case .cancelWhiteBalanceMeasurement:
+            whiteBalanceMeasurement = .none
+            return
         case .setAuto(let control):
             setAuto(control, in: &next)
         case .setExposureMode(let mode):
@@ -526,6 +550,7 @@ public final class ManualControlsModel {
             if !locked || canLockFocus { next.focusLocked = locked }
         case .allAuto:
             next = .automatic
+            whiteBalanceMeasurement = .none
             if isEnabled, resetAids(), next == settings {
                 await applyCurrentControls()
                 return
@@ -534,6 +559,8 @@ public final class ManualControlsModel {
         guard isEnabled, next != settings else { return }
         // The spot goes back to the middle when Metering changes (design 20, decision 131).
         if next.metering != settings.metering { _ = dropMeteringSpot() }
+        // A white balance set in any other way ends a measurement and its result line.
+        if next.whiteBalance != settings.whiteBalance { whiteBalanceMeasurement = .none }
         let previous = settings
         settings = next
         await apply(restoringOnFailure: previous)
@@ -561,6 +588,36 @@ public final class ManualControlsModel {
         lightMeterMetering = settings.metering
     }
 
+    /// Measures the white balance from the middle of the picture and holds it
+    /// (``ManualControlIntent/takeWhiteBalanceMeasurement``).
+    ///
+    /// The backend reads the camera's value once (``ManualCaptureBackend/measureWhiteBalance()``).
+    /// A usable value becomes the white balance, marked as measured, and is sent to the camera
+    /// with the other settings. When the backend gives no usable value, or the camera refuses the
+    /// settings, the white balance stays what it was and the measurement reads
+    /// ``WhiteBalanceMeasurement/failed``. Ignored where ``canMeasureWhiteBalance`` is `false`.
+    private func takeWhiteBalanceMeasurement() async {
+        guard canMeasureWhiteBalance, let backend else { return }
+        guard let measured = try? await backend.measureWhiteBalance(), measured.isUsable else {
+            whiteBalanceMeasurement = .failed
+            return
+        }
+        let previous = settings
+        settings.whiteBalance = measured.whiteBalance
+        await apply(restoringOnFailure: previous)
+        guard settings.whiteBalance == measured.whiteBalance else {
+            whiteBalanceMeasurement = .failed
+            return
+        }
+        whiteBalanceMeasurement = measured.isAtCameraLimit ? .heldAtCameraLimit : .held
+    }
+
+    /// Ends ``WhiteBalanceMeasurement/aiming`` without a measurement; a result stays. ``CameraModel``
+    /// calls it when a recording starts that needs one white balance from start to end.
+    func stopAimingWhiteBalance() {
+        if whiteBalanceMeasurement == .aiming { whiteBalanceMeasurement = .none }
+    }
+
     /// Turns manual controls on or off. Either way every manual setting starts again from
     /// ``ManualSettings/automatic``: off returns everything to automatic, and on starts with every
     /// control on Auto and Exposure Mode P, also when exposure compensation was set in full auto
@@ -574,6 +631,7 @@ public final class ManualControlsModel {
     private func setEnabled(_ enabled: Bool) async {
         guard enabled != isEnabled else { return }
         isEnabled = enabled
+        whiteBalanceMeasurement = .none
         let wasLimited = longestAutoShutter != nil
         resetReadingAids()
         defer { updateSteadyHint() }

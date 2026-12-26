@@ -60,9 +60,9 @@ struct AssistantAccessTests {
             #expect(action.kind == expected, "\(action)")
             #expect(action.isGated == (expected == .takesPhotos || expected == .changes))
         }
-        // Nineteen gated actions: the fourteen of 1.0.0 except Open the Camera, Choose
-        // LUT (issue #362), and Video's five (issue #22).
-        #expect(Self.gated.count == 19)
+        // Twenty gated actions: the fourteen of 1.0.0 except Open the Camera, Choose
+        // LUT (issue #362), Video's five (issue #22) and Measure White Balance (issue #418).
+        #expect(Self.gated.count == 20)
         // Every Action has no exceptions: stopping and turning off ask too.
         let everyAction = AssistantAccess(isOn: true, ask: .everyAction)
         for action in Self.gated { #expect(everyAction.decision(for: action) == .ask, "\(action)") }
@@ -299,7 +299,7 @@ struct AssistantAccessTests {
             .takePhoto(PhotoShortcut()), .takePhoto(PhotoShortcut(count: 2)),
             .takeBracket(BracketShortcut(frameCount: 3, step: 1)), .selectLens(.telephoto), .selectLens(.wide),
             .setLight(isOn: true), .setLight(isOn: false), .startInterval(IntervalShortcut()), .stopInterval,
-            .setFocusRange(.closeUp), .setFocusRange(.unlimited),
+            .setFocusRange(.closeUp), .setFocusRange(.unlimited), .measureWhiteBalance,
             .setPhotoSize(PhotoSizeShortcut(lens: nil, size: .largest)), .applyPreset(.saved(preset.id)),
             .applyPreset(.factoryDefaults),
         ]

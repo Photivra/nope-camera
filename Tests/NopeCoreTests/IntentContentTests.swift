@@ -79,7 +79,7 @@ struct IntentContentTests {
     /// The cases of ``ShortcutRequest``.
     enum RequestCase: CaseIterable {
         case takePhoto, takeBracket, selectLens, setLight, startInterval, stopInterval, setFocusRange, setPhotoSize
-        case applyPreset, startRecording, stopRecording, setCameraMode, setSound
+        case applyPreset, startRecording, stopRecording, setCameraMode, setSound, measureWhiteBalance
     }
 
     /// The case of a request. Exhaustive: a new case doesn't compile until it is added here.
@@ -98,6 +98,7 @@ struct IntentContentTests {
         case .stopRecording: .stopRecording
         case .setCameraMode: .setCameraMode
         case .setSound: .setSound
+        case .measureWhiteBalance: .measureWhiteBalance
         }
     }
 
@@ -121,6 +122,7 @@ struct IntentContentTests {
         case .stopRecording: .stopRecording
         case .setCameraMode: .setCameraMode(.video)
         case .setSound: .setSound(isOn: true)
+        case .measureWhiteBalance: .measureWhiteBalance
         }
     }
 
@@ -145,6 +147,7 @@ struct IntentContentTests {
         case noRecording, videoSaved, videoNotSaved, videoStillSaving, videoUnavailable
         case cameraIsInPhoto, cameraIsInVideo, cameraIsPhotoOnly, cameraIsVideoOnly, cameraModeSet
         case cameraModeLockedByRecording, soundSet
+        case whiteBalanceMeasured, whiteBalanceNotMeasured, whiteBalanceMeasurementUnavailable
     }
 
     /// The case of an outcome. Exhaustive: a new case doesn't compile until it is added here.
@@ -200,6 +203,9 @@ struct IntentContentTests {
         case .cameraModeSet: .cameraModeSet
         case .cameraModeLockedByRecording: .cameraModeLockedByRecording
         case .soundSet: .soundSet
+        case .whiteBalanceMeasured: .whiteBalanceMeasured
+        case .whiteBalanceNotMeasured: .whiteBalanceNotMeasured
+        case .whiteBalanceMeasurementUnavailable: .whiteBalanceMeasurementUnavailable
         }
     }
 
@@ -260,6 +266,9 @@ struct IntentContentTests {
         case .cameraModeSet: .cameraModeSet(.video)
         case .cameraModeLockedByRecording: .cameraModeLockedByRecording
         case .soundSet: .soundSet(isOn: false)
+        case .whiteBalanceMeasured: .whiteBalanceMeasured(isAtCameraLimit: true)
+        case .whiteBalanceNotMeasured: .whiteBalanceNotMeasured
+        case .whiteBalanceMeasurementUnavailable: .whiteBalanceMeasurementUnavailable
         }
     }
 

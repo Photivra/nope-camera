@@ -120,6 +120,17 @@ enum ShortcutDialog {
         case .focusRangeUnavailable:
             LocalizedStringResource(
                 "This lens can't limit its focus range.", comment: "Siri's answer when the lens in use can't limit autofocus to near or far subjects.")
+        case .whiteBalanceMeasured(isAtCameraLimit: false):
+            LocalizedStringResource("The white balance is set.", comment: "Siri's answer after nope. measured the white balance from the middle of the picture and set it (issue #418).")
+        case .whiteBalanceMeasured(isAtCameraLimit: true):
+            LocalizedStringResource(
+                "The camera can't fully correct this light. The closest white balance is set.", comment: "Siri's answer after nope. measured the white balance and the value is beyond what the camera can set, so the closest value is set (issue #418).")
+        case .whiteBalanceNotMeasured:
+            LocalizedStringResource("Couldn't measure the white balance. Nothing changed.", comment: "Siri's answer when nope.'s white balance measurement gave no usable value; the white balance has not changed (issue #418).")
+        case .whiteBalanceMeasurementUnavailable:
+            LocalizedStringResource(
+                "The white balance can't be measured now. Turn on Manual Controls, or wait until a ProRes RAW recording ends.",
+                comment: "Siri's answer when nope. can't measure the white balance now: Manual Controls are off, the lens can't set its white balance, or a ProRes RAW recording is running, which keeps one white balance from start to end (issue #418). Manual Controls is the name of the camera's switch.")
         case .photoSizeSet:
             LocalizedStringResource(
                 "The photo size is set.", comment: "Siri's answer after nope. changed a lens's photo size; it applies from the next photo.")

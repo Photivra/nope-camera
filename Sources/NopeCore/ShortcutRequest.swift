@@ -36,6 +36,11 @@ public enum ShortcutRequest: Equatable, Sendable {
     /// Choose the photo size of a lens that offers more than one, as Settings > Photo Size does.
     case setPhotoSize(PhotoSizeShortcut)
 
+    /// Measure the white balance from a gray card in the middle of the picture and set it, as
+    /// Measure and then Set in the White Balance dial do (issue #418). The request shows no box:
+    /// the person holds the card before running it.
+    case measureWhiteBalance
+
     /// Apply a settings preset (issue #72), as tapping it in the Presets list does.
     case applyPreset(PresetChoice)
 
@@ -68,7 +73,7 @@ public enum ShortcutRequest: Equatable, Sendable {
         case .stopRecording: .noRecording
         case .setSound(let isOn): .soundSet(isOn: isOn)
         case .takePhoto, .takeBracket, .selectLens, .setLight(isOn: true), .startInterval, .setFocusRange,
-            .setPhotoSize, .applyPreset, .startRecording, .setCameraMode:
+            .setPhotoSize, .measureWhiteBalance, .applyPreset, .startRecording, .setCameraMode:
             nil
         }
     }
@@ -549,6 +554,19 @@ public enum ShortcutOutcome: Equatable, Sendable {
 
     /// The lens can't limit its autofocus range. Say so; nothing changed.
     case focusRangeUnavailable
+
+    /// The white balance was measured from the middle of the picture and set (issue #418). Say
+    /// so, and when `isAtCameraLimit` that the camera can't fully correct this light and set the
+    /// closest value.
+    case whiteBalanceMeasured(isAtCameraLimit: Bool)
+
+    /// The measurement gave no usable value, or the camera refused it. Say so; nothing changed.
+    case whiteBalanceNotMeasured
+
+    /// No measurement is offered now (``CameraModel/canMeasureWhiteBalance``): Manual Controls
+    /// are off, the lens can't set its white balance, or a recording holds the white balance it
+    /// started with. Say so; nothing changed.
+    case whiteBalanceMeasurementUnavailable
 
     /// The lens's photo size is now the one asked for, from the next photo. Say so.
     case photoSizeSet

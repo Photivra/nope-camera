@@ -40,6 +40,17 @@ actor FakeHardware: CaptureHardware {
     }
 
     func setApplyError(_ error: CaptureError?) { applyError = error }
+
+    var measuredWhiteBalance: MeasuredWhiteBalance?
+    private(set) var measurementCount = 0
+
+    func setMeasuredWhiteBalance(_ measured: MeasuredWhiteBalance?) { measuredWhiteBalance = measured }
+
+    func measureWhiteBalance() async throws(CaptureError) -> MeasuredWhiteBalance {
+        measurementCount += 1
+        guard let measuredWhiteBalance else { throw .configurationFailed }
+        return measuredWhiteBalance
+    }
     func setBracketPhotoCount(_ count: Int?) { bracketPhotoCount = count }
 
     func apply(_ controls: DeviceControls) async throws(CaptureError) {
@@ -413,6 +424,22 @@ struct ManualCaptureBackendTests {
         #expect(await hardware.focusPositions == [0.5])
         await hardware.setApplyError(.configurationFailed)
         await #expect(throws: CaptureError.configurationFailed) { _ = try await running.setFocus(lensPosition: 0.2) }
+    }
+
+    @Test func aWhiteBalanceMeasurementNeedsARunningSessionAndPassesThrough() async throws {
+        let hardware = FakeHardware(cameras: [Self.manualCamera])
+        let measured = MeasuredWhiteBalance(temperature: 3100, tint: 8, isAtCameraLimit: true)
+        await hardware.setMeasuredWhiteBalance(measured)
+        let backend = AVFoundationCaptureBackendTests.makeBackend(hardware)
+        await #expect(throws: CaptureError.notRunning) { _ = try await backend.measureWhiteBalance() }
+        #expect(await hardware.measurementCount == 0)
+        let (running, _) = try await started(hardware)
+        #expect(try await running.measureWhiteBalance() == measured)
+        #expect(await hardware.appliedControls.isEmpty, "measuring sets nothing")
+        await hardware.setMeasuredWhiteBalance(nil)
+        await #expect(throws: CaptureError.configurationFailed) { _ = try await running.measureWhiteBalance() }
+        // A hardware without its own measurement gets the protocol's default: none.
+        await #expect(throws: CaptureError.configurationFailed) { _ = try await FakeLiveHardware().measureWhiteBalance() }
     }
 
     @Test func readingsPassThrough() async {
