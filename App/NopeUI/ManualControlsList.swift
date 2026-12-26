@@ -78,6 +78,7 @@ struct ControlRow: View {
                 } onDecrement: {
                     Task { await model.send(.manual(.step(control, by: -1))) }
                 }
+                .nopeStepperColors()
                 .accessibilityLabel(Text(verbatim: ControlText.name(control)))
                 .accessibilityValue(Text(verbatim: SlotValue.spoken(for: control, in: manual)))
             } else {

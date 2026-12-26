@@ -647,7 +647,49 @@ struct NightModeTrackTint: ViewModifier {
     }
 }
 
+/// The colors of a system stepper in night mode and in a theme.
+///
+/// SwiftUI draws − and + in the primary text style and fills the shape behind them with the
+/// secondary one, whatever the tint is. Night mode draws every text style in the full red, so the
+/// signs could not be seen there, and in a theme they were faint on the secondary text color.
+struct StepperColors: ViewModifier {
+    /// Whether night mode is on.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// Creates the modifier. It holds no state.
+    init() {}
+
+    /// The color behind − and +.
+    ///
+    /// - Parameters:
+    ///   - isNightMode: Whether night mode is on.
+    ///   - theme: The theme drawn now.
+    /// - Returns: The color, or `nil` for the system's gray.
+    static func fill(isNightMode: Bool, theme: NopeTheme) -> Color? {
+        if isNightMode { return NightStyle.trackTint }
+        return theme.isStandard ? nil : NopeColor.swatch(theme.palette.controlFill)
+    }
+
+    /// The stepper with its colors. The view's structure is the same in every mode, as
+    /// ``NightModeStyle``'s is; with Standard the styles are the ones it already has.
+    ///
+    /// - Parameter content: The stepper.
+    func body(content: Content) -> some View {
+        let fill = Self.fill(isNightMode: isNightMode, theme: NopeThemeState.drawn.theme).map { AnyShapeStyle($0) }
+        content.foregroundStyle(
+            isNightMode ? AnyShapeStyle(NopeColor.nightInk) : NopeColor.primaryStyle,
+            fill ?? AnyShapeStyle(SecondaryText()),
+            fill ?? NopeColor.tertiaryStyle)
+    }
+}
+
 extension View {
+    /// Keeps − and + of a system stepper visible in night mode and in every theme
+    /// (``StepperColors``).
+    func nopeStepperColors() -> some View {
+        modifier(StepperColors())
+    }
+
     /// Draws a switch's or slider's filled track in night mode's dark red
     /// (``NightStyle/trackTint``), so its knob or thumb stays visible on it.
     func nightModeTrackTint() -> some View {
