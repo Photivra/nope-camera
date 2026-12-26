@@ -738,8 +738,11 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Video"].appears(timeout: 20))
         let clipNames = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Clip Names")).firstMatch
         scrollSettings(app, to: clipNames)
-        clipNames.switches.firstMatch.tap()
-        XCTAssertEqual(clipNames.value as? String, "1")
+        // In Night Mode the app draws the switch, so the row has no switch inside it to tap. It is on
+        // the title's line, at the row's trailing end: its center is 46 points from the end and 25
+        // below the top (iPhone 18 Pro, iOS 27.2).
+        clipNames.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0)).withOffset(CGVector(dx: -46, dy: 25)).tap()
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { clipNames.value as? String == "1" }, "Clip Names didn't turn on")
         let take = app.steppers.matching(NSPredicate(format: "label CONTAINS %@", "Take")).firstMatch
         for _ in 0..<4 where !take.exists { app.swipeUp() }
         XCTAssertTrue(take.exists, "Take shows once Clip Names is on")
