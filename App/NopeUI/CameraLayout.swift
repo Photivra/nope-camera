@@ -184,10 +184,32 @@ enum CameraLayout: Equatable {
     }
 
     /// The smallest height of the column layout at which Q, the shutter and Last Photo get 16
-    /// points around the shutter instead of 8, in points (docs/design/finish-1.0.md, 1.4): a
-    /// full-size iPad window has it in both orientations; a short window, such as the iPhone
-    /// Duo's inner display held like a book, keeps 8.
-    static var roomyColumnMinHeight: CGFloat { 600 }
+    /// points around the shutter instead of 8, in points (docs/design/finish-1.0.md, 1.4): 644,
+    /// the height at which the controls above the shutter (``columnUpperControlsHeight``) still
+    /// fit with 16. A full-screen iPad window is taller in both orientations and keeps 16; a
+    /// shorter window, such as the iPhone Duo's inner display held like a book (635 points inside
+    /// the safe area, iOS 27.2 Simulator), has 8, or Manual Controls would be cut off.
+    static var roomyColumnMinHeight: CGFloat {
+        2 * (columnUpperControlsHeight + NopeSpace.m) + NopeSize.shutter + 2 * NopeSpace.m
+    }
+
+    /// The height of the controls above the shutter in the column layout at the default text size
+    /// with two lenses, in points: Settings, the two lenses, Manual Controls and Q, 8 points
+    /// (``NopeSpace/xs``) apart, so 252.
+    static var columnUpperControlsHeight: CGFloat {
+        NopeSize.iconButton + 3 * NopeSize.minTarget + NopeSize.quick + 3 * NopeSpace.xs
+    }
+
+    /// The height the column layout has above the shutter for its controls, in points: half of
+    /// what the shutter and the column's 16-point padding leave, without the gap at the shutter
+    /// (``columnShutterGap(columnHeight:)``).
+    ///
+    /// - Parameter columnHeight: The column's height, in points.
+    /// - Returns: The height, in points, never negative.
+    static func columnUpperRoom(columnHeight: CGFloat) -> CGFloat {
+        let half = (columnHeight - 2 * NopeSpace.m - NopeSize.shutter) / 2
+        return max(half - columnShutterGap(columnHeight: columnHeight), 0)
+    }
 
     /// The gap above and below the shutter in the column layout, in points (issue #116;
     /// docs/design/finish-1.0.md, 1.4): 16 (``NopeSpace/m``) when the column is at least

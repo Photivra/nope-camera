@@ -578,7 +578,7 @@ public struct ManualReader: View {
                 settings: settings, deviceSupportsBayerRAW: camera?.capabilities?.supportsBayerRAW ?? true,
                 deviceHasFrontCamera: camera?.capabilities?.hasFrontCamera ?? true, location: camera?.location,
                 lenses: camera?.capabilities?.lenses ?? [], presets: presets, camera: camera, navigation: settingsNavigation)
-                .nightModeStyle(settings.isNightModeOn)
+                .nightSheetStyle(settings.isNightModeOn)
                 .screenAppearance(.system, isNightMode: settings.isNightModeOn)
                 .presentationBackground(NopeColor.pageStyle)
         }

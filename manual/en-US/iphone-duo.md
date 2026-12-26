@@ -25,6 +25,7 @@ The app lays out the camera for the display you are using.
 - Unfolded, the camera uses the [iPad layout](topic:ipad): the picture beside a column
   of controls.
 - The interface turns with the phone.
+- Held sideways, Night Mode's own time and battery don't show: there is no room for them.
 
 ## Good to know {#notes}
 

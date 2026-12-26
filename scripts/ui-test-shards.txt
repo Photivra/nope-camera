@@ -908,3 +908,6 @@
 7 2 NopeAppUITests/testTheTimerAndTheLowBatteryBannerPassTheAudit 120e 120e
 4 2 NopeAppUITests/testVideoHeldSidewaysKeepsThePictureClear 60e 5e
 7 2 NopeAppUITests/testTheSoundMeterIsClearOfTheStatus 60e 60e
+6 5 NopeAppUITests/testGuideBackAndNextFitDoubledWords 60e 60e
+9 4 NopeAppUITests/testSettingsInNightModeShowsNoStatusBar 30e 30e
+5 6 NopeAppUITests/testSettingsPageOpenedDirectlyKeepsItsTitleOffTheRows 30e 30e

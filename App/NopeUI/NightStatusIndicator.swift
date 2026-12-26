@@ -50,6 +50,11 @@ struct SystemBarsModifier: ViewModifier {
     /// The vertical size class, as above.
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
+    /// Whether popovers are offered, which the app sets on iPad only: here it stands for iPad, so
+    /// that ``hasNoTopBar(windowSize:isCompactHeight:isPhone:)`` can tell a phone's window that is
+    /// wider than tall from an iPad's.
+    @Environment(\.offersPopovers) private var offersPopovers
+
     /// The screen with the bars applied.
     ///
     /// - Parameter content: The screen.
@@ -80,9 +85,27 @@ struct SystemBarsModifier: ViewModifier {
             } action: { measured in
                 keptTopInset.update(
                     windowSize: measured.size, inset: measured.top, isStatusBarHidden: hidesStatusBar,
-                    isCompactHeight: verticalSizeClass == .compact)
+                    isCompactHeight: Self.hasNoTopBar(
+                        windowSize: measured.size, isCompactHeight: verticalSizeClass == .compact,
+                        isPhone: !offersPopovers))
                 MeasuredStatusBarInsets.last = keptTopInset.borrowableInsets
             }
+    }
+
+    /// Whether the system shows no status bar above the content in a window, so there is no inset
+    /// of the bar's to keep: a vertically compact window (an iPhone held sideways), and a phone's
+    /// window wider than tall, such as the iPhone Duo's inner display held like a book, where the
+    /// system puts the time and battery beside the content (iOS 27.2 Simulator: a top inset of 0
+    /// and a trailing one of 84 points). Without this, the 82 points of the upright window,
+    /// measured once more while it turns, were kept above the content after the turn.
+    ///
+    /// - Parameters:
+    ///   - windowSize: The window's size, in points.
+    ///   - isCompactHeight: Whether the window is vertically compact.
+    ///   - isPhone: Whether the device is an iPhone.
+    /// - Returns: `true` when no status bar is above the content.
+    static func hasNoTopBar(windowSize: KeptTopInset.Size, isCompactHeight: Bool, isPhone: Bool) -> Bool {
+        isCompactHeight || (isPhone && windowSize.width > windowSize.height)
     }
 
     /// Whether the status bar is hidden now: the rule hides it and its inset is known, or, in
@@ -97,10 +120,26 @@ struct SystemBarsModifier: ViewModifier {
         KeptTopInset.borrows(for: bars)
     }
 
-    /// Whether Night Mode's time and battery are drawn now: the rule draws them and the status
-    /// bar is hidden.
+    /// Whether Night Mode's time and battery are drawn now
+    /// (``showsNightStatus(_:isStatusBarHidden:bandHeight:)``).
     private var showsNightStatus: Bool {
-        bars.showsNightStatus && hidesStatusBar
+        Self.showsNightStatus(
+            bars, isStatusBarHidden: hidesStatusBar, bandHeight: keptTopInset.keptInset(borrowing: borrowsInset))
+    }
+
+    /// Whether Night Mode's time and battery are drawn: the rule draws them, the status bar is
+    /// hidden, and there is a band above the content to draw them in. A window with no band, such
+    /// as the iPhone Duo's inner display held like a book, has no room for them: half of the time
+    /// was drawn past the window's top edge. Not drawn, they are no VoiceOver element either.
+    ///
+    /// - Parameters:
+    ///   - bars: What the screen does with the bars.
+    ///   - isStatusBarHidden: Whether the status bar is hidden now.
+    ///   - bandHeight: The height of the band above the content, in points
+    ///     (``KeptTopInset/keptInset(borrowing:)``).
+    /// - Returns: `true` when they are drawn.
+    static func showsNightStatus(_ bars: SystemBarsRule.Bars, isStatusBarHidden: Bool, bandHeight: Double) -> Bool {
+        bars.showsNightStatus && isStatusBarHidden && bandHeight > 0
     }
 
     /// Whether the window is a phone's rather than a full-size iPad window, for where the night

@@ -151,8 +151,8 @@ public struct MetadataSettings: Equatable, Codable, Sendable {
     /// factory settings or the person set through ``set(_:isOn:outsideRemoveAll:)``, or one
     /// ``adoptFactoryChoices(of:outside:)`` took over. Settings saved before a detail moved
     /// outside the master switch don't list it, which is how an update tells "never chosen" from
-    /// "turned off" (the maintainer's decision of 2026-12-21: everyone who updates from 1.1.0 gets
-    /// the app's factory value of Lens Correction Instructions).
+    /// "turned off" (the maintainer's decision of 2026-12-21: Lens Correction Instructions takes
+    /// the app's factory setting for everyone who updates from 1.1.0).
     var chosenOutsideItems: Set<MetadataItem> {
         get { storedChosenOutsideItems ?? [] }
         set { storedChosenOutsideItems = newValue }

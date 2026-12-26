@@ -27363,7 +27363,8 @@ func hidesStatusBar(_ bars: SystemBarsRule.Bars) -> Bool
 
 Whether the status bar is hidden now: the rule hides it, and its inset is known for the
 window or, in Night Mode, borrowed (``borrows(for:)``). Otherwise the bar shows for the one
-layout that measures it.
+layout that measures it. In a window marked vertically compact no inset is kept
+(``keptInset(borrowing:)``), so there is nothing to measure and the bar hides at once.
 
 - Parameter bars: What the screen does with the bars.
 - Returns: `true` when the status bar is hidden.
@@ -38800,8 +38801,8 @@ The details outside the master switch whose switch has a chosen setting: one the
 factory settings or the person set through ``set(_:isOn:outsideRemoveAll:)``, or one
 ``adoptFactoryChoices(of:outside:)`` took over. Settings saved before a detail moved
 outside the master switch don't list it, which is how an update tells "never chosen" from
-"turned off" (the maintainer's decision of 2026-12-21: everyone who updates from 1.1.0 gets
-the app's factory value of Lens Correction Instructions).
+"turned off" (the maintainer's decision of 2026-12-21: Lens Correction Instructions takes
+the app's factory setting for everyone who updates from 1.1.0).
 
 ## `MetadataSettings/copyrightNotice`
 

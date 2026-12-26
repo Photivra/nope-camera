@@ -98,6 +98,8 @@ struct LockedCameraView: View {
         // extension is suspended when dismissed, so it counts as active while it runs, and it
         // has no picture in the app switcher to cover (issue #136).
         .environment(\.sceneActivitySource, .shownWhileRunning)
+        // Popovers on iPad only, as in the app.
+        .environment(\.offersPopovers, UIDevice.current.userInterfaceIdiom == .pad)
         // Settings follows the system's light or dark setting, as in the app.
         .modifier(ProvidesSystemAppearance())
         // The volume buttons and the Camera Control are the shutter while the camera runs, as in

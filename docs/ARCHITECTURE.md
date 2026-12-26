@@ -1066,6 +1066,8 @@ chooses the arrangement from the space and the text size:
   while on its side returns the outer display to portrait. Folding or unfolding changes only the
   layout: the dial, Q, sheets and runs (self-timer, interval, astro) are state in the
   model or in `CameraReadyView` and carry over.
+  Settings and the format details stay sheets on the unfolded display: their popovers are offered
+  on iPad only (`offersPopovers`, which the app sets from the kind of device).
 
 Three registries let later features add to the camera without touching the layout:
 `QuickControls.builders` (Q's tiles: buttons, switches or native menus), `StatePills.builders`
