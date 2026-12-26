@@ -428,8 +428,10 @@ struct GuideView: View {
     @ViewBuilder private var backButton: some View {
         if page.previous(in: pages) != nil {
             Button(action: goBack) {
+                // On one line, as Next below: when the iPhone Duo was unfolded on this page, the
+                // label that could wrap was drawn as "Bac" over "k" with room beside it.
                 Text(GuideText.back)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .fixedSize()
             }
             // The camera's capsule, which has its night mode colors (the system's bordered
             // button nearly failed the contrast audit in night mode).
@@ -707,7 +709,7 @@ struct GuideSheet: ViewModifier {
                     pendingLink = link
                     isPresented = false
                 }
-                .nightModeStyle(isNightMode)
+                .nightSheetStyle(isNightMode)
                 .presentationBackground(NopeColor.pageStyle)
                 .presentationDetents([.large])
                 // A form sheet on iPad and the iPhone Duo's inner display, with the text at a

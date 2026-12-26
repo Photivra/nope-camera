@@ -444,6 +444,7 @@ struct NopeApp: App {
             // Keep Screen On (issue #97): offered here, where the app has a keeper, and told about
             // touches and VoiceOver focus changes.
             .environment(\.offersKeepScreenOn, true)
+            .environment(\.offersPopovers, UIDevice.current.userInterfaceIdiom == .pad)
             .reportsScreenActivity(to: screenKeeper)
             // The Live Activity follows the camera model while the camera screen is shown; its Stop
             // button stops the interval series here (StopSeriesIntent runs in the app).

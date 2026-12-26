@@ -204,6 +204,11 @@ extension View {
     }
 }
 
+extension EnvironmentValues {
+    /// Whether Settings and the format details open as popovers where the window has room: true on iPad.
+    @Entry public var offersPopovers = false
+}
+
 /// Presents content as a popover in a regular-width window (iPad) and as a sheet otherwise
 /// (iPhone), as issue #68 asks ("popovers instead of sheets" on iPad). On iPhone it is a real
 /// sheet rather than a popover adapted to one: in the adapted form the accessibility audit
@@ -240,6 +245,9 @@ struct AdaptivePresentation<Presented: View>: ViewModifier {
     /// The window's horizontal size class.
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
+    /// Whether popovers are offered on this device.
+    @Environment(\.offersPopovers) private var offersPopovers
+
     /// The style chosen when the content opened, or `nil` while it is closed.
     @State private var openStyle: Style?
 
@@ -262,7 +270,19 @@ struct AdaptivePresentation<Presented: View>: ViewModifier {
 
     /// The style for the current window and preference.
     private var currentStyle: Style {
-        horizontalSizeClass == .regular && !prefersSheet ? .popover : .sheet
+        Self.style(
+            isRegularWidth: horizontalSizeClass == .regular, offersPopovers: offersPopovers, prefersSheet: prefersSheet)
+    }
+
+    /// The style for a window, a device and a preference.
+    ///
+    /// - Parameters:
+    ///   - isRegularWidth: Whether the window's width is regular.
+    ///   - offersPopovers: Whether popovers are offered on this device.
+    ///   - prefersSheet: Whether a sheet is wanted in a regular-width window too.
+    /// - Returns: The style.
+    static func style(isRegularWidth: Bool, offersPopovers: Bool, prefersSheet: Bool) -> Style {
+        isRegularWidth && offersPopovers && !prefersSheet ? .popover : .sheet
     }
 
     /// Attaches the popover and the sheet; only the chosen one is ever shown.
@@ -679,6 +699,19 @@ extension View {
     /// - Parameter isOn: Whether night mode is on.
     func nightModeStyle(_ isOn: Bool) -> some View {
         modifier(NightModeStyle(isOn: isOn))
+    }
+
+    /// Draws a sheet's page in night mode's red on black while `isOn` is `true`, and hides the
+    /// system's status bar with it.
+    ///
+    /// On most iPhones the screen under a sheet decides about the status bar, so what the sheet
+    /// asks for changes nothing. On the iPhone Duo's cover display the system puts the time and
+    /// battery beside the page and asks the sheet: without this they showed there in white
+    /// (iOS 27.2 Simulator).
+    ///
+    /// - Parameter isOn: Whether night mode is on.
+    func nightSheetStyle(_ isOn: Bool) -> some View {
+        nightModeStyle(isOn).statusBarHidden(isOn)
     }
 }
 
