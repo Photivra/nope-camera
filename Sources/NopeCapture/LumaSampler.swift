@@ -183,10 +183,10 @@ extension YCbCrMatrix {
     /// - Returns: `nil` for a frame that names no standard or one the scopes don't know. Its color
     ///   is then not sampled, and no value is guessed.
     init?(attachment: String?) {
-        switch attachment {
-        case (kCVImageBufferYCbCrMatrix_ITU_R_601_4 as String): self = .bt601
-        case (kCVImageBufferYCbCrMatrix_ITU_R_709_2 as String): self = .bt709
-        case (kCVImageBufferYCbCrMatrix_ITU_R_2020 as String): self = .bt2020
+        switch attachment.map({ $0 as CFString }) {
+        case kCVImageBufferYCbCrMatrix_ITU_R_601_4: self = .bt601
+        case kCVImageBufferYCbCrMatrix_ITU_R_709_2: self = .bt709
+        case kCVImageBufferYCbCrMatrix_ITU_R_2020: self = .bt2020
         default: return nil
         }
     }

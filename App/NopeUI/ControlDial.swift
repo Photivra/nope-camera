@@ -368,8 +368,13 @@ struct WhiteBalanceMeasureRow: View {
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
-        .sensoryFeedback(NopeHaptic.saved, trigger: measurement) { _, new in new == .held || new == .heldAtCameraLimit }
-        .sensoryFeedback(NopeHaptic.notSaved, trigger: measurement) { _, new in new == .failed }
+        // The closures' types are written out: without them the compiler gives up on this expression.
+        .sensoryFeedback(NopeHaptic.saved, trigger: measurement) { (_: WhiteBalanceMeasurement, new: WhiteBalanceMeasurement) -> Bool in
+            new == .held || new == .heldAtCameraLimit
+        }
+        .sensoryFeedback(NopeHaptic.notSaved, trigger: measurement) { (_: WhiteBalanceMeasurement, new: WhiteBalanceMeasurement) -> Bool in
+            new == .failed
+        }
         .onChange(of: measurement) { _, new in
             // Said once, when the measurement ends; the line stays on screen (AGENTS.md, "VoiceOver").
             if let words = WhiteBalanceMeasureText.announcement(for: new, whiteBalance: model.manual.settings.whiteBalance) {
