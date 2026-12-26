@@ -701,7 +701,7 @@
       "extractionState" : "manual"
     },
     "Lens data kept" : {
-      "comment" : "A value on the camera's video format line for ProRes RAW: the file keeps the lens's correction data, which an editor may apply (issue #22, string VT10a). Keep it short. Awaiting the maintainer's approval.",
+      "comment" : "A value on the camera's video format line for ProRes RAW: the file keeps the lens's correction data, which an editor may apply (issue #22, string VT10a). Keep it short. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "Lets the camera correct lens distortion in processed photos and in videos, on lenses that allow it. RAW files are never corrected." : {
@@ -1173,7 +1173,7 @@
       "extractionState" : "manual"
     },
     "ProRes RAW keeps the sensor's data, one frame at a time, for an editor to develop. As little processing as the camera allows. While Lens Correction Instructions is on, the file keeps the lens's correction data for your editor. The picture in it is not corrected." : {
-      "comment" : "Issue #22, strings VT11 and VT11a. Honesty statement under ProRes RAW, shown only on a device that records it. Lens Correction Instructions is a switch in Details in Each File: use its translation. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Awaiting the maintainer's approval.",
+      "comment" : "Issue #22, strings VT11 and VT11a. Honesty statement under ProRes RAW, shown only on a device that records it. Lens Correction Instructions is a switch in Details in Each File: use its translation. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "Recording Stopped" : {
@@ -1711,7 +1711,7 @@
       "extractionState" : "manual"
     },
     "Shows a photo button while you record. Least Processed is RAW where the camera allows it during a recording, otherwise HEIF." : {
-      "comment" : "Explains Photo While Recording on the Video page in Settings (issue #22). Least Processed is a choice on the same row. Processing wording: must not claim more than the English. Awaiting the maintainer's approval.",
+      "comment" : "Explains Photo While Recording on the Video page in Settings (issue #22). Least Processed is a choice on the same row. Processing wording: must not claim more than the English. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "Shows a series' progress on the Lock Screen, and in the Dynamic Island on iPhones that have one, when you leave Photivra Nope Camera. Counts only; the app sends nothing." : {
@@ -2035,7 +2035,7 @@
       "extractionState" : "manual"
     },
     "The Lock Screen camera records while the device is locked, so the app can read a video's temporary file then, also with Finish Saving While Locked off. Otherwise it couldn't save the video. If you close that camera while it records, it saves what it can in the short time iOS gives, and the video may be lost." : {
-      "comment" : "Issue #22. Honesty statement under Videos From the Lock Screen. Finish Saving While Locked is the name of the app's own switch; use its translation. iOS is Apple's name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Awaiting the maintainer's approval.",
+      "comment" : "Issue #22. Honesty statement under Videos From the Lock Screen. Finish Saving While Locked is the name of the app's own switch; use its translation. iOS is Apple's name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "The Lock Screen camera still hasn't received your settings." : {
@@ -2337,7 +2337,7 @@
       "extractionState" : "manual"
     },
     "Videos From the Lock Screen" : {
-      "comment" : "Honesty heading: how a video recorded with the Lock Screen camera is kept until it is saved (issue #22). Lock Screen is the name of an iOS feature: use its name in the language. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Awaiting the maintainer's approval.",
+      "comment" : "Honesty heading: how a video recorded with the Lock Screen camera is kept until it is saved (issue #22). Lock Screen is the name of an iOS feature: use its name in the language. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-26.",
       "extractionState" : "manual"
     },
     "Videos on a Drive" : {

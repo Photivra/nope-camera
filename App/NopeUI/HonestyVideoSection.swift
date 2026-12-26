@@ -30,7 +30,7 @@ enum HonestyVideoText {
         case .temporaryFile:
             Text("A Video Is a Temporary File First", tableName: "Honesty", bundle: .module, comment: "Honesty heading: a recording is a temporary file until it is saved (issue #22). Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
         case .lockScreen:
-            Text("Videos From the Lock Screen", tableName: "Honesty", bundle: .module, comment: "Honesty heading: how a video recorded with the Lock Screen camera is kept until it is saved (issue #22). Lock Screen is the name of an iOS feature: use its name in the language. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Awaiting the maintainer's approval.")
+            Text("Videos From the Lock Screen", tableName: "Honesty", bundle: .module, comment: "Honesty heading: how a video recorded with the Lock Screen camera is kept until it is saved (issue #22). Lock Screen is the name of an iOS feature: use its name in the language. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-26.")
         case .drive:
             Text("Videos on a Drive", tableName: "Honesty", bundle: .module, comment: "Honesty heading: what happens to a video recorded to an external drive (issue #251). Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
         }
@@ -46,7 +46,7 @@ enum HonestyVideoText {
             Text(
                 "ProRes RAW keeps the sensor's data, one frame at a time, for an editor to develop. As little processing as the camera allows. While Lens Correction Instructions is on, the file keeps the lens's correction data for your editor. The picture in it is not corrected.",
                 tableName: "Honesty", bundle: .module,
-                comment: "Issue #22, strings VT11 and VT11a. Honesty statement under ProRes RAW, shown only on a device that records it. Lens Correction Instructions is a switch in Details in Each File: use its translation. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Awaiting the maintainer's approval.")
+                comment: "Issue #22, strings VT11 and VT11a. Honesty statement under ProRes RAW, shown only on a device that records it. Lens Correction Instructions is a switch in Details in Each File: use its translation. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-26.")
         case .appleLog:
             Text(
                 "Apple Log keeps more light and color than standard video, for editing later. The camera still reduces noise and develops each frame before the app receives it, and the app can't turn that off.",
@@ -91,7 +91,7 @@ enum HonestyVideoText {
             Text(
                 "The Lock Screen camera records while the device is locked, so the app can read a video's temporary file then, also with Finish Saving While Locked off. Otherwise it couldn't save the video. If you close that camera while it records, it saves what it can in the short time iOS gives, and the video may be lost.",
                 tableName: "Honesty", bundle: .module,
-                comment: "Issue #22. Honesty statement under Videos From the Lock Screen. Finish Saving While Locked is the name of the app's own switch; use its translation. iOS is Apple's name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Awaiting the maintainer's approval.")
+                comment: "Issue #22. Honesty statement under Videos From the Lock Screen. Finish Saving While Locked is the name of the app's own switch; use its translation. iOS is Apple's name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-26.")
         case .drive:
             Text(
                 "A video recorded to a drive is written only there. iOS gives the app that one file, and the app sees nothing else on the drive. If the drive is removed too early, the file on it wasn't checked, and it may hold details you turned off.",
