@@ -19,8 +19,8 @@ other controls, and can be [moved](topic:move-overlays). Neither is ever in a ph
 
 {ui:Shows the brightness of the processed live preview across the picture, from left to right, not of the RAW. For Apple Log video, it shows the Log signal as recorded.}
 
-The graph is as wide as the picture. Dark is at the bottom and bright at the top, from 0 to
-100, and the trace is brighter where more of the picture is at that level. Trace on the top
+The graph's left edge is the picture's left edge, and its right edge the picture's right.
+Dark is at the bottom and bright at the top, from 0 to 100, and the trace is brighter where more of the picture is at that level. Trace on the top
 or bottom line is clipped, and drawn thicker. In Apple Log, a gray card at the usual exposure
 is near 49.
 
