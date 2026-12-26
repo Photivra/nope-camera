@@ -48,6 +48,6 @@ struct CopyrightLineField: View {
     /// An example of a line and its usual format, shown while the field is empty. It is never stored:
     /// the app writes only what the person typed (the maintainer's decision of 2026-12-26).
     static var prompt: Text {
-        Text("Example: © 2026 Your Name", tableName: "Honesty", bundle: .module, comment: "Example shown in the empty text field under the Copyright Line switch on Details in Each File; it is never saved, and the app fills in nothing itself. Keep the © sign. Draft: waits for the maintainer's review. Honesty wording: a fluent speaker must review every translation before release.")
+        Text("Example: © 2026 Your Name", tableName: "Honesty", bundle: .module, comment: "Example shown in the empty text field under the Copyright Line switch on Details in Each File; it is never saved, and the app fills in nothing itself. Keep the © sign. Approved by the maintainer, 2026-12-26. Honesty wording: a fluent speaker must review every translation before release.")
     }
 }
