@@ -35069,7 +35069,10 @@ public, declared in `Sources/NopeCore/ManualControlsModel.swift`
 @MainActor var canLockExposure: Bool { get }
 ```
 
-Whether AE-L can be turned on: the lens supports it and ISO, shutter and aperture are Auto.
+Whether AE-L can be turned on: the lens supports it and ISO, shutter and aperture are Auto
+(``exposureMode`` is Program). An aperture set on another lens doesn't count on a lens that
+can't change its aperture, where the camera doesn't use it (``DeviceControls``) and no
+control could put it back on Auto.
 
 ## `ManualControlsModel/canLockFocus`
 
@@ -66995,8 +66998,8 @@ public, declared in `Sources/NopeCore/SimulatedCaptureBackend.swift`
 static let placeholderMeasuredWhiteBalance: MeasuredWhiteBalance
 ```
 
-The measurement a simulated camera reports unless told otherwise: 4300 K with a tint of
-12. Invented values, of no real light.
+The measurement a simulated camera reports unless told otherwise: 4300 K with a tint of 12.
+Invented values, of no real light.
 
 ## `SimulatedCaptureBackend/placeholderMovieData`
 
