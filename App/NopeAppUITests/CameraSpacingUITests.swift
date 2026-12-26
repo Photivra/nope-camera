@@ -457,7 +457,8 @@ extension NopeAppUITests {
 
     /// Issue #116 on iPad (the column layout): in a window at least 600 points tall Q and Last
     /// Photo are 16 points from the shutter, in portrait and landscape, also right to left and in
-    /// night mode; the picture is 4:3 and beside the column; nothing overlaps.
+    /// night mode; the picture is 4:3, at the window's edges and beside the column, whose controls
+    /// are centered in the width it leaves; nothing overlaps.
     @MainActor
     func testCameraColumnGivesTheShutterRoom() throws {
         guard isPad else { throw XCTSkip("The column layout is checked on iPad.") }
@@ -497,6 +498,19 @@ extension NopeAppUITests {
             // Beside the column: right to left, the column is on the left.
             let besideColumn = picture.maxX <= quick.minX - Self.pictureInset + Self.rounding || picture.minX >= quick.maxX + Self.pictureInset - Self.rounding
             XCTAssertTrue(besideColumn, "\(context): the picture runs under the column: \(picture), Q \(quick)")
+            // The spare width is all on the column's side, with the controls in its middle.
+            let isColumnOnTheLeft = quick.midX < picture.midX
+            let outerGap = isColumnOnTheLeft ? window.maxX - picture.maxX : picture.minX - window.minX
+            XCTAssertEqual(outerGap, 0, accuracy: Self.rounding, "\(context): a strip beside the picture, away from the column: \(summary)")
+            // Wider than tall, the picture reaches the window's lower edge, and the drive strip on it
+            // stays above the Home indicator.
+            if window.width > window.height {
+                XCTAssertEqual(picture.maxY, window.maxY, accuracy: Self.rounding, "\(context): a strip under the picture: \(summary)")
+                let strip = app.descendants(matching: .any)["driveStrip"].frame
+                XCTAssertLessThanOrEqual(strip.maxY, picture.maxY - Self.pictureInset, "\(context): the drive strip is at the screen's edge")
+            }
+            let columnMiddle = isColumnOnTheLeft ? (window.minX + picture.minX) / 2 : (picture.maxX + window.maxX) / 2
+            XCTAssertEqual(shutter.midX, columnMiddle, accuracy: Self.rounding, "\(context): the controls aren't centered beside the picture: \(summary)")
             assertNoOverlap(app, context)
             try audit(app)
         }

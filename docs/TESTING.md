@@ -2077,7 +2077,9 @@ reports (rounded to about half a point, so each check allows 1 point):
   screenshot ("spacing …" attachments).
 - `testCameraColumnGivesTheShutterRoom` (iPad): Q and Last Photo are 16 points from the shutter
   in a window at least 600 points tall, in portrait and landscape, right to left and in night
-  mode; the picture is 4:3 and beside the column.
+  mode; the picture is 4:3, at the window's edge and beside the column, and reaches the window's lower
+  edge in landscape; and the shutter is in the middle of the width between the picture and the
+  window's other edge. `CameraColumnFramesTests` checks the rule for each iPad size.
 - `CameraShellTests` checks the rule itself for each screen size of the design, with the
   safe-area insets measured on the iOS 27.2 Simulators.
 

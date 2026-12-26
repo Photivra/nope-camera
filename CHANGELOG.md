@@ -57,6 +57,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Package: `MetadataItem.noiseData` and `MetadataSettings.writesRAWPreview` with `NopeSettings.setWritesRAWPreview(_:)`. An app built on the package now saves `NoiseProfile` and `NoiseReductionApplied` only while it turns the new detail on; before, every DNG held them.
 
 ### Changed
+- On iPad and in wide windows, the camera's picture reaches the edges of the screen: the leading edge, and in landscape the lower edge too. Before, an iPad such as the 11-inch had a strip of the background on all four sides in landscape, which looked like a frame in a colored theme. The status bar keeps its strip above the picture, and the controls are centered in the width beside it.
 - On a device with one rear lens, the camera shows no lens button and no "1×": there is nothing to choose. Before, "1×" was text while the rear lens was in use and a button while the front camera was. Switch Camera changes between the rear and the front camera; on iPad, Manual Controls follows Settings (docs/design/one-rear-lens.md).
 - "Hold it steady or use a tripod." stays away for an hour once it is closed, or until the app is restarted. Before, it came back as soon as the shutter was fast enough and then too slow again, and after a lens change or Manual Controls.
 - For developers: `TimingOptions.steadyHintQuietTime` is how long a closed steady hint stays away at least; zero, its default, keeps 1.2's behavior.
