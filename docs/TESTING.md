@@ -647,6 +647,12 @@ showed a fault in one test, `burstIsSavingAfterItsLastPhotoUntilAllAreSaved`: it
 saved photos before the second photo's save had ended, and failed in 2 of 7 runs with a limit. It
 now waits for that save; it passed in all eight runs with a limit after that change.
 
+On a Mac (Xcode 27.3) the limit reaches the tests through `xcodebuild`: the first test of
+`NopeCoreTests` finished after 0.04 s with it and 1.8 s without it, the 500th after 3.3 s and 2.4 s,
+and the last after 39.6 s and 39.7 s. All 3,416 tests of the package passed with it. The two runs
+were of different commits, so the times show the order of the tests, not a change in speed. On that
+Mac no test had come near its time limit before. A run on GitHub's slower Macs is still to be seen.
+
 ### Settings in the unit tests
 
 Unit tests keep settings in memory, never in a real `UserDefaults` store: `ScratchDefaults` gives
