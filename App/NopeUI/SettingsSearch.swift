@@ -1438,6 +1438,9 @@ enum SettingsSearch {
         var offersViewfinderLook = false
         /// Whether this device can record to an external drive (issue #251).
         var offersDrives = false
+        /// Whether Finish Saving While Locked changes anything: not in the Lock Screen camera, which
+        /// can always finish.
+        var offersFinishSaving = false
         /// Whether Settings › Video has Watch Haptics: where the camera records video and the
         /// device can be paired with an Apple Watch, which an iPad can't.
         var offersWatchHaptics = false
@@ -1473,6 +1476,7 @@ enum SettingsSearch {
         ///   - offersVideoPictureStyles: Whether the video format in use takes a LUT.
         ///   - offersViewfinderLook: Whether the camera records Log video.
         ///   - offersDrives: Whether this device can record to an external drive.
+        ///   - offersFinishSaving: Whether Finish Saving While Locked changes anything.
         ///   - offersWatchHaptics: Whether the camera records video and an Apple Watch can follow it.
         init(
             hasPresets: Bool = true, offersPhotoSize: Bool = false, hasFrontCamera: Bool = true,
@@ -1487,6 +1491,7 @@ enum SettingsSearch {
             offersVideoPictureStyles: Bool = false,
             offersViewfinderLook: Bool = false,
             offersDrives: Bool = false,
+            offersFinishSaving: Bool = false,
             offersWatchHaptics: Bool = false
         ) {
             self.hasPresets = hasPresets
@@ -1514,6 +1519,7 @@ enum SettingsSearch {
             self.offersVideoPictureStyles = offersVideoPictureStyles
             self.offersViewfinderLook = offersViewfinderLook
             self.offersDrives = offersDrives
+            self.offersFinishSaving = offersFinishSaving
             self.offersWatchHaptics = offersWatchHaptics
         }
 
@@ -1551,7 +1557,7 @@ enum SettingsSearch {
             case .shutterSound: offersShutterSoundRow
             case .lastPhotoOpens: offersLastPhotoOpens
             case .lightMeter, .matchYourMeter: offersLightMeter
-            case .video, .videoFormat, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoFinishSavingWhileLocked, .videoTimeLapse,
+            case .video, .videoFormat, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoTimeLapse,
                 .videoPhotoWhileRecording, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor:
                 offersVideo
             case .videoResolution, .videoFrameRate: hasVideoFormat
@@ -1560,6 +1566,7 @@ enum SettingsSearch {
             case .videoAlsoSaveUnmodified: offersPictureStyles && offersVideoPictureStyles
             case .videoRecordTo, .videoClipNames: offersDrives
             case .videoViewfinderLook: offersViewfinderLook
+            case .videoFinishSavingWhileLocked: offersFinishSaving
             case .videoWatchHaptics: offersWatchHaptics
             case .pictureStyleInUse: offersPictureStyles && hasPictureStyles
             case .pictureStyles, .importPictureStyles, .exportPictureStyles, .toneCurveWithStyles,

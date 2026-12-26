@@ -69,7 +69,8 @@ extension SettingsSearch.Availability {
         )
         .withVideo(
             camera.flatMap { $0.videoChoices($0.video.settings) }, canPairAppleWatch: canPairAppleWatch,
-            offersDrives: camera?.video.drives.isSupported ?? false)
+            offersDrives: camera?.video.drives.isSupported ?? false,
+            runsOverLockScreen: camera?.video.runsOverLockScreen ?? false)
     }
 }
 

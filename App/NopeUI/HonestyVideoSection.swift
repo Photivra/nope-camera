@@ -29,6 +29,8 @@ enum HonestyVideoText {
             Text("The Microphone Is Used Only in Video", tableName: "Honesty", bundle: .module, comment: "Honesty heading: when the app uses the microphone (issue #22). Video is the camera's mode; use its translation. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
         case .temporaryFile:
             Text("A Video Is a Temporary File First", tableName: "Honesty", bundle: .module, comment: "Honesty heading: a recording is a temporary file until it is saved (issue #22). Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
+        case .lockScreen:
+            Text("Videos From the Lock Screen", tableName: "Honesty", bundle: .module, comment: "Honesty heading: how a video recorded with the Lock Screen camera is kept until it is saved (issue #22). Lock Screen is the name of an iOS feature: use its name in the language. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Awaiting the maintainer's approval.")
         case .drive:
             Text("Videos on a Drive", tableName: "Honesty", bundle: .module, comment: "Honesty heading: what happens to a video recorded to an external drive (issue #251). Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
         }
@@ -85,6 +87,11 @@ enum HonestyVideoText {
                 "A video is too large to keep in memory, so it is written to a temporary file while you record. The file is deleted once the video is saved. If the app closes before that, the video is lost, and the file is deleted the next time the app opens.",
                 tableName: "Honesty", bundle: .module,
                 comment: "Issue #22. Honesty statement under A Video Is a Temporary File First. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-23.")
+        case .lockScreen:
+            Text(
+                "The Lock Screen camera records while the device is locked, so the app can read a video's temporary file then, also with Finish Saving While Locked off. Otherwise it couldn't save the video. If you close that camera while it records, it saves what it can in the short time iOS gives, and the video may be lost.",
+                tableName: "Honesty", bundle: .module,
+                comment: "Issue #22. Honesty statement under Videos From the Lock Screen. Finish Saving While Locked is the name of the app's own switch; use its translation. iOS is Apple's name. Honesty wording: a fluent speaker must review every translation before release. Must not claim more, or admit less, than the English. Awaiting the maintainer's approval.")
         case .drive:
             Text(
                 "A video recorded to a drive is written only there. iOS gives the app that one file, and the app sees nothing else on the drive. If the drive is removed too early, the file on it wasn't checked, and it may hold details you turned off.",

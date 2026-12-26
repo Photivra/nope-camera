@@ -346,14 +346,14 @@ struct NopeApp: App {
         let model = CameraModel(
             driveOptions: DriveConfig.options, timingOptions: TimingConfig.options, backend: backend, saver: makeSaver(),
             deviceStatusReader: makeDeviceStatusReader())
-        // The Lock Screen camera has no Video until device check VD4 (docs/plans/1.3.0.md, V8).
-        guard !simulatesLockScreenCamera else { return model }
+        model.video.runsOverLockScreen = simulatesLockScreenCamera
         model.video.options = VideoConfig.options
         model.video.metadataOptions = VideoConfig.metadata(appVersion: appVersion)
         model.video.pictureStyleOptions = PictureStylesConfig.rendering
         #if DEBUG
         if SimulatedCameraLaunch.scenario != nil {
-            model.video.storage = SimulatedVideo.storage
+            // The Lock Screen camera records to no drive.
+            if !simulatesLockScreenCamera { model.video.storage = SimulatedVideo.storage }
             model.video.saver = SimulatedRecordingSaver(storage: SimulatedVideo.storage)
             return model
         }
@@ -385,7 +385,7 @@ struct NopeApp: App {
         // On a foldable iPhone, the front camera beside the display the camera is shown on.
         .modifier(FollowsDisplay(model: model))
         // The Photo or Video mode and the video settings (issue #22).
-        .modifier(FollowsVideoSettings(model: model, settings: settings, storesMode: !Self.simulatesLockScreenCamera))
+        .modifier(FollowsVideoSettings(model: model, settings: settings, storesMode: !Self.simulatesLockScreenCamera, backgroundTime: SystemBackgroundTime()))
         .environment(\.simulatesAssistiveTechnology, Self.simulatesAssistiveTechnology)
         // The Assistant Access hints, cards and session list (issue #82). The simulated Lock Screen
         // camera has none, as the capture extension has none.

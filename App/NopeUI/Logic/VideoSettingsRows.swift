@@ -85,8 +85,12 @@ extension SettingsSearch.Availability {
     ///   - canPairAppleWatch: Whether an Apple Watch can be paired with this device.
     ///   - offersDrives: Whether this device can record to an external drive
     ///     (`ExternalDrivesModel.isSupported`).
+    ///   - runsOverLockScreen: Whether this is the Lock Screen camera (`VideoModel.runsOverLockScreen`),
+    ///     where the person's tables for Log video can't be read and every save can finish.
     /// - Returns: The availability.
-    func withVideo(_ choices: VideoChoices?, canPairAppleWatch: Bool, offersDrives: Bool = false) -> Self {
+    func withVideo(
+        _ choices: VideoChoices?, canPairAppleWatch: Bool, offersDrives: Bool = false, runsOverLockScreen: Bool = false
+    ) -> Self {
         var result = self
         result.offersVideo = choices != nil
         result.hasVideoFormat = choices?.plan != nil
@@ -94,7 +98,8 @@ extension SettingsSearch.Availability {
         result.offersSlowMotion = choices?.frameRates.contains { $0 > VideoPlan.fastestUsualFrameRate } ?? false
         result.offersVideoPictureStyles = choices?.plan?.format.takesPictureStyles ?? false
         // The tables are made for a Log signal, so there is nothing to choose for another format.
-        result.offersViewfinderLook = choices?.plan?.format.logCurve != nil
+        result.offersViewfinderLook = choices?.plan?.format.logCurve != nil && !runsOverLockScreen
+        result.offersFinishSaving = choices != nil && !runsOverLockScreen
         result.offersDrives = choices != nil && offersDrives
         result.offersWatchHaptics = choices != nil && canPairAppleWatch
         return result

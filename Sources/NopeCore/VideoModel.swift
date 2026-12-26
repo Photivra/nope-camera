@@ -124,6 +124,16 @@ public final class VideoModel {
     /// Photo. The app sets it once, before the camera starts.
     public var options: VideoOptions?
 
+    /// Whether this is the camera of a capture extension, which runs over the Lock Screen
+    /// (LockedCameraCapture). The app sets it once, before the camera starts; `false` elsewhere.
+    ///
+    /// Such a camera never asks for the microphone, because the alert is for a person who opened the
+    /// app: without access given there before, it records no sound and says that access is off. And a
+    /// recording's temporary file can always be read while the device is locked, whatever
+    /// ``VideoSettings/finishesSavingWhileLocked`` says: the device is locked the whole time, and the
+    /// recording couldn't be checked or saved otherwise.
+    @ObservationIgnored public var runsOverLockScreen = false
+
     /// What the app's recordings may say about themselves (``MovieMetadataPolicy``). The app sets
     /// it once, before the camera starts; nothing is written or kept until it does.
     @ObservationIgnored public var metadataOptions = MovieMetadataOptions.nothing

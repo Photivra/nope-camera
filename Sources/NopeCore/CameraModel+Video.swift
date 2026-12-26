@@ -216,6 +216,10 @@ extension CameraModel {
         guard video.microphoneAccess == .notDetermined, video.settings.recordsSound, !video.settings.isTimeLapse else {
             return
         }
+        guard !video.runsOverLockScreen else {
+            video.microphoneAccess = .denied
+            return
+        }
         video.microphoneAccess = await backend.requestMicrophoneAccess()
     }
 
@@ -361,7 +365,8 @@ extension CameraModel {
             let files = try await video.newRecordingFiles(look?.keepsUnmodified == true ? 2 : 1)
             video.secondsLeftAtStart = estimatedRecordingSeconds
             try await backend.startRecording(
-                metadata: details.items, to: files.first, readableWhileLocked: video.settings.finishesSavingWhileLocked,
+                metadata: details.items, to: files.first,
+                readableWhileLocked: video.settings.finishesSavingWhileLocked || video.runsOverLockScreen,
                 look: look.map {
                     RecordingLook(look: $0.look, keepsUnmodified: $0.keepsUnmodified, unmodifiedFile: files.count > 1 ? files[1] : nil)
                 })

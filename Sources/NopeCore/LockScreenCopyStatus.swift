@@ -384,8 +384,8 @@ extension NopeSettings {
 /// two forms share no key: a copy with `CodingKeys.compressed` is the compressed form, and any
 /// other is read as 1.0.0's or not at all. 1.0.0's Lock Screen camera finds no key it knows in
 /// the compressed form, so it would use its first-launch settings. The copy holds the values of
-/// ``NopeSettings/makeLockScreenSnapshot()``: every stored setting except the ones only Video
-/// reads, which this camera doesn't have.
+/// ``NopeSettings/makeLockScreenSnapshot()``: every stored setting, with only the video settings
+/// this camera uses.
 public struct LockScreenSettingsCopy: Codable, Sendable, Equatable {
     /// The settings it carries.
     public let snapshot: NopeSettingsSnapshot

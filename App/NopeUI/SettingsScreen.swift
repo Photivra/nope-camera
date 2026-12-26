@@ -221,7 +221,8 @@ public struct SettingsScreen: View {
         )
         .withVideo(
             camera?.videoChoices(settings.video), canPairAppleWatch: watchHapticTrial != nil,
-            offersDrives: camera?.video.drives.isSupported ?? false)
+            offersDrives: camera?.video.drives.isSupported ?? false,
+            runsOverLockScreen: camera?.video.runsOverLockScreen ?? false)
     }
 
     /// The list or the search results, in the navigation stack.

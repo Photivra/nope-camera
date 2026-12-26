@@ -191,6 +191,7 @@
 		A10000000000000000000E01 /* Exceptions for "NopeApp" folder in "NopeCaptureExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Camera/FollowsVideoSettings.swift,
 				Camera/RedViewfinder.swift,
 				Camera/SystemAppearance.swift,
 				InfoPlist.xcstrings,
@@ -1089,8 +1090,9 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				INFOPLIST_FILE = NopeCaptureExtension/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "$(NOPE_DISPLAY_NAME)";
-				INFOPLIST_KEY_NSCameraUsageDescription = "nope. uses the camera to take the photos you ask for.";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "nope. adds the photos you take to your photo library. It can't see your existing photos.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "nope. uses the camera to take the photos and videos you ask for.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "nope. records sound with your videos. It is saved only in the video file.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "nope. adds the photos and videos you take to your photo library. It can't see your existing photos or videos.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -1109,8 +1111,9 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				INFOPLIST_FILE = NopeCaptureExtension/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "$(NOPE_DISPLAY_NAME)";
-				INFOPLIST_KEY_NSCameraUsageDescription = "nope. uses the camera to take the photos you ask for.";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "nope. adds the photos you take to your photo library. It can't see your existing photos.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "nope. uses the camera to take the photos and videos you ask for.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "nope. records sound with your videos. It is saved only in the video file.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "nope. adds the photos and videos you take to your photo library. It can't see your existing photos or videos.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

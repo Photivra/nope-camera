@@ -2,8 +2,9 @@ import NopeCore
 import SwiftUI
 
 /// Gives the camera the person's Photo or Video mode and their video settings, keeps the mode the
-/// camera was left in, counts the takes of clips saved to a drive (issue #251), and asks iOS for time to finish a recording when the app leaves the
-/// foreground (issue #22).
+/// camera was left in, counts the takes of clips saved to a drive (issue #251), and asks iOS for time to
+/// finish a recording when the app leaves the foreground (issue #22). In the app and in the Lock Screen
+/// camera.
 ///
 /// The camera waits for a photo, series or recording in progress before it applies a change
 /// (`VideoIntent`).
@@ -21,8 +22,24 @@ struct FollowsVideoSettings: ViewModifier {
     /// Whether the app is in the foreground.
     @Environment(\.scenePhase) private var scenePhase
 
-    /// The time to finish a recording after leaving the foreground.
-    @State private var backgroundTime = SystemBackgroundTime()
+    /// The time to finish a recording after leaving the foreground. The system tells the Lock Screen
+    /// camera that its scene is in the background while it is on screen, so there the time is held from
+    /// the start of each recording to the end of its save.
+    @State private var backgroundTime: any BackgroundTimeRequesting
+
+    /// Creates the modifier.
+    ///
+    /// - Parameters:
+    ///   - model: The camera model.
+    ///   - settings: The person's settings.
+    ///   - storesMode: Whether the mode is remembered.
+    ///   - backgroundTime: Asks for the time to finish a recording.
+    init(model: CameraModel, settings: NopeSettings, storesMode: Bool, backgroundTime: any BackgroundTimeRequesting) {
+        self.model = model
+        self.settings = settings
+        self.storesMode = storesMode
+        _backgroundTime = State(initialValue: backgroundTime)
+    }
 
     /// Whether a recording still has to be finished, checked or saved.
     private var isFinishing: Bool {

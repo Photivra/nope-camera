@@ -251,7 +251,8 @@ tracking, no tracking domains and no collected data, and the required-reason API
 with `CA92.1` and `1C8F.1`, for the settings (`NopeSettings`, stored in the App Group's
 `UserDefaults` since 0.3.0, moved once from the app's own). The controls extension's manifest
 declares it with `1C8F.1` (it reads and writes night mode in the App Group); the Lock Screen
-camera's with `CA92.1` (its own container).
+camera's with `CA92.1` (its own container), and disk space with `E174.1` (a time-lapse stops before the
+storage is full).
 It also declares `NSPrivacyAccessedAPICategorySystemBootTime` with `35F9.1`, because Release
 code calls `ProcessInfo.systemUptime` to throttle exposure readings
 (`Sources/NopeCapture/SystemCaptureHardware.swift`), and

@@ -788,13 +788,14 @@ The person's settings live in one place that every target of the app can read: t
   or write to the App Group's shared container"). The app hands it a copy of the settings through
   `OpenCameraIntent.updateAppContext(_:)` at launch and after every change, and again when the app
   returns to the foreground (`LockScreenCopyStatus`, issue #134). The copy is a `NopeSettingsSnapshot` (every
-  `NopeSettings.` key except the ones only Video reads, `Key.videoOnlyKeys`, because this camera
-  has no Video; `makeLockScreenSnapshot()`) in a `LockScreenSettingsCopy`: its values compressed with zlib, with their
+  `NopeSettings.` key, and of the video settings those this camera uses that differ from the factory
+  settings; `makeLockScreenSnapshot()`) in a `LockScreenSettingsCopy`: its values compressed with zlib, with their
   length and a checksum, so a damaged copy is refused; a test keeps the longest copy at most
   3,072 of the 4,096 bytes Apple allows for `appContext`, and a copy over Apple's limit is never
   sent. Up to 1.2 the test allowed 2,048, but it left out moved overlays and counted the interval
   settings too short; with both at their longest, the copy is 2,352 to 2,421 bytes (median 2,385,
-  625 readings, four lenses with photo sizes). Every hand-off is
+  625 readings, four lenses with photo sizes), and about 2,830 with the video settings, worked out and not
+  yet measured. Every hand-off is
   read back and compared (`LockScreenCopyOutcome`), one at a time, the newest deciding. When the
   read-back shows the change didn't arrive, Settings shows a notice with Try Again
   (`LockScreenCopyNotice`); a hand-off that can't be read back shows nothing. The extension shows
@@ -1303,8 +1304,15 @@ left already counts (`RecordingTimeLeft`). `VideoModel.saveStep` says whether th
 saved or signed, and how much of the signing is done.
 
 The app passes `VideoConfig.options`, the metadata options and the saver in `NopeApp.makeModel()`, and
-`FollowsVideoSettings` sends the person's settings to the camera. The Lock Screen camera passes
-neither, so it has no Video.
+`FollowsVideoSettings` sends the person's settings to the camera.
+
+**The Lock Screen camera** (decision V8) passes the same, without drives, LUTs or the person's tables,
+and sets `VideoModel.runsOverLockScreen`: it never asks for the microphone, and a recording's temporary
+file can be read while the device is locked. Apple tells a capture extension nothing before it is
+dismissed, and its scene always counts as in the background, so `ExpiringActivityTime` holds time from
+the start of each recording to the end of its save. The recording itself ends when the system interrupts
+the session. The "Open nope. in Video" control still asks to unlock: the system starts the extension for
+any `CameraCaptureIntent` and doesn't say which control was pressed.
 
 Siri and Shortcuts (`App/NopeApp/Intents/VideoIntents.swift`) send `ShortcutRequest`s for Start
 Recording, Stop Recording and Set Camera Mode through the inbox photos use; Start Recording doesn't

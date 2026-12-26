@@ -116,6 +116,17 @@ struct VideoSettingsRowsTests {
         #expect(iPad.offers(.videoRedFrame))
     }
 
+    /// The Lock Screen camera has no page of the person's tables, and always finishes a save.
+    @Test func theLockScreenCameraHidesWhatChangesNothingThere() {
+        for isLocked in [false, true] {
+            let video = SettingsSearch.Availability()
+                .withVideo(Self.choices(.appleLogProRes), canPairAppleWatch: false, runsOverLockScreen: isLocked)
+            #expect(video.offers(.videoFinishSavingWhileLocked) == !isLocked)
+            #expect(video.offers(.videoViewfinderLook) == !isLocked)
+            #expect(video.offers(.videoFormat))
+        }
+    }
+
     /// Record To and Clip Names are only for a device that can record to a drive (issue #251).
     @Test func whereItIsSavedNeedsADevicesDrives() {
         let video = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true, offersDrives: true)

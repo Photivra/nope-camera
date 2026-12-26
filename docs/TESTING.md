@@ -8298,6 +8298,29 @@ plan). Use an iPhone with the app in Video.
 7. **The first recording.** The first press of the record button after the app opens starts at once: the
    camera's outputs are told not to start late (`isDeferredStartEnabled`).
 
+### Video from the Lock Screen camera on a device (issue #22, to be run)
+
+Not run yet: every line is an open question or an assumption until it is (spike VD4 of the 1.3.0
+plan). Apple's documentation says that a capture extension can record video and add it to Photos while
+the device is locked; it says nothing on the microphone, on time to finish, or on limits. Use an iPhone
+with the Open nope. control on the Lock Screen, locked.
+
+1. **It records.** Change to Video, record 10 seconds in each format, and stop: the video is in Photos,
+   passes the tag check with every switch off and on, and is signed with Sign Each File on.
+2. **Sound.** With the microphone allowed in the app: the video has sound and the meter moves. On a
+   device where it was never asked: no prompt appears, and the camera says that there is no sound.
+3. **Closing it.** While it records, and again while it says "Saving video…": press the side button, and
+   swipe up. Whether the video is in Photos, and how long a video can be saved in the time iOS gives.
+   Then the container scan finds no file.
+4. **The settings.** The camera opens in the mode the app was left in, with the app's format, size, rate
+   and Stabilization. Video Only and Photo Only apply. Change the mode there: the app keeps its own.
+5. **Memory.** A 4K recording of five minutes in each format, signed: the system doesn't end the
+   extension.
+6. **A photo while recording** works as in the app.
+7. **What is left out:** no Record To, no LUT, no imported table and no Finish Saving While Locked in its
+   Settings, and Normal Contrast shows Log video when it was chosen in the app.
+8. **Opening the app** from the Lock Screen camera during a recording ends it, and it is saved.
+
 ### A LUT in a video on a device (issue #362, to be run)
 
 Not run yet (spike VS8 of the 1.3.0 plan). The Simulator has no camera, so only a device shows whether
