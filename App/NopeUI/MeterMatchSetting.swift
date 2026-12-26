@@ -117,6 +117,7 @@ struct MeterMatchSettingRow: View {
             MeterMatchText.explanation
         }
         .accessibilityValue(Text(verbatim: MeterMatchText.value(settings.meterMatch)))
+        .nopeStepperColors()
         .settingsRow(.matchYourMeter)
     }
 }
