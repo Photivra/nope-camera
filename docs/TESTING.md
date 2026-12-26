@@ -5484,7 +5484,8 @@ The values come from two checks:
   a black scene (`-NopeSimulatedViewfinder white|black`) with manual controls on. Each test cuts
   the ISO readout tile, the meter scale, the Shutter dial and the Timer card from a screenshot,
   takes the frame's most common color as the background as drawn, and checks each of the theme's
-  text colors against it: 4.5:1 for text, 3:1 for disabled text. Q's panel is measured in a band
+  text colors against it: 4.5:1 for text, 3:1 for disabled text. The tile, the scale and the dial
+  draw all their text in the text color and must keep 7:1, the scale's ticks 3:1. Q's panel is measured in a band
   inside its top padding and must be black. The tests run in Standard over both scenes; in
   Purple and Yellow and in Blue over white; in Hot Pink and in White over black; in Night Mode;
   with `-NopeSimulatedReduceTransparency YES`; and at the largest text size. Each audits the
@@ -5492,7 +5493,7 @@ The values come from two checks:
   as Reduce Transparency (`OverlayContrastTests.materialsTurnSolid`).
 
 Measured on the iPhone 18 Pro Simulator, iOS 27.2, 2026-12-12. The weakest text is the secondary
-text on the meter scale, the dial and the card; the disabled column is the high-contrast gray
+text, which since 2026-12-26 only the card draws; the disabled column is the high-contrast gray
 used for unfilled disabled words over the picture:
 
 | Theme, scene | Background | Text | Secondary text | Disabled |
@@ -5508,7 +5509,8 @@ used for unfilled disabled words over the picture:
 The material darkens a light scene more than the calculation assumes: over white, Standard
 measures `#232323` where 80% black alone would be `#333333`. The calculation is therefore the
 stricter of the two. The readout tiles, a 30% gray over the backing, measure `#434345` over
-white with Standard (white text 9.87:1, the tile names' gray 6.66:1). The iPad Air 11-inch (M4)
+white with Standard (white text 9.87:1; the readouts' letters were in the tile names' gray, 6.66:1,
+until 2026-12-26). The iPad Air 11-inch (M4)
 Simulator gives the same backgrounds (UI test results of the same commit).
 
 #### Continue on the first-run screen (open)

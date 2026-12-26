@@ -368,14 +368,12 @@ struct ReadoutValue: View {
     }
 }
 
-/// The mode letter of a readout: "M" in its filled badge, or "A" plain in the tile's secondary
-/// label color, so the mode never depends on color alone.
+/// The mode letter of a readout: "M" in its filled badge, or "A" plain, both in the tile's label
+/// color, which keeps 7:1 over the live picture and on an open readout in every provided theme
+/// (docs/design/tokens.md, "Materials"). The badge tells the modes apart, never color alone.
 struct ReadoutModeLetter: View {
     /// Whether the control is set manually.
     let isManual: Bool
-
-    /// The color of the "A", set by the tile style for its state.
-    @Environment(\.nopeSecondaryLabel) private var secondaryLabel
 
     /// Creates the letter.
     ///
@@ -391,7 +389,6 @@ struct ReadoutModeLetter: View {
         } else {
             Text(verbatim: "A")
                 .font(NopeFont.readoutMode)
-                .foregroundStyle(secondaryLabel)
         }
     }
 }

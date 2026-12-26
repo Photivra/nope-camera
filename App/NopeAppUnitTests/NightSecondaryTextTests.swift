@@ -40,11 +40,20 @@ struct NightSecondaryTextTests {
         #expect(NopeRGB(hex: 0xFF0000).contrast(with: .black) >= 4.5)
     }
 
-    /// "Meter", the ticks and the stops, left of the marker, which stands at the right end.
-    @Test func theMeterScaleIsDrawnInTheFullNightRed() throws {
+    /// "Meter" and the stops, left of the marker, which stands at the right end: in the text color
+    /// in both modes, which keeps 7:1 over the live picture (`OverlayContrastTests`).
+    @Test func theMeterScalesTextIsInTheTextColorInBothModes() throws {
         let scale = MeterScale(offset: 3).frame(width: 360)
         #expect(try brightest(scale, isNight: true, width: 180) > 0.97)
-        #expect(try brightest(scale, isNight: false, width: 180) < 0.85, "gray outside night mode")
+        #expect(try brightest(scale, isNight: false, width: 180) > 0.97)
+    }
+
+    /// A readout's "A" takes the tile's label color, not the darker secondary color the tile style
+    /// sets for a tile's name; "M" does too, in its badge.
+    @Test(arguments: [false, true]) func aReadoutsLetterIsInTheTilesLabelColor(isManual: Bool) throws {
+        let letter = ReadoutModeLetter(isManual: isManual)
+            .foregroundStyle(NopeColor.label).environment(\.nopeSecondaryLabel, .black)
+        #expect(try brightest(letter, isNight: false, width: 40) > 0.97)
     }
 
     /// The marks on the sound level meter's bars, with no sound: the bar and the peak line, white

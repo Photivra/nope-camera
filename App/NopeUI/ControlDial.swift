@@ -18,9 +18,6 @@ struct ControlDial: View {
     /// The control.
     let control: ManualControl
 
-    /// Whether night mode is on, for the color of the secondary text.
-    @Environment(\.isNightMode) private var isNightMode
-
     /// Creates a dial.
     ///
     /// - Parameters:
@@ -43,7 +40,9 @@ struct ControlDial: View {
         return false
     }
 
-    /// The dial.
+    /// The dial. Its small text (the range line, notes, the angle and the meter) is in the text
+    /// color too, which keeps 7:1 over the live picture in every provided theme
+    /// (docs/design/tokens.md, "Materials").
     var body: some View {
         VStack(alignment: .leading, spacing: NopeSpace.xs) {
             header
@@ -53,7 +52,6 @@ struct ControlDial: View {
                     "This lens: \(ControlText.range(scale, of: control))", bundle: .module,
                     comment: "The range of a control on the selected lens, for example This lens: 54 – 12,096.")
                     .font(.footnote)
-                    .foregroundStyle(DialText.secondary(isNightMode: isNightMode))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -82,13 +80,11 @@ struct ControlDial: View {
                     // The slider says it with its value.
                     Text(verbatim: ControlText.angle(angle))
                         .font(.footnote.monospacedDigit())
-                        .foregroundStyle(DialText.secondary(isNightMode: isNightMode))
                         .accessibilityHidden(true)
                 }
                 if isAdjustable, ControlDial.showsMeter(for: control), let reading = manual.reading {
                     Text(ControlText.meter(reading.exposureOffset))
                         .font(.footnote.monospacedDigit())
-                        .foregroundStyle(DialText.secondary(isNightMode: isNightMode))
                         .accessibilityLabel(Text("Meter", bundle: .module, comment: "VoiceOver name of the exposure meter: how the exposure compares with the camera's reading."))
                         .accessibilityValue(Text(ControlText.meter(reading.exposureOffset)))
                 }
@@ -185,22 +181,10 @@ struct ControlDial: View {
     private func note(_ text: Text) -> some View {
         text
             .font(.footnote)
-            .foregroundStyle(DialText.secondary(isNightMode: isNightMode))
             .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-/// The colors of a dial's text.
-enum DialText {
-    /// The secondary text on a dial (the range line, notes and the meter):
-    /// ``NopeColor/labelSecondary``, or white in night mode, where it is drawn in the full night
-    /// red so it keeps its contrast on black.
-    ///
-    /// - Parameter isNightMode: Whether night mode is on.
-    static func secondary(isNightMode: Bool) -> Color {
-        isNightMode ? NopeColor.label : NopeColor.labelSecondary
-    }
-}
 /// A native slider over a control's steps; moving it sets the control manually.
 struct ScaleSlider: View {
     /// The camera model.

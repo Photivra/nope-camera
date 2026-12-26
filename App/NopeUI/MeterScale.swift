@@ -13,8 +13,8 @@ import SwiftUI
 ///   is "0" and the marker is teal, a fact the app reads from the camera; never the color alone
 ///   (Differentiate Without Color). In night mode the marker is drawn white, which the night
 ///   style shows as red, because the night style's multiply turns teal too dark to see.
-/// - **Night mode:** the word, the ticks and the stops are drawn white too (``CameraColor``). The
-///   secondary gray under the multiply is 2.85:1 on black, below the 4.5:1 text needs.
+/// - **Night mode:** the ticks are drawn white too (``CameraColor``), as the words and numbers are
+///   in every mode. The secondary gray under the multiply is 2.85:1 on black.
 /// - **Right to left:** the line is a number line and is not mirrored, so under is at the left in
 ///   every language; the label and the number follow the layout direction.
 /// - **VoiceOver:** one element, "Meter, 1.3 stops over", "Meter, 2.0 stops under" or "Matches
@@ -33,12 +33,14 @@ struct MeterScale: View {
         self.offset = offset
     }
 
-    /// The label, the line and the number on the readouts' backing.
+    /// The label, the line and the number on the readouts' backing. The words and numbers are in
+    /// the text color, not the secondary one: they are small and over the live picture, and the
+    /// text color keeps 7:1 there in every provided theme (docs/design/tokens.md, "Materials").
     var body: some View {
         HStack(spacing: NopeSpace.xs) {
             Text("Meter", bundle: .module, comment: "VoiceOver name of the exposure meter: how the exposure compares with the camera's reading.")
                 .font(NopeFont.tileName)
-                .foregroundStyle(CameraColor(NopeColor.labelSecondary))
+                .foregroundStyle(NopeColor.label)
             MeterLine(offset: offset, matchColor: isNightMode ? NopeColor.label : NopeColor.fact)
                 // A number line: under stays at the left in every language (36.5).
                 .environment(\.layoutDirection, .leftToRight)
@@ -149,7 +151,7 @@ struct MeterLine: View {
                 ForEach(Self.labeledStops, id: \.self) { stop in
                     Text(verbatim: MeterText.stop(stop))
                         .font(.caption2.monospacedDigit())
-                        .foregroundStyle(CameraColor(NopeColor.labelSecondary))
+                        .foregroundStyle(NopeColor.label)
                         .fixedSize()
                         .position(x: Self.x(of: Double(stop), width: proxy.size.width), y: proxy.size.height / 2)
                 }
