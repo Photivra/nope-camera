@@ -569,7 +569,8 @@ enum SimulatedCameraLaunch {
             guard stepsLight else {
                 return SimulatedCaptureBackend(
                     permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses),
-                    recordable: SimulatedVideo.recordable(manualLenses), capturePreference: NopeConfiguration.app.capture.preference)
+                    recordable: SimulatedVideo.recordable(manualLenses),
+                    reservedStorage: SimulatedVideo.reservedStorage, capturePreference: NopeConfiguration.app.capture.preference)
             }
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses),

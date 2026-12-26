@@ -1361,6 +1361,25 @@ extension SystemCaptureHardware: VideoHardware {
         await perform { self.video.stop() }
     }
 
+    /// Reads Pro Video Storage.
+    func reservedVideoStorage() async -> ReservedVideoStorage? {
+        SystemVideo.reservedStorage()
+    }
+
+    /// Asks iOS to fill Pro Video Storage up again. How it went is read afterwards, not here.
+    func fillReservedVideoStorage() async {
+        guard #available(iOS 27.0, *), let storage = AVProVideoStorage.shared else { return }
+        await withCheckedContinuation { continuation in
+            storage.replenishCapacity { _, _ in continuation.resume() }
+        }
+    }
+
+    /// Opens Pro Video Storage in iOS Settings.
+    func openReservedVideoStorageSettings() async {
+        guard #available(iOS 27.0, *) else { return }
+        await MainActor.run { AVProVideoStorage.shared?.openSettings() }
+    }
+
     /// Applies a video configuration: attaches the camera, commits its video format, then sets the
     /// movie output's codec and starts the session. Call only on `queue`.
     ///

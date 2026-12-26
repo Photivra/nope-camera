@@ -8323,6 +8323,29 @@ plan). Use an iPhone with the app in Video.
 7. **The first recording.** The first press of the record button after the app opens starts at once: the
    camera's outputs are told not to start late (`isDeferredStartEnabled`).
 
+### Pro Video Storage on a device (issue #22, to be run)
+
+Not run yet: every line is an open question or an assumption until it is. Use an iPhone with iOS 27 that
+has Pro Video Storage in iOS Settings, and Apple Log in ProRes, recorded to the device.
+
+1. **The row.** Settings › Video shows Pro Video Storage only on such a device, "Not Set Up" before any
+   space is set aside. A tap opens its page in iOS Settings, and coming back shows the new size.
+2. **It is used.** What is left goes down by about a recording's size, and the time left on the camera
+   matches it. Compare the frames left out in ten minutes of 4K ProRes with and without it.
+3. **When it runs out.** Set aside a little over 10 GB and record 4K ProRes until it is used up: whether
+   the recording goes on in the ordinary storage or ends, and whether what there is is saved. Apple's
+   documentation doesn't say. The least space a recording starts in (`ReservedVideoStorage.leastBytes`)
+   rests on this.
+4. **It is filled again.** After the save, what is left goes back up. A recording started at once goes to
+   the ordinary storage and is saved.
+5. **Little free space.** With the storage nearly full it isn't filled again, and photos can still be
+   saved.
+6. **The temporary file.** It is checked, signed and moved to Photos as any recording's, also when the
+   device locks while it is saved, and nothing is left behind.
+7. **Faster formats.** Whether 4K ProRes above 30 frames a second, open gate and ProRes RAW can then be
+   recorded without a drive. The app offers them only with one (`VideoCatalog.canRecordInside`).
+8. **The Lock Screen camera.** Whether a capture extension can use it.
+
 ### Video from the Lock Screen camera on a device (issue #22, to be run)
 
 Not run yet: every line is an open question or an assumption until it is (spike VD4 of the 1.3.0

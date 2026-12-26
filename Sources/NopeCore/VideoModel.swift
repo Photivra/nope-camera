@@ -37,6 +37,14 @@ public enum VideoIntent: Equatable, Sendable {
     /// question about access, so send it only for the person's own tap in Settings.
     case findDrives
 
+    /// Read ``VideoModel/reservedStorage`` again. Send it when a page that shows it opens, and when the
+    /// person comes back from the system's settings.
+    case readReservedStorage
+
+    /// Open the system's settings for ``VideoModel/reservedStorage``, which leaves the app. Send it
+    /// only for the person's own tap.
+    case openReservedStorageSettings
+
     /// Remove the level meter's clip mark (``SoundMeter/isClipped``).
     case clearClipping
 
@@ -108,6 +116,11 @@ public final class VideoModel {
     /// recording, or it doesn't run in Video.
     public internal(set) var photoFormat: CaptureFormat?
 
+    /// The space the device keeps free for ProRes recordings, as last read, or `nil` on a device
+    /// without it. It is read when the camera starts in Video, after each recording, and for
+    /// ``VideoIntent/readReservedStorage``.
+    public internal(set) var reservedStorage: ReservedVideoStorage?
+
     /// The level meter, the microphones and the headphones.
     public let sound = SoundModel()
 
@@ -167,6 +180,9 @@ public final class VideoModel {
     /// Takes a saved recording with its contents, before ``state`` says that it is saved. The camera
     /// model keeps it for Last Photo (``CameraModel/sessionPhotos``).
     @ObservationIgnored var didSave: @MainActor (SavedRecording) -> Void = { _ in }
+
+    /// Called once each recording's save has ended, saved or not, after ``state`` says so.
+    @ObservationIgnored var saveDidEnd: @MainActor () -> Void = {}
 
     /// Whether the microphone question waits, because Siri, Shortcuts or the watch changed
     /// something while it hadn't been answered: they never raise the system's alert (decision V20).
@@ -330,6 +346,7 @@ public final class VideoModel {
             // The last step is taken before the result, so none arrives during the next save.
             await following.value
             state = result
+            saveDidEnd()
         }
     }
 

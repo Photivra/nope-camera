@@ -74,6 +74,11 @@ extension SimulatedCaptureBackend {
         videoPhotos.withLock { $0 }
     }
 
+    /// Returns ``reservedStorage``.
+    public func reservedVideoStorage() async -> ReservedVideoStorage? {
+        reservedStorage
+    }
+
     /// Returns a placeholder photo as ``capturePhoto(_:)`` does.
     ///
     /// - Parameter request: The lens and format of the photo.

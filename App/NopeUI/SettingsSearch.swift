@@ -163,6 +163,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// Clip Names, on Video, for recordings to a drive.
     case videoClipNames = "settings.video.clipNames"
     /// Finish Saving While Locked, on the Video page.
+    case videoReservedStorage = "settings.video.proVideoStorage"
     case videoFinishSavingWhileLocked = "settings.video.finishSavingWhileLocked"
     /// The Time-lapse row, on Video, and its page.
     case videoTimeLapse = "settings.video.timeLapse"
@@ -335,7 +336,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .overlaysLiveReadout, .overlaysZebras, .overlaysZebraLevel, .overlaysFalseColor:
             .overlays
         case .videoFormat, .videoResolution, .videoFrameRate, .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode,
-            .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoFinishSavingWhileLocked, .videoTimeLapse,
+            .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse,
             .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoViewfinderLook, .videoFrameGuides, .videoFalseColor, .videoShowTimecode, .videoRedFrame, .videoThemeColor,
             .videoWatchHaptics:
             .video
@@ -364,7 +365,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .privacy
         case .camera, .fastShutter, .focusOnFaces, .shootingModes, .video, .videoFormat, .videoResolution, .videoFrameRate,
             .videoStabilization, .videoAlsoSaveUnmodified, .videoTimecode, .videoSound, .videoMicrophone, .videoMonitoring, .videoRecordTo,
-            .videoClipNames, .videoFinishSavingWhileLocked, .videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoViewfinderLook, .videoFrameGuides,
+            .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoViewfinderLook, .videoFrameGuides,
             .videoFalseColor, .videoShowTimecode,
             .videoRedFrame, .videoThemeColor, .videoWatchHaptics, .pinch, .showNoRAWOnLensButtons, .shutterSound:
             .camera
@@ -832,6 +833,8 @@ enum SettingsText {
     static let videoMonitoring = LocalizedStringResource("Headphone Monitoring", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, and the switch there: hear the sound being recorded in headphones (issue #22, string VT52).")
     /// "Record To".
     static let videoRecordTo = LocalizedStringResource("Record To", bundle: bundle, comment: "Row on the Video page in Settings, its page's title and its Voice Control name: where videos are recorded to, this iPhone or an external drive (issue #251).")
+    /// "Pro Video Storage".
+    static let videoReservedStorage = LocalizedStringResource("Pro Video Storage", bundle: bundle, comment: "Row on the Video page in Settings and its Voice Control name: the space iOS keeps free for ProRes videos (issue #22). It is Apple's name for it: use the words of iOS Settings in your language.")
     /// "Finish Saving While Locked".
     static let videoFinishSavingWhileLocked = LocalizedStringResource("Finish Saving While Locked", bundle: bundle, comment: "Switch on the Video page in Settings and its Voice Control name: when the device locks, a video that is still being saved can finish (issue #22).")
     /// "Time-lapse".
@@ -995,6 +998,7 @@ enum SettingsText {
         case .videoMonitoring: videoMonitoring
         case .videoRecordTo: videoRecordTo
         case .videoClipNames: VideoTimecodeText.clipNames
+        case .videoReservedStorage: videoReservedStorage
         case .videoFinishSavingWhileLocked: videoFinishSavingWhileLocked
         case .videoTimeLapse: videoTimeLapse
         case .videoPhotoWhileRecording: videoPhotoWhileRecording
@@ -1123,6 +1127,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Record To", defaultValue: "video, save, storage, external drive, SSD, disk, USB-C", bundle: bundle, comment: "Settings search keywords for Record To, separated by commas. Not shown on screen: list the words people in your language would type to record videos to an external drive (issue #251). USB-C is a name.")
         case .videoClipNames:
             LocalizedStringResource("Search keywords: Clip Names", defaultValue: "video, file name, scene, take, external drive", bundle: bundle, comment: "Settings search keywords for Clip Names, separated by commas. Not shown on screen: list the words people in your language would type to name video files (issue #22).")
+        case .videoReservedStorage:
+            LocalizedStringResource("Search keywords: Pro Video Storage", defaultValue: "video, ProRes, reserved space, free space, dropped frames, record to", bundle: bundle, comment: "Settings search keywords for Pro Video Storage, separated by commas. Not shown on screen (issue #22). ProRes is a name.")
         case .videoFinishSavingWhileLocked:
             LocalizedStringResource("Search keywords: Finish Saving While Locked", defaultValue: "video, lock, screen, protection, privacy, background, save", bundle: bundle, comment: "Settings search keywords for Finish Saving While Locked, separated by commas. Not shown on screen (issue #22).")
         case .videoTimeLapse:
@@ -1438,6 +1444,8 @@ enum SettingsSearch {
         var offersViewfinderLook = false
         /// Whether this device can record to an external drive (issue #251).
         var offersDrives = false
+        /// Whether this device has Pro Video Storage, the space iOS keeps free for ProRes videos.
+        var offersReservedStorage = false
         /// Whether Finish Saving While Locked changes anything: not in the Lock Screen camera, which
         /// can always finish.
         var offersFinishSaving = false
@@ -1476,6 +1484,7 @@ enum SettingsSearch {
         ///   - offersVideoPictureStyles: Whether the video format in use takes a LUT.
         ///   - offersViewfinderLook: Whether the camera records Log video.
         ///   - offersDrives: Whether this device can record to an external drive.
+        ///   - offersReservedStorage: Whether this device has Pro Video Storage.
         ///   - offersFinishSaving: Whether Finish Saving While Locked changes anything.
         ///   - offersWatchHaptics: Whether the camera records video and an Apple Watch can follow it.
         init(
@@ -1491,6 +1500,7 @@ enum SettingsSearch {
             offersVideoPictureStyles: Bool = false,
             offersViewfinderLook: Bool = false,
             offersDrives: Bool = false,
+            offersReservedStorage: Bool = false,
             offersFinishSaving: Bool = false,
             offersWatchHaptics: Bool = false
         ) {
@@ -1519,6 +1529,7 @@ enum SettingsSearch {
             self.offersVideoPictureStyles = offersVideoPictureStyles
             self.offersViewfinderLook = offersViewfinderLook
             self.offersDrives = offersDrives
+            self.offersReservedStorage = offersReservedStorage
             self.offersFinishSaving = offersFinishSaving
             self.offersWatchHaptics = offersWatchHaptics
         }
@@ -1566,6 +1577,7 @@ enum SettingsSearch {
             case .videoAlsoSaveUnmodified: offersPictureStyles && offersVideoPictureStyles
             case .videoRecordTo, .videoClipNames: offersDrives
             case .videoViewfinderLook: offersViewfinderLook
+            case .videoReservedStorage: offersReservedStorage
             case .videoFinishSavingWhileLocked: offersFinishSaving
             case .videoWatchHaptics: offersWatchHaptics
             case .pictureStyleInUse: offersPictureStyles && hasPictureStyles

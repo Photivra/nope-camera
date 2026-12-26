@@ -1249,6 +1249,14 @@ documents for it (`AVMetadataKey.quickTimeMetadataKeyFullFrameRatePlaybackIntent
 the lens changes or Auto is chosen, and then keeps what it measured; `SystemCaptureHardware` also holds it
 when a recording starts sooner. `CameraModel.holdsAutomaticWhiteBalance` lets the interface say so.
 
+**Pro Video Storage.** On an iPhone that has it, iOS keeps space free for recording at a high data rate, as
+the person set it up in iOS Settings (`AVProVideoStorage`, iOS 27). `ReservedVideoStorage` is a reading of
+it, and `isUsed(for:)` the one rule for when a ProRes recording to the device is written there: iOS isn't
+busy with it and at least 10 GB is left. `SystemVideo` asks it as a recording starts, and
+`CameraModel.recordingSecondsLeft(at:)` for the time left. After a recording's save has ended the camera
+model asks iOS to fill the space again, unless that would leave under 5 GB free for photos. Drives, HEVC and
+time-lapses never use it. `VideoIntent.openReservedStorageSettings` opens its page in iOS Settings.
+
 **A photo while recording** (decision V18). `VideoRequest.photos` asks for it; `SystemCaptureHardware`
 keeps its photo output beside the movie output when the camera can carry both (`hardwareCost`), and
 `VideoCaptureBackend.videoPhotoFormat()` says what a photo will be: Bayer RAW where the format offers it,

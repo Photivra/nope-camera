@@ -413,7 +413,8 @@ final class SystemVideo: @unchecked Sendable {
             }
         }
         guard let look, let renderer = makeRenderer?(look.look) else {
-            recordUnmodified(url, configuration: configuration, metadata: metadata, started: didStart, ended: didEnd)
+            recordUnmodified(
+                url, isOnDevice: file == nil, configuration: configuration, metadata: metadata, started: didStart, ended: didEnd)
             return
         }
         // Made first: without it nothing starts, so there is nothing to stop.
@@ -431,7 +432,8 @@ final class SystemVideo: @unchecked Sendable {
         if look.keepsUnmodified {
             if let second = try? look.unmodifiedFile ?? TemporaryFiles.app.reserve(in: folder, pathExtension: "mov") {
                 recordUnmodified(
-                    second, configuration: configuration, metadata: metadata, started: { both.started(.unmodified, $0) },
+                    second, isOnDevice: look.unmodifiedFile == nil, configuration: configuration, metadata: metadata,
+                    started: { both.started(.unmodified, $0) },
                     ended: { both.ended(.unmodified, $0) })
             } else {
                 both.started(.unmodified, .startFailed)
@@ -476,12 +478,13 @@ final class SystemVideo: @unchecked Sendable {
     ///
     /// - Parameters:
     ///   - url: Where to write.
+    ///   - isOnDevice: Whether that is the app's own file on the device, not one on a drive.
     ///   - configuration: What the camera is configured to record.
     ///   - metadata: The items to write into the file.
     ///   - started: Called once, with an error when the file wasn't started.
     ///   - ended: Called once with the end of a file that was started.
     private func recordUnmodified(
-        _ url: URL, configuration: VideoSessionConfiguration, metadata: [MovieMetadataItem],
+        _ url: URL, isOnDevice: Bool, configuration: VideoSessionConfiguration, metadata: [MovieMetadataItem],
         started: @escaping @Sendable (RecordingError?) -> Void,
         ended: @escaping @Sendable (Result<RecordedMovie, RecordingError>) -> Void
     ) {
@@ -499,10 +502,28 @@ final class SystemVideo: @unchecked Sendable {
         {
             connection.videoRotationAngle = angle
         }
+        if #available(iOS 27.0, *) {
+            // Turning it on where the output doesn't support it raises an exception, and a start fails
+            // while iOS is busy with the space (AVCaptureFileOutput.h, AVProVideoStorage.h).
+            movieOutput.usesProVideoStorage =
+                isOnDevice && movieOutput.isProVideoStorageSupported
+                && Self.reservedStorage()?.isUsed(for: configuration.format.codec) == true
+        }
         let recording = FileRecording(url, started: started, ended: ended)
         self.recording = recording
         movieOutput.metadata = MovieMetadataMapping.items(metadata)
         movieOutput.startRecording(to: url, recordingDelegate: recording)
+    }
+
+    /// Reads Pro Video Storage, the space the person set aside in iOS Settings for recording at a high
+    /// data rate. Reads values only.
+    ///
+    /// - Returns: The reading, or `nil` where the device or its iOS doesn't have it.
+    static func reservedStorage() -> ReservedVideoStorage? {
+        guard #available(iOS 27.0, *), AVProVideoStorage.isSupported, let storage = AVProVideoStorage.shared else { return nil }
+        return ReservedVideoStorage(
+            capacityBytes: Int64(storage.initialCapacity), remainingBytes: Int64(storage.remainingCapacity),
+            isBusy: !storage.busyReasons.isEmpty)
     }
 
     /// Asks the recording to end. Call only on `queue`.

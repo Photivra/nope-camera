@@ -227,6 +227,7 @@ actor FakeVideoHardware: CaptureHardware, VideoHardware, SoundHardware {
     private let photoOffer: VideoPhotoOffer?
     private(set) var photoSwitches: ProcessingSwitches?
     private(set) var photoPlans: [PhotoSettingsPlan] = []
+    private(set) var reservedCalls: [String] = []
 
     init(
         formats: [String: [CameraVideoFormat]] = ["wide": [videoFormat()]], configureError: CaptureError? = nil,
@@ -260,6 +261,11 @@ actor FakeVideoHardware: CaptureHardware, VideoHardware, SoundHardware {
         if let recordingError { throw recordingError }
     }
     func stopRecording() async { stops += 1 }
+    func reservedVideoStorage() async -> ReservedVideoStorage? {
+        ReservedVideoStorage(capacityBytes: 20, remainingBytes: 10)
+    }
+    func fillReservedVideoStorage() async { reservedCalls.append("fill") }
+    func openReservedVideoStorageSettings() async { reservedCalls.append("settings") }
     func applySound(_ controls: SoundControls) async { soundControls.append(controls) }
     func findMicrophones() async { searches += 1 }
 
@@ -326,6 +332,19 @@ struct VideoBackendTests {
         }
         await #expect(throws: RecordingError.notRunning) { try await backend.startRecording(metadata: [], to: nil, readableWhileLocked: false, look: nil) }
         await backend.stopRecording()
+        #expect(await backend.reservedVideoStorage() == nil)
+        await backend.fillReservedVideoStorage()
+        await backend.openReservedVideoStorageSettings()
+    }
+
+    /// Pro Video Storage is the hardware's.
+    @Test func theReservedStorageIsTheHardwares() async {
+        let hardware = FakeVideoHardware()
+        let backend = Self.backend(hardware)
+        #expect(await backend.reservedVideoStorage() == ReservedVideoStorage(capacityBytes: 20, remainingBytes: 10))
+        await backend.fillReservedVideoStorage()
+        await backend.openReservedVideoStorageSettings()
+        #expect(await hardware.reservedCalls == ["fill", "settings"])
     }
 
     @Test func theSessionIsConfiguredWithThePlan() async throws {

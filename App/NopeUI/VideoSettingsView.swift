@@ -40,6 +40,25 @@ enum VideoSettingsText {
         "With a LUT in use, also saves the video without the LUT, as a separate video.", tableName: "Honesty", bundle: .module,
         comment: "Explains the Also Save Unmodified switch on the Video page in Settings: when on and a LUT is in use, the video without the LUT is saved too, as its own video (issue #362). A LUT is the person's own .cube color look. Must not claim more than the English. Approved by the maintainer, 2026-12-24.")
 
+    /// The line under Pro Video Storage. The 10 GB are `ReservedVideoStorage.isUsed(for:)`'s.
+    static let reservedStorageExplanation = Text(
+        "Space iOS keeps free for ProRes. The app records ProRes videos to it while it has at least 10 GB left. Set its size in iOS Settings.",
+        bundle: .module,
+        comment: "Explains Pro Video Storage on the Video page in Settings (issue #22), a row that opens iOS Settings. It applies to videos recorded on the device, not to an external drive. ProRes is a name.")
+
+    /// How much of Pro Video Storage is left.
+    ///
+    /// - Parameter storage: The reading.
+    /// - Returns: The value of its row.
+    static func value(of storage: ReservedVideoStorage) -> String {
+        guard storage.isSetUp else {
+            return String(localized: "Pro Video Storage: Not Set Up", defaultValue: "Not Set Up", bundle: .module, comment: "Value of Pro Video Storage on the Video page in Settings: the person hasn't set any space aside in iOS Settings (issue #22).")
+        }
+        let left = storage.remainingBytes.formatted(.byteCount(style: .file))
+        let size = storage.capacityBytes.formatted(.byteCount(style: .file))
+        return String(localized: "\(left) of \(size) left", bundle: .module, comment: "Value of Pro Video Storage on the Video page in Settings (issue #22): how much of the space set aside is still free, such as 64 GB of 100 GB left. Both values are sizes with their unit.")
+    }
+
     /// The line under the Finish Saving While Locked switch.
     static let finishSavingWhileLockedExplanation = Text(
         "If the device locks while a video is saving, the app can go on saving it for a short time. Until it is saved, the app can still read its temporary file. Off, the video may be lost.",
@@ -49,7 +68,7 @@ enum VideoSettingsText {
     /// The line under Photo While Recording.
     static let photoWhileRecordingExplanation = LocalizedStringResource(
         "Shows a photo button while you record. Least Processed is RAW where the camera allows it during a recording, otherwise HEIF.",
-        tableName: "Honesty", bundle: .module,
+        table: "Honesty", bundle: SettingsText.bundle,
         comment: "Explains Photo While Recording on the Video page in Settings (issue #22). Least Processed is a choice on the same row. Processing wording: must not claim more than the English. Awaiting the maintainer's approval.")
 
     /// Why Photo While Recording changes nothing now, or `nil` when it does.
@@ -72,7 +91,7 @@ enum VideoSettingsText {
     ///
     /// - Parameter choice: The choice.
     /// - Returns: Its name.
-    static func name(of choice: VideoSettings.PhotoWhileRecording) -> String {
+    @MainActor static func name(of choice: VideoSettings.PhotoWhileRecording) -> String {
         switch choice {
         case .leastProcessed:
             String(localized: "Least Processed", bundle: .module, comment: "Choice of Photo While Recording on the Video page in Settings: the least processed photo the camera gives during a recording (issue #22).")
@@ -173,6 +192,9 @@ struct VideoSettingsView: View {
     /// The person's tables for previewing Log video, to name the one in use.
     @Environment(\.viewfinderTables) private var viewfinderTables
 
+    /// Whether the app is in front: the person may have been to iOS Settings meanwhile.
+    @Environment(\.sceneActivity) private var sceneActivity
+
     /// Creates the page.
     ///
     /// - Parameters:
@@ -224,6 +246,9 @@ struct VideoSettingsView: View {
             }
         }
         .navigationTitle(Text(SettingsText.video))
+        .task(id: sceneActivity) {
+            if sceneActivity == .active { await camera.send(.video(.readReservedStorage)) }
+        }
         .modifier(SettingsScrollTarget(navigation: navigation, page: .video))
     }
 
@@ -275,6 +300,19 @@ struct VideoSettingsView: View {
             SettingsPageRow(page: .videoRecordTo, value: Text(verbatim: ExternalDriveText.name(of: camera.video.drives.place(for: settings.video))))
         case .videoClipNames:
             ClipNamesSettingRows(video: Binding(get: { settings.video }, set: { video in settings.changeVideo { $0 = video } }))
+        case .videoReservedStorage:
+            if let storage = camera.video.reservedStorage {
+                Button {
+                    Task { await camera.send(.video(.openReservedStorageSettings)) }
+                } label: {
+                    SettingsValueRow(
+                        title: SettingsText.videoReservedStorage, value: Text(verbatim: VideoSettingsText.value(of: storage)),
+                        mark: .chevron, details: [VideoSettingsText.reservedStorageExplanation])
+                }
+                .foregroundStyle(.primary)
+                .modifier(SettingsRowButtonStyling())
+                .settingsRow(id)
+            }
         case .videoFinishSavingWhileLocked:
             toggle(id, \.finishesSavingWhileLocked, explanation: VideoSettingsText.finishSavingWhileLockedExplanation)
         case .videoTimeLapse:
