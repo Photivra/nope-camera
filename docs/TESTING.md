@@ -7378,12 +7378,7 @@ has no camera, so the checks in the list below need a real iPhone Duo.
 Settings and the format details are popovers on iPad only (`AdaptivePresentationTests`). On the
 unfolded Duo, which has iPad's regular width, open both in the Simulator before a release, upright
 and turned: each is a sheet whose first and last rows can be reached.
-Checked for 1.2.0 on 2026-12-26 on the Duo Simulator (iOS 27.2), in both orientations: before the
-fix both were a strip at the lower edge (the system reported the popover as 580 × 18 points), with
-the fix both are sheets with every row in reach, and Settings kept its page through folding and
-unfolding. By the maintainer's decision of 2026-12-26 this fix is merged on all unit tests and the
-closest UI tests on iPhone and iPad (Settings and the format details); the full UI suite runs on
-`main` after the merge.
+The results for 1.2.0 are in "The iPhone Duo check of 1.2.0" below.
 
 On a real iPhone Duo:
 
@@ -7436,6 +7431,57 @@ On a real iPhone Duo:
   after unfolding.
 
 The full release audit is in AGENTS.md, "Before any release, a full security audit must pass".
+
+### The iPhone Duo check of 1.2.0
+
+Checked on 2026-12-26 in the iPhone Duo Simulator (iOS 27.2, Xcode 27.3), first on the build
+before the fixes and then on commit ae7f22dc. The app has not been run on a real iPhone Duo. The
+cameras and the pictures were simulated.
+
+Positions: closed and upright, closed and held sideways, open and upright, open and sideways,
+and folding and turning while the app runs.
+
+Screens: the first run; the camera in full auto and with Manual Controls, with every drive mode,
+warnings, live aids, clean view and the front cameras; Q; Settings with its search, Presets and
+Picture Styles; Compare; the photo viewer, its details and Share a Copy; Help; Notices and
+Trademarks; and the main sheets in Night Mode. Not every screen was seen in every position.
+Right to left was checked open and sideways, on the camera, Manual Controls, Settings and the
+first-run screen.
+
+Found and fixed:
+
+- On the open display, Settings and the format details opened as a strip at the lower edge.
+- Turning the open device sideways while the app ran hid the Auto button, and starting the app
+  sideways cut it off.
+- With the open device sideways, Night Mode's own time and battery were cut off at the top edge.
+  They are not drawn there now.
+- In Night Mode, the closed device showed the system's white clock and battery beside sheets.
+- Outside the ready camera, the Settings button touched the screen's edge while the device was
+  closed, or open and held sideways.
+- On the open display, a Settings page opened directly in Night Mode drew its large title over
+  the first section.
+- Unfolding the device with Quick Start open broke the word on its Back button over two lines.
+  No automated test covers this, because a UI test can't fold the device.
+- In Night Mode, − and + of Calibration, and of the manual controls list shown at the largest
+  text sizes, could not be seen. This was not only on the iPhone Duo.
+
+Found and left for later:
+
+- Manual Tools shows the system's white clock in Night Mode.
+- Compare shows a very small picture while the device is closed and held sideways.
+- On the closed device, the interval's "Screen dimmed" message overlaps the top edge of the
+  running card.
+- At the largest text size, the gear on the first-run screen is larger than its circle.
+
+Not reached: right to left while closed, or while open and upright; Quick Start opened from
+Settings and Share a Copy, in Night Mode while open and upright; the Files picker.
+
+A Simulator can't show the real cameras, how the hinge feels and how fast the app follows it,
+haptics, or the Lock Screen camera. These need a real device.
+
+By the maintainer's decision of 2026-12-26 the fix of Settings and the format details is merged on
+all unit tests and the closest UI tests on iPhone and iPad; the other fixes above are tested the
+same way. The full UI suite runs on `main` after the merge.
 
 ### Two front cameras on a device (docs/plans/notes-1.1/FL.md)
 
