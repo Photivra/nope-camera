@@ -99,10 +99,6 @@ struct CameraReadyView: View {
     /// The space the screen has.
     @State private var size = CGSize.zero
 
-    /// The safe area's inset under that space, the Home indicator's, in points: the column
-    /// layout's picture reaches into it (``CameraColumnFrames``).
-    @State private var bottomInset: CGFloat = 0
-
     /// The arrangements shown since the camera appeared, for the layout identifier
     /// (``layoutIdentifier``).
     @State private var layoutHistory = LayoutHistory()
@@ -463,7 +459,6 @@ struct CameraReadyView: View {
         // iPhone 18 Pro Simulator, iOS 27.2, testProcessedMarkerSwitchHidesOnlyTheMarker).
         .coordinateSpace(.camera)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
-        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY + $0.safeAreaInsets.bottom } action: { swipeEdges.bottomEdge = $0 }
         // The lens controls follow the model's one rule for a lens change (issue #96).
         .tracksLensBusy(model.lensChangeBlocker)
@@ -835,18 +830,20 @@ struct CameraReadyView: View {
     }
 
     /// The picture beside a trailing control column (iPad, the iPhone Duo's inner display,
-    /// wide windows), placed by ``CameraColumnFrames``: the picture touches the leading edge and,
-    /// in a window wider than tall, the lower one, and the column takes the width it leaves.
+    /// wide windows).
     private var column: some View {
-        CameraColumnLayout(bottomInset: bottomInset) {
-            pictureArea(isColumn: true)
+        HStack(spacing: 0) {
+            ZStack {
+                pictureArea(isColumn: true)
+                    .aspectRatio(CameraLayout.pictureAspectRatio(in: size), contentMode: .fit)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             // Q's panel opens beside the column, its bottom level with Q's while it fits above
             // Q's line; a taller one starts 8 points under the area's top and reaches down,
             // over the space the mode switch and the stack leave while Q is open, to 8 points
             // above the area's lower edge before it scrolls (design 23).
-            quickMenu(.column)
+            .overlay { quickMenu(.column) }
             controlColumn
-                .frame(maxWidth: .infinity)
         }
     }
 
@@ -897,12 +894,11 @@ struct CameraReadyView: View {
             }
             .frame(maxHeight: .infinity, alignment: .bottom)
         }
+        .frame(minWidth: NopeSize.column)
         .padding(.vertical, NopeSpace.m)
         .padding(.horizontal, NopeSpace.xs)
-        // With its padding, as drawn (docs/design/screens/ipad-auto): the picture gets the rest.
-        .frame(minWidth: NopeSize.column)
-        // The controls keep the width they need at the current text size, at least
-        // NopeSize.column; `column` centers them in the width beside the picture.
+        // The column takes the width its controls need at the current text size, at least
+        // NopeSize.column; the picture gets the rest.
         .fixedSize(horizontal: true, vertical: false)
     }
 
@@ -1429,15 +1425,13 @@ struct CameraReadyView: View {
 
     /// What covers the picture's edges, which ``PictureOverlay`` keeps clear of, in the layout's
     /// direction: in the stacked layout the part of the picture under the lens row and drive
-    /// strip (``rowsOverPicture``); in the column layout the part under the Home indicator
-    /// (``CameraColumnFrames``); while Q's panel is open, the part it covers, measured: its
+    /// strip (``rowsOverPicture``); while Q's panel is open, the part it covers, measured: its
     /// width beside the column, or its height over the lower edge (stacked, sideways). Aids and
     /// pills move clear of the panel or are removed, so nothing is left under it.
     ///
     /// - Parameter isColumn: Whether this is the column layout.
     private func pictureInsets(isColumn: Bool) -> EdgeInsets {
-        let bottom = isColumn ? CameraColumnFrames.reachBelow(picture: pictureFrame, spaceHeight: size.height) : rowsOverPicture
-        var insets = EdgeInsets(top: 0, leading: 0, bottom: bottom, trailing: 0)
+        var insets = EdgeInsets(top: 0, leading: 0, bottom: isColumn ? 0 : rowsOverPicture, trailing: 0)
         guard isQuickMenuOpen, let panel = quickPanelFrame else { return insets }
         let covered = pictureFrame.intersection(panel)
         guard !covered.isNull, covered.width > 0, covered.height > 0 else { return insets }
