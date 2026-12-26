@@ -68,7 +68,7 @@ struct HonestyVideoRowTests {
         "A Video Is a Temporary File First",
         "A video is too large to keep in memory, so it is written to a temporary file while you record. The file is deleted once the video is saved. If the app closes before that, the video is lost, and the file is deleted the next time the app opens.",
         "Videos on a Drive",
-        "A video recorded to a drive is written only there. iOS gives the app that one file, and the app sees nothing else on the drive. If the drive is removed too early, the file on it wasn't checked, and it may hold details you turned off.",
+        "A video recorded to a drive is written only there. iOS gives the app that one file. The app doesn't open or list your other files. It sees the drive's name and free space, and checks whether a file name is taken. If the drive is removed too early, the file on it wasn't checked, and it may hold details you turned off.",
     ]
 
     @Test func theApprovedWordsAreInTheCatalog() throws {

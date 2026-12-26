@@ -1,4 +1,4 @@
-Photivra Nope Camera saves unprocessed RAW by default, wherever the lens allows it: one frame of sensor data per photo, never many frames stacked into one. It makes no network connections, and it can cryptographically sign each photo. It also records video in the least processed format your device offers, and says what the camera still does to it. Open it and shoot: there's nothing to set up.
+Photivra Nope Camera saves unprocessed RAW by default, wherever the lens allows it: one frame of sensor data per photo, never many frames stacked into one. It makes no network connections, and it can cryptographically sign each photo. It also records video, lets you choose the least processed format your device offers, and says what the camera still does to it. Open it and shoot: there's nothing to set up.
 Photivra (foh-TIV-ruh, /foʊˈtɪvɹə/)
 
 ONE FRAME. UNPROCESSED RAW.
