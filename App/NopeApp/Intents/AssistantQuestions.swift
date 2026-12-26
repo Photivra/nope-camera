@@ -217,6 +217,11 @@ enum AssistantQuestions {
             button: set)
     }
 
+    /// Measure White Balance (issue #418).
+    static let measureWhiteBalance = AssistantQuestion(
+        question: LocalizedStringResource("Measure the white balance from the middle of the picture?", comment: "Question Siri asks before nope. measures the white balance from the middle of the picture and sets it (issue #418)."),
+        button: LocalizedStringResource("Measure", comment: "Button of the question Siri asks before nope. measures the white balance (issue #418)."))
+
     /// Choose LUT (issue #362).
     ///
     /// - Parameter name: The style's name, the person's own text, or `nil` for None.

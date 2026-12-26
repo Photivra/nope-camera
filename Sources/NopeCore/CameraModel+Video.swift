@@ -121,6 +121,20 @@ extension CameraModel {
         video.isOn && video.plan?.holdsWhiteBalance == true && manual.settings.whiteBalance == nil
     }
 
+    /// Whether a recording is in progress in a format that needs one white balance from start to end
+    /// (``VideoPlan/holdsWhiteBalance``): ProRes RAW.
+    var recordingHoldsWhiteBalance: Bool {
+        video.state.isActive && video.plan?.holdsWhiteBalance == true
+    }
+
+    /// Whether the white balance can be measured from a neutral surface now
+    /// (``ManualControlIntent/beginWhiteBalanceMeasurement``): where the manual controls allow it
+    /// (``ManualControlsModel/canMeasureWhiteBalance``), and not during a recording that needs one
+    /// white balance from start to end. An interface offers Measure, and Set, only while it is `true`.
+    public var canMeasureWhiteBalance: Bool {
+        manual.canMeasureWhiteBalance && !recordingHoldsWhiteBalance
+    }
+
     /// Whether the next recording's file keeps the lens's correction data for an editor: ProRes RAW,
     /// with ``MetadataItem/lensCorrections`` on, on a lens whose correction an app controls. The
     /// viewfinder then shows the corrected picture, and the file's isn't corrected (decision V14).
@@ -383,6 +397,8 @@ extension CameraModel {
         followVideoLook()
         await videoLookChange?.value
         guard canStartRecording, let backend = video.backend, let plan = video.plan else { return }
+        // No measurement is taken during a recording that holds one white balance, so the box closes.
+        if plan.holdsWhiteBalance { manual.stopAimingWhiteBalance() }
         deviceStatus.refresh()
         video.requestedEnd = nil
         // Video's style doesn't depend on which photo formats are saved.

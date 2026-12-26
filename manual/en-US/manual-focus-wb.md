@@ -31,6 +31,7 @@ The **{ui:White Balance}** dial sets the color temperature in kelvin, in steps o
 - **{ui:Tint}** moves the color between green and magenta.
 - **{ui:Presets}** sets a temperature and tint for a kind of light: **{ui:Tungsten}**,
   **{ui:Fluorescent}**, **{ui:Daylight}**, **{ui:Cloudy}** or **{ui:Shade}**.
+- **{ui:Measure}** sets it [from a gray card](topic:gray-card-white-balance).
 
 **ProRes RAW** needs one white balance for the whole video. On automatic, the camera measures it
 once and holds it, and the readout shows **H**. To measure again, choose **{ui:Auto}**.

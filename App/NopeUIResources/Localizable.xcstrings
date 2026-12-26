@@ -220,6 +220,18 @@
         }
       }
     },
+    "Assistant action: Measure White Balance" : {
+      "comment" : "The name of the app's Measure White Balance action, in the This Session list on the Assistant Access page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Measure White Balance"
+          }
+        }
+      }
+    },
     "Astro can be turned off when the frames end." : {
       "comment" : "Shown under the disabled Astro switch of Interval Shooting while the night sky helper counts down or takes its frames (issue #214). Astro is the helper's name on the camera.",
       "extractionState" : "manual"
@@ -469,7 +481,7 @@
       "extractionState" : "manual"
     },
     "Cancel" : {
-      "comment" : "Button beside the Night Mode search field: ends the search and closes the keyboard. Use the word iOS shows beside its own search fields (issue #88).\nButton that closes the share step or the location confirmation without sharing (issue #132).\nCloses the rename alert without renaming.",
+      "comment" : "Button beside the Night Mode search field: ends the search and closes the keyboard. Use the word iOS shows beside its own search fields (issue #88).\nButton that closes the share step or the location confirmation without sharing (issue #132).\nCloses the rename alert without renaming.\nButton in the White Balance dial while the gray card box is shown (issue #418): hides the box and leaves the white balance as it was.",
       "extractionState" : "manual"
     },
     "Channels" : {
@@ -526,6 +538,10 @@
     },
     "Continues when the camera is back" : {
       "comment" : "Focus bracket card while the series is paused: it goes on when the app is open and the camera runs again.",
+      "extractionState" : "manual"
+    },
+    "Couldn't measure the white balance. Try again." : {
+      "comment" : "Shown in the White Balance dial, and spoken by VoiceOver, when a gray card measurement gave no usable value (issue #418). The white balance has not changed.",
       "extractionState" : "manual"
     },
     "Counts down before the first photo, and again when a paused series continues." : {
@@ -598,6 +614,10 @@
     },
     "File Name" : {
       "comment" : "Row in What's in This Video, for a video on an external drive: the file's name there (issue #251).",
+      "extractionState" : "manual"
+    },
+    "Fill the box with a gray card or a plain white or gray surface, in the same light as your subject." : {
+      "comment" : "Shown in the White Balance dial while the gray card box is on the camera's picture (issue #418). The person holds a gray card so that it fills the box, then taps Set. The app does not check that the surface is gray; never say that it does.",
       "extractionState" : "manual"
     },
     "Finish Saving While Locked" : {
@@ -878,6 +898,18 @@
     },
     "Marked as Slow Motion" : {
       "comment" : "Choice of Slow Motion Playback on the Video page in Settings: the file says that it is meant to play in slow motion (issue #22).",
+      "extractionState" : "manual"
+    },
+    "Measure" : {
+      "comment" : "Button in the White Balance dial, between the tint slider and Presets (issue #418). It shows a box on the camera's picture to fill with a gray card; the white balance changes only when the person then taps Set. Keep it short.",
+      "extractionState" : "manual"
+    },
+    "Measure White Balance" : {
+      "comment" : "VoiceOver and Voice Control name of the Measure button in the White Balance dial (issue #418). Also the name of the Shortcuts action that measures the white balance.",
+      "extractionState" : "manual"
+    },
+    "Measured" : {
+      "comment" : "A white balance the person measured from a gray card with Measure in the White Balance dial (issue #418). Shown under the dial's sliders while that value is in use, and spoken by VoiceOver before the value, as in \"Measured, 5,300 K\". Keep it short.",
       "extractionState" : "manual"
     },
     "Microphone" : {
@@ -1828,6 +1860,10 @@
       "comment" : "VoiceOver hint of the Try Again button on the Lock Screen camera notice in Settings (issue #134). Lock Screen is the name of an iOS feature: use its name in the language's iOS.",
       "extractionState" : "manual"
     },
+    "Set" : {
+      "comment" : "Button in the White Balance dial while the gray card box is shown (issue #418): measures the white balance from the middle of the picture now and sets it.",
+      "extractionState" : "manual"
+    },
     "Settings section: Development" : {
       "comment" : "Section header on the HEIF and JPEG Copies page, and its Settings search result: how the app develops the HEIF and JPEG copies from the RAW (no tone curve). A heading, not a choice.",
       "extractionState" : "manual",
@@ -1870,6 +1906,10 @@
     },
     "Show Swipe Hint" : {
       "comment" : "Switch on LUTs: whether a sideways swipe on the camera with no LUT turned on shows a hint that leads to LUTs.",
+      "extractionState" : "manual"
+    },
+    "Shows a box to fill with a gray card." : {
+      "comment" : "VoiceOver hint of the Measure button in the White Balance dial (issue #418).",
       "extractionState" : "manual"
     },
     "Shows a hint when you swipe on the camera with no LUT turned on." : {
@@ -2062,6 +2102,10 @@
     },
     "The backup's settings file didn't match the picked LUTs, so it wasn't used." : {
       "comment" : "Import alert: a LUT settings file was picked but couldn't be applied.",
+      "extractionState" : "manual"
+    },
+    "The camera can't fully correct this light. The closest white balance is set." : {
+      "comment" : "Shown in the White Balance dial, and spoken by VoiceOver, after a gray card measurement whose value is beyond what the camera can set (issue #418). The camera is set to the closest value it allows.",
       "extractionState" : "manual"
     },
     "The camera is set to Photo Only. Change Camera in Shooting Modes." : {
@@ -3557,6 +3601,22 @@
     "Warning, %@" : {
       "comment" : "VoiceOver label of a warning row in the summary of What's in This Photo: the word Warning, then the row's words, such as Warning, Location is in the files.",
       "extractionState" : "manual"
+    },
+    "White balance measured. %@, tint %@." : {
+      "comment" : "Spoken by VoiceOver when a gray card measurement set the white balance (issue #418). The first value is the color temperature, such as 5,300 K; the second is the tint, a whole number from green (negative) to magenta (positive), such as 10.",
+      "extractionState" : "manual"
+    },
+    "White balance result with a note" : {
+      "comment" : "Two whole sentences spoken one after the other by VoiceOver: that the white balance was measured, then that the camera can't fully correct this light (issue #418). Only the order and the space between them can change.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
     },
     "White Level" : {
       "comment" : "Row in the photo details: the RAW file's white level values, as numbers.",
@@ -5494,7 +5554,7 @@
       }
     },
     "Spoken control value" : {
-      "comment" : "VoiceOver value of a manual control: Auto, Manual or Held, then the value, for example Manual, 200.",
+      "comment" : "VoiceOver value of a manual control: Auto, Manual, Held or Measured, then the value, for example Manual, 200.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

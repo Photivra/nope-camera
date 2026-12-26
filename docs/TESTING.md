@@ -8305,6 +8305,41 @@ with iOS 27, on the main camera, with Manual Controls on. The rules are covered 
 7. **ISO and the shutter set, the aperture on Auto:** the app asks iOS to hold the aperture where it is,
    the readout shows "H", and VoiceOver says "Held", in Photo and in Video. Whether the aperture moves with the light, and whether iOS would let auto exposure drive the aperture alone.
 
+### Gray card white balance on a device (issue #418, to be run)
+
+Not run yet: every line is an open question or an assumption until it is. Nothing of this feature has
+run on a device, and its camera and interface code has not been compiled for iOS. Run it on an iPhone
+with iOS 27, with Manual Controls on, with a gray card and a reference such as a color chart. The rules
+are covered by `WhiteBalanceMeasurementTests`, `ManualControlSupportTests`,
+`AVFoundationCaptureBackendTests` and `WhiteBalanceMeasureTests`.
+
+1. **Accuracy by light.** In daylight, shade, tungsten, LED and mixed light: measure from the card, take
+   a RAW photo of the card and the chart, and read the card's values in the developed copy. Note how far
+   from neutral each is, beside the same photo on Auto.
+2. **What "the center 50%" means.** Apple's value assumes a neutral subject "filling the center 50% of
+   the frame". With a card that fills only half of each side of the picture, then half of its area
+   (the box drawn, `ViewfinderConfig.whiteBalanceBoxSide`), then all of it, with a strongly colored
+   surround: which size first gives the same value as the full card. Also in Video, whose picture is
+   cut from the sensor's.
+3. **The conversion.** The dial's temperature and tint after Set, converted back to gains, equal the
+   gains the camera reports in the Live Camera Readout.
+4. **Bad readings.** A strongly colored surface, a very dark scene and a blown-out card: the app says
+   that the camera can't fully correct the light, or that it couldn't measure, and never sets a value
+   the camera refuses. Note what a colored surface gives; the app can't detect it.
+5. **Lens changes.** After Set, change the lens and come back: the value in use and what the dial says.
+6. **Settle time.** How soon after the card enters the box the value is steady, with white balance on
+   Auto and set by hand. Measure and Set have no timer; note whether one is needed.
+7. **Video.** In HEVC, each Apple Log format and ProRes RAW: Set before a recording holds the value for
+   the whole file. During a ProRes RAW recording Measure isn't offered; in the other formats Set during a
+   recording changes the picture at once and the recording goes on.
+8. **Layout.** The dial with Measure, the line and Set and Cancel, at the largest text size, in both
+   orientations, on the smallest iPhone and on iPad; the box over light and dark scenes; VoiceOver says
+   the result once.
+9. **The RAW data is unchanged.** Two DNG files of the same scene, one on Auto and one measured, differ
+   in the white balance tags only (`AsShotNeutral`), not in the image data's size or layout.
+10. **Shortcuts.** Measure White Balance asks, opens the app, sets the value and answers; with Manual
+    Controls off it says why nothing changed.
+
 ### Videos in Last Photo on a device (issue #22, to be run)
 
 Not run yet: every line is an open question or an assumption until it is.

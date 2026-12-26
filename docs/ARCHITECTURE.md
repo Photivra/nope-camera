@@ -1258,6 +1258,22 @@ documents for it (`AVMetadataKey.quickTimeMetadataKeyFullFrameRatePlaybackIntent
 the lens changes or Auto is chosen, and then keeps what it measured; `SystemCaptureHardware` also holds it
 when a recording starts sooner. `CameraModel.holdsAutomaticWhiteBalance` lets the interface say so.
 
+**White balance from a gray card** (issue #418). `ManualCaptureBackend.measureWhiteBalance()` reads the
+camera's own gray card value once (`AVCaptureDevice.grayWorldDeviceWhiteBalanceGains`, which assumes a
+neutral subject in the middle of the picture), limits it to the gains the camera accepts and returns it as
+a temperature and tint (`MeasuredWhiteBalance`); the app analyzes no image. `ManualControlsModel` holds
+where a measurement stands (`whiteBalanceMeasurement`: the box is shown, held, held at the camera's limit,
+or failed) and takes three intents: `.beginWhiteBalanceMeasurement` shows the box and changes nothing,
+`.takeWhiteBalanceMeasurement` measures and sets, `.cancelWhiteBalanceMeasurement` closes the box. The
+result is an ordinary manual white balance marked `WhiteBalance.isMeasured`, which is sent to the camera
+unrounded and outside the dial's range (`WhiteBalance.forCamera`); changing the temperature or the tint
+makes it a dialed value again. It reaches `WhiteBalanceHold` as a fixed value, so a ProRes RAW recording
+keeps it; while such a recording runs no measurement is taken (`CameraModel.canMeasureWhiteBalance`). A
+preset stores the temperature and the tint only, so a measured value loaded from a preset is a dialed one,
+limited to the dial's range. The box's size is the app's (`ViewfinderConfig.whiteBalanceBoxSide`).
+`MeasureWhiteBalanceIntent` (Shortcuts only, no Siri phrase) sends `ShortcutRequest.measureWhiteBalance`,
+which measures and sets in one step.
+
 **Pro Video Storage.** On an iPhone that has it, iOS keeps space free for recording at a high data rate, as
 the person set it up in iOS Settings (`AVProVideoStorage`, iOS 27). `ReservedVideoStorage` is a reading of
 it, and `isUsed(for:)` the one rule for when a ProRes recording to the device is written there: iOS isn't

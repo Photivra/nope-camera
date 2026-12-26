@@ -76,6 +76,8 @@ public enum AssistantAction: String, CaseIterable, Sendable {
     case setFocusRange
     /// Set Photo Size.
     case setPhotoSize
+    /// Measure White Balance (issue #418).
+    case measureWhiteBalance
     /// Set Fast Shutter.
     case setFastShutter
     /// Set Focus on Faces.
@@ -108,7 +110,7 @@ public enum AssistantAction: String, CaseIterable, Sendable {
         switch self {
         case .takePhoto, .takeBracket, .startInterval, .startRecording: .takesPhotos
         case .stopInterval, .switchLens, .turnOnLight, .turnOffLight, .setNightMode, .setFocusRange, .setPhotoSize,
-            .setFastShutter, .setFocusOnFaces, .applyPreset, .choosePictureStyle, .stopRecording, .setCameraMode,
+            .measureWhiteBalance, .setFastShutter, .setFocusOnFaces, .applyPreset, .choosePictureStyle, .stopRecording, .setCameraMode,
             .setSound, .setVideoSwitch:
             .changes
         case .openCamera, .openAssistantAccess: .opensScreen

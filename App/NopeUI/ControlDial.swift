@@ -123,6 +123,7 @@ struct ControlDial: View {
             }
             if control == .whiteBalance {
                 TintAndPresets(model: model)
+                WhiteBalanceMeasureRow(model: model)
             }
         case .fixed:
             note(Text("This lens has a fixed aperture.", bundle: .module, comment: "Explains why the aperture can't be changed on this lens."))
@@ -285,6 +286,22 @@ struct TintAndPresets: View {
             }
             .accessibilityValue(Text(verbatim: model.manual.tint.formatted(.number.precision(.fractionLength(0)))))
             .dialSliderTint()
+            if model.canMeasureWhiteBalance {
+                Button {
+                    Task { await model.send(.manual(.beginWhiteBalanceMeasurement)) }
+                } label: {
+                    Text("Measure", bundle: .module, comment: "Button in the White Balance dial, between the tint slider and Presets (issue #418). It shows a box on the camera's picture to fill with a gray card; the white balance changes only when the person then taps Set. Keep it short.")
+                }
+                .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .tile))
+                .fixedSize()
+                .accessibilityLabel(Text("Measure White Balance", bundle: .module, comment: "VoiceOver and Voice Control name of the Measure button in the White Balance dial (issue #418). Also the name of the Shortcuts action that measures the white balance."))
+                .accessibilityInputLabels([
+                    Text("Measure", bundle: .module, comment: "Button in the White Balance dial, between the tint slider and Presets (issue #418). It shows a box on the camera's picture to fill with a gray card; the white balance changes only when the person then taps Set. Keep it short."),
+                    Text("Measure White Balance", bundle: .module, comment: "VoiceOver and Voice Control name of the Measure button in the White Balance dial (issue #418). Also the name of the Shortcuts action that measures the white balance."),
+                ])
+                .accessibilityHint(Text("Shows a box to fill with a gray card.", bundle: .module, comment: "VoiceOver hint of the Measure button in the White Balance dial (issue #418)."))
+                .accessibilityIdentifier("whiteBalanceMeasure")
+            }
             Menu {
                 ForEach(WhiteBalancePreset.allCases, id: \.self) { preset in
                     Button(ControlText.name(preset)) {
@@ -296,6 +313,68 @@ struct TintAndPresets: View {
             }
             .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .tile))
             .fixedSize()
+        }
+    }
+}
+
+/// The gray card measurement under the White Balance dial's sliders (issue #418): what to do and
+/// Set and Cancel while the box is on the picture, then "Measured" or why the value differs.
+///
+/// The picture changes only on Set. Nothing here is on a timer: the line stays until the white
+/// balance changes (AGENTS.md, "Motion and timing"). The words are ``WhiteBalanceMeasureText``'s.
+struct WhiteBalanceMeasureRow: View {
+    /// The camera model.
+    let model: CameraModel
+
+    /// Creates the row.
+    ///
+    /// - Parameter model: The camera model.
+    init(model: CameraModel) {
+        self.model = model
+    }
+
+    /// Where the measurement stands.
+    private var measurement: WhiteBalanceMeasurement { model.manual.whiteBalanceMeasurement }
+
+    /// The line and, while the box is shown, Set and Cancel.
+    var body: some View {
+        let line = WhiteBalanceMeasureText.line(
+            for: measurement, isMeasured: model.manual.settings.whiteBalance?.isMeasured == true)
+        VStack(alignment: .leading, spacing: NopeSpace.xs) {
+            if let line {
+                Text(verbatim: line)
+                    .font(.footnote)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("whiteBalanceMeasureLine")
+            }
+            if measurement == .aiming {
+                HStack(spacing: NopeSpace.xs) {
+                    Button {
+                        Task { await model.send(.manual(.cancelWhiteBalanceMeasurement)) }
+                    } label: {
+                        Text("Cancel", bundle: .module, comment: "Button in the White Balance dial while the gray card box is shown (issue #418): hides the box and leaves the white balance as it was.")
+                    }
+                    .buttonStyle(NopeCapsuleStyle(isCompact: true, idleFill: .tile))
+                    .accessibilityIdentifier("whiteBalanceMeasureCancel")
+                    Button {
+                        Task { await model.send(.manual(.takeWhiteBalanceMeasurement)) }
+                    } label: {
+                        Text("Set", bundle: .module, comment: "Button in the White Balance dial while the gray card box is shown (issue #418): measures the white balance from the middle of the picture now and sets it.")
+                    }
+                    .buttonStyle(NopeCapsuleStyle(isSelected: true, isCompact: true, idleFill: .tile))
+                    .accessibilityIdentifier("whiteBalanceMeasureSet")
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+        .sensoryFeedback(NopeHaptic.saved, trigger: measurement) { _, new in new == .held || new == .heldAtCameraLimit }
+        .sensoryFeedback(NopeHaptic.notSaved, trigger: measurement) { _, new in new == .failed }
+        .onChange(of: measurement) { _, new in
+            // Said once, when the measurement ends; the line stays on screen (AGENTS.md, "VoiceOver").
+            if let words = WhiteBalanceMeasureText.announcement(for: new, whiteBalance: model.manual.settings.whiteBalance) {
+                AccessibilityNotification.Announcement(words).post()
+            }
         }
     }
 }

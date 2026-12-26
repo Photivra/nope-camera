@@ -16,17 +16,21 @@ actor ScriptedManualBackend: ManualCaptureBackend {
     let capabilities: DeviceCapabilities
     private var applyErrors: [CaptureError?]
     private let bracketError: CaptureError?
+    private let measurement: Result<MeasuredWhiteBalance, CaptureError>
 
     private(set) var startRequests: [CaptureRequest] = []
     private(set) var applied: [DeviceControls] = []
     private(set) var readingSwitches: [Bool] = []
     private(set) var brackets: [[BracketFrame]] = []
     private(set) var captureCount = 0
+    private(set) var measurementCount = 0
 
     init(
         lenses: [Lens], applyErrors: [CaptureError?] = [], bracketError: CaptureError? = nil,
+        measurement: Result<MeasuredWhiteBalance, CaptureError> = .failure(.configurationFailed),
         previewSource: (any CameraPreviewSource)? = nil
     ) {
+        self.measurement = measurement
         self.previewSource = previewSource
         capabilities = DeviceCapabilities(lenses: lenses)
         self.applyErrors = applyErrors
@@ -81,6 +85,11 @@ actor ScriptedManualBackend: ManualCaptureBackend {
 
     func setExposureReadingsEnabled(_ enabled: Bool) async {
         readingSwitches.append(enabled)
+    }
+
+    func measureWhiteBalance() async throws(CaptureError) -> MeasuredWhiteBalance {
+        measurementCount += 1
+        return try measurement.get()
     }
 
     func captureBracket(_ request: CaptureRequest, frames: [BracketFrame]) async throws(CaptureError)

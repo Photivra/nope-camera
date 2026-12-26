@@ -136,6 +136,46 @@ struct ManualControlSupportTests {
         #expect(conversions == 0)
     }
 
+    @Test func gainsInsideTheCamerasRangeAreAMeasurement() {
+        let gains = WhiteBalanceGains(red: 1.8, green: 1, blue: 2.4)
+        var converted: [WhiteBalanceGains] = []
+        let measured = gains.measurement(maximum: 4) {
+            converted.append($0)
+            return WhiteBalance(temperature: 4800, tint: -6)
+        }
+        #expect(measured == MeasuredWhiteBalance(temperature: 4800, tint: -6))
+        #expect(measured?.whiteBalance.isMeasured == true && measured?.isAtCameraLimit == false)
+        #expect(converted == [gains])
+    }
+
+    @Test(arguments: [
+        (WhiteBalanceGains(red: 5, green: 1, blue: 2), WhiteBalanceGains(red: 4, green: 1, blue: 2)),
+        (WhiteBalanceGains(red: 2, green: 0.5, blue: 2), WhiteBalanceGains(red: 2, green: 1, blue: 2)),
+    ])
+    func aMeasurementBeyondTheCamerasRangeIsTheNearestItAccepts(gains: WhiteBalanceGains, accepted: WhiteBalanceGains) {
+        var converted: [WhiteBalanceGains] = []
+        let measured = gains.measurement(maximum: 4) {
+            converted.append($0)
+            return WhiteBalance(temperature: 2100, tint: 30)
+        }
+        #expect(measured == MeasuredWhiteBalance(temperature: 2100, tint: 30, isAtCameraLimit: true))
+        #expect(converted == [accepted])
+    }
+
+    @Test(arguments: [
+        WhiteBalanceGains(red: 0, green: 2, blue: 2), WhiteBalanceGains(red: 2, green: -1, blue: 2),
+        WhiteBalanceGains(red: 2, green: 2, blue: .nan), WhiteBalanceGains(red: .infinity, green: 2, blue: 2),
+    ])
+    func gainsThatAreNotNumbersAboveZeroAreNoMeasurement(_ gains: WhiteBalanceGains) {
+        var conversions = 0
+        let measured = gains.measurement(maximum: 4) { _ in
+            conversions += 1
+            return WhiteBalance(temperature: 5000, tint: 0)
+        }
+        #expect(measured == nil)
+        #expect(conversions == 0)
+    }
+
     @Test func throttleSendsFourReadingsASecond() {
         var throttle = ReadingThrottle()
         let step1 = throttle.decide(at: 10)

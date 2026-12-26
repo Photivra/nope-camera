@@ -102,6 +102,7 @@ struct LockedCameraView: View {
         .modifier(
             FollowsVideoSettings(model: model, settings: settings, storesMode: false, backgroundTime: ExpiringActivityTime()))
         .environment(\.cameraGravitySource, MotionGravitySource(updateInterval: ViewfinderConfig.levelUpdateInterval))
+        .environment(\.whiteBalanceBoxSide, ViewfinderConfig.whiteBalanceBoxSide)
         // The scene phase SwiftUI reports here stays background while the camera is on screen
         // (measured on iOS 27.2.1), which kept the privacy cover over the running camera. The
         // extension is suspended when dismissed, so it counts as active while it runs, and it

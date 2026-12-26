@@ -208,7 +208,7 @@ public struct DeviceControls: Equatable, Sendable {
             focus = .automatic
         }
         if let balance = settings.whiteBalance, capabilities.supportsManualWhiteBalance {
-            whiteBalance = .fixed(balance.limited)
+            whiteBalance = .fixed(balance.forCamera)
         } else {
             whiteBalance = .automatic
         }

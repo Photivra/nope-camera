@@ -646,7 +646,8 @@ enum SlotValue {
     }
 
     /// The VoiceOver value: "Manual, 200", "Auto, 1/500", "Fixed, f/1.78" or "Not available"; in
-    /// Video the shutter's angle follows, as in "Manual, 1/60, 180°".
+    /// Video the shutter's angle follows, as in "Manual, 1/60, 180°". A white balance measured from
+    /// a gray card says so: "Measured, 5,300 K" (issue #418).
     ///
     /// - Parameters:
     ///   - control: The control.
@@ -664,11 +665,15 @@ enum SlotValue {
             let text = ControlText.value(value, of: control)
             return String(localized: "Fixed, \(text)", bundle: .module, comment: "VoiceOver value of a control the lens can't change, such as a fixed aperture. The value is for example f/1.78.")
         case .adjustable, .blockedByManualExposure:
-            let mode = isHeld ? ControlText.held : ControlText.mode(isManual: manual.settings.isManual(control))
+            let isMeasured = control == .whiteBalance && manual.settings.whiteBalance?.isMeasured == true
+            let mode =
+                if isHeld { ControlText.held } else if isMeasured { ControlText.measured } else {
+                    ControlText.mode(isManual: manual.settings.isManual(control))
+                }
             let text = withAngle(text(for: control, in: manual), angle: angle)
             return String(
                 localized: "Spoken control value", defaultValue: "\(mode), \(text)", bundle: .module,
-                comment: "VoiceOver value of a manual control: Auto, Manual or Held, then the value, for example Manual, 200.")
+                comment: "VoiceOver value of a manual control: Auto, Manual, Held or Measured, then the value, for example Manual, 200.")
         }
     }
 

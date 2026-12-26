@@ -68,6 +68,7 @@ enum SimulatedShortcut {
         if value == "stop-recording" { return .stopRecording }
         if value == "mode-video" { return .setCameraMode(.video) }
         if value == "interval" { return .startInterval(IntervalShortcut()) }
+        if value == "measure-white-balance" { return .measureWhiteBalance }
         let lenses: [String: ShortcutLens] = [
             "lens-ultraWide": .ultraWide, "lens-front": .front, "lens-frontUltraWide": .frontUltraWide,
         ]
@@ -109,6 +110,7 @@ enum SimulatedShortcut {
         case .stopInterval: .stopInterval
         case .setFocusRange: .setFocusRange
         case .setPhotoSize: .setPhotoSize
+        case .measureWhiteBalance: .measureWhiteBalance
         case .applyPreset: .applyPreset
         case .startRecording: .startRecording
         case .stopRecording: .stopRecording

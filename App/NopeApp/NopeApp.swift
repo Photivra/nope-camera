@@ -421,6 +421,7 @@ struct NopeApp: App {
         // Settings and the screens that aren't the camera follow the system's light or dark setting.
         .modifier(ProvidesSystemAppearance())
         .environment(\.cameraGravitySource, Self.gravitySource)
+        .environment(\.whiteBalanceBoxSide, ViewfinderConfig.whiteBalanceBoxSide)
         .environment(\.cameraPresentsSheet, SheetPresentationAction { AppDelegate.setSheetPresented($0) })
         // A tap anywhere on a Custom Colors row opens UIKit's color picker (release-1.2.md, 9.2).
         // The Lock Screen camera has no Appearance sheet.

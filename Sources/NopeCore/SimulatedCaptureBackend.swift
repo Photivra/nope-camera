@@ -118,6 +118,14 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     /// whose reported focus differs from the plan.
     public let focusShortfall: Double
 
+    /// What a white balance measurement reports (``measureWhiteBalance()``), or `nil` for a
+    /// camera that gives no usable value.
+    public let measuredWhiteBalance: MeasuredWhiteBalance?
+
+    /// The measurement a simulated camera reports unless told otherwise: 4300 K with a tint of
+    /// 12. Invented values, of no real light.
+    public static let placeholderMeasuredWhiteBalance = MeasuredWhiteBalance(temperature: 4300, tint: 12)
+
     /// A ``SimulatedPreviewSource``: there is no video.
     public let previewSource: (any CameraPreviewSource)?
 
@@ -189,6 +197,8 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     ///     default, for none.
     ///   - focusShortfall: How far short of each focus position the simulated lens stops, from 0;
     ///     0 by default.
+    ///   - measuredWhiteBalance: What a white balance measurement reports, or `nil` for none.
+    ///     Defaults to ``placeholderMeasuredWhiteBalance``.
     ///   - deliversPreview: Whether each photo comes with a preview. Defaults to `true`.
     ///   - recordable: What the lenses can record. Defaults to nothing: a camera without Video.
     ///   - microphone: The microphone access before and after a request. Defaults to allowed.
@@ -213,6 +223,7 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
         captureSeconds: Double = 0,
         failingCapture: Int? = nil,
         focusShortfall: Double = 0,
+        measuredWhiteBalance: MeasuredWhiteBalance? = placeholderMeasuredWhiteBalance,
         deliversPreview: Bool = true,
         recordable: VideoCapabilities = .none,
         microphone: MicrophoneAccess = .allowed,
@@ -229,6 +240,7 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
         self.recordingError = recordingError
         self.reservedStorage = reservedStorage
         self.focusShortfall = focusShortfall
+        self.measuredWhiteBalance = measuredWhiteBalance
         self.comparisonError = comparisonError
         self.captureSeconds = captureSeconds
         self.failingCapture = failingCapture
@@ -412,6 +424,17 @@ public struct SimulatedCaptureBackend: ManualCaptureBackend, LightCaptureBackend
     public func setFocus(lensPosition: Double) async throws(CaptureError) -> Double {
         if let captureError { throw captureError }
         return (lensPosition - focusShortfall).limited(to: 0...1)
+    }
+
+    /// Reports ``measuredWhiteBalance``. There is no scene to measure.
+    ///
+    /// - Returns: The simulated measurement.
+    /// - Throws: ``captureError``, or ``CaptureError/configurationFailed`` when there is no
+    ///   measurement to report.
+    public func measureWhiteBalance() async throws(CaptureError) -> MeasuredWhiteBalance {
+        if let captureError { throw captureError }
+        guard let measuredWhiteBalance else { throw .configurationFailed }
+        return measuredWhiteBalance
     }
 
     /// Reports the torch on at `level`, off for `nil`, or ``TorchStatus/unavailable`` when
