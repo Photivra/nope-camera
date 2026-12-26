@@ -108,33 +108,41 @@ Claims C1 to C12 don't change with these issues, with two notes: C4 and C5 must 
 on the build that includes #82 (App Intents run on the device; Siri itself is Apple's, as the
 Honesty screen and the privacy policy already say). C11 is rechecked in Spanish when #87 ships.
 
-## App Review notes (draft)
+## App Review notes
 
-For the App Review Information notes field in App Store Connect, and for TestFlight's What to
-Test. Draft, for the maintainer to review.
+The text of the App Review Information notes field in App Store Connect for 1.2.0, approved by the
+maintainer on 2026-12-26. Update its first section, and anything else that changed, for each
+version. Apple doesn't document the `photos-redirect://` address (`docs/TESTING.md`, "On-device
+checks").
 
-- **What was tested.** The real hardware for 1.0.0 is an iPhone 16 Pro Max (iOS 27.2.1), an
-  iPad Air (5th generation) and an Apple Watch Series 10 (watchOS 27.2.1) paired with that
-  iPhone. Other iPhone, iPad and Apple Watch models and iOS, iPadOS and watchOS 26 were tested
-  only in Apple's Simulator (`docs/TESTING.md`, "What was tested on real
-  hardware").
-- **No network.** The app contains no networking code and opens no network connection. The three
-  links in the app, on the About screen, leave the app only when the person taps them: the
-  privacy policy and the source code open in the browser, and Rate or Review opens the App
-  Store's write-review page for the app. The app never asks for a rating and doesn't use
-  StoreKit's review request. Until the app is released, its App Store page isn't public, so
-  during review Rate or Review may open a page the App Store doesn't show yet.
-- **Photos access is add-only.** The app never asks to read the photo library. The Last Photo
-  button can open the Photos app with the `photos-redirect://` address; it only brings Photos to
-  the front and reads nothing. Apple doesn't document this address (`docs/TESTING.md`, "On-device
-  checks").
-- **Camera and location.** Camera access is asked for before the camera first opens. Location is off by
-  default and asked for only when the person turns on Location in the app's settings.
-- **Signing** is off by default; when turned on, each photo is signed with a new key made on the
-  device.
-- **TestFlight builds** (What to Test): TestFlight itself collects crash reports, usage and
-  feedback with screenshots. The privacy statements in the app and the listing describe the App
-  Store build.
+```text
+Photivra Nope Camera is a camera app. No account, sign-in or purchase is needed. Allow camera access, then press the round button to take a photo; iOS then asks for permission to add it to Photos.
+
+NEW IN 1.2.0
+- Picture Styles (Settings > Picture Styles): the person can import their own .cube color tables with the system file picker. The app comes with none, downloads none, and reads each file as data. A style changes the HEIF and JPEG copies. With Picture Style in RAW Files on (off by default), the RAW file also holds the style as settings.
+- Light Meter: Manual Tools > Light Meter, or the Light Meter control, Siri or Shortcuts.
+- Each file is saved as its own photo, so a shot with RAW and HEIF on adds two photos to Photos.
+
+NO NETWORK
+The app contains no networking code and opens no network connection. The links on the About screen leave the app only when tapped: the privacy policy, the source code, the build's source commit and Report a Problem open in the browser, Send Feedback opens the mail app, and Rate or Review opens the App Store. The app never asks for a rating.
+
+PERMISSIONS
+- Camera: asked before the camera first opens.
+- Photos: add-only. The app can't read the library. The Last Photo button can open the Photos app (photos-redirect://); it only brings Photos to the front.
+- Location: off by default, asked only when Location is turned on in Settings > Details in Each Photo.
+
+SIGNING
+Off by default. When it is on, each photo is signed with Content Credentials (C2PA), with a new key made on the device.
+
+DEVICES
+On a lens that can't save Bayer RAW, the app says so before the photo is taken and saves a HEIF. The Apple Watch app is a remote shutter: it needs the iPhone app open on the camera screen.
+
+SCREENSHOTS
+The camera screenshots were made in the Simulator, with a photo taken by the developer in place of the live camera picture. The description says so.
+```
+
+For TestFlight's What to Test: TestFlight itself collects crash reports, usage and feedback with
+screenshots. The privacy statements in the app and the listing describe the App Store build.
 
 ## Other App Store Connect fields (maintainer)
 
